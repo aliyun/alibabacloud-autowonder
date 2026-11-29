@@ -19,6 +19,7 @@ public class RuntimeTraceVO {
     private Long lastSeq;
     private Long nextBeforeId;
     private TokenUsage tokenUsage = new TokenUsage();
+    private TokenUsage dispatchTokenUsage;
     private List<Event> events = new ArrayList<>();
     private List<Session> sessions = new ArrayList<>();
 

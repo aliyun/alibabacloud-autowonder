@@ -5,7 +5,7 @@ import { PageBackButton } from '@/shared/ui/PageBackButton';
 import { PageHead } from '@/shared/ui/PageHead';
 import { PlatformShell } from '@/shared/ui/PlatformShell';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Card, Form, Input, Modal, Radio, Switch, Tabs, Tag, Typography, Upload, message, type InputProps } from 'antd';
+import { Button, Card, Form, Input, Modal, Radio, Select, Switch, Tabs, Tag, Typography, Upload, message, type InputProps } from 'antd';
 import { EyeOutlined, EyeInvisibleOutlined } from '@ant-design/icons';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +15,7 @@ import {
   BRANDING_ADMIN_QUERY_KEY,
   BRANDING_QUERY_KEY,
   DEFAULT_BRANDING,
+  IM_PROVIDERS,
   IM_SELECTION_QUERY_KEY,
   PLATFORM_IM_CHANNELS_QUERY_KEY,
   THEME_PRESETS,
@@ -25,6 +26,7 @@ import {
   selectedImProvider,
   updateDingTalkImChannel,
   updateFeishuImChannel,
+  updateWecomImChannel,
   updateBranding,
   uploadBrandingLogo,
   type PlatformImChannel,
@@ -126,7 +128,20 @@ const EMPTY_IM_CHANNEL: PlatformImChannel = {
 };
 
 const FEISHU_DEFAULT_BASE_URL = 'https://open.feishu.cn/open-apis';
-const FEISHU_PROVIDER = 'FEISHU';
+const FEISHU_PROVIDER = IM_PROVIDERS.FEISHU;
+
+const WECOM_CONNECTION_KEYS = {
+  CONNECTING: 'groupChatConnectionConnecting',
+  CONNECTED: 'groupChatConnectionConnected',
+  FAILED: 'groupChatConnectionFailed',
+  NOT_CONNECTED: 'groupChatConnectionNotConnected',
+} as const;
+
+function nextSwitchTarget(current: string): string {
+  if (current === IM_PROVIDERS.FEISHU) return IM_PROVIDERS.DINGTALK;
+  if (current === IM_PROVIDERS.DINGTALK) return IM_PROVIDERS.FEISHU;
+  return IM_PROVIDERS.DINGTALK;
+}
 
 export function BrandingConfigPage() {
   const { t } = useTranslation('platform');
@@ -183,9 +198,20 @@ export function BrandingConfigPage() {
     : activeTab;
   useLocalizedValidation(form, !error && resolvedActiveTab === BRANDING_TAB_KEY);
   useLocalizedValidation(imForm, isPlatformAdmin && !error && !imChannelsError && !selectionError);
-  const provider = imSelection?.provider ?? (imChannels ? selectedImProvider(imChannels) : 'DINGTALK');
-  const selectionKnown = !selectionError && (provider === FEISHU_PROVIDER || provider === 'DINGTALK');
-  const providerLabel = selectionKnown ? provider === FEISHU_PROVIDER ? t('feishu') : t('dingtalk') : t('groupChatStatusUnknown');
+  const provider = imSelection?.provider ?? (imChannels ? selectedImProvider(imChannels) : IM_PROVIDERS.DINGTALK);
+  const isWecom = provider === IM_PROVIDERS.WECOM;
+  const selectionKnown = !selectionError
+    && (provider === FEISHU_PROVIDER || provider === IM_PROVIDERS.DINGTALK || isWecom);
+  const providerLabel = selectionKnown
+    ? isWecom ? t('wecom') : provider === FEISHU_PROVIDER ? t('feishu') : t('dingtalk')
+    : t('groupChatStatusUnknown');
+  const wecomConnectionStatus = isWecom
+    ? imChannels?.find((item) => item.provider === provider)?.connectionStatus ?? null
+    : null;
+  const wecomConnectionKey = wecomConnectionStatus
+    && wecomConnectionStatus in WECOM_CONNECTION_KEYS
+    ? WECOM_CONNECTION_KEYS[wecomConnectionStatus as keyof typeof WECOM_CONNECTION_KEYS]
+    : undefined;
   const messageWritesAvailable = isPlatformAdmin && selectionKnown && imChannels != null && !imChannelsError;
   const messageWritesAvailableRef = useRef(messageWritesAvailable);
   messageWritesAvailableRef.current = messageWritesAvailable;
@@ -244,7 +270,11 @@ export function BrandingConfigPage() {
   });
 
   const imMutation = useMutation({
-    mutationFn: ({ targetProvider, params }: { targetProvider: string; params: UpdateDingTalkImChannelParams }) => targetProvider === 'FEISHU' ? updateFeishuImChannel(params) : updateDingTalkImChannel(params),
+    mutationFn: ({ targetProvider, params }: { targetProvider: string; params: UpdateDingTalkImChannelParams }) => targetProvider === IM_PROVIDERS.WECOM
+      ? updateWecomImChannel(params)
+      : targetProvider === IM_PROVIDERS.FEISHU
+        ? updateFeishuImChannel(params)
+        : updateDingTalkImChannel(params),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: PLATFORM_IM_CHANNELS_QUERY_KEY }),
@@ -324,8 +354,9 @@ export function BrandingConfigPage() {
           enabled: values.enabled,
           appKey: values.appKey || '',
           appSecret: values.appSecret || '',
-          robotCode: values.robotCode || '',
           ...(targetProvider === FEISHU_PROVIDER ? { baseUrl: values.baseUrl || '' } : {}),
+          ...(targetProvider === IM_PROVIDERS.DINGTALK || targetProvider === FEISHU_PROVIDER
+            ? { robotCode: values.robotCode || '' } : {}),
         },
       });
     } catch {
@@ -504,7 +535,10 @@ export function BrandingConfigPage() {
     </>
   );
 
-  const switchTargetLabel = switchTarget === 'FEISHU' ? t('feishu') : t('dingtalk');
+  const switchTargetLabel = switchTarget === IM_PROVIDERS.FEISHU
+    ? t('feishu')
+    : switchTarget === IM_PROVIDERS.WECOM ? t('wecom') : t('dingtalk');
+  const otherProviderLabel = isWecom || provider === FEISHU_PROVIDER ? t('dingtalk') : t('feishu');
   const imDirty = notificationDirty || groupChatDirty;
   const notificationPane = (
     <div className="aw-platform-message-panels">
@@ -525,14 +559,14 @@ export function BrandingConfigPage() {
           <Button
             onClick={() => {
               if (channelWriteLock.current || !messageWritesAvailable) return;
-              setSwitchTarget(provider === 'FEISHU' ? 'DINGTALK' : 'FEISHU');
+              setSwitchTarget(nextSwitchTarget(provider));
               setSwitchError(null);
               setSwitchOpen(true);
             }}
             disabled={notificationDisabled}
           >
             {selectionKnown
-              ? t('switchChannel', { provider: provider === 'FEISHU' ? t('dingtalk') : t('feishu') })
+              ? t('switchChannel', { provider: otherProviderLabel })
               : t('switchChannelPending')}
           </Button>
         </div>
@@ -558,6 +592,11 @@ export function BrandingConfigPage() {
                     <Tag color={imChannel.enabled ? 'green' : undefined} className={imChannel.enabled ? undefined : 'aw-tag-gray'}>{imChannel.enabled ? t('savedEnabled') : t('savedDisabled')}</Tag>
                     <Tag color={hasImSecret ? 'green' : undefined} className={hasImSecret ? undefined : 'aw-tag-gray'}>{hasImSecret ? t('secretConfigured') : t('secretMissing')}</Tag>
                     <Tag color={imReady ? 'green' : 'orange'}>{imReady ? t('ready') : t('notReady')}</Tag>
+                    {isWecom && (
+                      <Tag color={wecomConnectionStatus === 'CONNECTED' ? 'green' : wecomConnectionStatus === 'FAILED' ? 'red' : 'default'}>
+                        {wecomConnectionKey ? t(wecomConnectionKey) : t('groupChatConnectionUnknown')}
+                      </Tag>
+                    )}
                   </>
                 ) : <Tag className="aw-tag-gray">{t('groupChatStatusUnknown')}</Tag>}
               </div>
@@ -611,12 +650,20 @@ export function BrandingConfigPage() {
               </div>
 
               <div className="aw-platform-message-fields">
-                <Form.Item label={provider === 'FEISHU' ? t('notificationAppIdLabel') : t('notificationAppKeyLabel')} name="appKey" validateTrigger={[]} rules={[({ getFieldValue }) => ({ validator: (_, value) => !getFieldValue('enabled') || value ? Promise.resolve() : Promise.reject(new Error(t('appKeyRequired'))) })]}>
-                  <Input placeholder={provider === 'FEISHU' ? 'cli_xxxxxx' : 'dingxxxxxx'} />
+                <Form.Item label={provider === FEISHU_PROVIDER ? t('notificationAppIdLabel') : isWecom ? t('wecomBotIdLabel') : t('notificationAppKeyLabel')} name="appKey" validateTrigger={[]} rules={[({ getFieldValue }) => ({ validator: (_, value) => !getFieldValue('enabled') || value ? Promise.resolve() : Promise.reject(new Error(t('appKeyRequired'))) })]}>
+                  <Input placeholder={isWecom ? undefined : provider === FEISHU_PROVIDER ? 'cli_xxxxxx' : 'dingxxxxxx'} />
                 </Form.Item>
                 {provider === 'DINGTALK' && <Form.Item label={t('notificationRobotCodeLabel')} name="robotCode" validateTrigger={[]} rules={[({ getFieldValue }) => ({ validator: (_, value) => !getFieldValue('enabled') || value ? Promise.resolve() : Promise.reject(new Error(t('robotCodeRequired'))) })]}>
                   <Input placeholder="robot_xxxxxx" />
                 </Form.Item>}
+                {isWecom && (
+                  <div className="aw-channel-section" style={{ gridColumn: '1 / -1' }}>
+                    <Typography.Text type="secondary">{t('wecomSharedCredentialHint')}</Typography.Text>
+                    <div>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('wecomLongConnectionHint')}</Typography.Text>
+                    </div>
+                  </div>
+                )}
                 {provider === FEISHU_PROVIDER && <Form.Item label={t('feishuBaseUrlLabel')} name="baseUrl" extra={t('feishuBaseUrlHint')}>
                   <Input placeholder={FEISHU_DEFAULT_BASE_URL} />
                 </Form.Item>}
@@ -636,7 +683,7 @@ export function BrandingConfigPage() {
           </Form>
         </Card>
       )}
-      {isPlatformAdmin && selectionKnown && provider && <GroupChatConfigPanel
+      {isPlatformAdmin && selectionKnown && provider && !isWecom && <GroupChatConfigPanel
         key={provider}
         provider={provider}
         disabled={!messageWritesAvailable || notificationSubmitting || switchSubmitting}
@@ -662,6 +709,20 @@ export function BrandingConfigPage() {
         onCancel={() => { if (!channelWriteLock.current) setSwitchOpen(false); }}
         destroyOnClose
       >
+        <div style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+          <span>{t('switchChannelSelectLabel')}</span>
+          <Select
+            aria-label={t('switchChannelSelectLabel')}
+            value={switchTarget}
+            onChange={setSwitchTarget}
+            disabled={switchSubmitting}
+            options={[
+              { value: IM_PROVIDERS.DINGTALK, label: t('dingtalk') },
+              { value: IM_PROVIDERS.FEISHU, label: t('feishu') },
+              { value: IM_PROVIDERS.WECOM, label: t('wecom') },
+            ]}
+          />
+        </div>
         <p>{t('switchChannelBody')}</p>
         {imDirty && <NoticeTip kind="warning" title={t('switchChannelDirty')} />}
         {switchError != null && <p className="aw-channel-switch-error" role="alert">{switchError}</p>}

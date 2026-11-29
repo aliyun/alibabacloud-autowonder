@@ -37,7 +37,7 @@ class PrdPreviewCluster {
 
     boolean enabled() { return properties.getCluster().isEnabled(); }
     boolean local(Owner owner) { return properties.getCluster().getNode().equals(owner.node()); }
-    URI peer(Owner owner) { return properties.getCluster().getPeers().get(owner.node()); }
+    URI peer(Owner owner) { return properties.getCluster().peerOrigin(owner.node()); }
 
     Owner acquire(String bindingId) {
         var candidate = new Owner(properties.getCluster().getNode(), UUID.randomUUID().toString(), false);

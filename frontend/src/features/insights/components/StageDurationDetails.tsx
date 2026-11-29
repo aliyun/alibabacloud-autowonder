@@ -48,8 +48,38 @@ export function formatStageDuration(ms?: number | null): string {
   return i18n.t('comparison.minutes', { ns: 'insights', value });
 }
 
+export function formatKnownWait(timing?: Pick<StageDurationStage, 'externalWaitMs' | 'otherWaitMs'>) {
+  const external = timing?.externalWaitMs;
+  const other = timing?.otherWaitMs ?? 0;
+  if (external == null && other === 0) return i18n.t('stages.unclassified', { ns: 'insights' });
+  return formatStageDuration((external ?? 0) + other);
+}
+
 export function formatStageDateTime(value: string) {
   return formatDateTime(value, { timeZone: 'Asia/Shanghai', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+type WaitBreakdown = Pick<StageDurationStage, 'otherWaitMs' | 'humanApprovalWaitMs' | 'humanApprovalWaitPartial' | 'pauseResumeWaitMs'>;
+
+export function waitCategoryColumns<T>(timingOf: (row: T) => WaitBreakdown | undefined) {
+  const categories = [['humanApprovalWaitMs', 'stages.humanApprovalWait'], ['pauseResumeWaitMs', 'stages.pauseResumeWait']] as const;
+  return categories.map(([field, label]) => ({
+    title: i18n.t(label, { ns: 'insights' }), width: 125,
+    render: (_: unknown, row: T) => {
+      const timing = timingOf(row);
+      const ms = timing?.[field];
+      const partial = field === 'humanApprovalWaitMs' && timing?.humanApprovalWaitPartial;
+      if (ms == null || (partial && ms === 0)) return i18n.t('stages.unclassified', { ns: 'insights' });
+      const time = formatStageDuration(ms);
+      return partial ? i18n.t('stages.atLeastWait', { ns: 'insights', time }) : time;
+    },
+  }));
+}
+
+function remainingOtherWait(timing?: WaitBreakdown) {
+  if (timing?.otherWaitMs == null) return undefined;
+  const remaining = timing.otherWaitMs - (timing.humanApprovalWaitMs ?? 0) - (timing.pauseResumeWaitMs ?? 0);
+  return remaining >= 0 ? remaining : undefined;
 }
 
 export function StageDurationDetails({ samples, total = false, basis = 'total' }: { samples: StageDurationSample[]; total?: boolean; basis?: StageTimeBasis }) {
@@ -57,7 +87,7 @@ export function StageDurationDetails({ samples, total = false, basis = 'total' }
   const duration = formatStageDuration;
   return <div>
     <p className="insight-caption">{t(total ? 'comparison.slowestNote' : basis === 'adjusted' ? 'stages.adjustedSlowest' : 'stages.slowestNote')}</p>
-    <Table<StageDurationSample> rowKey={sample => sample.dispatchId} pagination={false} dataSource={samples}
+    <Table<StageDurationSample> rowKey={sample => sample.dispatchId} pagination={false} dataSource={samples} tableLayout="fixed"
       expandable={total ? undefined : {
         rowExpandable: sample => !!sample.timing?.operations?.length || !!sample.timing?.observationDelayMs || !!sample.timing?.omittedOperationGroups,
         expandedRowRender: sample => <div>
@@ -71,10 +101,17 @@ export function StageDurationDetails({ samples, total = false, basis = 'total' }
               { title: t('stages.operationCount'), dataIndex: 'count' }, { title: t('stages.operationDuration'), dataIndex: 'durationMs', render: duration },
             ]} />
         </div>,
-      }} scroll={{ x: total ? 1100 : 1720 }} columns={[
+      }} scroll={{ x: total ? 1100 : 2180 }} columns={[
       { title: t('stages.workitem'), width: 260, render: (_, sample) => <a href={`/workitems/${sample.workitemId}`}><EllipsisText>{t('stages.workitemLabel', { id: sample.workitemId, title: sample.title })}</EllipsisText></a> },
       { title: t('stages.execution'), dataIndex: 'dispatchId', width: 100, render: (id: number) => t('stages.id', { id }) },
-      { title: t('stages.agent'), width: 160, render: (_, sample) => sample.agentName || (sample.agentId == null ? '—' : t('stages.agentFallback', { id: sample.agentId })) },
+      ...(!total ? [
+        { title: t('stages.knownWait'), width: 140, render: (_: unknown, sample: StageDurationSample) => formatKnownWait(sample.timing) },
+        ...waitCategoryColumns<StageDurationSample>(sample => sample.timing),
+      ] : []),
+      { title: t('stages.agent'), width: 160, render: (_, sample) => {
+        const name = sample.agentName || (sample.agentId == null ? '—' : t('stages.agentFallback', { id: sample.agentId }));
+        return <EllipsisText tooltip={name}>{name}</EllipsisText>;
+      } },
       { title: t('stages.agentVersion'), width: 180, render: (_, sample) => <StageVersionLabel sample={sample} /> },
       { title: t('stages.createdAt'), dataIndex: 'createdAt', width: 160, render: formatStageDateTime },
       { title: t('stages.state'), dataIndex: 'status', width: 110, render: (status: string) => <Tag>{t(stageLabelKey(STATUS_KEYS, status) ?? 'stages.status.unknown')}</Tag> },
@@ -83,7 +120,7 @@ export function StageDurationDetails({ samples, total = false, basis = 'total' }
       ...(!total ? [
         { title: t('stages.externalWait'), width: 150, render: (_: unknown, sample: StageDurationSample) =>
           sample.timing?.externalWaitMs == null ? t('stages.unclassified') : duration(sample.timing.externalWaitMs) },
-        { title: t('stages.otherWait'), width: 140, render: (_: unknown, sample: StageDurationSample) => duration(sample.timing?.otherWaitMs) },
+        { title: t('stages.otherWait'), width: 140, render: (_: unknown, sample: StageDurationSample) => duration(remainingOtherWait(sample.timing)) },
         { title: t('stages.afterKnownWait'), width: 180, render: (_: unknown, sample: StageDurationSample) => duration(sample.timing?.afterKnownWaitMs ?? sample.durationMs) },
         { title: t('stages.unknown'), width: 150, render: (_: unknown, sample: StageDurationSample) => <div>{duration(sample.timing?.unknownMs ?? sample.durationMs)}
           {!!sample.timing?.unobservedTailMs && <small>{t('stages.tailValue', { time: duration(sample.timing.unobservedTailMs) })}</small>}</div> },

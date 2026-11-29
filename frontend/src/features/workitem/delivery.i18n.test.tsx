@@ -7,7 +7,7 @@ import { RuntimeLogDrawer } from './components/RuntimeLogDrawer';
 import { HumanInterventionBadge } from './components/HumanInterventionBadge';
 import { TokenUsageBadge } from './components/TokenUsageBadge';
 import { runtimeStatusLabel, artifactTypeLabel } from './runtimeLabels';
-import { artifactCategories, groupArtifactsByExecution } from './artifactGrouping';
+import { artifactCategories } from './artifactGrouping';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -217,16 +217,12 @@ it('preserves log filters and raw event content while drawer controls and timest
   expect(screen.getByRole('columnheader', { name: 'Time' })).toBeInTheDocument();
   expect(screen.getByText(/^Refreshes every 3 seconds · 1 event/)).toBeInTheDocument();
 });
-it('resolves category and known enum labels on demand while preserving unknown protocol values and grouping payloads', async () => {
+it('resolves category and known enum labels on demand while preserving unknown protocol values and payloads', async () => {
   const file = { id: 1, dispatchId: 44, type: 'EVIDENCE', name: authored, workitemId: 42, size: 1, gmtCreate: '' };
-  const steps = [{ name: authored, attempts: [{ dispatchId: 44, executorName: null, status: 'FAILED', startedAt: null, durationMs: null }] }];
   expect(artifactCategories.find(category => category.key === 'evidence')?.label).toBe('验证证据');
   await language('en-US');
   expect(artifactCategories.find(category => category.key === 'evidence')?.label).toBe('Verification evidence');
-  const group = groupArtifactsByExecution(steps, [file])[0];
-  expect(group.label).toBe('Execution 1 · Failed');
-  expect(group.status).toBe('FAILED');
-  expect(group.artifacts[0]).toBe(file);
+  expect(file.name).toBe(authored);
   expect(runtimeStatusLabel('FUTURE_STATUS')).toBe('FUTURE_STATUS');
   expect(artifactTypeLabel('EVIDENCE')).toBe('Verification evidence');
   expect(artifactTypeLabel('FUTURE_TYPE')).toBe('FUTURE_TYPE');

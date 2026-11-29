@@ -8,6 +8,7 @@ export const TYPE_TAG_COLOR: Record<string, StatusColorKey> = {
   SCHEDULED_TASK_RUN_FAILED: 'red',
   SCHEDULED_TASK_RUN_TIMED_OUT: 'red',
   DELIVERY_BLOCKED: 'red',
+  WORKITEM_EXECUTION_ABNORMAL: 'red',
   REVIEW_REQUIRED: 'amber',
   SCHEDULED_TASK_RUN_WAITING_HUMAN: 'amber',
   SCHEDULED_TASK_RESUME_DEGRADED: 'amber',
@@ -62,6 +63,7 @@ export const typeKeys = {
   SCHEDULED_TASK_RUN_SKIPPED: 'types.SCHEDULED_TASK_RUN_SKIPPED',
   PASSWORD_RESET_BY_ADMIN: 'types.PASSWORD_RESET_BY_ADMIN',
   DUPLICATE_INTENT: 'types.DUPLICATE_INTENT',
+  WORKITEM_EXECUTION_ABNORMAL: 'types.WORKITEM_EXECUTION_ABNORMAL',
 } as const;
 
 export function typeLabel(type: string, t: TFunction<'notification'>): string {

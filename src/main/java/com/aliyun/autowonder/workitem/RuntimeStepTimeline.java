@@ -201,9 +201,9 @@ class RuntimeStepTimeline {
         return duration == null ? null : duration.total;
     }
 
-    long otherWaitOf(SdlcStepDO step) {
+    long pauseResumeWaitOf(SdlcStepDO step) {
         StepDuration duration = durationByOrder.get(step.getStepOrder());
-        return duration == null ? 0 : duration.otherWait;
+        return duration == null ? 0 : duration.pauseResumeWait;
     }
 
     boolean isOpen(SdlcStepDO step) {
@@ -299,7 +299,7 @@ class RuntimeStepTimeline {
 
     private static final class StepDuration {
         private long total;
-        private long otherWait;
+        private long pauseResumeWait;
         private Date openStart;
         private Date stoppedAt;
         private Integer attempt;
@@ -309,7 +309,7 @@ class RuntimeStepTimeline {
             if (stoppedAt == null) return;
             long wait = positiveDelta(stoppedAt, time);
             total += wait;
-            otherWait += wait;
+            pauseResumeWait += wait;
             openStart = time;
             stoppedAt = null;
         }

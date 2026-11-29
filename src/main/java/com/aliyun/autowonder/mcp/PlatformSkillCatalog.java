@@ -56,8 +56,12 @@ public class PlatformSkillCatalog {
                             "autowonder.bind_agent_environment_variables",
                             "autowonder.unbind_agent_environment_variables")),
             skill("autowonder-project-navigator", PLATFORM_SKILL_TYPE, "AutoWonder Project Navigator",
-                    "List AutoWonder projects available to the token owner before selecting an MCP workspace.",
-                    List.of("autowonder.list_projects")),
+                    "Discover and manage AutoWonder workspaces through MCP: list accessible projects, read "
+                            + "workspace detail, create, update, soft-delete, browse the recycle bin and restore.",
+                    List.of("autowonder.list_projects", "autowonder.get_workspace",
+                            "autowonder.create_workspace", "autowonder.update_workspace",
+                            "autowonder.delete_workspace", "autowonder.list_workspace_recycle_bin",
+                            "autowonder.restore_workspace")),
             skill(USER_DIRECTORY_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder 用户与成员信息",
                     "Query the token owner's personal profile and workspace membership, and list the human "
                             + "members of a workspace through MCP tools.",

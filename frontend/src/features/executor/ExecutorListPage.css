@@ -55,16 +55,43 @@ html .executor-owner-cell .ant-tag a:hover {
 
 .executor-owner-name {
   font-size: 12px;
+  min-width: 0;
+}
+
+/* 归属列整体可收缩：小队标签按列宽换行/省略，不越界压到「机器」列。 */
+.executor-owner-cell {
+  min-width: 0;
 }
 
 /* 表格单元：名称常规字重 13px，次要行 11px 灰。 */
 html .ant-table-tbody .ant-btn.ant-btn-link.executor-name-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
   height: auto;
   max-width: 100%;
+  overflow: hidden;
   padding: 0;
   font-size: 13px;
   font-weight: 400;
+  text-align: left;
   color: var(--aw-text);
+}
+
+/* antd Button 默认 nowrap 且不裁剪：内层文本块负责单行省略，按钮只负责点击与聚焦。 */
+.executor-name-text {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.executor-owner-cell .ant-tag {
+  max-width: 100%;
+  min-width: 0;
 }
 
 html .ant-table-tbody .ant-btn.ant-btn-link.executor-name-link:not(:disabled):hover {

@@ -195,9 +195,10 @@ export function PlatformAdminPanel() {
       key: 'administrator',
       width: '24%',
       render: (_, admin) => (
-        <span style={{ position: 'relative' }}>
-          <span style={{ fontWeight: 500 }}>{displayName(admin)}</span>
-          {admin.self && <Tag color="blue" style={{ position: 'absolute', marginLeft: 6, whiteSpace: 'nowrap' }}>{t('me')}</Tag>}
+        // 「我」Tag 改用 flex 排在名字之后，名字省略时标签不会被绝对定位压住。
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <EllipsisText tooltip={displayName(admin)} style={{ fontWeight: 500 }}>{displayName(admin)}</EllipsisText>
+          {admin.self && <Tag color="blue" style={{ flexShrink: 0, marginInlineEnd: 0 }}>{t('me')}</Tag>}
         </span>
       ),
     },

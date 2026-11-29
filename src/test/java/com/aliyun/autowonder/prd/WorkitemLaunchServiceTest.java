@@ -26,9 +26,10 @@ class WorkitemLaunchServiceTest {
     private final WorkitemLaunchDao launches = mock(WorkitemLaunchDao.class);
     private final WorkitemLaunchAccess access = mock(WorkitemLaunchAccess.class);
     private final PrdDesignRuntimeDao runtimes = mock(PrdDesignRuntimeDao.class);
+    private final PrdDesignDao designs = mock(PrdDesignDao.class);
     private final AgentConversationDao conversations = mock(AgentConversationDao.class);
     private final WorkitemLaunchService service = new WorkitemLaunchService(
-            launches, access, mock(PrdDesignDao.class), mock(PrdDesignService.class), runtimes, conversations,
+            launches, access, designs, mock(PrdDesignService.class), runtimes, conversations,
             mock(AgentConversationTurnDao.class), mock(AgentDao.class), mock(SquadMemberDao.class),
             mock(WorkitemClarificationConversationService.class));
 
@@ -56,7 +57,10 @@ class WorkitemLaunchServiceTest {
     @Test
     void retriesFailedCheckoutOnAnotherExecutorAndKeepsTheConversation() {
         var launch = prepareRetry("FAILED_PREPARING", 0L);
-        when(access.check(eq(1L), eq(true), any(), any(), eq(true))).thenReturn(10L);
+        var design = new PrdDesignDO();
+        design.setTargetConfigJson("{\"managedDesign\":true}");
+        when(designs.findByWorkitem(1L, 2L)).thenReturn(design);
+        when(access.check(eq(1L), eq(true), any(), any(), eq(true), eq(true))).thenReturn(10L);
         when(launches.retry(launch)).thenReturn(1);
 
         service.retry(1L, 2L);
@@ -68,7 +72,7 @@ class WorkitemLaunchServiceTest {
     @Test
     void refusesToMoveANativeDraftWhenPreviewStartupFailed() {
         prepareRetry("FAILED_STARTING", 17L);
-        when(access.check(eq(1L), eq(true), any(), any(), eq(false))).thenReturn(10L);
+        when(access.check(eq(1L), eq(true), any(), any(), eq(false), eq(false))).thenReturn(10L);
 
         assertThrows(BizException.class, () -> service.retry(1L, 2L));
 

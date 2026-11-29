@@ -20,6 +20,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -27,11 +28,15 @@ import java.util.regex.Pattern;
 public class PlatformImChannelConfigService {
     private static final Logger log = LoggerFactory.getLogger(PlatformImChannelConfigService.class);
     private static final Pattern FEISHU_APP_ID = Pattern.compile("cli_[A-Za-z0-9]+");
+    public static final String SUBSCRIPTION_MODE_HTTP = "HTTP";
+    public static final String SUBSCRIPTION_MODE_LONG_CONNECTION = "LONG_CONNECTION";
 
     private final PlatformImChannelConfigDao configDao;
     private final SecretCrypto secretCrypto;
     private final ObjectMapper objectMapper;
     private final ImChannelIdentityGuard identityGuard;
+    private com.aliyun.autowonder.integration.wecom.WecomBindingDao wecomBindings;
+    private UserImIdentityDao userIdentities;
 
     public PlatformImChannelConfigService(PlatformImChannelConfigDao configDao,
                                    SecretCrypto secretCrypto) {
@@ -53,6 +58,14 @@ public class PlatformImChannelConfigService {
         this.secretCrypto = secretCrypto;
         this.objectMapper = objectMapper;
         this.identityGuard = identityGuard;
+    }
+
+    /** A new WeCom Bot ID invalidates the previous bot's identities and group bindings. */
+    @Autowired(required = false)
+    void setWecomIdentityStore(com.aliyun.autowonder.integration.wecom.WecomBindingDao bindings,
+                               UserImIdentityDao identities) {
+        this.wecomBindings = bindings;
+        this.userIdentities = identities;
     }
 
     public List<PlatformImChannelConfigVO> list(long userId) {
@@ -96,6 +109,98 @@ public class PlatformImChannelConfigService {
     @Transactional
     public PlatformImChannelConfigVO updateDingTalk(long userId, UpdateDingTalkChannelRequest request) {
         return update(userId, "DINGTALK", request);
+    }
+
+    /**
+     * The WeCom bot uses one credential pair for group chat and personal notifications. A blank Bot
+     * ID or Secret keeps the stored value; changing the Bot ID requires the matching Secret and
+     * invalidates the previous bot's group bindings and personal identities.
+     */
+    @Transactional
+    public PlatformImChannelConfigVO updateWecom(long userId, UpdateDingTalkChannelRequest request) {
+        String provider = "WECOM";
+        try {
+            if (request == null) {
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.request_required", new Object[0], "请求不能为空");
+            }
+            String requestedBotId = normalizeLength(request.getAppKey(), 128, "botId");
+            String appSecret = normalizeLength(request.getAppSecret(), 1024, "appSecret");
+            configDao.lockSelection();
+            PlatformImChannelConfigDO existing = configDao.findByProviderAndPurpose(
+                    provider, ImChannelPurpose.NOTIFY.name());
+            String storedBotId = existing == null ? null : existing.getAppKey();
+            String botId = requestedBotId == null ? storedBotId : requestedBotId;
+            if (!hasText(botId)) {
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.wecom_bot_id_required",
+                        new Object[0], "请填写企业微信机器人 Bot ID");
+            }
+            boolean identityChanged = existing != null && !Objects.equals(storedBotId, botId);
+            if (identityChanged && appSecret == null) {
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.wecom_secret_required",
+                        new Object[0], "更换 Bot ID 时必须填写配套 Secret");
+            }
+            String credentialRef;
+            if (appSecret != null) {
+                credentialRef = normalizeCredentialRef(secretCrypto.encrypt(appSecret));
+            } else {
+                credentialRef = existing == null ? null : existing.getCredentialRef();
+            }
+            boolean enabled = request.isEnabled();
+            PlatformImChannelConfigDO next = new PlatformImChannelConfigDO();
+            next.setProvider(provider);
+            next.setPurpose(ImChannelPurpose.NOTIFY.name());
+            next.setSubscriptionMode(SUBSCRIPTION_MODE_LONG_CONNECTION);
+            next.setEnabled(enabled ? 1 : 0);
+            next.setRouteVersion(nextRouteVersion(existing, enabled, botId, null));
+            next.setAppKey(botId);
+            next.setCredentialRef(credentialRef);
+            next.setCreatorId(userId);
+            next.setModifierId(userId);
+            configDao.upsert(next);
+            PlatformImChannelConfigDO saved = configDao.findByProviderAndPurpose(
+                    provider, ImChannelPurpose.NOTIFY.name());
+            PlatformImChannelConfigDO effective = saved == null ? next : saved;
+            if (effective.getEnabled() == 1 && !isNotifyComplete(effective)) {
+                throw new BizException(ErrorCode.IM_CHANNEL_NOT_READY);
+            }
+            if (identityChanged) {
+                // The new bot sees different userids and groups; the old identities cannot be reused.
+                if (wecomBindings != null && existing.getId() != null) {
+                    wecomBindings.deleteByPlatformConfig(existing.getId());
+                }
+                if (userIdentities != null) {
+                    userIdentities.softDeleteByProvider(provider, userId);
+                }
+                log.info("WeCom bot identity changed; previous bindings and identities invalidated operatorId={}",
+                        userId);
+            }
+            configDao.disableOthers(provider, ImChannelPurpose.NOTIFY.name(), userId);
+            if (!provider.equals(selectedProviderOrNull())) {
+                configDao.switchProvider(provider);
+            } else {
+                configDao.selectProvider(provider);
+            }
+            log.info("IM notification platform config updated provider={} enabled={} secretConfigured={} operatorId={}",
+                    provider, effective.getEnabled() == 1, hasText(effective.getCredentialRef()), userId);
+            PlatformImChannelConfigVO vo = toVO(effective);
+            vo.setSelected(true);
+            return vo;
+        } catch (AlreadyLoggedException e) {
+            throw e;
+        } catch (BizException e) {
+            if (isExpected(e)) {
+                throw e;
+            }
+            AlreadyLoggedException safe = ImLogSupport.safeThrowable(e);
+            log.error("IM notification platform config update failed provider={} operatorId={}",
+                    provider, userId, safe);
+            throw safe;
+        } catch (RuntimeException e) {
+            AlreadyLoggedException safe = ImLogSupport.safeThrowable(e);
+            log.error("IM notification platform config update failed provider={} operatorId={}",
+                    provider, userId, safe);
+            throw safe;
+        }
     }
 
     public String selectedProvider() {
@@ -309,6 +414,7 @@ public class PlatformImChannelConfigService {
             boolean identityChanged = identityDiffers(existing, identity);
             boolean newApplication = identityChanged
                     && !Objects.equals(existing.getAppKey(), identity.appKey());
+            String subscriptionMode = normalizeSubscriptionMode(normalized, request, existing);
             String appSecret = normalizeLength(request.getAppSecret(), 1024, "appSecret");
             String verificationToken = normalizeLength(
                     request.getVerificationToken(), 512, "verificationToken");
@@ -316,7 +422,8 @@ public class PlatformImChannelConfigService {
             String baseUrl = normalizeHttpsUrl(request.getBaseUrl());
             if (newApplication) {
                 // A new application never inherits the previous application's credentials.
-                requireNewApplicationCredentials(normalized, appSecret, verificationToken);
+                requireNewApplicationCredentials(normalized, subscriptionMode, appSecret,
+                        verificationToken);
             }
             // A new application never needs the old bundle: an unreadable old secret must not block
             // replacing the identity, because the request already carries the new credentials.
@@ -338,6 +445,7 @@ public class PlatformImChannelConfigService {
             PlatformImChannelConfigDO next = new PlatformImChannelConfigDO();
             next.setProvider(normalized);
             next.setPurpose(ImChannelPurpose.GROUP_CHAT.name());
+            next.setSubscriptionMode(subscriptionMode);
             next.setEnabled(enabled ? 1 : 0);
             next.setRouteVersion(groupChatRouteVersion(existing, enabled,
                     identity.appKey(), identity.robotCode()));
@@ -407,6 +515,12 @@ public class PlatformImChannelConfigService {
                 ImProviderType.normalize(provider), ImChannelPurpose.GROUP_CHAT.name());
     }
 
+    /** The notification row; WeCom uses it as the single group-chat and notification credential. */
+    public PlatformImChannelConfigDO findNotify(String provider) {
+        return configDao.findByProviderAndPurpose(
+                ImProviderType.normalize(provider), ImChannelPurpose.NOTIFY.name());
+    }
+
     public PlatformImChannelConfigDO findGroupChatById(Long id) {
         if (id == null) {
             return null;
@@ -425,12 +539,22 @@ public class PlatformImChannelConfigService {
                 ImChannelPurpose.GROUP_CHAT.name());
     }
 
+    /** WeCom delivery fences the single shared notification row instead of a group-chat row. */
+    public PlatformImChannelConfigDO lockNotifyForDelivery(String provider) {
+        return configDao.lockGroupChatConfig(ImProviderType.normalize(provider),
+                ImChannelPurpose.NOTIFY.name());
+    }
+
     public boolean isGroupChatEnabled(String provider) {
-        PlatformImChannelConfigDO config = findGroupChat(provider);
+        PlatformImChannelConfigDO config = "WECOM".equals(ImProviderType.normalize(provider))
+                ? findNotify(provider) : findGroupChat(provider);
         return config != null && Integer.valueOf(1).equals(config.getEnabled());
     }
 
     public boolean isGroupChatReady(String provider) {
+        if ("WECOM".equals(ImProviderType.normalize(provider))) {
+            return isReady(provider);
+        }
         PlatformImChannelConfigDO config = findGroupChat(provider);
         return config != null && Integer.valueOf(1).equals(config.getEnabled())
                 && isGroupChatReadyConfig(config);
@@ -498,6 +622,9 @@ public class PlatformImChannelConfigService {
                         "飞书 appId 格式不正确");
             }
             robotCode = null;
+        } else if ("WECOM".equals(provider)) {
+            appKey = normalizeLength(request.getAppKey(), 128, "botId");
+            robotCode = null;
         } else {
             appKey = normalizeLength(request.getAppKey(), 128, "appKey");
             robotCode = normalizeLength(request.getRobotCode(), 128, "robotCode");
@@ -522,18 +649,61 @@ public class PlatformImChannelConfigService {
                 || !Objects.equals(existing.getRobotCode(), identity.robotCode());
     }
 
-    private static void requireNewApplicationCredentials(String provider, String appSecret,
-                                                         String verificationToken) {
+    private static void requireNewApplicationCredentials(String provider, String subscriptionMode,
+                                                         String appSecret, String verificationToken) {
         if (!hasText(appSecret)) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "im.group_chat_new_app_secret_required", new Object[0],
                     "应用身份已变更，请填写新应用的 AppSecret");
         }
-        if ("FEISHU".equals(provider) && !hasText(verificationToken)) {
+        if ("FEISHU".equals(provider) && SUBSCRIPTION_MODE_HTTP.equals(subscriptionMode)
+                && !hasText(verificationToken)) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "im.group_chat_new_app_token_required", new Object[0],
                     "飞书应用身份已变更，请填写新应用的 Verification Token");
         }
+    }
+
+    /**
+     * The subscription mode only applies to the Feishu shared group chat. A missing request value
+     * keeps the stored mode so an upgraded client never silently changes a running channel.
+     */
+    private static String normalizeSubscriptionMode(String provider,
+                                                    UpdateGroupChatConfigRequest request,
+                                                    PlatformImChannelConfigDO existing) {
+        if ("WECOM".equals(provider)) {
+            return SUBSCRIPTION_MODE_LONG_CONNECTION;
+        }
+        if (!"FEISHU".equals(provider)) {
+            return subscriptionMode(existing);
+        }
+        String requested = trimToNull(request.getSubscriptionMode());
+        if (requested == null) {
+            return subscriptionMode(existing);
+        }
+        String mode = requested.toUpperCase(Locale.ROOT);
+        if (!SUBSCRIPTION_MODE_HTTP.equals(mode) && !SUBSCRIPTION_MODE_LONG_CONNECTION.equals(mode)) {
+            throw BizException.keyed(ErrorCode.PARAM_INVALID,
+                    "im.subscription_mode_invalid", new Object[0],
+                    "事件订阅方式取值不合法");
+        }
+        return mode;
+    }
+
+    /** Legacy rows and non-Feishu channels always resolve to the HTTP callback mode. */
+    public static String subscriptionMode(PlatformImChannelConfigDO config) {
+        String mode = config == null ? null : config.getSubscriptionMode();
+        if (config != null && "WECOM".equals(config.getProvider())) {
+            return SUBSCRIPTION_MODE_LONG_CONNECTION;
+        }
+        return SUBSCRIPTION_MODE_LONG_CONNECTION.equals(mode)
+                ? SUBSCRIPTION_MODE_LONG_CONNECTION : SUBSCRIPTION_MODE_HTTP;
+    }
+
+    public static boolean isLongConnection(PlatformImChannelConfigDO config) {
+        return config != null
+                && ("FEISHU".equals(config.getProvider()) || "WECOM".equals(config.getProvider()))
+                && SUBSCRIPTION_MODE_LONG_CONNECTION.equals(subscriptionMode(config));
     }
 
     private ImGroupChatCredentials mergeCredentials(ImGroupChatCredentials current,
@@ -590,13 +760,18 @@ public class PlatformImChannelConfigService {
     private static boolean isNotifyComplete(PlatformImChannelConfigDO config) {
         return hasText(config.getAppKey())
                 && hasText(config.getCredentialRef())
-                && ("FEISHU".equals(config.getProvider()) || hasText(config.getRobotCode()));
+                && (isSingleCredentialProvider(config.getProvider()) || hasText(config.getRobotCode()));
     }
 
     private static boolean isGroupChatComplete(PlatformImChannelConfigDO config) {
         return hasText(config.getAppKey())
                 && hasText(config.getCredentialRef())
-                && ("FEISHU".equals(config.getProvider()) || hasText(config.getRobotCode()));
+                && (isSingleCredentialProvider(config.getProvider()) || hasText(config.getRobotCode()));
+    }
+
+    /** Feishu and WeCom authenticate with one application identity and no robot code. */
+    private static boolean isSingleCredentialProvider(String provider) {
+        return "FEISHU".equals(provider) || "WECOM".equals(provider);
     }
 
     private boolean isGroupChatReadyConfig(PlatformImChannelConfigDO config) {
@@ -607,7 +782,10 @@ public class PlatformImChannelConfigService {
         if (credentials == null || !hasText(credentials.appSecret())) {
             return false;
         }
+        // The persistent connection authenticates with App ID + AppSecret only; the callback-only
+        // Verification Token is required again as soon as the channel switches back to HTTP.
         return !"FEISHU".equals(config.getProvider())
+                || isLongConnection(config)
                 || hasText(credentials.verificationToken());
     }
 
@@ -623,15 +801,20 @@ public class PlatformImChannelConfigService {
         vo.setBaseUrl(config.getBaseUrl());
         vo.setSecretConfigured(hasText(config.getCredentialRef()));
         vo.setReady(vo.isEnabled() && isNotifyComplete(config));
+        vo.setConnectionStatus("NOT_APPLICABLE");
         return vo;
     }
 
     private GroupChatConfigVO toGroupChatVO(String provider, PlatformImChannelConfigDO config) {
         GroupChatConfigVO vo = new GroupChatConfigVO();
         vo.setProvider(provider);
+        vo.setSubscriptionMode(SUBSCRIPTION_MODE_HTTP);
+        vo.setConnectionStatus("NOT_APPLICABLE");
         if (config == null) {
             return vo;
         }
+        String mode = subscriptionMode(config);
+        vo.setSubscriptionMode(mode);
         vo.setConfigured(true);
         vo.setDesiredEnabled(Integer.valueOf(1).equals(config.getEnabled()));
         vo.setReady(vo.isDesiredEnabled() && isGroupChatComplete(config));

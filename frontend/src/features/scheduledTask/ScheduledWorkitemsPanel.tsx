@@ -7,6 +7,7 @@ import { TableCard, TableFooter } from '@/shared/ui/TableCard';
 import { StatusTag, type StatusColorKey } from '@/shared/ui/StatusTag';
 import { TimeCell } from '@/shared/ui/TimeCell';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
+import { EllipsisText } from '@/shared/ui/EllipsisText';
 import { useState, type ReactNode } from 'react';
 import { Button, DatePicker, Input, Modal, Segmented, Space, Tooltip, message } from 'antd';
 import { Table } from '@/shared/theme/ThemedTable';
@@ -138,7 +139,7 @@ export function ScheduledWorkitemsPanel() {
       title: t('columns.workitem'), align: 'left',
       dataIndex: 'title',
       width: 240,
-      render: (title: string, record) => <a onClick={() => navigate(`/workitems/${record.id}`)}>{title}</a>,
+      render: (title: string, record) => <EllipsisText tooltip={title}><a onClick={() => navigate(`/workitems/${record.id}`)}>{title}</a></EllipsisText>,
     },
     {
       title: t('columns.phase'),
@@ -194,6 +195,7 @@ export function ScheduledWorkitemsPanel() {
       >
         <Table
           scroll={{ x: 800 }}
+          tableLayout="fixed"
           rowKey="id"
           columns={columns}
           dataSource={items}

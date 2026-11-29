@@ -9,6 +9,8 @@ import com.aliyun.autowonder.im.dto.PlatformImSelectionVO;
 import com.aliyun.autowonder.im.dto.SelectImChannelRequest;
 import com.aliyun.autowonder.im.dto.UpdateDingTalkChannelRequest;
 import com.aliyun.autowonder.im.dto.UpdateGroupChatConfigRequest;
+import com.aliyun.autowonder.integration.feishu.FeishuLongConnectionStatusStore;
+import com.aliyun.autowonder.integration.wecom.WecomConnectionStatusStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,26 +28,75 @@ public class PlatformImChannelConfigController {
     private final PlatformImChannelConfigService configService;
     private final SystemAdminService systemAdminService;
     private final ImChannelRuntimeStatusService statusService;
+    private final FeishuLongConnectionStatusStore connectionStatusStore;
+    private final WecomConnectionStatusStore wecomStatusStore;
 
     public PlatformImChannelConfigController(
             PlatformImChannelConfigService configService,
             SystemAdminService systemAdminService) {
-        this(configService, systemAdminService, null);
+        this(configService, systemAdminService, null, null, null);
+    }
+
+    public PlatformImChannelConfigController(
+            PlatformImChannelConfigService configService,
+            SystemAdminService systemAdminService,
+            ImChannelRuntimeStatusService statusService) {
+        this(configService, systemAdminService, statusService, null, null);
+    }
+
+    public PlatformImChannelConfigController(
+            PlatformImChannelConfigService configService,
+            SystemAdminService systemAdminService,
+            ImChannelRuntimeStatusService statusService,
+            FeishuLongConnectionStatusStore connectionStatusStore) {
+        this(configService, systemAdminService, statusService, connectionStatusStore, null);
     }
 
     @Autowired
     public PlatformImChannelConfigController(
             PlatformImChannelConfigService configService,
             SystemAdminService systemAdminService,
-            ImChannelRuntimeStatusService statusService) {
+            ImChannelRuntimeStatusService statusService,
+            FeishuLongConnectionStatusStore connectionStatusStore,
+            WecomConnectionStatusStore wecomStatusStore) {
         this.configService = configService;
         this.systemAdminService = systemAdminService;
         this.statusService = statusService;
+        this.connectionStatusStore = connectionStatusStore;
+        this.wecomStatusStore = wecomStatusStore;
     }
 
     @GetMapping
     public Result<List<PlatformImChannelConfigVO>> list() {
-        return Result.ok(configService.list(AutoWonderContext.get().getUserId()));
+        List<PlatformImChannelConfigVO> channels =
+                configService.list(AutoWonderContext.get().getUserId());
+        channels.forEach(this::withWecomStatus);
+        return Result.ok(channels);
+    }
+
+    @GetMapping("/wecom")
+    public Result<PlatformImChannelConfigVO> wecom() {
+        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(),
+                "配置企业微信机器人", "access.admin.im_denied");
+        PlatformImChannelConfigVO vo = configService.list(AutoWonderContext.get().getUserId())
+                .stream().filter(item -> "WECOM".equals(item.getProvider())).findFirst()
+                .orElseGet(() -> {
+                    PlatformImChannelConfigVO empty = new PlatformImChannelConfigVO();
+                    empty.setProvider("WECOM");
+                    empty.setPurpose(ImChannelPurpose.NOTIFY.name());
+                    empty.setSelected(true);
+                    return empty;
+                });
+        return Result.ok(withWecomStatus(vo));
+    }
+
+    @PutMapping("/wecom")
+    public Result<PlatformImChannelConfigVO> updateWecom(
+            @Valid @RequestBody UpdateDingTalkChannelRequest request) {
+        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(),
+                "配置企业微信机器人", "access.admin.im_denied");
+        return Result.ok(withWecomStatus(
+                configService.updateWecom(AutoWonderContext.get().getUserId(), request)));
     }
 
     @PutMapping("/feishu")
@@ -90,17 +141,66 @@ public class PlatformImChannelConfigController {
                 AutoWonderContext.get().getUserId(), provider, request)));
     }
 
+    private PlatformImChannelConfigVO withWecomStatus(PlatformImChannelConfigVO vo) {
+        if (!"WECOM".equals(vo.getProvider())) {
+            if (vo.getConnectionStatus() == null) {
+                vo.setConnectionStatus("NOT_APPLICABLE");
+            }
+            return vo;
+        }
+        if (vo.getAppKey() == null || vo.getAppKey().isBlank()) {
+            vo.setConnectionStatus("NOT_CONFIGURED");
+            return vo;
+        }
+        if (!vo.isEnabled()) {
+            vo.setConnectionStatus("DISABLED");
+            return vo;
+        }
+        if (wecomStatusStore == null) {
+            vo.setConnectionStatus("UNKNOWN");
+            return vo;
+        }
+        try {
+            PlatformImChannelConfigDO config = configService.findNotify("WECOM");
+            vo.setConnectionStatus(config == null
+                    ? WecomConnectionStatusStore.Status.NOT_CONNECTED.name()
+                    : wecomStatusStore.get(config.getId()).name());
+        } catch (RuntimeException e) {
+            vo.setConnectionStatus("UNKNOWN");
+        }
+        return vo;
+    }
+
     private GroupChatConfigVO withStatus(GroupChatConfigVO vo) {
         if (statusService == null) {
             vo.setStatus(ImChannelRuntimeStatusService.Status.DISABLED.name());
-            return vo;
+        } else {
+            ImChannelRuntimeStatusService.RuntimeStatus status =
+                    statusService.status(vo.getProvider());
+            vo.setStatus(status.status().name());
+            vo.setDrainingCount(status.drainingCount());
+            vo.setFailedCount(status.failedCount());
+            vo.setUnknownCount(status.unknownCount());
         }
-        ImChannelRuntimeStatusService.RuntimeStatus status =
-                statusService.status(vo.getProvider());
-        vo.setStatus(status.status().name());
-        vo.setDrainingCount(status.drainingCount());
-        vo.setFailedCount(status.failedCount());
-        vo.setUnknownCount(status.unknownCount());
+        vo.setConnectionStatus(connectionStatus(vo));
         return vo;
+    }
+
+    /** The persistent-connection state is independent of the platform access status. */
+    private String connectionStatus(GroupChatConfigVO vo) {
+        if (!"FEISHU".equals(vo.getProvider())
+                || !PlatformImChannelConfigService.SUBSCRIPTION_MODE_LONG_CONNECTION
+                        .equals(vo.getSubscriptionMode())
+                || connectionStatusStore == null) {
+            return "NOT_APPLICABLE";
+        }
+        try {
+            PlatformImChannelConfigDO config = configService.findGroupChat(vo.getProvider());
+            return config == null
+                    ? FeishuLongConnectionStatusStore.Status.NOT_CONNECTED.name()
+                    : connectionStatusStore.get(config.getId()).name();
+        } catch (RuntimeException e) {
+            return "UNKNOWN";
+        }
     }
 }

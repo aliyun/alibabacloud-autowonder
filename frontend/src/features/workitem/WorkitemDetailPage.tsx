@@ -331,7 +331,8 @@ export function WorkitemDetailPage() {
             watchLoading={watchMutation.isPending}
             designActions={<>
               <Popover content={t('launch.designHint')} trigger="hover" placement="top">
-                <Button className="aw-op-solid" loading={opening === 'design'} onClick={() => void openActivity('design')}>{t('launch.design')}</Button>
+                <Button className="aw-op-solid" icon={<AwStrokeIcon name="menu" />}
+                  loading={opening === 'design'} onClick={() => void openActivity('design')}>{t('launch.design')}</Button>
               </Popover>
               {AI_CLARIFICATION_ENABLED && <Popover content={t('launch.clarifyHint')} trigger="hover" placement="top">
                 <Button className="aw-op-solid" icon={<AwStrokeIcon name="msg" />}

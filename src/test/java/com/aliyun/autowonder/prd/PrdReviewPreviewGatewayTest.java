@@ -10,10 +10,17 @@ import com.aliyun.autowonder.websocket.ExecutorWsAuthenticator;
 import javax.servlet.http.*;
 import javax.websocket.*;
 import javax.websocket.server.*;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
+import java.util.zip.Deflater;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -96,6 +103,20 @@ class PrdReviewPreviewGatewayTest {
                     res.getWriter().write("<html><head><script type=\"module\" src=\"/design-preview/binding/@vite/client\"></script></head><body>Vite</body></html>");
                     return;
                 }
+                if (req.getRequestURI().endsWith("/interrupted.js")) {
+                    res.setContentType("text/javascript");
+                    if ("known".equals(req.getParameter("length"))) res.setContentLength(LARGE_ASSET_SIZE);
+                    res.getOutputStream().write(new byte[160_000]);
+                    res.flushBuffer();
+                    try {
+                        if (!releaseBurst.await(5, TimeUnit.SECONDS)) throw new java.io.IOException("Test request was not released");
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new java.io.IOException(interrupted);
+                    }
+                    PrdPreviewResponseValve.abort(req,new java.io.IOException("Vite fixture disconnected"));
+                    return;
+                }
                 if (req.getRequestURI().endsWith("/large.js")) {
                     receivedLargeAsset.incrementAndGet();
                     res.setContentType("text/javascript");
@@ -162,7 +183,13 @@ class PrdReviewPreviewGatewayTest {
         assertEquals(0,child.exitValue(),output); return output;
     }
     private Tomcat server(String name) throws Exception {
-        var server=new Tomcat(); server.setBaseDir(Files.createTempDirectory(name).toString()); server.setPort(0); server.getConnector().setProperty("address","127.0.0.1"); return server;
+        var server=new Tomcat();
+        server.setBaseDir(Files.createTempDirectory(name).toString());
+        server.setPort(0);
+        server.getConnector().setProperty("address","127.0.0.1");
+        server.getConnector().addUpgradeProtocol(new org.apache.coyote.http2.Http2Protocol());
+        server.getEngine().getPipeline().addValve(new PrdPreviewResponseValve());
+        return server;
     }
     @AfterEach void close() throws Exception { if(home!=null) { cli("stop","--id","gateway-test"); cli("stop","--id","gateway-two"); } if(relay!=null) relay.shutdown(); if(gateway!=null) gateway.shutdown(); client.dispatcher().cancelAll(); client.dispatcher().executorService().shutdownNow(); client.connectionPool().evictAll(); if(platform!=null) { platform.stop(); platform.destroy(); } if(upstream!=null) { upstream.stop(); upstream.destroy(); } }
     Request.Builder request(String path) { return new Request.Builder().url("http://127.0.0.1:"+port+path).header("Host","localhost:"+port); }
@@ -274,6 +301,25 @@ class PrdReviewPreviewGatewayTest {
             }
         }
     }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"known,false","unknown,false","known,true","unknown,true"})
+    void interruptedAssetCannotCompleteAsSuccessfulDownload(String length,boolean http2) throws Exception {
+        var browser = http2 ? client.newBuilder().protocols(List.of(Protocol.H2_PRIOR_KNOWLEDGE)).build() : client;
+        var asset=request("/design-preview/binding/interrupted.js?length="+length)
+                .header("Sec-Fetch-Dest","script").header("Cookie","aw_design_preview=session");
+        try (var response=browser.newCall(asset.build()).execute()) {
+            assertEquals(200,response.code());
+            assertEquals(http2 ? Protocol.H2_PRIOR_KNOWLEDGE : Protocol.HTTP_1_1,response.protocol());
+            assertNotNull(response.header(PrdReviewPreviewGateway.STREAM_HEADER));
+            assertEquals("known".equals(length) ? Integer.toString(LARGE_ASSET_SIZE) : null,
+                    response.header("Content-Length"));
+            releaseBurst.countDown();
+            assertThrows(java.io.IOException.class,()->response.body().bytes());
+        } finally {
+            releaseBurst.countDown();
+        }
+    }
+
     @Test void onlyViteVersionedDependenciesCanBeReusedWithoutRevalidation() throws Exception {
         String scope="/design-preview/binding/";
         for (String asset:List.of("small.js","large.js")) {
@@ -573,6 +619,76 @@ class PrdReviewPreviewGatewayTest {
             if(current!=null) current.cancel();
         }
     }
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints={PrdPreviewRelay.CHUNK,PrdPreviewRelay.CHUNK+1})
+    void compressedDataMessageKeepsTheProtocolLimit(int size) throws Exception {
+        cli("stop","--id","gateway-test");
+        var registered=new CountDownLatch(1);
+        var control=client.newWebSocket(request("/design-preview-relay/v1/control/binding")
+                .header("Authorization","Bearer fixture-executor-token").header("X-Autowonder-Executor","30").build(),
+                new WebSocketListener() {
+                    @Override public void onMessage(okhttp3.WebSocket socket,String text) { registered.countDown(); }
+                });
+        try {
+            assertTrue(control.send("{\"type\":\"health\",\"available\":true}"));
+            assertTrue(registered.await(5,TimeUnit.SECONDS));
+            try (var stream=relay.open(relayBinding(),"http"); var socket=new Socket("127.0.0.1",port)) {
+                socket.setSoTimeout(5000);
+                socket.setTcpNoDelay(true);
+                var input=socket.getInputStream();
+                var output=socket.getOutputStream();
+                output.write(("GET /design-preview-relay/v1/data/"+stream.id+" HTTP/1.1\r\n"
+                        +"Host: localhost:"+port+"\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+                        +"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+                        +"Sec-WebSocket-Extensions: permessage-deflate; client_no_context_takeover\r\n"
+                        +"Authorization: Bearer "+stream.key+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                var header=new ByteArrayOutputStream();
+                for (int value; (value=input.read())!=-1;) {
+                    header.write(value);
+                    if (header.toString(StandardCharsets.US_ASCII).endsWith("\r\n\r\n")) break;
+                }
+                assertTrue(header.toString(StandardCharsets.US_ASCII).startsWith("HTTP/1.1 101"));
+                assertTrue(header.toString(StandardCharsets.US_ASCII).toLowerCase(Locale.ROOT).contains("permessage-deflate"));
+                stream.awaitConnected();
+
+                byte[] body=new byte[size];
+                Arrays.fill(body,(byte)'a');
+                byte[] frame=compressedBinaryFrame(body);
+                if (size>PrdPreviewRelay.CHUNK) {
+                    output.write(frame);
+                    assertThrows(IOException.class,stream::next);
+                    return;
+                }
+                // Deliver the compressed frame up to its last byte. The decompressed body already
+                // fills the old receive buffer, but the message is still valid and incomplete.
+                socket.setSoTimeout(200);
+                output.write(frame,0,frame.length-1);
+                assertThrows(SocketTimeoutException.class,input::read);
+                output.write(frame[frame.length-1]);
+                assertArrayEquals(body,(byte[])stream.next());
+            }
+        } finally {
+            control.cancel();
+        }
+    }
+
+    private static byte[] compressedBinaryFrame(byte[] body) {
+        byte[] compressed=new byte[body.length];
+        var deflater=new Deflater(1,true);
+        int length;
+        try {
+            deflater.setInput(body);
+            length=deflater.deflate(compressed,0,compressed.length,Deflater.SYNC_FLUSH)-4;
+        } finally {
+            deflater.end();
+        }
+        byte[] mask={19,23,37,41};
+        var frame=ByteBuffer.allocate(8+length);
+        frame.put((byte)0xc2).put((byte)0xfe).putShort((short)length).put(mask);
+        for (int i=0;i<length;i++) frame.put((byte)(compressed[i]^mask[i%mask.length]));
+        return frame.array();
+    }
+
     @Test void capacityAndIdleTimeoutReleaseOnlyTheirOwnStreams() throws Exception {
         var binding=relayBinding();
         var streams=new ArrayList<PrdPreviewRelay.Stream>();

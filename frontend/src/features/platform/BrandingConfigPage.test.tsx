@@ -1477,4 +1477,36 @@ it('preserves an unsaved notification draft when group-chat saving refreshes cha
   expect(await screen.findByText('有未保存修改。确认切换即明确放弃当前通知与群聊草稿；此提示不阻止切换。')).toBeInTheDocument();
 });
 
+it('shows the shared WeCom bot credentials and saves through the wecom endpoint', async () => {
+  let saved: Record<string, unknown> | undefined;
+  server.use(
+    http.get('/api/platform/im-channels', () => HttpResponse.json({
+      ...imChannelsPayload(),
+      data: [{
+        provider: 'WECOM',
+        enabled: true,
+        appKey: 'bot-1',
+        robotCode: '',
+        secretConfigured: true,
+        ready: true,
+        connectionStatus: 'CONNECTED',
+      }],
+    })),
+    http.get('/api/platform/im-channels/selection', () => HttpResponse.json(imSelectionPayload('WECOM'))),
+    http.put('/api/platform/im-channels/wecom', async ({ request }) => {
+      saved = await request.json() as Record<string, unknown>;
+      return HttpResponse.json({ ...imChannelsPayload(), data: { provider: 'WECOM', ...saved } });
+    }),
+  );
+  renderPage();
+  await openNotificationTab();
+  expect(await screen.findByText('平台当前渠道：企业微信')).toBeInTheDocument();
+  expect(await screen.findByLabelText('机器人 Bot ID')).toHaveValue('bot-1');
+  expect(screen.getByText('已连接')).toBeInTheDocument();
+  expect(screen.queryByLabelText('通知 RobotCode')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /保存群聊机器人/ })).not.toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText('通知 AppSecret'), 'wecom-secret');
+  await userEvent.click(screen.getByRole('button', { name: /保存通知机器人/ }));
+  await waitFor(() => expect(saved).toEqual({ enabled: true, appKey: 'bot-1', appSecret: 'wecom-secret' }));
+});
 });

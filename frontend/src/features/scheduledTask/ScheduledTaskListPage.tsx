@@ -7,6 +7,7 @@ import { StatusTag, type StatusColorKey } from '@/shared/ui/StatusTag';
 import { TimeCell } from '@/shared/ui/TimeCell';
 import { AiIdentity } from '@/shared/ui/AiIdentity';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
+import { EllipsisText } from '@/shared/ui/EllipsisText';
 import { useState } from 'react';
 import { Button, Input, Popconfirm, Segmented, Select, Space, Tabs } from 'antd';
 import { Table } from '@/shared/theme/ThemedTable';
@@ -64,7 +65,7 @@ function ScheduledTasksPanel({ filters, onFiltersChange }: { filters: TaskFilter
   const columns: ColumnsType<ScheduledTask> = [
     { title: t('columns.name'), align: 'left', dataIndex: 'name', width: 260, render: (name: string, record) => (
       <div style={{ minWidth: 0 }}>
-        <a onClick={() => navigate(`/scheduled-tasks/${record.id}`)}>{name}</a>
+        <EllipsisText tooltip={name}><a onClick={() => navigate(`/scheduled-tasks/${record.id}`)}>{name}</a></EllipsisText>
         {record.instructionMd?.trim() ? (
           <div title={record.instructionMd} style={{ fontSize: 11, color: 'var(--aw-text-3)', maxWidth: 380, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2 }}>
             {record.instructionMd.trim()}
@@ -104,7 +105,7 @@ function ScheduledTasksPanel({ filters, onFiltersChange }: { filters: TaskFilter
           />
         }
       >
-        <Table rowKey="id" columns={columns} dataSource={tasks} loading={isLoading} pagination={false} />
+        <Table rowKey="id" columns={columns} dataSource={tasks} loading={isLoading} pagination={false} tableLayout="fixed" scroll={{ x: 940 }} />
       </TableCard>
     </>
   );

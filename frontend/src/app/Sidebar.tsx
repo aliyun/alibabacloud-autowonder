@@ -219,16 +219,7 @@ export function Sidebar({
   const scheduledTaskReady = isScheduledTaskCapabilityQueryReady(scheduledTaskCapability);
 
   const routeSpaceKey = resolveSelectedSpaceKey(location.pathname);
-  const [selectedSpaceKey, setSelectedSpaceKey] = useState<NavSpaceKey>(
-    () => routeSpaceKey ?? 'delivery',
-  );
   const [overlayPanelOpen, setOverlayPanelOpen] = useState(false);
-
-  useEffect(() => {
-    if (routeSpaceKey) {
-      setSelectedSpaceKey(routeSpaceKey);
-    }
-  }, [routeSpaceKey]);
 
   useEffect(() => {
     writeLastSettingsPath(location.pathname);
@@ -242,7 +233,8 @@ export function Sidebar({
 
   const selectedItemKey = resolveSelectedNavKey(location.pathname);
   const aboutActive = location.pathname === '/about';
-  const settingsActive = selectedSpaceKey === 'settings';
+  // 设置场景与面板显隐同源于路由：离开设置（如 /about）面板立即关闭，不再依赖点击缓存。
+  const settingsActive = routeSpaceKey === 'settings';
   const panelVisible = settingsActive && (!overlay || overlayPanelOpen);
   const iconOnly = collapsed || compact;
 
@@ -250,7 +242,6 @@ export function Sidebar({
 
   // 窄屏浮层只负责打开；不在设置页时点设置直接落到上次访问的设置页（没有则第一项）。
   const openSettings = () => {
-    setSelectedSpaceKey('settings');
     if (overlay) {
       setOverlayPanelOpen(true);
     }
@@ -272,7 +263,7 @@ export function Sidebar({
   // 轨道只留图标时用 Tooltip 即时显示名称；展开态不需要。
   const railTooltipVisible = iconOnly;
 
-  const renderRailItem = (space: NavSpace, item: NavEntry) => {
+  const renderRailItem = (item: NavEntry) => {
     const label = t(item.labelKey);
     const active = selectedItemKey === item.key;
     const row = (
@@ -282,7 +273,6 @@ export function Sidebar({
         aria-current={active ? 'page' : undefined}
         aria-label={iconOnly ? label : undefined}
         onClick={(event) => {
-          setSelectedSpaceKey(space.key);
           go(item.key)(event);
         }}
       >
@@ -397,7 +387,7 @@ export function Sidebar({
           {NAV_SPACES.map((space) => (
             <div className="aw-rail-group" key={space.key}>
               <div className="aw-rail-group-title">{t(space.labelKey)}</div>
-              {visibleSpaceItems(space, scheduledTaskReady).map((item) => renderRailItem(space, item))}
+              {visibleSpaceItems(space, scheduledTaskReady).map((item) => renderRailItem(item))}
             </div>
           ))}
         </nav>

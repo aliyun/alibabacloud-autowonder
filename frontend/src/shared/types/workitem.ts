@@ -526,10 +526,15 @@ export interface RuntimeActivity {
 
 export interface RuntimeActivityTimeline {
   dispatchId: number;
+  nextBeforeId?: number | null;
+  /** Arrival row IDs, corresponding to activity.seq. */
+  omittedPayloadEventIds?: number[];
   activities: RuntimeActivity[];
 }
 
 export interface RuntimeTrace {
+  dispatchTokenUsage?: RuntimeTraceTokenUsage | null;
+  nextBeforeId?: number | null;
   schemaVersion?: string | null;
   source?: 'OSS' | 'LIVE' | string | null;
   dispatchId: number;

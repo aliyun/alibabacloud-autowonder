@@ -123,6 +123,15 @@ class SharedGroupChannelMySqlTest {
                 "SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
                         + "AND TABLE_NAME = 'platform_im_channel_config' AND COLUMN_NAME = 'credential_ref'",
                 String.class));
+        // V093: upgraded rows keep running the original HTTP callback without re-saving.
+        assertEquals("HTTP", jdbc.queryForObject(
+                "SELECT subscription_mode FROM platform_im_channel_config WHERE id = 50",
+                String.class));
+        assertEquals("varchar", jdbc.queryForObject(
+                "SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+                        + "AND TABLE_NAME = 'platform_im_channel_config' "
+                        + "AND COLUMN_NAME = 'subscription_mode'",
+                String.class));
 
         assertNull(jdbc.queryForObject(
                 "SELECT receipt_context FROM feishu_message_inbox WHERE id = 9", String.class));
@@ -665,6 +674,8 @@ class SharedGroupChannelMySqlTest {
         try (Connection connection = dataSource.getConnection()) {
             ScriptUtils.executeSqlScript(connection,
                     new FileSystemResource("docs/migration/V094__shared_group_channels.sql"));
+            ScriptUtils.executeSqlScript(connection,
+                    new FileSystemResource("docs/migration/V132__feishu_group_subscription_mode.sql"));
         }
     }
 

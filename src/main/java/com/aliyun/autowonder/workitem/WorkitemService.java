@@ -184,6 +184,20 @@ public class WorkitemService {
         this.executionAvailabilityService = service;
     }
 
+    // 工单在节点间流转时可能重新进入 IN_PROGRESS：分类变化事实与状态写入同事务，提交后再唤醒消费（CR-02）。
+    private WorkitemExecutionAlertService executionAlerts;
+    private WorkitemExecutionAlertWakeJob executionAlertWake;
+
+    @Autowired(required = false)
+    public void setExecutionAlerts(WorkitemExecutionAlertService value) {
+        executionAlerts = value;
+    }
+
+    @Autowired(required = false)
+    public void setExecutionAlertWake(WorkitemExecutionAlertWakeJob value) {
+        executionAlertWake = value;
+    }
+
     @Autowired(required = false)
     public void setOfficeActivitySignaler(OfficeActivitySignaler signaler) {
         this.officeActivitySignaler = signaler;
@@ -1002,6 +1016,7 @@ public class WorkitemService {
                 fromNode == null ? null : fromNode.getCode(),
                 toNode == null ? null : toNode.getCode(), actorType, actorRef,
                 transitionDetailJson(source, reason, !inTemplate));
+        captureExecutionAlertCategoryChange(tenantId, id, fromNode, toNode);
         eventPublisher.publishEvent(new WorkitemStatusChangedEvent(actorType, tenantId, id, toNodeId,
                 actorRef == null ? SYSTEM_USER_ID : actorRef));
         WorkitemVO vo = toVO(workitemDao.findById(id));
@@ -1038,6 +1053,33 @@ public class WorkitemService {
         applyTransition(w, target.getId(), WorkitemStatusChangedEvent.ACTOR_SYSTEM, null,
                 TRANSITION_SOURCE_DELIVERY_START, "派发开始执行，自动推进到模板首个执行中节点");
         return true;
+    }
+
+    private void captureExecutionAlertCategoryChange(long tenantId, long workitemId,
+                                                     StatusNodeDO from, StatusNodeDO to) {
+        if (executionAlerts == null) {
+            return;
+        }
+        String fromCategory = from == null ? null : from.getCategory();
+        String toCategory = to == null ? null : to.getCategory();
+        if (Objects.equals(fromCategory, toCategory)) {
+            return;
+        }
+        executionAlerts.captureWorkitemCategoryChange(tenantId, workitemId, fromCategory, toCategory);
+        if (executionAlertWake == null) {
+            return;
+        }
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            executionAlertWake.wake();
+                        }
+                    });
+        } else {
+            executionAlertWake.wake();
+        }
     }
 
     private StatusNodeDO firstNodeOfCategory(Long templateId, String category) {

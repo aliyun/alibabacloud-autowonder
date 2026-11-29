@@ -5,7 +5,7 @@ import { Alert, Button, Drawer, Input, Space, Switch, Typography } from 'antd';
 import { Table } from '@/shared/theme/ThemedTable';
 import { LoadingOutlined, InfoCircleFilled, CloseCircleFilled } from '@ant-design/icons';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
-import { aggregateRuntimeMessages, type RuntimeLogRow } from './runtimeLogMessages';
+import { aggregateRuntimeMessages, hasOmittedRuntimePayload, type RuntimeLogRow } from './runtimeLogMessages';
 import { RuntimeTerminal } from './RuntimeTerminal';
 import { getRuntimeLog } from '../api';
 import { DispatchGuidanceInput } from './DispatchGuidanceInput';
@@ -40,7 +40,7 @@ export function RuntimeLogPanel({ dispatchId, terminal = false, enabled = true, 
     let busy = false;
     let seq: number | null = null;
     const controller = new AbortController();
-    setEvents([]); setError(null); setUpdated(null);
+    setEvents([]); setNextBeforeId(undefined); setError(null); setUpdated(null);
     const load = async () => {
       if (busy || disposed || !enabled) return;
       busy = true; setLoading(true);
@@ -72,6 +72,8 @@ export function RuntimeLogPanel({ dispatchId, terminal = false, enabled = true, 
   const summary = <>{t('runtimeLog.refreshSummary', { count: events.length })}{updated ? t('runtimeLog.updated', { time: formatDateTime(updated, { timeStyle: 'medium' }) }) : ''}</>;
   // 分窗分页：每次最多拉取一个窗口，搜索只作用于当前窗口。
   const windowPager = (compact: boolean) => <>
+    {events.some(hasOmittedRuntimePayload) &&
+      <Typography.Text type="secondary">{t('runtimeLog.oversizedEvent')}</Typography.Text>}
     {compact ? null : <Typography.Text type="secondary">{t('runtimeLog.windowHint')}</Typography.Text>}
     <Button size={compact ? 'small' : undefined} type={compact ? 'text' : undefined} disabled={!nextBeforeId || loading} onClick={() => setBeforeId(nextBeforeId)}>{t('runtimeLog.earlierWindow')}</Button>
     {beforeId != null && <Button size={compact ? 'small' : undefined} type={compact ? 'text' : undefined} onClick={() => setBeforeId(undefined)}>{t('runtimeLog.latestWindow')}</Button>}

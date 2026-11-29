@@ -1382,4 +1382,49 @@ class DispatchRecoveryServiceTest {
         jdbc.update("UPDATE dispatch SET gmt_modified=?",new Timestamp(System.currentTimeMillis()-180_000));
         service.reconcile(); assertEquals("FAILED",guidanceStatus());
     }
+
+    @Test void failedTransitionCapturesAnExecutionAlertFactAndWakesAfterCommit() {
+        dispatch("RUNNING", null);
+        var alerts = mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService.class);
+        var wake = mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob.class);
+        service.setExecutionAlerts(alerts);
+        service.setExecutionAlertWake(wake);
+
+        assertEquals(1, service.transition(dao.findById(100L), "FAILED", null, null, null, null, "BAD_PACKAGE"));
+
+        verify(alerts).captureDispatchTerminal(any(DispatchDO.class), eq(DispatchStatus.FAILED), any(java.util.Date.class));
+        verify(wake).wake();
+    }
+
+
+
+    @Test void timeoutTransitionAlsoCapturesAnExecutionAlertFact() {
+        dispatch("RUNNING", null);
+        var alerts = mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService.class);
+        service.setExecutionAlerts(alerts);
+
+        assertEquals(1, service.transition(dao.findById(100L), "TIMEOUT", null, null, null, null, "ACK_TIMEOUT"));
+
+        verify(alerts).captureDispatchTerminal(any(DispatchDO.class), eq(DispatchStatus.TIMEOUT), any(java.util.Date.class));
+    }
+
+    @Test void failedTransitionWithoutWakeJobStillRecordsTheFact() {
+        dispatch("RUNNING", null);
+        var alerts = mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService.class);
+        service.setExecutionAlerts(alerts);
+
+        assertEquals(1, service.transition(dao.findById(100L), "FAILED", null, null, null, null, "BAD_PACKAGE"));
+
+        verify(alerts).captureDispatchTerminal(any(DispatchDO.class), eq(DispatchStatus.FAILED), any(java.util.Date.class));
+    }
+
+    @Test void nonFailureTransitionDoesNotCaptureAnExecutionAlertFact() {
+        dispatch("RUNNING", null);
+        var alerts = mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService.class);
+        service.setExecutionAlerts(alerts);
+
+        assertEquals(1, service.transition(dao.findById(100L), "PAUSED", null, null, null, null, ""));
+
+        verify(alerts, never()).captureDispatchTerminal(any(), anyString(), any(java.util.Date.class));
+    }
 }

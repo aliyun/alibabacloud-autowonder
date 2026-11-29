@@ -342,6 +342,64 @@ class DispatchServiceResultTest {
         verify(dispatchDao).listOldestPendingByAgent(400L, 20);
     }
 
+
+
+    @Test
+    void legacyTimeoutCapturesExecutionAlert() {
+        com.aliyun.autowonder.workitem.WorkitemExecutionAlertService alerts =
+                mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService.class);
+        com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob wake =
+                mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob.class);
+        service.setExecutionAlerts(alerts);
+        service.setExecutionAlertWake(wake);
+        when(dispatchDao.findById(500L)).thenReturn(at(DispatchStatus.DISPATCHED));
+
+        service.onUnacknowledgedTimeout(at(DispatchStatus.DISPATCHED));
+
+        verify(alerts).captureDispatchTerminal(any(DispatchDO.class), eq(DispatchStatus.TIMEOUT), any());
+        verify(wake).wake();
+    }
+
+    @Test
+    void legacyFailureWithoutWakeJobStillRecordsTheFact() {
+        com.aliyun.autowonder.workitem.WorkitemExecutionAlertService alerts =
+                mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService.class);
+        service.setExecutionAlerts(alerts);
+        when(dispatchDao.findById(500L)).thenReturn(at(DispatchStatus.RUNNING));
+
+        service.onResult(TENANT, 500L, false, null, "boom");
+
+        verify(alerts).captureDispatchTerminal(any(DispatchDO.class), eq(DispatchStatus.FAILED), any());
+    }
+
+    @Test
+    void legacyFailureCapturesExecutionAlertAndWakes() {
+        com.aliyun.autowonder.workitem.WorkitemExecutionAlertService alerts =
+                mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService.class);
+        com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob wake =
+                mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob.class);
+        service.setExecutionAlerts(alerts);
+        service.setExecutionAlertWake(wake);
+        when(dispatchDao.findById(500L)).thenReturn(at(DispatchStatus.RUNNING));
+
+        service.onResult(TENANT, 500L, false, null, "boom");
+
+        verify(alerts).captureDispatchTerminal(any(DispatchDO.class), eq(DispatchStatus.FAILED), any());
+        verify(wake).wake();
+    }
+
+    @Test
+    void legacySuccessDoesNotCaptureExecutionAlert() {
+        com.aliyun.autowonder.workitem.WorkitemExecutionAlertService alerts =
+                mock(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService.class);
+        service.setExecutionAlerts(alerts);
+        when(dispatchDao.findById(500L)).thenReturn(at(DispatchStatus.RUNNING));
+
+        service.onResult(TENANT, 500L, true, "done", null);
+
+        verify(alerts, never()).captureDispatchTerminal(any(), anyString(), any());
+    }
+
     @Test
     void onResultFailTerminatesAndDrivesFail() {
         when(dispatchDao.findById(500L)).thenReturn(at(DispatchStatus.RUNNING));

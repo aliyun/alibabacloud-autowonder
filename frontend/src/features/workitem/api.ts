@@ -242,18 +242,20 @@ export async function getDeliveryProgress(workitemId: number | string): Promise<
   return resp.data;
 }
 
-export async function getRuntimeTrace(dispatchId: number | string, afterSeq?: number | null): Promise<RuntimeTrace> {
-  const resp = await apiClient.get<RuntimeTrace>(`/api/dispatches/${dispatchId}/runtime-trace`, {
-    params: afterSeq == null ? undefined : { afterSeq },
-  });
+export async function getRuntimeTrace(dispatchId: number | string, afterSeq?: number | null, signal?: AbortSignal, beforeId?: number): Promise<RuntimeTrace> {
+  let params: { beforeId: number } | { afterSeq: number } | undefined;
+  // Historical pages use an exclusive row ID. afterSeq only polls the latest page.
+  if (beforeId !== undefined) params = { beforeId };
+  else if (afterSeq !== null && afterSeq !== undefined) params = { afterSeq };
+  const resp = await apiClient.get<RuntimeTrace>(`/api/dispatches/${dispatchId}/runtime-trace`, { params, signal });
   return resp.data;
 }
 
-export async function getRuntimeActivities(dispatchId: number | string, signal?: AbortSignal): Promise<RuntimeActivityTimeline> {
-  const resp = await apiClient.get<RuntimeActivityTimeline>(
-    `/api/dispatches/${dispatchId}/runtime-trace/activities`,
-    signal ? { signal } : undefined,
-  );
+export async function getRuntimeActivities(dispatchId: number | string, signal?: AbortSignal, beforeId?: number): Promise<RuntimeActivityTimeline> {
+  let config: { signal?: AbortSignal; params?: { beforeId: number } } | undefined;
+  if (beforeId !== undefined) config = { signal, params: { beforeId } };
+  else if (signal) config = { signal };
+  const resp = await apiClient.get<RuntimeActivityTimeline>(`/api/dispatches/${dispatchId}/runtime-trace/activities`, config);
   return resp.data;
 }
 
@@ -432,8 +434,8 @@ export async function getDispatchLiveActivity(
   return resp.data;
 }
 
-export async function getRuntimeLog(dispatchId: number, afterSeq?: number | null, signal?: AbortSignal, beforeId?: number): Promise<RuntimeTrace & { nextBeforeId?: number }> {
-  const resp = await apiClient.get<RuntimeTrace & { nextBeforeId?: number }>(`/api/dispatches/${dispatchId}/runtime-trace/events/window`, {
+export async function getRuntimeLog(dispatchId: number, afterSeq?: number | null, signal?: AbortSignal, beforeId?: number): Promise<RuntimeTrace> {
+  const resp = await apiClient.get<RuntimeTrace>(`/api/dispatches/${dispatchId}/runtime-trace/events/window`, {
     params: { afterSeq, beforeId }, signal,
   });
   return resp.data;

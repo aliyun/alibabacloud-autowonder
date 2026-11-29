@@ -579,3 +579,33 @@ it('edits and tests the platform-selected Feishu identity', async () => {
   await userEvent.click(screen.getByRole('button', { name: /发送测试/ }));
   await waitFor(() => expect(tests).toBe(1));
 });
+
+it('edits and tests the WeCom identity through the wecom endpoints', async () => {
+  let saved: { externalUserId: string } | undefined;
+  let tests = 0;
+  server.use(
+    http.get('/api/users/me/im-identities', () => HttpResponse.json(identityPayload({
+      provider: 'WECOM', externalUserId: saved?.externalUserId ?? 'wc-user',
+    }))),
+    http.put('/api/users/me/im-identities/wecom', async ({ request }) => {
+      saved = await request.json() as { externalUserId: string };
+      return HttpResponse.json({ ...identityPayload(), data: { provider: 'WECOM', ...saved } });
+    }),
+    http.post('/api/users/me/im-identities/wecom/test', () => { tests++; return HttpResponse.json(mcpPayload(null)); }),
+    http.get('/api/users/me/profile', () => HttpResponse.json(mcpPayload({
+      id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com', phone: '',
+    }))),
+  );
+  const { queryClient } = renderPage();
+  await waitFor(() => expect(queryClient.getQueryState(USER_PROFILE_QUERY_KEY)?.status).toBe('success'));
+  const input = await screen.findByLabelText('企业微信用户 ID（userid）');
+  expect(screen.getByText(/私聊平台机器人/)).toBeInTheDocument();
+  expect(screen.queryByLabelText('飞书工号')).not.toBeInTheDocument();
+  await userEvent.clear(input); await userEvent.type(input, 'wc-new');
+  expect(screen.getByRole('button', { name: /发送测试/ })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: /保存/ }));
+  await waitFor(() => expect(saved).toEqual({ externalUserId: 'wc-new' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: /发送测试/ })).toBeEnabled());
+  await userEvent.click(screen.getByRole('button', { name: /发送测试/ }));
+  await waitFor(() => expect(tests).toBe(1));
+});

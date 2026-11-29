@@ -119,10 +119,10 @@ export function LiveActivityPanel({ dispatchId, enabled = true, summaryOnly = fa
 
   if (loading && actions.length === 0) {
     return (
-      <div style={{ padding: '6px 0' }}>
+      <span style={{ display: 'block', padding: '6px 0' }}>
         <Spin size="small" indicator={<LoadingOutlined aria-hidden="true" />} />
         <Text type="secondary" style={{ marginLeft: 8, fontSize: 12 }}>{t('live.loading')}</Text>
-      </div>
+      </span>
     );
   }
 
@@ -131,13 +131,13 @@ export function LiveActivityPanel({ dispatchId, enabled = true, summaryOnly = fa
     // persisted events must not be misreported as still waiting.
     const waiting = enabled;
     return (
-      <div style={{ padding: '6px 0' }} data-testid={waiting ? 'live-activity-awaiting' : 'live-activity-empty'}>
+      <span style={{ display: 'block', padding: '6px 0' }} data-testid={waiting ? 'live-activity-awaiting' : 'live-activity-empty'}>
         {healthNotice}
         {!healthMessage && <Text type="secondary" style={{ fontSize: 12 }}>
           <span style={{ display: 'inline-flex', verticalAlign: '-2px', marginRight: 4 }}><AwStrokeIcon name="clock" /></span>
           {waiting ? t('live.awaiting') : t('live.empty')}
         </Text>}
-      </div>
+      </span>
     );
   }
 
@@ -146,15 +146,15 @@ export function LiveActivityPanel({ dispatchId, enabled = true, summaryOnly = fa
     const failed = action?.status === 'FAILED';
     const toolAction = action && ['COMMAND', 'MCP_CALL', 'TOOL', 'SEARCH_READ', 'FILE_EDIT', 'SKILL'].includes(action.actionType);
     const headline = toolAction ? [ACTION_TYPE_LABELS[action.actionType], action.summaryTarget].filter(Boolean).join(' · ') : action ? liveActivitySummary(action) : null;
-    return <div data-testid="live-activity-panel">
+    return <span style={{ display: 'block' }} data-testid="live-activity-panel">
       {healthNotice}
-      {action && <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+      {action && <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
         {enabled && currentAction && <LoadingOutlined aria-hidden="true" style={{ color: 'var(--aw-accent-text)', flexShrink: 0 }} />}
         <Text data-testid="live-activity-current" style={{ display: 'block', flex: 1, minWidth: 0, fontSize: 11 }} ellipsis={{ tooltip: liveActivitySummary(action) }}>{headline ?? ACTION_TYPE_LABELS[action.actionType] ?? action.actionType}</Text>
         {failed && <Tag color="error">{t('delivery.failed')}</Tag>}
-      </div>}
+      </span>}
       {lastUpdatedAt && <Text type="secondary" data-testid="live-activity-updated" style={{ display: 'block', fontSize: 10 }}>{t('live.updated', { time: formatRelativeTime(lastUpdatedAt) })}</Text>}
-    </div>;
+    </span>;
   }
 
   if (feed) {

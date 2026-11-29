@@ -10,7 +10,7 @@ import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { AppearanceSwitch } from '@/shared/theme/AppearanceProvider';
 import { EllipsisText } from '@/shared/ui/EllipsisText';
-import { Sidebar } from './Sidebar';
+import { resolveSelectedSpaceKey, Sidebar } from './Sidebar';
 import { NotificationBell } from '@/shared/ui/NotificationBell';
 import { NotificationReminderHost } from '@/features/notification/NotificationReminderHost';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -110,9 +110,22 @@ export function AppLayout({ helpCenter = false }: { helpCenter?: boolean }) {
   const [navigationCollapsed, setCollapsed] = useState<boolean>(readCollapsedPref);
   const [designNavigationCollapsed, setDesignNavigationCollapsed] = useState(true);
   const collapsed = designWorkbench ? designNavigationCollapsed : navigationCollapsed;
+  // 设置空间访次内的人工临时展开；不持久化，离开设置即重置，避免「看过一次设置」变成偏好。
+  const [settingsRailExpanded, setSettingsRailExpanded] = useState(false);
   const compactNav = useCompactNav();
-  const effectiveCollapsed = collapsed || compactNav;
+  const settingsActive = resolveSelectedSpaceKey(location.pathname) === 'settings';
+  const effectiveCollapsed = compactNav || (settingsActive ? !settingsRailExpanded : collapsed);
+  // 品牌行不跟随设置场景的自动收起：面板打开时导航仍有 256 / 384 宽，只有纯图标 56 才折叠。
+  const brandCollapsed = compactNav || (effectiveCollapsed && !settingsActive);
+
   useEffect(() => { if (designWorkbench) setDesignNavigationCollapsed(true); }, [designWorkbench]);
+
+  // 离开设置空间时清除本次访次的临时展开；只重置 T，不用 effect 回写 collapsed，首帧即为派生值。
+  useEffect(() => {
+    if (!settingsActive) {
+      setSettingsRailExpanded(false);
+    }
+  }, [settingsActive]);
 
   useEffect(() => {
     if (helpCenter) return;
@@ -216,6 +229,14 @@ export function AppLayout({ helpCenter = false }: { helpCenter?: boolean }) {
     });
   };
 
+  // 设置内的收起 / 展开键是人工动作：翻转访次展开，同时写入人工偏好，离开设置不会被收回。
+  const toggleSettingsRail = () => {
+    const nextExpanded = !settingsRailExpanded;
+    setSettingsRailExpanded(nextExpanded);
+    setCollapsed(!nextExpanded);
+    writeCollapsedPref(!nextExpanded);
+  };
+
   const siderClassName = ['aw-sider', effectiveCollapsed ? 'collapsed' : ''].filter(Boolean).join(' ');
 
   const workspaceMenuItems = [
@@ -243,12 +264,12 @@ export function AppLayout({ helpCenter = false }: { helpCenter?: boolean }) {
       {!helpCenter && (
         <aside className={siderClassName}>
           <div className="aw-brand">
-            <PlatformBrand to="/workbench" collapsed={effectiveCollapsed} />
+            <PlatformBrand to="/workbench" collapsed={brandCollapsed} />
           </div>
 
           <Sidebar
             collapsed={effectiveCollapsed}
-            onToggleCollapsed={toggleCollapsed}
+            onToggleCollapsed={settingsActive ? toggleSettingsRail : toggleCollapsed}
             workspaceSwitcher={(
               <Dropdown menu={{ items: workspaceMenuItems }} trigger={['click']} placement="bottomLeft"
                 overlayClassName="aw-workspace-menu" overlayStyle={{ width: 196, minWidth: 196, maxWidth: 196 }}>

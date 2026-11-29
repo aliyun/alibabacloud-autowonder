@@ -90,6 +90,41 @@ Input:
 
 Output is the updated Skill record, including the new package metadata and version.
 
+### One-call create and replace (`create_skill` / `update_skill`)
+
+`autowonder.create_skill` and `autowonder.update_skill` accept the same directory map as the package tools, so a caller can pack, upload, and create or replace a `SKILL` in one MCP call.
+
+Create:
+
+```json
+{
+  "type": "SKILL",
+  "files": {
+    "SKILL.md": "<base64 SKILL.md bytes>",
+    "references/a.md": "<base64 file bytes>",
+    "references/b.md": "<base64 file bytes>"
+  }
+}
+```
+
+Update an existing Skill (the new package contains only the submitted files):
+
+```json
+{
+  "id": 10001,
+  "files": {
+    "SKILL.md": "<base64 updated SKILL.md bytes>",
+    "references/b.md": "<base64 updated file bytes>"
+  }
+}
+```
+
+- Directory mode supports `SKILL` only. `type` is required on create and must be `SKILL` when supplied on update.
+- Name and description come from root `SKILL.md`. If `name`, `description`, or `type` is passed explicitly, it must match the package and target type; otherwise the call fails with a field-specific error.
+- `files` cannot be combined with `installSpec`. The call never falls back to a plain create when `files` is empty, null, or malformed.
+- Create follows the same duplicate-name rule as other create paths. Update keeps the Skill id, replaces the whole package, and bumps the version; re-submitting byte-identical directory content returns the current version unchanged. An `INSTALL_SPEC` Skill is converted to `OSS_ZIP` by the first directory update.
+- The two-step tools below and plain `create_skill` / `update_skill` calls without `files` remain available.
+
 ## End-to-end MCP example
 
 ```json
@@ -111,7 +146,9 @@ Then query the created Skill:
 ## Error behavior
 
 - Missing or malformed MCP arguments: `MCP_TOOL_ARGUMENT_INVALID`
+- Empty, null, or non-object `files`, or `files` combined with `installSpec`: `MCP_TOOL_ARGUMENT_INVALID` naming the field or relative path
 - Invalid archive or directory contents, unsupported extension, unsafe path, missing `SKILL.md`, package size/entry limits, digest mismatch: `PARAM_INVALID`
+- Directory mode with a type other than `SKILL`, or explicit `name` / `description` that does not match root `SKILL.md`: `PARAM_INVALID` naming the field
 - Duplicate Skill name without a matching idempotent package: `SKILL_DUPLICATE_NAME`
 - Missing Skill on update/query: `SKILL_NOT_FOUND`
 - Concurrent version conflict: `SKILL_VERSION_CONFLICT`

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -150,6 +150,40 @@ describe('McpTokenSettingsPanel', () => {
 
     expect(await screen.findByDisplayValue('https://community.example/api/mcp/<MCP_TOKEN>/')).toBeInTheDocument();
     expect(screen.queryByDisplayValue(/\?token=/)).not.toBeInTheDocument();
+  });
+
+  it('renders token names and tool descriptions through the shared ellipsis cell', async () => {
+    server.use(
+      http.get('/api/mcp/tokens', () => HttpResponse.json({
+        success: true, code: '0', message: '', traceId: null,
+        data: [{ id: 1, name: '超长令牌名称-用于验证省略显示', tokenPrefix: 'awmcp_test', gmtCreate: '2026-07-01T10:00:00Z', lastUsedAt: null, revokedAt: null }],
+      })),
+      http.get('/api/mcp/tokens/tools', () => HttpResponse.json({
+        success: true, code: '0', message: '', traceId: null,
+        data: [
+          { name: 'autowonder_list_workitems', description: '列出工作项，支持按状态与小队过滤', inputSchema: { type: 'object', properties: {} } },
+          { name: 'autowonder_get_workitem', inputSchema: { type: 'object', properties: {} } },
+        ],
+      })),
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <McpTokenSettingsPanel />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('超长令牌名称-用于验证省略显示')).toBeInTheDocument();
+
+    await userEvent.click(await screen.findByText('工具', { selector: '.ant-segmented-item-label' }));
+    const groupToggle = await waitFor(() => {
+      const toggle = document.querySelector<HTMLElement>('.mcp-group-toggle');
+      expect(toggle).not.toBeNull();
+      return toggle as HTMLElement;
+    });
+    await userEvent.click(groupToggle);
+
+    expect(await screen.findByText('列出工作项，支持按状态与小队过滤')).toBeInTheDocument();
   });
 
   it('exposes the issued token as a path-token URL instead of a query token', async () => {

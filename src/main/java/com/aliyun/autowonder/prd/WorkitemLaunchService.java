@@ -195,7 +195,9 @@ public class WorkitemLaunchService {
                             row.repoId() == null ? "NEW" : "REPO",
                             row.repoId(),
                             null);
-            long executor = access.check(ws, true, choice, conv, replaceOwner);
+            boolean needsManagedPreparation = replaceOwner
+                    && PrdDesignService.managedTarget(designs.findByWorkitem(ws, item));
+            long executor = access.check(ws, true, choice, conv, replaceOwner, needsManagedPreparation);
             if (!replaceOwner && !Objects.equals(conv.getExecutorId(), executor))
                 throw WorkitemLaunchAccess.failure("design_owner_unavailable");
             if (launches.retry(row) != 0) {

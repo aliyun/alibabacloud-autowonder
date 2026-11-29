@@ -201,8 +201,19 @@ html .aw-tl-load-earlier.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
   min-width: 0;
   margin-top: 16px;
   margin-bottom: -14px;
-  padding: 12px 0 14px;
+  padding: 0 0 14px;
   background: var(--aw-panel);
+}
+/* 浮层上沿即输入框上沿：内容临近输入框时在 12px 内柔和淡出，不占布局 */
+.aw-review-composer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 12px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), var(--aw-panel));
+  pointer-events: none;
 }
 
 @media (max-width: 720px) {

@@ -13,7 +13,7 @@ import {
 } from '@/test/mocks/handlers';
 import type { SeededLaunchConfig } from '@/test/mocks/handlers';
 import {
-  ExecutorListPage, isQoderClientKind, isClientKindMissing, CREATABLE_CLIENT_KINDS, isLaunchConfigured, launchErrorMessage,
+  ExecutorListPage, ExecutorNameLink, isQoderClientKind, isClientKindMissing, CREATABLE_CLIENT_KINDS, isLaunchConfigured, launchErrorMessage,
   isUpdateInProgress, updateStatusLabel, updateStatusColor, upgradeBlockReason, describeUpdateAllResult,
 } from './ExecutorListPage';
 import type { ExecutorUpdateAllResultVO, ExecutorUpdateVO, ExecutorVO } from './api';
@@ -4199,5 +4199,49 @@ describe('executor agent direct link', () => {
     renderAt('/executors?agentId=888&view=agent');
 
     expect(await screen.findByText('目标数字员工不存在或无权访问，未显示其他数字员工的执行器。')).toBeInTheDocument();
+  });
+});
+
+describe('ExecutorNameLink', () => {
+  const LONG_NAME = 'fsdev-runner-mac-超长名称测试-数字化交付与效能平台专用执行器节点';
+
+  function mockMeasurements(overflowing: boolean) {
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => (overflowing ? 600 : 100) });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 100 });
+  }
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+  });
+
+  it('opens the detail and shows the full name on hover when truncated', async () => {
+    mockMeasurements(true);
+    const onOpen = vi.fn();
+    render(<ExecutorNameLink name={LONG_NAME} onOpen={onOpen} />);
+    const name = screen.getByText(LONG_NAME);
+    expect(name).toHaveClass('executor-name-text');
+
+    fireEvent.mouseEnter(name);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(LONG_NAME);
+
+    fireEvent.click(screen.getByRole('button', { name: LONG_NAME }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the full name tooltip when the truncated name link receives keyboard focus', async () => {
+    mockMeasurements(true);
+    render(<ExecutorNameLink name={LONG_NAME} onOpen={vi.fn()} />);
+    const button = screen.getByRole('button', { name: LONG_NAME });
+    button.focus();
+    expect(button).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(LONG_NAME);
+  });
+
+  it('renders no tooltip when the name fits the column', () => {
+    mockMeasurements(false);
+    render(<ExecutorNameLink name="runner-100" onOpen={vi.fn()} />);
+    fireEvent.mouseEnter(screen.getByText('runner-100'));
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });

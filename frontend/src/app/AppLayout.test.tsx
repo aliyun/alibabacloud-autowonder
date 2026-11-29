@@ -42,10 +42,24 @@ function LocationProbe() {
   return <div data-testid="location-probe">{location.pathname}{location.search}</div>;
 }
 
+function renderLayout(initialEntry: string) {
+  return renderWithQueryClient(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="*" element={<div data-testid="page-body">页面</div>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 describe('AppLayout', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     vi.clearAllMocks();
+    localStorage.removeItem('autowonder.sidebar.collapsed');
+    localStorage.removeItem('autowonder.sidebar.lastSettingsPath');
   });
 
   it('keeps the header on public help without platform navigation or workspace refresh', async () => {
@@ -510,11 +524,9 @@ describe('AppLayout', () => {
   it('falls back to the expanded rail without matchMedia and with unreadable layout preferences', () => {
     const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
     Object.defineProperty(window, 'matchMedia', { writable: true, value: undefined });
-    // Node 26 内置 localStorage 的方法是实例自有属性，需在实例上覆盖而非 spy 原型。
-    const storage = window.localStorage;
-    const originalGetItem = Object.getOwnPropertyDescriptor(storage, 'getItem');
-    let reads = 0;
-    Object.defineProperty(storage, 'getItem', { configurable: true, value: () => { reads += 1; throw new Error('denied'); } });
+    const storage = localStorage;
+    const getItem = vi.fn(() => { throw new Error('denied'); });
+    vi.stubGlobal('localStorage', { getItem, setItem: storage.setItem.bind(storage) });
     try {
       useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '' }, 'ADMIN');
       renderWithQueryClient(
@@ -529,10 +541,9 @@ describe('AppLayout', () => {
       expect(screen.getByText('工单页')).toBeInTheDocument();
       expect(document.querySelector('.aw-sider')).not.toHaveClass('collapsed');
       expect(screen.getByRole('link', { name: '工单' })).toBeInTheDocument();
-      expect(reads).toBeGreaterThan(0);
+      expect(getItem).toHaveBeenCalled();
     } finally {
-      if (originalGetItem) Object.defineProperty(storage, 'getItem', originalGetItem);
-      else delete (storage as unknown as Record<string, unknown>).getItem;
+      vi.unstubAllGlobals();
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
     }
   });
@@ -560,6 +571,134 @@ describe('AppLayout', () => {
       );
       expect(document.querySelector('.aw-sider')).toHaveClass('collapsed');
       expect(screen.getByTitle('星云工坊')).toBeInTheDocument();
+    } finally {
+      if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+    }
+  });
+
+  it('auto-collapses the rail on a settings route and keeps the brand name visible', async () => {
+    renderLayout('/settings/members');
+
+    // 首帧即为派生值，不存在先展开再收起的二次渲染。
+    expect(document.querySelector('.aw-sider')).toHaveClass('collapsed');
+    expect(document.querySelector('.aw-panel')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '展开' })).toBeInTheDocument();
+    const brand = await screen.findByRole('link', { name: /返回工作台/ });
+    expect(brand).toHaveTextContent('AutoWonder');
+    expect(brand.querySelector('strong')).not.toBeNull();
+  });
+
+  it('expands inside settings, writes the manual preference and collapses back', async () => {
+    renderLayout('/settings/members');
+    const sider = document.querySelector('.aw-sider') as HTMLElement;
+    expect(sider).toHaveClass('collapsed');
+
+    await userEvent.click(screen.getByRole('button', { name: '展开' }));
+    expect(sider).not.toHaveClass('collapsed');
+    expect(localStorage.getItem('autowonder.sidebar.collapsed')).toBe('0');
+    expect(document.querySelector('.aw-panel')).not.toBeNull();
+    expect(screen.getByRole('button', { name: '收起' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '收起' }));
+    expect(sider).toHaveClass('collapsed');
+    expect(localStorage.getItem('autowonder.sidebar.collapsed')).toBe('1');
+  });
+
+  it('keeps the visit expansion across settings pages and clears it after leaving', async () => {
+    renderLayout('/settings/members');
+    const sider = document.querySelector('.aw-sider') as HTMLElement;
+
+    await userEvent.click(screen.getByRole('button', { name: '展开' }));
+    expect(sider).not.toHaveClass('collapsed');
+
+    // 设置内切换面板页：宽度保持，本次访次展开不丢。
+    await userEvent.click(screen.getByRole('link', { name: '小队' }));
+    expect(document.querySelector('.aw-panel')).not.toBeNull();
+    expect(sider).not.toHaveClass('collapsed');
+
+    await userEvent.click(screen.getByRole('link', { name: '工单' }));
+    expect(document.querySelector('.aw-panel')).toBeNull();
+    expect(sider).not.toHaveClass('collapsed');
+
+    await userEvent.click(screen.getByRole('button', { name: '设置' }));
+    expect(document.querySelector('.aw-panel')).not.toBeNull();
+    await waitFor(() => expect(sider).toHaveClass('collapsed'));
+  });
+
+  it('stays collapsed on entering and leaving settings when the manual preference is collapsed', async () => {
+    localStorage.setItem('autowonder.sidebar.collapsed', '1');
+    renderLayout('/workitems');
+    const sider = document.querySelector('.aw-sider') as HTMLElement;
+    expect(sider).toHaveClass('collapsed');
+    const brand = await screen.findByRole('link', { name: /返回工作台/ });
+    expect(brand.querySelector('strong')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: '设置' }));
+    expect(sider).toHaveClass('collapsed');
+    expect(document.querySelector('.aw-panel')).not.toBeNull();
+
+    await userEvent.click(screen.getByRole('link', { name: '工单' }));
+    expect(sider).toHaveClass('collapsed');
+    expect(document.querySelector('.aw-panel')).toBeNull();
+
+    // 设置外的人工键仍走原 toggleCollapsed 并写偏好。
+    await userEvent.click(screen.getByRole('button', { name: '展开' }));
+    expect(sider).not.toHaveClass('collapsed');
+    expect(localStorage.getItem('autowonder.sidebar.collapsed')).toBe('0');
+  });
+
+  it('allows a temporary expand from a collapsed preference and restores the new preference on leave', async () => {
+    localStorage.setItem('autowonder.sidebar.collapsed', '1');
+    renderLayout('/agents');
+    const sider = document.querySelector('.aw-sider') as HTMLElement;
+    expect(sider).toHaveClass('collapsed');
+
+    await userEvent.click(screen.getByRole('button', { name: '展开' }));
+    expect(sider).not.toHaveClass('collapsed');
+    expect(localStorage.getItem('autowonder.sidebar.collapsed')).toBe('0');
+
+    await userEvent.click(screen.getByRole('link', { name: '工单' }));
+    expect(sider).not.toHaveClass('collapsed');
+    expect(document.querySelector('.aw-panel')).toBeNull();
+  });
+
+  it('starts a settings deep link or remount collapsed even with an expanded preference', () => {
+    localStorage.setItem('autowonder.sidebar.collapsed', '0');
+    const first = renderLayout('/settings/members');
+    expect(document.querySelector('.aw-sider')).toHaveClass('collapsed');
+    expect(document.querySelector('.aw-panel')).not.toBeNull();
+    first.unmount();
+
+    renderLayout('/settings/members');
+    expect(document.querySelector('.aw-sider')).toHaveClass('collapsed');
+  });
+
+  it('closes the settings panel and restores the manual rail on the about page', async () => {
+    renderLayout('/settings/members');
+    const sider = document.querySelector('.aw-sider') as HTMLElement;
+    expect(document.querySelector('.aw-panel')).not.toBeNull();
+
+    await userEvent.click(screen.getByRole('link', { name: '关于平台' }));
+    expect(document.querySelector('.aw-panel')).toBeNull();
+    expect(sider).not.toHaveClass('collapsed');
+  });
+
+  it('keeps the rail icon-only and folds the brand on compact viewports inside settings', async () => {
+    const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: (query: string) => ({
+        matches: query === '(max-width: 1080px)', media: query, onchange: null,
+        addListener: () => {}, removeListener: () => {},
+        addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+      }),
+    });
+    try {
+      renderLayout('/settings/members');
+      expect(document.querySelector('.aw-sider')).toHaveClass('collapsed');
+      expect(document.querySelector('.aw-panel')).not.toBeNull();
+      const brand = await screen.findByRole('link', { name: /返回工作台/ });
+      expect(brand.querySelector('strong')).toBeNull();
     } finally {
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
     }

@@ -124,7 +124,41 @@ autowonder:
     probe:
       fixed-delay-ms: ${AUTOWONDER_FRONTEND_PROJECT_PROBE_FIXED_DELAY_MS:5000}
       sweep-delay-ms: ${AUTOWONDER_FRONTEND_PROJECT_PROBE_SWEEP_DELAY_MS:60000}
+  design-preview:
+    cluster:
+      discovery-origin: ${AUTOWONDER_PRD_PREVIEW_DISCOVERY_ORIGIN:}
+      discovery-address: ${AUTOWONDER_PRD_PREVIEW_DISCOVERY_ADDRESS:}
+      discovery-port: ${AUTOWONDER_PRD_PREVIEW_DISCOVERY_PORT:${server.port:7001}}
+      discovery-subnet: ${AUTOWONDER_PRD_PREVIEW_DISCOVERY_SUBNET:}
+  feishu:
+    long-connection:
+      enabled: ${AUTOWONDER_FEISHU_LONG_CONNECTION_ENABLED:true}
+      handshake-timeout-ms: ${AUTOWONDER_FEISHU_LONG_CONNECTION_HANDSHAKE_TIMEOUT_MS:8000}
+      reconcile-fixed-delay-ms: ${AUTOWONDER_FEISHU_LONG_CONNECTION_RECONCILE_FIXED_DELAY_MS:30000}
+  wecom:
+    long-connection:
+      enabled: ${AUTOWONDER_WECOM_LONG_CONNECTION_ENABLED:true}
+      url: ${AUTOWONDER_WECOM_LONG_CONNECTION_URL:wss://openws.work.weixin.qq.com}
+      reconcile-fixed-delay-ms: ${AUTOWONDER_WECOM_LONG_CONNECTION_RECONCILE_FIXED_DELAY_MS:5000}
+      lease-ttl-ms: ${AUTOWONDER_WECOM_LONG_CONNECTION_LEASE_TTL_MS:30000}
+      ack-timeout-ms: ${AUTOWONDER_WECOM_LONG_CONNECTION_ACK_TIMEOUT_MS:5000}
+      heartbeat-ms: ${AUTOWONDER_WECOM_LONG_CONNECTION_HEARTBEAT_MS:25000}
+      idle-timeout-ms: ${AUTOWONDER_WECOM_LONG_CONNECTION_IDLE_TIMEOUT_MS:90000}
+      backoff-base-ms: ${AUTOWONDER_WECOM_LONG_CONNECTION_BACKOFF_BASE_MS:2000}
+      backoff-max-ms: ${AUTOWONDER_WECOM_LONG_CONNECTION_BACKOFF_MAX_MS:60000}
+    outbound:
+      drain-ms: ${AUTOWONDER_WECOM_OUTBOUND_DRAIN_MS:1000}
+      initial-delay-ms: ${AUTOWONDER_WECOM_OUTBOUND_INITIAL_DELAY_MS:10000}
+      wait-ms: ${AUTOWONDER_WECOM_OUTBOUND_WAIT_MS:10000}
+      poll-ms: ${AUTOWONDER_WECOM_OUTBOUND_POLL_MS:50}
   workitem:
+    stuck-threshold-ms: ${AUTOWONDER_WORKITEM_STUCK_THRESHOLD_MS:3600000}
+    execution-alert:
+      enabled: ${AUTOWONDER_WORKITEM_EXECUTION_ALERT_ENABLED:false}
+      batch-size: ${AUTOWONDER_WORKITEM_EXECUTION_ALERT_BATCH_SIZE:100}
+      scan-interval-ms: ${AUTOWONDER_WORKITEM_EXECUTION_ALERT_SCAN_INTERVAL_MS:30000}
+      initial-delay-ms: ${AUTOWONDER_WORKITEM_EXECUTION_ALERT_INITIAL_DELAY_MS:60000}
+      open-episode-recheck-ms: ${AUTOWONDER_WORKITEM_EXECUTION_ALERT_OPEN_EPISODE_RECHECK_MS:300000}
     duplicate-intent:
       scan-ms: ${AUTOWONDER_WORKITEM_DUPLICATE_INTENT_SCAN_MS:5000}
       expire-ms: ${AUTOWONDER_WORKITEM_DUPLICATE_INTENT_EXPIRE_MS:5000}
@@ -206,6 +240,11 @@ autowonder:
       refresh-max-pool-size: 2
       refresh-queue-capacity: 20
       tail-cache-ttl-seconds: ${AUTOWONDER_INSIGHTS_HUMAN_AGENT_TAIL_CACHE_TTL_SECONDS:60}
+
+wecom:
+  inbox:
+    poll-ms: ${WECOM_INBOX_POLL_MS:3000}
+    initial-delay-ms: ${WECOM_INBOX_INITIAL_DELAY_MS:15000}
 
 feishu:
   inbox:

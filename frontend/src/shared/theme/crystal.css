@@ -84,6 +84,12 @@ html .ant-pagination.ant-pagination .ant-pagination-item-active a,html .ant-pagi
 .aw-offset-pagination{display:flex;justify-content:flex-end;flex-wrap:wrap;row-gap:8px;margin-top:16px}
 html .ant-table-tbody>tr{transition:background .12s}
 html .ant-table-content{scrollbar-width:thin;scrollbar-color:var(--aw-border) transparent}
+/* 固定操作列：不透明底 + 左侧阴影，横向滚动时下层内容不会透到按钮下面。 */
+html .ant-table-thead>tr>th.ant-table-cell-fix-right{background:var(--aw-header-bg)}
+html .ant-table-tbody>tr>td.ant-table-cell-fix-right{background:var(--aw-panel)}
+html .ant-table-tbody>tr:hover>td.ant-table-cell-fix-right{background:var(--aw-gray-bg)}
+html .ant-table-thead>tr>th.ant-table-cell-fix-right-first,
+html .ant-table-tbody>tr>td.ant-table-cell-fix-right-first{box-shadow:-8px 0 12px -8px rgba(0,0,0,.18)}
 /* 外壳骨架（原型 prototype.css Shell 区）：antd Layout/Sider 已被 div.aw-shell/aside.aw-sider 替代 */
 .aw-shell{background:var(--aw-bg);display:flex;height:100vh;min-width:0;overflow:hidden}
 .aw-main{flex:1;min-width:0;display:flex;flex-direction:column}

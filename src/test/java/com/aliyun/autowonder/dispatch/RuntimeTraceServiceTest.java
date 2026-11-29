@@ -19,17 +19,55 @@ import static org.mockito.Mockito.when;
 
 class RuntimeTraceServiceTest {
     @Test
+    void onlyCompleteTracesUseDispatchAccountingAndHistoryRetainsTheHeadCursor() {
+        DispatchDao dispatches = mock(DispatchDao.class);
+        DispatchRuntimeEventDao events = mock(DispatchRuntimeEventDao.class);
+        RuntimeTraceUsageFallback usage = mock(RuntimeTraceUsageFallback.class);
+        RuntimeTraceService service = new RuntimeTraceService(dispatches, events, usage);
+        when(dispatches.findById(44L)).thenReturn(dispatch(44L, 1L));
+        when(events.latestArrivalId(1L, 44L)).thenReturn(11L);
+        DispatchRuntimeEventDO oldest = event(2, "step.started", "2026-07-30T10:00:00Z", "{}");
+        DispatchRuntimeEventDO latest = event(11, "step.failed", "2026-07-30T10:00:01Z", "{}");
+        latest.setOlderId(2L);
+        when(events.listTracePage(1L, 44L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES))
+                .thenReturn(List.of(latest));
+        when(events.listTracePage(1L, 44L, 11L, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES))
+                .thenReturn(List.of(oldest));
+
+        RuntimeTraceVO.TokenUsage dispatchTotal = new RuntimeTraceVO.TokenUsage();
+        dispatchTotal.setCredits(3.5D);
+        when(usage.dispatchTotal(1L, 44L)).thenReturn(dispatchTotal);
+        RuntimeTraceVO partial = service.get(1L, 44L);
+        assertEquals(11L, partial.getLastSeq());
+        assertEquals(3.5D, partial.getDispatchTokenUsage().getCredits());
+        assertFalse(partial.getTokenUsage().isAvailable());
+        assertEquals(11L, service.get(1L, 44L, null, 11L).getLastSeq());
+        assertEquals(11L, service.getLogWindow(1L, 44L, null, 2L).getLastSeq());
+        latest.setOlderId(null);
+        latest.setOmittedPayloadBytes(RuntimeTraceService.PAGE_BYTES + 1);
+        service.get(1L, 44L);
+        org.mockito.Mockito.verify(usage, org.mockito.Mockito.never()).apply(org.mockito.Mockito.anyLong(),
+                org.mockito.Mockito.anyLong(), org.mockito.Mockito.any());
+
+        latest.setOmittedPayloadBytes(null);
+        RuntimeTraceVO complete = service.get(1L, 44L);
+        org.mockito.Mockito.verify(usage).apply(1L, 44L, complete);
+    }
+
+    @Test
     void logWindowIsBoundedAndUsesArrivalIdsAcrossExecutorRestarts() {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(44L)).thenReturn(dispatch(44L, 1L));
         List<DispatchRuntimeEventDO> rows = new java.util.ArrayList<>();
-        for (long id = 301; id >= 101; id--) {
+        for (long id = 102; id <= 301; id++) {
             DispatchRuntimeEventDO row = event(1, "agent.message", "2026-07-30T10:00:00Z", "{\"contentSummary\":\"raw\"}");
             row.setId(id);
             rows.add(row);
         }
-        when(eventDao.listWindow(1L, 44L, null, 201)).thenReturn(rows);
+        rows.get(0).setOlderId(101L);
+        when(eventDao.latestArrivalId(1L, 44L)).thenReturn(301L);
+        when(eventDao.listTracePage(1L, 44L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(rows);
         RuntimeTraceService service = new RuntimeTraceService(dispatchDao, eventDao, fallback());
         RuntimeTraceVO window = service.getLogWindow(1L, 44L, null, null);
         assertEquals(200, window.getEvents().size());
@@ -37,7 +75,7 @@ class RuntimeTraceServiceTest {
         assertEquals(102L, window.getNextBeforeId());
         assertEquals("raw", window.getEvents().get(0).getDetail().get("contentSummary"));
         assertFalse(service.getLogWindow(1L, 44L, 301L, null).isChanged());
-        org.mockito.Mockito.verify(eventDao, org.mockito.Mockito.never()).listByDispatchInArrivalOrder(1L, 44L);
+        org.mockito.Mockito.verify(eventDao).listTracePage(1L, 44L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES);
         assertThrows(com.aliyun.autowonder.common.error.BizException.class,
                 () -> service.getLogWindow(2L, 44L, null, null));
     }
@@ -51,11 +89,12 @@ class RuntimeTraceServiceTest {
         dispatch.setTenantId(1L);
         when(dispatchDao.findById(44L)).thenReturn(dispatch);
         DispatchRuntimeEventDO source = new DispatchRuntimeEventDO();
+        source.setId(7L);
         source.setEventId("44:7");
         source.setSeq(7L);
         source.setEventType("bash.call");
         source.setDetailJson("{\"runtimeId\":\"rt1\",\"provider\":\"codex\",\"sessionId\":\"s1\",\"turnId\":\"t1\",\"spanId\":\"span1\"}");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 44L)).thenReturn(List.of(source));
+        when(eventDao.listTracePage(1L, 44L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(source));
 
         RuntimeTraceVO trace = new RuntimeTraceService(dispatchDao, eventDao, fallback()).get(1L, 44L);
 
@@ -74,7 +113,7 @@ class RuntimeTraceServiceTest {
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         DispatchDO dispatch = dispatch(45L, 1L);
         when(dispatchDao.findById(45L)).thenReturn(dispatch);
-        when(eventDao.listByDispatchInArrivalOrder(1L, 45L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 45L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "step.started", "2026-07-30T10:00:00Z", "{\"stepId\":\"implementation\",\"stepName\":\"Implementation\"}"),
                 event(2, "session.started", "2026-07-30T10:00:01Z", "{\"runtimeId\":\"rt1\",\"provider\":\"codex\",\"sessionId\":\"s1\"}"),
                 event(3, "turn.started", "2026-07-30T10:00:02Z", "{\"sessionId\":\"s1\",\"turnId\":\"t1\",\"spanId\":\"t1:llm\"}"),
@@ -128,7 +167,7 @@ class RuntimeTraceServiceTest {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(48L)).thenReturn(dispatch(48L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 48L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 48L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "session.started", "2026-07-30T10:00:00Z", "{\"sessionId\":\"qoder-session\",\"provider\":\"qoder\"}"),
                 event(2, "turn.started", "2026-07-30T10:00:01Z", "{\"sessionId\":\"qoder-session\",\"turnId\":\"turn-1\",\"prompt\":\"full user prompt\",\"systemPrompt\":\"full system prompt\"}"),
                 event(3, "bash.call", "2026-07-30T10:00:02Z", "{\"sessionId\":\"qoder-session\",\"turnId\":\"turn-1\",\"spanId\":\"call-1\",\"tool\":\"Bash\",\"input\":{\"command\":\"pwd\",\"Authorization\":\"Bearer raw\"}}"),
@@ -167,13 +206,14 @@ class RuntimeTraceServiceTest {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(46L)).thenReturn(dispatch(46L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 46L)).thenReturn(List.of(
-                event(4, "session.started", "2026-07-30T10:00:00Z", "{\"sessionId\":\"s1\"}")));
+        when(eventDao.latestArrivalId(1L, 46L)).thenReturn(4L);
 
         RuntimeTraceVO trace = new RuntimeTraceService(dispatchDao, eventDao, fallback()).get(1L, 46L, 4L);
 
         assertFalse(trace.isChanged());
         assertEquals(4L, trace.getLastSeq());
+        org.mockito.Mockito.verify(eventDao, org.mockito.Mockito.never())
+                .listTracePage(1L, 46L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES);
         assertTrue(trace.getEvents().isEmpty());
         assertTrue(trace.getSessions().isEmpty());
     }
@@ -183,7 +223,7 @@ class RuntimeTraceServiceTest {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(47L)).thenReturn(dispatch(47L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 47L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 47L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "session.resumed", "2026-07-30T10:00:00Z",
                         "{\"sessionId\":\"s1\",\"parentSessionId\":\"s1\"}")));
 
@@ -212,7 +252,7 @@ class RuntimeTraceServiceTest {
                 "{\"sessionId\":\"s1\",\"turnId\":\"t1\",\"spanId\":\"llm\",\"content\":\"after tool\"}");
         messageAfterTool.setEventTime(null);
         messageAfterTool.setGmtCreate(Date.from(Instant.parse("2026-07-30T10:00:04Z")));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 49L)).thenReturn(
+        when(eventDao.listTracePage(1L, 49L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(
                 List.of(firstMessage, secondMessage, toolCall, messageAfterTool));
 
         RuntimeActivityTimelineVO timeline = new RuntimeTraceService(dispatchDao, eventDao, fallback()).getActivities(1L, 49L);
@@ -245,7 +285,7 @@ class RuntimeTraceServiceTest {
                 "{\"reason\":\"detail failure reason\",\"error\":\"detail error\",\"message\":\"detail message\"}");
         failed.setError("stored error");
         failed.setMessage("stored message");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 50L)).thenReturn(List.of(failed));
+        when(eventDao.listTracePage(1L, 50L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(failed));
 
         RuntimeActivityTimelineVO timeline = new RuntimeTraceService(dispatchDao, eventDao, fallback()).getActivities(1L, 50L);
 
@@ -267,7 +307,7 @@ class RuntimeTraceServiceTest {
         messageFallback.setMessage("stored message fallback");
         DispatchRuntimeEventDO textlessFailure = event(4, "session.failed", "2026-07-30T10:00:03Z", "{}");
         DispatchRuntimeEventDO paused = event(5, "session.interrupted", "2026-07-30T10:00:04Z", "{\"reason\":\"paused\"}");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 51L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 51L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 reasonFallback, errorFallback, messageFallback, textlessFailure, paused));
 
         RuntimeActivityTimelineVO timeline = new RuntimeTraceService(dispatchDao, eventDao, fallback()).getActivities(1L, 51L);
@@ -291,7 +331,7 @@ class RuntimeTraceServiceTest {
         failover.setError("Runtime switching failed");
         DispatchRuntimeEventDO secondMessage = event(11, "agent.message", "2026-07-30T10:00:02Z",
                 "{\"sessionId\":\"s1\",\"turnId\":\"t1\",\"spanId\":\"llm\",\"content\":\"second message\"}");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 52L)).thenReturn(
+        when(eventDao.listTracePage(1L, 52L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(
                 List.of(firstMessage), List.of(firstMessage, failover, secondMessage));
 
         RuntimeTraceService service = new RuntimeTraceService(dispatchDao, eventDao, fallback());
@@ -306,7 +346,7 @@ class RuntimeTraceServiceTest {
         assertEquals("Runtime switching failed", secondSnapshot.getActivities().get(1).getContent());
         assertEquals("second message", secondSnapshot.getActivities().get(2).getContent());
         org.mockito.Mockito.verify(eventDao, org.mockito.Mockito.times(2))
-                .listByDispatchInArrivalOrder(1L, 52L);
+                .listTracePage(1L, 52L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES);
     }
 
     @Test
@@ -314,7 +354,7 @@ class RuntimeTraceServiceTest {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(53L)).thenReturn(dispatch(53L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 53L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 53L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "agent.message", "2026-07-30T10:00:00Z",
                         "{\"content\":{\"input\":{\"token\":\"Bearer raw\"}}}"),
                 event(2, "step.failed", "2026-07-30T10:00:01Z",
@@ -344,7 +384,7 @@ class RuntimeTraceServiceTest {
                 "{\"content\":\"plain detail message\"}");
         DispatchRuntimeEventDO plainFailure = event(6, "step.failed", "2026-07-30T10:00:05Z", "{}");
         plainFailure.setError("plain stored error");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 63L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 63L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 storedJsonMessage, detailJsonContent, structuredFailure,
                 plainMessage, plainDetailMessage, plainFailure));
 
@@ -371,7 +411,7 @@ class RuntimeTraceServiceTest {
         afterUpdate.setEventId("64:1");
         afterUpdate.setMessage("updated message");
         afterUpdate.setError("updated error");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 64L)).thenReturn(
+        when(eventDao.listTracePage(1L, 64L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(
                 List.of(beforeUpdate), List.of(afterUpdate));
 
         RuntimeTraceService service = new RuntimeTraceService(dispatchDao, eventDao, fallback());
@@ -382,7 +422,7 @@ class RuntimeTraceServiceTest {
         assertEquals("updated error", secondSnapshot.getActivities().get(0).getContent());
         assertEquals("ERROR", secondSnapshot.getActivities().get(0).getLevel());
         org.mockito.Mockito.verify(eventDao, org.mockito.Mockito.times(2))
-                .listByDispatchInArrivalOrder(1L, 64L);
+                .listTracePage(1L, 64L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES);
     }
 
     @Test
@@ -390,7 +430,7 @@ class RuntimeTraceServiceTest {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(54L)).thenReturn(dispatch(54L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 54L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 54L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "agent.message", "2026-07-30T10:00:00Z",
                         "{\"sessionId\":\"s1\",\"turnId\":\"t1\",\"spanId\":\"llm\",\"content\":\"first\"}"),
                 event(2, "agent.message", "2026-07-30T10:00:01Z",
@@ -412,7 +452,7 @@ class RuntimeTraceServiceTest {
         when(dispatchDao.findById(55L)).thenReturn(dispatch(55L, 1L));
         DispatchRuntimeEventDO message = event(1, "agent.message", "2026-07-30T10:00:00Z", "{not valid json");
         message.setMessage("stored readable message");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 55L)).thenReturn(List.of(message));
+        when(eventDao.listTracePage(1L, 55L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(message));
 
         RuntimeActivityTimelineVO timeline = new RuntimeTraceService(dispatchDao, eventDao, fallback()).getActivities(1L, 55L);
 
@@ -427,7 +467,7 @@ class RuntimeTraceServiceTest {
         DispatchRuntimeEventDO source = event(1, "session.started", "2026-07-30T10:00:00Z", "{\"sessionId\":\"s1\"}");
         source.setEventTime(null);
         source.setGmtCreate(Date.from(Instant.parse("2026-07-30T10:00:00Z")));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 56L)).thenReturn(List.of(source));
+        when(eventDao.listTracePage(1L, 56L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(source));
 
         RuntimeTraceVO trace = new RuntimeTraceService(dispatchDao, eventDao, fallback()).get(1L, 56L);
 
@@ -452,7 +492,7 @@ class RuntimeTraceServiceTest {
         DispatchRuntimeEventDO source = event(1, "agent.message", "2026-07-30T10:00:00Z",
                 "{\"sessionId\":\"s1\",\"turnId\":\"t1\",\"spanId\":\"llm\"}");
         source.setError("stored provider error");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 58L)).thenReturn(List.of(source));
+        when(eventDao.listTracePage(1L, 58L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(source));
 
         RuntimeActivityTimelineVO timeline = new RuntimeTraceService(dispatchDao, eventDao, fallback()).getActivities(1L, 58L);
 
@@ -466,7 +506,7 @@ class RuntimeTraceServiceTest {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(59L)).thenReturn(dispatch(59L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 59L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 59L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "agent.message", "2026-07-30T10:00:00Z",
                         "{\"turnId\":\"t1\",\"spanId\":\"llm\",\"content\":\"missing-session-first\"}"),
                 event(2, "agent.message", "2026-07-30T10:00:01Z",
@@ -496,7 +536,7 @@ class RuntimeTraceServiceTest {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(60L)).thenReturn(dispatch(60L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 60L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 60L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "agent.message", "2026-07-30T10:00:00Z",
                         "{\"sessionId\":\"s1\",\"turnId\":\"t1\",\"spanId\":\"llm\",\"content\":\"first\"}"),
                 event(2, "agent.message", "2026-07-30T10:00:01Z",
@@ -515,7 +555,7 @@ class RuntimeTraceServiceTest {
         DispatchDao dispatchDao = mock(DispatchDao.class);
         DispatchRuntimeEventDao eventDao = mock(DispatchRuntimeEventDao.class);
         when(dispatchDao.findById(61L)).thenReturn(dispatch(61L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 61L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 61L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "agent.message", "2026-07-30T10:00:00Z",
                         "{\"sessionId\":\"s1\",\"turnId\":\"t1\",\"spanId\":\"llm\",\"content\":\"first\"}"),
                 event(2, "agent.message", "2026-07-30T10:00:01Z",
@@ -551,7 +591,7 @@ class RuntimeTraceServiceTest {
         DispatchRuntimeEventDO detailMessage = event(5, "step.failed", "2026-07-30T10:00:04Z",
                 "{\"message\":\"detail message\"}");
         DispatchRuntimeEventDO textlessFailure = event(6, "step.failed", "2026-07-30T10:00:05Z", "{}");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 62L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 62L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 storedError, detailReason, detailError, storedMessage, detailMessage, textlessFailure));
 
         RuntimeActivityTimelineVO timeline = new RuntimeTraceService(dispatchDao, eventDao, fallback()).getActivities(1L, 62L);
@@ -572,7 +612,7 @@ class RuntimeTraceServiceTest {
         com.aliyun.autowonder.aiusage.DispatchAiUsageDao usageDao =
                 mock(com.aliyun.autowonder.aiusage.DispatchAiUsageDao.class);
         when(dispatchDao.findById(66L)).thenReturn(dispatch(66L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 66L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 66L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "step.started", "2026-07-30T10:00:00Z",
                         "{\"stepId\":\"implementation\",\"stepName\":\"Implementation\"}"),
                 event(2, "session.started", "2026-07-30T10:00:01Z",
@@ -604,7 +644,7 @@ class RuntimeTraceServiceTest {
         com.aliyun.autowonder.aiusage.DispatchAiUsageDao usageDao =
                 mock(com.aliyun.autowonder.aiusage.DispatchAiUsageDao.class);
         when(dispatchDao.findById(67L)).thenReturn(dispatch(67L, 1L));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 67L)).thenReturn(List.of(
+        when(eventDao.listTracePage(1L, 67L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(
                 event(1, "session.started", "2026-07-30T10:00:00Z", "{\"sessionId\":\"s1\",\"provider\":\"qoder\"}"),
                 event(2, "turn.started", "2026-07-30T10:00:01Z", "{\"sessionId\":\"s1\",\"turnId\":\"t1\"}"),
                 event(3, "llm.usage", "2026-07-30T10:00:02Z",
@@ -664,13 +704,14 @@ class RuntimeTraceServiceTest {
                 "{\"sessionId\":\"s2\"}");
         DispatchRuntimeEventDO run2Second = eventWithId(13L, 2L, "turn.started", "2026-07-30T10:20:01Z",
                 "{\"sessionId\":\"s2\",\"turnId\":\"t1\"}");
-        when(eventDao.listByDispatchInArrivalOrder(1L, 65L))
+        when(eventDao.listTracePage(1L, 65L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES))
                 .thenReturn(List.of(run1), List.of(run1, run2First, run2Second));
 
         RuntimeTraceService service = new RuntimeTraceService(dispatchDao, eventDao, fallback());
         RuntimeTraceVO first = service.get(1L, 65L);
         assertEquals(11L, first.getLastSeq());
 
+        when(eventDao.latestArrivalId(1L, 65L)).thenReturn(13L);
         RuntimeTraceVO rerun = service.get(1L, 65L, first.getLastSeq());
         assertTrue(rerun.isChanged());
         assertEquals(13L, rerun.getLastSeq());

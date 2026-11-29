@@ -3,13 +3,25 @@ package com.aliyun.autowonder.dispatch;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Mapper
 public interface DispatchRuntimeEventDao {
-    List<DispatchRuntimeEventDO> listWindow(@Param("tenantId") long tenantId,
+    Long latestArrivalId(@Param("tenantId") long tenantId, @Param("dispatchId") long dispatchId);
+
+    default List<DispatchRuntimeEventDO> listTracePage(long tenantId, long dispatchId, Long beforeId,
+                                                       int limit, long maxBytes) {
+        // Ordering the admitted rows here keeps large JSON columns out of the database sort buffer.
+        return selectTracePage(tenantId, dispatchId, beforeId, limit, maxBytes).stream()
+                .sorted(Comparator.comparing(DispatchRuntimeEventDO::getId)).toList();
+    }
+
+    List<DispatchRuntimeEventDO> selectTracePage(@Param("tenantId") long tenantId,
             @Param("dispatchId") long dispatchId, @Param("beforeId") Long beforeId,
-            @Param("limit") int limit);
+            @Param("limit") int limit, @Param("maxBytes") long maxBytes);
+    String selectOmittedTraceRouting(@Param("tenantId") long tenantId, @Param("dispatchId") long dispatchId,
+                                   @Param("id") long id);
     void insert(DispatchRuntimeEventDO event);
 
     List<DispatchRuntimeEventDO> listByWorkitem(@Param("tenantId") Long tenantId,

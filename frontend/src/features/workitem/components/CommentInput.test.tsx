@@ -491,6 +491,15 @@ describe('CommentInput attachments', () => {
   });
 });
 
+describe('CommentInput composer spacing', () => {
+  it('leaves vertical spacing to the sticky composer instead of adding a top margin', () => {
+    render(<CommentInput workitemId="1" />);
+    const root = screen.getByTestId('workitem-comment-input');
+    expect(root.style.marginTop).toBe('');
+    expect(root).toHaveStyle({ width: '100%', alignItems: 'stretch' });
+  });
+});
+
 
 it.each(['需求 [v2].pdf', 'image.png', 'a`b``c.md', '<img src=x onerror=alert(1)>.txt', 'two words.docx'])(
   'renders an attachment path safely and opens the matching artifact: %s', (name) => {

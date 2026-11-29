@@ -40,13 +40,33 @@ class BrowserReadWindowDaoTest {
                     assertEquals(130L, first.get(0).getId());
                     assertEquals(81L, timeline.listWindowKeys(7L, 1L, 50).get(0).getId());
                     var logs = session.getMapper(DispatchRuntimeEventDao.class);
-                    var tail = logs.listWindow(7, 3, null, 201);
-                    assertEquals(201, tail.size());
-                    assertEquals(250L, tail.get(0).getId());
-                    assertEquals(50L, tail.get(200).getId());
-                    var history = logs.listWindow(7, 3, 51L, 201);
+                    var tail = logs.listTracePage(7, 3, null, 200, 1024L);
+                    assertEquals(200, tail.size());
+                    assertEquals(250L, tail.get(199).getId());
+                    assertEquals(51L, tail.get(0).getId());
+                    assertEquals(50L, tail.get(0).getOlderId());
+                    assertEquals(250L, logs.latestArrivalId(7, 3));
+                    var history = logs.listTracePage(7, 3, 51L, 200, 1024L);
                     assertEquals(50, history.size());
-                    assertEquals(50L, history.get(0).getId());
+                    assertEquals(50L, history.get(49).getId());
+                    assertNull(history.get(0).getOlderId());
+                    // Small budgets exercise the same SQL boundary with multibyte UTF-8 data.
+                    sql.execute("INSERT INTO dispatch_runtime_event (id,tenant_id,dispatch_id,message) VALUES "
+                            + "(801,7,8,'abc'),(802,7,8,'中文'),(803,7,8,'abcdefghijkl'),(804,7,8,'xyz')");
+                    connection.commit();
+                    var newest = logs.listTracePage(7, 8, null, 200, 9);
+                    assertEquals(1, newest.size());
+                    assertEquals("xyz", newest.get(0).getMessage());
+                    assertEquals(803L, newest.get(0).getOlderId());
+                    var oversized = logs.listTracePage(7, 8, 804L, 200, 9);
+                    assertEquals(1, oversized.size());
+                    assertEquals(803L, oversized.get(0).getId());
+                    assertNull(oversized.get(0).getMessage());
+                    assertEquals(12L, oversized.get(0).getOmittedPayloadBytes());
+                    var oldest = logs.listTracePage(7, 8, 803L, 200, 9);
+                    assertEquals(java.util.List.of("abc", "中文"),
+                            oldest.stream().map(row -> row.getMessage()).toList());
+                    assertNull(oldest.get(0).getOlderId());
                 }
             }
         }

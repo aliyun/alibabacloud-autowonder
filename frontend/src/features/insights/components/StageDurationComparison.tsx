@@ -8,6 +8,7 @@ import { compareStageSnapshots, previousStageConfiguration, observedRange, hasRe
 import type { StageDurationAgentVersion, StageDurationFlowSnapshot, StageDurationReport, StageDurationSample, StageDurationStepSample, StageDurationVersionSample } from '../types';
 import { StageDurationDetails, StageSampleCount, formatStageDuration } from './StageDurationDetails';
 import { StageVersionOverview } from './StageVersionOverview';
+import { EllipsisText } from '@/shared/ui/EllipsisText';
 
 function ConfigurationVersions({ group }: { group: StageConfigurationGroup }) {
   const { t } = useTranslation('insights');
@@ -266,9 +267,12 @@ function StageConfigurationPanel({ group, snapshots, view, candidate, baseline, 
       ? t('cohorts.verifiedConfiguration', { hash: group.snapshot.contentHash.slice(0, 7), count: samples.length }) : t('cohorts.unverifiedConfiguration', { count: samples.length })}</p></div>
     </div>
     {!group.snapshot && <p>{t('cohorts.unverifiedTimingHint')}</p>}
-    <Table<StageRow> className="stage-breakdown-table" size="small" rowKey="key" dataSource={rows} pagination={false} scroll={{ x: daily || cohorts.length === 1 ? 680 : 840 }}
+    <Table<StageRow> className="stage-breakdown-table" size="small" rowKey="key" dataSource={rows} pagination={false} scroll={{ x: daily || cohorts.length === 1 ? 680 : 840 }} tableLayout="fixed"
       locale={{ emptyText: t('cohorts.noStageEvents') }} columns={[
-        { title: t('stages.stage'), align: 'left', width: 220, onCell: stageCell, render: (_, row) => <span className="stage-row-name">{stageName(row.stage)}</span> },
+        { title: t('stages.stage'), align: 'left', width: 220, onCell: stageCell, render: (_, row) => {
+          const name = stageName(row.stage);
+          return <EllipsisText tooltip={name}><span className="stage-row-name">{name}</span></EllipsisText>;
+        } },
         ...(!daily && cohorts.length > 1 ? [{ title: t('stages.agentVersion'), width: 130, render: (_: unknown, row: StageRow) => <div className="stage-stat-cell">
           <strong>{versionName(row.cohort.version)}</strong>
         </div> }] : []),

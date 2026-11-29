@@ -43,6 +43,7 @@ import { useAccessCommand } from '@/shared/auth/useAccessCommand';
 import { useAuthStore } from '@/shared/auth/store';
 import { copyTextToClipboard } from '@/shared/lib/clipboard';
 import { readViewPreference, writeViewPreference } from '@/shared/lib/viewPreference';
+import { EllipsisText, useEllipsisOverflow } from '@/shared/ui/EllipsisText';
 import { detectStartupOs } from './startupOs';
 import { parseExecutorAgentParam } from './executorAgentParam';
 import './ExecutorListPage.css';
@@ -342,6 +343,18 @@ function ExecutorSquadGroupHeader({ group }: { group: SquadGroup<ExecutorVO> }) 
       </span>
     </div>
   );
+}
+
+/** 执行器名称链接：单行省略，仅在真正截断时悬停/聚焦显示全称。 */
+export function ExecutorNameLink({ name, onOpen }: { name: string; onOpen: () => void }) {
+  const [textRef, overflow] = useEllipsisOverflow<HTMLSpanElement>();
+  const link = (
+    <Button type="link" className="executor-name-link" onClick={onOpen}>
+      <span ref={textRef} className="executor-name-text">{name}</span>
+    </Button>
+  );
+  // rc-tooltip 默认只监听 hover，键盘可达必须显式声明 focus。
+  return overflow ? <Tooltip title={name} trigger={['hover', 'focus']}>{link}</Tooltip> : link;
 }
 
 interface CreateExecutorFormValues {
@@ -1052,12 +1065,13 @@ export function ExecutorListPage() {
   const restartLabels: Record<string, string> = { REQUESTED: t('restartWaiting'), WAITING_IDLE: t('restartWaitingIdle'), UPDATING: t('restartUpdating'), RESTARTING: t('restartRunning'), COMPLETED: t('restartSucceeded'), FAILED: t('restartFailed'), TIMED_OUT: t('restartTimedOut') };
   const columns: ColumnsType<ExecutorVO> = [
     { title: t('executor'), dataIndex: 'name', align: 'left', width: 170, render: (name, record) => (
-      <div><Button type="link" className="executor-name-link" onClick={() => setDetailId(record.id)}>{name}</Button>
+      <div><ExecutorNameLink name={name} onOpen={() => setDetailId(record.id)} />
         <div className="executor-sub">ID {record.id}</div></div>
     ) },
-    { title: t('owner'), width: 150, render: (_, record) => (
-      <div className="executor-owner-cell"><div className="executor-owner-name">{record.agentName ?? '-'}</div><SquadTags squadIds={record.squadIds} squadNames={record.squadNames} /></div>
-    ) },
+    { title: t('owner'), width: 150, render: (_, record) => {
+      const ownerName = record.agentName ?? '-';
+      return <div className="executor-owner-cell"><div className="executor-owner-name"><EllipsisText tooltip={ownerName}>{ownerName}</EllipsisText></div><SquadTags squadIds={record.squadIds} squadNames={record.squadNames} /></div>;
+    } },
     { title: t('machine'), width: 150, render: (_, record) => (
       // 主机名是客户端自报值，老客户端为 null；两个都没有时退成单个「未上报」。
       record.lastConnectHostname || record.lastConnectIp

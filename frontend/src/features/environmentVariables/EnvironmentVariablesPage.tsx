@@ -7,6 +7,7 @@ import { PageHead } from '@/shared/ui/PageHead';
 import { TableCard } from '@/shared/ui/TableCard';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { NoticeTip } from '@/shared/ui/NoticeTip';
+import { EllipsisText } from '@/shared/ui/EllipsisText';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -294,7 +295,7 @@ export function EnvironmentVariablesPage() {
           locale={{ emptyText: <EmptyState icon={<AwStrokeIcon name="key" size={30} />} title={t('empty')} /> }}
           scroll={{ x: 920 }}
           columns={[
-            { title: t('name'), dataIndex: 'name', align: 'left', width: 210, render: (name: string) => <Text code>{name}</Text> },
+            { title: t('name'), dataIndex: 'name', align: 'left', width: 210, render: (name: string) => <EllipsisText tooltip={name}><Text code>{name}</Text></EllipsisText> },
             {
               title: t('value'),
               width: 88,

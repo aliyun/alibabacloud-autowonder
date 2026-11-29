@@ -19,6 +19,7 @@ import {
   Tooltip} from 'antd';
 import { CloseCircleFilled } from '@ant-design/icons';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
+import { EllipsisText } from '@/shared/ui/EllipsisText';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Table } from '@/shared/theme/ThemedTable';
 import type { ColumnsType } from 'antd/es/table';
@@ -169,7 +170,7 @@ export function MembersPage() {
             </Avatar>
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <span style={{ fontWeight: 600 }}>{displayName}</span>
+                <EllipsisText tooltip={displayName} style={{ fontWeight: 600 }}>{displayName}</EllipsisText>
                 {member.owner && (
                   <Tooltip title={t('workspaceOwner')}>
                     <span
@@ -186,7 +187,7 @@ export function MembersPage() {
                   </Tooltip>
                 )}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--aw-text-3)' }}>{member.email || MISSING}</div>
+              <EllipsisText tooltip={member.email || MISSING} style={{ fontSize: 11, color: 'var(--aw-text-3)' }}>{member.email || MISSING}</EllipsisText>
             </div>
           </div>
         );
@@ -343,6 +344,7 @@ export function MembersPage() {
         loading={isLoading}
         pagination={false}
         scroll={{ x: 880 }}
+        tableLayout="fixed"
         locale={noMatchEmpty ? { emptyText: noMatchEmpty } : undefined}
       />
       <TableFooter

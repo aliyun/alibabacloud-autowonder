@@ -292,4 +292,27 @@ describe('BasicProfilePanel', () => {
       expect(useAuthStore.getState().user?.phone).toBeNull();
     });
   });
+
+  it('signs out for email verification instead of showing a network error when the profile refresh is gated', async () => {
+    let profileCalls = 0;
+    let refreshes = 0;
+    server.use(
+      http.get('/api/users/me/profile', () => {
+        profileCalls += 1;
+        return HttpResponse.json({ success: false, code: '10401', message: 'expired' }, { status: 401 });
+      }),
+      http.post('/api/auth/refresh', () => {
+        refreshes += 1;
+        return HttpResponse.json({ success: false, code: '51001', message: '需要完成邮箱验证' });
+      }),
+    );
+
+    renderPanel();
+
+    await waitFor(() => expect(useAuthStore.getState().accessToken).toBeNull());
+    expect(refreshes).toBe(1);
+    expect(profileCalls).toBe(1);
+    expect(useAuthStore.getState().refreshToken).toBeNull();
+    expect(screen.queryByText('网络错误')).not.toBeInTheDocument();
+  });
 });

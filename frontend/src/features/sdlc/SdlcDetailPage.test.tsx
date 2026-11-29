@@ -114,6 +114,9 @@ describe('SdlcDetailPage', () => {
     );
     renderPage();
     expect(await screen.findByText('标准流程')).toBeInTheDocument();
+    const fixedStepTable = Array.from(document.querySelectorAll('table')).find((table) => (table as HTMLTableElement).style.tableLayout === 'fixed') as HTMLTableElement | undefined;
+    expect(fixedStepTable?.style.width).toBe('1000px');
+    expect(document.querySelector('.ant-table-content') ?? document.querySelector('.ant-table-body')).not.toBeNull();
     expect(screen.getAllByText('需求分析').length).toBeGreaterThan(0);
     expect(screen.getAllByText('代码实现').length).toBeGreaterThan(0);
     expect(screen.getByText('步骤总览')).toBeInTheDocument();

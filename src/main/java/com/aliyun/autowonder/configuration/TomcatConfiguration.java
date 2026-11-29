@@ -1,5 +1,6 @@
 package com.aliyun.autowonder.configuration;
 
+import com.aliyun.autowonder.prd.PrdPreviewResponseValve;
 import org.apache.catalina.valves.StuckThreadDetectionValve;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,7 +31,7 @@ public class TomcatConfiguration {
         WebServerFactoryCustomizer<TomcatServletWebServerFactory> webServerFactoryWebServerFactoryCustomizer = new WebServerFactoryCustomizer<TomcatServletWebServerFactory>() {
             @Override
             public void customize(TomcatServletWebServerFactory factory) {
-                factory.addContextValves(valve);
+                factory.addContextValves(valve, new PrdPreviewResponseValve());
             }
         };
 

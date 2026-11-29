@@ -236,29 +236,38 @@ describe('Sidebar', () => {
   });
 
   it('survives storage read and write failures', async () => {
-    // Node 26 内置 localStorage 的 getItem/setItem 是实例自有属性，Storage.prototype 的 spy 不会生效。
-    const storage = window.localStorage;
-    const originalGet = Object.getOwnPropertyDescriptor(storage, 'getItem');
-    const originalSet = Object.getOwnPropertyDescriptor(storage, 'setItem');
-    let reads = 0;
-    let writes = 0;
-    Object.defineProperty(storage, 'getItem', { configurable: true, value: () => { reads += 1; throw new Error('denied'); } });
-    Object.defineProperty(storage, 'setItem', { configurable: true, value: () => { writes += 1; throw new Error('denied'); } });
-    const restore = (key: 'getItem' | 'setItem', descriptor?: PropertyDescriptor) => {
-      if (descriptor) Object.defineProperty(storage, key, descriptor);
-      else delete (storage as unknown as Record<string, unknown>)[key];
-    };
+    const getItem = vi.fn(() => { throw new Error('denied'); });
+    const setItem = vi.fn(() => { throw new Error('denied'); });
+    vi.stubGlobal('localStorage', { getItem, setItem });
     try {
       const { container } = render(<TestWrapper initialEntry="/workitems"><Sidebar /></TestWrapper>);
       expect(screen.getByRole('link', { name: '工单' })).toHaveAttribute('aria-current', 'page');
       await userEvent.click(screen.getByRole('button', { name: '设置' }));
       expect(container.querySelector('.aw-panel')).not.toBeNull();
-      expect(reads).toBeGreaterThan(0);
-      expect(writes).toBeGreaterThan(0);
+      expect(getItem).toHaveBeenCalled();
+      expect(setItem).toHaveBeenCalled();
     } finally {
-      restore('getItem', originalGet);
-      restore('setItem', originalSet);
+      vi.unstubAllGlobals();
     }
+  });
+
+  it('shows the auto-collapsed settings rail toggle labelled 展开', () => {
+    render(<TestWrapper initialEntry="/settings/members"><Sidebar collapsed onToggleCollapsed={vi.fn()} /></TestWrapper>);
+    expect(screen.getByRole('button', { name: '展开' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('derives the settings panel from the route and closes it outside settings', async () => {
+    const { container } = render(<TestWrapper initialEntry="/settings/members"><Sidebar /></TestWrapper>);
+    expect(container.querySelector('.aw-panel')).not.toBeNull();
+    expect(screen.getByRole('link', { name: '成员管理' })).toHaveAttribute('aria-current', 'page');
+
+    await userEvent.click(screen.getByRole('link', { name: '关于平台' }));
+    expect(container.querySelector('.aw-panel')).toBeNull();
+    expect(screen.getByRole('link', { name: '关于平台' })).toHaveAttribute('aria-current', 'page');
+
+    await userEvent.click(screen.getByRole('button', { name: '设置' }));
+    await waitFor(() => expect(container.querySelector('.aw-panel')).not.toBeNull());
   });
 });
 

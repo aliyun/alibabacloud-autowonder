@@ -29,6 +29,14 @@ public class RuntimeTraceUsageFallback {
         this.usageDao = usageDao;
     }
 
+    public RuntimeTraceVO.TokenUsage dispatchTotal(long tenantId, long dispatchId) {
+        DispatchAiUsageDO row = usageDao.sumForDispatch(tenantId, dispatchId);
+        if (row == null) return null;
+        RuntimeTraceVO.TokenUsage total = newUsage();
+        add(total, row);
+        return total;
+    }
+
     public void apply(long tenantId, long dispatchId, RuntimeTraceVO trace) {
         if (trace == null || trace.getTokenUsage() == null || trace.getTokenUsage().isAvailable()) {
             return;

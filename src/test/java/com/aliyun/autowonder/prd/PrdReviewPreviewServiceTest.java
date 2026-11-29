@@ -2,9 +2,15 @@ package com.aliyun.autowonder.prd;
 
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.email.EmailVerificationPolicyService;
+import com.aliyun.autowonder.redis.RedisManager;
 import com.aliyun.autowonder.user.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.MutablePropertySources;
 import java.net.URI;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -12,6 +18,61 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 class PrdReviewPreviewServiceTest {
+    @Test void communityConfigurationDiscoversOnlyInstancesInTheConfiguredSubnet() {
+        var sources = new MutablePropertySources();
+        sources.addFirst(new MapPropertySource("container", Map.of(
+                "RequestedIP", "10.92.193.148",
+                "autowonder.design-preview.cluster.enabled", true,
+                "autowonder.design-preview.cluster.node", "instance-a",
+                "autowonder.design-preview.cluster.peers[instance-b]", "https://node-b.internal")));
+        sources.addLast(new MapPropertySource("trial", Map.of(
+                "autowonder.design-preview.cluster.namespace", "trial-discovery",
+                "autowonder.design-preview.cluster.discovery-origin", "https://trial.example.com",
+                "autowonder.design-preview.cluster.discovery-address", "${POD_IP:${RequestedIP:}}",
+                "autowonder.design-preview.cluster.discovery-port", 7001,
+                "autowonder.design-preview.cluster.discovery-subnet", "10.92.0.0/16")));
+        var binder = new Binder(ConfigurationPropertySources.from(sources),
+                new PropertySourcesPlaceholdersResolver(sources));
+        var config = binder.bind("autowonder.design-preview", PrdReviewPreviewProperties.class).get();
+        config.usePlatformAddress("https://trial.example.com");
+        config.validate();
+
+        var redis = mock(RedisManager.class);
+        var cluster = new PrdPreviewCluster(config, redis);
+        assertTrue(cluster.enabled());
+        assertTrue(cluster.local(new PrdPreviewCluster.Owner("10.92.193.148", UUID.randomUUID().toString(), true)));
+        String key = "prd:preview:trial-discovery:owner:example";
+        String generation = UUID.randomUUID().toString();
+        when(redis.getString(key)).thenReturn("10.92.216.132:" + generation + ":1");
+        assertEquals(URI.create("http://10.92.216.132:7001"), cluster.peer(cluster.owner("example")));
+        assertNull(cluster.peer(new PrdPreviewCluster.Owner("instance-b", generation, true)));
+
+        for (String address : List.of("127.0.0.1", "169.254.169.254", "10.93.216.132", "internal.example.com",
+                "10.92.216.132:8000", "10.92.021.132")) {
+            when(redis.getString(key)).thenReturn(address + ":" + generation + ":1");
+            assertNull(cluster.owner("example"), address);
+        }
+    }
+
+    @Test void discoveryOnlyRunsOnTheConfiguredPlatformOrigin() {
+        var config = new PrdReviewPreviewProperties();
+        config.setPlatformOrigin("https://other.example.com");
+        var routing = config.getCluster();
+        routing.setDiscoveryOrigin(URI.create("https://trial.example.com"));
+        config.validate();
+        assertFalse(routing.isEnabled());
+
+        config.setPlatformOrigin("https://trial.example.com");
+        assertThrows(IllegalArgumentException.class, config::validate);
+        config.setPlatformOrigin("https://other.example.com");
+        routing.setEnabled(true);
+        routing.setNamespace("static");
+        routing.setNode("a");
+        routing.setPeers(Map.of("b", URI.create("https://node-b.internal")));
+        config.validate();
+        assertEquals(URI.create("https://node-b.internal"), routing.peerOrigin("b"));
+    }
+
     @Test void instancesCanShareOneEnvironmentDirectAddressMap() {
         var first = URI.create("http://127.0.0.1:7001");
         var second = URI.create("http://127.0.0.1:7002");

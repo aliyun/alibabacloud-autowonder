@@ -645,7 +645,6 @@
     "restorePreview": "Restore preview",
     "closePreview": "Close preview",
     "resizePreview": "Resize preview",
-    "unassignedExecution": "Artifacts without an execution",
     "none": "No artifacts",
     "deliverables": "Delivery results",
     "deliverablesHint": "Files delivered in this round",
@@ -661,18 +660,13 @@
     "runtimeHint": "Retry snapshots and runtime data for troubleshooting",
     "other": "Other files",
     "otherHint": "Files with an unidentified purpose",
-    "executionEmpty": "This execution has no artifacts. Expand earlier executions to view existing files.",
-    "execution": "Execution {{number}} · {{status}}",
     "previewName": "Preview artifact {{name}}",
     "downloadName": "Download artifact {{name}}",
     "openName": "Open artifact {{name}}",
     "meta": "{{size}} · {{type}}",
-    "executionSummary_other": "{{latest}}{{label}} · {{count}} artifacts",
-    "executionSummary_one": "{{latest}}{{label}} · {{count}} artifact",
-    "latest": "Latest · ",
     "categoryCount": "{{label}} ({{count}})",
-    "agentCount_other": "Artifacts ({{count}})",
-    "agentCount_one": "Artifacts ({{count}})"
+    "dispatchCount_one": "Artifact ({{count}})",
+    "dispatchCount_other": "Artifacts ({{count}})"
   },
   "debug": {
     "title": "Debug logs",
@@ -804,8 +798,6 @@
     "railArtifacts_one": "{{count}} artifact (this dispatch)",
     "railArtifacts_other": "{{count}} artifacts (this dispatch)",
     "railOpenExecution": "View execution",
-    "railHistory_one": "All executions ({{count}})",
-    "railHistory_other": "All executions ({{count}})",
     "railDispatch": "Dispatch {{id}}",
     "railNoExecution": "No execution yet",
     "railNoDispatchHint": "This digital worker has not joined a delivery yet. Duration, artifacts and live activity appear here after dispatch.",
@@ -827,7 +819,13 @@
     "railNoticeCanceled": "This execution was canceled; you can trigger delivery again.",
     "railNoticeSucceeded": "This execution finished and its artifacts are archived.",
     "railEnterWorkbench": "View delivery progress",
-    "railEmptyExecution": "This digital worker has no executions yet."
+    "railOpenWorkbench": "Open delivery workbench",
+    "railOpenActivity": "View recent activity",
+    "railOpenArtifacts": "View this dispatch's artifacts",
+    "railEmptyExecution": "This digital worker has no executions yet.",
+    "railFlowLabel": "Stage",
+    "railFlowDone": "{{done}}/{{total}}",
+    "railFlowMore": "Details ›"
   },
   "executionControl": {
     "loadEarlier_one": "Load {{count}} earlier record",
@@ -1006,6 +1004,7 @@
     "roundNoDispatch": "No dispatch created"
   },
   "runtimeLog": {
+    "oversizedEvent": "An event exceeds the page size limit. Its payload is omitted.",
     "windowHint": "Shows up to 200 log events at a time; search covers the current window.",
     "earlierWindow": "View earlier logs",
     "latestWindow": "Return to latest logs",
@@ -1095,6 +1094,9 @@
     "fullCoverage": "Full provider coverage",
     "fileSummary": "{{type}} · {{size}} bytes · {{action}}",
     "preview": "Preview",
+    "windowFailures": "Failure reasons and history cover only the current window.",
+    "currentWindow": "Current window",
+    "dispatchUsage": "Dispatch total",
     "turnCount_other": "{{count}} turns",
     "turnCount_one": "{{count}} turn",
     "drawerTitle": "{{name}} · {{step}}",
@@ -1630,7 +1632,9 @@
     "byAgent": "By agent",
     "byTime": "By time",
     "noControls": "No control records",
-    "dispatchCreditsMissing": "Credits not recorded for this Dispatch"
+    "dispatchCreditsMissing": "Credits not recorded for this Dispatch",
+    "dispatchLabel": "Dispatch {{id}}",
+    "stageHint": "Stage {{done}}/{{total}} · {{name}}"
   },
   "stepTiming": {
     "title": "SDLC step duration",

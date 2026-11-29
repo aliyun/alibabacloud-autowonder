@@ -7,7 +7,7 @@ import { Table } from '@/shared/theme/ThemedTable';
 import { EllipsisText } from '@/shared/ui/EllipsisText';
 import { useAuthStore } from '@/shared/auth/store';
 import { formatNumber } from '@/shared/i18n/format';
-import { formatStageDateTime, formatStageDuration } from './StageDurationDetails';
+import { formatKnownWait, formatStageDateTime, formatStageDuration, waitCategoryColumns } from './StageDurationDetails';
 import { stageLabelKey, stageStatusKeys as STATUS_KEYS } from '../stageVersionComparison';
 import { listAllSquads } from '@/features/squad/api';
 import { listAllSdlcTemplates } from '@/features/sdlc/api';
@@ -77,10 +77,15 @@ export function WorkspaceStageDuration({ startDate, endDate, excludeCanceled }: 
   const refreshing = planQuery.isFetching || singleQuery.isFetching || shardQueries.some(shard => shard.isFetching);
   const samples = (stage: StageDurationStage) => <div>
     <p className="insight-caption">{t('stages.slowestNote')}</p>
-    <Table<StageDurationSample> rowKey={sample => sample.dispatchId} pagination={false} dataSource={stage.slowest} scroll={{ x: 850 }} columns={[
+    <Table<StageDurationSample> rowKey={sample => sample.dispatchId} pagination={false} dataSource={stage.slowest} tableLayout="fixed" scroll={{ x: 1310 }} columns={[
       { title: t('stages.workitem'), width: 260, render: (_, sample) => <a href={`/workitems/${sample.workitemId}`}><EllipsisText>{t('stages.workitemLabel', { id: sample.workitemId, title: sample.title })}</EllipsisText></a> },
       { title: t('stages.execution'), dataIndex: 'dispatchId', width: 100, render: (id: number) => t('stages.id', { id }) },
-      { title: t('stages.agent'), dataIndex: 'agentName', width: 160, render: (name: string | null) => name || '—' },
+      { title: t('stages.knownWait'), width: 140, render: (_, sample) => formatKnownWait(sample.timing) },
+      ...waitCategoryColumns<StageDurationSample>(sample => sample.timing),
+      { title: t('stages.agent'), dataIndex: 'agentName', width: 160, render: (name: string | null) => {
+        const agent = name || '—';
+        return <EllipsisText tooltip={agent}>{agent}</EllipsisText>;
+      } },
       { title: t('stages.createdAt'), dataIndex: 'createdAt', width: 160, render: formatStageDateTime },
       { title: t('stages.state'), dataIndex: 'status', width: 110, render: (status: string) => <Tag>{t(stageLabelKey(STATUS_KEYS, status) ?? 'stages.status.unknown')}</Tag> },
       { title: t('stages.duration'), dataIndex: 'durationMs', width: 130, render: (ms: number | null) => duration(ms) },
@@ -120,14 +125,22 @@ export function WorkspaceStageDuration({ startDate, endDate, excludeCanceled }: 
     <Card title={t('stages.breakdown')} extra={data ? t('stages.calculatedAt', { time: formatStageDateTime(data.calculatedAt) }) : undefined}>
       <p className="insight-caption">{t('stages.method')}</p>
       <Table<StageDurationStage> key={`${workspaceId}-${startDate}-${endDate}-${squadId}-${sdlcId}-${excludeCanceled}-${maxDispatchId}`} rowKey={stage => stage.key} dataSource={data?.stages ?? []}
-        loading={tableLoading} locale={{ emptyText: allShardsFailed ? null : emptyText }} pagination={{ pageSize: 20, showSizeChanger: false }} scroll={{ x: 1320 }}
+        loading={tableLoading} locale={{ emptyText: allShardsFailed ? null : emptyText }} pagination={{ pageSize: 20, showSizeChanger: false }} scroll={{ x: 1790 }}
         expandable={{ expandedRowRender: samples, rowExpandable: stage => stage.slowest.length > 0,
           expandIcon: ({ expanded, onExpand, record }) => <Button size="small" type="text" aria-expanded={expanded}
             aria-label={t(expanded ? 'stages.hideSamples' : 'stages.showSamples', { stage: stageName(record) })}
             onClick={event => onExpand(record, event)} icon={expanded ? <MinusOutlined aria-hidden="true" /> : <PlusOutlined aria-hidden="true" />} /> }}
-        columns={[
+        tableLayout="fixed" columns={[
           { title: t('stages.flow'), dataIndex: 'sdlcName', width: 210, render: (name: string | null, stage) => <EllipsisText>{name || t('stages.flowFallback', { id: stage.sdlcId })}</EllipsisText> },
           { title: t('stages.stage'), width: 240, render: (_, stage) => <EllipsisText>{stageName(stage)}</EllipsisText> },
+          { title: t('stages.knownWait'), width: 140, render: (_, stage) => <Space direction="vertical" size={0}>
+            <span>{formatKnownWait(stage)}</span>
+            {stage.instrumentedSampleCount != null && stage.instrumentedSampleCount < stage.sampleCount &&
+              <Typography.Text type="secondary">{t('stages.knownWaitCoverage', {
+                measured: formatNumber(stage.instrumentedSampleCount), total: formatNumber(stage.sampleCount),
+              })}</Typography.Text>}
+          </Space> },
+          ...waitCategoryColumns<StageDurationStage>(stage => stage),
           { title: t('stages.totalDuration'), width: 170, sorter: (a, b) => a.totalDurationMs - b.totalDurationMs, defaultSortOrder: 'descend', render: (_, stage) => {
             const share = data?.totalDurationMs ? stage.totalDurationMs / data.totalDurationMs * 100 : 0;
             return <div className="stage-duration-bar"><span>{duration(stage.totalDurationMs)} <small>{formatNumber(share / 100, { style: 'percent', maximumFractionDigits: 1 })}</small></span><progress max={100} value={share} aria-label={t('stages.share', { stage: stageName(stage) })} /></div>;

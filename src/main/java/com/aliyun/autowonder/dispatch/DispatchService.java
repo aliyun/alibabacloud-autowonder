@@ -853,6 +853,18 @@ public class DispatchService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setDispatchRequests(DispatchRequestService requests) { this.requests = requests; }
 
+    // 旧路径（未注入 DispatchRecoveryService）也要写执行异常事实；正常路径由恢复服务统一捕获。
+    private com.aliyun.autowonder.workitem.WorkitemExecutionAlertService executionAlerts;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setExecutionAlerts(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService value) {
+        executionAlerts = value;
+    }
+    private com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob executionAlertWake;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setExecutionAlertWake(com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob value) {
+        executionAlertWake = value;
+    }
+
     /**
      * Create a new fenced dispatch from a failed/stale one. The old dispatch ID
      * is never reused, so delayed frames from the old executor cannot complete
@@ -1552,7 +1564,29 @@ public class DispatchService {
         d.setStatus(status);
         d.setVersion(d.getVersion() + 1);
         log.info("dispatch transition dispatchId={} status={} version={}", d.getId(), status, d.getVersion());
+        if (recoveryService == null && executionAlerts != null
+                && (DispatchStatus.FAILED.equals(status) || DispatchStatus.TIMEOUT.equals(status))) {
+            executionAlerts.captureDispatchTerminal(d, status, new java.util.Date());
+            wakeExecutionAlertsAfterCommit();
+        }
         return true;
+    }
+
+    private void wakeExecutionAlertsAfterCommit() {
+        if (executionAlertWake == null) {
+            return;
+        }
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            executionAlertWake.wake();
+                        }
+                    });
+        } else {
+            executionAlertWake.wake();
+        }
     }
 
     public void onUnacknowledgedTimeout(DispatchDO d) {

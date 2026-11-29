@@ -2,19 +2,19 @@
 
 当前版本新建绑定使用平台共享群聊应用：平台管理员配置 GROUP_CHAT 用途的飞书应用后，项目 ADMIN 将外部群 ID 绑定到数字人。同一平台应用可服务多个群和项目；群内 @机器人触发对话。已有 LEGACY 独立应用绑定仍可维护，保留原有单聊和群聊行为。
 
-本版使用 HTTP 事件订阅，不包含长连接、商店应用、文件/图片输入、卡片交互，也不替换平台级钉钉通知和用户钉钉身份。数字人的执行器和在线版本使用现有会话引擎的配置。
+共享群聊支持 HTTP 回调和飞书长连接两种事件订阅方式。已有配置和独立应用继续使用 HTTP 回调。数字人的执行器和在线版本使用现有会话引擎的配置。
 
 ## 部署
 
-1. 已有数据库先执行 [V060__feishu_agent_conversation.sql](migration/V060__feishu_agent_conversation.sql)。全新数据库的 `autowonder-schema.sql` 已包含新表。不要在应用已启动后再等待自动建表。
+1. 已有数据库按当前版本应用增量迁移，其中 [V132](migration/V132__feishu_group_subscription_mode.sql) 为共享群聊配置增加订阅方式。全新数据库的 `autowonder-schema.sql` 已包含新表。不要在应用已启动后再等待自动建表。
 2. 设置 `autowonder.public-base-url` 为外部可访问的 HTTPS 地址。网关需允许 POST `/api/integrations/feishu/callback`，并原样透传请求体以及 `X-Lark-Request-Timestamp`、`X-Lark-Request-Nonce`、`X-Lark-Signature` 请求头。
 3. 服务需要能访问 `https://open.feishu.cn`。该域名固定在后端，配置页面不接受自定义出站地址。
 4. 飞书应用启用机器人能力，开通消息权限并发布版本。为所绑定的数字人配置在线执行器。
 
 ## 新建共享群聊绑定
 
-1. 平台管理员在「平台配置 → 协作通知」配置飞书 GROUP_CHAT 应用及回调验证凭据，并选择飞书为当前协作渠道。
-2. 飞书开放平台启用机器人、消息权限和事件订阅，发布应用；回调使用平台展示的 `/api/integrations/feishu/group-callback?configId=<平台配置ID>`。
+1. 平台管理员在「平台配置 → 协作通知」配置飞书 GROUP_CHAT，选择事件订阅方式，并选择飞书为当前协作渠道。
+2. 飞书开放平台启用机器人、消息权限和事件订阅，发布应用。HTTP 模式配置回调验证凭据及平台展示的回调地址。长连接模式在飞书开放平台和 AutoWonder 均选择长连接，保持服务端能访问飞书，保存共享应用后检查连接状态。可用 `AUTOWONDER_FEISHU_LONG_CONNECTION_ENABLED=false` 暂停长连接，切回 HTTP 时核对 Verification Token 及飞书配置。
 3. 将机器人加入目标群，项目 ADMIN 在飞书绑定表单选择群 ID 和数字人；数字人须有在线版本和执行器。
 4. 保存后在群内 @机器人发送消息验证往返；不使用确认码，也不提交独立应用凭据字段。
 

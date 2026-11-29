@@ -118,6 +118,7 @@ CREATE TABLE IF NOT EXISTS `platform_im_channel_config` (
   `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `provider`       VARCHAR(32)     NOT NULL COMMENT 'IM provider canonical key',
   `purpose`        VARCHAR(16)     NOT NULL DEFAULT 'NOTIFY' COMMENT 'NOTIFY 通知 / GROUP_CHAT 共享群聊',
+  `subscription_mode` VARCHAR(16)  NOT NULL DEFAULT 'HTTP' COMMENT '飞书共享群聊事件订阅方式：HTTP 回调 / LONG_CONNECTION 长连接',
   `enabled`        TINYINT         NOT NULL DEFAULT 0 COMMENT '是否启用',
   `app_key`        VARCHAR(128)    DEFAULT NULL COMMENT 'Provider application key',
   `credential_ref` TEXT            DEFAULT NULL COMMENT '加密后的 application secret 引用',
@@ -288,7 +289,8 @@ CREATE TABLE IF NOT EXISTS `status_node` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_template_code` (`template_id`, `code`),
   KEY `idx_tenant_template` (`tenant_id`, `template_id`),
-  KEY `idx_status_node_participation` (`template_id`, `code`, `category`)
+  KEY `idx_status_node_participation` (`template_id`, `code`, `category`),
+  KEY `idx_status_node_alert_category` (`category`, `id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='状态节点';
 
 -- 状态迁移（允许的有向边）
@@ -429,6 +431,7 @@ CREATE TABLE IF NOT EXISTS `workitem` (
   KEY `idx_recycled` (`tenant_id`, `is_deleted`, `deleted_at`),
   KEY `idx_workitem_origin` (`tenant_id`, `origin_type`, `origin_id`),
   KEY `idx_workitem_scheduled` (`tenant_id`, `scheduled_start_at`, `assignee_type`, `sdlc_id`),
+  KEY `idx_workitem_alert_status_node` (`status_node_id`, `is_deleted`, `tenant_id`),
   UNIQUE KEY `uk_workitem_external_share_token` (`external_share_token`)
 ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='工单';
 
@@ -596,7 +599,8 @@ CREATE TABLE IF NOT EXISTS `dispatch` (
   KEY `idx_dispatch_source` (`tenant_id`, `source_type`, `workitem_id`, `id`),
   KEY `idx_dispatch_executor_status` (`executor_id`, `status`, `is_deleted`),
   KEY `idx_dispatch_formal_created` (`tenant_id`, `source_type`, `gmt_create`, `status`),
-  KEY `idx_delivery_insight_modified` (`tenant_id`, `source_type`, `gmt_modified`, `id`)
+  KEY `idx_delivery_insight_modified` (`tenant_id`, `source_type`, `gmt_modified`, `id`),
+  KEY `idx_dispatch_alert_scan` (`is_deleted`, `status`, `gmt_modified`, `id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='调度派发';
 
 -- 小队 debug 日志登记（V058）
@@ -1641,6 +1645,69 @@ CREATE TABLE IF NOT EXISTS `feishu_message_inbox` (
   UNIQUE KEY `uk_feishu_shared_receipt` (`platform_config_id`, `group_id`, `message_id`),
   KEY `idx_feishu_inbox_poll` (`status`, `available_at`, `id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='飞书回调持久化收件箱';
+
+-- 企业微信智能机器人（V134__wecom_im_channel）：群绑定 + 持久收件箱。
+-- Bot ID 与 Secret 复用 platform_im_channel_config 的 WECOM/NOTIFY 行，绑定不保存凭据。
+CREATE TABLE IF NOT EXISTS `wecom_robot_binding` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id` BIGINT NOT NULL,
+  `platform_config_id` BIGINT UNSIGNED NOT NULL COMMENT 'platform_im_channel_config.id（WECOM/NOTIFY）',
+  `group_id` VARCHAR(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '企微群 chatid，去空白后精确匹配',
+  `agent_id` BIGINT NOT NULL COMMENT '关联数字人',
+  `route_version` BIGINT NOT NULL DEFAULT 0 COMMENT '群/数字人/启停等路由变化时递增',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'ENABLED',
+  `last_success_at` DATETIME NULL,
+  `last_error` VARCHAR(1024) NULL,
+  `creator_id` BIGINT NULL,
+  `modifier_id` BIGINT NULL,
+  `version` INT NOT NULL DEFAULT 0,
+  `gmt_create` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `gmt_modified` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wecom_group` (`platform_config_id`, `group_id`),
+  KEY `idx_wecom_tenant_agent` (`tenant_id`, `agent_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='企业微信群聊绑定';
+
+CREATE TABLE IF NOT EXISTS `wecom_message_inbox` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `binding_id` BIGINT NOT NULL,
+  `tenant_id` BIGINT NOT NULL,
+  `agent_id` BIGINT NOT NULL COMMENT '接收时的数字人；绑定变更后不再改路由',
+  `platform_config_id` BIGINT UNSIGNED NOT NULL,
+  `group_id` VARCHAR(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  `message_id` VARCHAR(128) NOT NULL COMMENT '企微回调 msgid，用于重复投递去重',
+  `payload` MEDIUMTEXT NOT NULL COMMENT '消息正文与发送人 userid',
+  `receipt_context` MEDIUMTEXT NULL COMMENT '接收时路由快照 JSON',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+  `attempts` INT NOT NULL DEFAULT 0,
+  `available_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_error` VARCHAR(1024) NULL,
+  `gmt_create` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wecom_inbound` (`platform_config_id`, `group_id`, `message_id`),
+  KEY `idx_wecom_inbox_poll` (`status`, `available_at`, `id`)
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='企业微信持久化收件箱';
+
+-- 企业微信跨节点持久出站队列（V135__wecom_outbound_queue）：非持有长连接实例的发送落库，
+-- 由当前持有者领取并经唯一 Socket 发出；换 Bot ID 后旧 route_version 行不再发送。
+CREATE TABLE IF NOT EXISTS `wecom_outbound_message` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `platform_config_id` BIGINT UNSIGNED NOT NULL COMMENT 'platform_im_channel_config.id（WECOM/NOTIFY）',
+  `logical_key` VARCHAR(160) NOT NULL COMMENT '稳定逻辑消息键，重试复用同一行',
+  `chat_id` VARCHAR(256) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '群 chatid 或用户 userid，区分大小写',
+  `chat_type` INT NOT NULL COMMENT '1=单聊 2=群聊',
+  `content` MEDIUMTEXT NOT NULL,
+  `route_version` BIGINT NOT NULL DEFAULT 0 COMMENT '入队时的机器人路由版本，换 Bot ID 后旧行不再发送',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'PENDING',
+  `attempts` INT NOT NULL DEFAULT 0,
+  `request_id` VARCHAR(64) NULL COMMENT '企微回执请求 ID',
+  `error_code` VARCHAR(64) NULL COMMENT '分类错误码：CATEGORY:code',
+  `available_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `gmt_create` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wecom_outbound_logical` (`platform_config_id`, `logical_key`),
+  KEY `idx_wecom_outbound_poll` (`platform_config_id`, `status`, `available_at`, `id`)
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='企业微信跨节点持久出站队列';
 
 CREATE TABLE IF NOT EXISTS `agent_conversation` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -3045,3 +3112,48 @@ CREATE TABLE IF NOT EXISTS prd_review_comment (
   UNIQUE KEY uk_review_comment_replay(workspace_id,conversation_id,source_key,creator_id,client_id),
   KEY idx_review_comments(workspace_id,workitem_id,conversation_id,is_deleted,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='PRD 设计评审评论';
+
+CREATE TABLE IF NOT EXISTS `workitem_execution_alert_state` (
+  `id`                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`          BIGINT UNSIGNED NOT NULL,
+  `workitem_id`        BIGINT UNSIGNED NOT NULL,
+  `dispatch_id`        BIGINT UNSIGNED DEFAULT NULL COMMENT '最近一次被观测的工单派发（单调不回退）',
+  `alert_condition`   VARCHAR(16)     NOT NULL DEFAULT 'OK' COMMENT 'OK/STUCK',
+  `episode_open`       TINYINT         NOT NULL DEFAULT 0 COMMENT '当前是否处于异常区间',
+  `episode_key`        VARCHAR(128)    DEFAULT NULL COMMENT '异常区间锚点（派发+状态或派发+停滞起点）',
+  `notified`           TINYINT         NOT NULL DEFAULT 0 COMMENT '当前区间是否已生成通知（含基线抑制）',
+  `episode_started_at` DATETIME(3)     DEFAULT NULL,
+  `idle_anchor`        DATETIME(3)     DEFAULT NULL COMMENT '最近一次可确认的进展时间',
+  `last_observed_at`   DATETIME(3)     DEFAULT NULL,
+  `version`            INT             NOT NULL DEFAULT 0,
+  `gmt_create`         DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `gmt_modified`       DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_alert_state_subject` (`tenant_id`, `workitem_id`),
+  KEY `idx_alert_state_open` (`episode_open`, `workitem_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='工单执行异常观测账本';
+
+CREATE TABLE IF NOT EXISTS `workitem_execution_alert_fact` (
+  `id`                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `tenant_id`         BIGINT UNSIGNED NOT NULL,
+  `workitem_id`       BIGINT UNSIGNED NOT NULL,
+  `dispatch_id`       BIGINT UNSIGNED DEFAULT NULL,
+  `source`            VARCHAR(32)     NOT NULL COMMENT 'DISPATCH_TERMINAL/STATUS_CATEGORY/WORKITEM_CATEGORY',
+  `source_revision`   VARCHAR(160)    NOT NULL COMMENT '来源修订号，保证同一事实只落一行',
+  `condition_status`  VARCHAR(32)     DEFAULT NULL COMMENT '失败终态或目标分类',
+  `source_time`       DATETIME(3)     NOT NULL COMMENT '事实发生时间（提交时间）',
+  `processed`         TINYINT         NOT NULL DEFAULT 0,
+  `notified`          TINYINT         NOT NULL DEFAULT 0,
+  `gmt_create`        DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_alert_fact_revision` (`tenant_id`, `source`, `source_revision`),
+  KEY `idx_alert_fact_pending` (`processed`, `id`),
+  KEY `idx_alert_fact_subject` (`tenant_id`, `workitem_id`, `id`)
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='工单执行异常持久事实';
+
+CREATE TABLE IF NOT EXISTS `workitem_execution_alert_watermark` (
+  `id`              TINYINT UNSIGNED NOT NULL,
+  `activation_time` DATETIME(3)      NOT NULL COMMENT '共享上线水位（与 gmt_modified 同一数据库时钟），仅首次启用时写入',
+  `gmt_modified`    DATETIME(3)      NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='工单执行异常上线水位';

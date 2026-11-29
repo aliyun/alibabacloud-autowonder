@@ -40,15 +40,15 @@ public class WorkitemClarificationConversationController {
         return Result.ok(launches.read(AutoWonderContext.get().getCurrentWorkspaceId(),workitemId,false));
     }
     @PostMapping("/launch/check")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "创建工单澄清会话", actionKey = "access.action.create_a_work_item_clarification_conversation")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "预检需求澄清启动条件",
+            actionKey = "access.action.check_clarification_launch")
     public Result<Void> checkLaunch(@PathVariable long workitemId, @RequestBody com.aliyun.autowonder.prd.WorkitemLaunchAccess.Choice choice) {
         launches.check(AutoWonderContext.get().getCurrentWorkspaceId(),workitemId,false,choice);
         return Result.ok(null);
     }
     @PostMapping("/launch")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "创建工单澄清会话", actionKey = "access.action.create_a_work_item_clarification_conversation")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "启动需求澄清",
+            actionKey = "access.action.start_clarification")
     public Result<com.aliyun.autowonder.prd.WorkitemLaunchService.State> startLaunch(@PathVariable long workitemId,
             @RequestBody com.aliyun.autowonder.prd.WorkitemLaunchAccess.Choice choice) {
         return Result.ok(launches.start(AutoWonderContext.get().getCurrentWorkspaceId(),workitemId,AutoWonderContext.get().getUserId(),false,choice));

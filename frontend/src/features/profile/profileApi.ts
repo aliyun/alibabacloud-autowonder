@@ -1,12 +1,14 @@
 import { apiClient } from '@/shared/api/client';
 
 export interface UserImIdentity {
-  provider: 'DINGTALK' | string;
+  provider: 'DINGTALK' | 'FEISHU' | 'WECOM' | string;
   externalUserId: string;
   configured: boolean;
   platformReady: boolean;
   testAvailable: boolean;
 }
+
+export const WECOM_PROVIDER = 'WECOM';
 
 export interface UpdateDingTalkIdentityParams {
   externalUserId: string;
@@ -35,6 +37,15 @@ export async function updateMyFeishuIdentity(params: UpdateDingTalkIdentityParam
 
 export async function sendMyFeishuIdentityTest(): Promise<void> {
   await apiClient.post<void>('/api/users/me/im-identities/feishu/test');
+}
+
+export async function updateMyWecomIdentity(params: UpdateDingTalkIdentityParams): Promise<UserImIdentity> {
+  const resp = await apiClient.put<UserImIdentity>('/api/users/me/im-identities/wecom', params);
+  return resp.data;
+}
+
+export async function sendMyWecomIdentityTest(): Promise<void> {
+  await apiClient.post<void>('/api/users/me/im-identities/wecom/test');
 }
 
 export interface ChangePasswordParams {

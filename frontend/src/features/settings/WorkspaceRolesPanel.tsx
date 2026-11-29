@@ -8,6 +8,7 @@ import { useAccessCommand } from '@/shared/auth/useAccessCommand';
 import { workspaceDomainLabel } from '@/shared/auth/access';
 import type { WorkspaceDomain } from '@/shared/types/common';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
+import { EllipsisText } from '@/shared/ui/EllipsisText';
 import { NoticeTip } from '@/shared/ui/NoticeTip';
 import { StatusTag } from '@/shared/ui/StatusTag';
 import { Toolbar } from '@/shared/ui/Toolbar';
@@ -104,7 +105,7 @@ export function WorkspaceRolesPanel({ isAdmin }: { isAdmin: boolean }) {
         onClick={() => accessCommand('ADMIN', t('createRole'), () => openEditor(null))}>{t('createRole')}</Button>}
     />
     <Table<WorkspaceRoleVO>
-      rowKey="id" dataSource={roles} loading={isLoading} pagination={false} scroll={{ x: 880 }}
+      rowKey="id" dataSource={roles} loading={isLoading} pagination={false} scroll={{ x: 880 }} tableLayout="fixed"
       columns={[
         {
           title: t('role'),
@@ -115,7 +116,7 @@ export function WorkspaceRolesPanel({ isAdmin }: { isAdmin: boolean }) {
               <AwStrokeIcon name={role.administrator ? 'crown' : role.builtIn ? 'shield' : 'team'} size={14} />
             </span>
             <span className="aw-role-text">
-              <span className="aw-role-name">{workspaceRoleLabel(role)}</span>
+              <span className="aw-role-name"><EllipsisText tooltip={workspaceRoleLabel(role)}>{workspaceRoleLabel(role)}</EllipsisText></span>
               <span className="aw-role-source">{role.builtIn ? t('roleSourceBuiltIn') : t('roleSourceCustom')}</span>
             </span>
           </div>,

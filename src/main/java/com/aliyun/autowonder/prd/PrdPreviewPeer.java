@@ -1,5 +1,6 @@
 package com.aliyun.autowonder.prd;
 
+import okhttp3.ConnectionPool;
 import okhttp3.Dispatcher;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -8,6 +9,8 @@ import okhttp3.Response;
 import okhttp3.WebSocketListener;
 import okio.BufferedSink;
 import okio.ByteString;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.*;
 import org.springframework.web.socket.handler.AbstractWebSocketHandler;
@@ -18,8 +21,10 @@ import org.springframework.web.socket.server.support.WebSocketHttpRequestHandler
 import javax.annotation.PreDestroy;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.EOFException;
 import java.io.IOException;
 import java.net.Proxy;
+import java.net.SocketException;
 import java.net.URI;
 import java.util.Enumeration;
 import java.util.HashSet;
@@ -35,6 +40,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** One hop to a configured platform peer, through the same authorized preview endpoints. */
 @Component
 class PrdPreviewPeer {
+    private static final Logger LOG = LoggerFactory.getLogger(PrdPreviewPeer.class);
+    private static final String STREAM_ID_PATTERN = "[a-f0-9-]{36}";
     private static final long MAX_BODY = 32L * 1024 * 1024;
     private static final Set<String> SKIP = Set.of("host", "authorization", "cookie", "set-cookie", "forwarded",
             "connection", "keep-alive", "transfer-encoding", "content-length", "upgrade", "te", "trailer",
@@ -49,6 +56,8 @@ class PrdPreviewPeer {
             .dispatcher(dispatcher()).proxy(Proxy.NO_PROXY).followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
             .connectTimeout(3, TimeUnit.SECONDS).readTimeout(35, TimeUnit.SECONDS)
             .writeTimeout(5, TimeUnit.SECONDS).build();
+    private final OkHttpClient freshConnectionClient = client.newBuilder()
+            .connectionPool(new ConnectionPool(0, 1, TimeUnit.SECONDS)).build();
 
     private static Dispatcher dispatcher() {
         var dispatcher = new Dispatcher();
@@ -82,9 +91,13 @@ class PrdPreviewPeer {
             }
         }
         try {
-            var wire = outbound.method(request.getMethod(), NO_BODY.contains(request.getMethod()) ? null : requestBody(request));
-            try (Response remote = client.newCall(wire.build()).execute()) {
+            var wire = outbound.method(request.getMethod(), NO_BODY.contains(request.getMethod()) ? null : requestBody(request)).build();
+            try (Response remote = executeBrowserRequest(wire, response)) {
                 response.setStatus(remote.code());
+                String streamId=remote.header(PrdReviewPreviewGateway.STREAM_HEADER);
+                if (streamId!=null && streamId.matches(STREAM_ID_PATTERN)) {
+                    response.setHeader(PrdReviewPreviewGateway.STREAM_HEADER,streamId);
+                }
                 var skip = hopHeaders(remote.header("Connection"));
                 for (int index = 0; index < remote.headers().size(); index++) {
                     String name = remote.headers().name(index);
@@ -95,6 +108,12 @@ class PrdPreviewPeer {
                     }
                 }
                 if (remote.body() == null || "HEAD".equals(request.getMethod())) return;
+                if (remote.code()!=204 && remote.code()!=205 && remote.code()!=304
+                        && remote.header("Transfer-Encoding")==null
+                        && hopHeaders(remote.header("Connection"),Set.of()).stream().noneMatch("content-length"::equals)
+                        && remote.body().contentLength()>=0) {
+                    response.setContentLengthLong(remote.body().contentLength());
+                }
                 try (var input = remote.body().byteStream()) {
                     byte[] buffer = new byte[PrdPreviewRelay.CHUNK];
                     for (int count; (count = input.read(buffer)) != -1; ) {
@@ -107,6 +126,22 @@ class PrdPreviewPeer {
             if (!response.isCommitted()) response.setStatus(413);
         } finally {
             browserCapacity.release();
+        }
+    }
+
+    private Response executeBrowserRequest(Request request, HttpServletResponse response) throws IOException {
+        try {
+            return client.newCall(request).execute();
+        } catch (IOException failure) {
+            boolean connectionClosed = failure instanceof SocketException || failure instanceof EOFException
+                    || failure.getCause() instanceof EOFException;
+            if (!NO_BODY.contains(request.method()) || !connectionClosed || Thread.currentThread().isInterrupted()) {
+                throw failure;
+            }
+            // OkHttp may select a pooled connection that the peer has already closed.
+            // Replay only safe reads and only before receiving any response headers.
+            response.addHeader("Server-Timing", "aw-preview-peer-retry");
+            return freshConnectionClient.newCall(request).execute();
         }
     }
 
@@ -135,8 +170,10 @@ class PrdPreviewPeer {
         }
     }
 
-    private static Set<String> hopHeaders(String connection) {
-        var result = new HashSet<>(SKIP);
+    private static Set<String> hopHeaders(String connection) { return hopHeaders(connection,SKIP); }
+
+    private static Set<String> hopHeaders(String connection, Set<String> defaults) {
+        var result = new HashSet<>(defaults);
         if (connection != null) {
             for (String name : connection.split(",")) result.add(name.trim().toLowerCase(Locale.ROOT));
         }
@@ -171,7 +208,8 @@ class PrdPreviewPeer {
     private void socket(Request outbound, HttpServletRequest request, HttpServletResponse response,
                         Semaphore capacity, String protocol) throws Exception {
         if (!capacity.tryAcquire()) throw new PrdPreviewRelay.CapacityException();
-        var bridge = new SocketBridge(capacity, capacity == dataCapacity);
+        String dataId=capacity==dataCapacity ? request.getRequestURI().substring((PrdPreviewRelay.PREFIX+"data/").length()) : null;
+        var bridge = new SocketBridge(capacity, dataId);
         try {
             bridge.upstream = client.newWebSocket(outbound, bridge.listener);
             if (bridge.closed.get()) bridge.upstream.cancel();
@@ -198,15 +236,17 @@ class PrdPreviewPeer {
     private static final class SocketBridge extends AbstractWebSocketHandler {
         private static final int MAX_QUEUE = 2 * PrdPreviewRelay.FRAME;
         private final Semaphore capacity;
-        private final boolean backpressure;
+        private final String dataId;
+        private volatile long executorBytes;
+        private volatile boolean endReceived;
         private final AtomicBoolean closed = new AtomicBoolean();
         private final CompletableFuture<Integer> handshake = new CompletableFuture<>();
         private final CompletableFuture<WebSocketSession> downstream = new CompletableFuture<>();
         private volatile okhttp3.WebSocket upstream;
 
-        SocketBridge(Semaphore capacity, boolean backpressure) {
+        SocketBridge(Semaphore capacity, String dataId) {
             this.capacity = capacity;
-            this.backpressure = backpressure;
+            this.dataId = dataId!=null && dataId.matches(STREAM_ID_PATTERN) ? dataId : null;
         }
 
         private final WebSocketListener listener = new WebSocketListener() {
@@ -215,17 +255,17 @@ class PrdPreviewPeer {
             @Override public void onMessage(okhttp3.WebSocket socket, ByteString bytes) {
                 deliver(new BinaryMessage(bytes.asByteBuffer()));
             }
-            @Override public void onClosing(okhttp3.WebSocket socket, int code, String reason) { close(); }
+            @Override public void onClosing(okhttp3.WebSocket socket, int code, String reason) { close("owner-close-"+code); }
             @Override public void onFailure(okhttp3.WebSocket socket, Throwable error, Response response) {
                 int code = response == null ? 502 : response.code();
                 handshake.complete(code >= 400 && code <= 599 ? code : 502);
-                close();
+                close("owner-error-"+error.getClass().getSimpleName());
             }
         };
 
         @Override public void afterConnectionEstablished(WebSocketSession session) throws IOException {
             session.setTextMessageSizeLimit(PrdPreviewRelay.FRAME);
-            session.setBinaryMessageSizeLimit(PrdPreviewRelay.CHUNK);
+            session.setBinaryMessageSizeLimit(dataId!=null ? PrdPreviewRelay.DATA_BINARY_RECEIVE_BUFFER : PrdPreviewRelay.CHUNK);
             if (!downstream.complete(new ConcurrentWebSocketSessionDecorator(session, 5000, MAX_QUEUE))) {
                 session.close(CloseStatus.GOING_AWAY);
             }
@@ -234,38 +274,47 @@ class PrdPreviewPeer {
         private void deliver(WebSocketMessage<?> message) {
             int limit = message instanceof BinaryMessage ? PrdPreviewRelay.CHUNK : PrdPreviewRelay.FRAME;
             try {
-                if (message.getPayloadLength() > limit) { close(); return; }
+                if (message.getPayloadLength() > limit) { close("owner-frame-too-large"); return; }
                 downstream.get(5, TimeUnit.SECONDS).sendMessage(message);
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
-                close();
+                close("write-to-executor-interrupted");
             } catch (Exception failed) {
-                close();
+                close("write-to-executor-"+failed.getClass().getSimpleName());
             }
         }
 
         @Override protected void handleTextMessage(WebSocketSession session, TextMessage message) {
-            if (!writable(message.getPayloadLength()) || !upstream.send(message.getPayload())) close();
+            if (dataId!=null && "{\"type\":\"end\"}".equals(message.getPayload())) endReceived=true;
+            if (!writable(message.getPayloadLength()) || !upstream.send(message.getPayload())) close("write-to-owner-unavailable");
         }
         @Override protected void handleBinaryMessage(WebSocketSession session, BinaryMessage message) {
-            if (!writable(message.getPayloadLength()) || !upstream.send(ByteString.of(message.getPayload()))) close();
+            int size=message.getPayloadLength();
+            if (size>PrdPreviewRelay.CHUNK) { close("executor-frame-too-large"); return; }
+            executorBytes+=size;
+            if (!writable(size) || !upstream.send(ByteString.of(message.getPayload()))) close("write-to-owner-unavailable");
         }
         private boolean writable(int bytes) {
             // OkHttp sends asynchronously. A full queue on an independent data socket
             // pauses reads until the peer drains it, with the same bounded write timeout.
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             while (!closed.get() && upstream.queueSize() + bytes > MAX_QUEUE) {
-                if (!backpressure || System.nanoTime() >= deadline) return false;
+                if (dataId==null || System.nanoTime() >= deadline) return false;
                 try { TimeUnit.MILLISECONDS.sleep(2); }
                 catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return false; }
             }
             return !closed.get();
         }
-        @Override public void afterConnectionClosed(WebSocketSession session, CloseStatus status) { close(); }
-        @Override public void handleTransportError(WebSocketSession session, Throwable error) { close(); }
+        @Override public void afterConnectionClosed(WebSocketSession session, CloseStatus status) { close("executor-close-"+status.getCode()); }
+        @Override public void handleTransportError(WebSocketSession session, Throwable error) { close("executor-error-"+error.getClass().getSimpleName()); }
 
-        void close() {
+        void close() { close("upgrade-failed"); }
+        void close(String cause) {
             if (!closed.compareAndSet(false, true)) return;
+            if (dataId!=null && !endReceived && executorBytes>0) {
+                LOG.warn("Preview data bridge closed: streamId={}, cause={}, executorBytes={}, endReceived={}",
+                        dataId,cause,executorBytes,endReceived);
+            }
             capacity.release();
             if (upstream != null) upstream.cancel();
             if (!downstream.completeExceptionally(new IOException("Preview peer disconnected"))
@@ -280,5 +329,6 @@ class PrdPreviewPeer {
         client.dispatcher().cancelAll();
         client.dispatcher().executorService().shutdownNow();
         client.connectionPool().evictAll();
+        freshConnectionClient.connectionPool().evictAll();
     }
 }

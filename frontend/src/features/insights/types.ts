@@ -171,6 +171,9 @@ export interface StageTimingOperation {
 export interface StageTimingBreakdown {
   externalWaitMs: number | null;
   otherWaitMs: number;
+  humanApprovalWaitMs?: number | null;
+  humanApprovalWaitPartial?: boolean;
+  pauseResumeWaitMs?: number | null;
   unknownMs: number | null;
   processingMs: number | null;
   unobservedTailMs: number;
@@ -207,6 +210,9 @@ export interface StageDurationStage {
   p90DurationMs: number | null;
   externalWaitMs?: number | null;
   otherWaitMs?: number;
+  humanApprovalWaitMs?: number | null;
+  humanApprovalWaitPartial?: boolean;
+  pauseResumeWaitMs?: number | null;
   unknownMs?: number;
   processingMs?: number;
   unobservedTailMs?: number;

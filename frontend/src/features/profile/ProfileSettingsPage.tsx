@@ -15,12 +15,15 @@ import { FederatedIdentitiesPanel } from './FederatedIdentitiesPanel';
 import {
   USER_IM_IDENTITIES_QUERY_KEY,
   USER_PROFILE_QUERY_KEY,
+  WECOM_PROVIDER,
   getMyProfile,
   listMyImIdentities,
   sendMyDingTalkIdentityTest,
   updateMyDingTalkIdentity,
   updateMyFeishuIdentity,
   sendMyFeishuIdentityTest,
+  updateMyWecomIdentity,
+  sendMyWecomIdentityTest,
   type UserImIdentity,
 } from './profileApi';
 import {
@@ -95,7 +98,8 @@ export function ProfileSettingsPage() {
 
   const identityRow = identityQuery.data?.[0];
   const provider = identityRow?.provider ?? 'DINGTALK';
-  const providerLabel = provider === 'FEISHU' ? t('im.feishu') : provider === 'DINGTALK' ? t('im.dingtalk') : provider;
+  const isWecom = provider === WECOM_PROVIDER;
+  const providerLabel = provider === 'FEISHU' ? t('im.feishu') : isWecom ? t('im.wecom') : provider === 'DINGTALK' ? t('im.dingtalk') : provider;
   const isFeishu = provider === 'FEISHU';
   const hydratedProviderRef = useRef(provider);
   const hasIdentityRow = Boolean(identityRow);
@@ -125,7 +129,9 @@ export function ProfileSettingsPage() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       const values = await form.validateFields();
-      return (provider === 'FEISHU' ? updateMyFeishuIdentity : updateMyDingTalkIdentity)({ externalUserId: values.externalUserId?.trim() || '' });
+      const params = { externalUserId: values.externalUserId?.trim() || '' };
+      if (isWecom) return updateMyWecomIdentity(params);
+      return (provider === 'FEISHU' ? updateMyFeishuIdentity : updateMyDingTalkIdentity)(params);
     },
     onSuccess: async () => {
       message.success(i18n.t('profile:im.saved'));
@@ -137,7 +143,9 @@ export function ProfileSettingsPage() {
   });
 
   const testMutation = useMutation({
-    mutationFn: () => (provider === 'FEISHU' ? sendMyFeishuIdentityTest() : sendMyDingTalkIdentityTest()),
+    mutationFn: () => (isWecom
+      ? sendMyWecomIdentityTest()
+      : provider === 'FEISHU' ? sendMyFeishuIdentityTest() : sendMyDingTalkIdentityTest()),
     onSuccess: () => {
       message.success(i18n.t('profile:im.testSent'));
     },
@@ -226,8 +234,8 @@ export function ProfileSettingsPage() {
           >
             <div className="prof-channel">
               <div className="prof-channel-head">
-                <span className={isFeishu ? 'prof-provider-badge prof-provider-feishu' : 'prof-provider-badge prof-provider-dingtalk'} aria-hidden="true">
-                  {isFeishu ? t('im.feishuBadge') : t('im.dingtalkBadge')}
+                <span className={isFeishu ? 'prof-provider-badge prof-provider-feishu' : isWecom ? 'prof-provider-badge prof-provider-wecom' : 'prof-provider-badge prof-provider-dingtalk'} aria-hidden="true">
+                  {isFeishu ? t('im.feishuBadge') : isWecom ? t('im.wecomBadge') : t('im.dingtalkBadge')}
                 </span>
                 <div className="prof-channel-main">
                   <div className="prof-channel-name">{providerLabel}</div>
@@ -240,9 +248,9 @@ export function ProfileSettingsPage() {
               </div>
 
               <Form.Item
-                label={t('im.label', { provider: providerLabel })}
+                label={isWecom ? t('im.wecomLabel') : t('im.label', { provider: providerLabel })}
                 name="externalUserId"
-                extra={isFeishu ? t('im.feishuHint') : t('im.dingtalkHint')}
+                extra={isFeishu ? t('im.feishuHint') : isWecom ? t('im.wecomHint') : t('im.dingtalkHint')}
                 style={{ marginTop: 14 }}
               >
                 <Input maxLength={256} placeholder={t('im.placeholder')} autoComplete="off" />

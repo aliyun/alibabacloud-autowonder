@@ -213,10 +213,13 @@ function NotifySettingsTab() {
 
   const channelQuery = useQuery({ queryKey: PLATFORM_IM_CHANNELS_QUERY_KEY, queryFn: getPlatformImChannels });
   const provider = selectedImProvider(channelQuery.data ?? []);
-  const providerKey = provider === 'FEISHU' ? 'feishu' : 'dingtalk';
-  const providerLabel = provider === 'FEISHU' ? t('feishu') : t('dingtalk');
+  const providerKey = provider === 'FEISHU' ? 'feishu' : provider === 'WECOM' ? 'wecom' : 'dingtalk';
+  const providerLabel = provider === 'FEISHU' ? t('feishu') : provider === 'WECOM' ? t('wecom') : t('dingtalk');
   const notifySettings = useMemo(() => NOTIFY_SETTINGS.map((item) => ({
-    ...item, key: `${providerKey}_enabled`, labelKey: providerKey === 'feishu' ? 'enableFeishu' as const : item.labelKey,
+    ...item,
+    key: `${providerKey}_enabled`,
+    labelKey: providerKey === 'feishu' ? 'enableFeishu' as const
+      : providerKey === 'wecom' ? 'enableWeCom' as const : item.labelKey,
   })), [providerKey]);
   const prefsQuery = useQuery({ queryKey: ['notify-prefs'], queryFn: listNotifyPrefs });
   const settingsQuery = useSettingsGroup('NOTIFY', settingsForm, notifySettings);
@@ -226,9 +229,10 @@ function NotifySettingsTab() {
     const byType = new Map(prefs.map((item) => [item.type, item]));
     const values = Object.fromEntries(NOTIFY_TYPES.flatMap(({ type }) => {
       const pref = byType.get(type);
+      const providerPref = providerKey === 'wecom' ? false : pref?.[providerKey] ?? false;
       return [
         [`${type}.inApp`, pref?.inApp ?? true],
-        [`${type}.${providerKey}`, pref?.[providerKey] ?? false],
+        [`${type}.${providerKey}`, providerPref],
       ];
     }));
     prefForm.setFieldsValue(values);
@@ -238,6 +242,12 @@ function NotifySettingsTab() {
     mutationFn: async () => {
       const prefValues = prefForm.getFieldsValue();
       const settingValues = settingsForm.getFieldsValue();
+      const settingsSave = updateSettings('NOTIFY', buildSettingItems(notifySettings, settingValues));
+      // WeCom has no per-type legacy preference; only its workspace switch is persisted.
+      if (providerKey === 'wecom') {
+        await settingsSave;
+        return;
+      }
       await Promise.all([
         updateNotifyPrefs(NOTIFY_TYPES.map(({ type }) => ({
           type,
@@ -245,7 +255,7 @@ function NotifySettingsTab() {
           dingtalk: providerKey === 'dingtalk' && Boolean(prefValues[`${type}.dingtalk`]),
           feishu: providerKey === 'feishu' && Boolean(prefValues[`${type}.feishu`]),
         }))),
-        updateSettings('NOTIFY', buildSettingItems(notifySettings, settingValues)),
+        settingsSave,
       ]);
     },
     onSuccess: () => {
@@ -271,15 +281,17 @@ function NotifySettingsTab() {
         </Form.Item>
       ),
     },
-    {
+  ];
+  if (providerKey !== 'wecom') {
+    prefColumns.push({
       title: providerLabel,
       render: (_, row) => (
         <Form.Item name={`${row.type}.${providerKey}`} valuePropName="checked" noStyle>
           <Switch aria-label={t('preferenceName', { event: row.label, channel: providerLabel })} />
         </Form.Item>
       ),
-    },
-  ];
+    });
+  }
 
   return (
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>

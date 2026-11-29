@@ -85,6 +85,10 @@ describe('ScheduledTaskListPage', () => {
     render(<QueryClientProvider client={queryClient}><MemoryRouter><ScheduledTaskListPage /></MemoryRouter></QueryClientProvider>);
 
     expect(await screen.findByText('凌晨回归')).toBeInTheDocument();
+    // 无固定列时 rc-table 仍是 auto 布局，这里显式固定布局并给出横向滚动宽度，省略才会生效。
+    const fixedTable = Array.from(document.querySelectorAll('table')).find((table) => (table as HTMLTableElement).style.tableLayout === 'fixed') as HTMLTableElement | undefined;
+    expect(fixedTable?.style.width).toBe('940px');
+    expect(document.querySelector('.ant-table-content') ?? document.querySelector('.ant-table-body')).not.toBeNull();
     expect(screen.getByText('启用中')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '立即运行' })).toBeInTheDocument();
     expect(await screen.findByText('成功')).toBeInTheDocument();

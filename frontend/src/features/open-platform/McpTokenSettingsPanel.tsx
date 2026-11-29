@@ -5,6 +5,7 @@ import { formatDateTime } from '@/shared/i18n/format';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
+import { EllipsisText } from '@/shared/ui/EllipsisText';
 import { NoticeTip } from '@/shared/ui/NoticeTip';
 import { Alert, Button, Collapse, Form, Input, message, Modal, Segmented, Space, Tag, Typography } from 'antd';
 import { Table } from '@/shared/theme/ThemedTable';
@@ -286,7 +287,7 @@ export function McpTokenSettingsPanel() {
   };
 
   const tokenColumns: ColumnsType<McpToken> = [
-    { title: t('name'), dataIndex: 'name' },
+    { title: t('name'), dataIndex: 'name', render: (name: string) => <EllipsisText tooltip={name}>{name}</EllipsisText> },
     { title: t('prefix'), dataIndex: 'tokenPrefix', render: (value: string) => <Text code>{value}</Text> },
     { title: t('created'), dataIndex: 'gmtCreate', render: (value?: string | null) => value ? formatDateTime(value) : '-' },
     { title: t('lastUsed'), dataIndex: 'lastUsedAt', render: (value?: string | null) => value ? formatDateTime(value) : '-' },
@@ -359,7 +360,10 @@ export function McpTokenSettingsPanel() {
 
   const toolColumns: ColumnsType<McpTool> = [
     { title: t('tools'), dataIndex: 'name', align: 'left', width: 260, render: (value: string) => <span className="mcp-tool-name" title={value}>{value}</span> },
-    { title: t('description'), dataIndex: 'description', align: 'left' },
+    { title: t('description'), dataIndex: 'description', align: 'left', render: (value: string | null | undefined) => {
+      const text = value ?? '';
+      return <EllipsisText tooltip={text}>{text}</EllipsisText>;
+    } },
   ];
 
   const endpointUnavailableText = brandingQuery.isLoading

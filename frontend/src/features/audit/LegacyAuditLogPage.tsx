@@ -104,13 +104,17 @@ export function LegacyAuditLogPage() {
     { title: t('time'), dataIndex: 'gmtCreate', width: 160, render: (value: string) => formatDateTime(value, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }) },
     { title: t('actor'), dataIndex: 'actorName', width: 140, render: (_, record) => {
       const actorType = record.actorType || parseDetail(record).actorType;
-      return `${record.actorName || `#${record.actorId}`}${actorType ? ` (${actorOptions.find(option => option.value === actorType)?.label || actorType})` : ''}`;
+      const text = `${record.actorName || `#${record.actorId}`}${actorType ? ` (${actorOptions.find(option => option.value === actorType)?.label || actorType})` : ''}`;
+      return <EllipsisText tooltip={text}>{text}</EllipsisText>;
     } },
     { title: t('action'), dataIndex: 'action', width: 200, render: (action: string, record) => (
       <><div>{actionOptions.find((option) => option.value === action)?.label || action}</div>
         <Typography.Text type="secondary">{moduleOptions.find((option) => option.value === record.module)?.label || record.module}</Typography.Text></>
     ) },
-    { title: t('target'), width: 150, render: (_, record) => `${targetTypeOptions.find((option) => option.value === record.targetType)?.label || record.targetType || '—'}${record.targetId != null ? ` #${record.targetId}` : ''}` },
+    { title: t('target'), width: 150, render: (_, record) => {
+      const text = `${targetTypeOptions.find((option) => option.value === record.targetType)?.label || record.targetType || '—'}${record.targetId != null ? ` #${record.targetId}` : ''}`;
+      return <EllipsisText tooltip={text}>{text}</EllipsisText>;
+    } },
     {
       title: t('summary'), ellipsis: { showTitle: false },
       render: (_, record) => { const text = detailText(record); return <EllipsisText tooltip={text}>{text}</EllipsisText>; },

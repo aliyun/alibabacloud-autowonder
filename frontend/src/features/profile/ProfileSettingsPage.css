@@ -82,6 +82,7 @@
 }
 .prof-provider-dingtalk { background: color-mix(in srgb, #1677ff 12%, transparent); color: #1677ff; }
 .prof-provider-feishu { background: color-mix(in srgb, #00a870 12%, transparent); color: #00a870; }
+.prof-provider-wecom { background: color-mix(in srgb, #0064c8 12%, transparent); color: #0064c8; }
 .prof-channel-main { min-width: 0; }
 .prof-channel-name { font-size: 13px; font-weight: 600; line-height: 18px; color: var(--aw-text); }
 .prof-channel-tags { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

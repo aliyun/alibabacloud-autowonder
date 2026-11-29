@@ -5,9 +5,11 @@ import com.aliyun.autowonder.json.JSONArray;
 import com.aliyun.autowonder.json.JSONObject;
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
+import com.aliyun.autowonder.common.i18n.SystemMessages;
 import com.aliyun.autowonder.dispatch.dto.RuntimeActivityTimelineVO;
 import com.aliyun.autowonder.dispatch.dto.RuntimeTraceVO;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -17,8 +19,11 @@ import java.util.Locale;
 import java.util.Map;
 
 @Service
+@Transactional(readOnly = true)
 public class RuntimeTraceService {
 
+    static final int PAGE_ROWS = 200;
+    static final long PAGE_BYTES = 1024L * 1024;
     private final DispatchDao dispatchDao;
     private final DispatchRuntimeEventDao eventDao;
     private final RuntimeTraceUsageFallback usageFallback;
@@ -36,40 +41,50 @@ public class RuntimeTraceService {
 
     /** A bounded log window in arrival order; executor seq may restart after failover. */
     public RuntimeTraceVO getLogWindow(long tenantId, long dispatchId, Long afterSeq, Long beforeId) {
-        DispatchDO dispatch = dispatchDao.findById(dispatchId);
-        if (dispatch == null || dispatch.getTenantId() == null || dispatch.getTenantId() != tenantId) {
-            throw new BizException(ErrorCode.DISPATCH_NOT_FOUND);
-        }
-        List<DispatchRuntimeEventDO> rows = eventDao.listWindow(tenantId, dispatchId, beforeId, 201);
-        RuntimeTraceVO trace = new RuntimeTraceVO();
-        trace.setDispatchId(dispatchId);
-        long latest = rows.isEmpty() ? 0L : rows.get(0).getId();
-        trace.setLastSeq(latest);
-        if (beforeId == null && afterSeq != null && latest <= afterSeq) {
-            trace.setChanged(false);
-            return trace;
-        }
-        int size = Math.min(200, rows.size());
-        if (rows.size() > size) trace.setNextBeforeId(rows.get(size - 1).getId());
-        for (int i = size - 1; i >= 0; i--) trace.getEvents().add(toEvent(rows.get(i)));
-        return trace;
+        return readTrace(tenantId, dispatchId, afterSeq, beforeId, false);
     }
 
     public RuntimeTraceVO get(long tenantId, long dispatchId, Long afterSeq) {
+        return get(tenantId, dispatchId, afterSeq, null);
+    }
+
+    public RuntimeTraceVO get(long tenantId, long dispatchId, Long afterSeq, Long beforeId) {
+        return readTrace(tenantId, dispatchId, afterSeq, beforeId, true);
+    }
+
+    private void requireDispatch(long tenantId, long dispatchId) {
         DispatchDO dispatch = dispatchDao.findById(dispatchId);
         if (dispatch == null || dispatch.getTenantId() == null || dispatch.getTenantId() != tenantId) {
             throw new BizException(ErrorCode.DISPATCH_NOT_FOUND);
         }
-        // seq is numbered by each executor runtime: after a failover re-run the second runtime
-        // restarts the count, so trace order and the changed cursor must use the arrival id.
-        List<DispatchRuntimeEventDO> sources = eventDao.listByDispatchInArrivalOrder(tenantId, dispatchId);
-        long lastSeq = sources.stream().map(DispatchRuntimeEventDO::getId)
-                .filter(java.util.Objects::nonNull).mapToLong(Long::longValue).max().orElse(0L);
+    }
+
+    private Long nextBeforeId(List<DispatchRuntimeEventDO> sources) {
+        return sources.isEmpty() || sources.get(0).getOlderId() == null ? null : sources.get(0).getId();
+    }
+
+    private RuntimeTraceVO readTrace(long tenantId, long dispatchId, Long afterSeq, Long beforeId, boolean projectSessions) {
+        requireDispatch(tenantId, dispatchId);
         RuntimeTraceVO trace = new RuntimeTraceVO();
         trace.setDispatchId(dispatchId);
-        trace.setLastSeq(lastSeq);
-        if (afterSeq != null && lastSeq <= afterSeq) {
-            trace.setChanged(false);
+        if (afterSeq != null && beforeId == null) {
+            Long latest = eventDao.latestArrivalId(tenantId, dispatchId);
+            if (latest == null || latest <= afterSeq) {
+                trace.setLastSeq(latest == null ? 0L : latest);
+                trace.setChanged(false);
+                return trace;
+            }
+        }
+        List<DispatchRuntimeEventDO> sources = eventDao.listTracePage(tenantId, dispatchId, beforeId, PAGE_ROWS, PAGE_BYTES);
+        if (beforeId == null) {
+            trace.setLastSeq(sources.isEmpty() ? 0L : sources.get(sources.size() - 1).getId());
+        } else {
+            Long head = eventDao.latestArrivalId(tenantId, dispatchId);
+            trace.setLastSeq(head == null ? 0L : head);
+        }
+        trace.setNextBeforeId(nextBeforeId(sources));
+        if (!projectSessions) {
+            for (DispatchRuntimeEventDO source : sources) trace.getEvents().add(toEvent(tenantId, dispatchId, source));
             return trace;
         }
 
@@ -81,7 +96,7 @@ public class RuntimeTraceService {
         String currentStepId = null;
         String currentStepName = null;
         for (DispatchRuntimeEventDO source : sources) {
-            RuntimeTraceVO.Event event = toEvent(source);
+            RuntimeTraceVO.Event event = toEvent(tenantId, dispatchId, source);
             trace.getEvents().add(event);
             String eventType = source.getEventType() == null ? "" : source.getEventType();
             if ("step.started".equals(eventType)) {
@@ -150,7 +165,7 @@ public class RuntimeTraceService {
                     });
             span.getEventIds().add(source.getEventId());
             applySpan(span, eventType, event);
-            if ("llm.usage".equals(eventType)) {
+            if ("llm.usage".equals(eventType) && source.getOmittedPayloadBytes() == null) {
                 addUsage(span.getTokenUsage(), event.getDetail());
                 addUsage(turn.getTokenUsage(), event.getDetail());
             }
@@ -166,18 +181,26 @@ public class RuntimeTraceService {
             }
             addUsage(trace.getTokenUsage(), session.getTokenUsage());
         }
-        usageFallback.apply(tenantId, dispatchId, trace);
+        // Dispatch accounting cannot be attributed to an individual page or truncated turn.
+        if (beforeId == null && trace.getNextBeforeId() == null
+                && sources.stream().noneMatch(source -> source.getOmittedPayloadBytes() != null)) {
+            usageFallback.apply(tenantId, dispatchId, trace);
+        } else {
+            trace.setDispatchTokenUsage(usageFallback.dispatchTotal(tenantId, dispatchId));
+        }
         return trace;
     }
 
     public RuntimeActivityTimelineVO getActivities(long tenantId, long dispatchId) {
-        DispatchDO dispatch = dispatchDao.findById(dispatchId);
-        if (dispatch == null || dispatch.getTenantId() == null || dispatch.getTenantId() != tenantId) {
-            throw new BizException(ErrorCode.DISPATCH_NOT_FOUND);
-        }
-        List<DispatchRuntimeEventDO> sources = eventDao.listByDispatchInArrivalOrder(tenantId, dispatchId);
+        return getActivities(tenantId, dispatchId, null);
+    }
+
+    public RuntimeActivityTimelineVO getActivities(long tenantId, long dispatchId, Long beforeId) {
+        requireDispatch(tenantId, dispatchId);
+        List<DispatchRuntimeEventDO> sources = eventDao.listTracePage(tenantId, dispatchId, beforeId, PAGE_ROWS, PAGE_BYTES);
         RuntimeActivityTimelineVO timeline = new RuntimeActivityTimelineVO();
         timeline.setDispatchId(dispatchId);
+        timeline.setNextBeforeId(nextBeforeId(sources));
 
         RuntimeActivityTimelineVO.Activity pendingMessage = null;
         String pendingSessionId = null;
@@ -185,6 +208,17 @@ public class RuntimeTraceService {
         String pendingSpanId = null;
         for (DispatchRuntimeEventDO source : sources) {
             String eventType = source.getEventType() == null ? "" : source.getEventType();
+            if (source.getOmittedPayloadBytes() != null) {
+                timeline.getOmittedPayloadEventIds().add(source.getId());
+                if (hasError(source, eventType)) {
+                    String error = activityText(source.getError());
+                    if (error == null) error = SystemMessages.render("dispatch.activity.omitted_failure",
+                            new Object[]{source.getOmittedPayloadBytes()}, "失败事件的正文超过大小上限，已省略。");
+                    timeline.getActivities().add(activityOf(source, "ERROR", error));
+                }
+                pendingMessage = null;
+                continue;
+            }
             Map<String, Object> detail = detailOf(source);
             if (hasError(source, eventType)) {
                 pendingMessage = null;
@@ -240,8 +274,7 @@ public class RuntimeTraceService {
     }
 
     private static boolean hasError(DispatchRuntimeEventDO source, String eventType) {
-        return activityText(source.getError()) != null || "step.failed".equals(eventType)
-                || "session.failed".equals(eventType) || "dispatch.failed".equals(eventType);
+        return eventType.endsWith(".failed") || activityText(source.getError()) != null;
     }
 
     private static String errorContentOf(DispatchRuntimeEventDO source, Map<String, Object> detail) {
@@ -250,13 +283,27 @@ public class RuntimeTraceService {
                 activityText(detail.get("message")));
     }
 
-    private static RuntimeTraceVO.Event toEvent(DispatchRuntimeEventDO source) {
+    private RuntimeTraceVO.Event toEvent(long tenantId, long dispatchId, DispatchRuntimeEventDO source) {
         RuntimeTraceVO.Event event = new RuntimeTraceVO.Event();
         event.setEventId(source.getEventId());
         event.setSeq(source.getId());
         event.setEventType(source.getEventType());
         event.setEventTime(source.getEventTime() == null ? null : source.getEventTime().toInstant().toString());
-        event.setDetail(detailOf(source));
+        if (source.getOmittedPayloadBytes() == null) {
+            event.setDetail(detailOf(source));
+        } else {
+            // At most one oversized row fits a page. Read only its bounded routing fields in the same snapshot.
+            String routing = eventDao.selectOmittedTraceRouting(tenantId, dispatchId, source.getId());
+            Map<String, Object> detail = new LinkedHashMap<>();
+            if (routing != null) JSON.parseObject(routing).forEach((key, value) -> {
+                if (value != null) detail.put(key, value);
+            });
+            String error = activityText(source.getError());
+            if (error != null && text(detail, "reason") == null) detail.put("reason", error);
+            detail.put("truncated", true);
+            detail.put("originalPayloadBytes", source.getOmittedPayloadBytes());
+            event.setDetail(detail);
+        }
         return event;
     }
 
@@ -373,7 +420,7 @@ public class RuntimeTraceService {
         if (isSpanEnd(type)) {
             span.setEndedAt(event.getEventTime());
             span.setDurationMs(duration(detail, span.getStartedAt(), event.getEventTime()));
-            span.setStatus(isSuccessful(detail) ? "COMPLETED" : "FAILED");
+            span.setStatus(!type.endsWith(".failed") && isSuccessful(detail) ? "COMPLETED" : "FAILED");
         }
     }
 

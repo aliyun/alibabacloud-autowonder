@@ -271,8 +271,8 @@ export function EvolutionPage() {
         if (record.status !== 'TRIAL' && !record.trialJson) return '-';
         const info = trialInfo(record);
         return (
-          <Space direction="vertical" size={0}>
-            <Text>{info.taskPatternKey}</Text>
+          <Space direction="vertical" size={0} style={{ maxWidth: '100%' }}>
+            <EllipsisText tooltip={info.taskPatternKey}><Text>{info.taskPatternKey}</Text></EllipsisText>
             <Tag color={codeColor(statusColor, record.status)}>{codeLabel(info.decision, codeKeys.decision)}</Tag>
             <Text type="secondary">
               {t('trial.posterior', { baseline: numberText(info.baselineMean), candidate: numberText(info.candidateMean), samples: integerText(info.candidateN) })}

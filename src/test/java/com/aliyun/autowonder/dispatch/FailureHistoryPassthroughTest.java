@@ -297,7 +297,7 @@ class FailureHistoryPassthroughTest {
                         .fluentPut("failureHistory", incidentFailureHistory(2)).toJSONString());
         terminal.setError(PREFLIGHT_ERROR);
         when(eventDao.listByDispatch(1L, 100L)).thenReturn(List.of(roundEvent, terminal));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 100L)).thenReturn(List.of(roundEvent, terminal));
+        when(eventDao.listTracePage(1L, 100L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(roundEvent, terminal));
 
         RuntimeTraceService service = new RuntimeTraceService(dispatchDao, eventDao,
                 new RuntimeTraceUsageFallback(mock(com.aliyun.autowonder.aiusage.DispatchAiUsageDao.class)));
@@ -356,7 +356,7 @@ class FailureHistoryPassthroughTest {
                 "{\"state\":\"failed\",\"error\":\"legacy provider failure\"}");
         terminal.setError("legacy provider failure");
         when(eventDao.listByDispatch(1L, 101L)).thenReturn(List.of(terminal));
-        when(eventDao.listByDispatchInArrivalOrder(1L, 101L)).thenReturn(List.of(terminal));
+        when(eventDao.listTracePage(1L, 101L, null, RuntimeTraceService.PAGE_ROWS, RuntimeTraceService.PAGE_BYTES)).thenReturn(List.of(terminal));
 
         RuntimeTraceService service = new RuntimeTraceService(dispatchDao, eventDao,
                 new RuntimeTraceUsageFallback(mock(com.aliyun.autowonder.aiusage.DispatchAiUsageDao.class)));
@@ -369,6 +369,7 @@ class FailureHistoryPassthroughTest {
 
     private static DispatchRuntimeEventDO storedEvent(long seq, String type, String time, String detailJson) {
         DispatchRuntimeEventDO event = new DispatchRuntimeEventDO();
+        event.setId(seq);
         event.setEventId("100:" + seq);
         event.setSeq(seq);
         event.setEventType(type);

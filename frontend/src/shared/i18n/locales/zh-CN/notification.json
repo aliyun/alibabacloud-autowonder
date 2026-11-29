@@ -19,6 +19,7 @@
   "details": "通知详情",
   "viewDetail": "详情",
   "moreActions": "更多操作",
+  "openWorkitem": "查看工单",
   "openRelated": "前往处理",
   "noBody": "无正文",
   "unknownRef": "未知类型",
@@ -52,6 +53,7 @@
     "SCHEDULED_TASK_RUN_CANCELED": "定时任务运行已取消",
     "SCHEDULED_TASK_RUN_SKIPPED": "定时任务运行已跳过",
     "PASSWORD_RESET_BY_ADMIN": "密码被管理员重置",
+    "WORKITEM_EXECUTION_ABNORMAL": "工单执行异常",
     "DUPLICATE_INTENT": "重复工单提醒"
   },
   "refs": {

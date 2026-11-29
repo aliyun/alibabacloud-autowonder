@@ -302,6 +302,53 @@ class WorkspaceServiceTest {
     }
 
     @Test
+    void describeWorkspaceReturnsDetailWithLiveAccessWithoutSwitchingContext() {
+        when(workspaceDao.countUsable(100L)).thenReturn(1L);
+        when(workspaceMemberDao.findByWorkspaceAndUser(100L, 7L))
+                .thenReturn(activeMember(100L, 7L, WorkspaceAccessLevel.READ_WRITE, "[]"));
+        WorkspaceDO row = workspace(100L, 7L);
+        row.setName("Acme");
+        row.setDescription("desc");
+        row.setBackground("bg");
+        row.setVersion(4);
+        when(workspaceDao.findById(100L)).thenReturn(row);
+        AutoWonderContext.get().setCurrentWorkspaceId(200L);
+
+        WorkspaceVO detail = service.describeWorkspace(100L, 7L);
+
+        assertEquals(100L, detail.getId());
+        assertEquals("Acme", detail.getName());
+        assertEquals("desc", detail.getDescription());
+        assertEquals("bg", detail.getBackground());
+        assertEquals(4, detail.getVersion());
+        assertEquals(WorkspaceAccessLevel.READ_WRITE, detail.getAccessLevel());
+        assertEquals(200L, AutoWonderContext.get().getCurrentWorkspaceId());
+        assertNull(AutoWonderContext.get().getWorkspaceAccessLevel());
+    }
+
+    @Test
+    void describeWorkspaceAllowsPlatformAdminAndRejectsNonMembers() {
+        when(workspaceDao.countUsable(100L)).thenReturn(1L);
+        when(workspaceDao.findById(100L)).thenReturn(workspace(100L, 7L));
+        when(systemAdminService.isSystemAdmin(12L)).thenReturn(true);
+
+        assertEquals(WorkspaceAccessLevel.ADMIN, service.describeWorkspace(100L, 12L).getAccessLevel());
+
+        when(systemAdminService.isSystemAdmin(11L)).thenReturn(false);
+        assertCode("11001", () -> service.describeWorkspace(100L, 11L));
+    }
+
+    @Test
+    void describeWorkspaceRejectsUnusableWorkspaceBeforeReadingTheRow() {
+        when(workspaceDao.countUsable(100L)).thenReturn(0L);
+
+        assertCode("11005", () -> service.describeWorkspace(100L, 7L));
+
+        verify(workspaceDao, never()).findById(100L);
+        verify(workspaceMemberDao, never()).findByWorkspaceAndUser(100L, 7L);
+    }
+
+    @Test
     void listMembersMapsIdentityOwnerLevelAndNormalizedTags() {
         WorkspaceDO workspace = workspace(100L, 7L);
         Date joinedAt = new Date(1234L);

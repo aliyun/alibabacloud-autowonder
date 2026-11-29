@@ -157,6 +157,10 @@ class WorkspaceAccessAnnotationCoverageTest {
             "com.aliyun.autowonder.im.PlatformImChannelConfigController#groupChat(java.lang.String)",
             "com.aliyun.autowonder.im.PlatformImChannelConfigController#updateGroupChat("
                     + "java.lang.String, com.aliyun.autowonder.im.dto.UpdateGroupChatConfigRequest)",
+            // 企业微信共用平台级机器人配置：鉴权与选择语义同通知渠道，由 requireSystemAdmin 把关。
+            "com.aliyun.autowonder.im.PlatformImChannelConfigController#wecom()",
+            "com.aliyun.autowonder.im.PlatformImChannelConfigController#updateWecom("
+                    + "com.aliyun.autowonder.im.dto.UpdateDingTalkChannelRequest)",
             "com.aliyun.autowonder.mcp.McpTokenController#issue("
                     + "com.aliyun.autowonder.mcp.dto.CreateMcpTokenRequest)",
             "com.aliyun.autowonder.mcp.McpTokenController#list()",
@@ -196,6 +200,10 @@ class WorkspaceAccessAnnotationCoverageTest {
             "com.aliyun.autowonder.im.UserImIdentityController#updateDingTalk("
                     + "com.aliyun.autowonder.im.dto.UpdateUserImIdentityRequest)",
             "com.aliyun.autowonder.im.UserImIdentityController#testDingTalk()",
+            // 企业微信与钉钉/飞书同为平台级 IM 工号：端点按当前登录用户读写，渠道由平台统一配置。
+            "com.aliyun.autowonder.im.UserImIdentityController#updateWeCom("
+                    + "com.aliyun.autowonder.im.dto.UpdateUserImIdentityRequest)",
+            "com.aliyun.autowonder.im.UserImIdentityController#testWeCom()",
             // Personal preferences are scoped to the authenticated user, not a workspace.
             // UserSettingController obtains userId only from the login context; DAO reads and
             // writes filter by that userId. Keep exemptions method-specific so new endpoints

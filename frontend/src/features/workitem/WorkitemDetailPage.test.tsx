@@ -921,7 +921,7 @@ describe('WorkitemDetailPage', () => {
     // 重新进入 clarify 后拖拽从默认测量宽度重新生效（宽度状态已重置）
 
     await userEvent.click(screen.getByRole('button', { name: /需求澄清/ }));
-    await screen.findByRole('button', { name: '退出全屏' });
+    await waitFor(() => expect(screen.getByTestId('clarify-resize-box')).toHaveStyle({ position: 'fixed' }));
     fireEvent.keyDown(window, { key: 'Escape' });
     const rehandle = await screen.findByTestId('resize-handle-horizontal');
     firePointer('pointerdown', rehandle, { clientX: 500, clientY: 200 });
@@ -935,11 +935,14 @@ describe('WorkitemDetailPage', () => {
     renderPage();
 
     // 副标题元信息区间距已迁到 crystal.css 的 .aw-workitem-meta（margin-top: 12px），
-    // vitest 不加载 CSS 文件（css 未开启），改为断言类名装配；评论区间距仍是内联样式可直接断言。
+    // vitest 不加载 CSS 文件（css 未开启），改为断言类名装配；评论区不再叠加内联上间距，
+    // 静态间距由浮层 .aw-review-composer 的 margin-top 提供，输入框上沿即浮层上沿。
     await screen.findByRole('heading', { name: '跨境支付重构' });
     expect(document.querySelector('.aw-workitem-meta')).toBeInTheDocument();
     expect(within(screen.getByTestId('workitem-action-tags')).getByText('高')).toBeInTheDocument();
-    expect(screen.getByTestId('workitem-comment-input')).toHaveStyle('margin-top: 14px');
+    const commentInput = screen.getByTestId('workitem-comment-input');
+    expect(commentInput.style.marginTop).toBe('');
+    expect(commentInput).toHaveStyle({ width: '100%', alignItems: 'stretch' });
   });
 
   it('only focuses the existing textarea when adding a comment and creates nothing', async () => {

@@ -637,7 +637,6 @@
     "restorePreview": "还原预览",
     "closePreview": "关闭预览",
     "resizePreview": "调整预览宽度",
-    "unassignedExecution": "未关联执行的产物",
     "none": "无产物",
     "deliverables": "交付结果",
     "deliverablesHint": "本轮交付文件",
@@ -653,16 +652,12 @@
     "runtimeHint": "重试快照与运行数据，排障时查看",
     "other": "其他文件",
     "otherHint": "未识别用途的文件",
-    "executionEmpty": "本次执行暂无产物，请展开历史执行查看已有文件",
-    "execution": "第 {{number}} 次执行 · {{status}}",
     "previewName": "预览产物 {{name}}",
     "downloadName": "下载产物 {{name}}",
     "openName": "打开产物 {{name}}",
     "meta": "{{size}} · {{type}}",
-    "executionSummary_other": "{{latest}}{{label}} · {{count}} 个产物",
-    "latest": "最近 · ",
     "categoryCount": "{{label}}（{{count}}）",
-    "agentCount_other": "产物（{{count}}）"
+    "dispatchCount_other": "产物（{{count}}）"
   },
   "debug": {
     "title": "Debug 日志",
@@ -789,7 +784,6 @@
     "railRecentExecution": "最近执行",
     "railArtifacts_other": "产物 {{count}} 个（本 Dispatch）",
     "railOpenExecution": "查看执行",
-    "railHistory_other": "全部执行记录（{{count}}）",
     "railDispatch": "Dispatch {{id}}",
     "railNoExecution": "暂无执行",
     "railNoDispatchHint": "该数字员工尚未参与交付，派发后将在此显示执行时长、产物与实时活动。",
@@ -809,7 +803,13 @@
     "railNoticeCanceled": "本次执行已取消，可重新触发交付。",
     "railNoticeSucceeded": "本次执行已完成，产物已归档。",
     "railEnterWorkbench": "查看交付进度",
-    "railEmptyExecution": "该数字人暂无执行记录。"
+    "railOpenWorkbench": "打开交付工作台",
+    "railOpenActivity": "查看近期动作",
+    "railOpenArtifacts": "查看本 Dispatch 的产物",
+    "railEmptyExecution": "该数字人暂无执行记录。",
+    "railFlowLabel": "执行阶段",
+    "railFlowDone": "{{done}}/{{total}}",
+    "railFlowMore": "详情 ›"
   },
   "executionControl": {
     "loadEarlier_other": "加载更早的 {{count}} 条记录",
@@ -981,6 +981,7 @@
     "roundNoDispatch": "未生成派发"
   },
   "runtimeLog": {
+    "oversizedEvent": "有事件超过本页大小上限，已省略其正文。",
     "windowHint": "每次显示最多 200 条日志；搜索仅限当前窗口。",
     "earlierWindow": "查看更早日志",
     "latestWindow": "回到最新日志",
@@ -1068,6 +1069,9 @@
     "fullCoverage": "完整提供方覆盖",
     "fileSummary": "{{type}} · {{size}} bytes · {{action}}",
     "preview": "预览",
+    "windowFailures": "失败原因和历史记录只涵盖当前窗口。",
+    "currentWindow": "当前窗口",
+    "dispatchUsage": "整次派发用量",
     "turnCount_other": "{{count}} 个 Turn",
     "drawerTitle": "{{name}} · {{step}}",
     "binary": "二进制文件",
@@ -1593,7 +1597,9 @@
     "byAgent": "按数字人",
     "byTime": "按时间",
     "noControls": "暂无控制记录",
-    "dispatchCreditsMissing": "本次 Dispatch 的 Credits 未记录"
+    "dispatchCreditsMissing": "本次 Dispatch 的 Credits 未记录",
+    "dispatchLabel": "Dispatch {{id}}",
+    "stageHint": "阶段 {{done}}/{{total}} · {{name}}"
   },
   "stepTiming": {
     "title": "SDLC 阶段耗时",

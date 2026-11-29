@@ -69,6 +69,17 @@ public class DispatchRecoveryService {
     private WorkitemControlEventWriter controlEvents;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setControlEvents(WorkitemControlEventWriter value) { controlEvents = value; }
+    // 普通工单执行异常通知：终态事实与状态写入同事务，提交后再异步唤醒消费。
+    private com.aliyun.autowonder.workitem.WorkitemExecutionAlertService executionAlerts;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setExecutionAlerts(com.aliyun.autowonder.workitem.WorkitemExecutionAlertService value) {
+        executionAlerts = value;
+    }
+    private com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob executionAlertWake;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setExecutionAlertWake(com.aliyun.autowonder.workitem.WorkitemExecutionAlertWakeJob value) {
+        executionAlertWake = value;
+    }
     private void audit(long tenantId, long subjectId, long userId, String action, String targetType) {
         if (audit == null) return;
         var record = new com.aliyun.autowonder.audit.AuditLogRecord();
@@ -207,9 +218,33 @@ public class DispatchRecoveryService {
                     recordTimeoutStopIntent(d, error);
                 }
                 audit(d.getTenantId(), d.getId(), 0, "DISPATCH_" + status, "DISPATCH");
+                captureExecutionAlert(d, status);
             }
             return changed;
         });
+    }
+
+    /** 正式失败的不可变事实先落库；唤醒放在最外层提交之后，派发 ACK 不等待告警处理。 */
+    private void captureExecutionAlert(DispatchDO d, String status) {
+        if (executionAlerts == null
+                || (!DispatchStatus.FAILED.equals(status) && !DispatchStatus.TIMEOUT.equals(status))) {
+            return;
+        }
+        executionAlerts.captureDispatchTerminal(d, status, new java.util.Date());
+        if (executionAlertWake == null) {
+            return;
+        }
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            executionAlertWake.wake();
+                        }
+                    });
+        } else {
+            executionAlertWake.wake();
+        }
     }
 
     /**

@@ -422,7 +422,7 @@ export function CommentInput({ workitemId, participants = [], documents = [] }: 
   };
 
   return (
-    <Space direction="vertical" size={8} style={{ width: '100%', marginTop: 14, alignItems: 'stretch' }} data-testid="workitem-comment-input">
+    <Space direction="vertical" size={8} style={{ width: '100%', alignItems: 'stretch' }} data-testid="workitem-comment-input">
       {deliveryClosed && (
         <Alert
           type="warning"

@@ -69,6 +69,7 @@ class ImNotificationWorkerTest {
         verify(fixture.provider).send(command.capture());
         assertEquals("DINGTALK", command.getValue().provider());
         assertEquals("staff-001", command.getValue().externalUserId());
+        assertEquals("notification-key-1", command.getValue().logicalKey());
         assertTrue(command.getValue().markdown().contains("**工作空间**：真实研发工作空间"));
         assertTrue(command.getValue().markdown().contains("**状态**：待决策"));
         assertTrue(command.getValue().markdown().contains("[查看工单](https://auto.example.com/workitems/42?workspaceId=7)"));
@@ -111,6 +112,56 @@ class ImNotificationWorkerTest {
         // 旧个人/空间开关不参与新系统通知；快照渲染也不带工作空间/状态等工单上下文。
         verifyNoInteractions(fixture.preferenceService);
         assertFalse(command.getValue().markdown().contains("**工作空间**"));
+    }
+
+
+
+    @Test
+    void executionAlertGuardAllowsDeliveryWhenAccessIsStillValid() {
+        Fixture fixture = new Fixture();
+        WorkitemExecutionAlertImGuard guard = mock(WorkitemExecutionAlertImGuard.class);
+        when(guard.allow(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+        fixture.worker.setExecutionAlertGuard(guard);
+        when(fixture.identityService.find(9L, "DINGTALK")).thenReturn(identity("staff-001"));
+        when(fixture.channelConfigService.isReady("DINGTALK")).thenReturn(true);
+
+        fixture.worker.process(new ImNotificationEnvelope("2-0", alertTask(), 1L));
+
+        verify(fixture.provider).send(org.mockito.ArgumentMatchers.any());
+        verify(fixture.queue).markDelivered("system-notification:89:DINGTALK:9");
+    }
+
+
+    @Test
+    void pushTitleNeutralizesMentionsAndNewlines() {
+        Fixture fixture = new Fixture();
+        when(fixture.identityService.find(9L, "DINGTALK")).thenReturn(identity("staff-001"));
+        when(fixture.channelConfigService.isReady("DINGTALK")).thenReturn(true);
+        ImNotificationTask task = ImNotificationTask.systemNotification("system-notification:89:DINGTALK:9", 89L, 7L,
+                42L, 9L, ImNotificationTask.TYPE_WORKITEM_EXECUTION_ABNORMAL, null,
+                "工单 #1\n@所有人", "正文", "https://auto.example.com/workitems/42?workspaceId=7", null);
+
+        fixture.worker.process(new ImNotificationEnvelope("2-0", task, 1L));
+
+        ArgumentCaptor<ImSendCommand> command = ArgumentCaptor.forClass(ImSendCommand.class);
+        verify(fixture.provider).send(command.capture());
+        assertEquals("工单 #1 @\u200B所有人", command.getValue().title());
+    }
+
+    @Test
+    void executionAlertGuardBlocksDeliveryWhenAccessWasRevoked() {
+        Fixture fixture = new Fixture();
+        WorkitemExecutionAlertImGuard guard = mock(WorkitemExecutionAlertImGuard.class);
+        when(guard.allow(org.mockito.ArgumentMatchers.any())).thenReturn(false);
+        fixture.worker.setExecutionAlertGuard(guard);
+        when(fixture.identityService.find(9L, "DINGTALK")).thenReturn(identity("staff-001"));
+        when(fixture.channelConfigService.isReady("DINGTALK")).thenReturn(true);
+
+        fixture.worker.process(new ImNotificationEnvelope("2-0", alertTask(), 1L));
+
+        verify(fixture.queue).ack("2-0");
+        verify(fixture.provider, never()).send(org.mockito.ArgumentMatchers.any());
+        verify(fixture.queue, never()).markDelivered(org.mockito.ArgumentMatchers.anyString());
     }
 
     @Test
@@ -176,6 +227,14 @@ class ImNotificationWorkerTest {
         ArgumentCaptor<ImSendCommand> command = ArgumentCaptor.forClass(ImSendCommand.class);
         verify(fixture.provider).send(command.capture());
         return command.getValue().title();
+    }
+
+
+    private static ImNotificationTask alertTask() {
+        return ImNotificationTask.systemNotification("system-notification:89:DINGTALK:9", 89L, 7L, 42L, 9L,
+                ImNotificationTask.TYPE_WORKITEM_EXECUTION_ABNORMAL, null,
+                "工单执行异常 · 更新执行器配置（#42）", "异常步骤：上传执行结果\n异常原因：解析失败",
+                "https://auto.example.com/workitems/42?workspaceId=7", null);
     }
 
     private static ImNotificationTask systemTask() {
@@ -250,6 +309,20 @@ class ImNotificationWorkerTest {
         when(fixture.identityService.find(9L, "DINGTALK")).thenReturn(identity("staff-001"));
         when(fixture.channelConfigService.isReady("DINGTALK")).thenReturn(true);
         doThrow(new ImDeliveryException("DINGTALK", false, "40013", "provider-rid", null))
+                .when(fixture.provider).send(org.mockito.ArgumentMatchers.any());
+
+        fixture.worker.process(envelope(1L));
+
+        verify(fixture.queue).ack("1-0");
+        verify(fixture.queue, never()).markDelivered("notification-key-1");
+    }
+
+    @Test
+    void unknownOutcomeAcksWithoutRetryingOrDedupeMarker() {
+        Fixture fixture = new Fixture();
+        when(fixture.identityService.find(9L, "DINGTALK")).thenReturn(identity("staff-001"));
+        when(fixture.channelConfigService.isReady("DINGTALK")).thenReturn(true);
+        doThrow(new ImDeliveryException("DINGTALK", false, true, "ackTimeout", "provider-rid", null))
                 .when(fixture.provider).send(org.mockito.ArgumentMatchers.any());
 
         fixture.worker.process(envelope(1L));

@@ -3,6 +3,8 @@ package com.aliyun.autowonder.prd;
 import com.aliyun.autowonder.websocket.ExecutorWsAuthenticator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,8 +28,12 @@ import java.util.regex.Pattern;
 /** Preview-only reverse transport. Every data socket is one-use and fenced to its control generation. */
 @Configuration
 public class PrdPreviewRelay {
+    private static final Logger LOG = LoggerFactory.getLogger(PrdPreviewRelay.class);
     static final String PREFIX="/design-preview-relay/v1/";
     public static final int CHUNK=64*1024;
+    // Tomcat can fill its buffer before consuming the last deflate bytes.
+    // Leave one byte for decoding to finish and enforce CHUNK in the handler.
+    static final int DATA_BINARY_RECEIVE_BUFFER=CHUNK+1;
     // Leave admission headroom for data handshakes on the default 200-thread servlet connector.
     static final int FRAME=128*1024, PER_BINDING=24, TOTAL=128;
     // Three chunks plus response headers fit inside the existing peer socket buffer.
@@ -104,8 +110,8 @@ public class PrdPreviewRelay {
                                 || !available(stream.owner.binding, stream.owner)
                                 || !stream.claimed.compareAndSet(false,true)) { response.setStatus(403); return; }
                         try { new WebSocketHttpRequestHandler(stream).handleRequest(request,response); }
-                        catch(Exception error) { stream.close(); throw error; }
-                        if(response.getStatus()!=101) stream.close();
+                        catch(Exception error) { stream.close("data-upgrade-error"); throw error; }
+                        if(response.getStatus()!=101) stream.close("data-upgrade-rejected");
                     } else response.setStatus(404);
                 } catch(CapacityException busy) { if (!response.isCommitted()) response.setStatus(503); }
                 catch(Exception failed) { if(!response.isCommitted()) response.setStatus(502); }
@@ -212,8 +218,8 @@ public class PrdPreviewRelay {
         var version=MODULE_VERSION.matcher(path);
         return version.find() ? Long.parseLong(version.group(1)) : 0;
     }
-    private static WebSocketSession bounded(WebSocketSession socket) {
-        socket.setTextMessageSizeLimit(FRAME); socket.setBinaryMessageSizeLimit(CHUNK);
+    private static WebSocketSession bounded(WebSocketSession socket, int binaryReceiveBuffer) {
+        socket.setTextMessageSizeLimit(FRAME); socket.setBinaryMessageSizeLimit(binaryReceiveBuffer);
         return new ConcurrentWebSocketSessionDecorator(socket,5000,FRAME*2);
     }
     private static void closeSocket(WebSocketSession socket) { if(socket!=null) try { socket.close(CloseStatus.GOING_AWAY); } catch(Exception ignored) {} }
@@ -258,7 +264,7 @@ public class PrdPreviewRelay {
         }
         void send(Object message) throws IOException { PrdPreviewRelay.this.send(socket,message); }
         @Override public void afterConnectionEstablished(WebSocketSession session) {
-            socket=bounded(session);
+            socket=bounded(session, CHUNK);
             if(controls.get(binding.getId())!=this) closeSocket(socket);
         }
         @Override protected synchronized void handleTextMessage(WebSocketSession session,TextMessage message) throws Exception {
@@ -305,7 +311,7 @@ public class PrdPreviewRelay {
             ready=live;
             if(!ready) {
                 synchronized (modules) { modules.clear(); }
-                streams.values().stream().filter(s->s.owner==this).forEach(Stream::close);
+                streams.values().stream().filter(s->s.owner==this).forEach(stream->stream.close("executor-not-ready"));
             }
             send(Map.of("type","registered","available",ready));
         }
@@ -316,7 +322,7 @@ public class PrdPreviewRelay {
                 ready=false;
                 if (!controls.remove(binding.getId(),this)) return;
             }
-            streams.values().stream().filter(s->s.owner==this).forEach(Stream::close);
+            streams.values().stream().filter(s->s.owner==this).forEach(stream->stream.close("control-disconnected"));
             closeSocket(socket);
             if (lease != null) cluster.release(binding.getId(), lease);
         }
@@ -334,6 +340,8 @@ public class PrdPreviewRelay {
         volatile CompletableFuture<Void> ack;
         volatile WebSocketSession socket,browser;
         volatile boolean assetData;
+        private volatile long receivedBytes;
+        private volatile boolean responseStarted,responseEnded,delivered;
         volatile long touched=now();
         final long created=now();
         Stream(Control owner,String kind) {
@@ -389,7 +397,7 @@ public class PrdPreviewRelay {
         public void head(Object head) throws IOException { awaitConnected(); send(head); }
         public void send(Object frame) throws IOException { PrdPreviewRelay.this.send(socket,frame); touched=now(); }
         public void bytes(byte[] bytes,int size) throws IOException { sendAcknowledged(new BinaryMessage(Arrays.copyOf(bytes,size))); }
-        public void browser(WebSocketSession session) { browser=bounded(session); }
+        public void browser(WebSocketSession session) { browser=bounded(session, CHUNK); }
         public void browserText(String text) throws IOException { sendAcknowledged(new TextMessage(json.writeValueAsString(Map.of("type","text","data",text)))); }
         public void browserBytes(ByteBuffer bytes) throws IOException { sendAcknowledged(new BinaryMessage(bytes)); }
         private void sendAcknowledged(WebSocketMessage<?> frame) throws IOException {
@@ -400,10 +408,19 @@ public class PrdPreviewRelay {
                 finally { ack=null; }
             }
         }
+        void responseComplete(long written,long expected) {
+            delivered=true;
+            LOG.debug("Preview response completed: streamId={}, receivedBytes={}, writtenBytes={}, expectedBytes={}",
+                    id,receivedBytes,written,expected);
+        }
         public Object next() throws IOException {
             try {
                 Object result=incoming.poll(IDLE_MS,TimeUnit.MILLISECONDS);
-                if(result==null || result instanceof IOException) throw new IOException("Preview stream closed or timed out");
+                if (result==null) {
+                    close("response-read-timeout");
+                    throw new IOException("Preview response read timed out");
+                }
+                if (result instanceof IOException failure) throw failure;
                 touched=now(); return result;
             } catch(InterruptedException interrupted) { Thread.currentThread().interrupt(); throw new IOException(interrupted); }
         }
@@ -412,40 +429,52 @@ public class PrdPreviewRelay {
             return incoming.peek() instanceof JsonNode frame && "response".equals(frame.path("type").asText()) && frame.path("status").asInt()>=400;
         }
         @Override public void afterConnectionEstablished(WebSocketSession session) {
-            socket=bounded(session);
+            socket=bounded(session, DATA_BINARY_RECEIVE_BUFFER);
             // A disconnect/timeout may win while the servlet container is completing upgrade.
-            if(closed.get() || !available(owner.binding, owner)) { closeSocket(socket); close(); return; }
+            if(closed.get() || !available(owner.binding, owner)) { closeSocket(socket); close("data-connected-after-retirement"); return; }
             connected.complete(null);
         }
         @Override protected void handleBinaryMessage(WebSocketSession session,BinaryMessage message) throws Exception {
-            if (!available(owner.binding, owner)) { close(); return; }
+            if (message.getPayloadLength()>CHUNK) { close("executor-frame-too-large"); return; }
+            if (!available(owner.binding, owner)) { close("executor-not-ready"); return; }
             touched=now(); byte[] bytes=new byte[message.getPayloadLength()]; message.getPayload().get(bytes);
             if("ws".equals(kind)) {
                 if(browser==null || !browser.isOpen()) { close(); return; }
                 browser.sendMessage(new BinaryMessage(bytes)); acknowledge();
-            } else offer(bytes);
+            } else {
+                receivedBytes+=bytes.length;
+                offer(bytes);
+            }
         }
         @Override protected void handleTextMessage(WebSocketSession session,TextMessage message) throws Exception {
-            if (!available(owner.binding, owner)) { close(); return; }
+            if (!available(owner.binding, owner)) { close("executor-not-ready"); return; }
             touched=now(); JsonNode frame=json.readTree(message.getPayload());
             String type=frame.path("type").asText();
             if("ack".equals(type)) { var pending=ack; if(pending!=null) pending.complete(null); else close(); return; }
-            if("error".equals(type)) { close(); return; }
+            if("error".equals(type)) { close("executor-reported-error"); return; }
             if("ws".equals(kind) && "text".equals(type)) {
                 if(browser==null || !browser.isOpen()) { close(); return; }
                 browser.sendMessage(new TextMessage(frame.path("data").asText())); acknowledge();
-            } else if(Set.of("response","end","opened").contains(type)) offer(frame);
-            else close();
+            } else if(Set.of("response","end","opened").contains(type)) {
+                if ("response".equals(type)) responseStarted=true;
+                if ("end".equals(type)) responseEnded=true;
+                offer(frame);
+            } else close("unexpected-data-frame");
         }
         private void offer(Object item) throws InterruptedException {
             // Each asset data connection has its own bounded queue. A slow HTTP consumer
             // pauses that connection's receive loop, so TCP applies backpressure to the sender.
-            if (!(assetData ? incoming.offer(item,5000,TimeUnit.MILLISECONDS) : incoming.offer(item))) close();
+            if (!(assetData ? incoming.offer(item,5000,TimeUnit.MILLISECONDS) : incoming.offer(item))) close("data-queue-full");
         }
-        @Override public void afterConnectionClosed(WebSocketSession session,CloseStatus status) { close(); }
-        @Override public void handleTransportError(WebSocketSession session,Throwable error) { close(); }
-        @Override public void close() {
+        @Override public void afterConnectionClosed(WebSocketSession session,CloseStatus status) { close("data-close-"+status.getCode()); }
+        @Override public void handleTransportError(WebSocketSession session,Throwable error) { close("data-error-"+error.getClass().getSimpleName()); }
+        @Override public void close() { close("gateway-finished"); }
+        void close(String reason) {
             if(!closed.compareAndSet(false,true)) return;
+            if (!delivered && responseStarted && !"ws".equals(kind)) {
+                LOG.warn("Preview relay closed: streamId={}, kind={}, binding={}, cause={}, receivedBytes={}, endReceived={}, durationMs={}",
+                        id,kind,owner.binding.getId(),reason,receivedBytes,responseEnded,now()-created);
+            }
             synchronized(streams) {
                 // Order retirement before subsequent opens on the same control socket.
                 // A data socket's asynchronous close alone leaves the worker briefly full.
@@ -481,7 +510,7 @@ public class PrdPreviewRelay {
         });
         streams.values().forEach(stream->{
             if(stream.socket==null && now()-stream.created>5000 || (stream.assetData || "http".equals(stream.kind))
-                    && (now()-stream.touched>IDLE_MS || now()-stream.created>600_000)) stream.close();
+                    && (now()-stream.touched>IDLE_MS || now()-stream.created>600_000)) stream.close("data-expired");
         });
     }
     @javax.annotation.PreDestroy public void shutdown() { controls.values().forEach(Control::close); streams.values().forEach(Stream::close); }

@@ -20,8 +20,16 @@ export interface UpdatePlatformBrandingParams {
   domain?: string | null;
 }
 
+export const IM_PROVIDERS = {
+  DINGTALK: 'DINGTALK',
+  FEISHU: 'FEISHU',
+  WECOM: 'WECOM',
+} as const;
+
+export type ImProvider = typeof IM_PROVIDERS[keyof typeof IM_PROVIDERS];
+
 export interface PlatformImChannel {
-  provider: 'DINGTALK' | 'FEISHU' | string;
+  provider: 'DINGTALK' | 'FEISHU' | 'WECOM' | string;
   selected?: boolean;
   enabled: boolean;
   appKey: string;
@@ -29,13 +37,15 @@ export interface PlatformImChannel {
   baseUrl?: string | null;
   secretConfigured: boolean;
   ready: boolean;
+  /** Persistent-connection state, only meaningful for WeCom. */
+  connectionStatus?: string | null;
 }
 
 export interface UpdateDingTalkImChannelParams {
   enabled: boolean;
   appKey: string;
   appSecret: string;
-  robotCode: string;
+  robotCode?: string;
   baseUrl?: string;
 }
 
@@ -44,6 +54,8 @@ export interface ImSelection {
   generation: number;
   activatedAt: string | null;
 }
+
+export type FeishuSubscriptionMode = 'HTTP' | 'LONG_CONNECTION';
 
 export interface GroupChatConfig {
   provider: 'DINGTALK' | 'FEISHU' | string;
@@ -54,6 +66,8 @@ export interface GroupChatConfig {
   appKey: string | null;
   robotCode: string | null;
   baseUrl: string | null;
+  subscriptionMode: FeishuSubscriptionMode | string;
+  connectionStatus: GroupChatConnectionStatus | string;
   secretConfigured: boolean;
   verificationTokenConfigured: boolean;
   encryptKeyConfigured: boolean;
@@ -65,6 +79,16 @@ export interface GroupChatConfig {
   failedCount: number;
   unknownCount: number;
 }
+
+/** Persistent-connection state, independent of the platform access status. */
+export type GroupChatConnectionStatus =
+  | 'CONNECTING'
+  | 'CONNECTED'
+  | 'FAILED'
+  | 'NOT_CONNECTED'
+  | 'NOT_APPLICABLE'
+  | 'UNKNOWN'
+  | string;
 
 /** Workspace-visible summary of the selected shared group-chat bot; never contains secrets. */
 export interface GroupChatPublicConfig {
@@ -89,6 +113,7 @@ export interface UpdateGroupChatConfigParams {
   verificationToken?: string;
   encryptKey?: string;
   baseUrl?: string;
+  subscriptionMode?: FeishuSubscriptionMode;
   clearEncryptKey?: boolean;
   enabled: boolean;
   version?: number | null;
@@ -155,6 +180,16 @@ export async function updateDingTalkImChannel(params: UpdateDingTalkImChannelPar
 
 export async function updateFeishuImChannel(params: UpdateDingTalkImChannelParams): Promise<PlatformImChannel> {
   const resp = await apiClient.put<PlatformImChannel>('/api/platform/im-channels/feishu', params);
+  return resp.data;
+}
+
+export async function updateWecomImChannel(params: UpdateDingTalkImChannelParams): Promise<PlatformImChannel> {
+  const resp = await apiClient.put<PlatformImChannel>('/api/platform/im-channels/wecom', params);
+  return resp.data;
+}
+
+export async function getWecomImChannel(): Promise<PlatformImChannel> {
+  const resp = await apiClient.get<PlatformImChannel>('/api/platform/im-channels/wecom');
   return resp.data;
 }
 

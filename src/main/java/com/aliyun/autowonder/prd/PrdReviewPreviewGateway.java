@@ -1,6 +1,8 @@
 package com.aliyun.autowonder.prd;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +30,8 @@ import java.util.regex.Pattern;
 /** Browser authorization stays at the platform boundary; no platform credentials reach Vite. */
 @Configuration
 public class PrdReviewPreviewGateway {
+    private static final Logger LOG = LoggerFactory.getLogger(PrdReviewPreviewGateway.class);
+    static final String STREAM_HEADER = "X-Autowonder-Preview-Stream";
     static final String COOKIE="aw_design_preview";
     private static final Set<String> METHODS = Set.of("GET","HEAD","POST","PUT","PATCH","DELETE","OPTIONS");
     private static final Set<String> ASSET_DESTINATIONS = Set.of("script","style","image","font","worker","sharedworker");
@@ -127,7 +131,7 @@ public class PrdReviewPreviewGateway {
                 } catch(com.aliyun.autowonder.common.error.BizException unavailable) { response.setStatus(403); }
                 catch(PrdPreviewRelay.CapacityException busy) { response.setHeader("X-Autowonder-Preview-Error","CAPACITY"); response.setStatus(503); }
                 catch(IllegalArgumentException invalid) { response.setStatus(400); }
-                catch(Exception unavailable) { if(!response.isCommitted()) response.setStatus(502); else throw new IOException("Preview transport interrupted",unavailable); }
+                catch(Exception unavailable) { failTransfer(request,response,502,unavailable); }
             }
         });
         // Unique servlet names also give OncePerRequestFilter independent invocation markers.
@@ -148,7 +152,7 @@ public class PrdReviewPreviewGateway {
             } catch (PrdPreviewRelay.CapacityException busy) {
                 if (!response.isCommitted()) { response.setHeader("X-Autowonder-Preview-Error","CAPACITY"); response.setStatus(503); }
             } catch (Exception failed) {
-                if (!response.isCommitted()) response.setStatus(502);
+                failTransfer(request,response,502,failed);
             } finally {
                 try { context.complete(); } catch (IllegalStateException completed) { /* Timeout already completed it. */ }
             }
@@ -158,16 +162,37 @@ public class PrdReviewPreviewGateway {
             public void onComplete(AsyncEvent event) {}
             public void onStartAsync(AsyncEvent event) {}
             public void onError(AsyncEvent event) { task.cancel(true); assetTransfers.remove(task); }
-            public void onTimeout(AsyncEvent event) {
+            public void onTimeout(AsyncEvent event) throws IOException {
                 task.cancel(true); assetTransfers.remove(task);
-                if (!response.isCommitted()) response.setStatus(504);
-                try { context.complete(); } catch (IllegalStateException completed) { /* Concurrent completion. */ }
+                try {
+                    failTransfer(request,response,504,new IOException("Preview transfer timed out"));
+                } finally {
+                    try { context.complete(); } catch (IllegalStateException completed) { /* Concurrent completion. */ }
+                }
             }
         });
         try { assetTransfers.execute(task); }
         catch (RejectedExecutionException busy) {
             response.setHeader("X-Autowonder-Preview-Error","CAPACITY"); response.setStatus(503); context.complete();
         }
+    }
+
+    private static void failTransfer(HttpServletRequest request,HttpServletResponse response,int status,
+                                     Exception failure) throws IOException {
+        String streamId=response.getHeader(STREAM_HEADER);
+        LOG.warn("Preview HTTP transfer failed: streamId={}, committed={}, status={}, error={}",
+                streamId,response.isCommitted(),status,failure.getClass().getSimpleName());
+        if (response.isCommitted()) {
+            PrdPreviewResponseValve.abort(request,new IOException("Preview transfer interrupted",failure));
+            return;
+        }
+        response.reset();
+        response.setStatus(status);
+        response.setHeader("Cache-Control","no-store");
+        response.setHeader("Referrer-Policy","no-referrer");
+        response.setHeader("X-Content-Type-Options","nosniff");
+        if (streamId!=null) response.setHeader(STREAM_HEADER,streamId);
+        response.setContentLength(0);
     }
 
     private AssetAccess authorizeAsset(String bindingId,String token) {
@@ -309,22 +334,56 @@ public class PrdReviewPreviewGateway {
         Object first=stream.next();
         if (!(first instanceof JsonNode status) || !"response".equals(status.path("type").asText())
                 || status.path("status").asInt()<200 || status.path("status").asInt()>599) throw new IOException("Invalid preview response");
+        long expected = responseLength(status);
+        response.setHeader(STREAM_HEADER,stream.id);
         writeResponseHead(response,binding,status,versioned,module!=null,false);
+        if (expected>=0) response.setContentLengthLong(expected);
+        long received=0;
+        byte[] lastChunk=null;
         while (true) {
             Object item=stream.next();
             if (item instanceof byte[] bytes) {
                 if (!headOnly) {
-                    response.getOutputStream().write(bytes);
-                    if (acknowledge) response.flushBuffer();
+                    if (expected>=0 && bytes.length>expected-received) throw new IOException("Preview response exceeds its declared length");
+                    received+=bytes.length;
+                    // Do not let a declared-length response become complete until the relay sends end.
+                    if (expected>=0 && received==expected && bytes.length>0) {
+                        lastChunk=bytes;
+                    } else {
+                        response.getOutputStream().write(bytes);
+                        if (acknowledge) response.flushBuffer();
+                    }
                 }
                 if (acknowledge) stream.acknowledge();
             } else if (item instanceof JsonNode frame && "end".equals(frame.path("type").asText())) {
+                if (!headOnly && expected>=0 && received!=expected) throw new IOException("Preview response ends before its declared length");
+                if (lastChunk!=null) response.getOutputStream().write(lastChunk);
+                stream.responseComplete(received,expected);
                 recordModule(stream,module,status);
                 return;
             }
             else throw new IOException("Invalid preview response frame");
         }
     }
+    private static long responseLength(JsonNode status) {
+        int code=status.path("status").asInt();
+        if (code==204 || code==205 || code==304) return -1;
+        String length=null;
+        for (var header:status.path("headers")) {
+            String name=header.path(0).asText(),value=header.path(1).asText();
+            if ("Transfer-Encoding".equalsIgnoreCase(name)) return -1;
+            if ("Connection".equalsIgnoreCase(name) && Arrays.stream(value.split(","))
+                    .anyMatch(part->"Content-Length".equalsIgnoreCase(part.trim()))) return -1;
+            if ("Content-Length".equalsIgnoreCase(name)) {
+                if (length!=null) return -1;
+                length=value.trim();
+            }
+        }
+        if (length==null || !length.matches("[0-9]+")) return -1;
+        try { return Long.parseLong(length); }
+        catch (NumberFormatException invalid) { return -1; }
+    }
+
     private static boolean isAssetRequest(HttpServletRequest request,String path) {
         if (!isBodylessGet(request)
                 || !ASSET_DESTINATIONS.contains(Objects.toString(request.getHeader("Sec-Fetch-Dest"),""))) return false;

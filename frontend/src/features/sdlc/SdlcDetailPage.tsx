@@ -14,6 +14,7 @@ import {
 import { Table } from '@/shared/theme/ThemedTable';
 import { StopOutlined } from '@ant-design/icons';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
+import { EllipsisText } from '@/shared/ui/EllipsisText';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -239,7 +240,7 @@ export function SdlcDetailPage() {
 
   const stepColumns: ColumnsType<SdlcStep> = [
     { title: '#', width: 44, render: (_, __, idx) => idx + 1 },
-    { title: t('fields.stepName'), dataIndex: 'name', align: 'left', width: 150, render: (v: string) => <span style={{ fontWeight: 600 }}>{v}</span> },
+    { title: t('fields.stepName'), dataIndex: 'name', align: 'left', width: 150, render: (v: string) => <EllipsisText tooltip={v} style={{ fontWeight: 600 }}>{v}</EllipsisText> },
     { title: t('fields.kind'), dataIndex: 'kind', width: 110, render: (v: string | null) => {
       const option = kindOptions.find(option => option.value === v);
       return v ? <StatusTag size="sm" label={option ? t(option.key) : v} colorKey={SDLC_KIND_TAG_COLOR[v] ?? 'gray'} /> : MISSING;
@@ -536,6 +537,8 @@ export function SdlcDetailPage() {
           columns={stepColumns}
           dataSource={steps}
           pagination={false}
+          tableLayout="fixed"
+          scroll={{ x: 1000 }}
         />
       </SectionCard>
 

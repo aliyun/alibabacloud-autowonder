@@ -244,26 +244,39 @@ describe('Delivery workbench', () => {
     expect(screen.getByTestId('selected-terminal')).toHaveTextContent('10');
     await act(async () => { await i18n.changeLanguage('en-US'); });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Show sidebar' })).toBeVisible());
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Return to current execution' })).toBeVisible());
+    // 卡头重开按 R5 清空上次固定选择：仍定位 PM 最近一次会话，但回到跟随态，不再提供返回当前。
+    expect(screen.getByTestId('selected-terminal')).toHaveTextContent('10');
+    expect(screen.queryByRole('button', { name: 'Return to current execution' })).not.toBeInTheDocument();
     expect(screen.getByTestId('selected-agent-name')).toHaveTextContent('PM');
   });
-  it('keeps stages at the top of Details and selects the stage within that dispatch', async () => {
+  it('keeps the stage flow above the stage cards and selects the stage within that dispatch', async () => {
     render(<DeliveryProgress progress={initial()} />);
     expect(screen.queryByTestId('delivery-step-2')).not.toBeInTheDocument();
     const workbench = await open();
     const sidebar = workbench.querySelector('.delivery-workbench-rail') as HTMLElement;
-    expect(sidebar.querySelector('.delivery-workbench-stages')).toBeNull();
+    expect(sidebar.querySelector('.delivery-workbench-flow')).toBeNull();
     fireEvent.click(within(workbench).getByRole('tab', { name: '执行详情' }));
     const details = within(workbench).getByRole('tabpanel', { name: '执行详情' });
-    const stages = details.querySelector('.delivery-workbench-stages') as HTMLElement;
-    expect(details.firstElementChild).toBe(stages);
-    expect(within(stages).getAllByRole('button').map(button => button.textContent)).toEqual(['RD stage']);
-    const stage = within(stages).getByRole('button', { name: 'RD stage' });
+    const heading = details.querySelector('.delivery-workbench-detail-heading') as HTMLElement;
+    expect(details.firstElementChild).toBe(heading);
+    expect(heading).toHaveTextContent('RD');
+    expect(heading).toHaveTextContent('Dispatch 40');
+    const flow = details.querySelector('.delivery-workbench-flow') as HTMLElement;
+    expect(flow).not.toBeNull();
+    expect(Array.from(details.children).indexOf(flow)).toBeGreaterThan(Array.from(details.children).indexOf(heading));
+    const track = within(details).getByRole('group', { name: '执行阶段' });
+    expect([...track.querySelectorAll('.delivery-workbench-flow-name')].map(element => element.textContent)).toEqual(['RD stage']);
+    expect(within(track).getByRole('button', { name: /RD stage/ })).toHaveAttribute('title', 'RD stage · 执行中 · 1秒');
+    // 「全部阶段」常显，未筛选时为当前态。
+    expect(within(details).getByRole('button', { name: '全部阶段' })).toHaveAttribute('aria-pressed', 'true');
+    const stage = within(track).getByRole('button', { name: /RD stage/ });
     expect(stage).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(stage);
     expect(stage).toHaveAttribute('aria-pressed', 'true');
     expect(within(workbench).getByRole('tab', { name: '执行详情' })).toHaveAttribute('aria-selected', 'true');
-    expect(details.querySelector('.delivery-workbench-detail-heading')).toHaveTextContent('RD stage');
+    expect(workbench.querySelector('.delivery-workbench-detail-heading')).toBe(heading);
+    expect(heading).toHaveTextContent('RD');
+    expect(heading).not.toHaveTextContent('RD stage');
     const selected = within(details).getByTestId('delivery-step-2');
     await waitFor(() => expect(selected).toBeVisible());
     expect(within(selected).getByText(/^执行中\s+1秒$/)).toBeVisible();

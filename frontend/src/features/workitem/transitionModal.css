@@ -37,10 +37,10 @@
 .aw-transition-modal .ant-modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0 16px 16px; }
 html .aw-transition-modal .ant-modal-footer .ant-btn { height: 26px; padding: 0 8px; margin-inline-start: 0; border-radius: 4px; font-size: 12px; }
 
-/* 备注框：外框承载边框与聚焦环，内部 textarea 无边框 */
+/* 备注框：外框承载边框与聚焦环，内部 textarea 无边框；下内边距容纳 antd showCount 的 21px 计数行（bottom: -21px） */
 .aw-transition-reason {
   margin: 10px 0 12px;
-  padding: 10px 12px;
+  padding: 10px 12px 27px;
   border: 1px solid var(--aw-border);
   border-radius: 6px;
   background: var(--aw-panel);

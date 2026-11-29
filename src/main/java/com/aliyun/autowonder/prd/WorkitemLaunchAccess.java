@@ -3,6 +3,7 @@ package com.aliyun.autowonder.prd;
 import com.aliyun.autowonder.agent.*;
 import com.aliyun.autowonder.common.error.*;
 import com.aliyun.autowonder.conversation.*;
+import com.aliyun.autowonder.dispatch.ExecutorProtocolCompatibilityException;
 import com.aliyun.autowonder.repo.RepoDao;
 import com.aliyun.autowonder.squad.SquadMemberDao;
 import com.aliyun.autowonder.websocket.PresenceManager;
@@ -45,10 +46,11 @@ public class WorkitemLaunchAccess {
     }
 
     public long check(long ws, boolean design, Choice choice, AgentConversationDO conversation) {
-        return check(ws, design, choice, conversation, false);
+        return check(ws, design, choice, conversation, false, design && usesDesignBase(ws, choice));
     }
 
-    long check(long ws, boolean design, Choice choice, AgentConversationDO conversation, boolean replaceDesignOwner) {
+    long check(long ws, boolean design, Choice choice, AgentConversationDO conversation,
+            boolean replaceDesignOwner, boolean managedPreparation) {
         if (choice == null || choice.squadId() == null || choice.agentId() == null)
             throw new BizException(ErrorCode.PARAM_INVALID);
         if (design && !(choice.repoId() == null ? "NEW" : "REPO").equals(choice.source()))
@@ -72,11 +74,19 @@ public class WorkitemLaunchAccess {
         if (version != agent.getOnlineVersionId())
             requireRepo(ws, agent.getOnlineVersionId(), choice.repoId(), design);
         Long preferred = conversation == null ? null : conversation.getExecutorId();
-        Long executor = replaceDesignOwner
-                ? router.selectDesignPreparationReplacement(ws, agent.getId(), version, preferred) : null;
-        if (executor == null) {
-            executor = design ? router.selectDesign(ws, agent.getId(), version, preferred)
-                    : router.select(ws, agent.getId(), version, preferred);
+        Long executor;
+        try {
+            executor = replaceDesignOwner
+                    ? router.selectDesignPreparationReplacement(
+                            ws, agent.getId(), version, preferred, managedPreparation)
+                    : null;
+            if (executor == null) {
+                executor = design ? router.selectDesign(ws, agent.getId(), version, preferred, managedPreparation)
+                        : router.select(ws, agent.getId(), version, preferred);
+            }
+        } catch (ExecutorProtocolCompatibilityException incompatible) {
+            if (!managedPreparation) throw incompatible;
+            throw failure("design_executor_incompatible");
         }
         if (executor == null || !presence.isExecutorOnline(executor)) {
             throw new BizException(ErrorCode.CLARIFICATION_EXECUTOR_OFFLINE);

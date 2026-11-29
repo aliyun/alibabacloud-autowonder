@@ -1420,6 +1420,325 @@ class SkillPackageServiceTest {
     }
 
     @Test
+    void createFromDirectoryPacksUploadsAndPersistsWholeSkillPackage() throws Exception {
+        Map<String, String> files = directoryFiles(Map.of(
+                "SKILL.md", skillMd("directory-skill", "Directory skill"),
+                "references/a.md", "alpha",
+                "references/b.md", "beta"));
+        byte[] archive = service.packDirectory(files);
+        String md5 = md5(archive);
+        String key = "t/1/skills/packages/" + sha256(archive) + "/directory-skill.zip";
+        when(skillDao.findByTypeAndName(1L, "SKILL", "directory-skill")).thenReturn(null);
+        when(storage.put(eq("artifact-bucket"), eq(key), org.mockito.AdditionalMatchers.aryEq(archive)))
+                .thenReturn(new StoredObject("artifact-bucket/" + key, md5, archive.length));
+        doAnswer(invocation -> {
+            invocation.<SkillDO>getArgument(0).setId(10010L);
+            return null;
+        }).when(skillDao).insert(any(SkillDO.class));
+        SkillDO stored = new SkillDO();
+        stored.setId(10010L);
+        stored.setTenantId(1L);
+        stored.setType("SKILL");
+        stored.setName("directory-skill");
+        stored.setDescription("Directory skill");
+        stored.setSourceType("OSS_ZIP");
+        stored.setPackageOssRef("artifact-bucket/" + key);
+        stored.setPackageFileName("directory-skill.zip");
+        stored.setPackageSize((long) archive.length);
+        stored.setPackageMd5(md5);
+        stored.setVersion(0);
+        when(skillDao.findById(10010L)).thenReturn(stored);
+
+        SkillVO vo = service.createFromDirectory(files, "SKILL", " directory-skill ", "Directory skill", 1L, 2L);
+
+        assertEquals("directory-skill", vo.getName());
+        assertEquals("OSS_ZIP", vo.getSourceType());
+        assertEquals("artifact-bucket/" + key, vo.getPackageOssRef());
+        assertEquals("directory-skill.zip", vo.getPackageFileName());
+        assertEquals(md5, vo.getPackageMd5());
+        assertEquals(0, vo.getVersion());
+        ArgumentCaptor<SkillDO> inserted = ArgumentCaptor.forClass(SkillDO.class);
+        verify(skillDao).insert(inserted.capture());
+        assertEquals("SKILL", inserted.getValue().getType());
+        assertEquals("OSS_ZIP", inserted.getValue().getSourceType());
+        assertEquals("artifact-bucket/" + key, inserted.getValue().getPackageOssRef());
+        assertEquals((long) archive.length, inserted.getValue().getPackageSize());
+        assertEquals(md5, inserted.getValue().getPackageMd5());
+        assertTrue(inserted.getValue().getInstallSpec().contains("OSS_ZIP"));
+        verify(skillDao, never()).updatePackage(anyLong(), anyLong(), anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString(), anyLong(), anyString(), anyInt(), anyLong());
+
+        Map<String, byte[]> unpacked = unzip(archive);
+        assertEquals(Set.of("SKILL.md", "references/a.md", "references/b.md"), unpacked.keySet());
+        assertEquals("alpha", new String(unpacked.get("references/a.md"), StandardCharsets.UTF_8));
+        assertEquals("beta", new String(unpacked.get("references/b.md"), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void createFromDirectoryValidatesTypeAndExplicitMetadataBeforeUpload() {
+        Map<String, String> files = directoryFiles(Map.of(
+                "SKILL.md", skillMd("directory-skill", "Directory skill"),
+                "references/a.md", "alpha"));
+        for (String type : List.of("PLUGIN", "HOOK")) {
+            BizException ex = assertThrows(BizException.class,
+                    () -> service.createFromDirectory(files, type, null, null, 1L, 2L));
+            assertEquals("skill.directory_type_unsupported", ex.getMessageKey());
+        }
+        BizException typeRequired = assertThrows(BizException.class,
+                () -> service.createFromDirectory(files, null, null, null, 1L, 2L));
+        assertEquals(ErrorCode.SKILL_TYPE_REQUIRED.getCode(), typeRequired.getCode());
+        BizException nameMismatch = assertThrows(BizException.class,
+                () -> service.createFromDirectory(files, "SKILL", "other-name", null, 1L, 2L));
+        assertEquals("skill.directory_name_mismatch", nameMismatch.getMessageKey());
+        BizException blankName = assertThrows(BizException.class,
+                () -> service.createFromDirectory(files, "SKILL", "  ", null, 1L, 2L));
+        assertEquals(ErrorCode.SKILL_NAME_REQUIRED.getCode(), blankName.getCode());
+        BizException descriptionMismatch = assertThrows(BizException.class,
+                () -> service.createFromDirectory(files, "SKILL", null, "other description", 1L, 2L));
+        assertEquals("skill.directory_description_mismatch", descriptionMismatch.getMessageKey());
+        verifyNoInteractions(storage);
+        verify(skillDao, never()).insert(any(SkillDO.class));
+    }
+
+    @Test
+    void createFromDirectoryRejectsEmptyNullAndMalformedDirectories() {
+        BizException empty = assertThrows(BizException.class,
+                () -> service.createFromDirectory(Map.of(), "SKILL", null, null, 1L, 2L));
+        assertEquals("skill.directory_files_required", empty.getMessageKey());
+        BizException nullFiles = assertThrows(BizException.class,
+                () -> service.createFromDirectory(null, "SKILL", null, null, 1L, 2L));
+        assertEquals("skill.directory_files_required", nullFiles.getMessageKey());
+        BizException missingRoot = assertThrows(BizException.class, () -> service.createFromDirectory(
+                directoryFiles(Map.of("references/a.md", "alpha")), "SKILL", null, null, 1L, 2L));
+        assertEquals(ErrorCode.PARAM_INVALID.getCode(), missingRoot.getCode());
+        Map<String, String> invalidBase64 = new LinkedHashMap<>();
+        invalidBase64.put("SKILL.md", "%%%");
+        BizException entry = assertThrows(BizException.class,
+                () -> service.createFromDirectory(invalidBase64, "SKILL", null, null, 1L, 2L));
+        assertEquals("skill.directory_entry_invalid", entry.getMessageKey());
+        assertTrue(entry.getMessage().contains("SKILL.md"));
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void createFromDirectoryRejectsDuplicateNameBeforeUpload() {
+        Map<String, String> files = directoryFiles(Map.of("SKILL.md", skillMd("dup-skill", "Duplicate")));
+        SkillDO existing = new SkillDO();
+        existing.setId(77L);
+        when(skillDao.findByTypeAndName(1L, "SKILL", "dup-skill")).thenReturn(existing);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.createFromDirectory(files, "SKILL", null, null, 1L, 2L));
+
+        assertEquals(ErrorCode.SKILL_DUPLICATE_NAME.getCode(), ex.getCode());
+        verifyNoInteractions(storage);
+        verify(skillDao, never()).insert(any(SkillDO.class));
+    }
+
+    @Test
+    void createFromDirectoryTranslatesConcurrentUniqueKeyConflict() throws Exception {
+        Map<String, String> files = directoryFiles(Map.of("SKILL.md", skillMd("dup-skill", "Duplicate")));
+        byte[] archive = service.packDirectory(files);
+        String key = "t/1/skills/packages/" + sha256(archive) + "/dup-skill.zip";
+        when(skillDao.findByTypeAndName(1L, "SKILL", "dup-skill")).thenReturn(null);
+        when(storage.put(eq("artifact-bucket"), eq(key), org.mockito.AdditionalMatchers.aryEq(archive)))
+                .thenReturn(new StoredObject("artifact-bucket/" + key, md5(archive), archive.length));
+        doThrow(new org.springframework.dao.DuplicateKeyException("uk_type_name"))
+                .when(skillDao).insert(any(SkillDO.class));
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.createFromDirectory(files, "SKILL", null, null, 1L, 2L));
+
+        assertEquals(ErrorCode.SKILL_DUPLICATE_NAME.getCode(), ex.getCode());
+        verify(storage).put(eq("artifact-bucket"), eq(key), org.mockito.AdditionalMatchers.aryEq(archive));
+        verify(skillDao).insert(any(SkillDO.class));
+        verify(skillDao, never()).updatePackage(anyLong(), anyLong(), anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString(), anyLong(), anyString(), anyInt(), anyLong());
+    }
+
+    @Test
+    void createFromDirectoryOssFailureLeavesNoRecord() throws Exception {
+        Map<String, String> files = directoryFiles(Map.of("SKILL.md", skillMd("oss-skill", "OSS failure")));
+        when(skillDao.findByTypeAndName(1L, "SKILL", "oss-skill")).thenReturn(null);
+        when(storage.put(anyString(), anyString(), any())).thenThrow(new IllegalStateException("oss down"));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.createFromDirectory(files, "SKILL", null, null, 1L, 2L));
+
+        verify(skillDao, never()).insert(any(SkillDO.class));
+    }
+
+    @Test
+    void updateFromDirectoryReplacesWholePackageAndConvertsInstallSpecRecord() throws Exception {
+        Map<String, String> files = directoryFiles(Map.of(
+                "SKILL.md", skillMd("directory-skill", "Updated skill"),
+                "references/b.md", "beta-v2"));
+        byte[] archive = service.packDirectory(files);
+        String md5 = md5(archive);
+        String key = "t/1/skills/packages/" + sha256(archive) + "/directory-skill.zip";
+        SkillDO existing = new SkillDO();
+        existing.setId(10020L);
+        existing.setTenantId(1L);
+        existing.setType("SKILL");
+        existing.setName("directory-skill");
+        existing.setDescription("old");
+        existing.setSourceType("INSTALL_SPEC");
+        existing.setVersion(3);
+        SkillDO updated = new SkillDO();
+        updated.setId(10020L);
+        updated.setTenantId(1L);
+        updated.setType("SKILL");
+        updated.setName("directory-skill");
+        updated.setDescription("Updated skill");
+        updated.setSourceType("OSS_ZIP");
+        updated.setPackageOssRef("artifact-bucket/" + key);
+        updated.setPackageFileName("directory-skill.zip");
+        updated.setPackageSize((long) archive.length);
+        updated.setPackageMd5(md5);
+        updated.setVersion(4);
+        when(skillDao.findById(10020L)).thenReturn(existing, updated);
+        when(skillDao.findByTypeAndName(1L, "SKILL", "directory-skill")).thenReturn(existing);
+        when(storage.put(eq("artifact-bucket"), eq(key), org.mockito.AdditionalMatchers.aryEq(archive)))
+                .thenReturn(new StoredObject("artifact-bucket/" + key, md5, archive.length));
+        when(skillDao.updatePackage(eq(10020L), eq(1L), eq("SKILL"), anyString(), eq("directory-skill"),
+                eq("Updated skill"), eq("OSS_ZIP"), eq("artifact-bucket/" + key), eq("directory-skill.zip"),
+                eq((long) archive.length), eq(md5), eq(3), eq(2L))).thenReturn(1);
+
+        SkillVO vo = service.updateFromDirectory(10020L, files, "SKILL", "directory-skill",
+                "Updated skill", 1L, 2L);
+
+        assertEquals("OSS_ZIP", vo.getSourceType());
+        assertEquals("artifact-bucket/" + key, vo.getPackageOssRef());
+        assertEquals(4, vo.getVersion());
+        assertEquals(Set.of("SKILL.md", "references/b.md"), unzip(archive).keySet());
+    }
+
+    @Test
+    void updateFromDirectoryWithIdenticalContentReturnsCurrentVersionWithoutWrites() throws Exception {
+        Map<String, String> files = directoryFiles(Map.of("SKILL.md", skillMd("directory-skill", "Same skill")));
+        byte[] archive = service.packDirectory(files);
+        SkillDO existing = new SkillDO();
+        existing.setId(10020L);
+        existing.setTenantId(1L);
+        existing.setType("SKILL");
+        existing.setName("directory-skill");
+        existing.setDescription("Same skill");
+        existing.setSourceType("OSS_ZIP");
+        existing.setVersion(4);
+        existing.setPackageMd5(md5(archive));
+        when(skillDao.findById(10020L)).thenReturn(existing);
+
+        SkillVO vo = service.updateFromDirectory(10020L, files, null, null, null, 1L, 2L);
+
+        assertEquals("directory-skill", vo.getName());
+        assertEquals(4, vo.getVersion());
+        verifyNoInteractions(storage);
+        verify(skillDao, never()).updatePackage(anyLong(), anyLong(), anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString(), anyLong(), anyString(), anyInt(), anyLong());
+    }
+
+    @Test
+    void updateFromDirectoryVersionConflictKeepsOldReferenceAndSharedObject() throws Exception {
+        Map<String, String> files = directoryFiles(Map.of("SKILL.md", skillMd("directory-skill", "Racing skill")));
+        byte[] archive = service.packDirectory(files);
+        String key = "t/1/skills/packages/" + sha256(archive) + "/directory-skill.zip";
+        SkillDO existing = new SkillDO();
+        existing.setId(10020L);
+        existing.setTenantId(1L);
+        existing.setType("SKILL");
+        existing.setName("directory-skill");
+        existing.setVersion(3);
+        existing.setPackageMd5("old-md5");
+        when(skillDao.findById(10020L)).thenReturn(existing);
+        when(skillDao.findByTypeAndName(1L, "SKILL", "directory-skill")).thenReturn(existing);
+        when(storage.put(eq("artifact-bucket"), eq(key), org.mockito.AdditionalMatchers.aryEq(archive)))
+                .thenReturn(new StoredObject("artifact-bucket/" + key, md5(archive), archive.length));
+        when(skillDao.updatePackage(eq(10020L), eq(1L), eq("SKILL"), anyString(), eq("directory-skill"),
+                eq("Racing skill"), eq("OSS_ZIP"), eq("artifact-bucket/" + key), eq("directory-skill.zip"),
+                eq((long) archive.length), eq(md5(archive)), eq(3), eq(2L))).thenReturn(0);
+
+        BizException ex = assertThrows(BizException.class, () -> service.updateFromDirectory(10020L, files,
+                "SKILL", null, null, 1L, 2L));
+
+        assertEquals(ErrorCode.SKILL_VERSION_CONFLICT.getCode(), ex.getCode());
+        verify(storage, never()).delete(anyString());
+    }
+
+    @Test
+    void updateFromDirectoryRejectsForeignTenantAndNonSkillRecordsBeforePackaging() {
+        Map<String, String> files = directoryFiles(Map.of("SKILL.md", skillMd("directory-skill", "Skill")));
+        SkillDO foreign = new SkillDO();
+        foreign.setId(10030L);
+        foreign.setTenantId(99L);
+        foreign.setType("SKILL");
+        when(skillDao.findById(10030L)).thenReturn(foreign);
+        BizException notFound = assertThrows(BizException.class,
+                () -> service.updateFromDirectory(10030L, files, "SKILL", null, null, 1L, 2L));
+        assertEquals(ErrorCode.SKILL_NOT_FOUND.getCode(), notFound.getCode());
+
+        SkillDO plugin = new SkillDO();
+        plugin.setId(10031L);
+        plugin.setTenantId(1L);
+        plugin.setType("PLUGIN");
+        when(skillDao.findById(10031L)).thenReturn(plugin);
+        BizException unsupported = assertThrows(BizException.class,
+                () -> service.updateFromDirectory(10031L, files, null, null, null, 1L, 2L));
+        assertEquals("skill.directory_type_unsupported", unsupported.getMessageKey());
+
+        SkillDO skill = new SkillDO();
+        skill.setId(10020L);
+        skill.setTenantId(1L);
+        skill.setType("SKILL");
+        when(skillDao.findById(10020L)).thenReturn(skill);
+        BizException explicitType = assertThrows(BizException.class,
+                () -> service.updateFromDirectory(10020L, files, "HOOK", null, null, 1L, 2L));
+        assertEquals("skill.directory_type_unsupported", explicitType.getMessageKey());
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void updateFromDirectoryRejectsNameOwnedByAnotherRecordBeforeUpload() {
+        Map<String, String> files = directoryFiles(Map.of("SKILL.md", skillMd("directory-skill", "Skill")));
+        SkillDO existing = new SkillDO();
+        existing.setId(10020L);
+        existing.setTenantId(1L);
+        existing.setType("SKILL");
+        existing.setVersion(3);
+        existing.setPackageMd5("old-md5");
+        SkillDO other = new SkillDO();
+        other.setId(20000L);
+        when(skillDao.findById(10020L)).thenReturn(existing);
+        when(skillDao.findByTypeAndName(1L, "SKILL", "directory-skill")).thenReturn(other);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.updateFromDirectory(10020L, files, null, null, null, 1L, 2L));
+
+        assertEquals(ErrorCode.SKILL_DUPLICATE_NAME.getCode(), ex.getCode());
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    void updateFromDirectoryOssFailureDoesNotTouchExistingRecord() {
+        Map<String, String> files = directoryFiles(Map.of("SKILL.md", skillMd("directory-skill", "Skill")));
+        SkillDO existing = new SkillDO();
+        existing.setId(10020L);
+        existing.setTenantId(1L);
+        existing.setType("SKILL");
+        existing.setVersion(3);
+        existing.setPackageMd5("old-md5");
+        when(skillDao.findById(10020L)).thenReturn(existing);
+        when(skillDao.findByTypeAndName(1L, "SKILL", "directory-skill")).thenReturn(existing);
+        when(storage.put(anyString(), anyString(), any())).thenThrow(new IllegalStateException("oss down"));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.updateFromDirectory(10020L, files, null, null, null, 1L, 2L));
+
+        verify(skillDao, never()).updatePackage(anyLong(), anyLong(), anyString(), anyString(), anyString(),
+                anyString(), anyString(), anyString(), anyString(), anyLong(), anyString(), anyInt(), anyLong());
+        verify(storage, never()).delete(anyString());
+    }
+
+    @Test
     void inspectRejectsZipWithOversizedNonSkillMdEntry() throws Exception {
         MockMultipartFile file = skillZipWithOversizedAsset("custom-skill", "Custom skill for AutoWonder");
 
@@ -1706,6 +2025,24 @@ class SkillPackageServiceTest {
 
     private static String skillMd(String name, String description) {
         return "---\nname: " + name + "\ndescription: " + description + "\n---\n# " + name + "\n";
+    }
+
+    private static Map<String, String> directoryFiles(Map<String, String> textFiles) {
+        Map<String, String> files = new LinkedHashMap<>();
+        textFiles.forEach((path, content) -> files.put(path,
+                java.util.Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8))));
+        return files;
+    }
+
+    private static Map<String, byte[]> unzip(byte[] archive) throws Exception {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        try (ZipInputStream zip = new ZipInputStream(new java.io.ByteArrayInputStream(archive))) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                entries.put(entry.getName(), zip.readAllBytes());
+            }
+        }
+        return entries;
     }
 
     /** 合法 ZIP_STORED 构造（正确 CRC），供零 CRC 与损坏对照复用。 */

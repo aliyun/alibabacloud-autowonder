@@ -1,10 +1,17 @@
 package com.aliyun.autowonder.prd;
 
+import com.google.common.net.InetAddresses;
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.net.URI;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -37,8 +44,9 @@ public class PrdReviewPreviewProperties {
     @javax.annotation.PostConstruct
     public void validate() {
         if (platformOrigin == null && bindings.isEmpty() && !cluster.isEnabled()) return;
-        origin(platformOrigin);
-        if (cluster.enabled) cluster.validate(origin(platformOrigin));
+        URI platform = origin(platformOrigin);
+        cluster.configureDiscovery(platform);
+        if (cluster.enabled) cluster.validate(platform);
         var ids=new HashSet<String>(); var scopes=new HashSet<String>();
         for(var binding:bindings) {
             binding.validate(platformOrigin);
@@ -55,8 +63,79 @@ public class PrdReviewPreviewProperties {
         private String namespace;
         private String node;
         private Map<String, URI> peers = new LinkedHashMap<>();
+        private URI discoveryOrigin;
+        private String discoveryAddress;
+        private int discoveryPort;
+        private String discoverySubnet;
+        @Setter(AccessLevel.NONE)
+        private DiscoveryNetwork discoveryNetwork;
+
+        private void configureDiscovery(URI platform) {
+            if (!platform.equals(discoveryOrigin)) return;
+            var network = DiscoveryNetwork.parse(discoverySubnet);
+            String address = discoveryAddress == null || discoveryAddress.isBlank()
+                    ? network.localAddress() : discoveryAddress;
+            if (!network.contains(address) || discoveryPort < 1 || discoveryPort > 65535) {
+                throw new IllegalArgumentException("Preview cluster discovery requires an instance IPv4 address in the configured subnet and a service port");
+            }
+            node = address;
+            discoveryNetwork = network;
+            enabled = true;
+        }
+
+        URI peerOrigin(String id) {
+            if (discoveryNetwork != null) {
+                return discoveryNetwork.contains(id) ? URI.create("http://" + id + ":" + discoveryPort) : null;
+            }
+            return peers.get(id);
+        }
+
+        private record DiscoveryNetwork(int address, int mask) {
+            private static final Pattern SUBNET = Pattern.compile("([^/]+)/([1-9]|[12][0-9]|3[0-2])");
+
+            static DiscoveryNetwork parse(String cidr) {
+                var parts = SUBNET.matcher(cidr == null ? "" : cidr);
+                if (!parts.matches() || ipv4(parts.group(1)) == null) {
+                    throw new IllegalArgumentException("Preview cluster discovery requires an IPv4 network in CIDR notation");
+                }
+                int mask = -1 << (32 - Integer.parseInt(parts.group(2)));
+                int address = InetAddresses.coerceToInteger(ipv4(parts.group(1)));
+                return new DiscoveryNetwork(address & mask, mask);
+            }
+
+            boolean contains(String value) {
+                Inet4Address candidate = ipv4(value);
+                return candidate != null && (InetAddresses.coerceToInteger(candidate) & mask) == address;
+            }
+
+            String localAddress() {
+                try {
+                    var candidates = NetworkInterface.networkInterfaces()
+                            .flatMap(NetworkInterface::inetAddresses)
+                            .map(InetAddress::getHostAddress)
+                            .filter(this::contains)
+                            .distinct()
+                            .toList();
+                    return candidates.size() == 1 ? candidates.getFirst() : null;
+                } catch (SocketException unavailable) {
+                    throw new IllegalArgumentException("Unable to read the local preview instance address", unavailable);
+                }
+            }
+
+            private static Inet4Address ipv4(String value) {
+                if (value == null || !InetAddresses.isInetAddress(value)) return null;
+                return InetAddresses.forString(value) instanceof Inet4Address address
+                        && address.getHostAddress().equals(value) ? address : null;
+            }
+        }
 
         void validate(URI platform) {
+            if (discoveryNetwork != null) {
+                if (!identifier(namespace)) {
+                    throw new IllegalArgumentException("Preview cluster discovery requires an environment namespace");
+                }
+                return;
+            }
             if (!identifier(namespace) || !nodeIdentifier(node) || peers.keySet().stream().noneMatch(id -> !node.equals(id))) {
                 throw new IllegalArgumentException("Preview cluster requires an environment namespace, local node and peer origins");
             }

@@ -29,14 +29,17 @@ public class ImChannelPublicController {
     @GetMapping("/group-config")
     public Result<GroupChatPublicConfigVO> groupConfig() {
         String provider = configService.selectedProvider();
-        PlatformImChannelConfigDO config = configService.findGroupChat(provider);
+        boolean wecom = "WECOM".equals(provider);
+        PlatformImChannelConfigDO config = wecom
+                ? configService.findNotify(provider) : configService.findGroupChat(provider);
         ImChannelRuntimeStatusService.RuntimeStatus status = statusService.status(provider);
 
         GroupChatPublicConfigVO vo = new GroupChatPublicConfigVO();
         vo.setProvider(provider);
         vo.setConfigured(config != null);
         vo.setDesiredEnabled(config != null && Integer.valueOf(1).equals(config.getEnabled()));
-        vo.setReady(configService.isGroupChatReady(provider));
+        vo.setReady(wecom ? configService.isReady(provider)
+                : configService.isGroupChatReady(provider));
         vo.setAppKey(config == null ? null : config.getAppKey());
         vo.setRobotCode(config == null ? null : config.getRobotCode());
         vo.setSelectionGeneration(configService.selectionGeneration());

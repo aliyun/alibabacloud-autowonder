@@ -27,6 +27,8 @@ const groupChat: GroupChatConfig = {
   appKey: 'cli_shared',
   robotCode: null,
   baseUrl: 'https://feishu.sanyi.example.com/open-apis',
+  subscriptionMode: 'HTTP',
+  connectionStatus: 'NOT_APPLICABLE',
   secretConfigured: true,
   verificationTokenConfigured: true,
   encryptKeyConfigured: false,

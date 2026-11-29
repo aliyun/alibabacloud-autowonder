@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/workitems/{item}/prd/launch")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY,
-        action = "查看 PRD 设计", actionKey = "access.action.view_prd_design")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看 PRD 设计",
+        actionKey = "access.action.view_prd_design")
 public class PrdLaunchController {
     private final WorkitemLaunchService launches;
 
@@ -26,8 +26,8 @@ public class PrdLaunchController {
     }
 
     @PostMapping("/check")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "设计 PRD", actionKey = "access.action.design_prd")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "预检 PRD 设计启动条件",
+            actionKey = "access.action.check_prd_design_launch")
     public Result<Void> check(
             @PathVariable long item, @RequestBody WorkitemLaunchAccess.Choice choice) {
         launches.check(ws(), item, true, choice);
@@ -35,8 +35,8 @@ public class PrdLaunchController {
     }
 
     @PostMapping
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "设计 PRD", actionKey = "access.action.design_prd")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "启动 PRD 设计",
+            actionKey = "access.action.start_prd_design")
     public Result<WorkitemLaunchService.State> start(
             @PathVariable long item, @RequestBody WorkitemLaunchAccess.Choice choice) {
         return Result.ok(
@@ -44,8 +44,8 @@ public class PrdLaunchController {
     }
 
     @PostMapping("/retry")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "设计 PRD", actionKey = "access.action.design_prd")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "重试启动 PRD 设计",
+            actionKey = "access.action.retry_prd_design_launch")
     public Result<WorkitemLaunchService.State> retry(@PathVariable long item) {
         return Result.ok(launches.retry(ws(), item));
     }

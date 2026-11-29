@@ -90,6 +90,11 @@ function synchronizePersistedAuth() {
     if (!raw) return;
     const persisted = migrateAuthState(JSON.parse(raw).state);
     const current = useAuthStore.getState();
+    // 有令牌却缺 user 的快照是半登录会话：不能掩盖或抹掉已恢复的身份，
+    // 否则 Chief 入口、引导宿主等依赖 user 的功能会再次静默消失。
+    if (persisted.accessToken && !persisted.user && current.user) {
+      persisted.user = current.user;
+    }
     if (persisted.accessToken !== current.accessToken || persisted.refreshToken !== current.refreshToken
         || persisted.currentWorkspace?.id !== current.currentWorkspace?.id
         || persisted.user?.id !== current.user?.id || persisted.accessLevel !== current.accessLevel
@@ -98,6 +103,10 @@ function synchronizePersistedAuth() {
       if (persisted.currentWorkspace?.id !== current.currentWorkspace?.id || persisted.refreshToken !== current.refreshToken
           || persisted.user?.id !== current.user?.id) {
         window.dispatchEvent(new Event('aw:workspace-context-synchronized'));
+      }
+      // 采纳后仍缺 user：当前标签页也没有身份，按不一致会话补拉而不是停留在半登录。
+      if (useAuthStore.getState().accessToken && !useAuthStore.getState().user) {
+        void restoreMissingUserProfile();
       }
     }
   } catch { /* Storage may be unavailable; in-memory session guards remain active. */ }
@@ -136,6 +145,20 @@ async function performRefresh(trigger: RefreshTrigger, detachRetry = false): Pro
   // hiccups (5xx, 429, ...) must keep the session so the caller can retry.
   if (resp.status === 401) return null;
   const body = await resp.json();
+  // The email-verification gate can answer 51001 in a 200 envelope or a non-2xx response.
+  // It must reach the shared login redirect instead of the transient-error branch, and only
+  // the session that started this refresh may be signed out: a late response for a session
+  // another tab already replaced must leave the replacement untouched.
+  if (!body.success && body.code === ErrorCodes.EMAIL_VERIFICATION_REQUIRED) {
+    synchronizePersistedAuth();
+    if (!sameSession(context)) return useAuthStore.getState().accessToken;
+    requireEmailVerification();
+    throw new ApiError(
+      ErrorCodes.EMAIL_VERIFICATION_REQUIRED,
+      typeof body.message === 'string' && body.message ? body.message : i18n.t('account.expired'),
+      typeof body.traceId === 'string' ? body.traceId : null,
+    );
+  }
   if (!body.success && body.code === ErrorCodes.ORG_DELETED_OR_DISABLED && !detachRetry) {
     synchronizePersistedAuth();
     if (!sameSession(context)) return useAuthStore.getState().accessToken;
@@ -236,9 +259,15 @@ export async function getRealtimeAccessToken(): Promise<string | null> {
 // A burst of concurrent 401s must clear and redirect once, not per request. Reset when a new
 // session is established (login/SSO), so a later expiry can redirect again.
 let loginRedirectIssued = false;
+// The email-verification gate must clear and redirect once per session, even when several
+// responses report 51001 before navigation completes.
+let emailVerificationRedirectIssued = false;
 let lastObservedAccessToken: string | null = useAuthStore.getState().accessToken;
 useAuthStore.subscribe((state) => {
-  if (state.accessToken && !lastObservedAccessToken) loginRedirectIssued = false;
+  if (state.accessToken && !lastObservedAccessToken) {
+    loginRedirectIssued = false;
+    emailVerificationRedirectIssued = false;
+  }
   if (state.currentWorkspace || !state.accessToken) notification.destroy(recoveryNotice);
   lastObservedAccessToken = state.accessToken;
 });
@@ -267,10 +296,56 @@ function redirectToLogin(): void {
   }
 }
 
+interface BackfillProfile {
+  id: number;
+  username: string;
+  nickname: string | null;
+  email: string | null;
+  phone?: string | null;
+}
+
+let userProfileBackfill: Promise<void> | null = null;
+
+/**
+ * 有令牌但无 user 是不自愈的半登录会话：用「我的资料」补回身份，补拉失败按会话失效回登录页。
+ * 以 refreshToken 判定是否仍是同一会话，既允许续期换发访问令牌后采纳结果，
+ * 也避免把旧会话的身份写进另一个会话。
+ */
+export function restoreMissingUserProfile(): Promise<void> {
+  const snapshot = useAuthStore.getState();
+  if (!snapshot.accessToken || snapshot.user) return Promise.resolve();
+  if (userProfileBackfill) return userProfileBackfill;
+  const pending = (async () => {
+    try {
+      const resp = await apiClient.get<BackfillProfile>('/api/users/me/profile');
+      const current = useAuthStore.getState();
+      if (!current.accessToken || current.user || current.refreshToken !== snapshot.refreshToken) return;
+      current.setUser({
+        id: resp.data.id,
+        username: resp.data.username,
+        nickname: resp.data.nickname ?? '',
+        email: resp.data.email ?? '',
+        phone: resp.data.phone ?? null,
+      });
+    } catch {
+      const current = useAuthStore.getState();
+      if (!current.accessToken || current.user || current.refreshToken !== snapshot.refreshToken) return;
+      current.clearSession();
+      redirectToLogin();
+    }
+  })().finally(() => {
+    if (userProfileBackfill === pending) userProfileBackfill = null;
+  });
+  userProfileBackfill = pending;
+  return pending;
+}
+
 // 邮箱验证门禁：普通会话被服务端拒绝后必须重新登录取得 15 分钟受限凭证，
 // 不能把受限凭证或旧会话当作可用会话继续调用业务接口。
 function requireEmailVerification(): void {
   useAuthStore.getState().clearSession();
+  if (emailVerificationRedirectIssued) return;
+  emailVerificationRedirectIssued = true;
   if (typeof window === 'undefined') return;
   try {
     const loc = window.location as { pathname?: string; href?: string };
@@ -366,7 +441,10 @@ async function handleUnauthorized(
 
   // Only a visible page with recent real interaction may roll the session; a hidden or idle
   // tab polling in the background renews the access token without extending the session.
-  const newToken = await refreshAccessToken(refreshTriggerFor(originalConfig)).catch(() => {
+  const newToken = await refreshAccessToken(refreshTriggerFor(originalConfig)).catch((error: unknown) => {
+    // The refresh already cleared the session and redirected for 51001; keep that business
+    // failure instead of masking it as a network error or replaying the original request.
+    if (error instanceof ApiError && error.code === ErrorCodes.EMAIL_VERIFICATION_REQUIRED) throw error;
     throw new ApiError('10000', i18n.t('account.networkError'), null);
   });
   synchronizePersistedAuth();

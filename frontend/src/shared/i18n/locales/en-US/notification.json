@@ -19,6 +19,7 @@
   "details": "Notification details",
   "viewDetail": "Details",
   "moreActions": "More actions",
+  "openWorkitem": "Open Work item",
   "openRelated": "Open related item",
   "noBody": "No body",
   "unknownRef": "Unknown type",
@@ -52,6 +53,7 @@
     "SCHEDULED_TASK_RUN_CANCELED": "Scheduled task run canceled",
     "SCHEDULED_TASK_RUN_SKIPPED": "Scheduled task run skipped",
     "PASSWORD_RESET_BY_ADMIN": "Password reset by admin",
+    "WORKITEM_EXECUTION_ABNORMAL": "Work item execution issue",
     "DUPLICATE_INTENT": "Duplicate work item"
   },
   "refs": {
