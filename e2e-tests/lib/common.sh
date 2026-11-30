@@ -401,11 +401,12 @@ aw_e2e_compose() {
   if [[ -z "${AW_E2E_MINIO_ROOT_PASSWORD:-}" ]]; then
     if [[ -f "$AW_E2E_STATE_DIR/secrets.env" ]]; then
       AW_E2E_MINIO_ROOT_PASSWORD="$(aw_e2e_secret AW_E2E_MINIO_ROOT_PASSWORD)"
-    else
-      # up.sh failed before generating secrets; `compose down` still needs a value to interpolate.
+    elif [[ "$1" == down ]]; then
+      # Teardown of a run that failed before up.sh generated secrets. Only
+      # `down`: a start-up path must still refuse to run without a real secret.
       AW_E2E_MINIO_ROOT_PASSWORD=never-generated
     fi
-    export AW_E2E_MINIO_ROOT_PASSWORD
+    [[ -n "${AW_E2E_MINIO_ROOT_PASSWORD:-}" ]] && export AW_E2E_MINIO_ROOT_PASSWORD
   fi
   "$DOCKER" compose -p "$AW_E2E_PROJECT" "${AW_E2E_COMPOSE_ARGS[@]}" "$@"
 }

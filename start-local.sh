@@ -12,12 +12,18 @@
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
+BACKEND_PID=""
+FRONTEND_PID=""
 
 cleanup() {
   echo ""
   echo "==> Stopping services..."
-  kill $BACKEND_PID $FRONTEND_PID 2>/dev/null || true
-  wait $BACKEND_PID $FRONTEND_PID 2>/dev/null || true
+  for pid in "$BACKEND_PID" "$FRONTEND_PID"; do
+    [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true
+  done
+  for pid in "$BACKEND_PID" "$FRONTEND_PID"; do
+    [[ -n "$pid" ]] && wait "$pid" 2>/dev/null || true
+  done
   echo "==> All stopped."
 }
 trap cleanup EXIT INT TERM
@@ -25,8 +31,10 @@ trap cleanup EXIT INT TERM
 echo "==> Starting Java backend (port 7001)..."
 cd "$PROJECT_ROOT"
 # The frontend side below installs frontend/ itself; a concurrent npm run here
-# would rewrite package-lock.json and fail `npm ci`.
-mvn spring-boot:run -Dspring-boot.run.profiles=local -DskipFrontend=true &
+# would rewrite package-lock.json and fail `npm ci`. The git-commit-id plugin
+# cannot read Git metadata in a linked worktree, so it is skipped as in
+# verify.sh and the Dockerfile.
+mvn spring-boot:run -Dspring-boot.run.profiles=local -DskipFrontend=true -DskipGitCommitId=true &
 BACKEND_PID=$!
 
 echo "==> Starting frontend dev server (port 3000, proxy → localhost:7001)..."
