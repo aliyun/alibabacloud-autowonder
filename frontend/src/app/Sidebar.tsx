@@ -27,6 +27,7 @@ export type NavLabelKey =
   | 'nav.skills'
   | 'nav.insights'
   | 'nav.office'
+  | 'nav.platformSettings'
   | 'nav.settingsHub'
   | 'nav.groupDeliveryConfig'
   | 'nav.groupWorkspace'
@@ -109,6 +110,7 @@ export const SETTINGS_SPACE: NavSpace = {
 };
 
 export const ABOUT_NAV_ITEM: NavEntry = { key: '/about', labelKey: 'nav.about', icon: 'compass' };
+const PLATFORM_SETTINGS_ITEM: NavEntry = { key: '/workspaces/branding', labelKey: 'nav.platformSettings', icon: 'sliders' };
 
 const ALL_NAV_ITEMS: NavEntry[] = [...NAV_SPACES.flatMap((space) => space.items), ...SETTINGS_SPACE.items, ABOUT_NAV_ITEM];
 
@@ -393,6 +395,7 @@ export function Sidebar({
         </nav>
         <div className="aw-rail-foot">
           {renderSettingsRow()}
+          {renderRailItem(PLATFORM_SETTINGS_ITEM)}
           {renderAboutItem()}
           {renderToggle()}
         </div>

@@ -26,11 +26,16 @@ export interface OfficeAgentState {
   online: boolean;
   runningTasks: number;
   workitemIds: number[];
+  conversationRunning: boolean;
+  scheduledTaskRunning: boolean;
+  runtimeUnconfirmed: boolean;
 }
+export interface OfficeDecisionItem { workitemId: number; title: string; agentId: number | null }
 export interface OfficeActivitySnapshot {
   generatedAt: number;
   events: OfficeEvent[];
   agents: OfficeAgentState[];
+  decisionItems?: OfficeDecisionItem[];
 }
 export interface OfficeMember {
   group: RoleGroup;
@@ -43,6 +48,9 @@ export interface OfficeMember {
   heartbeat: string | null;
   squads: { id: number; name: string }[];
   workitemIds: string[];
+  conversationRunning?: boolean;
+  scheduledTaskRunning?: boolean;
+  runtimeUnconfirmed?: boolean;
 }
 export interface OfficeTask {
   id: string;
@@ -56,6 +64,7 @@ export interface OfficeSnapshot {
   tasks: Record<TaskBucket, OfficeTask[] | null>;
   counts: Record<TaskBucket, number | null>;
   events: OfficeEvent[] | null;
+  decisionItems: OfficeDecisionItem[] | null;
   updatedAt: string;
   partialFailure: boolean;
 }

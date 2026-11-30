@@ -132,7 +132,7 @@ html .ant-table-tbody .ant-btn.ant-btn-link.executor-name-link:not(:disabled):ho
   height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #AAAAAA;
+  background: var(--aw-executor-offline);
 }
 
 .executor-state-dot--success {

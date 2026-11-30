@@ -219,10 +219,10 @@ describe('AppLayout', () => {
       expect(mark).toHaveClass('aw-initial-mark');
     });
     expect(screen.getByRole('button', { name: '用户菜单' })).toHaveTextContent('爱');
-    // 配置项收进设置的轨道空间，面板列出设置页；「设置」入口保持选中。
+    // 配置项收进设置的轨道空间，面板列出设置页；「空间设置」入口保持选中。
     expect(screen.queryByText('系统设置')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '成员管理' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: '空间设置' })).toHaveAttribute('aria-current', 'true');
     // 设置页由外壳自带画布，不再套全局 .aw-content-frame。
     expect(screen.queryByRole('region', { name: '页面内容' })).not.toBeInTheDocument();
     expect(screen.getByText('角色权限页')).toBeInTheDocument();
@@ -620,7 +620,7 @@ describe('AppLayout', () => {
     expect(document.querySelector('.aw-panel')).toBeNull();
     expect(sider).not.toHaveClass('collapsed');
 
-    await userEvent.click(screen.getByRole('button', { name: '设置' }));
+    await userEvent.click(screen.getByRole('button', { name: '空间设置' }));
     expect(document.querySelector('.aw-panel')).not.toBeNull();
     await waitFor(() => expect(sider).toHaveClass('collapsed'));
   });
@@ -633,7 +633,7 @@ describe('AppLayout', () => {
     const brand = await screen.findByRole('link', { name: /返回工作台/ });
     expect(brand.querySelector('strong')).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: '设置' }));
+    await userEvent.click(screen.getByRole('button', { name: '空间设置' }));
     expect(sider).toHaveClass('collapsed');
     expect(document.querySelector('.aw-panel')).not.toBeNull();
 

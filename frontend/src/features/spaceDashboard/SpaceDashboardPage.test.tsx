@@ -292,15 +292,13 @@ describe('SpaceDashboardPage', () => {
     await screen.findByTestId('space-dashboard-page');
   });
 
-  it('renders the platform-wide scope copy for a platform admin', async () => {
+  it('shows platform-wide statistics without a scope banner for a platform admin', async () => {
     mockOverview(payload({ platformAdmin: true, workspaceCount: 32 }));
 
     renderPage();
 
-    const scope = await screen.findByTestId('space-dashboard-scope');
-    expect(scope).toHaveTextContent('统计范围：全平台 32 个空间');
-    expect(scope).toHaveTextContent('已排除停用空间与回收站空间');
-    expect(scope).not.toHaveTextContent('你管理的');
+    expect(await screen.findByTestId('stat-agent-count')).toHaveTextContent('37');
+    expect(screen.queryByTestId('space-dashboard-scope')).toBeNull();
   });
 
   it('narrows the delivery section by work type while the cost section stays unchanged', async () => {

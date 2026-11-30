@@ -2,7 +2,7 @@ import { liveActivitySummary } from '../runtimeLabels';
 import { i18n } from '@/shared/i18n';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
-import { Typography, Space, Tag, Collapse, Spin, Button } from 'antd';
+import { Typography, Space, Tag, Collapse, Spin, Button, Tooltip } from 'antd';
 import { LoadingOutlined } from '@ant-design/icons';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import type { LiveActivityAction } from '@/shared/types/workitem';
@@ -82,12 +82,29 @@ function FeedItem({ action }: { action: LiveActivityAction }) {
   useTranslation('workitem');
   const label = ACTION_TYPE_LABELS[action.actionType] ?? action.actionType;
   const summary = liveActivitySummary(action);
+  const text = summary ?? label;
+  const [expanded, setExpanded] = useState(false);
+  const toggle = () => setExpanded((value) => !value);
   return (
-    <div className="live-activity-feed-row">
-      <time className="live-activity-feed-time" dateTime={action.eventTime ?? undefined}>{action.eventTime ? formatDateTime(action.eventTime, FEED_TIME_OPTIONS) : EMDASH}</time>
-      <Tag color={STATUS_COLOR[action.status] ?? 'default'}>{label}</Tag>
-      <Text className="live-activity-feed-text" ellipsis={{ tooltip: summary }}>{summary ?? label}</Text>
-    </div>
+    <Tooltip title={expanded ? undefined : text} trigger={['hover', 'focus']} mouseEnterDelay={0.3}>
+      <div
+        className={`live-activity-feed-row${expanded ? ' is-expanded' : ''}`}
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        onClick={toggle}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            toggle();
+          }
+        }}
+      >
+        <time className="live-activity-feed-time" dateTime={action.eventTime ?? undefined}>{action.eventTime ? formatDateTime(action.eventTime, FEED_TIME_OPTIONS) : EMDASH}</time>
+        <Tag color={STATUS_COLOR[action.status] ?? 'default'}>{label}</Tag>
+        <Text className="live-activity-feed-text">{text}</Text>
+      </div>
+    </Tooltip>
   );
 }
 
@@ -96,8 +113,15 @@ export function LiveActivityPanel({ dispatchId, enabled = true, summaryOnly = fa
   const [logOpen, setLogOpen] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [expandedStripKey, setExpandedStripKey] = useState<string | null>(null);
   const [, setTick] = useState(0);
   const { actions, currentAction, lastUpdatedAt, loading, truncated, runtimeState } = useLiveActivity(dispatchId, enabled);
+  const spotlight = currentAction ?? actions[actions.length - 1];
+  const spotlightKey = spotlight ? String(spotlight.eventId ?? spotlight.seq ?? '') : '';
+  const healthState = enabled && (runtimeState === 'RECOVERING' || runtimeState === 'UNKNOWN') ? runtimeState : '';
+
+  // Collapse an expanded strip when its spotlight or the health state changes, so new text never inherits the old height.
+  useEffect(() => { setExpandedStripKey(null); }, [spotlightKey, healthState]);
 
   // Periodic re-render so "最近更新于" / relative timestamps keep advancing while the panel is open.
   useEffect(() => {
@@ -158,16 +182,45 @@ export function LiveActivityPanel({ dispatchId, enabled = true, summaryOnly = fa
   }
 
   if (feed) {
+    const actionText = liveActivitySummary(spotlight) || ACTION_TYPE_LABELS[spotlight.actionType] || spotlight.actionType;
+    const stripText = healthMessage || actionText;
+    const running = enabled && !healthMessage && !!currentAction;
+    const stripExpanded = expandedStripKey != null && expandedStripKey === spotlightKey;
+    const toggleStrip = () => setExpandedStripKey(stripExpanded ? null : spotlightKey);
     return (
       <div data-testid="live-activity-panel" className="live-activity-feed">
-        {healthNotice}
-        {enabled && !healthMessage && currentAction && (
-          <div className="live-activity-feed-current">
-            <LoadingOutlined aria-hidden="true" />
-            <Text strong data-testid="live-activity-current">
-              {liveActivitySummary(currentAction) ?? ACTION_TYPE_LABELS[currentAction.actionType] ?? currentAction.actionType}
-            </Text>
-          </div>
+        {stripText && (
+          <Tooltip title={stripExpanded ? undefined : stripText} trigger={['hover', 'focus']} mouseEnterDelay={0.3}>
+            <div
+              data-testid="live-activity-strip"
+              className={`live-activity-feed-current${healthMessage ? ' is-warn' : running ? '' : ' is-idle'}${stripExpanded ? ' is-expanded' : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-expanded={stripExpanded}
+              onClick={toggleStrip}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  toggleStrip();
+                }
+              }}
+            >
+              <span className="live-activity-feed-ic" aria-hidden="true">
+                {healthMessage
+                  ? <AwStrokeIcon name="alert-t" size={12} />
+                  : running
+                    ? <LoadingOutlined style={{ fontSize: 12 }} />
+                    : <span className="live-activity-feed-dot" />}
+              </span>
+              <Text
+                strong={running}
+                data-testid={healthMessage ? 'live-activity-health' : 'live-activity-current'}
+                role={healthMessage ? 'status' : undefined}
+              >
+                {stripText}
+              </Text>
+            </div>
+          </Tooltip>
         )}
         <div className="live-activity-feed-head">
           <span>{t('live.recentActions', { count: actions.length, trimmed: truncated ? t('live.trimmed') : '' })}</span>

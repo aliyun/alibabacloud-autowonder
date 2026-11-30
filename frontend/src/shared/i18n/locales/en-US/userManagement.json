@@ -1,5 +1,4 @@
 {
-  "totalAll": "{{total}} users in total",
   "filteredTotal": "{{total}} matching users",
   "searchPlaceholder": "Search username, nickname, email or phone",
   "search": "Search",

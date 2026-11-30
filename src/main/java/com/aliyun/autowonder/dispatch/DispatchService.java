@@ -146,6 +146,9 @@ public class DispatchService {
 
     private static final long MAX_SESSION_RECOVERY_FAILOVERS = 1L;
 
+    /** Structured relocation error emitted when an existing provider transcript cannot be read. */
+    private static final String QODER_SESSION_RELOCATION_SIGNATURE = "qoder session relocation incomplete";
+
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     public void setTransactionManager(org.springframework.transaction.PlatformTransactionManager transactionManager) {
         this.tx = transactionManager == null ? null : new TransactionTemplate(transactionManager);
@@ -2184,6 +2187,20 @@ public class DispatchService {
 
     public static boolean isExecutorFailureCategory(String failureCategory) {
         return failureCategory != null && EXECUTOR_FAILURE_CATEGORIES.contains(failureCategory);
+    }
+
+    /**
+     * Runtime 0.3.48 classified an existing-but-unreadable Qoder transcript as a retryable
+     * provider 5xx because a path/UUID fragment looked like an HTTP 5xx status. The explicit
+     * structured signature is authoritative: recover through the bounded session-recovery
+     * budget instead of unbounded provider failover. Anything else keeps the reported category.
+     */
+    public static String effectiveFailureCategory(String failureCategory, String error) {
+        if (isExecutorFailureCategory(failureCategory) && error != null
+                && error.toLowerCase(java.util.Locale.ROOT).contains(QODER_SESSION_RELOCATION_SIGNATURE)) {
+            return "runtime_recovery";
+        }
+        return failureCategory;
     }
 
     /**

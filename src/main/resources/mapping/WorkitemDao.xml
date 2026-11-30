@@ -174,6 +174,12 @@
             ELSE 'NEW'
         END
     </sql>
+    <select id="listOfficeDecisionWorkitems" resultType="com.aliyun.autowonder.workitem.WorkitemDO" timeout="10">
+        SELECT w.id, w.title, w.assignee_type, w.assignee_ref FROM workitem w
+        WHERE w.tenant_id = #{tenantId} AND w.is_deleted = 0
+          AND <include refid="kanbanCategoryExpr"/> = 'PENDING_DECISION'
+        ORDER BY w.gmt_modified DESC, w.id DESC
+    </select>
     <!-- 「我评论过的」（首期参与口径，工单 #55705）：本人成功提交的工单评论。
          仅 source-aware 表有 source_type 列且必须限定 'WORKITEM'，否则会串入定时任务运行评论
          （其 workitem_id 实际存 runId，可能与工单 id 撞号）；同工单多次评论由 EXISTS 天然去重。 -->

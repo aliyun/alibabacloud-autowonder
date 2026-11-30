@@ -37,7 +37,7 @@ export function demoSnapshot(demo: OfficeSimulation): OfficeSnapshot {
     });
   }
   return {
-    members, tasks, counts: demo.counts, events: [], updatedAt: '', partialFailure: false,
+    members, tasks, counts: demo.counts, events: [], decisionItems: [], updatedAt: '', partialFailure: false,
   };
 }
 

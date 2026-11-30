@@ -74,11 +74,37 @@ public class DispatchResultStore {
                 tenantId, dispatchId, resultId);
         return rows.isEmpty() ? null : rows.get(0);
     }
+    /**
+     * Counts committed session-recovery decisions across the automatic
+     * inventory-recovery chain. A new dispatch created after RUNTIME_INVENTORY_LOST
+     * continues the same recovery chain, so its budget must not reset; only
+     * platform-created continue links (creator 0, {@code continue:<parent>}) are
+     * followed, never a user's manual continue.
+     */
     public long countSessionRecoveryDecisions(long tenantId, long dispatchId) {
+        long total = 0;
+        long current = dispatchId;
+        for (int depth = 0; depth < 8 && current > 0; depth++) {
+            total += countSessionRecoveryDecisionsFor(tenantId, current);
+            Long parent = automaticRecoveryParent(tenantId, current);
+            if (parent == null || parent == current) break;
+            current = parent;
+        }
+        return total;
+    }
+
+    private long countSessionRecoveryDecisionsFor(long tenantId, long dispatchId) {
         Long count = jdbc.queryForObject("SELECT COUNT(*) FROM dispatch_result_decision "
                 + "WHERE tenant_id=? AND dispatch_id=? AND disposition='ACCEPTED' AND failure_category='runtime_recovery'",
                 Long.class, tenantId, dispatchId);
         return count == null ? 0 : count;
+    }
+
+    private Long automaticRecoveryParent(long tenantId, long dispatchId) {
+        List<Long> rows = jdbc.query("SELECT resume_from_dispatch_id FROM dispatch WHERE tenant_id=? AND id=? "
+                        + "AND creator_id=0 AND idempotency_key=CONCAT('continue:', resume_from_dispatch_id)",
+                (rs, n) -> rs.getLong(1), tenantId, dispatchId);
+        return rows.isEmpty() ? null : rows.get(0);
     }
     public void insert(long tenantId, long executorId, JSONObject input, String hash,
             JSONObject ack, JSONObject handoff) {

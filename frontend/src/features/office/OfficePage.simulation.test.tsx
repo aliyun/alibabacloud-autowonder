@@ -11,22 +11,69 @@ import type { VisualState } from './scene/visual';
 
 let animator: VisualState;
 let tick: (() => void) | undefined;
+let reconnect: (() => void) | undefined;
 vi.mock('./OfficeScene', () => ({ OfficeScene: (props: { visual: VisualState; onTick?: () => void }) => {
   animator = props.visual; tick = props.onTick; return null;
 } }));
 vi.mock('./api', () => ({ loadOffice: vi.fn(), COMPLETION_DAYS: 30 }));
+vi.mock('@/shared/realtime/useRealtime', () => ({ useRealtime: (_: string, options: { onReconnect?: () => void }) => {
+  reconnect = options.onReconnect;
+} }));
 vi.mock('./insights', () => ({ useOfficeInsights: () => ({ metrics: {}, activities: [
   { id: 'real-event', title: 'Real activity', status: 'running', occurredAt: 0, employee: 'Real employee' },
 ], refresh: vi.fn() }) }));
 
 afterEach(() => { useAuthStore.getState().clear(); vi.clearAllMocks(); });
 
+it('counts only verified work and refreshes decisions on reconnect', async () => {
+  await i18n.changeLanguage('zh-CN');
+  useAuthStore.setState({ currentWorkspace: { id: 1, name: 'Workspace', description: '' } });
+  const source: OfficeSnapshot = {
+    counts: { pending: 0, active: 27, done: 0 }, tasks: { pending: [], active: [], done: [] },
+    updatedAt: '', partialFailure: false, events: [],
+    decisionItems: [
+      { workitemId: 85, title: 'Awaiting confirmation', agentId: 18 },
+      { workitemId: 86, title: 'Assignment could not be confirmed', agentId: null },
+    ],
+    members: [11, 13, 18].map(id => ({ id, name: `Person ${id}`, group: 'engineering', role: '', chief: false,
+      state: id === 11 ? 'paused' : id === 18 ? 'waiting' : 'unknown', runningTasks: 0,
+      runtimeUnconfirmed: id === 13, heartbeat: null, squads: [], workitemIds: [] })),
+  };
+  vi.mocked(loadOffice).mockResolvedValue(source);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { unmount } = render(<QueryClientProvider client={client}><MemoryRouter><OfficePage /></MemoryRouter></QueryClientProvider>);
+  expect(await screen.findByText('0 位工作中 · 场景显示 3 位')).toBeInTheDocument();
+  expect(screen.getByText('执行器忙碌，任务待确认')).toBeInTheDocument();
+  const dialogPrototype = HTMLDialogElement.prototype;
+  const showModal = dialogPrototype.showModal;
+  const close = dialogPrototype.close;
+  dialogPrototype.showModal = function () { this.open = true; };
+  dialogPrototype.close = function () { this.open = false; };
+  try {
+    fireEvent.click(screen.getByRole('button', { name: '待人工决策的工单 · 2' }));
+    expect(screen.getByRole('link', { name: 'Awaiting confirmation' })).toHaveAttribute('href', '/workitems/85');
+    expect(screen.getByRole('link', { name: 'Assignment could not be confirmed' })).toHaveAttribute('href', '/workitems/86');
+    fireEvent.click(screen.getByRole('button', { name: '关闭' }));
+  } finally {
+    dialogPrototype.showModal = showModal;
+    dialogPrototype.close = close;
+  }
+  expect(animator.agents.find(agent => agent.memberId === 18)?.state).toBe('decision');
+  vi.mocked(loadOffice).mockResolvedValue({ ...source, decisionItems: [],
+    members: source.members!.map(member => member.id === 18 ? { ...member, state: 'idle' } : member),
+  });
+  act(() => reconnect?.());
+  await waitFor(() => expect(screen.queryByRole('button', { name: '待人工决策的工单 · 2' })).not.toBeInTheDocument());
+  expect(animator.agents.find(agent => agent.memberId === 18)?.state).toBe('idle');
+  unmount(); client.clear();
+});
+
 it('updates the board from simulated claims and deliveries, then restores the refreshed real totals and feed', async () => {
   await i18n.changeLanguage('zh-CN');
   useAuthStore.setState({ currentWorkspace: { id: 1, name: 'Workspace', description: '' } });
   const source: OfficeSnapshot = {
     counts: { pending: 91, active: 82, done: 73 }, tasks: { pending: [], active: [], done: [] },
-    updatedAt: '', partialFailure: false, events: [],
+    updatedAt: '', partialFailure: false, events: [], decisionItems: [],
     members: [1, 2, 3].map(id => ({ id, name: `Person ${id}`, group: 'engineering', role: '', chief: false,
       state: 'idle', runningTasks: 0, heartbeat: null, squads: [], workitemIds: [] })),
   };

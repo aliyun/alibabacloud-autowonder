@@ -1,6 +1,6 @@
 import { i18n } from '@/shared/i18n';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -2801,6 +2801,161 @@ describe('owned conversation fallback display', () => {
     await act(async () => { await i18n.changeLanguage('zh-CN'); });
     expect(blocks[0]).toHaveTextContent('响应已终止');
     expect(requests).toBe(count);
+  });
+});
+
+describe('终止态收敛', () => {
+  type StubTurn = {
+    id: number;
+    direction: string;
+    content: string;
+    status?: string | null;
+    error?: string | null;
+    gmtCreate?: string;
+    display?: { content?: unknown; error?: unknown };
+  };
+  const turn = (
+    id: number, direction: 'IN' | 'OUT', content: string, extra: Partial<StubTurn> = {},
+  ): StubTurn => ({
+    id, direction, content, status: 'SUCCESS', error: null,
+    gmtCreate: `2026-01-01T00:00:0${id}`, ...extra,
+  });
+  const notice = (code: string, args: Record<string, unknown> = {}) => ({ code, args });
+
+  async function renderTurns(turns: StubTurn[]) {
+    writeClarificationPrefill('100', { squadId: 9, agentId: 42 });
+    mockSquads();
+    const data = { ...makeConversation(1, 'unused'), turns };
+    server.use(
+      http.get('/api/workitems/:workitemId/clarification-conversations', () =>
+        HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: [data] })),
+      http.get('/api/workitems/:workitemId/clarification-conversations/:conversationId', () =>
+        HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data })),
+      http.get('/api/workitems/:workitemId/clarification-conversations/:conversationId/events', () =>
+        HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: [] })),
+    );
+    renderPanel();
+    await screen.findByText(turns[0].content);
+  }
+
+  const userTurnOf = () => screen.getByTestId('clarification-user-bubble').closest('.aw-cl-turn') as HTMLElement;
+
+  afterEach(async () => {
+    await act(async () => { await i18n.changeLanguage('zh-CN'); });
+  });
+
+  it('keeps the user turn free of the stop tag and raw cancel diagnostics', async () => {
+    await act(async () => { await i18n.changeLanguage('zh-CN'); });
+    await renderTurns([
+      turn(1, 'IN', '请澄清需求', { status: 'CANCELED', error: 'context canceled' }),
+      turn(2, 'OUT', '好的', { status: undefined }),
+    ]);
+
+    const bubble = screen.getByTestId('clarification-user-bubble');
+    expect(within(bubble).queryByText('context canceled')).toBeNull();
+    const userTurn = userTurnOf();
+    expect(userTurn.querySelector('.aw-cl-turn-meta')).not.toHaveTextContent('已终止');
+    expect(userTurn.querySelector('.aw-cl-turn-meta time')).not.toBeNull();
+    expect(screen.queryByText('已终止')).toBeNull();
+  });
+
+  it('renders a single stop signal on the assistant turn when a reply was cancelled', async () => {
+    await act(async () => { await i18n.changeLanguage('zh-CN'); });
+    await renderTurns([
+      turn(1, 'IN', '请澄清需求', { status: 'CANCELED', error: 'context canceled' }),
+      turn(2, 'OUT', '响应已终止', {
+        status: 'CANCELED', error: 'context canceled', display: { content: notice('CANCELED') },
+      }),
+    ]);
+
+    expect(await screen.findByText('响应已终止')).toBeInTheDocument();
+    expect(screen.getAllByText('已终止')).toHaveLength(1);
+    expect(userTurnOf().querySelector('.aw-cl-turn-meta')).not.toHaveTextContent('已终止');
+    expect(screen.queryByText('context canceled')).toBeNull();
+  });
+
+  it('keeps partial output and hides the raw error when an assistant reply is cancelled', async () => {
+    await act(async () => { await i18n.changeLanguage('zh-CN'); });
+    await renderTurns([
+      turn(1, 'IN', '请澄清需求'),
+      turn(2, 'OUT', '已输出一半…', { status: 'CANCELED', error: 'context canceled' }),
+    ]);
+
+    expect(await screen.findByText('已输出一半…')).toBeInTheDocument();
+    expect(screen.getAllByText('已终止')).toHaveLength(1);
+    expect(screen.queryByText('context canceled')).toBeNull();
+  });
+
+  it('keeps the localized timeout notice when a cancelled turn has no raw error', async () => {
+    await act(async () => { await i18n.changeLanguage('zh-CN'); });
+    await renderTurns([
+      turn(1, 'IN', '等答超时', { status: 'CANCELED' }),
+      turn(2, 'OUT', '已输出一半…', {
+        status: 'CANCELED', error: null, display: { error: notice('QUESTION_EXPIRED') },
+      }),
+    ]);
+
+    expect(await screen.findByText(/等待回答时间过长/)).toBeInTheDocument();
+    expect(screen.getAllByText('已终止')).toHaveLength(1);
+    expect(screen.queryByText('context canceled')).toBeNull();
+  });
+
+  it('keeps the localized timeout notice when a cancelled turn has no output', async () => {
+    await act(async () => { await i18n.changeLanguage('zh-CN'); });
+    await renderTurns([
+      turn(1, 'IN', '等答超时', { status: 'CANCELED' }),
+      turn(2, 'OUT', '', {
+        status: 'CANCELED', error: null, display: { content: notice('QUESTION_EXPIRED') },
+      }),
+    ]);
+
+    expect(await screen.findByText(/等待回答时间过长/)).toBeInTheDocument();
+    expect(screen.getAllByText('已终止')).toHaveLength(1);
+  });
+
+  it('prefers the localized timeout notice over a raw error on a cancelled turn', async () => {
+    await act(async () => { await i18n.changeLanguage('zh-CN'); });
+    await renderTurns([
+      turn(1, 'IN', '等答超时', { status: 'CANCELED' }),
+      turn(2, 'OUT', '已输出一半…', {
+        status: 'CANCELED', error: 'deadline exceeded', display: { error: notice('QUESTION_EXPIRED') },
+      }),
+    ]);
+
+    expect(await screen.findByText(/等待回答时间过长/)).toBeInTheDocument();
+    expect(screen.queryByText('deadline exceeded')).toBeNull();
+    expect(screen.getAllByText('已终止')).toHaveLength(1);
+  });
+
+  it('keeps FAILED diagnostics exactly as before', async () => {
+    await act(async () => { await i18n.changeLanguage('zh-CN'); });
+    await renderTurns([
+      turn(1, 'IN', '这轮失败', {
+        status: 'FAILED', error: 'executor unavailable',
+        display: { error: notice('DISPATCH_FAILED', { detail: 'executor unavailable' }) },
+      }),
+      turn(2, 'OUT', '回复失败：executor unavailable', { status: 'FAILED', error: 'executor unavailable' }),
+    ]);
+
+    expect(await screen.findByText('会话派发失败：executor unavailable')).toBeInTheDocument();
+    expect(screen.getByText('回复失败：executor unavailable')).toBeInTheDocument();
+    expect(screen.getByText('executor unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('已终止')).toBeNull();
+  });
+
+  it('uses the English stop wording without raw errors', async () => {
+    await act(async () => { await i18n.changeLanguage('en-US'); });
+    await renderTurns([
+      turn(1, 'IN', 'Read the workitem', { status: 'CANCELED', error: 'context canceled' }),
+      turn(2, 'OUT', 'Response stopped.', {
+        status: 'CANCELED', error: 'context canceled', display: { content: notice('CANCELED') },
+      }),
+    ]);
+
+    expect(await screen.findByText('Response stopped.')).toBeInTheDocument();
+    expect(screen.getAllByText('Stopped')).toHaveLength(1);
+    expect(screen.queryByText('context canceled')).toBeNull();
+    expect(screen.queryByText('已终止')).toBeNull();
   });
 });
 

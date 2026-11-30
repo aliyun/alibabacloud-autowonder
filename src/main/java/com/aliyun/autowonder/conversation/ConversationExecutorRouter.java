@@ -26,17 +26,14 @@ public class ConversationExecutorRouter {
         return selector.select(agentId, preferredExecutorId,
                 ExecutorProtocolFeatures.AGENT_ENVIRONMENT_VARIABLES_V1);
     }
-    public Long selectDesign(long tenantId, long agentId, long version, Long preferred,
-            boolean managedPreparation) {
-        String features = designFeatures(tenantId, version, managedPreparation);
+    public Long selectDesign(long tenantId, long agentId, long version, Long preferred) {
+        String features = environmentFeature(tenantId, version);
         Long available = selector.select(agentId, preferred, features);
         return available != null ? available : selector.selectQueueOwner(agentId, preferred, features);
     }
 
-    public Long selectDesignPreparationReplacement(long tenantId, long agentId, long version,
-            Long previousOwner, boolean managedPreparation) {
-        return selector.selectQueueOwner(agentId, null,
-                designFeatures(tenantId, version, managedPreparation), previousOwner);
+    public Long selectDesignPreparationReplacement(long tenantId, long agentId, long version, Long previousOwner) {
+        return selector.selectQueueOwner(agentId, null, environmentFeature(tenantId, version), previousOwner);
     }
 
     public Long selectDesignOwner(long tenantId, long agentId, long version, Long owner) {
@@ -51,13 +48,6 @@ public class ConversationExecutorRouter {
         var bindings = refs.listByVersion(tenantId, version);
         return bindings == null || bindings.isEmpty()
                 ? null : ExecutorProtocolFeatures.AGENT_ENVIRONMENT_VARIABLES_V1;
-    }
-
-    private String designFeatures(long tenantId, long version, boolean managedPreparation) {
-        String environment = environmentFeature(tenantId, version);
-        if (!managedPreparation) return environment;
-        String preparation = ExecutorProtocolFeatures.PRD_DESIGN_HANDOFF_V1;
-        return environment == null ? preparation : preparation + "," + environment;
     }
 
     public Long selectPlatform(long tenantId, long agentId, long agentVersionId, Long preferredExecutorId) {

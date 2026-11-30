@@ -128,19 +128,15 @@ export function SpaceDashboardPage() {
 
   return (
     <div className="space-dashboard-page" aria-busy={isFetching} data-testid="space-dashboard-page">
-      <div className="space-dashboard-scope" data-testid="space-dashboard-scope">
-        <AwStrokeIcon name="info" size={14} className="space-dashboard-scope-icon" />
-        <div>
-          <strong>
-            {data.platformAdmin
-              ? t('scope.platform', { total: formatInteger(data.workspaceCount) })
-              : t('scope.managed', { total: formatInteger(data.workspaceCount) })}
-          </strong>
-          <span className="space-dashboard-scope-detail">
-            {data.platformAdmin ? t('scope.platformDetail') : t('scope.managedDetail')}
-          </span>
+      {!data.platformAdmin && (
+        <div className="space-dashboard-scope" data-testid="space-dashboard-scope">
+          <AwStrokeIcon name="info" size={14} className="space-dashboard-scope-icon" />
+          <div>
+            <strong>{t('scope.managed', { total: formatInteger(data.workspaceCount) })}</strong>
+            <span className="space-dashboard-scope-detail">{t('scope.managedDetail')}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       <DashboardSection title={t('section.agents')} subtitle={t('section.agentsSubtitle')}>
         <div className="space-dashboard-grid space-dashboard-grid-four">

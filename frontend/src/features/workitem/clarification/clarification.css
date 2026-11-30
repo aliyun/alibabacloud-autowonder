@@ -149,6 +149,10 @@ html .aw-cl-session .ant-select-selector { border-radius: 4px; padding: 0 8px; }
 .aw-cl-scroll-wrap { flex: 1; position: relative; min-height: 0; display: flex; flex-direction: column; }
 .aw-cl-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
 .aw-cl-column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+/* 包装层是滚动锚点与 e2e 定位的依赖，只恢复成列容器让用户轮 align-self 生效。
+   不能加 gap：零卡片的问答历史容器仍以 1px 常驻，会撑出多余的轮内空白。 */
+.aw-cl-column > [data-turn-id] { display: flex; flex-direction: column; min-width: 0; }
+.aw-cl-column > [data-turn-id] > :not(.aw-cl-turn):not(:empty) { margin-top: 20px; }
 .aw-cl-turn { min-width: 0; font-size: 13px; line-height: 22px; }
 .aw-cl-turn.user { align-self: flex-end; max-width: 85%; }
 .aw-cl-bubble { padding: 8px 12px; border-radius: 8px; background: var(--aw-gray-bg); color: var(--aw-text); overflow-wrap: anywhere; }

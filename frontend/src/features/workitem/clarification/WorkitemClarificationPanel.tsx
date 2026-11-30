@@ -4,7 +4,7 @@ import { formatDateTime } from '@/shared/i18n/format';
 import { useTranslation } from 'react-i18next';
 import { conversationNotice } from './conversationNotice';
 import { AutoConversationQuestionHistory } from '@/shared/ui/AutoConversationQuestionHistory';
-import { projectQuestionHistory, questionIdentity, withoutCoveredQuestions } from './answerHistory';
+import { projectQuestionHistory, questionIdentity, questionRefreshSignature, withoutCoveredQuestions } from './answerHistory';
 import { appendQuestionContext } from './continueQuestion';
 import { AgentInitial } from '../components/SquadMembers';
 import {
@@ -1555,7 +1555,7 @@ export function WorkitemClarificationPanel({
                     conversationId={conversationId!} turnId={turn.id}
                     paged={!!convData?.questionHistoryPaged && (turn.direction === 'IN' || turn.direction === 'INBOUND')}
                     onSettledQuestions={recordHistoricalQuestions}
-                    refreshKey={[...(convData?.pendingElicitations ?? []), ...(convData?.answerDeliveries ?? [])].filter(card => card.turnId === turn.id).map(card => `${card.requestId}:${card.status}`).join('|')}
+                    refreshKey={questionRefreshSignature([...(convData?.pendingElicitations ?? []), ...(convData?.answerDeliveries ?? [])], turn.id)}
                     deliveryStatuses={convData?.answerDeliveries}
                     canContinue={canWrite && !composerDisabled && !displayedElicitation}
                     onContinue={entry => {
@@ -1835,11 +1835,15 @@ function TurnBubble({
   const isUser = turn.direction === 'IN' || turn.direction === 'INBOUND';
   const hasContent = !!turn.content && turn.content.trim().length > 0;
 
-  const statusTag = turn.status === 'CANCELED' ? <Tag>{t('clarification.stopped')}</Tag> : null;
+  const canceled = (turn.status ?? '').toUpperCase() === 'CANCELED';
+  // 终止标记只挂助手轮：用户轮的时间是消息时间，挂在这里会被读成终止时间。
+  const statusTag = canceled && !isUser ? <Tag>{t('clarification.stopped')}</Tag> : null;
 
   const ownedContent = conversationNotice(turn.display?.content, 'content', t);
   const ownedError = conversationNotice(turn.display?.error, 'error', t);
-  const errorText = turn.error ? (
+  // 终止态不直出执行器原文，但本地化提示（如等答超时 QUESTION_EXPIRED）必须保留；
+  // 该提示只落在 display.error，终止轮的 error 可能为空。
+  const errorText = ownedError || (turn.error && !canceled) ? (
     <div style={{ color: 'var(--aw-error-deep)', fontSize: 12, marginTop: 4 }}>
       {ownedError ?? turn.error}
     </div>

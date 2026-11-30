@@ -56,12 +56,10 @@
 .aw-recycle-bin-entry:active { background: var(--aw-button-active); }
 .aw-recycle-bin-entry:focus-visible { outline: 2px solid var(--aw-accent-text); outline-offset: 2px; }
 .ws-tab-label { display: inline-flex; align-items: center; gap: 6px; }
-.ws-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 16px; }
+.ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; padding: 16px; }
 .ws-new-wrap { display: grid; min-width: 0; }
 .ws-new-wrap > .ws-new { grid-area: 1 / 1; width: 100%; }
 .ws-new-wrap > .aw-apply-access-button { grid-area: 1 / 1; place-self: end; margin: 0; }
-@media (max-width: 960px) { .ws-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .ws-grid { grid-template-columns: minmax(0, 1fr); } }
 .ws-card, .ws-new { box-sizing: border-box; height: 148px; }
 .ws-card {
   position: relative;

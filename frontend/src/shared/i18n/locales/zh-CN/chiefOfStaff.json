@@ -120,6 +120,7 @@
   "imageTooLarge": "单张图片不能超过 5 MB",
   "imageTooMany": "最多添加 {{max}} 张图片",
   "imageTotalTooLarge": "图片总大小不能超过 20 MB",
+  "chiefNotConfigured": "尚未配置 Chief",
   "statusNotConfigured": "未配置执行器",
   "statusOffline": "执行器全部离线"
 }

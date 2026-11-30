@@ -16,8 +16,8 @@ const deliverySteps = [
   { id: 'development', icon: <AwStrokeIcon name="code" size={22} />, accent: true },
   { id: 'verification', icon: <AwStrokeIcon name="shield" size={22} />, accent: true },
   { id: 'review', icon: <AwStrokeIcon name="audit" size={22} />, accent: true },
-  { id: 'deployment', icon: <AwStrokeIcon name="upload" size={22} />, accent: true },
   { id: 'testing', icon: <ExperimentOutlined aria-hidden="true" />, accent: true },
+  { id: 'deployment', icon: <AwStrokeIcon name="upload" size={22} />, accent: true },
   { id: 'delivery', icon: <AwStrokeIcon name="check" size={22} />, accent: true },
 ] as const;
 

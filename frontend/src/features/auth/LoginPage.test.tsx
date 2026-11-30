@@ -334,11 +334,11 @@ describe('LoginPage', () => {
     expect(screen.getByText('数字员工小队按 SDLC 流程接力交付：需求澄清、开发、验证到发布，门禁与审计全程可追溯。')).toBeInTheDocument();
     expect(screen.queryByText('继续推进你的自主交付工作台')).not.toBeInTheDocument();
     expect(screen.queryByText('上手步骤')).not.toBeInTheDocument();
-    const diagram = screen.getByRole('figure', { name: /软件自动交付流程示意/ });
+    const diagram = screen.getByRole('figure', { name: /软件自动交付流程示意.*评审、测试、部署、交付/ });
     expect(within(diagram).queryAllByRole('img')).toHaveLength(0);
     const nodes = within(diagram).getAllByRole('listitem');
     expect(nodes.map((item) => item.querySelector('.flow-label')!.textContent)).toEqual([
-      '需求澄清', '启动', '开发', '验证', '评审', '部署', '测试', '交付',
+      '需求澄清', '启动', '开发', '验证', '评审', '测试', '部署', '交付',
     ]);
     expect(nodes.map(item => item.classList.contains('flow-node--hot'))).toEqual([
       false, false, true, true, true, true, true, false,

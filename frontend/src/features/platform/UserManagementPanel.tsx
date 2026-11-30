@@ -266,8 +266,6 @@ export function UserManagementPanel() {
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
-      <NoticeTip kind="info" title={t('totalAll', { total: data?.totalAll ?? 0 })} />
-
       <Space wrap>
         <Input.Search
           aria-label={t('search')}

@@ -7,5 +7,8 @@ public record OfficeAgentStateVO(
         String state,
         boolean online,
         int runningTasks,
-        List<Long> workitemIds) {
+        List<Long> workitemIds,
+        boolean conversationRunning,
+        boolean scheduledTaskRunning,
+        boolean runtimeUnconfirmed) {
 }

@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next';
 import type { VisualState } from './scene/visual';
 
 type Renderer = typeof import('./scene/scene');
-const rendererUrl = '/office/renderer-v1.js';
+// 交互接口升级后，让访问过旧版的浏览器重新请求场景模块。
+const rendererUrl = '/office/renderer-v1.js?v=2';
 function loadRenderer(): Promise<Renderer> {
   return import.meta.env.DEV ? import('./scene/scene') : import(/* @vite-ignore */ rendererUrl);
 }
 
-export function OfficeScene({ visual, onMember, onTick }: {
+export function OfficeScene({ visual, onMember, onDecisions, onTick }: {
   visual: VisualState;
   onMember: (id: number) => void;
+  onDecisions?: () => void;
   onTick?: () => void;
 }) {
   const { t, i18n } = useTranslation('office');
@@ -18,8 +20,10 @@ export function OfficeScene({ visual, onMember, onTick }: {
   const labels = useRef<HTMLDivElement>(null);
   const tick = useRef(onTick);
   const select = useRef(onMember);
+  const openDecisions = useRef(onDecisions);
   tick.current = onTick;
   select.current = onMember;
+  openDecisions.current = onDecisions;
   const [engine, setEngine] = useState<Renderer>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -37,7 +41,8 @@ export function OfficeScene({ visual, onMember, onTick }: {
     setFailed(false);
     let created: ReturnType<Renderer['createOffice']> | undefined;
     try {
-      created = engine.createOffice(container, labels.current, visual, id => select.current(id), t);
+      created = engine.createOffice(container, labels.current, visual, id => select.current(id), t,
+        { open: () => openDecisions.current?.(), available: () => !!openDecisions.current });
       created.render(visual.time);
     } catch {
       created?.dispose();

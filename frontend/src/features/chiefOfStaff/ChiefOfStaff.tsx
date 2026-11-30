@@ -1,5 +1,6 @@
 import { appendQuestionContext } from '@/features/workitem/clarification/continueQuestion';
 import { conversationNotice } from '@/features/workitem/clarification/conversationNotice';
+import { questionRefreshSignature } from '@/features/workitem/clarification/answerHistory';
 import { AnswerDeliveryStatus } from "@/features/workitem/clarification/cards/AnswerDeliveryStatus";
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
@@ -189,9 +190,9 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
   const [liveSettledQuestions, setLiveSettledQuestions] = useState(() => ({
     conversationId: prefs.conversationId, turns: new Map<number, ReadonlySet<string>>(),
   }));
-  if (liveSettledQuestions.conversationId !== prefs.conversationId) {
-    setLiveSettledQuestions({ conversationId: prefs.conversationId, turns: new Map() });
-  }
+  // 渲染期不写 state：换会话后旧轮次的结算集合直接按会话 id 作废，下一次上报会重建。
+  const liveSettledTurns = liveSettledQuestions.conversationId === prefs.conversationId
+    ? liveSettledQuestions.turns : null;
   const recordSettledQuestions = useCallback((conversationId: number, turnId: number, requestIds: readonly string[]) => {
     if (currentConversationId.current !== conversationId) return;
     setLiveSettledQuestions(previous => {
@@ -550,11 +551,17 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
   const composerVisible = !history && !guideConfiguring;
   // 轮询重取会短暂清空 error，导致输入区闪回可输入；按会话 id 锁存失败态，直到取到数据或换会话。
   const [failedConversation, setFailedConversation] = useState<{ id: number | null; failed: boolean }>({ id: null, failed: false });
-  if (conversation.error && (!failedConversation.failed || failedConversation.id !== prefs.conversationId)) {
-    setFailedConversation({ id: prefs.conversationId, failed: true });
-  } else if (conversation.data && failedConversation.failed) {
-    setFailedConversation({ id: prefs.conversationId, failed: false });
-  }
+  // 轮询会短暂清空 error；失败态锁存放到提交后执行，避免渲染期更新 state。
+  useEffect(() => {
+    setFailedConversation(previous => {
+      if (conversation.error) {
+        return previous.failed && previous.id === prefs.conversationId
+          ? previous : { id: prefs.conversationId, failed: true };
+      }
+      if (conversation.data && previous.failed) return { id: prefs.conversationId, failed: false };
+      return previous;
+    });
+  }, [conversation.error, conversation.data, prefs.conversationId]);
   const conversationFailed = !!conversation.error || (failedConversation.failed && failedConversation.id === prefs.conversationId);
   // 输入区两态（原型 35 ⑧）：不可输入时下沉底色并给出原因，不能只靠 antd 的 disabled 文字色区分。
   const inputDisabledReason = conversationFailed
@@ -690,7 +697,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
             {turn.direction === INBOUND ? <><AutoConversationTurnContent base={`/api/platform/conversations/${prefs.conversationId}`} conversationId={prefs.conversationId!} turn={turn} enabled={open} /><ChiefTurnEvents key={`${prefs.conversationId}:${turn.id}`} onContentChange={followContent} onSettledQuestions={recordSettledQuestions} scope={scopedKey} conversationId={prefs.conversationId!} turnId={turn.id} processing={processing && turn.id === conversation.data?.processingTurnId}
                 questionHistory={conversation.data?.questionHistory ?? conversation.data?.answerDeliveries}
                 questionHistoryPaged={conversation.data?.questionHistoryPaged}
-                questionRefreshKey={[...(conversation.data?.pendingElicitations ?? []), ...(conversation.data?.answerDeliveries ?? [])].filter(card => card.turnId === turn.id).map(card => `${card.requestId}:${card.status}`).join('|')}
+                questionRefreshKey={questionRefreshSignature([...(conversation.data?.pendingElicitations ?? []), ...(conversation.data?.answerDeliveries ?? [])], turn.id)}
                 answerDeliveries={conversation.data?.answerDeliveries}
                 canContinue={canContinue} onContinue={entry => {
                   if (canContinue) setDraft(current => appendQuestionContext(current, turn.content, entry));
@@ -709,7 +716,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
           </div>}
           <AnswerDeliveryStatus cards={conversation.data?.answerDeliveries} currentTurnId={currentQuestionTurnId} />
           {conversation.data?.pendingElicitations?.filter(card => !settledQuestions.has(card.requestId)
-            && !(liveSettledQuestions.conversationId === prefs.conversationId && liveSettledQuestions.turns.get(card.turnId)?.has(card.requestId))).map(card => <ElicitationWizard key={card.requestId} requestId={card.requestId} message={card.message || undefined} schema={schema(card.requestedSchema)} submitting={perform.isPending} onReply={reply => perform.mutate(() => api.replyElicitation(prefs.conversationId!, card.requestId, reply.action, reply.content))} />)}
+            && !liveSettledTurns?.get(card.turnId)?.has(card.requestId)).map(card => <ElicitationWizard key={card.requestId} requestId={card.requestId} message={card.message || undefined} schema={schema(card.requestedSchema)} submitting={perform.isPending} onReply={reply => perform.mutate(() => api.replyElicitation(prefs.conversationId!, card.requestId, reply.action, reply.content))} />)}
         </>}
         {processing && conversation.data?.processingTurnId != null
           && (history || guideConfiguring || !turnHistory.turns.some(turn => turn.id === conversation.data?.processingTurnId && turn.direction === INBOUND))
@@ -719,7 +726,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
               onContentChange={followContent} onSettledQuestions={recordSettledQuestions}
               questionHistory={conversation.data.questionHistory ?? conversation.data.answerDeliveries}
               questionHistoryPaged={conversation.data.questionHistoryPaged}
-              questionRefreshKey={[...(conversation.data.pendingElicitations ?? []), ...(conversation.data.answerDeliveries ?? [])].filter(card => card.turnId === conversation.data?.processingTurnId).map(card => `${card.requestId}:${card.status}`).join('|')}
+              questionRefreshKey={questionRefreshSignature([...(conversation.data.pendingElicitations ?? []), ...(conversation.data.answerDeliveries ?? [])], conversation.data?.processingTurnId)}
               answerDeliveries={conversation.data.answerDeliveries}
               canContinue={false} />
           </div>}

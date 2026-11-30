@@ -7,6 +7,8 @@ import com.aliyun.autowonder.storage.ObjectStorage;
 import com.aliyun.autowonder.storage.OssProperties;
 import com.aliyun.autowonder.storage.StoredObject;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.io.FileSystemResource;
@@ -178,6 +180,25 @@ class PlatformBrandingServiceTest {
                 "WonderHub".equals(config.getPlatformName())
                         && "#2563eb".equals(config.getPrimaryColor())
                         && "https://wonder.example.com".equals(config.getDomain())));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "alicloud-blue", "aliyun-orange", "ocean-blue", "jade-green", "indigo", "rose",
+            "cyan", "amber", "violet", "graphite", "teal", "terracotta", "burgundy", "plum",
+            "slate-blue", "pine-green", "olive", "cocoa", "midnight-blue", "antique-gold"
+    })
+    void updatePersistsSupportedThemeKey(String themeKey) {
+        PlatformBrandingDao dao = mock(PlatformBrandingDao.class);
+        when(dao.update(any())).thenReturn(1);
+        UpdatePlatformBrandingRequest request = new UpdatePlatformBrandingRequest();
+        request.setPlatformName("WonderHub");
+        request.setThemeKey(themeKey);
+        request.setPrimaryColor("#123456");
+
+        newService(dao).update(100L, request);
+
+        verify(dao).update(argThat(config -> themeKey.equals(config.getThemeKey())));
     }
 
     @Test

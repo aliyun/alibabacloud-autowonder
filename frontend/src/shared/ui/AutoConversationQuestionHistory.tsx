@@ -184,12 +184,17 @@ function QuestionWindow({ entries, enabled = true, onSettledQuestions, ...props 
         const all = [...new Map([...(current?.items ?? []), ...data.items].map(card => [card.historyId, card])).values()]
           .sort((a, b) => a.historyId! - b.historyId!);
         const items = before ? all.slice(0, 40) : all.slice(-40);
+        // 服务端可能仍声明 hasMore 却返回同一页（重复行或游标没前进）。继续自动续读
+        // 只会反复提交同一窗口把渲染拖进循环；边界项没有新增/替换就停止自动推进，
+        // 需要更晚的内容由结算刷新或重新进入视区再触发一次有界读取。
+        const advanced = !current || items.length > current.items.length
+          || (items.at(-1)?.historyId ?? null) !== (current.items.at(-1)?.historyId ?? null);
         // Clear admission before publishing the page: React may commit the page
         // before a promise's finally callback and immediately request its next edge.
         if (active.current === controller) active.current = null;
         setLoading(false);
         setPage({ items, older: before ? data.hasMore : !!current?.older || recovery.current.older || all.length > 40,
-          newer: before ? !!current?.newer || all.length > 40 : data.hasMore });
+          newer: before ? !!current?.newer || all.length > 40 : data.hasMore && advanced });
         requestAnimationFrame(() => {
           if (controller.signal.aborted || requestGeneration !== generation.current || document.hidden || !element?.isConnected) return;
           const restore = restoreAnchor.current;

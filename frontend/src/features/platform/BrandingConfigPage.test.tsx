@@ -192,47 +192,47 @@ describe('BrandingConfigPage', () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText('全部用户 0 人')).toBeInTheDocument();
+    expect(await screen.findByText('暂无用户')).toBeInTheDocument();
   });
 
-  it('uses the existing standalone shell, page head and three ordered branding cards', async () => {
+  it('shows the tabs and three ordered branding cards without a page introduction', async () => {
     const { container } = renderPage();
-    const heading = await screen.findByRole('heading', { name: '平台配置', level: 1 });
-    expect(heading).toHaveClass('aw-page-title');
+    expect(screen.queryByRole('heading', { name: '平台配置' })).not.toBeInTheDocument();
     expect(container.querySelectorAll('.aw-platform-shell')).toHaveLength(1);
     const main = container.querySelector('.aw-platform-shell > main.ws-wrap');
-    expect(main).toContainElement(heading);
-    expect(main).toContainElement(screen.getByRole('button', { name: /返回工作空间列表/ }));
-    expect(screen.getByText('管理平台品牌与主题、消息渠道、功能开关、平台管理员、企业 SSO 和用户。')).toBeInTheDocument();
+    expect(main).toContainElement(screen.getByRole('link', { name: '返回工作空间列表' }));
+    expect(screen.queryByText('管理平台品牌与主题、消息渠道、功能开关、平台管理员、企业 SSO 和用户。')).not.toBeInTheDocument();
     expect(Array.from(container.querySelectorAll('.aw-branding-grid > .ant-card .ant-card-head-title'))
       .map((element) => element.textContent)).toEqual(['基础信息', 'Logo', '主题配色']);
     await screen.findByRole('tab', { name: '用户管理' });
     expect(screen.getAllByRole('tab')).toHaveLength(7);
-    expect(screen.getAllByRole('radio')).toHaveLength(11);
+    expect(screen.getAllByRole('radio')).toHaveLength(20);
     expect(container.querySelectorAll('.aw-page-header')).toHaveLength(1);
     expect(screen.queryByText('主题实时预览')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '重置' })).not.toBeInTheDocument();
   });
 
-  it('synchronizes hex text, native color and preset selection while preserving a supported theme key', async () => {
+  it('synchronizes custom colors, HEX and RGB with presets while preserving the saved theme key', async () => {
     const update = vi.spyOn(brandingApi, 'updateBranding').mockImplementation(async (values) => ({
       ...brandingApi.DEFAULT_BRANDING, ...values, canManage: true,
     }));
     renderPage();
     const hex = screen.getByRole('textbox', { name: '主色十六进制值' });
-    const picker = screen.getByLabelText('选择主色');
+    const picker = screen.getByRole('button', { name: '自定义颜色' });
+    const rgb = screen.getByRole('status', { name: 'RGB' });
     await waitFor(() => expect(hex).toHaveValue('#f97316'));
-    expect(screen.getByRole('radio', { name: '阿里橙' })).toBeChecked();
-    expect(hex).toHaveClass('aw-branding-color-hex');
+    expect(screen.getByRole('radio', { name: '橙色' })).toBeChecked();
+    expect(screen.getByText('HEX', { exact: true })).toBeVisible();
+    expect(screen.getByText('RGB', { exact: true })).toBeVisible();
 
     await userEvent.click(screen.getByRole('radio', { name: '海洋蓝' }).closest('label')!);
     expect(hex).toHaveValue('#2563eb');
-    expect(picker).toHaveValue('#2563eb');
+    expect(rgb).toHaveTextContent(/^37, 99, 235$/);
     expect(screen.getByRole('radio', { name: '海洋蓝' })).toBeChecked();
 
     fireEvent.change(hex, { target: { value: '#AbCdEf' } });
     expect(hex).toHaveValue('#AbCdEf');
-    expect(picker).toHaveValue('#abcdef');
+    expect(rgb).toHaveTextContent(/^171, 205, 239$/);
     expect(screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: /保存配置/ }));
     await waitFor(() => expect(update.mock.calls[0]?.[0]).toEqual({
@@ -241,16 +241,24 @@ describe('BrandingConfigPage', () => {
     }));
     await waitFor(() => expect(hex).toBeEnabled());
 
-    fireEvent.change(picker, { target: { value: '#123456' } });
-    expect(hex).toHaveValue('#123456');
+    await userEvent.click(picker);
+    const panel = await screen.findByRole('tooltip');
+    expect(within(panel).getByRole('slider')).toBeInTheDocument();
+    const popupHex = within(panel).getByDisplayValue(/^abcdef$/i);
+    fireEvent.change(popupHex, { target: { value: '123456' } });
+    await waitFor(() => expect(hex).toHaveValue('#123456'));
+    expect(rgb).toHaveTextContent(/^18, 52, 86$/);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+    expect(picker).toHaveFocus();
     expect(screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
     await userEvent.click(screen.getByRole('radio', { name: '默认' }).closest('label')!);
     expect(hex).toHaveValue('#0064C8');
-    expect(picker).toHaveValue('#0064c8');
+    expect(rgb).toHaveTextContent(/^0, 100, 200$/);
     expect(screen.getByRole('radio', { name: '默认' })).toBeChecked();
   });
 
-  it.each(['', 'orange', '#123', '#gggggg', '#1234567'])('blocks saving invalid hex draft %j without passing it to the native picker', async (draft) => {
+  it.each(['', 'orange', '#123', '#gggggg', '#1234567'])('keeps the last valid RGB when the HEX draft %j cannot be saved', async (draft) => {
     const update = vi.spyOn(brandingApi, 'updateBranding');
     renderPage();
     const hex = screen.getByRole('textbox', { name: '主色十六进制值' });
@@ -258,16 +266,17 @@ describe('BrandingConfigPage', () => {
       expect(hex).toBeEnabled();
       expect(hex).toHaveValue('#f97316');
     });
+    fireEvent.change(hex, { target: { value: '#AbCdEf' } });
     fireEvent.change(hex, { target: { value: draft } });
     expect(hex).toHaveValue(draft);
-    expect(screen.getByLabelText('选择主色')).toHaveValue('#f97316');
+    expect(screen.getByRole('status', { name: 'RGB' })).toHaveTextContent(/^171, 205, 239$/);
     expect(screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: /保存配置/ }));
     expect(await screen.findByText('请输入 #RRGGBB 格式颜色')).toBeInTheDocument();
     expect(update).not.toHaveBeenCalled();
   });
 
-  it('preserves invalid draft and translates color validation, help and the page description in both languages', async () => {
+  it('preserves the invalid draft and RGB while translating color validation and the custom color button', async () => {
     const update = vi.spyOn(brandingApi, 'updateBranding');
     renderPage();
     const hex = screen.getByRole('textbox', { name: '主色十六进制值' });
@@ -284,9 +293,8 @@ describe('BrandingConfigPage', () => {
       expect(screen.getByRole('textbox', { name: 'Primary color hex value' })).toBe(hex);
       expect(hex).toHaveValue('raw draft');
       expect(hex).toHaveAttribute('aria-invalid', 'true');
-      expect(screen.getByLabelText('Choose primary color')).toHaveValue('#f97316');
-      expect(screen.getByText('Manage the platform brand and theme, message channels, feature switches, platform administrators, enterprise SSO and users.')).toBeInTheDocument();
-      expect(screen.getByText(/Use the color control on the left or enter a #RRGGBB value/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Custom color' })).toBeEnabled();
+      expect(screen.getByRole('status', { name: 'RGB' })).toHaveTextContent(/^249, 115, 22$/);
       expect(update).not.toHaveBeenCalled();
     } finally {
       await act(async () => { await i18n.changeLanguage('zh-CN'); });
@@ -309,9 +317,9 @@ describe('BrandingConfigPage', () => {
     expect(screen.getByLabelText('部署域名')).toBeDisabled();
     expect(screen.getByRole('textbox', { name: '主色十六进制值' })).toHaveValue('#f97316');
     expect(screen.getByRole('textbox', { name: '主色十六进制值' })).toBeDisabled();
-    expect(screen.getByLabelText('选择主色')).toBeDisabled();
+    expect(screen.getByRole('button', { name: '自定义颜色' })).toBeDisabled();
     for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
-    expect(screen.getByRole('radio', { name: '阿里橙' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '橙色' })).toBeChecked();
     expect(container.querySelector('input[type="file"]')).toBeDisabled();
     const save = screen.getByRole('button', { name: /保存配置/ });
     const uploadButton = screen.getByRole('button', { name: '上传 Logo' });
@@ -321,7 +329,7 @@ describe('BrandingConfigPage', () => {
     await userEvent.click(uploadButton);
     expect(update).not.toHaveBeenCalled();
     expect(upload).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /返回工作空间列表/ })).toBeEnabled();
+    expect(screen.getByRole('link', { name: '返回工作空间列表' })).toHaveAttribute('href', '/workspaces');
   });
 
   it('does not highlight a saved theme key whose custom primary color differs', async () => {
@@ -330,11 +338,11 @@ describe('BrandingConfigPage', () => {
     })));
     renderPage();
     await waitFor(() => expect(screen.getByRole('textbox', { name: '主色十六进制值' })).toHaveValue('#112233'));
-    expect(screen.getByLabelText('选择主色')).toHaveValue('#112233');
+    expect(screen.getByRole('status', { name: 'RGB' })).toHaveTextContent(/^17, 34, 51$/);
     expect(screen.getAllByRole('radio').every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
   });
 
-  it('rejects logos above 512 KB and accepts the exact limit', async () => {
+  it('rejects logos above 512 KB and lets the user cancel at the exact limit', async () => {
     const upload = vi.spyOn(brandingApi, 'uploadBrandingLogo').mockResolvedValue({ logoUrl: '/api/platform/branding/logo?v=2' });
     const { container } = renderPage();
     await screen.findByText('上传 Logo');
@@ -345,7 +353,12 @@ describe('BrandingConfigPage', () => {
     expect(upload).not.toHaveBeenCalled();
     const nextInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(nextInput, new File([new Uint8Array(512 * 1024)], 'logo.png', { type: 'image/png' }));
-    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+    const dialog = await screen.findByRole('dialog', { name: '调整 Logo' });
+    expect(upload).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: /取\s*消/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(upload).not.toHaveBeenCalled();
+    expect(screen.getByRole('img', { name: 'AutoWonder' })).toHaveAttribute('src', '/logo.png');
   });
 
   it('uploads each supported logo format through the file picker', async () => {
@@ -362,9 +375,13 @@ describe('BrandingConfigPage', () => {
       await waitFor(() => expect(input).not.toBeDisabled());
       const count = upload.mock.calls.length;
       await userEvent.upload(input, new File(['logo'], `logo.${ext}`, { type }));
+      const dialog = await screen.findByRole('dialog', { name: '调整 Logo' });
+      expect(upload).toHaveBeenCalledTimes(count);
+      await userEvent.click(within(dialog).getByRole('button', { name: '使用原图' }));
       await waitFor(() => expect(upload).toHaveBeenCalledTimes(count + 1));
       expect(upload.mock.calls[count][0]).toMatchObject({ name: `logo.${ext}`, type });
       await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
         expect(screen.getByRole('img', { name: 'AutoWonder' })).toHaveAttribute('src', '/api/platform/branding/logo?v=2');
         expect(screen.getByRole('link', { name: /AutoWonder，返回工作空间列表/ }).querySelector('img'))
           .toHaveAttribute('src', '/api/platform/branding/logo?v=2');
@@ -399,14 +416,15 @@ describe('BrandingConfigPage', () => {
     );
     const save = await screen.findByRole('button', { name: /保存配置/ });
     await waitFor(() => expect(save).toBeEnabled());
-    await userEvent.click(screen.getByText('海洋蓝'));
+    await userEvent.click(screen.getByRole('radio', { name: '陶土红' }).closest('label')!);
     expect(document.documentElement.style.getPropertyValue('--aw-accent')).toBe('#f97316');
     await userEvent.click(save);
     await waitFor(() => {
-      expect(document.documentElement.style.getPropertyValue('--aw-accent')).toBe('#2563eb');
+      expect(document.documentElement.style.getPropertyValue('--aw-accent')).toBe('#ae5741');
+      expect(queryClient.getQueryData(brandingApi.BRANDING_ADMIN_QUERY_KEY)).toMatchObject({ themeKey: 'terracotta' });
       expect(save).toBeEnabled();
     });
-    fireEvent.change(screen.getByLabelText('选择主色'), { target: { value: '#123456' } });
+    fireEvent.change(screen.getByRole('textbox', { name: '主色十六进制值' }), { target: { value: '#123456' } });
     await userEvent.click(save);
     await waitFor(() => {
       expect(document.documentElement.style.getPropertyValue('--aw-accent')).toBe('#123456');
@@ -460,10 +478,10 @@ describe('BrandingConfigPage', () => {
   it('explains that the saved domain drives the outbound platform addresses', async () => {
     renderPage();
 
-    expect(await screen.findByText(
+    expect(screen.queryByText(
       '仅平台管理员可以修改平台配置。保存「部署域名」后，MCP 服务地址、执行器启动命令等对外地址会立即使用该域名；未配置时使用部署环境变量地址。',
-    )).toBeInTheDocument();
-    expect(screen.getByText(
+    )).not.toBeInTheDocument();
+    expect(await screen.findByText(
       '填写私有化部署后用户访问平台的域名，例如 https://wonder.example.com；保存后 MCP 服务地址、执行器启动命令等对外地址立即使用该域名',
     )).toBeInTheDocument();
   });
@@ -654,12 +672,16 @@ describe('BrandingConfigPage', () => {
     expect(logoImg.getAttribute('src')).toBe('/logo.svg');
   });
 
-  it('shows an enabled back-to-workspaces entry beside the page title', async () => {
+  it('shows a short back link after the tabs in the tab bar', async () => {
     renderPage();
 
-    const backButton = await screen.findByRole('button', { name: /返回工作空间列表/ });
-    await waitFor(() => expect(backButton).toBeEnabled());
-    expect(screen.getByText('平台配置')).toBeInTheDocument();
+    const link = await screen.findByRole('link', { name: '返回工作空间列表' });
+    const tabs = screen.getByRole('tablist');
+    expect(link).toHaveTextContent(/^返回$/);
+    expect(link).toHaveAttribute('href', '/workspaces');
+    expect(tabs).toContainElement(link);
+    const lastTab = await screen.findByRole('tab', { name: '用户管理' });
+    expect(lastTab.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('navigates back to the workspace list when the back entry is clicked', async () => {
@@ -667,7 +689,7 @@ describe('BrandingConfigPage', () => {
 
     expect(await screen.findByTestId('location-path')).toHaveTextContent('/workspaces/branding');
 
-    await userEvent.click(screen.getByRole('button', { name: /返回工作空间列表/ }));
+    await userEvent.click(screen.getByRole('link', { name: '返回工作空间列表' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('location-path')).toHaveTextContent(/^\/workspaces$/);
@@ -677,7 +699,7 @@ describe('BrandingConfigPage', () => {
   it('keeps the back entry above the collaboration notice section', async () => {
     renderPage();
 
-    const backButton = await screen.findByRole('button', { name: /返回工作空间列表/ });
+    const backButton = await screen.findByRole('link', { name: '返回工作空间列表' });
     const noticeSection = await screen.findByText('通知机器人');
 
     expect(
@@ -693,7 +715,7 @@ describe('BrandingConfigPage', () => {
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, 'WonderHub');
 
-    await userEvent.click(screen.getByRole('button', { name: /返回工作空间列表/ }));
+    await userEvent.click(screen.getByRole('link', { name: '返回工作空间列表' }));
 
     await waitFor(() => {
       expect(screen.getByTestId('location-path')).toHaveTextContent(/^\/workspaces$/);
@@ -927,7 +949,7 @@ describe('BrandingConfigPage', () => {
     try {
       await userEvent.click(screen.getByRole('button', { name: '切换语言' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: 'English' }));
-      expect(await screen.findByRole('heading', { name: 'Platform configuration' })).toBeInTheDocument();
+      expect(await screen.findByRole('tab', { name: 'Brand and theme' })).toBeInTheDocument();
       expect(screen.getAllByRole('button', { name: 'Switch language' })).toHaveLength(1);
     } finally {
       await act(async () => { await i18n.changeLanguage('zh-CN'); });
@@ -955,7 +977,7 @@ describe('BrandingConfigPage', () => {
     await openUserManagementTab();
 
     await waitFor(() => expect(requests).toBe(1));
-    expect(await screen.findByText('全部用户 0 人')).toBeInTheDocument();
+    expect(await screen.findByText('暂无用户')).toBeInTheDocument();
     expect(window.localStorage.getItem('autowonder.platform-config.tab')).toBe('user-management');
   });
 
@@ -1038,7 +1060,7 @@ it('switches to Feishu through the persisted selection without reusing DingTalk 
   const { container } = renderPage();
   const page = within(container);
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
-  const switchChannel = await page.findByRole('button', { name: '切换为飞书' });
+  const switchChannel = await page.findByRole('button', { name: '切换' });
   await waitFor(() => expect(switchChannel).toBeEnabled());
   await userEvent.click(switchChannel);
   const dialog = await screen.findByRole('dialog');
@@ -1133,7 +1155,7 @@ it('keeps the persisted channel and reports selection save failures', async () =
     })),
   );
   renderPage(); await openNotificationTab();
-  await userEvent.click(await screen.findByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(await screen.findByRole('button', { name: '切换' }));
   await userEvent.click(await screen.findByRole('button', { name: '确定切换为飞书' }));
 
   await waitFor(() => expect(message.error).toHaveBeenCalledWith('渠道切换失败'));
@@ -1163,7 +1185,7 @@ it('warns about unsaved notification input before switching the platform channel
   const appKeyInput = await screen.findByLabelText('通知 AppKey');
   await waitFor(() => expect(appKeyInput).not.toBeDisabled());
   await userEvent.type(appKeyInput, '-dirty');
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换' }));
 
   expect(await screen.findByText('有未保存修改。确认切换即明确放弃当前通知与群聊草稿；此提示不阻止切换。')).toBeInTheDocument();
 });
@@ -1182,7 +1204,7 @@ it('does not flag unsaved input after the notification section is saved', async 
   await userEvent.click(screen.getByRole('button', { name: /保存通知机器人/ }));
   await waitFor(() => expect(saved).toBe(1));
 
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换' }));
   expect(screen.queryByText('有未保存的修改，切换前请先保存或明确放弃。')).not.toBeInTheDocument();
 });
 
@@ -1224,7 +1246,7 @@ it('performs no write when the channel switch is cancelled', async () => {
   }));
   renderPage(); await openNotificationTab();
 
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换' }));
   await userEvent.click(await screen.findByRole('button', { name: /取\s*消/ }));
 
   await waitFor(() => expect(screen.queryByRole('button', { name: '确定切换为飞书' })).not.toBeInTheDocument());
@@ -1278,11 +1300,11 @@ it('shows an unknown channel after a selection read failure and only unlocks aft
   expect(await screen.findByText('当前渠道加载失败')).toBeInTheDocument();
   expect(screen.getByText('平台当前渠道：未知')).toBeInTheDocument();
   expect(screen.queryByText('平台当前渠道：钉钉')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '切换渠道' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '切换' })).toBeDisabled();
   expect(screen.getByRole('button', { name: /保存通知机器人/ })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }));
   expect(await screen.findByText('平台当前渠道：飞书')).toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole('button', { name: '切换为钉钉' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: '切换' })).toBeEnabled());
   expect(writes).toBe(0);
 });
 
@@ -1301,7 +1323,7 @@ it('locks channel switching throughout notification validation and response call
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
   await waitFor(() => expect(page.getByLabelText('通知 AppKey')).toBeEnabled());
   const save = page.getByRole('button', { name: /保存通知机器人/ });
-  const switchChannel = page.getByRole('button', { name: '切换为飞书' });
+  const switchChannel = page.getByRole('button', { name: '切换' });
   try {
     act(() => { fireEvent.click(save); fireEvent.click(save); });
     expect(switchChannel).toBeDisabled();
@@ -1337,7 +1359,7 @@ it('keeps notification and switching locked until successful cache refresh callb
   const page = within(container);
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
   const save = page.getByRole('button', { name: /保存通知机器人/ });
-  const switchChannel = page.getByRole('button', { name: '切换为飞书' });
+  const switchChannel = page.getByRole('button', { name: '切换' });
   await waitFor(() => expect(save).toBeEnabled());
   try {
     await userEvent.click(save);
@@ -1370,7 +1392,7 @@ it('locks notification saving and channel switching during a group-chat save', a
   const page = within(container);
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
   const save = await page.findByRole('button', { name: /保存群聊机器人/ });
-  const switchChannel = page.getByRole('button', { name: '切换为飞书' });
+  const switchChannel = page.getByRole('button', { name: '切换' });
   await waitFor(() => expect(save).toBeEnabled());
   try {
     act(() => { fireEvent.click(save); fireEvent.click(save); });
@@ -1398,7 +1420,7 @@ it('locks channel confirmation cancellation and both forms until switching finis
   const { container } = renderPage();
   const page = within(container);
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
-  const switchChannel = page.getByRole('button', { name: '切换为飞书' });
+  const switchChannel = page.getByRole('button', { name: '切换' });
   const saveNotification = page.getByRole('button', { name: /保存通知机器人/ });
   await waitFor(() => expect(switchChannel).toBeEnabled());
   await userEvent.click(switchChannel);
@@ -1450,7 +1472,7 @@ it('keeps both channel drafts and the dialog after a rejected provider switch wi
   fireEvent.change(screen.getByLabelText('通知 AppSecret'), { target: { value: 'notice-draft-secret' } });
   fireEvent.change(screen.getByLabelText('群聊 AppKey'), { target: { value: 'ding-shared-group-draft' } });
   fireEvent.change(screen.getByLabelText('群聊 AppSecret'), { target: { value: 'group-draft-secret' } });
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换' }));
   const dialog = await screen.findByRole('dialog');
   await userEvent.click(within(dialog).getByRole('button', { name: '确定切换为飞书' }));
   await waitFor(() => expect(message.error).toHaveBeenCalledWith('raw generation conflict'));
@@ -1473,7 +1495,7 @@ it('preserves an unsaved notification draft when group-chat saving refreshes cha
   await userEvent.click(screen.getByRole('button', { name: /保存群聊机器人/ }));
   await waitFor(() => expect(message.success).toHaveBeenCalledWith('群聊机器人配置已保存'));
   expect(app).toHaveValue('ding-app-unsaved');
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换' }));
   expect(await screen.findByText('有未保存修改。确认切换即明确放弃当前通知与群聊草稿；此提示不阻止切换。')).toBeInTheDocument();
 });
 
@@ -1501,6 +1523,7 @@ it('shows the shared WeCom bot credentials and saves through the wecom endpoint'
   renderPage();
   await openNotificationTab();
   expect(await screen.findByText('平台当前渠道：企业微信')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '切换' })).toBeInTheDocument();
   expect(await screen.findByLabelText('机器人 Bot ID')).toHaveValue('bot-1');
   expect(screen.getByText('已连接')).toBeInTheDocument();
   expect(screen.queryByLabelText('通知 RobotCode')).not.toBeInTheDocument();

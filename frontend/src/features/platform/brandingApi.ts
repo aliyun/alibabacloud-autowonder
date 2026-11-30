@@ -140,17 +140,26 @@ export const GROUP_CHAT_PUBLIC_QUERY_KEY = ['im-group-config-public'] as const;
 export const groupChatQueryKey = (provider: string) => ['platform-im-group-chat', provider] as const;
 
 export const THEME_PRESETS = [
-  { key: 'alicloud-blue', name: 'Default', primaryColor: '#0064C8' },
-  { key: 'aliyun-orange', name: '阿里橙', primaryColor: '#f97316' },
-  { key: 'ocean-blue', name: '海洋蓝', primaryColor: '#2563eb' },
-  { key: 'jade-green', name: '翡翠绿', primaryColor: '#059669' },
-  { key: 'indigo', name: '靛蓝', primaryColor: '#4f46e5' },
-  { key: 'rose', name: '玫瑰红', primaryColor: '#e11d48' },
-  { key: 'cyan', name: '青蓝', primaryColor: '#0891b2' },
-  { key: 'amber', name: '琥珀', primaryColor: '#d97706' },
-  { key: 'violet', name: '紫罗兰', primaryColor: '#7c3aed' },
-  { key: 'graphite', name: '石墨', primaryColor: '#374151' },
-  { key: 'teal', name: '松石绿', primaryColor: '#0f766e' },
+  { key: 'alicloud-blue', primaryColor: '#0064C8' },
+  { key: 'aliyun-orange', primaryColor: '#f97316' },
+  { key: 'ocean-blue', primaryColor: '#2563eb' },
+  { key: 'jade-green', primaryColor: '#059669' },
+  { key: 'indigo', primaryColor: '#4f46e5' },
+  { key: 'rose', primaryColor: '#e11d48' },
+  { key: 'cyan', primaryColor: '#0891b2' },
+  { key: 'amber', primaryColor: '#d97706' },
+  { key: 'violet', primaryColor: '#7c3aed' },
+  { key: 'graphite', primaryColor: '#374151' },
+  { key: 'teal', primaryColor: '#0f766e' },
+  { key: 'terracotta', primaryColor: '#ae5741' },
+  { key: 'burgundy', primaryColor: '#a45469' },
+  { key: 'plum', primaryColor: '#876389' },
+  { key: 'slate-blue', primaryColor: '#5a728c' },
+  { key: 'pine-green', primaryColor: '#478167' },
+  { key: 'olive', primaryColor: '#727a41' },
+  { key: 'cocoa', primaryColor: '#876952' },
+  { key: 'midnight-blue', primaryColor: '#47709b' },
+  { key: 'antique-gold', primaryColor: '#927020' },
 ] as const;
 
 export async function getPublicBranding(): Promise<PlatformBranding> {

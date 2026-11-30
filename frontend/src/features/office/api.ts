@@ -2,7 +2,7 @@ import { apiClient } from '@/shared/api/client';
 import { useAuthStore } from '@/shared/auth/store';
 import type { Agent } from '@/features/agent/api';
 import type { ExecutorVO } from '@/features/executor/api';
-import type { PipelineHealth, RealtimeDashboard, RunningTask } from '@/features/insights/realtime/api';
+import type { PipelineHealth, RealtimeDashboard } from '@/features/insights/realtime/api';
 import type { DeliveryResponse } from '@/features/insights/delivery/types';
 import type { PageResult } from '@/shared/types/common';
 import type { Workitem } from '@/shared/types/workitem';
@@ -85,7 +85,9 @@ export async function loadOffice(workspaceId: number, signal: AbortSignal): Prom
   let members = roster.status === 'fulfilled' ? roster.value : null;
   const counts: OfficeSnapshot['counts'] = { pending: null, active: null, done: null };
   const tasks: OfficeSnapshot['tasks'] = { pending: null, active: null, done: null };
-  let partialFailure = roster.status === 'rejected' || activity.status === 'rejected'
+  const live = activity.status === 'fulfilled' ? activity.value : null;
+  const decisionItems = live?.decisionItems ?? null;
+  const partialFailure = roster.status === 'rejected' || decisionItems === null
     || categories.some(result => result.status === 'rejected');
   categories.forEach((result, index) => {
     if (result.status !== 'fulfilled') return;
@@ -93,37 +95,23 @@ export async function loadOffice(workspaceId: number, signal: AbortSignal): Prom
     counts[bucket] = result.value.total;
     tasks[bucket] = result.value.list.map(item => toTask(item, bucket));
   });
-  if (members && activity.status === 'fulfilled') {
+  if (members && live && decisionItems !== null) {
     const stateNames: Record<OfficeActivitySnapshot['agents'][number]['state'], MemberState> = {
       WORKING: 'working', PREPARING: 'preparing', PAUSED: 'paused', IDLE: 'idle', WAITING: 'waiting', UNKNOWN: 'unknown',
     };
-    const states = new Map(activity.value.agents.map(agent => [agent.agentId, agent]));
+    const states = new Map(live.agents.map(agent => [agent.agentId, agent]));
     members = members.filter(member => states.get(member.id)?.online !== false).map(member => {
       const fact = states.get(member.id);
       return fact ? { ...member, state: stateNames[fact.state], runningTasks: fact.runningTasks,
-        workitemIds: fact.workitemIds.map(String) } : member;
+        workitemIds: fact.workitemIds.map(String), conversationRunning: fact.conversationRunning,
+        scheduledTaskRunning: fact.scheduledTaskRunning, runtimeUnconfirmed: fact.runtimeUnconfirmed } : member;
     });
-  } else {
-    const awaitingDecision = new Set(tasks.active?.filter(task => task.waiting).map(task => task.assigneeId));
-    for (let offset = 0; members && offset < members.length; offset += 8) {
-      await Promise.all(members.slice(offset, offset + 8).map(async member => {
-        try {
-          const running = await get<RunningTask[]>(`/api/dashboard/agents/${member.id}/running`);
-          member.workitemIds = [...new Set(running.map(task => String(task.workitemId)))];
-          member.runningTasks = running.length;
-          member.state = running.length ? 'working' : member.chief ? 'unknown'
-            : awaitingDecision.has(String(member.id)) ? 'waiting' : 'unknown';
-        } catch {
-          check();
-          partialFailure = true;
-        }
-      }));
-    }
   }
   check();
   return {
     members, tasks, counts,
-    events: activity.status === 'fulfilled' ? activity.value.events : null,
+    events: decisionItems === null ? null : live?.events ?? null,
+    decisionItems,
     updatedAt: new Date().toISOString(), partialFailure,
   };
 }

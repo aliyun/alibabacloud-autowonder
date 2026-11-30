@@ -132,7 +132,7 @@ describe('WorkspaceSelectPage dashboard tab', () => {
 
     expect(await screen.findByTestId('space-dashboard-page')).toBeInTheDocument();
     expect(screen.getByTestId('workspace-dashboard-tab')).toBeInTheDocument();
-    expect(screen.getByTestId('space-dashboard-scope')).toHaveTextContent('统计范围：全平台 3 个空间');
+    expect(screen.queryByTestId('space-dashboard-scope')).toBeNull();
     expect(screen.getByTestId('location')).toHaveTextContent('/workspaces/dashboard');
   });
 });

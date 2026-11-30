@@ -26,7 +26,8 @@ public class PlatformBrandingService {
 
     private static final Set<String> THEME_KEYS = Set.of(
             "alicloud-blue", "aliyun-orange", "ocean-blue", "jade-green", "indigo", "rose",
-            "cyan", "amber", "violet", "graphite", "teal");
+            "cyan", "amber", "violet", "graphite", "teal", "terracotta", "burgundy", "plum",
+            "slate-blue", "pine-green", "olive", "cocoa", "midnight-blue", "antique-gold");
     private static final Map<String, String> LOGO_EXTENSIONS = Map.of(
             "image/png", ".png",
             "image/jpeg", ".jpg",

@@ -7,8 +7,12 @@ import com.aliyun.autowonder.executor.ExecutorDispatchSnapshot;
 import com.aliyun.autowonder.executor.ExecutorRegistry;
 import com.aliyun.autowonder.json.JSON;
 import com.aliyun.autowonder.json.JSONObject;
+import com.aliyun.autowonder.workitem.WorkitemDao;
+import com.aliyun.autowonder.workitem.WorkitemDO;
+import com.aliyun.autowonder.workitem.WorkitemEventDao;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -33,22 +37,27 @@ import java.util.Set;
 public class OfficeActivityService {
     private static final long HISTORY_MILLIS = Duration.ofHours(24).toMillis();
     private static final int HISTORY_LIMIT = 200;
-    private static final Set<String> WORKING = Set.of(
-            DispatchStatus.RUNNING, DispatchStatus.PAUSING, DispatchStatus.WAITING_FOR_PAUSE,
+    private static final Set<String> RUNNABLE = Set.of(
+            DispatchStatus.ACKED, DispatchStatus.RUNNING, DispatchStatus.PAUSING, DispatchStatus.WAITING_FOR_PAUSE,
             DispatchStatus.PAUSE_FAILED);
     private static final Set<String> PREPARING = Set.of(
             DispatchStatus.PENDING, DispatchStatus.PACKAGING, DispatchStatus.DISPATCHED, DispatchStatus.ACKED);
-    private static final Set<String> PAUSED = Set.of(DispatchStatus.PAUSED);
     private final JdbcTemplate jdbc;
     private final ExecutorDao executors;
     private final ExecutorRegistry registry;
+    private final WorkitemDao workitems;
+    private final WorkitemEventDao workitemEvents;
 
-    public OfficeActivityService(JdbcTemplate jdbc, ExecutorDao executors, ExecutorRegistry registry) {
+    public OfficeActivityService(JdbcTemplate jdbc, ExecutorDao executors, ExecutorRegistry registry,
+            WorkitemDao workitems, WorkitemEventDao workitemEvents) {
         this.jdbc = jdbc;
         this.executors = executors;
         this.registry = registry;
+        this.workitems = workitems;
+        this.workitemEvents = workitemEvents;
     }
 
+    @Transactional(readOnly = true)
     public OfficeActivitySnapshotVO snapshot(long workspaceId) {
         long now = System.currentTimeMillis();
         Timestamp cutoff = new Timestamp(now - HISTORY_MILLIS);
@@ -61,7 +70,11 @@ public class OfficeActivityService {
         if (events.size() > HISTORY_LIMIT) {
             events = new ArrayList<>(events.subList(events.size() - HISTORY_LIMIT, events.size()));
         }
-        return new OfficeActivitySnapshotVO(now, List.copyOf(events), agentStates(workspaceId));
+        List<WorkitemDO> decisions = workitems.listOfficeDecisionWorkitems(workspaceId);
+        List<DecisionRequest> requests = pendingDecisionRequests(workspaceId);
+        List<OfficeActivitySnapshotVO.DecisionItem> decisionItems = decisionItems(workspaceId, decisions, requests);
+        return new OfficeActivitySnapshotVO(now, List.copyOf(events),
+                agentStates(workspaceId, requests, decisionItems), decisionItems);
     }
 
     private List<OfficeActivityEventVO> workitemEvents(long workspaceId, Timestamp cutoff) {
@@ -164,8 +177,50 @@ public class OfficeActivityService {
         return result;
     }
 
-    private List<OfficeAgentStateVO> agentStates(long workspaceId) {
+    private List<DecisionRequest> pendingDecisionRequests(long workspaceId) {
+        String sql = "SELECT d.id AS dispatch_id,d.agent_id,d.workitem_id FROM dispatch_request r "
+                + "JOIN dispatch d ON d.id=r.dispatch_id AND d.tenant_id=r.tenant_id "
+                + "WHERE r.tenant_id=? AND r.kind IN ('INPUT','APPROVAL') AND r.status='PENDING' "
+                + "AND (r.expires_at IS NULL OR r.expires_at>NOW()) AND d.is_deleted=0 "
+                + "AND d.source_type='WORKITEM' AND d.status IN ('ACKED','RUNNING') ORDER BY r.id DESC";
+        return jdbc.queryForList(sql, workspaceId).stream()
+                .map(row -> new DecisionRequest(longOrNull(row.get("dispatch_id")),
+                        longOrNull(row.get("workitem_id")), longOrNull(row.get("agent_id"))))
+                .toList();
+    }
+
+    private List<OfficeActivitySnapshotVO.DecisionItem> decisionItems(long workspaceId, List<WorkitemDO> decisions,
+            List<DecisionRequest> requests) {
+        Map<Long, Long> assignees = new LinkedHashMap<>();
+        for (WorkitemDO item : decisions) {
+            if ("HUMAN".equals(item.getAssigneeType())) assignees.put(item.getId(), item.getAssigneeRef());
+        }
+        Map<Long, Long> handoffs = new LinkedHashMap<>();
+        if (!assignees.isEmpty()) {
+            for (var event : workitemEvents.listAssignEventsByWorkitemIds(workspaceId, List.copyOf(assignees.keySet()))) {
+                JSONObject detail = parseObject(event.getDetailJson());
+                Long assignee = assignees.get(event.getWorkitemId());
+                if (detail == null || !"HUMAN".equals(detail.getString("toType")) || assignee == null
+                        || !assignee.equals(parseLong(event.getToVal()))) continue;
+                Long agentId = "AGENT".equals(event.getActorType()) ? event.getActorRef() : null;
+                if (agentId == null && "AGENT".equals(detail.getString("fromType"))) {
+                    agentId = parseLong(event.getFromVal());
+                }
+                handoffs.put(event.getWorkitemId(), agentId);
+            }
+        }
+        Map<Long, Long> requestAgents = new LinkedHashMap<>();
+        for (DecisionRequest request : requests) {
+            if (request.agentId() != null) requestAgents.putIfAbsent(request.workitemId(), request.agentId());
+        }
+        return decisions.stream().map(item -> new OfficeActivitySnapshotVO.DecisionItem(item.getId(), item.getTitle(),
+                handoffs.get(item.getId()) != null ? handoffs.get(item.getId()) : requestAgents.get(item.getId()))).toList();
+    }
+
+    private List<OfficeAgentStateVO> agentStates(long workspaceId, List<DecisionRequest> requests,
+            List<OfficeActivitySnapshotVO.DecisionItem> decisionItems) {
         Map<Long, AgentFacts> facts = new LinkedHashMap<>();
+        Map<Long, ExecutorActivity> runningByExecutor = new LinkedHashMap<>();
         for (ExecutorDO executor : executors.listAll(workspaceId, null)) {
             if (executor.getAgentId() == null || executor.getId() == null) continue;
             AgentFacts agent = facts.computeIfAbsent(executor.getAgentId(), ignored -> new AgentFacts());
@@ -178,14 +233,31 @@ public class OfficeActivityService {
                     && inventory.inventoryError() == null;
             agent.inventoryKnown |= ready;
             agent.inventoryUnknown |= !ready;
-            if (!inventory.runningDispatchIds().isEmpty() || !inventory.ownedDispatchIds().isEmpty()
-                    || !inventory.runningConversationTurnIds().isEmpty()) {
-                agent.runtimeBusy = true;
+            if (inventory.inventoryError() == null) {
+                runningByExecutor.put(executor.getId(), new ExecutorActivity(executor.getAgentId(), inventory.runningDispatchIds()));
+            }
+            agent.unmatchedRunning.addAll(inventory.runningDispatchIds());
+            agent.unmatchedOwned.addAll(inventory.ownedDispatchIds());
+            if (inventory.inventoryError() == null && inventory.computingConversationTurnIds() != null) {
+                agent.conversationRunning |= !inventory.computingConversationTurnIds().isEmpty();
+            } else {
+                agent.conversationUnconfirmed |= !inventory.runningConversationTurnIds().isEmpty();
             }
         }
 
-        String activeSql = "SELECT d.id,d.agent_id,d.workitem_id,d.status FROM dispatch d "
-                + "WHERE d.tenant_id=? AND d.is_deleted=0 AND (d.source_type='WORKITEM' OR d.source_type IS NULL) "
+        Set<Long> waitingDispatches = new LinkedHashSet<>();
+        for (DecisionRequest request : requests) waitingDispatches.add(request.dispatchId());
+        for (var item : decisionItems) {
+            if (item.agentId() != null) facts.computeIfAbsent(item.agentId(), ignored -> new AgentFacts()).waiting = true;
+        }
+
+        String activeSql = "SELECT d.id,d.agent_id,d.executor_id,d.status,d.source_type,"
+                + "w.id AS visible_workitem_id,w.assignee_type,w.assignee_ref FROM dispatch d "
+                + "LEFT JOIN workitem w ON w.id=d.workitem_id AND w.tenant_id=d.tenant_id AND w.is_deleted=0 "
+                + "LEFT JOIN status_node sn ON sn.id=w.status_node_id AND sn.tenant_id=w.tenant_id "
+                + "WHERE d.tenant_id=? AND d.is_deleted=0 "
+                + "AND (w.id IS NULL OR UPPER(COALESCE(sn.category,'')) NOT IN ('DONE','CANCELED') "
+                + "OR d.source_type='SCHEDULED_TASK_RUN') "
                 + "AND d.status IN ('PENDING','PACKAGING','DISPATCHED','ACKED','RUNNING','PAUSING',"
                 + "'WAITING_FOR_PAUSE','PAUSED','PAUSE_FAILED')";
         for (Map<String, Object> row : jdbc.queryForList(activeSql, workspaceId)) {
@@ -193,46 +265,45 @@ public class OfficeActivityService {
             if (agentId == null) continue;
             AgentFacts agent = facts.computeIfAbsent(agentId, ignored -> new AgentFacts());
             String status = string(row.get("status"));
-            agent.statuses.add(status);
-            Long workitemId = longOrNull(row.get("workitem_id"));
-            if (workitemId != null) agent.workitemIds.add(workitemId);
-        }
-
-        String waitingSql = "SELECT DISTINCT d.agent_id,d.workitem_id FROM dispatch_request r "
-                + "JOIN dispatch d ON d.id=r.dispatch_id AND d.tenant_id=r.tenant_id "
-                + "WHERE r.tenant_id=? AND r.kind IN ('INPUT','APPROVAL') AND r.status='PENDING' "
-                + "AND (r.expires_at IS NULL OR r.expires_at>NOW()) AND d.is_deleted=0 "
-                + "AND d.status IN ('ACKED','RUNNING')";
-        for (Map<String, Object> row : jdbc.queryForList(waitingSql, workspaceId)) {
-            Long agentId = longOrNull(row.get("agent_id"));
-            if (agentId == null) continue;
-            AgentFacts agent = facts.computeIfAbsent(agentId, ignored -> new AgentFacts());
-            agent.waiting = true;
-            Long workitemId = longOrNull(row.get("workitem_id"));
-            if (workitemId != null) agent.workitemIds.add(workitemId);
+            Long dispatchId = longOrNull(row.get("id"));
+            Long executorId = longOrNull(row.get("executor_id"));
+            String source = string(row.get("source_type"));
+            Long workitemId = longOrNull(row.get("visible_workitem_id"));
+            ExecutorActivity execution = runningByExecutor.get(executorId);
+            boolean running = execution != null && execution.agentId() == agentId && execution.runningIds().contains(dispatchId);
+            if ("SCHEDULED_TASK_RUN".equals(source) && running && RUNNABLE.contains(status)) {
+                agent.scheduledTaskRunning = true;
+                agent.confirm(dispatchId);
+            }
+            if (workitemId == null || (source != null && !"WORKITEM".equals(source))) continue;
+            if (DispatchStatus.PAUSED.equals(status)) agent.paused = true;
+            if (waitingDispatches.contains(dispatchId)) {
+                if (running) agent.confirm(dispatchId);
+                continue;
+            }
+            if ("HUMAN".equals(row.get("assignee_type")) && row.get("assignee_ref") != null) continue;
+            if (running && RUNNABLE.contains(status)) {
+                agent.runningWorkitems.add(workitemId);
+                agent.confirm(dispatchId);
+            } else if (PREPARING.contains(status)) {
+                agent.preparing = true;
+            } else if (RUNNABLE.contains(status)) {
+                agent.executionUnconfirmed = true;
+            }
         }
 
         return facts.entrySet().stream().map(entry -> {
             AgentFacts agent = entry.getValue();
-            String state = classify(agent.waiting, agent.statuses, agent.runtimeBusy,
-                    agent.online, agent.inventoryKnown, agent.inventoryUnknown);
-            int runningTasks = ("WORKING".equals(state) || "WAITING".equals(state))
-                    ? agent.workitemIds.size() : 0;
-            if (agent.runtimeBusy && runningTasks == 0) runningTasks = 1;
-            return new OfficeAgentStateVO(entry.getKey(), state, agent.online, runningTasks,
-                    List.copyOf(agent.workitemIds));
+            boolean busyUnconfirmed = !agent.unmatchedRunning.isEmpty() || !agent.unmatchedOwned.isEmpty()
+                    || agent.conversationUnconfirmed;
+            return new OfficeAgentStateVO(entry.getKey(), agent.state(busyUnconfirmed), agent.online,
+                    agent.runningWorkitems.size(), List.copyOf(agent.runningWorkitems), agent.conversationRunning,
+                    agent.scheduledTaskRunning, busyUnconfirmed);
         }).sorted(Comparator.comparingLong(OfficeAgentStateVO::agentId)).toList();
     }
 
-    static String classify(boolean waiting, Set<String> statuses, boolean runtimeBusy,
-            boolean online, boolean inventoryKnown, boolean inventoryUnknown) {
-        if (waiting) return "WAITING";
-        if (runtimeBusy || statuses.stream().anyMatch(WORKING::contains)) return "WORKING";
-        if (statuses.stream().anyMatch(PREPARING::contains)) return "PREPARING";
-        if (statuses.stream().anyMatch(PAUSED::contains)) return "PAUSED";
-        if (online && inventoryKnown && !inventoryUnknown) return "IDLE";
-        return "UNKNOWN";
-    }
+    private record DecisionRequest(Long dispatchId, Long workitemId, Long agentId) {}
+    private record ExecutorActivity(long agentId, Set<Long> runningIds) {}
 
     private static boolean dispatchStarted(String status) {
         return status != null && !DispatchStatus.PENDING.equals(status)
@@ -282,9 +353,30 @@ public class OfficeActivityService {
         private boolean online;
         private boolean inventoryKnown;
         private boolean inventoryUnknown;
-        private boolean runtimeBusy;
         private boolean waiting;
-        private final Set<String> statuses = new LinkedHashSet<>();
-        private final Set<Long> workitemIds = new LinkedHashSet<>();
+        private boolean preparing;
+        private boolean paused;
+        private boolean executionUnconfirmed;
+        private boolean conversationRunning;
+        private boolean conversationUnconfirmed;
+        private boolean scheduledTaskRunning;
+        private final Set<Long> runningWorkitems = new LinkedHashSet<>();
+        private final Set<Long> unmatchedRunning = new LinkedHashSet<>();
+        private final Set<Long> unmatchedOwned = new LinkedHashSet<>();
+
+        private void confirm(Long dispatchId) {
+            unmatchedRunning.remove(dispatchId);
+            unmatchedOwned.remove(dispatchId);
+        }
+
+        private String state(boolean busyUnconfirmed) {
+            if (!runningWorkitems.isEmpty()) return "WORKING";
+            if (waiting) return "WAITING";
+            if (preparing) return "PREPARING";
+            if (paused) return "PAUSED";
+            if (busyUnconfirmed || executionUnconfirmed) return "UNKNOWN";
+            if (online && inventoryKnown && !inventoryUnknown) return "IDLE";
+            return "UNKNOWN";
+        }
     }
 }

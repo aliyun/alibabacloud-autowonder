@@ -253,8 +253,8 @@ export function WorkspaceSelectPage() {
       <ChiefOfStaff hideLauncher />
     </>}>
       <section className="aw-content-frame">
-        <PageHead title={t('workspace.select')} description={t('workspace.selectDesc')}
-          actions={<Button icon={<AwStrokeIcon name="palette" />} onClick={() => navigate('/workspaces/branding')}>{t('workspace.platformSettings')}</Button>}
+        <PageHead title={t('workspace.select')}
+          actions={<Button type="text" icon={<AwStrokeIcon name="sliders" size={16} />} onClick={() => navigate('/workspaces/branding')}>{t('nav.platformSettings', { ns: 'shell' })}</Button>}
         />
         {deepLinkDenied && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={t('workspace.deepLinkDenied')} />}
         {dashboardDenied && <SpaceDashboardForbidden />}

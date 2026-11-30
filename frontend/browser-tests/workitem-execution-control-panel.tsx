@@ -603,6 +603,35 @@ function EmptyArtifactShowcase() {
   </section>;
 }
 
+// 历史交付关联的数字员工已删除或查不到名称时接口 agentName 为 null；空串与纯空白
+// 同样按缺失处理。数据里保留一个正常中文名数字人和一个仅出现在 executions 的数字人，验证
+// 侧栏头像 ·、名称 — 兜底与原名/首字展示互不影响。
+function nullNameStep(agentId: number, dispatchId: number, agentName: string | null): DeliveryStep {
+  return {
+    stepId: 700 + agentId, name: '开发实现', status: 'active', planStatus: null, sourceAttempt: null,
+    agentName, executorId: null, executorName: null, error: null, subSteps: null, durationMs: 60000,
+    attempts: [attempt(dispatchId, 'RUNNING', { agentId, agentName })],
+  };
+}
+
+const NULL_NAME_PROGRESS: DeliveryProgressModel = {
+  steps: [],
+  agents: [
+    { agentId: 41001, agentName: null, status: 'active', durationMs: 60000, steps: [nullNameStep(41001, 7401, null)] },
+    { agentId: 41002, agentName: '', status: 'failed', durationMs: 30000, steps: [nullNameStep(41002, 7402, '')] },
+    { agentId: 41003, agentName: '   ', status: 'paused', durationMs: 20000, steps: [nullNameStep(41003, 7403, '   ')] },
+    { agentId: 41004, agentName: '开发 Dev', status: 'active', durationMs: 90000, steps: [nullNameStep(41004, 7404, '开发 Dev')] },
+  ],
+  executions: [attempt(7409, 'SUCCEEDED', { agentId: 41009, agentName: null, durationMs: null })],
+  totalDurationMs: null, closed: false,
+};
+
+function NullNameShowcase() {
+  return <section data-testid="null-name-fixture" style={{ maxWidth: 960, marginTop: 24 }}>
+    <DeliveryProgress showWorkflowPlan={false} progress={NULL_NAME_PROGRESS} artifacts={[]} />
+  </section>;
+}
+
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } } });
 createRoot(document.getElementById('root')!).render(
   <LocaleProvider>
@@ -618,6 +647,7 @@ createRoot(document.getElementById('root')!).render(
             <StageOrderShowcase />
             <ArtifactScopeShowcase />
             <EmptyArtifactShowcase />
+            <NullNameShowcase />
             <CommentStopShowcase />
           </div>
         </MemoryRouter>

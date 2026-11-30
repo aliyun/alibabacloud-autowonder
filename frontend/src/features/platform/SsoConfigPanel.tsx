@@ -506,7 +506,6 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
 
   return (
     <div className="aw-sso-panel">
-      <NoticeTip kind="info" title={t('ssoHint')} style={{ marginBottom: 12 }} />
 
       <Card
         className="aw-platform-message-card"

@@ -167,6 +167,37 @@ class DispatchResultCoordinatorTest {
         verify(guidance).requeueForExecutorFailover(100,55);
         verifyNoInteractions(checkpoints,handoffs);
     }
+    @Test void legacyProvider5xxWithRelocationSignatureUsesBoundedSessionRecovery() {
+        String error="qoder session relocation incomplete: open /Users/dev/.qoder/projects/-workspace/"
+                +"0518c0cd-d556-47c1-b7db-a7e6c048d0ad.jsonl: operation not permitted";
+        input.put("success",false); input.put("failureCategory","agent_error.provider_server_error"); input.put("error",error);
+        when(store.countSessionRecoveryDecisions(100,55)).thenReturn(0L);
+        when(dispatches.onExecutorUnavailableResult(100,1,55,"runtime_recovery",error,0L)).thenReturn(true);
+        assertEquals("ACCEPTED",coordinator.handle(100,1,input).ack().getString("disposition"));
+        ArgumentCaptor<JSONObject> stored=ArgumentCaptor.forClass(JSONObject.class);
+        verify(store).insert(eq(100L),eq(1L),stored.capture(),eq(DispatchResultCoordinator.payloadHash(input)),any(),isNull());
+        assertEquals("runtime_recovery",stored.getValue().getString("failureCategory"));
+        verify(dispatches).onExecutorUnavailableResult(100,1,55,"runtime_recovery",error,0L);
+        verify(dispatches,never()).onResult(anyLong(),anyLong(),anyLong(),anyBoolean(),any(),any(),anyBoolean(),anyBoolean(),any());
+        verify(guidance).requeueForExecutorFailover(100,55);
+    }
+    @Test void realProvider5xxKeepsProviderFailoverCategory() {
+        input.put("success",false); input.put("failureCategory","agent_error.provider_server_error");
+        input.put("error","got HTTP 503 from provider");
+        when(store.countSessionRecoveryDecisions(100,55)).thenReturn(0L);
+        when(dispatches.onExecutorUnavailableResult(100,1,55,"agent_error.provider_server_error","got HTTP 503 from provider",0L)).thenReturn(true);
+        coordinator.handle(100,1,input);
+        verify(dispatches).onExecutorUnavailableResult(100,1,55,"agent_error.provider_server_error","got HTTP 503 from provider",0L);
+        verify(dispatches,never()).onExecutorUnavailableResult(anyLong(),anyLong(),anyLong(),eq("runtime_recovery"),any(),anyLong());
+    }
+    @Test void replayedTerminalResultIdReturnsCommittedDecisionWithoutNewStateChange() {
+        JSONObject priorAck=JSON.parseObject("{\"type\":\"TASK_RESULT_ACK\",\"disposition\":\"ACCEPTED\",\"accepted\":true}");
+        when(store.findLocked(100,55,RESULT_ID))
+                .thenReturn(new DispatchResultStore.Decision(1,DispatchResultCoordinator.payloadHash(input),priorAck,null));
+        assertSame(priorAck,coordinator.handle(100,1,input).ack());
+        verify(store,never()).insert(anyLong(),anyLong(),any(),any(),any(),any());
+        verifyNoInteractions(dispatches,guidance,handoffs);
+    }
     @Test void completionWhilePausingCommitsReworkWithoutOrdinaryResult() {
         allowCompletion();
         when(pauses.onCompletedWhilePausing(100,1,55,7,"sha256:abc"))

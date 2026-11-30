@@ -1,7 +1,5 @@
 {
   "scope": {
-    "platform": "Scope: {{total}} workspaces platform-wide",
-    "platformDetail": "Disabled workspaces and recycled workspaces are excluded",
     "managed": "Scope: {{total}} workspaces you manage",
     "managedDetail": "Workspaces you own or administer; disabled and recycled workspaces are excluded"
   },

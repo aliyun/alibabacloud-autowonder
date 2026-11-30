@@ -16,7 +16,8 @@ import {door,supplyPose,PREPARATION_SECONDS,ENTRY_SECONDS,SUPPLY_DROP_TIME} from
 const C={floor:0x62666a,edge:0x414747,wood:0xb3b9d0,lightWood:0xd0d3e7,wall:0x535964,dark:0x272531,mint:0xaca6e5,white:0xdcdee8};
 const drawingPixelBudget = 5_000_000;
 
-export function createOffice(container:HTMLElement, labels:HTMLElement, sim:VisualState, onMember:(id:number)=>void, t: Translate){
+export function createOffice(container:HTMLElement, labels:HTMLElement, sim:VisualState, onMember:(id:number)=>void, t: Translate,
+  decisions?: { open: () => void; available: () => boolean }){
   const scene=new THREE.Scene();
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.shadowMap.enabled = true;
@@ -566,8 +567,8 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
       if (size?.inlineSize) sizes.set(entry.target, { w: size.inlineSize, h: size.blockSize });
     }
   });
-  function label(className: string, text: string, point: THREE.Vector3) {
-    const element = document.createElement(className === 'agent-label' ? 'button' : 'div');
+  function label(className: string, text: string, point: THREE.Vector3, button = className === 'agent-label') {
+    const element = document.createElement(button ? 'button' : 'div');
     if (element instanceof HTMLButtonElement) element.type = 'button';
     element.className = className;
     element.textContent = text;
@@ -616,7 +617,11 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
   visitorLabel.style.display = 'none';
   const decisionLabel = label('decision-bubble', t('approved'), new THREE.Vector3(
     decisionTable.x + decisionTable.r, .15, decisionTable.z + decisionTable.r,
-  ));
+  ), !!decisions && sim.mode === 'live');
+  if (decisionLabel instanceof HTMLButtonElement && decisions) {
+    decisionLabel.setAttribute('aria-haspopup', 'dialog');
+    decisionLabel.addEventListener('click', decisions.open);
+  }
   decisionLabel.style.display = 'none';
   const completionLabel=label('completion-bubble',`✓ ${t('completed')}`,new THREE.Vector3(-6.2,2.3,3.9));completionLabel.style.display='none';
   anchors.find(a=>a.el===completionLabel)!.point.set(resultPoint.x,2.3,resultPoint.z);
@@ -727,7 +732,7 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
       }
       const cue = currentAction(a, time);
       const title = i === 7 ? t('chiefName') : sim.mode === 'demo'
-        ? t(demoRoles[(i < 7 ? i : i - 1) % demoRoles.length]) : a.role || a.name;
+        ? t(demoRoles[(i < 7 ? i : i - 1) % demoRoles.length]) : a.name;
       const text = cue ? t(cue) : title;
       if (caption.textContent !== text) caption.textContent = text;
       if (el.dataset.action !== (cue ?? '')) el.dataset.action = cue ?? '';
@@ -775,14 +780,17 @@ export function createOffice(container:HTMLElement, labels:HTMLElement, sim:Visu
       chair.rotation.y = THREE.MathUtils.lerp(emptyChairAngle, Math.PI, occupant?.seatBlend ?? 0);
     });
     const participant = sim.agents.find(a => (a.state === 'reviewing' || a.state === 'decision') && !a.route.length);
-    const review=sim.tasks.find(task=>task.state==='reviewing');const stamping=sim.tasks.find(task=>task.state==='stamping'&&taskAge(task,time)>=67.8&&taskAge(task,time)<68.8);
+    const review = sim.tasks.find(task => task.state === 'reviewing');
+    const stamping=sim.tasks.find(task=>task.state==='stamping'&&taskAge(task,time)>=67.8&&taskAge(task,time)<68.8);
     const archiving=sim.tasks.map(task=>archiveTransfer(task,time)).find(Boolean);container.dataset.archiving=archiving?'depositing':'idle';
     stamp.position.set(paperX,1.12-Math.max(0,Math.sin(time*6))*.15,paperZ);stamp.visible=sim.mode==='demo'&&!!review;
     completeStamp.position.set(resultPoint.x,1.98-Math.max(0,Math.sin(time*7))*.2,resultPoint.z);completeStamp.visible=!!stamping;
     decisionLabel.style.display = review || participant ? 'block' : 'none';
+    if (decisionLabel instanceof HTMLButtonElement && decisions) decisionLabel.disabled = !decisions.available();
     if (review || participant) {
       const rejected = !!review?.rejected;
-      decisionLabel.textContent = t(sim.mode === 'live' ? 'approval' : rejected ? 'rejected' : 'approved');
+      const text = t(sim.mode === 'live' ? 'approval' : rejected ? 'rejected' : 'approved');
+      if (decisionLabel.textContent !== text) decisionLabel.textContent = text;
       decisionLabel.classList.toggle('rejected', rejected);
       (seal.material as THREE.MeshBasicMaterial).color.set(rejected ? 0xd18b7b : 0x6f6c9f);
     }

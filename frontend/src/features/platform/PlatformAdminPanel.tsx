@@ -264,7 +264,6 @@ export function PlatformAdminPanel() {
   const successful = results.filter((result) => result.status === 'success').length;
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
-      <NoticeTip kind="info" title={t('adminHint')} />
       <div>
         {withReason(
           <Button

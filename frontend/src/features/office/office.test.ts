@@ -19,6 +19,7 @@ function workitem(bucket: OfficeTask['bucket'], waiting = false): OfficeTask {
 function snapshot(task: OfficeTask, members: OfficeMember[] = [worker]): OfficeSnapshot {
   return {
     members, partialFailure: false, updatedAt: '', events: [],
+    decisionItems: task.waiting ? [{ workitemId: Number(task.id), title: task.title, agentId: members[0]?.id ?? null }] : [],
     counts: { pending: Number(task.bucket === 'pending'), active: Number(task.bucket === 'active'), done: Number(task.bucket === 'done') },
     tasks: { pending: [], active: [], done: [], [task.bucket]: [task] },
   };
@@ -78,7 +79,7 @@ it('uses online executors and actual running assignments to assemble the workspa
           { agentId: 12, status: 'OFFLINE', lastHeartbeat: '2026-11-18T03:10:00Z' },
         ] };
       case '/api/office/activity':
-        return { data: { generatedAt: 1, events: [], agents: [
+        return { data: { generatedAt: 1, events: [], decisionItems: [], agents: [
           { agentId: 11, state: 'WORKING', online: true, runningTasks: 1, workitemIds: [25] },
         ] } };
       default:
@@ -132,6 +133,32 @@ it('places a confirmed reviewer at the decision table on first load', () => {
   const actor = visual.agents.find(agent => agent.memberId === reviewer.id);
   expect(actor?.state).toBe('decision');
   expect(actor?.position).toEqual(decisionPoint);
+});
+
+it('uses a decision beyond the recent page and ignores past completion while the decision is pending', () => {
+  const visual = new LiveOfficeAnimator();
+  const release = { ...worker, id: 18, state: 'waiting' as const, runningTasks: 0, workitemIds: [] };
+  const idle = { ...release, state: 'idle' as const };
+  const oldTask = workitem('active');
+  visual.sync(snapshot(oldTask, [idle]), [idle]);
+  visual.sync({ ...snapshot(oldTask, [idle]), events: [officeEvent('old-delivery', 'WORKITEM_DELIVERED', release.id)] }, [idle]);
+  visual.advance(0.05);
+  expect(visual.agents.find(agent => agent.memberId === release.id)?.state).toBe('delivering');
+  const current = snapshot(oldTask, [release]);
+  current.tasks.active = Array.from({ length: 16 }, (_, i) => ({ ...oldTask, id: String(i + 30) }));
+  current.counts.active = 27;
+  current.decisionItems = [{ workitemId: 25, title: 'Assigned to a human', agentId: release.id }];
+  current.events = [officeEvent('previous-completion', 'STEP_COMPLETED', release.id)];
+  visual.sync(current, [release]);
+  for (let frame = 0; frame < 500; frame++) visual.advance(0.05);
+  expect(visual.agents.find(agent => agent.memberId === release.id)).toMatchObject({
+    state: 'decision', position: decisionPoint, taskId: '25',
+  });
+  expect(visual.tasks).toEqual([expect.objectContaining({ id: '25', state: 'reviewing' })]);
+  visual.sync({ ...current, members: [{ ...release, state: 'working', runningTasks: 1, workitemIds: ['26'] }] },
+    [{ ...release, state: 'working', runningTasks: 1, workitemIds: ['26'] }]);
+  expect(visual.agents.find(agent => agent.memberId === release.id)).toMatchObject({ state: 'working', taskId: '26' });
+  expect(visual.tasks).toEqual([expect.objectContaining({ id: '25', state: 'reviewing' })]);
 });
 
 it('keeps every working employee in the work area when all twelve chairs are in use', () => {

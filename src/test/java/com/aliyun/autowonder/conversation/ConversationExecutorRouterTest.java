@@ -18,22 +18,7 @@ class ConversationExecutorRouterTest {
         var router = new ConversationExecutorRouter(refs, selector);
         when(selector.select(3L, 9L, null)).thenReturn(null);
         when(selector.selectQueueOwner(3L, 9L, null)).thenReturn(9L);
-        assertEquals(9L, router.selectDesign(1L, 3L, 50L, 9L, false));
-    }
-
-    @Test
-    void managedPreparationRequiresCompatibleExecutorsOnStartAndReplacement() {
-        var refs = mock(AgentEnvironmentVariableRefDao.class);
-        var selector = mock(ExecutorSelector.class);
-        var router = new ConversationExecutorRouter(refs, selector);
-        String feature = ExecutorProtocolFeatures.PRD_DESIGN_HANDOFF_V1;
-        when(selector.select(3L, 9L, feature)).thenReturn(10L);
-        assertEquals(10L, router.selectDesign(1L, 3L, 50L, 9L, true));
-
-        when(refs.listByVersion(1L, 50L)).thenReturn(List.of(new AgentEnvironmentVariableRefDO()));
-        String requirements = feature + "," + ExecutorProtocolFeatures.AGENT_ENVIRONMENT_VARIABLES_V1;
-        when(selector.selectQueueOwner(3L, null, requirements, 9L)).thenReturn(11L);
-        assertEquals(11L, router.selectDesignPreparationReplacement(1L, 3L, 50L, 9L, true));
+        assertEquals(9L, router.selectDesign(1L, 3L, 50L, 9L));
     }
     @Test
     void managedDesignStaysOnItsOwnerAndStillHonorsBoundEnvironmentVariables() {

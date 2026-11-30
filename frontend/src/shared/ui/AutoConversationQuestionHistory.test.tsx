@@ -54,6 +54,19 @@ describe('automatic durable question history', () => {
     expect(view.container.querySelector('[data-question-id="1"]')).toBeFalsy();
     view.unmount();
   });
+  it('stops automatic newer paging when the server keeps reporting the same page', async () => {
+    let pageReads = 0;
+    vi.mocked(apiClient.get).mockImplementation(async url => {
+      if (!String(url).endsWith('/page')) throw new Error('settled card without more content must not be re-read');
+      pageReads += 1;
+      return { data: { items: [{ ...card, contentHasMore: false }], hasMore: true, nextBeforeId: 4, nextAfterId: 4 } } as never;
+    });
+    const view = render(<AutoConversationQuestionHistory base="/same-page" conversationId={2} turnId={3} entries={[]} />);
+    await waitFor(() => expect(pageReads).toBeGreaterThanOrEqual(2));
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(pageReads).toBe(2);
+    view.unmount();
+  });
   it('restores a newly settled durable answer after an initially empty active turn', async () => {
     vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { items: [], hasMore: false, nextBeforeId: null, nextAfterId: null } })
       .mockResolvedValueOnce({ data: { items: [{ ...card, contentHasMore: false, message: 'Saved after opening' }], hasMore: false, nextBeforeId: 4, nextAfterId: 4 } });

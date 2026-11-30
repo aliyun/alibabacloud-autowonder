@@ -79,6 +79,8 @@
   border-radius: 5px; font-size: 10px; font-weight: 650; font-variant-numeric: tabular-nums;
 }
 .awo-labels .decision-bubble { color: #ffe5b9; background: #493b29; border-color: #b49a72; }
+.awo-labels button.decision-bubble:enabled { pointer-events: auto; }
+.awo-labels button.decision-bubble:enabled:is(:hover, :focus-visible) { background: #624d34; text-decoration: underline; }
 .awo-labels .agent-label[data-action^='cue'] {
   --speech: #95ebdb;
   border-color: color-mix(in srgb, var(--speech) 68%, #212d41);

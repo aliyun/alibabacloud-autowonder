@@ -74,7 +74,27 @@ describe('Sidebar', () => {
 
     const footer = container.querySelector('.aw-rail-foot') as HTMLElement;
     expect(Array.from(footer.querySelectorAll('.aw-rail-row')).map((node) => node.textContent))
-      .toEqual(['设置', '关于平台']);
+      .toEqual(['空间设置', '平台设置', '关于平台']);
+    expect(screen.getByRole('button', { name: '空间设置' }).querySelector('[data-glyph="gear"]')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '平台设置' }).querySelector('[data-glyph="sliders"]')).toBeInTheDocument();
+  });
+
+  it('opens platform settings for a workspace member', async () => {
+    useAuthStore.getState().setUser({ id: 7, username: 'member', nickname: '成员', email: 'member@example.com' });
+    useAuthStore.getState().setCurrentWorkspace({ id: 1, name: '研发空间', description: '' }, 'READ_ONLY');
+    render(
+      <TestWrapper>
+        <Routes>
+          <Route path="/workspaces/branding" element={<h1>平台配置</h1>} />
+          <Route path="*" element={<Sidebar />} />
+        </Routes>
+      </TestWrapper>,
+    );
+
+    const platform = screen.getByRole('link', { name: '平台设置' });
+    expect(platform).toHaveAttribute('href', '/workspaces/branding');
+    await userEvent.click(platform);
+    expect(await screen.findByRole('heading', { name: '平台配置' })).toBeInTheDocument();
   });
 
   it('marks the current rail item and opens the settings panel from the rail', async () => {
@@ -83,15 +103,15 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: '工单' })).toHaveAttribute('aria-current', 'page');
     expect(container.querySelector('.aw-panel')).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: '设置' }));
+    await userEvent.click(screen.getByRole('button', { name: '空间设置' }));
 
     const panel = container.querySelector('.aw-panel') as HTMLElement;
-    expect(panel.querySelector('.aw-panel-title')).toHaveTextContent('设置');
+    expect(panel.querySelector('.aw-panel-title')).toHaveTextContent('空间设置');
     expect(Array.from(panel.querySelectorAll('.aw-panel-item')).map((node) => node.textContent))
       .toEqual(SETTINGS_PANEL_LABELS);
     expect(Array.from(panel.querySelectorAll('.aw-panel-group-title')).map((node) => node.textContent))
       .toEqual(['数字员工', '知识', '配置', '空间与权限', '合规']);
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: '空间设置' })).toHaveAttribute('aria-current', 'true');
     // 面板只补页面入口，轨道分组仍保留。
     expect(screen.getByRole('link', { name: '工单' })).toBeInTheDocument();
   });
@@ -99,7 +119,7 @@ describe('Sidebar', () => {
   it('keeps the settings space selected on settings, employees and knowledge pages', () => {
     const { container, unmount } = render(<TestWrapper initialEntry="/settings/members"><Sidebar /></TestWrapper>);
 
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: '空间设置' })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('link', { name: '成员管理' })).toHaveAttribute('aria-current', 'page');
     const settingsPanel = container.querySelector('.aw-panel') as HTMLElement;
     expect(Array.from(settingsPanel.querySelectorAll('.aw-panel-item')).map((node) => node.textContent))
@@ -107,7 +127,7 @@ describe('Sidebar', () => {
     unmount();
 
     const second = render(<TestWrapper initialEntry="/agents"><Sidebar /></TestWrapper>);
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: '空间设置' })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('link', { name: '数字员工' })).toHaveAttribute('aria-current', 'page');
     expect(second.container.querySelector('.aw-panel')).not.toBeNull();
   });
@@ -119,7 +139,7 @@ describe('Sidebar', () => {
 
     expect(await screen.findByRole('link', { name: '数字员工，4 个版本待审核' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /4 个版本待审核/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '设置' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '空间设置' })).toBeInTheDocument();
   });
 
   it('labels the rail toggle 收起 / 展开 and calls the layout handler', async () => {
@@ -203,6 +223,7 @@ describe('Sidebar', () => {
     try {
       const { container } = render(<TestWrapper initialEntry="/workitems"><Sidebar /></TestWrapper>);
       expect(screen.queryByRole('button', { name: '收起' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '平台设置' })).toHaveAttribute('href', '/workspaces/branding');
       const rows = Array.from(container.querySelectorAll('.aw-rail-row'));
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -210,15 +231,15 @@ describe('Sidebar', () => {
         expect(row.getAttribute('aria-label')).toBe(label);
         expect(label).not.toBe('');
       }
-      await userEvent.click(screen.getByRole('button', { name: '设置' }));
+      await userEvent.click(screen.getByRole('button', { name: '空间设置' }));
       expect(container.querySelector('.aw-panel')).toHaveClass('open');
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(container.querySelector('.aw-panel')).toBeNull());
-      fireEvent.mouseEnter(screen.getByRole('button', { name: '设置' }));
+      fireEvent.mouseEnter(screen.getByRole('button', { name: '空间设置' }));
       expect(container.querySelector('.aw-panel')).toHaveClass('open');
       fireEvent.mouseLeave(container.querySelector('.aw-nav-wrap') as HTMLElement);
       await waitFor(() => expect(container.querySelector('.aw-panel')).toBeNull());
-      fireEvent.focus(screen.getByRole('button', { name: '设置' }));
+      fireEvent.focus(screen.getByRole('button', { name: '空间设置' }));
       expect(container.querySelector('.aw-panel')).toHaveClass('open');
     } finally { restore(); }
   });
@@ -227,7 +248,7 @@ describe('Sidebar', () => {
     localStorage.setItem('autowonder.sidebar.lastSettingsPath', '/workitems');
     try {
       const { container } = render(<TestWrapper initialEntry="/workitems"><Sidebar /></TestWrapper>);
-      await userEvent.click(screen.getByRole('button', { name: '设置' }));
+      await userEvent.click(screen.getByRole('button', { name: '空间设置' }));
       expect(container.querySelector('.aw-panel')).not.toBeNull();
       expect(screen.getByRole('link', { name: '数字员工' })).toHaveAttribute('aria-current', 'page');
     } finally {
@@ -242,7 +263,7 @@ describe('Sidebar', () => {
     try {
       const { container } = render(<TestWrapper initialEntry="/workitems"><Sidebar /></TestWrapper>);
       expect(screen.getByRole('link', { name: '工单' })).toHaveAttribute('aria-current', 'page');
-      await userEvent.click(screen.getByRole('button', { name: '设置' }));
+      await userEvent.click(screen.getByRole('button', { name: '空间设置' }));
       expect(container.querySelector('.aw-panel')).not.toBeNull();
       expect(getItem).toHaveBeenCalled();
       expect(setItem).toHaveBeenCalled();
@@ -254,7 +275,7 @@ describe('Sidebar', () => {
   it('shows the auto-collapsed settings rail toggle labelled 展开', () => {
     render(<TestWrapper initialEntry="/settings/members"><Sidebar collapsed onToggleCollapsed={vi.fn()} /></TestWrapper>);
     expect(screen.getByRole('button', { name: '展开' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: '空间设置' })).toHaveAttribute('aria-current', 'true');
   });
 
   it('derives the settings panel from the route and closes it outside settings', async () => {
@@ -266,7 +287,7 @@ describe('Sidebar', () => {
     expect(container.querySelector('.aw-panel')).toBeNull();
     expect(screen.getByRole('link', { name: '关于平台' })).toHaveAttribute('aria-current', 'page');
 
-    await userEvent.click(screen.getByRole('button', { name: '设置' }));
+    await userEvent.click(screen.getByRole('button', { name: '空间设置' }));
     await waitFor(() => expect(container.querySelector('.aw-panel')).not.toBeNull());
   });
 });

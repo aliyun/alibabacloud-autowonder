@@ -1,16 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/shared/i18n';
 import { useLocalizedValidation } from '@/shared/i18n/useLocalizedValidation';
-import { PageBackButton } from '@/shared/ui/PageBackButton';
-import { PageHead } from '@/shared/ui/PageHead';
 import { PlatformShell } from '@/shared/ui/PlatformShell';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Card, Form, Input, Modal, Radio, Select, Switch, Tabs, Tag, Typography, Upload, message, type InputProps } from 'antd';
-import { EyeOutlined, EyeInvisibleOutlined } from '@ant-design/icons';
+import { Button, Card, ColorPicker, Form, Input, Modal, Radio, Select, Switch, Tabs, Tag, Typography, Upload, message, type InputProps } from 'antd';
+import { ArrowLeftOutlined, EyeOutlined, EyeInvisibleOutlined } from '@ant-design/icons';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
-import type { UploadRequestOption } from 'rc-upload/lib/interface';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   BRANDING_ADMIN_QUERY_KEY,
   BRANDING_QUERY_KEY,
@@ -40,6 +37,7 @@ import { NoticeTip } from '@/shared/ui/NoticeTip';
 import './messageChannel.css';
 import { PlatformAdminPanel } from './PlatformAdminPanel';
 import { SsoConfigPanel } from './SsoConfigPanel';
+import { BrandingLogoCropDialog } from './BrandingLogoCropDialog';
 import { UserManagementPanel } from './UserManagementPanel';
 import { FeatureSwitchesPanel } from './FeatureSwitchesPanel';
 import { MailSettingsPanel } from './MailSettingsPanel';
@@ -56,34 +54,56 @@ type BrandingColorInputProps = Omit<InputProps, 'value' | 'onChange'> & {
   onChange?: (value: string) => void;
 };
 
-/** Both controls edit the same Form field; the native picker never receives an invalid draft. */
-function BrandingColorInput({ value = '', onChange, disabled, id, ...inputProps }: BrandingColorInputProps) {
+function BrandingColorInput({ value = '', onChange, children, disabled, id, ...inputProps }: BrandingColorInputProps) {
   const { t } = useTranslation('platform');
   const [lastValidColor, setLastValidColor] = useState(DEFAULT_BRANDING.primaryColor);
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const isValid = HEX_COLOR_PATTERN.test(value);
   useEffect(() => {
     if (isValid) setLastValidColor(value);
   }, [isValid, value]);
 
+  useEffect(() => {
+    if (!open || disabled) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', dismiss);
+    return () => document.removeEventListener('keydown', dismiss);
+  }, [open, disabled]);
+
+  const color = isValid ? value : lastValidColor;
+  const [red, green, blue] = [1, 3, 5].map((start) => parseInt(color.slice(start, start + 2), 16));
   return (
-    <div className="aw-branding-color-row">
-      <Input
-        type="color"
-        aria-label={t('chooseColor')}
-        disabled={disabled}
-        value={(isValid ? value : lastValidColor).toLowerCase()}
-        onChange={(event) => onChange?.(event.target.value)}
-      />
-      <Input
-        {...inputProps}
-        id={id}
-        className="aw-branding-color-hex"
-        aria-label={t('primaryColorHex')}
-        disabled={disabled}
-        value={value}
-        onChange={(event) => onChange?.(event.target.value)}
-      />
-    </div>
+    <>
+      <div className="aw-branding-color-options">
+        <ColorPicker value={color} disabledAlpha disabled={disabled} open={open} onOpenChange={setOpen}
+          placement="bottomLeft" onChange={(picked) => onChange?.(picked.toHexString())}>
+          <button type="button" ref={trigger} className="aw-branding-custom-color" disabled={disabled}
+            aria-expanded={open && !disabled}>
+            <span aria-hidden="true" className="aw-branding-spectrum-dot" />
+            {t('customColor')}
+          </button>
+        </ColorPicker>
+        {children}
+      </div>
+      <div className="aw-branding-color-row">
+        <div className="aw-branding-color-field">
+          <label htmlFor={id}>{t('hex')}</label>
+          <Input {...inputProps} id={id} aria-label={t('primaryColorHex')}
+            prefix={<span className="aw-branding-selected-dot" aria-hidden="true" style={{ backgroundColor: color }} />}
+            disabled={disabled} value={value} onChange={(event) => onChange?.(event.target.value)} />
+        </div>
+        <label className="aw-branding-color-field">
+          <span>{t('rgb')}</span>
+          <output aria-label={t('rgb')}>{t('rgbValue', { red, green, blue })}</output>
+        </label>
+      </div>
+    </>
   );
 }
 
@@ -173,6 +193,7 @@ export function BrandingConfigPage() {
   });
 
   const [activeTab, setActiveTab] = useState(readPlatformConfigTab);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   // 通知深链携带的合法查询参数优先于标签页记忆（例如 status=PENDING_REVIEW / userId）。
   const [searchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
@@ -330,15 +351,6 @@ export function BrandingConfigPage() {
     onError: (error: Error) => message.error(error.message || i18n.t('platform:logoUploadFailed')),
   });
 
-  const handleUpload = async (options: UploadRequestOption) => {
-    try {
-      await logoMutation.mutateAsync(options.file as File);
-      options.onSuccess?.({}, new XMLHttpRequest());
-    } catch (error) {
-      options.onError?.(error as Error);
-    }
-  };
-
   const handleImSubmit = async () => {
     if (!messageWritesAvailable || !provider || channelWriteLock.current) return;
     channelWriteLock.current = true;
@@ -417,8 +429,6 @@ export function BrandingConfigPage() {
 
   const brandingPane = (
     <>
-      <NoticeTip kind="info" className="aw-branding-hint" title={t('brandingHint')} />
-
       <Form
         form={form}
         layout="vertical"
@@ -460,11 +470,11 @@ export function BrandingConfigPage() {
                   beforeUpload={(file) => {
                     if (file.size > 512 * 1024) {
                       message.error(t('logoTooLarge'));
-                      return Upload.LIST_IGNORE;
+                    } else {
+                      setLogoFile(file);
                     }
-                    return true;
+                    return Upload.LIST_IGNORE;
                   }}
-                  customRequest={handleUpload}
                 >
                   <Button
                     icon={<AwStrokeIcon name="upload" />}
@@ -480,41 +490,40 @@ export function BrandingConfigPage() {
             </div>
           </Card>
 
-          <Card title={t('themeColors')}>
+          <Card className="aw-branding-theme-card" title={t('themeColors')}>
             <Typography.Paragraph type="secondary" className="aw-branding-accent-hint">{t('accentHint')}</Typography.Paragraph>
             <div className="aw-branding-theme-fields">
-              <Form.Item label={t('presetColors')}>
-                <Radio.Group
-                  value={selectedTheme ?? null}
-                  className="aw-branding-presets"
-                  onChange={(event) => {
-                    const preset = THEME_PRESETS.find((item) => item.key === event.target.value);
-                    if (preset) {
-                      form.setFieldsValue({ themeKey: preset.key, primaryColor: preset.primaryColor });
-                    }
-                  }}
-                >
-                  {THEME_PRESETS.map((theme) => (
-                    <Radio.Button
-                      key={theme.key}
-                      value={theme.key}
-                      style={{ borderColor: selectedTheme === theme.key ? primaryColor : 'var(--aw-border)' }}
-                    >
-                      <span className="aw-branding-preset-label">
-                        <span aria-hidden="true" className="aw-branding-preset-dot" style={{ background: theme.primaryColor }} />
-                        <span>{t(`themes.${theme.key}`)}</span>
-                      </span>
-                    </Radio.Button>
-                  ))}
-                </Radio.Group>
-              </Form.Item>
               <Form.Item
                 label={t('primaryColor')}
                 name="primaryColor"
-                extra={t('primaryColorHint')}
                 rules={[{ required: true, pattern: HEX_COLOR_PATTERN, message: t('colorRequired') }]}
               >
-                <BrandingColorInput disabled={brandingDisabled} />
+                <BrandingColorInput disabled={brandingDisabled}>
+                  <Radio.Group
+                    aria-label={t('presetColors')}
+                    value={selectedTheme ?? null}
+                    className="aw-branding-presets"
+                    onChange={(event) => {
+                      const preset = THEME_PRESETS.find((item) => item.key === event.target.value);
+                      if (preset) {
+                        form.setFieldsValue({ themeKey: preset.key, primaryColor: preset.primaryColor });
+                      }
+                    }}
+                  >
+                    {THEME_PRESETS.map((theme) => (
+                      <Radio.Button
+                        key={theme.key}
+                        value={theme.key}
+                        style={{ borderColor: selectedTheme === theme.key ? primaryColor : 'var(--aw-border)' }}
+                      >
+                        <span className="aw-branding-preset-label">
+                          <span aria-hidden="true" className="aw-branding-preset-dot" style={{ background: theme.primaryColor }} />
+                          <span>{t(`themes.${theme.key}`)}</span>
+                        </span>
+                      </Radio.Button>
+                    ))}
+                  </Radio.Group>
+                </BrandingColorInput>
               </Form.Item>
             </div>
           </Card>
@@ -532,13 +541,22 @@ export function BrandingConfigPage() {
           </Button>
         </div>
       </Form>
+      {logoFile && isPlatformAdmin && (
+        <BrandingLogoCropDialog
+          file={logoFile}
+          onCancel={() => setLogoFile(null)}
+          onUpload={async (file) => {
+            await logoMutation.mutateAsync(file);
+            setLogoFile(null);
+          }}
+        />
+      )}
     </>
   );
 
   const switchTargetLabel = switchTarget === IM_PROVIDERS.FEISHU
     ? t('feishu')
     : switchTarget === IM_PROVIDERS.WECOM ? t('wecom') : t('dingtalk');
-  const otherProviderLabel = isWecom || provider === FEISHU_PROVIDER ? t('dingtalk') : t('feishu');
   const imDirty = notificationDirty || groupChatDirty;
   const notificationPane = (
     <div className="aw-platform-message-panels">
@@ -557,6 +575,7 @@ export function BrandingConfigPage() {
             </div>
           </div>
           <Button
+            autoInsertSpace={false}
             onClick={() => {
               if (channelWriteLock.current || !messageWritesAvailable) return;
               setSwitchTarget(nextSwitchTarget(provider));
@@ -565,9 +584,7 @@ export function BrandingConfigPage() {
             }}
             disabled={notificationDisabled}
           >
-            {selectionKnown
-              ? t('switchChannel', { provider: otherProviderLabel })
-              : t('switchChannelPending')}
+            {t('switchChannel')}
           </Button>
         </div>
       </Card>
@@ -733,13 +750,13 @@ export function BrandingConfigPage() {
   return (
     <PlatformShell topbar={<WorkspacePageHeader />}>
       <div className="aw-branding-config">
-        <PageHead
-          title={t('configuration')}
-          description={t('configurationDescription')}
-          actions={<PageBackButton to="/workspaces" label={t('backWorkspaces')} compact={false} />}
-        />
-
         <Tabs
+          tabBarExtraContent={{ right: (
+            <Link className="aw-platform-back" to="/workspaces" aria-label={t('backWorkspaces')}>
+              <ArrowLeftOutlined aria-hidden="true" />
+              {t('backShort')}
+            </Link>
+          ) }}
           activeKey={resolvedActiveTab}
           onChange={(key) => {
             setActiveTab(key);

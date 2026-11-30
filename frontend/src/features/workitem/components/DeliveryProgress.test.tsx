@@ -1992,7 +1992,9 @@ describe('DeliveryProgress', () => {
     expect(within(liveRegion).getByTestId('live-activity-dispatch-select')).toBeInTheDocument();
     expect(within(liveRegion).getByText(/Dispatch 302（最新）/)).toBeInTheDocument();
     // CR-1: a finished agent (realtime disabled) still shows its persisted actions.
-    expect(await within(liveRegion).findByText('返工完成')).toBeInTheDocument();
+    const strip = await within(liveRegion).findByTestId('live-activity-current');
+    expect(strip).toHaveTextContent('返工完成');
+    expect(within(within(liveRegion).getByTestId('live-activity-timeline')).getByText('返工完成')).toBeInTheDocument();
   });
 
   it('keeps long agent names horizontal and collapses artifact files by default', async () => {
@@ -3053,5 +3055,80 @@ describe('DeliveryProgress notice and rail fallbacks', () => {
     const row = screen.getByTestId('delivery-agent-row');
     expect(row.querySelector('.aw-fn-mark')).toHaveTextContent('·');
     expect(row.querySelector('.aw-agent-meta:not(.is-credits)')).toBeNull();
+  });
+});
+
+describe('DeliveryProgress nullable agent names', () => {
+  const stepFor = (agentId: number, dispatchId: number, agentName: string | null): DeliveryStep => ({
+    stepId: 100 + agentId, name: '开发', status: 'active', agentName, executorName: null,
+    error: null, subSteps: null, durationMs: 1000,
+    attempts: [{ dispatchId, agentId, agentName, executorName: null, status: 'RUNNING', startedAt: null, durationMs: 1000 }],
+  });
+
+  it('keeps the rail, workbench and stage list usable for null, empty and whitespace agent names', async () => {
+    const progress: DeliveryProgressModel = {
+      steps: [],
+      agents: [
+        { agentId: 41, agentName: null, status: 'active', durationMs: 1000, steps: [stepFor(41, 501, null)] },
+        { agentId: 42, agentName: '', status: 'failed', durationMs: 2000, steps: [stepFor(42, 502, '')] },
+        { agentId: 43, agentName: '   ', status: 'paused', durationMs: 3000, steps: [stepFor(43, 503, '   ')] },
+      ],
+      // 只在 executions 里出现的数字人也要走同一套名称兜底。
+      executions: [{ dispatchId: 601, agentId: 60, agentName: null, executorName: null, status: 'SUCCEEDED', startedAt: null, durationMs: null }],
+    };
+    render(<DeliveryProgress progress={progress} />);
+    const rail = screen.getByTestId('delivery-rail');
+    const rows = within(rail).getAllByTestId('delivery-agent-row');
+    expect(rows).toHaveLength(4);
+    rows.forEach(row => {
+      expect(row.querySelector('.aw-fn-mark')).toHaveTextContent('·');
+      expect(row.querySelector('.aw-agent-name')).toHaveTextContent('—');
+    });
+    expect(screen.getByTestId('current-agent-name')).toHaveTextContent('—');
+
+    // 原工作台入口仍可从数字人行打开，且详情与阶段列表用同一套名称兜底。
+    fireEvent.click(rows[0]);
+    const workbench = await screen.findByTestId('delivery-workbench');
+    expect(within(workbench).getByTestId('selected-agent-name')).toHaveTextContent('—');
+    within(workbench).getAllByTestId('agent-progress-name').forEach(node => expect(node).toHaveTextContent('—'));
+    fireEvent.click(within(workbench).getByRole('tab', { name: '执行详情' }));
+    await waitFor(() => expect(within(workbench).getByRole('tabpanel', { name: '执行详情' })).toBeVisible());
+    expect(within(workbench).getByTestId('delivery-step-141')).toBeVisible();
+    expect(within(workbench).getByTestId('delivery-stage-attempt')).toHaveTextContent('第1次: —');
+  });
+
+  it('keeps the original Chinese name, avatar initial and workbench entry', async () => {
+    const progress: DeliveryProgressModel = {
+      steps: [],
+      agents: [
+        { agentId: 41, agentName: '开发 Dev', status: 'active', durationMs: 60_000, steps: [stepFor(41, 501, '开发 Dev')] },
+      ],
+      executions: [
+        { dispatchId: 501, agentId: 41, agentName: '开发 Dev', executorName: null, status: 'RUNNING', startedAt: null, durationMs: 60_000 },
+        { dispatchId: 502, agentId: 41, agentName: '开发 Dev', executorName: null, status: 'SUCCEEDED', startedAt: null, durationMs: 30_000 },
+      ],
+    };
+    render(<DeliveryProgress progress={progress} />);
+    const rail = screen.getByTestId('delivery-rail');
+    const row = within(rail).getByTestId('delivery-agent-row');
+    expect(row.querySelector('.aw-fn-mark')).toHaveTextContent('开');
+    expect(row.querySelector('.aw-agent-name')).toHaveTextContent('开发 Dev');
+    expect(screen.getByTestId('current-agent-name')).toHaveTextContent('开发 Dev');
+
+    fireEvent.click(row);
+    const workbench = await screen.findByTestId('delivery-workbench');
+    expect(within(workbench).getByTestId('selected-agent-name')).toHaveTextContent('开发 Dev');
+    within(workbench).getAllByTestId('agent-progress-name').forEach(node => expect(node).toHaveTextContent('开发 Dev'));
+    fireEvent.click(within(workbench).getByRole('tab', { name: '执行详情' }));
+    await waitFor(() => expect(within(workbench).getByRole('tabpanel', { name: '执行详情' })).toBeVisible());
+    // 无阶段明细的最新执行仍显示原名称。
+    expect(within(workbench).getByText('执行者: 开发 Dev')).toBeVisible();
+    fireEvent.click(within(workbench).getByRole('button', { name: '更早 1 次' }));
+    fireEvent.click(within(workbench).getByRole('button', { name: /Dispatch 501/ }));
+    await waitFor(() => expect(within(workbench).getByTestId('delivery-step-141')).toHaveTextContent('开发'));
+    expect(within(workbench).getByText('执行者: 开发 Dev')).toBeVisible();
+    // 没有阶段明细的历史执行仍显示原名称。
+    fireEvent.click(within(workbench).getByRole('button', { name: /Dispatch 502/ }));
+    await waitFor(() => expect(within(workbench).getByText('执行者: 开发 Dev')).toBeVisible());
   });
 });

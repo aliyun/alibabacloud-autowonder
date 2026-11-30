@@ -52,7 +52,7 @@ export class LiveOfficeAnimator implements VisualState {
   private initialized = false;
   private activityIds: Set<string> | null = null;
   private eventIds: Set<string> | null = null;
-  private owners = new Map<string, number>();
+  private decisionIds = new Set<string>();
   private targets = new Map<number, { point: Point; state: string; seatKind: string | null; seatIndex: number | null }>();
   private entering = new Set<number>();
   private arrivalCues = new Map<number, 'cueRest' | 'cueReview'>();
@@ -80,23 +80,34 @@ export class LiveOfficeAnimator implements VisualState {
     if (snapshot.members === null) return;
     this.selected = selected;
     this.simulation?.sync(selected, this.time);
-    const currentTasks = Object.values(snapshot.tasks).flatMap(tasks => tasks ?? []);
+    const decisions = snapshot.decisionItems ?? [];
+    const reviewByMember = new Map<number, string>();
+    for (const item of decisions) {
+      if (item.agentId != null && !reviewByMember.has(item.agentId)) {
+        reviewByMember.set(item.agentId, String(item.workitemId));
+      }
+    }
     const fresh = this.latest !== snapshot;
     if (fresh) {
-      const owners = new Map<string, number>();
-      const membersById = new Map(snapshot.members.map(member => [String(member.id), member]));
-      for (const task of currentTasks) {
-        const executing = snapshot.members.filter(member => member.workitemIds.includes(task.id));
-        const assignee = task.assigneeId === null ? undefined : membersById.get(task.assigneeId);
-        const owner = executing.length === 1 ? executing[0].id : assignee?.id ??
-          (executing.length === 0 && task.waiting ? this.owners.get(task.id) : undefined);
-        if (owner != null) owners.set(task.id, owner);
+      this.decisionIds = new Set(decisions.map(item => String(item.workitemId)));
+      const protectedMembers = new Set(snapshot.members
+        .filter(member => member.state === 'working' || reviewByMember.has(member.id)).map(member => member.id));
+      if (this.liveHandoff && [this.liveHandoff.from, this.liveHandoff.to].some(slot => {
+        const memberId = this.liveAgents[slot].memberId;
+        return memberId != null && reviewByMember.has(memberId);
+      })) this.liveHandoff = null;
+      this.archives = this.archives.filter(item => !this.decisionIds.has(item.taskId) && !protectedMembers.has(item.memberId));
+      if (this.archive) {
+        const { taskId, slot } = this.archive;
+        const memberId = this.liveAgents[slot].memberId;
+        if (this.decisionIds.has(taskId) || (memberId != null && protectedMembers.has(memberId))) {
+          this.clearArchive();
+          this.targets.delete(slot);
+        }
       }
-      const reviews = currentTasks.filter(task => task.waiting);
-      this.liveTasks = [...this.liveTasks.filter(task => task.state === 'stamping'), ...reviews.map(task => ({
-        ...task, state: 'reviewing', agents: [], started: null, readyAt: 0, job: 0, progress: 0, history: [], rejected: false,
+      this.liveTasks = [...this.liveTasks.filter(task => task.state === 'stamping'), ...decisions.map(item => ({
+        id: String(item.workitemId), state: 'reviewing', agents: [], started: null, readyAt: 0, job: 0, progress: 0, history: [], rejected: false,
       }))];
-      this.owners = owners;
     }
     this.latest = snapshot;
     const roster = new Set(selected.map(member => member.id));
@@ -111,8 +122,7 @@ export class LiveOfficeAnimator implements VisualState {
       }
     }
     const chiefId = selected.find(member => member.chief)?.id;
-    const reviewing = new Set((snapshot.tasks.active ?? []).filter(item => item.waiting).map(item => this.owners.get(item.id)));
-    const resting = selected.filter(m => !m.chief && !['working', 'preparing'].includes(m.state) && !reviewing.has(m.id));
+    const resting = selected.filter(m => !m.chief && !['working', 'preparing'].includes(m.state) && !reviewByMember.has(m.id));
     this.loungeSpots = assignLoungeSpots(resting.map(m => m.id), this.loungeSpots);
     const usedSeats = new Set<number>();
     for (const member of selected) {
@@ -136,10 +146,9 @@ export class LiveOfficeAnimator implements VisualState {
       }
       const agent = this.liveAgents[slot];
       agent.name = member.name; agent.role = member.role; agent.color = GROUP_COLORS[member.group]; agent.memberId = member.id;
-      const ownedTasks = (snapshot.tasks.active ?? []).filter(item => this.owners.get(item.id) === member.id);
-      const task = ownedTasks.find(item => item.waiting) ?? ownedTasks[0];
-      const waiting = slot !== 7 && (member.state === 'waiting' || !!task?.waiting);
-      const working = ['working', 'preparing'].includes(member.state) && slot !== 7;
+      const reviewTaskId = reviewByMember.get(member.id);
+      const waiting = slot !== 7 && member.state !== 'working' && reviewTaskId !== undefined;
+      const working = slot !== 7 && !waiting && ['working', 'preparing'].includes(member.state);
       const restSpot = this.loungeSpots.get(member.id);
       let point: Point = restSpot === undefined ? dispatch.coordinator : homes[restSpot];
       const state = slot === 7 ? 'dispatching' : waiting ? 'decision' : member.state;
@@ -154,7 +163,7 @@ export class LiveOfficeAnimator implements VisualState {
           seatKind = seat < workSeats.length ? 'work' : null; point = workPositions[seat];
         } else seatKind = null;
       }
-      if (waiting) point = decisionPoint;
+      if (waiting) { point = decisionPoint; seatKind = null; seatIndex = null; }
       const previous = this.targets.get(slot);
       this.targets.set(slot, { point, state, seatKind, seatIndex });
       if (previous && previous.state !== state) {
@@ -163,7 +172,7 @@ export class LiveOfficeAnimator implements VisualState {
         if (state === 'idle') this.arrivalCues.set(slot, 'cueRest');
       }
       if (this.archive?.slot === slot) continue;
-      agent.taskId = task?.id ?? null;
+      agent.taskId = waiting ? reviewTaskId ?? null : member.workitemIds[0] ?? null;
       agent.state = state;
       if (!previous || previous.point[0] !== point[0] || previous.point[1] !== point[1]) {
         if (this.initialized) this.move(agent, point);
@@ -192,21 +201,25 @@ export class LiveOfficeAnimator implements VisualState {
       }
       const sourceSlot = event.sourceAgentId == null ? undefined : this.slots.get(event.sourceAgentId);
       const targetSlot = event.targetAgentId == null ? undefined : this.slots.get(event.targetAgentId);
+      const sourceState = sourceSlot === undefined ? undefined : this.targets.get(sourceSlot)?.state;
+      const targetState = targetSlot === undefined ? undefined : this.targets.get(targetSlot)?.state;
+      const taskId = String(event.workitemId);
       if (event.type === 'AGENT_ASSIGNED' && targetSlot !== undefined) {
         announce(this.liveAgents[targetSlot], 'cueClaim', this.time);
-      } else if (event.type === 'DISPATCH_STARTED' && targetSlot !== undefined) {
+      } else if (event.type === 'DISPATCH_STARTED' && targetSlot !== undefined && targetState !== 'decision') {
         announce(this.liveAgents[targetSlot], 'cueWork', this.time);
       } else if (event.type === 'HITL_REQUESTED' && sourceSlot !== undefined) {
         announce(this.liveAgents[sourceSlot], 'cueReview', this.time);
-      } else if (event.type === 'HITL_RESOLVED' && sourceSlot !== undefined) {
+      } else if (event.type === 'HITL_RESOLVED' && sourceSlot !== undefined && sourceState !== 'decision') {
         announce(this.liveAgents[sourceSlot], 'cueWork', this.time);
-      } else if (event.type === 'AGENT_HANDOFF' && sourceSlot !== undefined && targetSlot !== undefined) {
+      } else if (event.type === 'AGENT_HANDOFF' && sourceSlot !== undefined && targetSlot !== undefined
+          && sourceState !== 'decision' && targetState !== 'decision' && !this.decisionIds.has(taskId)) {
         announce(this.liveAgents[sourceSlot], 'cuePass', this.time);
         announce(this.liveAgents[targetSlot], 'cueReceive', this.time);
         this.liveHandoff = { from: sourceSlot, to: targetSlot, startedAt: this.time };
       } else if ((event.type === 'STEP_COMPLETED' || event.type === 'WORKITEM_DELIVERED')
-          && sourceSlot !== undefined) {
-        const taskId = String(event.workitemId);
+          && sourceSlot !== undefined && sourceState !== 'decision' && sourceState !== 'working'
+          && !this.decisionIds.has(taskId)) {
         if (!this.archives.some(item => item.taskId === taskId)) {
           this.archives.push({ taskId, memberId: event.sourceAgentId! });
         }
@@ -240,7 +253,7 @@ export class LiveOfficeAnimator implements VisualState {
     for (const entry of entries) {
       if (entry.status !== 'running' || entry.employeeId == null || previous.has(entry.id)) continue;
       const slot = this.slots.get(entry.employeeId);
-      if (slot !== undefined) announce(this.liveAgents[slot], 'cueWork', this.time);
+      if (slot !== undefined && this.targets.get(slot)?.state !== 'decision') announce(this.liveAgents[slot], 'cueWork', this.time);
     }
   }
 

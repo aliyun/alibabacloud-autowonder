@@ -307,7 +307,8 @@ export interface AgentDeliveryProgress {
   executionStatus?: string | null;
   waitingReason?: string | null;
   agentId: number;
-  agentName: string;
+  /** 数字员工被删除或查不到名称时为 null，前端需按缺失展示。 */
+  agentName?: string | null;
   status: 'cancelled' | 'finished' | 'active' | 'paused' | 'pending' | 'failed';
   durationMs: number | null;
   currentActivity?: string | null;

@@ -145,6 +145,25 @@ describe('ChiefTurnEvents detail presentation', () => {
     expect(screen.getByRole('button', { name: '查看执行详情' })).toBeInTheDocument();
   });
 
+  it('scopes a manual detail choice to the processing state it was made in', async () => {
+    server.use(http.get(SUMMARIES, () => HttpResponse.json({
+      success: true, code: '0', data: summaryPage([item({
+        eventType: 'tool_result', payload: JSON.stringify({ tool: 'Bash', callId: 'scoped', status: 'running', output: 'scoped output' }),
+      })]),
+    })));
+    const user = userEvent.setup();
+    const view = mount(true);
+    expect(await screen.findByText('Bash')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '收起执行详情' }));
+    expect(screen.queryByText('Bash')).not.toBeInTheDocument();
+    view.setProcessing(false);
+    expect(screen.queryByText('Bash')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '查看执行详情' }));
+    expect(await screen.findByText('Bash')).toBeInTheDocument();
+    view.setProcessing(true);
+    expect(await screen.findByText('Bash')).toBeInTheDocument();
+  });
+
   it('keeps answered question history outside the collapsed tool details', () => {
     const answered: ClarificationElicitation = {
       requestId: 'q1', turnId: 2, mode: 'form', message: 'Pick one',

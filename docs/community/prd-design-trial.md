@@ -17,11 +17,10 @@ handoff to a Git repository and work item.
   HTTP and WebSocket forwarding under [both preview paths](../../deploy/design-preview/nginx.example.conf).
   The platform accepts local loopback HTTP for development. The executor
   requires an HTTPS presigned object-storage URL when downloading the starter.
-- Use a Qoder-compatible executor with managed PRD preview. Managed preparation
-  of a repository with a design base branch requires the executor to advertise
-  `PRD_DESIGN_HANDOFF_V1`. Use an executor confirmed to advertise that capability
-  for managed handoff. The [executor preview relay guide](../prd-preview-relay.md)
-  covers the connection and binding configuration.
+- Use a Qoder-compatible executor that supports managed PRD preview and the Git
+  repository operations needed for handoff. The
+  [executor preview relay guide](../prd-preview-relay.md) covers the connection
+  and binding configuration.
 - Set `AUTOWONDER_PRD_GIT_HOSTS` to allow any additional Git host where users
   will publish reviewed designs. Executors need permission for the selected
   repository. The default allows `github.com` and `gitlab.com`.
@@ -30,5 +29,8 @@ handoff to a Git repository and work item.
 
 ## Rollback
 
-Stop trial workloads and redeploy the 1.4.1 application and configuration.
+If you selected a theme preset added by this trial, switch to a preset
+supported by 1.4.1, such as `aliyun-orange`. Save a custom primary color if
+you want to retain your current color after rollback. Then stop trial workloads
+and redeploy the 1.4.1 application and configuration.
 Restore a previously supported IM channel and Feishu HTTP mode before rolling back a trial environment that enabled the new IM modes. Keep the additive tables and data. See the [IM operations guide](../platform-im-notifications.md).

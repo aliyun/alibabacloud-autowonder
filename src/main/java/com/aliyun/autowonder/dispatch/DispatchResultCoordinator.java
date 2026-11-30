@@ -121,16 +121,26 @@ public class DispatchResultCoordinator {
             if (paused == DispatchPauseService.CompletionDisposition.REJECTED)
                 return rejectActive(tenantId, executorId, input, hash, "COMPLETION_PAUSE_REJECTED");
         }
-        String category = input.getString("failureCategory");
-        boolean failover = !success && DispatchService.isExecutorFailureCategory(category);
+        String reportedCategory = input.getString("failureCategory");
+        // Older runtimes reported an unreadable provider transcript as a provider 5xx. The
+        // explicit structured signature recovers through the bounded session budget instead.
+        String failureCategory = success
+                ? reportedCategory
+                : DispatchService.effectiveFailureCategory(reportedCategory, input.getString("error"));
+        JSONObject decisionInput = input;
+        if (!Objects.equals(failureCategory, reportedCategory)) {
+            decisionInput = new JSONObject(input);
+            decisionInput.put("failureCategory", failureCategory);
+        }
+        boolean failover = !success && DispatchService.isExecutorFailureCategory(failureCategory);
         JSONObject handoff = input.getJSONObject("handoff");
         long resultStarted = System.nanoTime();
         boolean accepted = failover
-                ? dispatches.onExecutorUnavailableResult(tenantId, executorId, id, category, input.getString("error"),
+                ? dispatches.onExecutorUnavailableResult(tenantId, executorId, id, failureCategory, input.getString("error"),
                         store.countSessionRecoveryDecisions(tenantId, id))
                 : dispatches.onResult(tenantId, executorId, id, success, input.getString("resultSummary"),
                         input.getString("error"), Boolean.TRUE.equals(input.getBoolean("workflowChanged")),
-                        success && handoff != null, category);
+                        success && handoff != null, reportedCategory);
         log.info("dispatch result applied dispatchId={} elapsedMs={}", id,
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - resultStarted));
         if (!accepted) return rejectActive(tenantId, executorId, input, hash, "RESULT_STATE_CONFLICT");
@@ -168,7 +178,7 @@ public class DispatchResultCoordinator {
             handoffReply.put("reasonCode", result.reasonCode());
             handoffReply.put("message", result.message());
         }
-        return persist(tenantId, executorId, input, hash, "ACCEPTED", null, handoffReply);
+        return persist(tenantId, executorId, decisionInput, hash, "ACCEPTED", null, handoffReply);
     }
 
     private Outcome rejectActive(long tenantId, long executorId, JSONObject input, String hash, String reason) {

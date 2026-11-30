@@ -28,6 +28,14 @@ const count = (value?: number | null) => value == null ? emptyValue : formatNumb
 const shortTime: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 const simulationJobs = ['job0', 'job1', 'job2', 'job3', 'job4', 'job5'] as const;
 
+function memberStatus(person: OfficeMember) {
+  if (person.state !== 'idle' && person.state !== 'unknown') return person.state;
+  if (person.conversationRunning) return 'conversationRunning';
+  if (person.scheduledTaskRunning) return 'scheduledTaskRunning';
+  if (person.runtimeUnconfirmed) return 'runtimeUnconfirmed';
+  return person.state;
+}
+
 export function OfficePage({ preview = false }: { preview?: boolean }) {
   const workspace = useAuthStore(state => state.currentWorkspace);
   const [search] = useSearchParams();
@@ -96,6 +104,7 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
   const [squad, setSquad] = useState<number | null>(null);
   const [scenePage, setScenePage] = useState(1);
   const [memberId, setMemberId] = useState<number | null>(null);
+  const [decisionsOpen, setDecisionsOpen] = useState(false);
   const [full, setFull] = useState(false);
   const [expanded, setExpanded] = useState(wall);
   const isFullscreen = full || expanded;
@@ -131,7 +140,15 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
       Object.entries(next).every(([id, state]) => previous[Number(id)] === state) ? previous : next);
   }, [visual]);
   const member = members.find(item => item.id === memberId);
+  const memberLabel = failed ? 'unknown' : member && memberStatus(member);
   const loadedTasks = Object.values(snapshot?.tasks ?? {}).flatMap(tasks => tasks ?? []);
+  const decisions = snapshot?.decisionItems;
+  const canOpenDecisions = !simulation && !demo && !!decisions?.length;
+  const otherActivities = member && !failed ? ([
+    member.conversationRunning ? 'conversationRunning' : null,
+    member.scheduledTaskRunning ? 'scheduledTaskRunning' : null,
+    member.runtimeUnconfirmed ? 'runtimeUnconfirmed' : null,
+  ] as const).filter((activity): activity is NonNullable<typeof activity> => activity !== null && activity !== memberLabel) : [];
   useEffect(() => {
     if (!(visual instanceof LiveOfficeAnimator)) return;
     if (snapshot) visual.sync(snapshot, visible);
@@ -161,7 +178,7 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
     if (isFullscreen && root.current) root.current.scrollTop = 0;
   }, [isFullscreen]);
   const busy = snapshot?.members ? simulation ? Object.values(simStates).filter(state => state !== 'idle').length :
-    members.filter(item => ['working', 'preparing', 'waiting'].includes(item.state)).length : null;
+    decisions != null && !failed ? members.filter(item => (item.runningTasks ?? 0) > 0).length : null : null;
   const rosterState = (person: OfficeMember) => simulation ? simStates[person.id] ?? 'offFloor' : person.state;
   const displayed = snapshot?.members ? visible.length : null;
   const simulated = simulation && visual instanceof LiveOfficeAnimator ? visual.simulationData : null;
@@ -204,7 +221,9 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
               </button>
             </div>
           </header>
-          <OfficeScene visual={visual} onMember={setMemberId} onTick={simulation ? syncSimRoster : onTick} />
+          <OfficeScene visual={visual} onMember={setMemberId}
+            onDecisions={canOpenDecisions ? () => setDecisionsOpen(true) : undefined}
+            onTick={simulation ? syncSimRoster : onTick} />
         </section>
         <aside className="awo-sidebar">
           {(failed || snapshot?.partialFailure) && <p className="awo-notice" role="status">
@@ -226,6 +245,8 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
               ))}
             </div>
             <OfficeMetricValues metrics={metrics} />
+            {canOpenDecisions && <button className="awo-roster-toggle" type="button" aria-haspopup="dialog"
+              onClick={() => setDecisionsOpen(true)}>{t('decisionList', { total: count(decisions?.length) })}</button>}
           </section>
           <section className="awo-panel" aria-labelledby="awo-people">
             <header className="awo-panel-title">
@@ -248,7 +269,9 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
                 <button className="awo-row" type="button" key={item.id} onClick={() => setMemberId(item.id)}>
                   <MemberAvatar member={item} />
                   <span className="awo-row-text"><strong>{item.chief ? t('chiefName') : item.name}</strong><small>{item.chief ? t('chiefName') : item.role || t('roleUnknown')}</small></span>
-                  <span className="awo-member-state" data-state={rosterState(item)}>{t(rosterState(item))}</span>
+                  <span className="awo-member-state" data-state={rosterState(item)}>
+                    {t(simulation ? rosterState(item) : failed ? 'unknown' : memberStatus(item))}
+                  </span>
                 </button>
               ))}
             </div>
@@ -259,11 +282,21 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
           <OfficeActivityPanel key={simulation ? 'simulation' : 'live'} chief={members.find(item => item.chief)} entries={displayActivities} failed={!simulation && activityFailed} />
         </aside>
       </div>
-      {member && <OfficeDialog title={member.chief ? t('chiefName') : member.name} onClose={() => setMemberId(null)}>
-        <div className="awo-person-detail"><MemberAvatar member={member} /><div>{member.chief ? t('chiefName') : member.role || t('roleUnknown')}<p>{simulation ? t('actualState', { state: t(member.state) }) : t(member.state)}</p></div></div>
-        <dl><dt>{t('runningTasks')}</dt><dd>{count(member.runningTasks)}</dd>
+      {decisionsOpen && decisions && !simulation && <OfficeDialog title={t('zone4')} onClose={() => setDecisionsOpen(false)}>
+        {decisions.length > 0 ? <ul className="awo-person-tasks" aria-label={t('zone4')}>
+          {decisions.map(task => <li key={task.workitemId}>
+            <Link to={`/workitems/${encodeURIComponent(task.workitemId)}`}>{task.title}</Link>
+          </li>)}
+        </ul> : <p>{t('noDecisions')}</p>}
+      </OfficeDialog>}
+      {member && memberLabel && <OfficeDialog title={member.chief ? t('chiefName') : member.name} onClose={() => setMemberId(null)}>
+        <div className="awo-person-detail"><MemberAvatar member={member} /><div>{member.chief ? t('chiefName') : member.role || t('roleUnknown')}
+          <p>{simulation ? t('actualState', { state: t(memberLabel) }) : t(memberLabel)}</p>
+        </div></div>
+        <dl><dt>{t('runningTasks')}</dt><dd>{count(failed ? null : member.runningTasks)}</dd>
           {!demo && <><dt>{t('heartbeat')}</dt><dd>{member.heartbeat ? formatDateTime(member.heartbeat) : emptyValue}</dd></>}</dl>
-        {member.workitemIds.length > 0 && <ul className="awo-person-tasks" aria-label={t('current')}>
+        {otherActivities.map(activity => <p key={activity}>{t(activity)}</p>)}
+        {!failed && member.workitemIds.length > 0 && <ul className="awo-person-tasks" aria-label={t('runningTasks')}>
           {member.workitemIds.map(id => {
             const title = loadedTasks.find(task => task.id === id)?.title ?? id;
             return <li key={id}>{demo ? title : <Link to={`/workitems/${encodeURIComponent(id)}`}>{title}</Link>}</li>;

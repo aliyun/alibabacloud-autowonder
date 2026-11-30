@@ -1,7 +1,5 @@
 {
   "scope": {
-    "platform": "统计范围：全平台 {{total}} 个空间",
-    "platformDetail": "已排除停用空间与回收站空间",
     "managed": "统计范围：你管理的 {{total}} 个空间",
     "managedDetail": "统计你负责或拥有管理员角色的空间；已排除停用与回收站空间"
   },

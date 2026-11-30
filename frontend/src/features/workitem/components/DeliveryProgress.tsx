@@ -271,7 +271,8 @@ function StepCard({ step, index, attempts, renderControlTimeline, collapsible = 
       : step.planStatus === 'SKIPPED'
         ? t('delivery.skipped')
         : null;
-  const hasAttemptDetails = attempts.length > 0 || Boolean(step.agentName) || Boolean(step.executorName) || Boolean(step.subSteps?.length);
+  const stepAgentName = normalizeAgentName(step.agentName) ?? normalizeAgentName(attempts[0]?.agentName);
+  const hasAttemptDetails = attempts.length > 0 || Boolean(stepAgentName) || Boolean(step.executorName) || Boolean(step.subSteps?.length);
   const attentionStatus = isActive || isPaused || isFailed;
   const [recordsOpen, setRecordsOpen] = useState(collapsible ? defaultOpen || attentionStatus : attentionStatus);
   const previousAttentionStatus = useRef(attentionStatus);
@@ -287,8 +288,8 @@ function StepCard({ step, index, attempts, renderControlTimeline, collapsible = 
 
   const attemptLine = (attempt: DisplayAttempt) => <>
     {attempt.executorName
-      ? t('delivery.attemptOnRunner', { number: attempt.displayIndex + 1, name: attempt.agentName ?? '—', runner: attempt.executorName, status: dispatchExecutionLabel(attempt.status, attempt.waitingReason) })
-      : t('delivery.attempt', { number: attempt.displayIndex + 1, name: attempt.agentName ?? '—', status: dispatchExecutionLabel(attempt.status, attempt.waitingReason) })}
+      ? t('delivery.attemptOnRunner', { number: attempt.displayIndex + 1, name: agentNameOrFallback(attempt.agentName), runner: attempt.executorName, status: dispatchExecutionLabel(attempt.status, attempt.waitingReason) })
+      : t('delivery.attempt', { number: attempt.displayIndex + 1, name: agentNameOrFallback(attempt.agentName), status: dispatchExecutionLabel(attempt.status, attempt.waitingReason) })}
     {attempt.durationMs != null && ` · ${formatDuration(attempt.durationMs)}`}
     {attempt.error && !collapsible && ` · ${attempt.error}`}
   </>;
@@ -314,7 +315,6 @@ function StepCard({ step, index, attempts, renderControlTimeline, collapsible = 
     </Text>
     {step.usage && <StepTokenBadge usage={step.usage} />}
   </>;
-  const agentName = step.agentName ?? attempts[0]?.agentName;
 
   return (
     <div
@@ -328,8 +328,8 @@ function StepCard({ step, index, attempts, renderControlTimeline, collapsible = 
 
       {collapsible && recordsOpen && (
         <div id={bodyId} className="delivery-stage-body">
-          {(agentName || step.executorName || feedAttempt) && <div className="delivery-stage-meta">
-            {agentName && <span>{t('delivery.executor', { name: agentName })}</span>}
+          {(stepAgentName || step.executorName || feedAttempt) && <div className="delivery-stage-meta">
+            {stepAgentName && <span>{t('delivery.executor', { name: stepAgentName })}</span>}
             {step.executorName && <span>{t('delivery.runner', { name: step.executorName })}</span>}
             {feedAttempt && <span data-testid="delivery-stage-attempt">{attemptLine(feedAttempt)}</span>}
           </div>}
@@ -362,9 +362,9 @@ function StepCard({ step, index, attempts, renderControlTimeline, collapsible = 
                 label: <Text type="secondary" style={{ fontSize: 12 }}>{t('artifacts.runtime')}</Text>,
                 children: (
                   <Space direction="vertical" size={4} style={{ width: '100%' }}>
-                    {step.agentName && (
+                    {stepAgentName && (
                       <Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
-                        {t('delivery.executor', { name: step.agentName })}
+                        {t('delivery.executor', { name: stepAgentName })}
                       </Text>
                     )}
                     {step.executorName && (
@@ -444,6 +444,7 @@ export function WorkflowPlanSummary({ plan }: { plan: WorkflowPlan }) {
   const reused = grouped('REUSED');
   const run = grouped('RUN');
   const skipped = grouped('SKIPPED');
+  const planAgentName = normalizeAgentName(plan.agentName);
 
   return (
     <Card
@@ -465,9 +466,9 @@ export function WorkflowPlanSummary({ plan }: { plan: WorkflowPlan }) {
           {t('delivery.reason', { reason: plan.reason })}
         </Text>
       )}
-      {plan.agentName && (
+      {planAgentName && (
         <Text type="secondary" style={{ display: 'block', marginTop: 3, fontSize: 11 }}>
-          {t('delivery.executor', { name: plan.agentName })}
+          {t('delivery.executor', { name: planAgentName })}
         </Text>
       )}
     </Card>
@@ -911,7 +912,7 @@ function executionEntries(agents: ConvergedAgentProgress[], executions?: Dispatc
       };
     } else {
       const agent = agents.find(value => value.agentId === attempt.agentId) ?? {
-        agentId: attempt.agentId ?? -attempt.dispatchId, agentName: attempt.agentName ?? '—',
+        agentId: attempt.agentId ?? -attempt.dispatchId, agentName: normalizeAgentName(attempt.agentName),
         status: 'pending' as const, durationMs: null, steps: [],
       };
       entries.set(attempt.dispatchId, { agent, dispatchId: attempt.dispatchId, attempt, steps: [] });
@@ -980,6 +981,17 @@ function currentExecutionEntry(entries: ExecutionEntry[], agent: ConvergedAgentP
 const META_SEPARATOR = ' · ';
 const EMDASH = '—';
 const DOT_MARK = '·';
+
+/** 历史交付关联的数字员工可能已被删除，接口名称允许为 null；空串与纯空白按缺失处理。 */
+function normalizeAgentName(name?: string | null): string | null {
+  const trimmed = name?.trim();
+  return trimmed ? trimmed : null;
+}
+
+/** 缺失名称沿用既有破折号占位；头像首字另由 DOT_MARK 兜底。 */
+function agentNameOrFallback(name?: string | null): string {
+  return normalizeAgentName(name) ?? EMDASH;
+}
 
 function entryStageName(entry: ExecutionEntry | null): string | null {
   if (!entry) return null;
@@ -1260,8 +1272,8 @@ function DeliveryRail({ agents, progress, artifacts, restartsByAgent, onOpenWork
           <div className="aw-agent-block-head">
             <button type="button" className="aw-agent-block-main" title={t('delivery.railOpenWorkbench')}
               data-testid="delivery-agent-row" onClick={() => onOpenWorkbench('terminal', agent.agentId)}>
-              <span className="aw-fn-mark" aria-hidden="true">{Array.from(agent.agentName.trim())[0] ?? DOT_MARK}</span>
-              <span className="aw-agent-name" data-testid={attention != null && agent.agentId === attention.agentId ? 'current-agent-name' : undefined}>{agent.agentName}</span>
+              <span className="aw-fn-mark" aria-hidden="true">{Array.from(normalizeAgentName(agent.agentName) ?? '')[0] ?? DOT_MARK}</span>
+              <span className="aw-agent-name" data-testid={attention != null && agent.agentId === attention.agentId ? 'current-agent-name' : undefined}>{agentNameOrFallback(agent.agentName)}</span>
               {dispatchMeta && <span className="aw-agent-meta">{dispatchMeta}</span>}
               {credits != null && credits > 0 && (
                 <span className="aw-agent-meta is-credits"><AwStrokeIcon name="zap" />{formatCredits(credits)}</span>
@@ -1416,12 +1428,15 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
   const timeRecentEntries = [...entries].reverse().filter(keepWithin(TIME_RECENT_LIMIT));
   const sidebarEntries = showAllExecutions ? [...entries].reverse() : timeRecentEntries;
   const timeHiddenCount = entries.length - timeRecentEntries.length;
-  const executionTimes = (attempt: DispatchAttempt, timesOnly = false) => <div className="delivery-workbench-entry-meta">
-    {!timesOnly && attempt.agentName && <div>{t('delivery.executor', { name: attempt.agentName })}</div>}
-    {!timesOnly && attempt.executorName && <div>{t('delivery.runner', { name: attempt.executorName })}</div>}
-    <div>{t('workbench.startedAt', { time: attempt.startedAt ? formatDateTime(attempt.startedAt) : t('workbench.unknownTime') })}</div>
-    <div>{t('workbench.endedAt', { time: attempt.endedAt ? formatDateTime(attempt.endedAt) : attempt.status && ['SUCCEEDED', 'FAILED', 'TIMEOUT', 'CANCELED'].includes(attempt.status) ? t('workbench.unknownTime') : t('workbench.notEnded') })}</div>
-  </div>;
+  const executionTimes = (attempt: DispatchAttempt, timesOnly = false) => {
+    const executorAgentName = normalizeAgentName(attempt.agentName);
+    return <div className="delivery-workbench-entry-meta">
+      {!timesOnly && executorAgentName && <div>{t('delivery.executor', { name: executorAgentName })}</div>}
+      {!timesOnly && attempt.executorName && <div>{t('delivery.runner', { name: attempt.executorName })}</div>}
+      <div>{t('workbench.startedAt', { time: attempt.startedAt ? formatDateTime(attempt.startedAt) : t('workbench.unknownTime') })}</div>
+      <div>{t('workbench.endedAt', { time: attempt.endedAt ? formatDateTime(attempt.endedAt) : attempt.status && ['SUCCEEDED', 'FAILED', 'TIMEOUT', 'CANCELED'].includes(attempt.status) ? t('workbench.unknownTime') : t('workbench.notEnded') })}</div>
+    </div>;
+  };
   const timeline = (visibleEntries: ExecutionEntry[], byTime = false) => <div className="delivery-workbench-timeline" aria-label={t('workbench.handoffs')}>
     {visibleEntries.map(entry => <div key={entry.dispatchId} className="delivery-workbench-entry-card">
       <button type="button" className={`delivery-workbench-entry ${selectedEntry?.dispatchId === entry.dispatchId ? 'is-selected' : ''}`}
@@ -1431,13 +1446,13 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
           <Tag color={executionStatusColor(entry.attempt.status)}>{dispatchExecutionLabel(entry.attempt.status, entry.attempt.waitingReason)}</Tag>
         </span>
         <span className="delivery-workbench-entry-r2">
-          <span className="delivery-workbench-entry-name" data-testid="agent-progress-name">{entry.agent.agentName}</span>
+          <span className="delivery-workbench-entry-name" data-testid="agent-progress-name">{agentNameOrFallback(entry.agent.agentName)}</span>
           {entry.attempt.executorName && <span>{META_SEPARATOR}{t('delivery.runner', { name: entry.attempt.executorName })}</span>}
         </span>
       </button>
     </div>)}
     {byTime && agents.filter(agent => !entries.some(entry => entry.agent.agentId === agent.agentId)).slice(0, 3).map(agent => <button key={agent.agentId} type="button" className="delivery-workbench-entry" onClick={() => { setPinnedAgent(agent.agentId); setPinnedDispatch(null); setSelectedStepId(null); if (!expanded) open('details'); }}>
-      <span className="delivery-workbench-entry-r1"><span className="delivery-workbench-entry-name" data-testid="agent-progress-name">{agent.agentName}</span><Tag>{statusLabel(agent.status, agent.executionStatus, agent.waitingReason).text}</Tag></span>
+      <span className="delivery-workbench-entry-r1"><span className="delivery-workbench-entry-name" data-testid="agent-progress-name">{agentNameOrFallback(agent.agentName)}</span><Tag>{statusLabel(agent.status, agent.executionStatus, agent.waitingReason).text}</Tag></span>
       <span className="delivery-workbench-entry-r2"><span className="delivery-workbench-entry-meta">{formatDuration(agent.durationMs)}</span></span>
     </button>)}
   </div>;
@@ -1477,7 +1492,7 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
   const railAgents = [...agents, ...entries.map(entry => entry.agent).filter((agent, index, all) =>
     !agents.some(value => value.agentId === agent.agentId) && all.findIndex(value => value.agentId === agent.agentId) === index)];
   const details = selectedEntry ? <>
-    <div className="delivery-workbench-detail-heading"><Text strong>{selectedAgent?.agentName}</Text><Space wrap>
+    <div className="delivery-workbench-detail-heading"><Text strong>{selectedAgent ? agentNameOrFallback(selectedAgent.agentName) : null}</Text><Space wrap>
       <Text type="secondary">{t('workbench.dispatchLabel', { id: selectedEntry.dispatchId })}</Text>
       {selectedEntry.attempt.durationMs != null && <Text type="secondary">{formatDuration(selectedEntry.attempt.durationMs)}</Text>}
       <DispatchUsage key={selectedEntry.dispatchId} dispatchId={selectedEntry.dispatchId} visible={expanded && tab === 'details'} />
@@ -1494,10 +1509,10 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
       title={<div className="delivery-workbench-heading">
         <AwStrokeIcon name="term" size={14} className="delivery-workbench-heading-icon" />
         <span className="delivery-workbench-title">{t('delivery.title')}</span>
-        {selectedEntry && <span className={`delivery-workbench-run-chip is-${executionStatusColor(selectedEntry.attempt.status)}`}><span className="delivery-workbench-run-dot" aria-hidden="true" />{selectedAgent?.agentName}{META_SEPARATOR}{dispatchExecutionLabel(selectedEntry.attempt.status, selectedEntry.attempt.waitingReason)}</span>}
+        {selectedEntry && <span className={`delivery-workbench-run-chip is-${executionStatusColor(selectedEntry.attempt.status)}`}><span className="delivery-workbench-run-dot" aria-hidden="true" />{selectedAgent ? agentNameOrFallback(selectedAgent.agentName) : null}{META_SEPARATOR}{dispatchExecutionLabel(selectedEntry.attempt.status, selectedEntry.attempt.waitingReason)}</span>}
       </div>}>
       <div className="delivery-workbench-expanded" data-testid="delivery-workbench">
-        {handoffId !== null && <Alert showIcon type="info" message={t(followCurrent ? 'workbench.handoffFollowing' : 'workbench.handoffPinned', { name: currentAgent?.agentName ?? '' })} closable onClose={() => setHandoffId(null)} />}
+        {handoffId !== null && <Alert showIcon type="info" message={t(followCurrent ? 'workbench.handoffFollowing' : 'workbench.handoffPinned', { name: normalizeAgentName(currentAgent?.agentName) ?? '' })} closable onClose={() => setHandoffId(null)} />}
         <div className={`delivery-workbench-layout ${railVisible ? '' : 'without-rail'}`} style={{ '--delivery-rail-width': `${railWidth}px` } as React.CSSProperties}>
           <aside className="delivery-workbench-rail" hidden={!railVisible}>
             <div className="delivery-workbench-section-heading">
@@ -1522,7 +1537,7 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
                   onClick={() => setCollapsedAgents(value => groupCollapsed ? value.filter(id => id !== agent.agentId) : [...value, agent.agentId])}>
                   <AwStrokeIcon name={groupCollapsed ? 'chev-r' : 'chev-d'} size={12} className="delivery-workbench-ghead-chev" />
                   <span className="delivery-workbench-ai-tag" aria-hidden="true" />
-                  <span className="delivery-workbench-group-heading">{agent.agentName}</span>
+                  <span className="delivery-workbench-group-heading">{agentNameOrFallback(agent.agentName)}</span>
                   <span className="delivery-workbench-count is-times">{agentEntries.length}</span>
                 </button>
                 {!groupCollapsed && <>
@@ -1559,7 +1574,7 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
             <div className="delivery-workbench-session">
               {!railVisible && <button type="button" className="delivery-workbench-icon-btn" aria-label={t('workbench.showSidebar')} onClick={() => setRailVisible(true)}><AwStrokeIcon name="chev-r" size={12} /></button>}
               {selectedEntry && <span className="delivery-workbench-session-dispatch" data-testid="live-activity-dispatch-select">{t('delivery.dispatchOption', { id: selectedEntry.dispatchId, latest: selectedEntry.dispatchId === defaultEntry?.dispatchId ? t('delivery.latest') : '' })}</span>}
-              <span className="delivery-workbench-session-agent" data-testid="selected-agent-name">{selectedAgent?.agentName}</span>
+              <span className="delivery-workbench-session-agent" data-testid="selected-agent-name">{selectedAgent ? agentNameOrFallback(selectedAgent.agentName) : null}</span>
               {selectedEntry?.attempt.executorName && <span>{t('delivery.runner', { name: selectedEntry.attempt.executorName })}</span>}
               {selectedEntry && hintStep && (
                 <Tooltip title={<StageFlowTip steps={selectedEntry.steps} />} placement="bottomLeft">
@@ -1658,6 +1673,7 @@ function DeliveryProgressView({ showWorkflowPlan = true, steps = [], progress, a
     const terminal = normalizeTerminalStatus(terminalStatus);
     const agents: ConvergedAgentProgress[] = (progress?.agents ?? []).map((agent) => ({
       ...agent,
+      agentName: normalizeAgentName(agent.agentName),
       status: terminal && (agent.status === 'active' || agent.status === 'paused')
         ? terminal === 'SUCCEEDED' ? 'finished' : terminal === 'FAILED' ? 'failed' : 'cancelled'
         : agent.status,
@@ -1681,14 +1697,14 @@ function DeliveryProgressView({ showWorkflowPlan = true, steps = [], progress, a
         }
         return;
       }
-      agents.push({ agentId, agentName: execution.agentName ?? '—', currentDispatchId: execution.dispatchId, executionStatus: execution.status, waitingReason: execution.waitingReason,
+      agents.push({ agentId, agentName: normalizeAgentName(execution.agentName), currentDispatchId: execution.dispatchId, executionStatus: execution.status, waitingReason: execution.waitingReason,
         status: terminal ? terminal === 'SUCCEEDED' ? 'finished' : terminal === 'FAILED' ? 'failed' : 'cancelled' : status,
         durationMs: execution.durationMs, steps: [] });
     });
     // 0 派发但被再次交付的目标数字人也要有一行，否则启动失败的轮次无处归属。
     restartsByAgent.forEach((rounds, agentId) => {
       if (agents.some(agent => agent.agentId === agentId)) return;
-      agents.push({ agentId, agentName: rounds.find(round => round.agent_name)?.agent_name ?? EMDASH,
+      agents.push({ agentId, agentName: normalizeAgentName(rounds.find(round => round.agent_name)?.agent_name),
         currentDispatchId: null, executionStatus: null, waitingReason: null, status: 'pending',
         durationMs: null, steps: [] });
     });

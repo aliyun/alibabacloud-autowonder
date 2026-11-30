@@ -3,7 +3,12 @@ import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import { useNavigate } from 'react-router-dom';
 
 /** Icon-only beside navigated page titles; full label on standalone pages. */
-export function PageBackButton({ to, label, compact = true }: { to: string; label: string; compact?: boolean }) {
+export function PageBackButton({ to, label, compact = true, shortLabel }: {
+  to: string;
+  label: string;
+  compact?: boolean;
+  shortLabel?: string;
+}) {
   const navigate = useNavigate();
   const button = (
     <Button
@@ -13,8 +18,8 @@ export function PageBackButton({ to, label, compact = true }: { to: string; labe
       className={compact ? 'aw-back-btn' : undefined}
       style={{ flexShrink: 0 }}
     >
-      {compact ? undefined : label}
+      {compact ? undefined : shortLabel ?? label}
     </Button>
   );
-  return compact ? <Tooltip title={label}>{button}</Tooltip> : button;
+  return compact || shortLabel ? <Tooltip title={label}>{button}</Tooltip> : button;
 }

@@ -30,11 +30,12 @@ export function ChiefTurnEvents({ base, showCompletedEvents = true, showEventTim
   const viewport = useEventViewport();
   const conversationBase = base ?? `/api/platform/conversations/${conversationId}`;
   // 历史工具详情默认收起，点开才读取；运行中展开实时过程，运行转完成随状态立即收起。
-  // 轮次状态变化时丢弃手动选择，避免上一态的选择把完成后的过程留在展开位置。
-  const [manual, setManual] = useState<'open' | 'closed' | null>(null);
-  const [runState, setRunState] = useState(processing);
-  if (runState !== processing) { setRunState(processing); setManual(null); }
-  const open = manual === null ? processing : manual === 'open';
+  // 手动选择只对当时的运行态有效，切换后回到跟随处理态的默认值；用派生值代替
+  // 渲染期 setState，避免 React 在渲染阶段反复更新同一组状态。
+  const [manual, setManual] = useState<{ run: boolean; choice: 'open' | 'closed' | null }>(
+    { run: processing, choice: null });
+  const manualChoice = manual.run === processing ? manual.choice : null;
+  const open = manualChoice === null ? processing : manualChoice === 'open';
   const showTimeline = showEventTimeline && (processing || showCompletedEvents);
   const source = useMemo(
     () => createEventDisplaySource(conversationBase),
@@ -75,7 +76,7 @@ export function ChiefTurnEvents({ base, showCompletedEvents = true, showEventTim
     {showTimeline && <div style={{ marginTop: 4 }}>
       <Button type="link" size="small" data-testid={`chief-turn-detail-toggle-${turnId}`}
         style={{ padding: 0, height: 'auto', fontSize: 13 }}
-        onClick={() => setManual(open ? 'closed' : 'open')}>
+        onClick={() => setManual({ run: processing, choice: open ? 'closed' : 'open' })}>
         {open ? t('clarification.hideDetails') : t('clarification.showDetails')}
       </Button>
       {open && <div data-testid={`chief-turn-detail-${turnId}`} style={{ marginTop: 4 }}>

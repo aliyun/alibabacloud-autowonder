@@ -104,7 +104,7 @@ describe('UserManagementPanel', () => {
 
     expect(await screen.findByText('鲍勃')).toBeInTheDocument();
     expect(list.mock.calls[0][0]).toEqual({ keyword: '', status: 'ALL', type: 'ALL', permission: 'ALL', page: 1, size: 20 });
-    expect(screen.getByText('全部用户 9 人')).toBeInTheDocument();
+    expect(screen.queryByText(/^全部用户 \d+ 人$/)).not.toBeInTheDocument();
     expect(screen.getByText('筛选结果 3 条')).toBeInTheDocument();
 
     const normalRow = screen.getByText('鲍勃').closest('tr')!;
@@ -336,10 +336,9 @@ describe('UserManagementPanel', () => {
 
   it('renders the dedicated empty copy when no user matches the filters', async () => {
     vi.spyOn(userAdminApi, 'getUserAdminList').mockResolvedValue(payload([], { total: 0 }));
-    renderPanel();
+    const { queryClient } = renderPanel();
 
-    // The table shows its empty copy while the query is pending; wait for the settled totals first.
-    expect(await screen.findByText('全部用户 9 人')).toBeInTheDocument();
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(screen.getByText('暂无用户')).toBeInTheDocument();
   });
 });

@@ -290,7 +290,9 @@ describe('WorkspaceSelectPage', () => {
 
     renderPageWithLocation();
 
-    await userEvent.click(await screen.findByRole('button', { name: /平台配置/ }));
+    const settings = await screen.findByRole('button', { name: '平台设置' });
+    expect(settings.querySelector('svg[data-glyph="sliders"]')).toBeInTheDocument();
+    await userEvent.click(settings);
 
     await waitFor(() => {
       expect(screen.getByTestId('location-path')).toHaveTextContent('/workspaces/branding');

@@ -36,6 +36,8 @@ public class PrdPreviewRelay {
     static final int DATA_BINARY_RECEIVE_BUFFER=CHUNK+1;
     // Leave admission headroom for data handshakes on the default 200-thread servlet connector.
     static final int FRAME=128*1024, PER_BINDING=24, TOTAL=128;
+    private static final int CONTROL_QUEUE=2*PER_BINDING+16;
+    private static final Object STOP_CONTROL_WRITER=new Object();
     // Three chunks plus response headers fit inside the existing peer socket buffer.
     static final int ASSET_RESPONSE_WINDOW=3;
     private static final int PENDING_HTTP=96;
@@ -140,7 +142,7 @@ public class PrdPreviewRelay {
     }
     private boolean available(PrdReviewPreviewProperties.Binding binding, Control control) {
         return control!=null && controls.get(binding.getId())==control && control.binding.equals(binding)
-                && control.ready && control.socket!=null && control.socket.isOpen() && now()-control.seen<HEARTBEAT_MS
+                && control.ready && !control.outgoingStopped && control.socket!=null && control.socket.isOpen() && now()-control.seen<HEARTBEAT_MS
                 && (!clustered() || now() < control.leaseUntil);
     }
     public String status(PrdReviewPreviewProperties.Binding binding) {
@@ -230,6 +232,8 @@ public class PrdPreviewRelay {
     private class Control extends AbstractWebSocketHandler {
         final PrdReviewPreviewProperties.Binding binding;
         final String credential;
+        private final ArrayBlockingQueue<Object> outgoing=new ArrayBlockingQueue<>(CONTROL_QUEUE);
+        private volatile boolean outgoingStopped;
         final Map<String,String> modules=new LinkedHashMap<>();
         long lastModulePreload;
         volatile WebSocketSession socket;
@@ -262,10 +266,53 @@ public class PrdPreviewRelay {
             leaseUntil = started + PrdPreviewCluster.LEASE_MS;
             return true;
         }
-        void send(Object message) throws IOException { PrdPreviewRelay.this.send(socket,message); }
+        void send(Object message) throws IOException {
+            // Only the writer enters Tomcat, even when a cancelled request enqueues with its interrupt flag set.
+            synchronized (outgoing) {
+                var current=socket;
+                if (outgoingStopped || controls.get(binding.getId())!=this || current==null || !current.isOpen()) {
+                    throw new IOException("Preview control connection closed");
+                }
+                if (outgoing.offer(message)) return;
+                stopOutgoing();
+                // Losing a frame invalidates this generation. Close off-thread even if the writer is blocked.
+                Thread.startVirtualThread(this::close);
+                throw new IOException("Preview control send queue is full");
+            }
+        }
+        private void stopOutgoing() {
+            synchronized (outgoing) {
+                if (outgoingStopped) return;
+                outgoingStopped=true;
+                outgoing.clear();
+                outgoing.offer(STOP_CONTROL_WRITER);
+            }
+        }
+        private void writeControl(WebSocketSession current) {
+            try {
+                while (true) {
+                    Object frame=outgoing.take();
+                    if (frame==STOP_CONTROL_WRITER || outgoingStopped || controls.get(binding.getId())!=this) return;
+                    PrdPreviewRelay.this.send(current,frame);
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            } catch (IOException | RuntimeException failed) {
+                LOG.debug("Preview control delivery failed: binding={}, error={}",binding.getId(),failed.getClass().getSimpleName());
+            } finally {
+                close();
+            }
+        }
         @Override public void afterConnectionEstablished(WebSocketSession session) {
-            socket=bounded(session, CHUNK);
-            if(controls.get(binding.getId())!=this) closeSocket(socket);
+            var current=bounded(session, CHUNK);
+            synchronized (this) {
+                if (controls.get(binding.getId())==this) {
+                    socket=current;
+                    Thread.ofVirtual().name("prd-preview-control-send").start(() -> writeControl(current));
+                    return;
+                }
+            }
+            closeSocket(current);
         }
         @Override protected synchronized void handleTextMessage(WebSocketSession session,TextMessage message) throws Exception {
             if (controls.get(binding.getId()) != this) return;
@@ -318,13 +365,34 @@ public class PrdPreviewRelay {
         @Override public void afterConnectionClosed(WebSocketSession session,CloseStatus status) { close(); }
         @Override public void handleTransportError(WebSocketSession session,Throwable error) { close(); }
         void close() {
+            PrdPreviewCluster.Owner retiredLease;
+            WebSocketSession retiredSocket;
             synchronized (this) {
-                ready=false;
                 if (!controls.remove(binding.getId(),this)) return;
+                ready=false;
+                retiredLease=lease;
+                retiredSocket=socket;
             }
-            streams.values().stream().filter(s->s.owner==this).forEach(stream->stream.close("control-disconnected"));
-            closeSocket(socket);
-            if (lease != null) cluster.release(binding.getId(), lease);
+            stopOutgoing();
+            List<Stream> retiredStreams;
+            synchronized (streams) {
+                // Include admissions already in progress and wake those waiting for capacity.
+                retiredStreams=streams.values().stream().filter(s->s.owner==this).toList();
+                streams.notifyAll();
+            }
+            var socketsToClose=new ArrayList<Stream>(retiredStreams.size());
+            try {
+                for (var stream : retiredStreams) {
+                    if (stream.retire("control-disconnected",false)) socketsToClose.add(stream);
+                }
+            } finally {
+                try {
+                    if (retiredLease!=null) cluster.release(binding.getId(),retiredLease);
+                } finally {
+                    socketsToClose.forEach(Stream::closeSockets);
+                    closeSocket(retiredSocket);
+                }
+            }
         }
     }
     /** Per-stream credits bound queued bodies independently of response length. */
@@ -402,10 +470,14 @@ public class PrdPreviewRelay {
         public void browserBytes(ByteBuffer bytes) throws IOException { sendAcknowledged(new BinaryMessage(bytes)); }
         private void sendAcknowledged(WebSocketMessage<?> frame) throws IOException {
             synchronized(sendLock) {
-                if(closed.get() || !available(owner.binding, owner)) throw new IOException("Preview stream closed");
-                ack=new CompletableFuture<>();
-                try { socket.sendMessage(frame); await(ack,5000); touched=now(); }
-                finally { ack=null; }
+                var pending=new CompletableFuture<Void>();
+                ack=pending;
+                try {
+                    if (closed.get() || !available(owner.binding,owner)) throw new IOException("Preview stream closed");
+                    socket.sendMessage(frame);
+                    await(pending,5000);
+                    touched=now();
+                } finally { ack=null; }
             }
         }
         void responseComplete(long written,long expected) {
@@ -470,22 +542,34 @@ public class PrdPreviewRelay {
         @Override public void handleTransportError(WebSocketSession session,Throwable error) { close("data-error-"+error.getClass().getSimpleName()); }
         @Override public void close() { close("gateway-finished"); }
         void close(String reason) {
-            if(!closed.compareAndSet(false,true)) return;
+            if (retire(reason,true)) closeSockets();
+        }
+        private boolean retire(String reason,boolean notifyExecutor) {
+            if (!closed.compareAndSet(false,true)) return false;
             if (!delivered && responseStarted && !"ws".equals(kind)) {
                 LOG.warn("Preview relay closed: streamId={}, kind={}, binding={}, cause={}, receivedBytes={}, endReceived={}, durationMs={}",
                         id,kind,owner.binding.getId(),reason,receivedBytes,responseEnded,now()-created);
             }
             synchronized(streams) {
-                // Order retirement before subsequent opens on the same control socket.
-                // A data socket's asynchronous close alone leaves the worker briefly full.
-                try { owner.send(Map.of("type","cancel","id",id)); } catch(IOException ignored) {}
-                streams.remove(id,this);
-                streams.notifyAll();
+                // Enqueue cancellation before freeing the slot for the next open on this connection.
+                try {
+                    if (notifyExecutor) {
+                        owner.send(Map.of("type","cancel","id",id));
+                    }
+                } catch (IOException | RuntimeException unavailable) {
+                    LOG.debug("Preview cancel delivery failed: streamId={}, error={}",id,unavailable.getClass().getSimpleName());
+                } finally {
+                    streams.remove(id,this);
+                    streams.notifyAll();
+                }
             }
             var error=new IOException("Preview stream closed"); connected.completeExceptionally(error);
             if(assetResult!=null) assetResult.completeExceptionally(error);
             var pending=ack; if(pending!=null) pending.completeExceptionally(error);
             incoming.clear(); incoming.offer(error);
+            return true;
+        }
+        private void closeSockets() {
             closeSocket(socket); closeSocket(browser);
         }
     }

@@ -488,6 +488,19 @@ class DispatchServiceResultTest {
     }
 
     @Test
+    void oldRuntimeRelocationSignatureNormalizesToSessionRecovery() {
+        String relocation = "qoder session relocation incomplete: open /Users/dev/.qoder/projects/-workspace/"
+                + "0518c0cd-d556-47c1-b7db-a7e6c048d0ad.jsonl: operation not permitted";
+        assertEquals("runtime_recovery",
+                DispatchService.effectiveFailureCategory("agent_error.provider_server_error", relocation));
+        assertEquals("agent_error.provider_server_error",
+                DispatchService.effectiveFailureCategory("agent_error.provider_server_error", "got HTTP 503 from provider"));
+        assertEquals("runtime_recovery", DispatchService.effectiveFailureCategory("runtime_recovery", null));
+        assertEquals("agent_error.provider_auth_or_access", DispatchService.effectiveFailureCategory("agent_error.provider_auth_or_access", "401 Unauthorized"));
+        assertNull(DispatchService.effectiveFailureCategory(null, relocation));
+    }
+
+    @Test
     void secondRuntimeRecoveryFailureStopsInsteadOfLooping() {
         DispatchDO running = at(DispatchStatus.RUNNING);
         running.setExecutorId(10L);
@@ -500,6 +513,25 @@ class DispatchServiceResultTest {
         verify(dispatchDao).updateStatus(eq(500L), eq(TENANT), eq(DispatchStatus.FAILED),
                 any(), any(), any(), isNull(), contains("SESSION_RECOVERY_EXHAUSTED"), anyInt(), anyLong());
         verify(sdlcDriver).onFail(TENANT, 200L, 300L);
+    }
+
+    @Test
+    void inventoryRecoveryChildDoesNotResetSpentSessionRecoveryBudget() {
+        DispatchDO running = at(DispatchStatus.RUNNING);
+        running.setId(501L);
+        running.setExecutorId(11L);
+        when(dispatchDao.findById(501L)).thenReturn(running);
+        String relocation = "qoder session relocation incomplete: open /Users/dev/.qoder/projects/-workspace/"
+                + "0518c0cd-d556-47c1-b7db-a7e6c048d0ad.jsonl: operation not permitted";
+
+        assertTrue(service.onExecutorUnavailableResult(TENANT, 11L, 501L, "runtime_recovery", relocation, 1L));
+
+        verify(dispatchDao, never()).returnOwnedActiveToPending(anyLong(), anyLong(), anyLong(), anyInt(), anyLong());
+        verify(dispatchDao).updateStatus(eq(501L), eq(TENANT), eq(DispatchStatus.FAILED),
+                any(), any(), any(), isNull(),
+                argThat(message -> message != null && message.contains("SESSION_RECOVERY_EXHAUSTED")
+                        && message.contains("qoder session relocation incomplete")),
+                anyInt(), anyLong());
     }
 
     @Test
