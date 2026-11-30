@@ -398,8 +398,13 @@ aw_e2e_compose() {
   # compose.e2e.yml declares MINIO_ROOT_PASSWORD as a required interpolation,
   # and compose re-parses every file for every subcommand - including exec and
   # ps - so the value has to be present for all of them, not just up.
-  if [[ -z "${AW_E2E_MINIO_ROOT_PASSWORD:-}" && -f "$AW_E2E_STATE_DIR/secrets.env" ]]; then
-    AW_E2E_MINIO_ROOT_PASSWORD="$(aw_e2e_secret AW_E2E_MINIO_ROOT_PASSWORD)"
+  if [[ -z "${AW_E2E_MINIO_ROOT_PASSWORD:-}" ]]; then
+    if [[ -f "$AW_E2E_STATE_DIR/secrets.env" ]]; then
+      AW_E2E_MINIO_ROOT_PASSWORD="$(aw_e2e_secret AW_E2E_MINIO_ROOT_PASSWORD)"
+    else
+      # up.sh failed before generating secrets; `compose down` still needs a value to interpolate.
+      AW_E2E_MINIO_ROOT_PASSWORD=never-generated
+    fi
     export AW_E2E_MINIO_ROOT_PASSWORD
   fi
   "$DOCKER" compose -p "$AW_E2E_PROJECT" "${AW_E2E_COMPOSE_ARGS[@]}" "$@"
