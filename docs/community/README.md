@@ -72,11 +72,7 @@ the `autowonder-community` network use `mysql:3306` and `redis:6379`.
 
 ## Build And Run
 
-Use JDK 21 and Maven 3.9.9 or later in the 3.x series. `JAVA_HOME` must point
-at a JDK 21 installation: Maven compiles and tests with whatever JDK
-`JAVA_HOME` or the system default resolves to, and a JDK older than 21 cannot
-compile the `source`/`target` 21 build (macOS:
-`export JAVA_HOME=$(/usr/libexec/java_home -v 21)`).
+Use JDK 21 and Maven 3.9.9 or later in the 3.x series.
 
 The image build pulls `docker.io/docker/dockerfile:1`, `maven`, and
 `eclipse-temurin` from Docker Hub and downloads Node and npm packages inside the
@@ -93,26 +89,15 @@ mvn -DskipGitCommitId=true clean verify
 docker build --platform linux/amd64 \
   -f APP-META/docker-config/Dockerfile \
   -t autowonder-community:local .
-```
-
-The Dockerfile rebuilds the project with `mvn package`, including the full test
-suite and the frontend, so the image build takes roughly as long as `verify`
-and the previous `target/` output is not reused (it is excluded by
-`.dockerignore`).
-
-Copy `application.env.example` to a file outside the repository, fill all
-secret and OSS values, then start the server:
-
-```bash
 docker run --rm --platform linux/amd64 \
   --name autowonder-community \
   --network autowonder-community \
-  --env-file /path/to/application.env \
+  --env-file docs/community/application.env.example \
   -p 7001:7001 \
   autowonder-community:local
 ```
 
-Then check:
+Fill all secret and OSS values before starting the server. Then check:
 
 ```bash
 curl --fail http://localhost:7001/checkpreload.htm

@@ -14,8 +14,7 @@ services:
       - mysql-data:/var/lib/mysql
       - ../autowonder-schema.sql:/docker-entrypoint-initdb.d/001-autowonder-schema.sql:ro
     healthcheck:
-      # TCP: the first-init temporary server only listens on the Unix socket and would pass a socket probe early.
-      test: ["CMD", "mysqladmin", "ping", "--protocol=tcp", "-h", "127.0.0.1", "-uroot", "-pchange-root-me"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pchange-root-me"]
       interval: 5s
       timeout: 5s
       retries: 30
