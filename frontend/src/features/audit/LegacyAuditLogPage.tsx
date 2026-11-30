@@ -101,7 +101,7 @@ export function LegacyAuditLogPage() {
 
   const actorOptions = [{ value: 'HUMAN', label: t('human') }, { value: 'AGENT', label: t('agent') }, { value: 'SYSTEM', label: t('system') }];
   const columns: ColumnsType<AuditLog> = [
-    { title: t('time'), dataIndex: 'gmtCreate', width: 160, render: (value: string) => formatDateTime(value, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }) },
+    { title: t('time'), align: 'center', dataIndex: 'gmtCreate', width: 160, render: (value: string) => formatDateTime(value, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }) },
     { title: t('actor'), dataIndex: 'actorName', width: 140, render: (_, record) => {
       const actorType = record.actorType || parseDetail(record).actorType;
       const text = `${record.actorName || `#${record.actorId}`}${actorType ? ` (${actorOptions.find(option => option.value === actorType)?.label || actorType})` : ''}`;
@@ -119,7 +119,7 @@ export function LegacyAuditLogPage() {
       title: t('summary'), ellipsis: { showTitle: false },
       render: (_, record) => { const text = detailText(record); return <EllipsisText tooltip={text}>{text}</EllipsisText>; },
     },
-    { title: '', width: 90, render: (_, record) => <Button type="link" onClick={() => setSelected(record)}>{t('details')}</Button> },
+    { title: '', align: 'center', width: 90, render: (_, record) => <Button type="link" onClick={() => setSelected(record)}>{t('details')}</Button> },
   ];
 
   const applyFilters = () => {

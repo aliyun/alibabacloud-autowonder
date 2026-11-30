@@ -143,14 +143,15 @@ export function ScheduledWorkitemsPanel() {
     },
     {
       title: t('columns.phase'),
+      align: 'center',
       dataIndex: 'scheduledPhase',
       width: 120,
       render: (value: WorkitemScheduledPhase | null | undefined) =>
         value && Object.prototype.hasOwnProperty.call(PHASE_META, value) ? <StatusTag dot label={PHASE_META[value].label} colorKey={PHASE_META[value].colorKey} /> : value || '-',
     },
-    { title: t('columns.workitemStatus'), dataIndex: 'statusName', width: 120, render: (value: string | null, record: Workitem) => (value ? systemLabel(record.statusLabelKey, value) : '-') },
-    { title: t('columns.plannedAt'), width: 130, render: (_, record) => <TimeCell value={record.scheduledStartAt ?? record.scheduledStartTriggeredAt} /> },
-    { title: t('columns.actions'), width: 140, render: (_, record) => <ScheduledWorkitemActions workitem={record} /> },
+    { title: t('columns.workitemStatus'), align: 'center', dataIndex: 'statusName', width: 120, render: (value: string | null, record: Workitem) => (value ? systemLabel(record.statusLabelKey, value) : '-') },
+    { title: t('columns.plannedAt'), align: 'center', width: 130, render: (_, record) => <TimeCell value={record.scheduledStartAt ?? record.scheduledStartTriggeredAt} /> },
+    { title: t('columns.actions'), align: 'center', width: 140, render: (_, record) => <ScheduledWorkitemActions workitem={record} /> },
   ];
 
   const totalCount = data?.total ?? items.length;

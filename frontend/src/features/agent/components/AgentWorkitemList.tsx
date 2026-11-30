@@ -96,7 +96,7 @@ export function AgentWorkitemList({ agentId }: AgentWorkitemListProps) {
 
   const columns: ColumnsType<Workitem> = [
     {
-      title: t('fields.type'), dataIndex: 'workType', width: 80,
+      title: t('fields.type'), align: 'center', dataIndex: 'workType', width: 80,
       render: (type: string) => {
         const meta = workTypeMap[type];
         return <StatusTag label={meta?.label ?? type} colorKey={(meta?.color ?? 'gray') as StatusColorKey} />;
@@ -111,13 +111,13 @@ export function AgentWorkitemList({ agentId }: AgentWorkitemListProps) {
       ),
     },
     {
-      title: t('fields.status'), dataIndex: 'statusName', width: 120,
+      title: t('fields.status'), align: 'center', dataIndex: 'statusName', width: 120,
       render: (s: string | null, r: Workitem) => (
         <StatusTag label={s ? systemLabel(r.statusLabelKey, s) : MISSING} colorKey={STATUS_CATEGORY_TAG_COLOR[statusCategoryOf(r)] ?? 'gray'} dot />
       ),
     },
     {
-      title: t('fields.priority'), dataIndex: 'priority', width: 90,
+      title: t('fields.priority'), align: 'center', dataIndex: 'priority', width: 90,
       render: (p: number) => {
         const meta = getPriorityMeta(p);
         return <StatusTag label={meta.label} colorKey={PRIORITY_TAG_COLOR[meta.color] ?? 'gray'} />;
@@ -128,7 +128,7 @@ export function AgentWorkitemList({ agentId }: AgentWorkitemListProps) {
       render: (n: string | null) => <EllipsisText tooltip={n ?? undefined}>{n || '-'}</EllipsisText>,
     },
     {
-      title: t('fields.updated'), dataIndex: 'gmtModified', width: 120,
+      title: t('fields.updated'), align: 'center', dataIndex: 'gmtModified', width: 120,
       render: (value: string) => <TimeCell value={value} />,
     },
   ];

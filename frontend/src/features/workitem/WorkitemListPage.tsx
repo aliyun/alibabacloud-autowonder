@@ -119,7 +119,7 @@ function creatorCellText(record: Workitem): string {
   return displayNameWithoutId(record.creatorDisplayName, record.creatorName) || '-';
 }
 
-/** 表头单行显示，禁止逐字换行；对齐遵循原型默认左对齐。 */
+/** 表头单行显示，禁止逐字换行。 */
 function withNowrapHeader(columns: ColumnsType<Workitem>): ColumnsType<Workitem> {
   return columns.map(column => ({ ...column, onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }) }));
 }
@@ -486,11 +486,11 @@ export function WorkitemListPage() {
 
   const columns: ColumnsType<Workitem> = withNowrapHeader([
     {
-      title: 'ID', dataIndex: 'id', className: 'aw-column-numeric', width: 80,
+      title: 'ID', dataIndex: 'id', className: 'aw-column-numeric', width: 80, align: 'center',
       render: (id: number) => <span style={{ fontFamily: 'var(--aw-font-mono)', fontSize: 11, color: 'var(--aw-text-3)' }}>{id}</span>,
     },
     {
-      title: t('fields.title'), dataIndex: 'title', className: 'aw-column-title',
+      title: t('fields.title'), dataIndex: 'title', align: 'left', className: 'aw-column-title',
       render: (text: string, record: Workitem) => (
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 4, minWidth: 0 }}>
           <EllipsisText lines={2} tooltip={text} placement="topLeft" style={{ flex: '1 1 auto', wordBreak: 'break-all' }}>
@@ -508,16 +508,16 @@ export function WorkitemListPage() {
       ),
     },
     {
-      title: t('fields.type'), dataIndex: 'workType', width: 80,
+      title: t('fields.type'), dataIndex: 'workType', width: 80, align: 'center',
       render: (type: string) => {
         const meta = workTypeMap[type];
         return <StatusTag label={meta?.label ?? type} colorKey={(meta?.color ?? 'gray') as StatusColorKey} />;
       },
     },
     {
-      title: t('fields.status'), dataIndex: 'statusName', width: 150,
+      title: t('fields.status'), dataIndex: 'statusName', width: 150, align: 'center',
       render: (s: string | null, record: Workitem) => (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
           {renderStatusTag(s, record)}
           <HumanInterventionBadge item={record} />
           <WorkitemHealthBadge item={record} />
@@ -525,7 +525,7 @@ export function WorkitemListPage() {
       ),
     },
     {
-      title: t('fields.priority'), dataIndex: 'priority', width: 96,
+      title: t('fields.priority'), dataIndex: 'priority', width: 96, align: 'center',
       render: (p: number) => {
         const meta = getPriorityMeta(p);
         const colorKey = PRIORITY_TAG_COLOR[meta.color] ?? 'gray';
@@ -543,7 +543,7 @@ export function WorkitemListPage() {
         if (!text) return <EllipsisText>{t('assignee.unassigned')}</EllipsisText>;
         if (record.assigneeType === 'AGENT') return (
           <Tooltip title={text} trigger={['hover', 'focus']}>
-            <span tabIndex={0} style={{ display: 'block', minWidth: 0 }}><AiIdentity name={text} aiBadge /></span>
+            <span tabIndex={0} style={{ display: 'inline-block', maxWidth: '100%' }}><AiIdentity name={text} aiBadge /></span>
           </Tooltip>
         );
         return <EllipsisText tooltip={text}>{text}</EllipsisText>;
@@ -560,18 +560,19 @@ export function WorkitemListPage() {
       },
     },
     {
-      title: t('fields.created'), dataIndex: 'gmtCreate', className: 'aw-column-numeric', width: 108,
+      title: t('fields.created'), dataIndex: 'gmtCreate', className: 'aw-column-numeric', width: 108, align: 'center',
       render: (value: string) => <TimeCell value={value} />,
     },
     ...(scope === 'COMMENTED'
       ? [{
-        title: t('fields.myLastCommentAt'), dataIndex: 'myLastCommentAt', className: 'aw-column-numeric', width: 132,
+        title: t('fields.myLastCommentAt'), dataIndex: 'myLastCommentAt', className: 'aw-column-numeric', width: 132, align: 'center',
         render: (value: string | null | undefined) => <TimeCell value={value} />,
       } as ColumnsType<Workitem>[number]]
       : []),
     {
       title: t('fields.actions'),
       dataIndex: 'operation',
+      align: 'center',
       width: 112,
       render: (_: unknown, record: Workitem) => (
         <Space size={4}>

@@ -19,6 +19,7 @@ public class PrdProjectSnapshot {
     private String source;
     private String projectNotes;
     private Boolean managedDesign;
+    private Boolean preparePreview;
     private String preferredAppRoot;
 
     @com.fasterxml.jackson.annotation.JsonIgnore

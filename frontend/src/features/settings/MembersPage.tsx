@@ -156,6 +156,7 @@ export function MembersPage() {
   const columns: ColumnsType<MemberVO> = [
     {
       title: t('user'),
+      width: '30%',
       key: 'user',
       render: (_, member) => {
         const displayName = member.nickname || member.username;
@@ -195,8 +196,9 @@ export function MembersPage() {
     },
     {
       title: t('role'),
+      align: 'center',
       key: 'role',
-      width: 110,
+      width: '16%',
       render: (_, member) => (
         <StatusTag
           size="sm"
@@ -209,7 +211,7 @@ export function MembersPage() {
     {
       title: t('tags'),
       dataIndex: 'identityTags',
-      width: 220,
+      width: '24%',
       render: (tags: string[]) => (
         <Space size={4} wrap>
           {tags.length
@@ -220,14 +222,16 @@ export function MembersPage() {
     },
     {
       title: t('joinedAt'),
+      align: 'center',
       dataIndex: 'joinedAt',
-      width: 150,
+      width: '17%',
       render: (value: string) => <TimeCell value={value} />,
     },
     {
       title: t('actions'),
+      align: 'center',
       key: 'action',
-      width: 104,
+      width: '13%',
       render: (_, member) => (
         <Space size={6}>
           {adminOnlyTip(

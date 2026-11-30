@@ -152,9 +152,9 @@ function AiSettingsTab() {
 
   const usageColumns: ColumnsType<AiUsageVO> = [
     { title: t('scene'), dataIndex: 'scene' },
-    { title: t('callCount'), dataIndex: 'callCount', render: (value: number) => formatNumber(value) },
-    { title: t('inputTokens'), dataIndex: 'inputTokens', render: (value: number) => formatNumber(value) },
-    { title: t('outputTokens'), dataIndex: 'outputTokens', render: (value: number) => formatNumber(value) },
+    { title: t('callCount'), align: 'center', dataIndex: 'callCount', render: (value: number) => formatNumber(value) },
+    { title: t('inputTokens'), align: 'center', dataIndex: 'inputTokens', render: (value: number) => formatNumber(value) },
+    { title: t('outputTokens'), align: 'center', dataIndex: 'outputTokens', render: (value: number) => formatNumber(value) },
   ];
 
   return (
@@ -275,6 +275,7 @@ function NotifySettingsTab() {
     { title: t('eventType'), dataIndex: 'label' },
     {
       title: t('inApp'),
+      align: 'center',
       render: (_, row) => (
         <Form.Item name={`${row.type}.inApp`} valuePropName="checked" noStyle>
           <Switch aria-label={t('preferenceName', { event: row.label, channel: t('inApp') })} />
@@ -285,6 +286,7 @@ function NotifySettingsTab() {
   if (providerKey !== 'wecom') {
     prefColumns.push({
       title: providerLabel,
+      align: 'center',
       render: (_, row) => (
         <Form.Item name={`${row.type}.${providerKey}`} valuePropName="checked" noStyle>
           <Switch aria-label={t('preferenceName', { event: row.label, channel: providerLabel })} />

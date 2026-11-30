@@ -820,9 +820,9 @@ export function SkillListPage() {
   };
 
   const columns: ColumnsType<Skill> = [
-    { title: t('id'), dataIndex: 'id', width: 70 },
+    { title: t('id'), align: 'center', dataIndex: 'id', width: 70 },
     {
-      title: t('name'), dataIndex: 'name', align: 'left', width: 200,
+      title: t('name'), dataIndex: 'name', align: 'center', width: 200,
       render: (v: string, record) => {
         const connectionResult = connectionResults[record.id];
         if (record.type !== 'MCP' || !connectionResult) {
@@ -857,7 +857,7 @@ export function SkillListPage() {
       render: (v: string) => v ?? '—',
     },
     {
-      title: t('type'), dataIndex: 'type', width: 120,
+      title: t('type'), align: 'center', dataIndex: 'type', width: 120,
       render: (type: Skill['type']) => <Tag color={Object.prototype.hasOwnProperty.call(typeColor, type) ? typeColor[type] : undefined}>{skillTypeLabel(type)}</Tag>,
     },
     {
@@ -911,7 +911,7 @@ export function SkillListPage() {
       ),
     },
     {
-      title: t('actions'), width: 200,
+      title: t('actions'), align: 'center', width: 200,
       render: (_, record) => {
         const connectionResult = connectionResults[record.id];
         return (

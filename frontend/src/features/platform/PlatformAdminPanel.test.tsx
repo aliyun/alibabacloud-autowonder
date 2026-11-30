@@ -143,9 +143,8 @@ describe('PlatformAdminPanel', () => {
     ))).toEqual(['24%', '20%', '32%', '12%', '12%']);
 
     const aliceRow = await rowOf('爱丽丝');
-    expect(Array.from(aliceRow.children).every((cell) => (
-      (cell as HTMLElement).style.textAlign === ''
-    ))).toBe(true);
+    expect(Array.from(aliceRow.children, (cell) => (cell as HTMLElement).style.textAlign))
+      .toEqual(['', '', '', 'center', 'center']);
     expect(within(aliceRow).getByText('alice')).toBeInTheDocument();
     expect(within(aliceRow).getByText('alice@example.com')).toBeInTheDocument();
     expect(within(aliceRow).getByText('正常')).toBeInTheDocument();

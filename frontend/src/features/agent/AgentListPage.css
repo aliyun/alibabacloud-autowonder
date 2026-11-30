@@ -176,7 +176,7 @@
 }
 
 .agent-exec-state {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--aw-text-2);

@@ -164,11 +164,11 @@ export function FeishuBindingPanel({ platformReady = true }: { platformReady?: b
           const label = agentLabel(id);
           return <EllipsisText tooltip={label}>{label}</EllipsisText>;
         } },
-        { title: t('status'), dataIndex: 'status', width: 100, render: (status: FeishuBinding['status']) => {
+        { title: t('status'), align: 'center', dataIndex: 'status', width: 100, render: (status: FeishuBinding['status']) => {
           const key = statusLabelKeys.get(status);
           return <Tag color={status === 'ENABLED' ? 'green' : 'default'}>{key ? t(key) : status}</Tag>;
         } },
-        { title: t('actions'), key: 'actions', width: 180, fixed: 'right', render: (_, row) => <Space size={4}>
+        { title: t('actions'), align: 'center', key: 'actions', width: 180, fixed: 'right', render: (_, row) => <Space size={4}>
           <Button type="link" size="small" onClick={() => setDetail(row)}>{t('detail')}</Button>
           <Button type="link" size="small" onClick={() => edit(row)}>{t('edit')}</Button>
           <Popconfirm

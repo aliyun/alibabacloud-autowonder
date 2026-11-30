@@ -245,7 +245,7 @@ export function RepoDetailPage() {
     },
     {
       // 固定 150px 容纳「客户端-服务端」等最长标签；再短会挤成省略号
-      title: t('fields.relationType'), dataIndex: 'relationType', width: 150, ellipsis: { showTitle: false },
+      title: t('fields.relationType'), align: 'center', dataIndex: 'relationType', width: 150, ellipsis: { showTitle: false },
       render: (value: string) => {
         const label = RELATION_TYPES.find(rt => rt.value === value)?.label || value;
         const tone = RELATION_TAG_COLORS[value];
@@ -261,7 +261,7 @@ export function RepoDetailPage() {
       render: (v: string | null) => (v ? <EllipsisText>{v}</EllipsisText> : MISSING),
     },
     {
-      title: t('fields.actions'), width: 72,
+      title: t('fields.actions'), align: 'center', width: 72,
       render: (_: unknown, r: RepoRelation) => (
         <Popconfirm
           title={t('confirm.deleteRelation')}

@@ -79,16 +79,16 @@ export function WorkspaceStageDuration({ startDate, endDate, excludeCanceled }: 
     <p className="insight-caption">{t('stages.slowestNote')}</p>
     <Table<StageDurationSample> rowKey={sample => sample.dispatchId} pagination={false} dataSource={stage.slowest} tableLayout="fixed" scroll={{ x: 1310 }} columns={[
       { title: t('stages.workitem'), width: 260, render: (_, sample) => <a href={`/workitems/${sample.workitemId}`}><EllipsisText>{t('stages.workitemLabel', { id: sample.workitemId, title: sample.title })}</EllipsisText></a> },
-      { title: t('stages.execution'), dataIndex: 'dispatchId', width: 100, render: (id: number) => t('stages.id', { id }) },
-      { title: t('stages.knownWait'), width: 140, render: (_, sample) => formatKnownWait(sample.timing) },
+      { title: t('stages.execution'), align: 'center', dataIndex: 'dispatchId', width: 100, render: (id: number) => t('stages.id', { id }) },
+      { title: t('stages.knownWait'), align: 'center', width: 140, render: (_, sample) => formatKnownWait(sample.timing) },
       ...waitCategoryColumns<StageDurationSample>(sample => sample.timing),
       { title: t('stages.agent'), dataIndex: 'agentName', width: 160, render: (name: string | null) => {
         const agent = name || '—';
         return <EllipsisText tooltip={agent}>{agent}</EllipsisText>;
       } },
-      { title: t('stages.createdAt'), dataIndex: 'createdAt', width: 160, render: formatStageDateTime },
-      { title: t('stages.state'), dataIndex: 'status', width: 110, render: (status: string) => <Tag>{t(stageLabelKey(STATUS_KEYS, status) ?? 'stages.status.unknown')}</Tag> },
-      { title: t('stages.duration'), dataIndex: 'durationMs', width: 130, render: (ms: number | null) => duration(ms) },
+      { title: t('stages.createdAt'), align: 'center', dataIndex: 'createdAt', width: 160, render: formatStageDateTime },
+      { title: t('stages.state'), align: 'center', dataIndex: 'status', width: 110, render: (status: string) => <Tag>{t(stageLabelKey(STATUS_KEYS, status) ?? 'stages.status.unknown')}</Tag> },
+      { title: t('stages.duration'), align: 'center', dataIndex: 'durationMs', width: 130, render: (ms: number | null) => duration(ms) },
     ]} />
   </div>;
 
@@ -133,7 +133,7 @@ export function WorkspaceStageDuration({ startDate, endDate, excludeCanceled }: 
         tableLayout="fixed" columns={[
           { title: t('stages.flow'), dataIndex: 'sdlcName', width: 210, render: (name: string | null, stage) => <EllipsisText>{name || t('stages.flowFallback', { id: stage.sdlcId })}</EllipsisText> },
           { title: t('stages.stage'), width: 240, render: (_, stage) => <EllipsisText>{stageName(stage)}</EllipsisText> },
-          { title: t('stages.knownWait'), width: 140, render: (_, stage) => <Space direction="vertical" size={0}>
+          { title: t('stages.knownWait'), align: 'center', width: 140, render: (_, stage) => <Space direction="vertical" size={0}>
             <span>{formatKnownWait(stage)}</span>
             {stage.instrumentedSampleCount != null && stage.instrumentedSampleCount < stage.sampleCount &&
               <Typography.Text type="secondary">{t('stages.knownWaitCoverage', {
@@ -141,15 +141,15 @@ export function WorkspaceStageDuration({ startDate, endDate, excludeCanceled }: 
               })}</Typography.Text>}
           </Space> },
           ...waitCategoryColumns<StageDurationStage>(stage => stage),
-          { title: t('stages.totalDuration'), width: 170, sorter: (a, b) => a.totalDurationMs - b.totalDurationMs, defaultSortOrder: 'descend', render: (_, stage) => {
+          { title: t('stages.totalDuration'), align: 'center', width: 170, sorter: (a, b) => a.totalDurationMs - b.totalDurationMs, defaultSortOrder: 'descend', render: (_, stage) => {
             const share = data?.totalDurationMs ? stage.totalDurationMs / data.totalDurationMs * 100 : 0;
             return <div className="stage-duration-bar"><span>{duration(stage.totalDurationMs)} <small>{formatNumber(share / 100, { style: 'percent', maximumFractionDigits: 1 })}</small></span><progress max={100} value={share} aria-label={t('stages.share', { stage: stageName(stage) })} /></div>;
           } },
-          { title: t('stages.average'), dataIndex: 'averageDurationMs', width: 130, render: duration },
-          { title: t('stages.median'), dataIndex: 'medianDurationMs', width: 130, render: duration },
-          { title: t('stages.p90'), dataIndex: 'p90DurationMs', width: 130, render: duration },
-          { title: t('stages.samples'), dataIndex: 'sampleCount', width: 100, render: (count: number) => formatNumber(count) },
-          { title: t('stages.state'), width: 240, render: (_, stage) => <Space direction="vertical" size={0}>
+          { title: t('stages.average'), align: 'center', dataIndex: 'averageDurationMs', width: 130, render: duration },
+          { title: t('stages.median'), align: 'center', dataIndex: 'medianDurationMs', width: 130, render: duration },
+          { title: t('stages.p90'), align: 'center', dataIndex: 'p90DurationMs', width: 130, render: duration },
+          { title: t('stages.samples'), align: 'center', dataIndex: 'sampleCount', width: 100, render: (count: number) => formatNumber(count) },
+          { title: t('stages.state'), align: 'center', width: 240, render: (_, stage) => <Space direction="vertical" size={0}>
             <span>{t('stages.progressDetail', { completed: stage.completedCount, active: stage.activeCount, incomplete: stage.incompleteCount })}</span>
             <Typography.Text type="secondary">{t('stages.reuseDetail', { reused: stage.reusedCount, skipped: stage.skippedCount, missing: stage.missingDurationCount })}</Typography.Text>
           </Space> },

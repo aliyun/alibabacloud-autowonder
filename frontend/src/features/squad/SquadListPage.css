@@ -390,7 +390,7 @@
   background: var(--aw-header-bg);
   color: var(--aw-text-3);
   font-weight: 400;
-  text-align: left;
+  text-align: center;
 }
 
 .squad-detail-table td {
@@ -410,7 +410,8 @@
 }
 
 .squad-detail-table td.squad-exp-td {
-  padding: 8px 0 8px 6px;
+  padding: 8px 0;
+  text-align: center;
 }
 
 .squad-exp-btn {

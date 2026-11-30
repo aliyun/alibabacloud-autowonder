@@ -57,7 +57,7 @@ export function ExecutionListPage() {
 
   const columns: ColumnsType<DispatchVO> = [
     {
-      title: t('list.time'), dataIndex: 'gmtCreate', width: 160,
+      title: t('list.time'), align: 'center', dataIndex: 'gmtCreate', width: 160,
       render: (v: string) => (
         <div className="exec-time-cell">
           <span className="d">{formatDateTime(v, DATE_OPTIONS)}</span>
@@ -75,10 +75,10 @@ export function ExecutionListPage() {
         : '—' },
     { title: t('list.agent'), dataIndex: 'agentName', width: 120, render: (v: string | null) => <AiIdentity name={v} avatar icon size="sm" /> },
     { title: t('list.executor'), dataIndex: 'executorName', width: 130, render: (v: string | null) => <AiIdentity name={v} avatar size="sm" /> },
-    { title: t('list.status'), dataIndex: 'status', width: 130,
+    { title: t('list.status'), align: 'center', dataIndex: 'status', width: 130,
       render: (s: string) => <StatusTag dot label={statusMeta(s).label} colorKey={statusMeta(s).color} /> },
-    { title: t('list.attempt'), dataIndex: 'attempt', width: 70, render: (v: number | null) => v ?? '—' },
-    { title: t('list.actions'), width: 80,
+    { title: t('list.attempt'), align: 'center', dataIndex: 'attempt', width: 70, render: (v: number | null) => v ?? '—' },
+    { title: t('list.actions'), align: 'center', width: 80,
       render: (_: unknown, r) => <a onClick={(e) => { e.stopPropagation(); setDetailId(r.id); }}>{t('list.details')}</a> },
   ];
 
@@ -118,7 +118,8 @@ export function ExecutionListPage() {
       >
         <Table<DispatchVO>
           rowKey="id"
-          loading={isFetching}
+          rowHoverable={false}
+          loading={isFetching && !data}
           locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('list.empty')} data-testid="executions-empty" /> }}
           columns={columns}
           dataSource={data?.list ?? []}

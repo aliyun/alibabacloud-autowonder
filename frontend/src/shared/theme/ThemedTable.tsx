@@ -1,6 +1,6 @@
 import { Table as AntTable, type TableProps } from 'antd';
 
-/** 原型 .aw-table：表头与单元格默认左对齐；需要居中的列由页面显式声明 align。 */
+/** 表头与正文默认居中，长内容列可通过 align 左对齐。 */
 export function Table<T extends object>(props: TableProps<T>) {
   return <AntTable<T> {...props} />;
 }

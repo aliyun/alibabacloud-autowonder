@@ -218,6 +218,7 @@ export function PlatformAdminPanel() {
     },
     {
       title: t('accountStatus'),
+      align: 'center',
       key: 'status',
       width: '12%',
       render: (_, admin) => (
@@ -226,6 +227,7 @@ export function PlatformAdminPanel() {
     },
     {
       title: t('actions'),
+      align: 'center',
       key: 'action',
       width: '12%',
       render: (_, admin) => {

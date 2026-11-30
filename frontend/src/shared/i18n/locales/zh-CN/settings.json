@@ -57,6 +57,7 @@
   "approveConfirmHint": "确认后申请人立即获得该角色。",
   "approveConfirmOk": "确认通过",
   "requester": "申请人",
+  "requesterEmail": "邮箱",
   "requestedAccess": "申请角色",
   "submittedAt": "提交时间",
   "reviewer": "审批人",

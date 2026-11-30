@@ -223,7 +223,7 @@
 
 .awdiff-table th {
   padding: 6px 10px;
-  text-align: left;
+  text-align: center;
   font-family: -apple-system, "PingFang SC", sans-serif;
   font-size: 12px;
   font-weight: 500;
@@ -285,7 +285,7 @@
 
 .awdiff-field-table th {
   padding: 8px 16px;
-  text-align: left;
+  text-align: center;
   font-size: 12px;
   font-weight: 500;
   color: var(--awdiff-text-2);

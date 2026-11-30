@@ -506,7 +506,7 @@ function FollowingSection({ now }: { now: number }) {
       ),
     },
     {
-      title: t('following.columns.assignee'), key: 'assignee', width: 160, align: 'left',
+      title: t('following.columns.assignee'), key: 'assignee', width: 160, align: 'center',
       render: (_: unknown, record: Workitem) => <AssigneeCell record={record} agentById={agentById} />,
     },
     {

@@ -691,7 +691,7 @@ export function AgentEditPage() {
   ]);
   const repoColumns: ColumnsType<RepoPermRow> = [
     { title: t('fields.repository'), dataIndex: 'repoName' },
-    { title: t('fields.permission'), dataIndex: 'permLevel', width: 100, render: (v: string) => <StatusTag label={permissionLabels.get(v) || v} colorKey={permLevelColorKeys[v] ?? 'gray'} /> },
+    { title: t('fields.permission'), align: 'center', dataIndex: 'permLevel', width: 100, render: (v: string) => <StatusTag label={permissionLabels.get(v) || v} colorKey={permLevelColorKeys[v] ?? 'gray'} /> },
     ...(isPlatform ? [] : ([
       {
         title: t('fields.commitBranches'), dataIndex: 'allowedBranchPatterns',
@@ -700,7 +700,7 @@ export function AgentEditPage() {
           : <span className="aw-agent-branches">{patterns.map(pattern => <StatusTag key={pattern} size="sm" colorKey="gray" className="aw-agent-mono" label={pattern} />)}</span>,
       },
       {
-        title: t('fields.actions'), width: 72,
+        title: t('fields.actions'), align: 'center', width: 72,
         render: (_: unknown, r: RepoPermRow) => (
           <span className="aw-agent-ops">
             <Button type="text" size="small" className="aw-op-btn" aria-label={t('repository.editBranchesLabel', { name: r.repoName })}
@@ -716,10 +716,10 @@ export function AgentEditPage() {
 
   const skillColumns: ColumnsType<SkillRow> = [
     { title: t('fields.capability'), dataIndex: 'skillName' },
-    { title: t('fields.type'), dataIndex: 'type', width: 110, render: (value: string) => <StatusTag label={capabilityTypeLabels.get(value) || value} colorKey="gray" /> },
-    { title: t('fields.version'), dataIndex: 'version', width: 80, render: (value?: number) => value ?? '-' },
+    { title: t('fields.type'), align: 'center', dataIndex: 'type', width: 110, render: (value: string) => <StatusTag label={capabilityTypeLabels.get(value) || value} colorKey="gray" /> },
+    { title: t('fields.version'), align: 'center', dataIndex: 'version', width: 80, render: (value?: number) => value ?? '-' },
     {
-      title: t('fields.actions'), width: 72,
+      title: t('fields.actions'), align: 'center', width: 72,
       render: (_: unknown, r: SkillRow) => (
         <Popconfirm title={t('actions.confirmRemove')} onConfirm={() => handleRemoveSkill(r.skillId)}>
           <Button type="text" size="small" danger className="aw-op-btn aw-op-btn--del" aria-label={t('capability.removeLabel', { name: r.skillName })} icon={<AwStrokeIcon name="trash" />} />
@@ -729,7 +729,7 @@ export function AgentEditPage() {
   ];
 
   const environmentVariableColumns: ColumnsType<AgentEnvironmentVariableRef> = [
-    { title: t('fields.variableName'), dataIndex: 'name', align: 'left', width: '36%', render: (name: string) => <span className="aw-agent-mono">{name}</span> },
+    { title: t('fields.variableName'), dataIndex: 'name', align: 'center', width: '36%', render: (name: string) => <span className="aw-agent-mono">{name}</span> },
     {
       title: t('fields.description'),
       dataIndex: 'description', align: 'left',
@@ -740,6 +740,7 @@ export function AgentEditPage() {
     },
     ...(canManageEnvironmentVariables ? ([{
       title: t('fields.actions'),
+      align: 'center',
       width: 72,
       render: (_: unknown, variable: AgentEnvironmentVariableRef) => (
         <Popconfirm

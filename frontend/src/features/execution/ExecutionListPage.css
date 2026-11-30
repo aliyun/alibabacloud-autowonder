@@ -16,12 +16,14 @@
 }
 
 /* 原型整行可点开详情抽屉。 */
-.aw-executions .ant-table-tbody > tr {
+.aw-executions .ant-table-tbody > tr[data-row-key] {
   cursor: pointer;
+  transition: none;
 }
 
-.aw-executions .ant-table-tbody > tr:hover > td {
-  background: var(--aw-gray-bg);
+/* Paint the row once, independently of which cell the pointer is over. */
+.aw-executions .ant-table-tbody > tr[data-row-key]:hover {
+  background-color: var(--aw-gray-bg);
 }
 
 /* 原型 .time-cell：日期正文块 + 时间微字块（text-3）。 */

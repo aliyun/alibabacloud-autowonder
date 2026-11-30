@@ -239,13 +239,13 @@ export function SdlcDetailPage() {
   };
 
   const stepColumns: ColumnsType<SdlcStep> = [
-    { title: '#', width: 44, render: (_, __, idx) => idx + 1 },
-    { title: t('fields.stepName'), dataIndex: 'name', align: 'left', width: 150, render: (v: string) => <EllipsisText tooltip={v} style={{ fontWeight: 600 }}>{v}</EllipsisText> },
-    { title: t('fields.kind'), dataIndex: 'kind', width: 110, render: (v: string | null) => {
+    { title: '#', align: 'center', width: 44, render: (_, __, idx) => idx + 1 },
+    { title: t('fields.stepName'), dataIndex: 'name', align: 'center', width: 150, render: (v: string) => <EllipsisText tooltip={v} style={{ fontWeight: 600 }}>{v}</EllipsisText> },
+    { title: t('fields.kind'), align: 'center', dataIndex: 'kind', width: 110, render: (v: string | null) => {
       const option = kindOptions.find(option => option.value === v);
       return v ? <StatusTag size="sm" label={option ? t(option.key) : v} colorKey={SDLC_KIND_TAG_COLOR[v] ?? 'gray'} /> : MISSING;
     } },
-    { title: t('fields.required'), dataIndex: 'required', width: 64, render: (v: boolean) => v === false ? t('messages.no') : t('messages.yes') },
+    { title: t('fields.required'), align: 'center', dataIndex: 'required', width: 64, render: (v: boolean) => v === false ? t('messages.no') : t('messages.yes') },
     {
       title: t('fields.instruction'), dataIndex: 'instructionMd',
       render: (v: string | null) => v ? (
@@ -260,7 +260,7 @@ export function SdlcDetailPage() {
       ) : MISSING,
     },
     {
-      title: t('fields.checklist'), dataIndex: 'checklistJson', width: 92,
+      title: t('fields.checklist'), align: 'center', dataIndex: 'checklistJson', width: 92,
       render: (v: string | null) => v ? (
         <Popover title={t('fields.checklist')} trigger={['hover', 'click']} content={<ChecklistPreview raw={v} />}>
           <StatusTag size="sm" label={t('messages.configured')} colorKey="blue" style={{ cursor: 'pointer' }} />
@@ -268,7 +268,7 @@ export function SdlcDetailPage() {
       ) : MISSING,
     },
     {
-      title: t('fields.policy'), dataIndex: 'gatePolicyJson', width: 92,
+      title: t('fields.policy'), align: 'center', dataIndex: 'gatePolicyJson', width: 92,
       render: (v: string | null) => v ? (
         <Popover title={t('fields.policy')} trigger={['hover', 'click']} content={<GatePolicyPreview raw={v} />}>
           <StatusTag size="sm" label={t('messages.configured')} colorKey="blue" style={{ cursor: 'pointer' }} />
@@ -276,7 +276,7 @@ export function SdlcDetailPage() {
       ) : MISSING,
     },
     {
-      title: t('fields.actions'), width: 120,
+      title: t('fields.actions'), align: 'center', width: 120,
       render: (_, record, idx) => (
         <Space size={4}>
           <Tooltip title={t('actions.moveUp')}>

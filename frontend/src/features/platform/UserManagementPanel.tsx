@@ -164,12 +164,14 @@ export function UserManagementPanel() {
     },
     {
       title: t('colStatus'),
+      align: 'center',
       key: 'status',
       width: 110,
       render: (_, record) => renderStatus(record.status),
     },
     {
       title: t('colCanCreate'),
+      align: 'center',
       key: 'canCreate',
       width: 200,
       render: (_, record) => (
@@ -182,6 +184,7 @@ export function UserManagementPanel() {
     },
     {
       title: t('colType'),
+      align: 'center',
       key: 'type',
       width: 120,
       render: (_, record) => (
@@ -190,18 +193,21 @@ export function UserManagementPanel() {
     },
     {
       title: t('colCreatedAt'),
+      align: 'center',
       dataIndex: 'createdAt',
       width: 160,
       render: (value: string | null) => renderDateTime(value),
     },
     {
       title: t('colLastLoginAt'),
+      align: 'center',
       dataIndex: 'lastLoginAt',
       width: 160,
       render: (value: string | null) => renderDateTime(value),
     },
     {
       title: t('colActions'),
+      align: 'center',
       key: 'actions',
       width: 220,
       fixed: 'right',

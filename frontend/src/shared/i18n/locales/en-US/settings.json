@@ -59,6 +59,7 @@
   "approveConfirmHint": "The requester gets this role immediately after approval.",
   "approveConfirmOk": "Approve",
   "requester": "Requester",
+  "requesterEmail": "Email",
   "requestedAccess": "Requested role",
   "submittedAt": "Submitted",
   "reviewer": "Reviewer",

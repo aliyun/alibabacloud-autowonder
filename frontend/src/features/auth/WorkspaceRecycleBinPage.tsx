@@ -68,6 +68,7 @@ export function WorkspaceRecycleBinPage() {
     },
     {
       title: t('recycle.deletedAt'),
+      align: 'center',
       dataIndex: 'deletedAt',
       width: 180,
       // F4.4: the server already orders by deleted_at DESC; this only renders it.
@@ -82,6 +83,7 @@ export function WorkspaceRecycleBinPage() {
     },
     {
       title: t('recycle.status'),
+      align: 'center',
       dataIndex: 'restorable',
       width: 140,
       render: (restorable: boolean | null) => (restorable === false ? (
@@ -94,6 +96,7 @@ export function WorkspaceRecycleBinPage() {
     },
     {
       title: t('recycle.actions'),
+      align: 'center',
       key: 'action',
       width: 100,
       render: (_: unknown, record: RecycleBinItem) => (

@@ -51,6 +51,7 @@ export function AuditLogTable({ rows, total, loading, page, size, onPageChange, 
   const columns: ColumnsType<AuditLog> = [
     {
       title: t('time'),
+      align: 'center',
       dataIndex: 'gmtCreate',
       width: 168,
       render: (value: string) => <span className="audit-mono">{auditTime(value)}</span>,
@@ -93,6 +94,7 @@ export function AuditLogTable({ rows, total, loading, page, size, onPageChange, 
           </Tooltip>
         </span>
       ),
+      align: 'center',
       width: 90,
       render: (_, record) => {
         const risk = record.riskLevel ?? '';

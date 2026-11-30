@@ -5,6 +5,7 @@ import { StatusTag, type StatusColorKey } from '@/shared/ui/StatusTag';
 import { AiIdentity } from '@/shared/ui/AiIdentity';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import { Button, Dropdown, Modal, Popconfirm, Spin, Typography } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import { Table } from '@/shared/theme/ThemedTable';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -96,13 +97,13 @@ export function ScheduledTaskDetailPage() {
     const summary = run.resultSummary?.split('\n').find((line) => line.trim())?.trim();
     return summary ? <span className="aw-sched-reason" title={summary}>{summary}</span> : '-';
   };
-  const columns = [
-    { title: t('columns.run'), render: (_: unknown, run: ScheduledTaskRun) => <Link className="aw-sched-run" to={runLink(run)} onClick={(event) => event.stopPropagation()}>{t('labels.runId', { id: run.id })}</Link> },
-    { title: t('columns.status'), dataIndex: 'status', render: (status: string) => <RunStatusTag status={status} /> },
-    { title: t('columns.trigger'), dataIndex: 'triggerType', render: (code: string) => pick(triggers, code) },
-    { title: t('columns.scheduledAt'), dataIndex: 'scheduledAt', render: (value: string | null) => <span className="aw-sched-tnum">{formatTime(value)}</span> },
-    { title: t('columns.startedAt'), dataIndex: 'startedAt', render: (value: string | null) => <span className="aw-sched-tnum">{formatTime(value)}</span> },
-    { title: t('columns.duration'), render: (_: unknown, run: ScheduledTaskRun) => <span className="aw-sched-tnum">{runDuration(run) ?? EMPTY}</span> },
+  const columns: ColumnsType<ScheduledTaskRun> = [
+    { title: t('columns.run'), align: 'center', render: (_: unknown, run: ScheduledTaskRun) => <Link className="aw-sched-run" to={runLink(run)} onClick={(event) => event.stopPropagation()}>{t('labels.runId', { id: run.id })}</Link> },
+    { title: t('columns.status'), align: 'center', dataIndex: 'status', render: (status: string) => <RunStatusTag status={status} /> },
+    { title: t('columns.trigger'), align: 'center', dataIndex: 'triggerType', render: (code: string) => pick(triggers, code) },
+    { title: t('columns.scheduledAt'), align: 'center', dataIndex: 'scheduledAt', render: (value: string | null) => <span className="aw-sched-tnum">{formatTime(value)}</span> },
+    { title: t('columns.startedAt'), align: 'center', dataIndex: 'startedAt', render: (value: string | null) => <span className="aw-sched-tnum">{formatTime(value)}</span> },
+    { title: t('columns.duration'), align: 'center', render: (_: unknown, run: ScheduledTaskRun) => <span className="aw-sched-tnum">{runDuration(run) ?? EMPTY}</span> },
     { title: t('columns.result'), render: (_: unknown, run: ScheduledTaskRun) => runResult(run) },
   ];
   const completed = healthRuns.data?.completed30d ?? 0;

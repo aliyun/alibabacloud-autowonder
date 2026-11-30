@@ -57,6 +57,9 @@ class PrdDesignServiceTest {
         target.setProjectNotes("React + 用户自定义说明");
         PrdDesignVO saved = f.service.selectTarget(WS, WORKITEM, target, USER);
         assertEquals(".", saved.getTargetAppRoot());
+        var source = com.aliyun.autowonder.json.JSON.parseObject(
+                f.designs.findByWorkitem(WS, WORKITEM).getTargetConfigJson(), PrdProjectSnapshot.class);
+        assertEquals(Boolean.TRUE, source.getPreparePreview());
         assertNull(saved.getTargetProfileId());
         assertNull(saved.getTargetCommitSha());
         assertEquals(target.getProjectNotes(), f.service.get(WS, WORKITEM).getTargetProjectNotes());
@@ -65,6 +68,24 @@ class PrdDesignServiceTest {
         confirm.setVersionId(version.getId());
         confirm.setExpectedDigest(version.getDesignSha256());
         assertNotNull(f.service.confirm(WS, WORKITEM, confirm, USER));
+    }
+
+    @Test
+    void designBaseDisablesPreviewPreparationWithoutChangingDeliveryMode() {
+        Fixture f = new Fixture();
+        f.service.getOrCreate(WS, WORKITEM, USER);
+        SelectTargetRequest target = new SelectTargetRequest();
+        target.setRepoId(42L);
+        target.setUseDesignBase(true);
+        target.setAppRoot("frontend/");
+        f.service.selectTarget(WS, WORKITEM, target, USER);
+
+        var design = f.designs.findByWorkitem(WS, WORKITEM);
+        var source = com.aliyun.autowonder.json.JSON.parseObject(design.getTargetConfigJson(), PrdProjectSnapshot.class);
+        assertTrue(PrdDesignService.managedTarget(design));
+        assertEquals(Boolean.FALSE, source.getPreparePreview());
+        assertEquals("design-main", source.getBranch());
+        assertEquals("frontend", source.getAppRoot());
     }
 
     @Test
@@ -652,6 +673,7 @@ class PrdDesignServiceTest {
             repo.setId(42L);
             repo.setTenantId(WS);
             repo.setDefaultBranch("main");
+            repo.setDesignBaseBranch("design-main");
             when(repos.findById(42L)).thenReturn(repo);
             service.setRepoDao(repos);
             service.setConversationDao(conversations);

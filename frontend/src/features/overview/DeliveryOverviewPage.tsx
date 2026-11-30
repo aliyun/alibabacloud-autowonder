@@ -97,7 +97,7 @@ export function DeliveryOverviewPage() {
 
   const columns: ColumnsType<PendingWorkitem> = [
     {
-      title: t('pending.workitem'), dataIndex: 'id', width: COLUMN_WIDTH.id, align: 'left',
+      title: t('pending.workitem'), dataIndex: 'id', width: COLUMN_WIDTH.id, align: 'center',
       render: renderId,
     },
     {
@@ -109,7 +109,7 @@ export function DeliveryOverviewPage() {
       ),
     },
     {
-      title: t('pending.status'), dataIndex: 'statusName', width: COLUMN_WIDTH.status,
+      title: t('pending.status'), align: 'center', dataIndex: 'statusName', width: COLUMN_WIDTH.status,
       render: (name: string | null, record: PendingWorkitem) => {
         if (!name) return MISSING;
         const label = systemLabel(record.statusLabelKey, name);
@@ -121,7 +121,7 @@ export function DeliveryOverviewPage() {
       },
     },
     {
-      title: t('pending.priority'), dataIndex: 'priority', width: COLUMN_WIDTH.priority,
+      title: t('pending.priority'), align: 'center', dataIndex: 'priority', width: COLUMN_WIDTH.priority,
       render: (priority: number) => {
         const meta = getPriorityMeta(priority);
         return (
@@ -132,7 +132,7 @@ export function DeliveryOverviewPage() {
       },
     },
     {
-      title: t('pending.reason'), dataIndex: 'reason', width: COLUMN_WIDTH.reason,
+      title: t('pending.reason'), dataIndex: 'reason', align: 'left', width: COLUMN_WIDTH.reason,
       render: (reason: string) => (
         <Tooltip title={t(reasonKey(reason))} trigger={['hover', 'focus']}>
           <span className="overview-reason" tabIndex={0}>{t(reasonKey(reason))}</span>
@@ -140,14 +140,14 @@ export function DeliveryOverviewPage() {
       ),
     },
     {
-      title: t('pending.updatedAt'), dataIndex: 'gmtModified', width: COLUMN_WIDTH.time, className: 'overview-time-cell',
+      title: t('pending.updatedAt'), align: 'center', dataIndex: 'gmtModified', width: COLUMN_WIDTH.time, className: 'overview-time-cell',
       render: (value: string) => <TimeCell value={value} />,
     },
   ];
 
   const createdColumns: ColumnsType<CreatedWorkitem> = [
     {
-      title: t('createdList.workitem'), dataIndex: 'id', width: COLUMN_WIDTH.id, align: 'left',
+      title: t('createdList.workitem'), dataIndex: 'id', width: COLUMN_WIDTH.id, align: 'center',
       render: renderId,
     },
     {
@@ -159,7 +159,7 @@ export function DeliveryOverviewPage() {
       ),
     },
     {
-      title: t('createdList.status'), dataIndex: 'statusName', width: COLUMN_WIDTH.status,
+      title: t('createdList.status'), align: 'center', dataIndex: 'statusName', width: COLUMN_WIDTH.status,
       render: (name: string | null, record: CreatedWorkitem) => {
         if (!name) return MISSING;
         const label = systemLabel(record.statusLabelKey, name);
@@ -171,7 +171,7 @@ export function DeliveryOverviewPage() {
       },
     },
     {
-      title: t('createdList.priority'), dataIndex: 'priority', width: COLUMN_WIDTH.priority,
+      title: t('createdList.priority'), align: 'center', dataIndex: 'priority', width: COLUMN_WIDTH.priority,
       render: (priority: number) => {
         const meta = getPriorityMeta(priority);
         return (
@@ -182,7 +182,7 @@ export function DeliveryOverviewPage() {
       },
     },
     {
-      title: t('createdList.createdAt'), dataIndex: 'createdAt', width: COLUMN_WIDTH.time, className: 'overview-time-cell',
+      title: t('createdList.createdAt'), align: 'center', dataIndex: 'createdAt', width: COLUMN_WIDTH.time, className: 'overview-time-cell',
       render: (value: string) => <TimeCell value={value} />,
     },
   ];

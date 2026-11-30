@@ -151,11 +151,11 @@ export function SdlcListPage() {
 
   const columns: ColumnsType<SdlcTemplate> = [
     {
-      title: t('fields.id'), dataIndex: 'id', width: 70,
+      title: t('fields.id'), align: 'center', dataIndex: 'id', width: 70,
       render: (v: number | string) => <span className="sdlc-id-cell">{v}</span>,
     },
     {
-      title: t('fields.name'), dataIndex: 'name', align: 'left', ellipsis: { showTitle: false },
+      title: t('fields.name'), dataIndex: 'name', align: 'center', ellipsis: { showTitle: false },
       render: (name: string, record) => (
         <EllipsisText tooltip={name}>
           <a className="sdlc-name-link" onClick={() => navigate(`/sdlcs/${record.id}`)}>{name}</a>
@@ -167,7 +167,7 @@ export function SdlcListPage() {
       render: (v: string) => <EllipsisText tooltip={v} style={{ color: 'var(--aw-text-3)' }}>{v}</EllipsisText>,
     },
     {
-      title: t('fields.workType'), dataIndex: 'workType', width: 90,
+      title: t('fields.workType'), align: 'center', dataIndex: 'workType', width: 90,
       render: (v: string | null) => (
         <StatusTag
           size="sm"
@@ -176,13 +176,13 @@ export function SdlcListPage() {
         />
       ),
     },
-    { title: t('fields.stepCount'), width: 80, render: (_, record) => formatNumber(record.stepCount ?? record.steps?.length ?? 0) },
+    { title: t('fields.stepCount'), align: 'center', width: 80, render: (_, record) => formatNumber(record.stepCount ?? record.steps?.length ?? 0) },
     {
       title: t('fields.squad'), width: 150, ellipsis: true,
       render: (_, record) => <span className="sdlc-squad-cell"><SquadTags squadIds={record.squadIds} squadNames={record.squadNames} /></span>,
     },
     {
-      title: t('fields.status'), dataIndex: 'status', width: 100,
+      title: t('fields.status'), align: 'center', dataIndex: 'status', width: 100,
       render: (s: string) => (
         <StatusTag
           dot
@@ -192,7 +192,7 @@ export function SdlcListPage() {
       ),
     },
     {
-      title: t('fields.actions'), width: 118,
+      title: t('fields.actions'), align: 'center', width: 118,
       render: (_, record) => (
         <Space size={4}>
           <Tooltip title={t('actions.details')}>

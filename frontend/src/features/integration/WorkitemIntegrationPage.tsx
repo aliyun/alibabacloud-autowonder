@@ -142,20 +142,22 @@ function AoneIntegrationPanel() {
   })), [projects]);
 
   const bindingColumns: ColumnsType<AoneBinding> = [
-    { title: t('id'), dataIndex: 'id', width: 80 },
-    { title: t('platform'), dataIndex: 'provider', width: 90, render: () => <StatusTag label={t('aone')} colorKey="blue" /> },
-    { title: t('managedProjects'), dataIndex: 'externalProjectName', align: 'left', render: (v, r) => v || r.externalProjectId },
-    { title: t('projectId'), dataIndex: 'externalProjectId', width: 120 },
+    { title: t('id'), align: 'center', dataIndex: 'id', width: 80 },
+    { title: t('platform'), align: 'center', dataIndex: 'provider', width: 90, render: () => <StatusTag label={t('aone')} colorKey="blue" /> },
+    { title: t('managedProjects'), dataIndex: 'externalProjectName', align: 'center', render: (v, r) => v || r.externalProjectId },
+    { title: t('projectId'), align: 'center', dataIndex: 'externalProjectId', width: 120 },
     { title: t('clientName'), dataIndex: 'clientKey', width: 150 },
-    { title: t('writebackIdentity'), dataIndex: 'writebackStaffId', width: 170, render: (v) => v || '-' },
+    { title: t('writebackIdentity'), align: 'center', dataIndex: 'writebackStaffId', width: 170, render: (v) => v || '-' },
     {
       title: t('status'),
+      align: 'center',
       dataIndex: 'enabled',
       width: 90,
       render: (v) => v ? <StatusTag label={t('enabled')} colorKey="green" dot /> : <StatusTag label={t('disabled')} colorKey="gray" />,
     },
     {
       title: t('lastSync'),
+      align: 'center',
       dataIndex: 'lastSuccessAt',
       width: 190,
       render: (_, record) => {

@@ -90,15 +90,15 @@ export function AgentReviewPage() {
   };
 
   const columns: ColumnsType<Agent> = [
-    { title: 'ID', dataIndex: 'id', width: 70 },
+    { title: 'ID', align: 'center', dataIndex: 'id', width: 70 },
     {
-      title: t('fields.name'), dataIndex: 'name', align: 'left',
+      title: t('fields.name'), dataIndex: 'name', align: 'center',
       render: (name: string, record: Agent) => <a onClick={() => navigate(`/agents/${record.id}`)}>{name}</a>,
     },
-    { title: t('display.latestVersion'), dataIndex: 'latestVersionNo', width: 90, render: (v: number | null) => v ? `v${v}` : '-' },
-    { title: t('display.submittedAt'), key: 'submittedAt', width: 160, render: (_: unknown, record: Agent) => <ReviewSubmittedAt agent={record} /> },
+    { title: t('display.latestVersion'), align: 'center', dataIndex: 'latestVersionNo', width: 90, render: (v: number | null) => v ? `v${v}` : '-' },
+    { title: t('display.submittedAt'), align: 'center', key: 'submittedAt', width: 160, render: (_: unknown, record: Agent) => <ReviewSubmittedAt agent={record} /> },
     {
-      title: t('fields.actions'), width: 170,
+      title: t('fields.actions'), align: 'center', width: 170,
       render: (_: unknown, record: Agent) => (
         <Space size={2} className="agent-review-ops">
           <Button type="link" size="small" onClick={() => setPreviewAgent(record)}>

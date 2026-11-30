@@ -160,6 +160,7 @@ export interface AccessRequestVO {
   tenantId: number;
   requesterId: number;
   requesterName: string | null;
+  requesterEmail?: string | null;
   requestedLevel: WorkspaceAccessLevel;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   reviewerId: number | null;

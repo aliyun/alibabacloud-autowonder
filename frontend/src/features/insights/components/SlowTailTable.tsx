@@ -66,6 +66,7 @@ export function SlowTailTable({ startDate, endDate, workType, cumulativeSeconds 
     },
     {
       title: t('slowTail.totalDuration'),
+      align: 'center',
       dataIndex: 'totalDurationSeconds',
       width: 260,
       render: (value: number) => (
@@ -79,6 +80,7 @@ export function SlowTailTable({ startDate, endDate, workType, cumulativeSeconds 
     },
     {
       title: t('slowTail.completedAt'),
+      align: 'center',
       dataIndex: 'completedAt',
       width: 116,
       render: (value: string) => <span className="participation-slow-tail-hours">{formatDateTime(value, timeOptions)}</span>,

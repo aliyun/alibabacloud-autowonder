@@ -269,14 +269,14 @@ function StageConfigurationPanel({ group, snapshots, view, candidate, baseline, 
     {!group.snapshot && <p>{t('cohorts.unverifiedTimingHint')}</p>}
     <Table<StageRow> className="stage-breakdown-table" size="small" rowKey="key" dataSource={rows} pagination={false} scroll={{ x: daily || cohorts.length === 1 ? 680 : 840 }} tableLayout="fixed"
       locale={{ emptyText: t('cohorts.noStageEvents') }} columns={[
-        { title: t('stages.stage'), align: 'left', width: 220, onCell: stageCell, render: (_, row) => {
+        { title: t('stages.stage'), align: 'center', width: 220, onCell: stageCell, render: (_, row) => {
           const name = stageName(row.stage);
           return <EllipsisText tooltip={name}><span className="stage-row-name">{name}</span></EllipsisText>;
         } },
-        ...(!daily && cohorts.length > 1 ? [{ title: t('stages.agentVersion'), width: 130, render: (_: unknown, row: StageRow) => <div className="stage-stat-cell">
+        ...(!daily && cohorts.length > 1 ? [{ title: t('stages.agentVersion'), align: 'center' as const, width: 130, render: (_: unknown, row: StageRow) => <div className="stage-stat-cell">
           <strong>{versionName(row.cohort.version)}</strong>
         </div> }] : []),
-        ...(['p50', 'p90', 'average'] as const).map(metric => ({ title: t(`comparison.${metric}`), width: 120, render: (_: unknown, row: StageRow) => {
+        ...(['p50', 'p90', 'average'] as const).map(metric => ({ title: t(`comparison.${metric}`), align: 'center' as const, width: 120, render: (_: unknown, row: StageRow) => {
           const value = row.stat[metric], before = row.baselineStat[metric];
           return <div className="stage-stat-cell"><strong>{duration(value)}</strong>
             {!daily && !row.isBaseline && group.snapshot && canCompareStageTiming(basis, row.baselineStat, row.stat) && value != null && before != null && <small>
@@ -284,10 +284,10 @@ function StageConfigurationPanel({ group, snapshots, view, candidate, baseline, 
             </small>}
           </div>;
         } })),
-        { title: t('cohorts.validSamples'), width: 110, render: (_, row) => <Tooltip title={t('cohorts.stageQuality', { observed: row.stat.observed, excluded: row.stat.excluded })}>
+        { title: t('cohorts.validSamples'), align: 'center', width: 110, render: (_, row) => <Tooltip title={t('cohorts.stageQuality', { observed: row.stat.observed, excluded: row.stat.excluded })}>
           <span><StageSampleCount valid={row.stat.measured} total={row.stat.count} coverage={row.stat.coverage} /></span>
         </Tooltip> },
-        { title: t('comparison.details'), width: 130, render: (_, row) => <Button type="text" size="small" disabled={!row.stat.observed}
+        { title: t('comparison.details'), align: 'center', width: 130, render: (_, row) => <Button type="text" size="small" disabled={!row.stat.observed}
           onClick={() => openDetails(row.stage, row.cohort.samples, row.cohort.version)}
           aria-label={daily ? t('stages.showSamples', { stage: stageName(row.stage) }) : t('evolution.detailTitle', { stage: stageName(row.stage), version: versionName(row.cohort.version) })}>{t('comparison.details')}</Button> },
       ]} />

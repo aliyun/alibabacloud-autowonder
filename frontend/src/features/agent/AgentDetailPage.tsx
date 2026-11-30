@@ -92,7 +92,7 @@ export function AgentDetailPage() {
 
   const repoPermColumns: ColumnsType<RepoPermItem> = [
     { title: t('fields.repository'), dataIndex: 'repoName', render: (v: string, r) => v || `#${r.repoId}` },
-    { title: t('fields.permission'), dataIndex: 'permLevel', width: 100, render: (v: string) => <StatusTag label={permissionLabels.get(v) || v} colorKey={permLevelColorKeys[v] ?? 'gray'} /> },
+    { title: t('fields.permission'), align: 'center', dataIndex: 'permLevel', width: 100, render: (v: string) => <StatusTag label={permissionLabels.get(v) || v} colorKey={permLevelColorKeys[v] ?? 'gray'} /> },
     {
       title: t('fields.commitBranches'), dataIndex: 'allowedBranchPatterns',
       render: (patterns?: string[]) => !patterns || patterns.length === 0
@@ -112,7 +112,7 @@ export function AgentDetailPage() {
   const environmentVariableColumns: ColumnsType<AgentEnvironmentVariableRef> = [
     { title: t('fields.variableName'), dataIndex: 'name', width: '36%' },
     {
-      title: t('fields.description'), dataIndex: 'description',
+      title: t('fields.description'), dataIndex: 'description', align: 'left',
       render: (description: string | null) => description || <Text type="secondary">{t('environment.noDescription')}</Text>,
     },
   ];
@@ -224,7 +224,7 @@ export function AgentDetailPage() {
   };
 
   const versionColumns: ColumnsType<AgentVersionSummary> = [
-    { title: t('display.versionNo'), dataIndex: 'versionNo', width: 80, render: (v: number) => `v${v}` },
+    { title: t('display.versionNo'), align: 'center', dataIndex: 'versionNo', width: 80, render: (v: number) => `v${v}` },
     {
       title: t('fields.roleName'), dataIndex: 'roleName', ellipsis: { showTitle: false },
       render: (_: string, row) => {
@@ -232,8 +232,8 @@ export function AgentDetailPage() {
         return <EllipsisText tooltip={label}>{label}</EllipsisText>;
       },
     },
-    { title: t('display.statusTitle'), dataIndex: 'status', width: 100, render: (s: string) => <StatusTag dot label={getAgentStatusLabel(s)} colorKey={versionStatusColorKeys[s] ?? 'gray'} /> },
-    { title: t('display.createdAt'), dataIndex: 'gmtCreate', width: 160, render: (t: string) => formatDateTime(t) },
+    { title: t('display.statusTitle'), align: 'center', dataIndex: 'status', width: 100, render: (s: string) => <StatusTag dot label={getAgentStatusLabel(s)} colorKey={versionStatusColorKeys[s] ?? 'gray'} /> },
+    { title: t('display.createdAt'), align: 'center', dataIndex: 'gmtCreate', width: 160, render: (t: string) => formatDateTime(t) },
     {
       title: t('display.submitNoteColumn'), dataIndex: 'submitNote', ellipsis: { showTitle: false },
       render: (note?: string | null) => (note
@@ -241,7 +241,7 @@ export function AgentDetailPage() {
         : <Text type="secondary">{EMPTY_CELL}</Text>),
     },
     {
-      title: t('fields.actions'), width: 100,
+      title: t('fields.actions'), align: 'center', width: 100,
       render: (_: unknown, record: AgentVersionSummary) =>
         record.status === 'ONLINE' || record.status === 'APPROVED' ? (
           <Popconfirm

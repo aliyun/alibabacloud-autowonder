@@ -310,6 +310,7 @@ export function UserDetailDrawer({ userId, open, initialAction, onClose, onChang
   const removeActionColumn: ColumnsType<UserAdminWorkspace>[number] | null = editable
     ? {
         title: t('colActions'),
+        align: 'center',
         key: 'actions',
         width: 100,
         render: (_, record) => {
@@ -350,6 +351,7 @@ export function UserDetailDrawer({ userId, open, initialAction, onClose, onChang
     },
     {
       title: t('levelSelect'),
+      align: 'center',
       key: 'level',
       width: 140,
       render: (_, record) =>
@@ -369,6 +371,7 @@ export function UserDetailDrawer({ userId, open, initialAction, onClose, onChang
     },
     {
       title: t('joinedAt'),
+      align: 'center',
       dataIndex: 'joinedAt',
       width: 180,
       render: (value: string | null) => dateTimeText(value),

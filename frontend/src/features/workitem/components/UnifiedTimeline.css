@@ -274,7 +274,7 @@ html .aw-tl-load-earlier.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
   overflow-wrap: normal;
 }
 .aw-markdown.aw-feed-md :is(th, td) { padding: 6px 8px; border: none; border-bottom: 1px solid var(--aw-border); background: transparent; vertical-align: top; }
-.aw-markdown.aw-feed-md th { color: var(--aw-text-2); font-weight: 600; text-align: left; }
+.aw-markdown.aw-feed-md th { color: var(--aw-text-2); font-weight: 600; }
 .aw-markdown.aw-feed-md tbody tr:last-child td { border-bottom: none; }
 /* @提及（原型 .feed-mention）：纯链接色，压过 MarkdownView 的内联胶囊样式 */
 .aw-markdown.aw-feed-md span[data-type="mention"] {

@@ -50,11 +50,11 @@ export function RepoListPage() {
 
   const columns: ColumnsType<Repo> = [
     {
-      title: t('fields.id'), dataIndex: 'id', width: 120, ellipsis: { showTitle: false },
+      title: t('fields.id'), align: 'center', dataIndex: 'id', width: 120, ellipsis: { showTitle: false },
       render: (v: number) => <EllipsisText tooltip={String(v)}><span style={idCellStyle}>{v}</span></EllipsisText>,
     },
     {
-      title: t('fields.name'), dataIndex: 'name', align: 'left', width: 200, ellipsis: { showTitle: false },
+      title: t('fields.name'), dataIndex: 'name', align: 'center', width: 200, ellipsis: { showTitle: false },
       render: (name: string, record: Repo) => (
         <EllipsisText tooltip={name}><Link to={`/repos/${record.id}`} style={{ fontWeight: 600 }}>{name}</Link></EllipsisText>
       ),
@@ -68,11 +68,11 @@ export function RepoListPage() {
       render: (v: string | null) => (v ? <EllipsisText>{v}</EllipsisText> : MISSING),
     },
     {
-      title: t('fields.created'), dataIndex: 'gmtCreate', width: 150,
+      title: t('fields.created'), align: 'center', dataIndex: 'gmtCreate', width: 150,
       render: (v: string) => <TimeCell value={v} />,
     },
     {
-      title: t('fields.actions'), width: 72,
+      title: t('fields.actions'), align: 'center', width: 72,
       render: (_: unknown, record: Repo) => (
         <Popconfirm
           title={t('confirm.deleteRepo', { name: record.name })}

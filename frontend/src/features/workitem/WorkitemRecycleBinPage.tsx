@@ -39,18 +39,20 @@ export function WorkitemRecycleBinPage() {
     {
       title: t('recycleBin.id'),
       dataIndex: 'id',
+      align: 'center',
       width: 90,
       render: (id: number) => <span className="aw-recycle-bin-id">{id}</span>,
     },
     {
       title: t('fields.title'),
-      dataIndex: 'title',
+      dataIndex: 'title', align: 'left',
       ellipsis: { showTitle: false },
       render: (title: string) => <EllipsisText>{title}</EllipsisText>,
     },
     {
       title: t('fields.type'),
       dataIndex: 'workType',
+      align: 'center',
       width: 100,
       render: (type: string) => {
         const meta = workTypeMap[type];
@@ -60,6 +62,7 @@ export function WorkitemRecycleBinPage() {
     {
       title: t('recycleBin.previousStatus'),
       dataIndex: 'statusName',
+      align: 'center',
       width: 140,
       render: (statusName: string | null, record: Workitem) => (statusName
         ? <StatusTag
@@ -81,12 +84,14 @@ export function WorkitemRecycleBinPage() {
     {
       title: t('recycleBin.deletedAt'),
       dataIndex: 'deletedAt',
+      align: 'center',
       width: 190,
       render: (deletedAt: string | null) => (deletedAt ? <TimeCell value={deletedAt} /> : t('recycleBin.unknownDeletedAt')),
     },
     {
       title: t('fields.actions'),
       key: 'actions',
+      align: 'center',
       width: 110,
       render: (_: unknown, record: Workitem) => (
         <Popconfirm

@@ -47,11 +47,11 @@ export function MemberDeliveryTab() {
   const rows = (data?.members ?? []).filter(m => memberName(m).includes(search));
   const maxCompleted = Math.max(0, ...rows.map(m => m.completed));
   const columns: TableProps<Member>['columns'] = [
-    { title: t('members.member'), dataIndex: 'memberName', align: 'left', ellipsis: { showTitle: false }, width: 170, render: (_: string, member: Member) => <EllipsisText style={{ fontWeight: 500 }}>{memberName(member)}</EllipsisText> },
-    { title: t('members.metricTasks', { metric: labels.completed }), width: COLUMN_WIDTH.completed, defaultSortOrder: 'descend', sorter: (a: Member, b: Member) => a.completed - b.completed,
+    { title: t('members.member'), dataIndex: 'memberName', align: 'center', ellipsis: { showTitle: false }, width: 170, render: (_: string, member: Member) => <EllipsisText style={{ fontWeight: 500 }}>{memberName(member)}</EllipsisText> },
+    { title: t('members.metricTasks', { metric: labels.completed }), align: 'center', width: COLUMN_WIDTH.completed, defaultSortOrder: 'descend', sorter: (a: Member, b: Member) => a.completed - b.completed,
       render: (_: unknown, member: Member) => <div className="insight-member-bar"><strong>{formatNumber(member.completed)}</strong><span role="img" aria-label={t('members.barAria', { metric: labels.completed, value: t('members.taskCount', { count: member.completed, value: formatNumber(member.completed) }), max: t('members.taskCount', { count: maxCompleted, value: formatNumber(maxCompleted) }) })}><i style={{ width: `${member.completed / Math.max(maxCompleted, 1) * 100}%` }} /></span></div> },
     ...SORTABLE_KEYS.filter(key => key !== 'completed').map(key => ({
-      title: labels[key], dataIndex: key, width: COLUMN_WIDTH[key], className: 'insight-member-num', sorter: (a: Member, b: Member) => a[key] - b[key],
+      title: labels[key], align: 'center' as const, dataIndex: key, width: COLUMN_WIDTH[key], className: 'insight-member-num', sorter: (a: Member, b: Member) => a[key] - b[key],
     })),
   ];
   return <div className="insight-member-page">

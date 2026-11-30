@@ -102,8 +102,6 @@ public class PrdBootstrapWorker {
             recovery.ensure(binding, runtime);
             return;
         }
-        var design = designs.findByWorkitem(row.workspaceId(), row.workitemId());
-        boolean configure = PrdDesignService.managedTarget(design);
         if ("CONFIGURING".equals(row.phase())) {
             if ("FAILED".equals(runtime.getStatus())) { fail(row); return; }
             if (!"CONFIGURED".equals(runtime.getStatus())
@@ -118,7 +116,7 @@ public class PrdBootstrapWorker {
         frame.put("executorId", runtime.getExecutorId());
         frame.put("sessionId", session);
         frame.put("attempt", row.attempt());
-        if (configure && "INSTALLING".equals(row.phase())) {
+        if ("INSTALLING".equals(row.phase()) && "CONFIGURED".equals(runtime.getStatus())) {
             frame.put("step", "INSTALL");
         } else if (row.repoId() == null) {
             var download = templates.download();
@@ -127,11 +125,15 @@ public class PrdBootstrapWorker {
         } else {
             var repo = repos.findById(row.repoId());
             frame.put("repoUrl", repo.getUrl());
+            var design = designs.findByWorkitem(row.workspaceId(), row.workitemId());
             var source = JSON.parseObject(design.getTargetConfigJson(), PrdProjectSnapshot.class);
             frame.put("branch", source.getBranch());
             frame.put("designBranch", PrdDesignRepository.designBranch(row.workitemId(), runtime.getSourceKey()));
             frame.put("appRoot", source.getAppRoot());
-            if (configure) {
+            // Launches saved before this policy keep their original preparation path.
+            boolean prepare = source.getPreparePreview() == null
+                    ? Boolean.TRUE.equals(source.getManagedDesign()) : source.getPreparePreview();
+            if (prepare) {
                 var download = templates.download();
                 frame.put("step", "PREPARE");
                 frame.put("templateUrl", download.url());
@@ -202,7 +204,7 @@ public class PrdBootstrapWorker {
             var source = JSON.parseObject(project.getTargetConfigJson(), PrdProjectSnapshot.class);
             String prompt = PrdPrompts.PREPARE + "\n工作目录：" + dir + "\n指定应用目录："
                     + Objects.toString(source.getPreferredAppRoot(), "未指定")
-                    + "\n基线分支：" + source.getBranch();
+                    + "\n来源分支：" + Objects.toString(source.getBranch(), "仓库默认分支");
             org.slf4j.LoggerFactory.getLogger(getClass()).info("PRD setup queued conversation={} attempt={} promptVersion={}",
                     conversation, attempt, PrdPrompts.VERSION);
             execution.getObject().submitTurn(workspace, row.agentId(), conv.getChannel(), conv.getChannelConversationId(),

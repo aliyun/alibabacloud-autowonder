@@ -344,7 +344,7 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
     {
       title: t('ssoIdpName'),
       dataIndex: 'name',
-      align: 'left',
+      align: 'center',
       ellipsis: true,
       render: (name: string) => <span className="sso-strong">{name}</span>,
     },
@@ -359,12 +359,14 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
     },
     {
       title: t('ssoIdpConnections'),
+      align: 'center',
       key: 'connections',
       width: 110,
       render: (_, idp) => t('ssoCountTag', { count: connectionCountBySource.get(idp.id) ?? 0 }),
     },
     {
       title: t('ssoIdpStatus'),
+      align: 'center',
       key: 'status',
       width: 170,
       render: (_, idp) => {
@@ -405,6 +407,7 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
     },
     {
       title: t('actions'),
+      align: 'center',
       key: 'actions',
       width: 90,
       render: (_, idp) => (
@@ -421,19 +424,20 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
     {
       title: t('ssoConnectionName'),
       dataIndex: 'name',
-      align: 'left',
+      align: 'center',
       ellipsis: true,
       render: (name: string) => <span className="sso-strong">{name}</span>,
     },
     {
       title: t('ssoIdpColumn'),
       dataIndex: 'idpName',
-      align: 'left',
+      align: 'center',
       ellipsis: true,
       render: (idpName: string | null) => idpName || t('ssoValueMissing'),
     },
     {
       title: t('ssoDefaultLogin'),
+      align: 'center',
       key: 'defaultLogin',
       width: 110,
       render: (_, connection) => {
@@ -451,6 +455,7 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
     },
     {
       title: t('ssoProtocol'),
+      align: 'center',
       dataIndex: 'protocol',
       width: 110,
       render: (protocol: string) => {
@@ -460,6 +465,7 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
     },
     {
       title: t('ssoConnectionStatus'),
+      align: 'center',
       key: 'status',
       width: 170,
       render: (_, connection) => (
@@ -479,6 +485,7 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
     },
     {
       title: t('actions'),
+      align: 'center',
       key: 'actions',
       width: 176,
       render: (_, connection) => (

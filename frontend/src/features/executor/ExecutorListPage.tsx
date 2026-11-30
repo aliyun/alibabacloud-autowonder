@@ -1064,22 +1064,22 @@ export function ExecutorListPage() {
   const formatTime = (value?: string | null) => value ? formatDateTime(value) : t('notReported');
   const restartLabels: Record<string, string> = { REQUESTED: t('restartWaiting'), WAITING_IDLE: t('restartWaitingIdle'), UPDATING: t('restartUpdating'), RESTARTING: t('restartRunning'), COMPLETED: t('restartSucceeded'), FAILED: t('restartFailed'), TIMED_OUT: t('restartTimedOut') };
   const columns: ColumnsType<ExecutorVO> = [
-    { title: t('executor'), dataIndex: 'name', align: 'left', width: 170, render: (name, record) => (
+    { title: t('executor'), dataIndex: 'name', align: 'left', width: 215, render: (name, record) => (
       <div><ExecutorNameLink name={name} onOpen={() => setDetailId(record.id)} />
         <div className="executor-sub">ID {record.id}</div></div>
     ) },
-    { title: t('owner'), width: 150, render: (_, record) => {
+    { title: t('owner'), align: 'left', width: 195, render: (_, record) => {
       const ownerName = record.agentName ?? '-';
       return <div className="executor-owner-cell"><div className="executor-owner-name"><EllipsisText tooltip={ownerName}>{ownerName}</EllipsisText></div><SquadTags squadIds={record.squadIds} squadNames={record.squadNames} /></div>;
     } },
-    { title: t('machine'), width: 150, render: (_, record) => (
+    { title: t('machine'), width: 140, render: (_, record) => (
       // 主机名是客户端自报值，老客户端为 null；两个都没有时退成单个「未上报」。
       record.lastConnectHostname || record.lastConnectIp
         ? <div><div>{record.lastConnectHostname ?? t('notReported')}</div>
           <span className="executor-cell-sub">{record.lastConnectIp ?? t('notReported')}</span></div>
         : t('notReported')
     ) },
-    { title: t('clientVersion'), width: 170, render: (_, record) => (
+    { title: t('clientVersion'), width: 160, render: (_, record) => (
       // 历史数据的 clientKind 可为 null：明确标记「类型缺失」，绝不留空白让操作者误判客户端类型。
       <div><div>{record.clientKind
         ? (Object.prototype.hasOwnProperty.call(clientKindMap, record.clientKind) ? clientKindMap[record.clientKind].label : record.clientKind)
@@ -1087,7 +1087,7 @@ export function ExecutorListPage() {
         <span className="executor-cell-sub"><span>{record.version ?? t('versionNotReported')}</span><span className="executor-cell-sep">{record.modelName ?? record.model ?? t('modelNotReported')}</span></span>
         {record.upgradeAvailable && <div className="executor-cell-tag"><Tag color="orange" className="executor-tag-sm">{t('newVersion')}</Tag></div>}</div>
     ) },
-    { title: t('status'), dataIndex: 'status', width: 120, render: (status: string, record) => (
+    { title: t('status'), align: 'center', dataIndex: 'status', width: 100, render: (status: string, record) => (
       <div><span className="executor-state-line">
           <span aria-hidden="true" className={`executor-state-dot executor-state-dot--${Object.prototype.hasOwnProperty.call(statusBadge, status) ? statusBadge[status].status : 'default'}`} />
           {Object.prototype.hasOwnProperty.call(statusBadge, status) ? t(statusBadge[status].key) : status}
@@ -1099,9 +1099,9 @@ export function ExecutorListPage() {
           </Tooltip>
         </div>}</div>
     ) },
-    { title: t('lastStarted'), dataIndex: 'lastStartedAt', width: 130, render: (value: string | null) => <span className="executor-dim">{formatTime(value)}</span> },
+    { title: t('lastStarted'), align: 'center', dataIndex: 'lastStartedAt', width: 140, render: (value: string | null) => <span className="executor-dim">{formatTime(value)}</span> },
     {
-      title: t('actions'), width: 230, fixed: 'right',
+      title: t('actions'), align: 'center', width: 230, fixed: 'right',
       render: (_: unknown, record: ExecutorVO) => {
         // 拒绝升级时只置灰按钮的话操作者不知道该做什么，所以把原因放在 Tooltip 里。
         const blockReason = upgradeBlockReason(record);
@@ -1295,7 +1295,7 @@ export function ExecutorListPage() {
                     columns={columns}
                     dataSource={group.items}
                     pagination={false}
-                    scroll={{ x: 1120 }}
+                    scroll={{ x: 1180 }}
                   />
                 ),
               }))}
@@ -1307,7 +1307,7 @@ export function ExecutorListPage() {
               dataSource={visibleExecutors}
               loading={isLoading || staleForTarget}
               pagination={false}
-              scroll={{ x: 1120 }}
+              scroll={{ x: 1180 }}
               locale={{ emptyText: executorEmptyText }}
             />
           )
@@ -1328,7 +1328,7 @@ export function ExecutorListPage() {
                   columns={columns}
                   dataSource={group.executors}
                   pagination={false}
-                  scroll={{ x: 1120 }}
+                  scroll={{ x: 1180 }}
                 />
               ),
             }))}
@@ -1340,7 +1340,7 @@ export function ExecutorListPage() {
             dataSource={visibleExecutors}
             loading={isLoading || staleForTarget}
             pagination={false}
-            scroll={{ x: 1120 }}
+            scroll={{ x: 1180 }}
             locale={{ emptyText: executorEmptyText }}
           />
         )}

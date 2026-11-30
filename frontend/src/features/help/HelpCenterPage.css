@@ -60,7 +60,7 @@
 .help-markdown .help-code { margin: 20px 0; }
 .help-markdown table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 20px 0; }
 .help-markdown th, .help-markdown td { border: 1px solid var(--help-border); padding: 10px 14px; text-align: left; }
-.help-markdown th { background: var(--help-fill); text-align: center; }
+.help-markdown th { background: var(--help-fill); text-align: center !important; }
 .help-markdown hr { border: 0; border-top: 1px solid var(--help-border); margin: 28px 0; }
 
 .help-faq { margin: 20px 0; padding: 6px 22px; border: 1px solid var(--help-border); border-radius: var(--help-radius); }

@@ -183,10 +183,11 @@ public class PrdDesignService {
             config.setRepoId(repo.getId());
             config.setAppRoot(root);
             config.setBranch(request.isUseDesignBase() ? repo.getDesignBaseBranch() : repo.getDefaultBranch());
+            config.setPreparePreview(!request.isUseDesignBase());
+            if (request.getAppRoot() != null && !request.getAppRoot().isBlank()) config.setPreferredAppRoot(root);
             if (request.isUseDesignBase()) {
                 if (config.getBranch() == null || config.getBranch().isBlank()) throw WorkitemLaunchAccess.failure("design_repo_required");
                 config.setManagedDesign(true);
-                if (request.getAppRoot() != null && !request.getAppRoot().isBlank()) config.setPreferredAppRoot(root);
             }
             config.setProjectNotes(request.getProjectNotes());
             if (designDao.updateManualTarget(design.getId(), workspaceId, repo.getId(), root,

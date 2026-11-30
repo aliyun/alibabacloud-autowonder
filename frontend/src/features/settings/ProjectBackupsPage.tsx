@@ -100,17 +100,17 @@ function ProjectBackupsPanel({ workspaceId, isAdmin }: { workspaceId?: number; i
       </Space>} />
       <Table<ProjectBackup> rowKey="id" loading={query.isLoading} dataSource={query.data ?? []} pagination={false}
         scroll={{ x: 850 }} locale={{ emptyText: tableEmpty }} columns={[
-          { title: t('createdAt'), dataIndex: 'createdAt', width: 190, render: (value: string) => value && !Number.isNaN(new Date(value).getTime()) ? <span className="aw-backup-mono">{formatDateTime(value, MEDIUM_DATETIME)}</span> : value || '-' },
-          { title: t('status'), dataIndex: 'status', width: 96, render: (status: ProjectBackup['status']) => {
+          { title: t('createdAt'), align: 'center', dataIndex: 'createdAt', width: 190, render: (value: string) => value && !Number.isNaN(new Date(value).getTime()) ? <span className="aw-backup-mono">{formatDateTime(value, MEDIUM_DATETIME)}</span> : value || '-' },
+          { title: t('status'), align: 'center', dataIndex: 'status', width: 96, render: (status: ProjectBackup['status']) => {
             const known = status === 'RUNNING' || status === 'SUCCEEDED' || status === 'FAILED';
             const label = status === 'RUNNING' ? t('backupRunning') : status === 'SUCCEEDED' ? t('backupSucceeded') : status === 'FAILED' ? t('backupFailed') : status;
             return <StatusTag label={label} colorKey={known ? BACKUP_STATUS_TAG[status] : 'gray'} />;
           } },
-          { title: t('size'), dataIndex: 'sizeBytes', width: 110, render: (size?: number) => size == null ? '-' : t('backupSize', { size: formatNumber(size / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) },
+          { title: t('size'), align: 'center', dataIndex: 'sizeBytes', width: 110, render: (size?: number) => size == null ? '-' : t('backupSize', { size: formatNumber(size / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }) },
           { title: t('backupLocation'), render: (_, row) => row.errorMessage
             ? <span className="aw-backup-reason">{row.errorMessage}</span>
             : row.ossRef ? <span className="aw-backup-mono">{row.ossRef}</span> : <span className="aw-backup-dim">{t('backupEmptyValue')}</span> },
-          { title: t('actions'), width: 90, render: (_, row) => <Button size="small" aria-label={t('download')} icon={<AwStrokeIcon name="dl" size={12} />} disabled={row.status !== 'SUCCEEDED'}
+          { title: t('actions'), align: 'center', width: 90, render: (_, row) => <Button size="small" aria-label={t('download')} icon={<AwStrokeIcon name="dl" size={12} />} disabled={row.status !== 'SUCCEEDED'}
             loading={download.isPending && download.variables === row.id}
             onClick={() => runAccessCommand('ADMIN', t('downloadBackup'), () => download.mutate(row.id))}>{t('download')}</Button> },
         ]} />

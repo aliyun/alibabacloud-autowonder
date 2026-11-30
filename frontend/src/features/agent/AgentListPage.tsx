@@ -299,11 +299,11 @@ function agentRoleFilterValue(agent: Pick<Agent, 'roleCode' | 'roleName'>): stri
 function getAgentColumns({ sdlcText, onView, onEdit, onDelete, canEditTags }: AgentRowActions): ColumnsType<Agent> {
   const t = i18n.getFixedT(null, 'agent');
   return [
-    { title: 'ID', dataIndex: 'id', width: 92, render: (id: number) => <span className="agent-mono">{id}</span> },
+    { title: 'ID', align: 'center', dataIndex: 'id', width: 92, render: (id: number) => <span className="agent-mono">{id}</span> },
     {
       title: t('display.nameAndRole'),
       dataIndex: 'name',
-      align: 'left',
+      align: 'center',
       width: 220,
       render: (_, agent) => (
         <div className="agent-cell">
@@ -326,15 +326,15 @@ function getAgentColumns({ sdlcText, onView, onEdit, onDelete, canEditTags }: Ag
     {
       title: t('tags.columnTitle'),
       width: 190,
-      align: 'left',
+      align: 'center',
       render: (_, agent) => <AgentTagsCell agent={agent} canEdit={canEditTags} />,
     },
-    { title: t('display.statusTitle'), width: 92, render: (_, agent) => <AgentStatusTag status={agent.status} /> },
-    { title: t('display.executor'), width: 110, render: (_, agent) => <ExecutorState agent={agent} short /> },
+    { title: t('display.statusTitle'), align: 'center', width: 92, render: (_, agent) => <AgentStatusTag status={agent.status} /> },
+    { title: t('display.executor'), align: 'center', width: 110, render: (_, agent) => <ExecutorState agent={agent} short /> },
     {
       title: t('fields.sdlc'),
       width: 130,
-      align: 'left',
+      align: 'center',
       render: (_, agent) => {
         const sdlc = sdlcText(agent);
         return sdlc && agent.sdlcId != null
@@ -351,15 +351,16 @@ function getAgentColumns({ sdlcText, onView, onEdit, onDelete, canEditTags }: Ag
     {
       title: t('display.squads'),
       width: 160,
-      align: 'left',
+      align: 'center',
       render: (_, agent) => <SquadLinks squadIds={agent.squadIds} squadNames={agent.squadNames} />,
     },
-    { title: t('display.skills'), width: 64, render: (_, agent) => <NumPill value={agent.skillCount ?? 0} highlight /> },
-    { title: t('display.memories'), width: 64, render: (_, agent) => <NumPill value={agent.memoryCount ?? 0} /> },
-    { title: t('fields.repository'), width: 64, render: (_, agent) => <NumPill value={agent.repoPermCount ?? 0} /> },
-    { title: t('fields.version'), width: 88, render: (_, agent) => <span className="agent-mono">{versionText(agent)}</span> },
+    { title: t('display.skills'), align: 'center', width: 64, render: (_, agent) => <NumPill value={agent.skillCount ?? 0} highlight /> },
+    { title: t('display.memories'), align: 'center', width: 64, render: (_, agent) => <NumPill value={agent.memoryCount ?? 0} /> },
+    { title: t('fields.repository'), align: 'center', width: 64, render: (_, agent) => <NumPill value={agent.repoPermCount ?? 0} /> },
+    { title: t('fields.version'), align: 'center', width: 88, render: (_, agent) => <span className="agent-mono">{versionText(agent)}</span> },
     {
       title: t('fields.actions'),
+      align: 'center',
       width: 118,
       render: (_, agent) => (
         <Space size={4}>

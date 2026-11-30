@@ -288,15 +288,17 @@ export function McpTokenSettingsPanel() {
 
   const tokenColumns: ColumnsType<McpToken> = [
     { title: t('name'), dataIndex: 'name', render: (name: string) => <EllipsisText tooltip={name}>{name}</EllipsisText> },
-    { title: t('prefix'), dataIndex: 'tokenPrefix', render: (value: string) => <Text code>{value}</Text> },
-    { title: t('created'), dataIndex: 'gmtCreate', render: (value?: string | null) => value ? formatDateTime(value) : '-' },
-    { title: t('lastUsed'), dataIndex: 'lastUsedAt', render: (value?: string | null) => value ? formatDateTime(value) : '-' },
+    { title: t('prefix'), align: 'center', dataIndex: 'tokenPrefix', render: (value: string) => <Text code>{value}</Text> },
+    { title: t('created'), align: 'center', dataIndex: 'gmtCreate', render: (value?: string | null) => value ? formatDateTime(value) : '-' },
+    { title: t('lastUsed'), align: 'center', dataIndex: 'lastUsedAt', render: (value?: string | null) => value ? formatDateTime(value) : '-' },
     {
       title: t('status'),
+      align: 'center',
       render: (_, record) => record.revokedAt ? <Tag>{t('revoked')}</Tag> : <Tag color="green">{t('active')}</Tag>,
     },
     {
       title: t('actions'),
+      align: 'center',
       fixed: 'right',
       width: 90,
       render: (_, record) => (
@@ -359,7 +361,7 @@ export function McpTokenSettingsPanel() {
   );
 
   const toolColumns: ColumnsType<McpTool> = [
-    { title: t('tools'), dataIndex: 'name', align: 'left', width: 260, render: (value: string) => <span className="mcp-tool-name" title={value}>{value}</span> },
+    { title: t('tools'), dataIndex: 'name', align: 'center', width: 260, render: (value: string) => <span className="mcp-tool-name" title={value}>{value}</span> },
     { title: t('description'), dataIndex: 'description', align: 'left', render: (value: string | null | undefined) => {
       const text = value ?? '';
       return <EllipsisText tooltip={text}>{text}</EllipsisText>;

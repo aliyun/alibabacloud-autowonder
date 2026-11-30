@@ -68,7 +68,17 @@ html .ant-segmented .ant-segmented-item-selected .aw-stroke-icon{color:var(--aw-
 html[data-appearance=dark] .ant-segmented{background:#151b21}
 html[data-appearance=dark] .ant-segmented :is(.ant-segmented-item-selected,.ant-segmented-thumb){background:#2c3640;box-shadow:none}
 html .ant-tag{border-radius:4px;line-height:20px;margin-inline-end:0;padding-inline:8px;font-size:12px}
-html .ant-table-wrapper.ant-table-wrapper .ant-table-thead>tr>th{text-align:left;padding:8px 12px;line-height:18px}
+/* Ant Table also writes the body column's align inline on its header. */
+html .ant-table-wrapper.ant-table-wrapper .ant-table-thead>tr>th{text-align:center !important;padding:8px 12px;line-height:18px}
+/* Equal side tracks keep the label centered while the trailing control remains clickable. */
+html .ant-table-thead :is(.ant-table-column-sorters,.ant-table-filter-column){
+  display:grid;
+  grid-template-columns:16px minmax(0,1fr) 16px;
+  align-items:center;
+}
+html .ant-table-thead .ant-table-column-title{grid-column:2}
+html .ant-table-thead :is(.ant-table-column-sorter,.ant-table-filter-trigger){justify-self:center;margin-inline:0}
+html .ant-table-wrapper.ant-table-wrapper .ant-table-tbody>tr>td:not([colspan]){text-align:center}
 html .ant-table-tbody>tr>td{vertical-align:middle;line-height:18px}
 /* 表格内文字链接沿用表格字阶（原型 .op-link=--aw-fs-table 12px），不被 antd 按钮 13px 放大。 */
 html .ant-table-tbody .ant-btn.ant-btn-link{font-size:12px}

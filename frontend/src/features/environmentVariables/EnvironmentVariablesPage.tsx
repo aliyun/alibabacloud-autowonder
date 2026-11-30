@@ -295,7 +295,7 @@ export function EnvironmentVariablesPage() {
           locale={{ emptyText: <EmptyState icon={<AwStrokeIcon name="key" size={30} />} title={t('empty')} /> }}
           scroll={{ x: 920 }}
           columns={[
-            { title: t('name'), dataIndex: 'name', align: 'left', width: 210, render: (name: string) => <EllipsisText tooltip={name}><Text code>{name}</Text></EllipsisText> },
+            { title: t('name'), dataIndex: 'name', align: 'center', width: 210, render: (name: string) => <EllipsisText tooltip={name}><Text code>{name}</Text></EllipsisText> },
             {
               title: t('value'),
               width: 88,
@@ -308,7 +308,7 @@ export function EnvironmentVariablesPage() {
             {
               title: <Tooltip title={t('mountStatusHelp')}><span>{t('mountStatus')}</span></Tooltip>,
               key: 'mountStatus',
-              align: 'left',
+              align: 'center',
               width: 150,
               render: (_, variable) => {
                 const online = variable.onlineMountCount;
@@ -319,9 +319,10 @@ export function EnvironmentVariablesPage() {
                 return <Text type="secondary">{t('mountNone')}</Text>;
               },
             },
-            { title: t('updatedAt'), dataIndex: 'gmtModified', width: 170, render: (value: string) => <span className="env-vars-time">{formatDate(value)}</span> },
+            { title: t('updatedAt'), align: 'center', dataIndex: 'gmtModified', width: 170, render: (value: string) => <span className="env-vars-time">{formatDate(value)}</span> },
             ...(isAdmin ? [{
               title: t('actions'),
+              align: 'center' as const,
               key: 'actions',
               width: 100,
               render: (_: unknown, variable: EnvironmentVariable) => <Space size={4}>

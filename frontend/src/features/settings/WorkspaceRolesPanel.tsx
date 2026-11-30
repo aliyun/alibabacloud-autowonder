@@ -109,8 +109,9 @@ export function WorkspaceRolesPanel({ isAdmin }: { isAdmin: boolean }) {
       columns={[
         {
           title: t('role'),
+          align: 'left',
           key: 'name',
-          width: 220,
+          width: '29%',
           render: (_, role) => <div className="aw-role-cell">
             <span className={role.administrator ? 'aw-role-mark is-admin' : role.builtIn ? 'aw-role-mark' : 'aw-role-mark is-custom'}>
               <AwStrokeIcon name={role.administrator ? 'crown' : role.builtIn ? 'shield' : 'team'} size={14} />
@@ -123,6 +124,7 @@ export function WorkspaceRolesPanel({ isAdmin }: { isAdmin: boolean }) {
         },
         {
           title: t('readOnlyDomains'),
+          width: '43%',
           key: 'permissions',
           render: (_, role) => {
             const readOnly = configurableDomains(role.readOnlyDomains);
@@ -145,14 +147,16 @@ export function WorkspaceRolesPanel({ isAdmin }: { isAdmin: boolean }) {
         },
         {
           title: t('assignedMembers'),
+          align: 'center',
           dataIndex: 'memberCount',
-          width: 110,
+          width: '12%',
           render: (count: number) => <span className="aw-role-members">{t('roleMemberCount', { count, formatted: formatNumber(count) })}</span>,
         },
         {
           title: t('actions'),
+          align: 'center',
           key: 'actions',
-          width: 150,
+          width: '16%',
           render: (_, role) => <div className="aw-role-ops">
             <Button type="link" size="small"
               onClick={() => canEdit(role)

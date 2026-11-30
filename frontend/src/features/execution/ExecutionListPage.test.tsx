@@ -62,6 +62,32 @@ beforeEach(async () => {
   window.localStorage.removeItem('autowonder.executions.pageSize');
 });
 
+it('keeps the loaded table interactive while refreshing its data', async () => {
+  let finishRefresh!: () => void;
+  const pendingRefresh = new Promise<void>(resolve => { finishRefresh = resolve; });
+  let requestCount = 0;
+  server.use(http.get('/api/dispatches', async () => {
+    if (++requestCount > 1) await pendingRefresh;
+    return HttpResponse.json({ success: true, data: { list: [ROW], total: 1, page: 1, pageSize: 10 } });
+  }));
+  const { container } = renderPage();
+  const title = await screen.findByText(ROW.workitemTitle);
+  const cells = within(title.closest('tr')!).getAllByRole('cell');
+  for (const cell of cells) {
+    fireEvent.mouseEnter(cell);
+    expect(cell).not.toHaveClass('ant-table-cell-row-hover');
+    fireEvent.mouseLeave(cell);
+  }
+  try {
+    fireEvent.click(screen.getByRole('button', { name: '刷新' }));
+    await waitFor(() => expect(requestCount).toBe(2));
+    expect(screen.getByText(ROW.workitemTitle)).toBe(title);
+    expect(container.querySelector('.ant-spin-spinning')).toBeNull();
+  } finally {
+    await act(async () => { finishRefresh(); });
+  }
+});
+
 // Catch missing route subscriptions, translated query values, and locale-driven state resets.
 it('updates the actual cached executions route while retaining filters, page and open detail', async () => {
   const requests: URL[] = [];
