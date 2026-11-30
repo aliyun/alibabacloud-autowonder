@@ -4,3 +4,5 @@
  * Runtime value: GROUP_INFO_COMMAND = 群信息.
  */
 export const GROUP_INFO_COMMAND = String.fromCharCode(0x7fa4, 0x4fe1, 0x606f);
+
+export const USER_INFO_COMMAND = String.fromCharCode(0x7528, 0x6237, 0x4fe1, 0x606f);

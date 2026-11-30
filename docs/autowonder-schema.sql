@@ -1161,6 +1161,7 @@ CREATE TABLE IF NOT EXISTS `notify_pref` (
   `in_app`     TINYINT         NOT NULL DEFAULT 1 COMMENT '站内（0/1）',
   `dingtalk`   TINYINT         NOT NULL DEFAULT 1 COMMENT '钉钉（0/1）',
   `feishu`    TINYINT         NOT NULL DEFAULT 0 COMMENT '飞书（0/1）',
+  `wecom`     TINYINT         NOT NULL DEFAULT 0 COMMENT '企业微信（0/1）',
   `gmt_create` DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `gmt_modified` DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`),
@@ -3026,3 +3027,23 @@ CREATE TABLE IF NOT EXISTS prd_review_comment (
   UNIQUE KEY uk_review_comment_replay(workspace_id,conversation_id,source_key,creator_id,client_id),
   KEY idx_review_comments(workspace_id,workitem_id,conversation_id,is_deleted,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='PRD 设计评审评论';
+
+CREATE TABLE IF NOT EXISTS wecom_robot_binding (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  tenant_id BIGINT UNSIGNED NOT NULL,
+  platform_config_id BIGINT UNSIGNED NOT NULL,
+  group_id VARCHAR(256) COLLATE utf8mb4_bin NOT NULL,
+  agent_id BIGINT UNSIGNED NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'ENABLED',
+  route_version BIGINT NOT NULL DEFAULT 0,
+  version INT NOT NULL DEFAULT 0,
+  creator_id BIGINT UNSIGNED NOT NULL,
+  modifier_id BIGINT UNSIGNED NOT NULL,
+  last_success_at DATETIME(3) NULL,
+  last_error VARCHAR(512) NULL,
+  gmt_create DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  gmt_modified DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_wecom_config_group (platform_config_id, group_id),
+  KEY idx_wecom_tenant (tenant_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

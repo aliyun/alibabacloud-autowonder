@@ -22,6 +22,16 @@ class ImNotificationTaskSerializationTest {
     private final ObjectMapper objectMapper = RedisImNotificationQueue.objectMapper();
 
     @Test
+    void wecomProviderAndRecipientLocaleSurviveQueueRoundTrip() throws JsonProcessingException {
+        var original = new ImNotificationTask("event:1:WECOM:10", 1L, 2L, 3L, 10L,
+                "HUMAN", 20L, "Alice", "request-1", "Task").withRecipientLocale("en-US");
+        var restored = objectMapper.readValue(objectMapper.writeValueAsString(original), ImNotificationTask.class);
+        assertEquals("WECOM", restored.provider());
+        assertEquals("en-US", restored.recipientLocale());
+        assertEquals("en", restored.deliveryLocale().getLanguage());
+    }
+
+    @Test
     void roundTripAssignedTask() throws JsonProcessingException {
         ImNotificationTask original = new ImNotificationTask(
                 "92860:DINGTALK:10002",

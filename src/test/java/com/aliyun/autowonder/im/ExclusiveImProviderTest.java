@@ -63,13 +63,14 @@ class ExclusiveImProviderTest {
         var dao = mock(PlatformImChannelConfigDao.class);
         when(dao.selectedProvider()).thenReturn("FEISHU");
         var result = new PlatformImChannelConfigService(dao, mock(SecretCrypto.class)).list(1L);
-        assertEquals(2, result.size());
+        assertEquals(3, result.size());
         assertEquals("FEISHU", result.stream().filter(v -> v.isSelected()).findFirst().orElseThrow().getProvider());
     }
 
     @Test
     void queuedNotificationsRetainOriginalProviderAcrossPlatformSwitches() {
         assertEquals("FEISHU", task("COMMENT_MENTION:1:FEISHU:2").provider());
+        assertEquals("WECOM", task("COMMENT_MENTION:1:WECOM:2").provider());
         assertEquals("DINGTALK", task("1:DINGTALK:2").provider());
         assertThrows(BizException.class, () -> ImProviderType.normalize("SLACK"));
     }

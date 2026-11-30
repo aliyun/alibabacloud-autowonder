@@ -22,7 +22,7 @@ public class ImNotificationPreferenceService {
         if (enabled != null && !Boolean.parseBoolean(enabled)) return true;
         var pref = preferences.findByUserAndType(tenantId, userId, type);
         if (pref == null) return false;
-        Integer selected = "FEISHU".equals(provider) ? pref.getFeishu() : pref.getDingtalk();
+        Integer selected = "WECOM".equals(provider) ? pref.getWecom() : "FEISHU".equals(provider) ? pref.getFeishu() : pref.getDingtalk();
         return !Integer.valueOf(1).equals(selected);
     }
 }

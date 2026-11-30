@@ -1635,7 +1635,8 @@ public class AgentConversationService {
 
     private static boolean isImChannel(String channel) {
         return ImReplyDeliveryService.CHANNEL_DINGTALK.equals(channel)
-                || ImReplyDeliveryService.CHANNEL_FEISHU.equals(channel);
+                || ImReplyDeliveryService.CHANNEL_FEISHU.equals(channel)
+                || "WECOM".equals(channel);
     }
 
     private void sendPendingChannelReply(PendingChannelReply reply) {

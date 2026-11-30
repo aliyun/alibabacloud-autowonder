@@ -43,6 +43,8 @@ class SystemSettingServiceTest {
         var request = new UpdateSettingsRequest(); request.setItems(List.of(item));
         assertThrows(BizException.class, () -> service.updateGroup("NOTIFY", request, 1L, 2L));
         verify(settingDao, never()).insert(any());
+        item.setKey("wecom_enabled");
+        assertThrows(BizException.class, () -> service.updateGroup("NOTIFY", request, 1L, 2L));
         var old = new SystemSettingDO(); old.setSettingKey("dingtalk_enabled"); old.setIsSecret(0);
         var selected = new SystemSettingDO(); selected.setSettingKey("feishu_enabled"); selected.setIsSecret(0);
         when(settingDao.listByGroup(1L, "NOTIFY")).thenReturn(List.of(old, selected));

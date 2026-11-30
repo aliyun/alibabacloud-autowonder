@@ -15,6 +15,8 @@ public interface NotifyPrefDao {
                                     @Param("userId") Long userId,
                                     @Param("type") String type);
 
+    int updateWecom(@Param("id") Long id, @Param("wecom") Integer wecom);
+
     int update(@Param("id") Long id, @Param("inApp") Integer inApp,
                @Param("dingtalk") Integer dingtalk, @Param("feishu") Integer feishu);
 }

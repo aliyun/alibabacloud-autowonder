@@ -25,6 +25,35 @@ import static org.mockito.Mockito.*;
 class PlatformImChannelConfigServiceTest {
 
     @Test
+    void wecomUsesBotIdAndEncryptedSecretWithoutDingTalkRobotCode() {
+        var dao = mock(PlatformImChannelConfigDao.class);
+        var crypto = mock(SecretCrypto.class);
+        when(crypto.encrypt("secret")).thenReturn("ciphertext");
+        var service = new PlatformImChannelConfigService(dao, crypto);
+        var result = service.update(100L, "WECOM", request(true, "bot-1", "secret", null));
+        assertTrue(result.isReady()); assertTrue(result.isSecretConfigured()); assertNull(result.getRobotCode());
+        verify(dao).upsert(argThat(value -> "WECOM".equals(value.getProvider()) && "ciphertext".equals(value.getCredentialRef())));
+        assertFalse(new ObjectMapper().valueToTree(result).has("credentialRef"));
+        assertEquals("WECOM", ImProviderType.normalize("wecom"));
+    }
+
+    @Test
+    void wecomRejectsDuplicateBotIdBetweenNotifyAndGroupChat() {
+        var dao = mock(PlatformImChannelConfigDao.class);
+        var crypto = mock(SecretCrypto.class);
+        when(crypto.encrypt(anyString())).thenReturn("ciphertext");
+        var groupConfig = new PlatformImChannelConfigDO();
+        groupConfig.setProvider("WECOM");
+        groupConfig.setPurpose(ImChannelPurpose.GROUP_CHAT.name());
+        groupConfig.setAppKey("bot-shared");
+        when(dao.findByProviderAndPurpose("WECOM", ImChannelPurpose.GROUP_CHAT.name())).thenReturn(groupConfig);
+        var service = new PlatformImChannelConfigService(dao, crypto);
+        var ex = assertThrows(ImIdentityConflictException.class,
+                () -> service.update(100L, "WECOM", request(true, "bot-shared", "secret", null)));
+        assertEquals(ImIdentityConflictReason.NOTIFY_GROUP_IDENTITY_CONFLICT, ex.getReason());
+    }
+
+    @Test
     void ownerCanCreateDingTalkConfigWithEncryptedSecretAndSafeResponse() {
         PlatformImChannelConfigDao dao = mock(PlatformImChannelConfigDao.class);
         SecretCrypto secretCrypto = mock(SecretCrypto.class);

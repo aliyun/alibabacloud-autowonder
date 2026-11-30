@@ -27,6 +27,12 @@ public class ImChannelRuntimeStatusService {
     private final SecretCrypto secretCrypto;
     private final ObjectMapper objectMapper;
     private JdbcTemplate jdbcTemplate;
+    private com.aliyun.autowonder.integration.wecom.WeComConnectionManager wecomConnections;
+
+    @Autowired(required = false)
+    void setWecomConnections(com.aliyun.autowonder.integration.wecom.WeComConnectionManager connections) {
+        this.wecomConnections = connections;
+    }
 
     public ImChannelRuntimeStatusService(PlatformImChannelConfigDao configDao,
                                          SecretCrypto secretCrypto,
@@ -62,6 +68,9 @@ public class ImChannelRuntimeStatusService {
         if (selected == null || !normalized.equals(ImProviderType.normalize(selected))) {
             return new RuntimeStatus(Status.PAUSED, counts.draining(), counts.failed(),
                     counts.unknown());
+        }
+        if ("WECOM".equals(normalized) && (wecomConnections == null || !wecomConnections.connected(config.getId()))) {
+            return new RuntimeStatus(Status.ERROR, counts.draining(), counts.failed(), counts.unknown());
         }
         return new RuntimeStatus(Status.ACTIVE, counts.draining(), counts.failed(),
                 counts.unknown());
@@ -122,7 +131,7 @@ public class ImChannelRuntimeStatusService {
 
     private boolean isReady(PlatformImChannelConfigDO config) {
         if (!hasText(config.getAppKey()) || !hasText(config.getCredentialRef())
-                || (!"FEISHU".equals(config.getProvider()) && !hasText(config.getRobotCode()))) {
+                || ("DINGTALK".equals(config.getProvider()) && !hasText(config.getRobotCode()))) {
             return false;
         }
         try {

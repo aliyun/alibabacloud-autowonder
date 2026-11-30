@@ -213,10 +213,10 @@ function NotifySettingsTab() {
 
   const channelQuery = useQuery({ queryKey: PLATFORM_IM_CHANNELS_QUERY_KEY, queryFn: getPlatformImChannels });
   const provider = selectedImProvider(channelQuery.data ?? []);
-  const providerKey = provider === 'FEISHU' ? 'feishu' : 'dingtalk';
-  const providerLabel = provider === 'FEISHU' ? t('feishu') : t('dingtalk');
+  const providerKey = provider === 'WECOM' ? 'wecom' : provider === 'FEISHU' ? 'feishu' : 'dingtalk';
+  const providerLabel = provider === 'WECOM' ? t('wecom') : provider === 'FEISHU' ? t('feishu') : t('dingtalk');
   const notifySettings = useMemo(() => NOTIFY_SETTINGS.map((item) => ({
-    ...item, key: `${providerKey}_enabled`, labelKey: providerKey === 'feishu' ? 'enableFeishu' as const : item.labelKey,
+    ...item, key: `${providerKey}_enabled`, labelKey: providerKey === 'wecom' ? 'enableWecom' as const : providerKey === 'feishu' ? 'enableFeishu' as const : item.labelKey,
   })), [providerKey]);
   const prefsQuery = useQuery({ queryKey: ['notify-prefs'], queryFn: listNotifyPrefs });
   const settingsQuery = useSettingsGroup('NOTIFY', settingsForm, notifySettings);
@@ -244,6 +244,7 @@ function NotifySettingsTab() {
           inApp: Boolean(prefValues[`${type}.inApp`]),
           dingtalk: providerKey === 'dingtalk' && Boolean(prefValues[`${type}.dingtalk`]),
           feishu: providerKey === 'feishu' && Boolean(prefValues[`${type}.feishu`]),
+          wecom: providerKey === 'wecom' && Boolean(prefValues[`${type}.wecom`]),
         }))),
         updateSettings('NOTIFY', buildSettingItems(notifySettings, settingValues)),
       ]);

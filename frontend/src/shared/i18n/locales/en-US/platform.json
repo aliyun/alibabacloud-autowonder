@@ -467,5 +467,14 @@
   "notificationRobotCodeLabel": "Notification RobotCode",
   "notificationAppSecretLabel": "Notification AppSecret",
   "notificationSecretConfiguredHint": "AppSecret is configured; leave it blank to keep the current value. A new application requires a new secret.",
-  "notificationSecretMissingHint": "AppSecret is not configured; it is required when enabling. Credentials are not verified here."
+  "notificationSecretMissingHint": "AppSecret is not configured; it is required when enabling. Credentials are not verified here.",
+  "wecom": "WeCom",
+  "wecomBotId": "Bot ID",
+  "wecomSecret": "Secret",
+  "wecomBotIdPlaceholder": "Enter the WeCom Bot ID",
+  "selectChannel": "Select a messaging channel",
+  "wecomNotificationHint": "Use an intelligent bot in API long-connection mode. Notifications and group chat require separate Bot IDs. Set your WeCom user ID in personal settings, then send a test notification.",
+  "wecomGroupChatHint": "Use API long-connection mode with a Bot ID and Secret; no public callback is needed. Add the bot to a group, mention it with {{command}} to obtain the group ID, then bind an agent in workspace channel integration. Text messages are supported; results return to the original group as Markdown.",
+  "wecomBotIdRequired": "Enter the Bot ID",
+  "wecomSecretRequired": "Enter the Secret"
 }

@@ -254,6 +254,6 @@ it('only saves Feishu settings and preferences when the platform selects Feishu'
   expect(await screen.findByLabelText('启用飞书通知')).toBeInTheDocument();
   expect(screen.queryByLabelText('启用钉钉通知')).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /保存通知配置/ }));
-  await waitFor(() => expect(saved.prefs?.items[0]).toEqual({ type: 'WORKITEM_ASSIGNED', inApp: true, feishu: true, dingtalk: false }));
+  await waitFor(() => expect(saved.prefs?.items[0]).toEqual({ type: 'WORKITEM_ASSIGNED', inApp: true, feishu: true, dingtalk: false, wecom: false }));
   expect(saved.settings?.items).toEqual([{ key: 'feishu_enabled', valueJson: 'true', secret: false }]);
 });
