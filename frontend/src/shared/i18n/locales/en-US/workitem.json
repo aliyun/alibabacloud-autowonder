@@ -1403,6 +1403,7 @@
       "continueIntro": "Continue with the earlier question using this context and the answer I add.",
       "originalRequest": "Original request:",
       "questionContext": "Earlier question:",
+      "draftAnswers": "Your answers that were not submitted:",
       "redacted": "[Sensitive information or attachment link omitted]",
       "truncated": "[Long context excerpted]"
     },

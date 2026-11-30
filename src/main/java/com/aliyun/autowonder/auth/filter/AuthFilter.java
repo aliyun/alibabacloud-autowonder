@@ -172,17 +172,17 @@ public class AuthFilter extends OncePerRequestFilter {
                 AutoWonderContext ctx = AutoWonderContext.get();
                 ctx.setUserId(payload.getUserId());
                 boolean platformRequest = isPlatformUserRequest(request);
+                boolean sharedDesignReview = isSharedDesignReviewRequest(request);
                 boolean personalNotification = isPersonalNotificationRequest(request);
-                ctx.setCurrentWorkspaceId(platformRequest ? null : payload.getCurrentWorkspaceId());
+                // A review link establishes its own scope in PrdReviewService.
+                ctx.setCurrentWorkspaceId(platformRequest || sharedDesignReview ? null : payload.getCurrentWorkspaceId());
                 BizLog bizLog = ctx.getBizLog();
                 if (bizLog != null) {
                     bizLog.setUserId(payload.getUserId());
                     bizLog.setWorkspaceId(ctx.getCurrentWorkspaceId());
                 }
                 ctx.setTraceId(UUID.randomUUID().toString());
-                if (payload.getCurrentWorkspaceId() != null
-                        && !platformRequest
-                        && !isLoginOnlyRequest(request)) {
+                if (ctx.getCurrentWorkspaceId() != null && !isLoginOnlyRequest(request)) {
                     // Read from the database on every request instead of trusting the token: a workspace
                     // deleted after the token was issued must stop working immediately, and there is no
                     // revocation path that reaches already-issued access tokens.
@@ -317,14 +317,16 @@ public class AuthFilter extends OncePerRequestFilter {
         return false;
     }
 
-    private boolean isLoginOnlyRequest(HttpServletRequest request) {
-        String method = request.getMethod();
+    private boolean isSharedDesignReviewRequest(HttpServletRequest request) {
         String path = normalizeTrailingSlash(request.getRequestURI());
         // Design share authorization is independent of the viewer's selected workspace.
         // Keep authentication, disabled-account and email checks above; never whitelist these APIs.
-        if (path.matches("^/api/design-reviews/(?:[A-Za-z0-9_-]{43}|[a-z0-9][a-z0-9-]{1,38}[a-z0-9])(?:/preview-session|/preview-status|/comments(?:/[0-9]+)?)?$")) {
-            return true;
-        }
+        return path.matches("^/api/design-reviews/(?:[A-Za-z0-9_-]{43}|[a-z0-9][a-z0-9-]{1,38}[a-z0-9])(?:/preview-session|/preview-status|/comments(?:/[0-9]+)?)?$");
+    }
+
+    private boolean isLoginOnlyRequest(HttpServletRequest request) {
+        String method = request.getMethod();
+        String path = normalizeTrailingSlash(request.getRequestURI());
         if (path.startsWith(PERSONAL_MCP_TOKEN_PREFIX)) {
             return true;
         }

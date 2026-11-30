@@ -1370,6 +1370,7 @@
       "continueIntro": "继续回答此前的问题，请结合以下背景和我补充的回答。",
       "originalRequest": "原始请求：",
       "questionContext": "此前的问题：",
+      "draftAnswers": "此前填写但未提交的回答：",
       "redacted": "[已省略敏感信息或附件链接]",
       "truncated": "[上下文过长，已节选]"
     },

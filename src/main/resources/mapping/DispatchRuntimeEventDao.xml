@@ -149,35 +149,39 @@
         ORDER BY id ASC
     </select>
 
-    <select id="streamForProgress" resultSetType="FORWARD_ONLY" useCache="false" databaseId="autowonder-source-aware" resultMap="runtimeEventMap">
+    <!-- Telemetry is filtered in idx_dispatch_event_type so progress never streams a workitem's whole history. -->
+    <sql id="progressEventTypes">
+        (e.event_type LIKE 'step.%' OR e.event_type LIKE 'workflow.%' OR e.event_type LIKE 'dispatch.%'
+         OR e.event_type LIKE 'session.%'
+         OR e.event_type IN ('completion_requested', 'agent.progress', 'turn.failed', 'runtime.failed', 'task.failed'))
+    </sql>
+
+    <!-- Dispatch ids come from listByWorkitem, whose source fence already differs per databaseId mode. -->
+    <select id="streamForProgress" resultSetType="FORWARD_ONLY" useCache="false" resultMap="runtimeEventMap">
         SELECT id, dispatch_id, agent_id, event_type, step_id, step_key, step_order, step_name, message, error,
             CASE WHEN event_type IN ('workflow.plan_applied', 'step.timing', 'step.started') THEN detail_json ELSE NULL END AS detail_json,
             event_time, gmt_create FROM dispatch_runtime_event e
-        WHERE e.tenant_id = #{tenantId} AND e.workitem_id = #{workitemId} AND e.event_type &lt;&gt; 'operation.timing'
-          AND EXISTS (
-              SELECT 1 FROM dispatch d
-              WHERE d.id = e.dispatch_id
-                AND d.tenant_id = #{tenantId}
-                AND d.source_type = 'WORKITEM'
-                AND d.workitem_id = #{workitemId}
-                AND d.is_deleted = 0
-          )
+        WHERE e.tenant_id = #{tenantId} AND e.workitem_id = #{workitemId}
+          AND e.dispatch_id IN
+          <choose>
+              <when test="dispatchIds != null and dispatchIds.size() > 0">
+                  <foreach collection="dispatchIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+              </when>
+              <otherwise>(NULL)</otherwise>
+          </choose>
+          AND <include refid="progressEventTypes"/>
         ORDER BY id ASC
     </select>
 
-    <select id="streamForProgress" resultSetType="FORWARD_ONLY" useCache="false" databaseId="autowonder-legacy" resultMap="runtimeEventMap">
-        SELECT id, dispatch_id, agent_id, event_type, step_id, step_key, step_order, step_name, message, error,
-            CASE WHEN event_type IN ('workflow.plan_applied', 'step.timing', 'step.started') THEN detail_json ELSE NULL END AS detail_json,
-            event_time, gmt_create FROM dispatch_runtime_event e
-        WHERE e.tenant_id = #{tenantId} AND e.workitem_id = #{workitemId} AND e.event_type &lt;&gt; 'operation.timing'
-          AND EXISTS (
-              SELECT 1 FROM dispatch d
-              WHERE d.id = e.dispatch_id
-                AND d.tenant_id = #{tenantId}
-                AND d.workitem_id = #{workitemId}
-                AND d.is_deleted = 0
-          )
-        ORDER BY id ASC
+    <!-- Telemetry is not streamed, so a closed execution with an open stage reads its last activity the way insights does. -->
+    <select id="lastActivityTimes" resultType="com.aliyun.autowonder.dispatch.DispatchRuntimeEventDO">
+        SELECT dispatch_id, agent_id, MAX(COALESCE(event_time, gmt_create)) AS event_time
+        FROM dispatch_runtime_event
+        WHERE tenant_id = #{tenantId} AND dispatch_id IN
+        <foreach collection="dispatchIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+          AND event_type IN
+        <foreach collection="@com.aliyun.autowonder.workitem.DispatchStepTimings@ACTIVITY_EVENT_TYPES" item="eventType" open="(" separator="," close=")">#{eventType}</foreach>
+        GROUP BY dispatch_id, agent_id
     </select>
 
     <select id="listByDispatch" resultMap="runtimeEventMap">

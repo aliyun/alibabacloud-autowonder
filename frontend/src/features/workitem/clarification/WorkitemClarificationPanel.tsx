@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { conversationNotice } from './conversationNotice';
 import { AutoConversationQuestionHistory } from '@/shared/ui/AutoConversationQuestionHistory';
 import { projectQuestionHistory, questionIdentity, questionRefreshSignature, withoutCoveredQuestions } from './answerHistory';
-import { appendQuestionContext } from './continueQuestion';
+import { appendContextBlock, buildQuestionContext } from './continueQuestion';
 import { AgentInitial } from '../components/SquadMembers';
 import {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
@@ -760,12 +760,18 @@ export function WorkitemClarificationPanel({
   const [conflictedElicitationIds, setSettledElicitationIds] = useState<ReadonlySet<string>>(() => new Set());
   const questionScope = `${workitemId}:${conversationId}`;
   const questionScopeRef = useRef(questionScope); questionScopeRef.current = questionScope;
+  const unsubmittedAnswersRef = useRef(new Map<string, Record<string, unknown>>());
+  const continuedAnswerTextRef = useRef(new Map<string, string>());
   const turnWindowKey = turns.map(turn => turn.id).join(',');
   const questionTurnIds = useMemo(() => new Set(turns.filter(turn => turn.direction === 'IN' || turn.direction === 'INBOUND')
     .map(turn => turn.id)), [turnWindowKey]);
   const [pagedQuestionIds, setPagedQuestionIds] = useState<{ scope: string; turns: ReadonlyMap<number, readonly string[]> }>(
     () => ({ scope: questionScope, turns: new Map() }));
-  useEffect(() => { setSettledElicitationIds(new Set()); }, [questionScope]);
+  useEffect(() => {
+    setSettledElicitationIds(new Set());
+    unsubmittedAnswersRef.current.clear();
+    continuedAnswerTextRef.current.clear();
+  }, [questionScope]);
   useEffect(() => {
     setPagedQuestionIds(previous => {
       if (previous.scope !== questionScope) return { scope: questionScope, turns: new Map() };
@@ -802,6 +808,9 @@ export function WorkitemClarificationPanel({
           onSettled: () => setReplyingRequestId(null),
           onError: (error) => {
             if (error instanceof ApiError && error.code === ErrorCodes.CONFLICT) {
+              if (reply.action === 'accept' && reply.content && questionScopeRef.current === questionScope) {
+                unsubmittedAnswersRef.current.set(`${questionScope}:${requestId}`, reply.content);
+              }
               setSettledElicitationIds((prev) => new Set(prev).add(requestId));
               queryClient.invalidateQueries({
                 queryKey: ['workitem', workitemId, 'clarification-conversation', conversationId],
@@ -820,7 +829,7 @@ export function WorkitemClarificationPanel({
         },
       );
     },
-    [conversationId, replyMutation, queryClient, workitemId],
+    [conversationId, replyMutation, queryClient, workitemId, questionScope],
   );
 
   const streamedRequestIds = useMemo(
@@ -1174,6 +1183,9 @@ export function WorkitemClarificationPanel({
       sendAttemptRef.current = attempt;
     }
     const { clientMessageId } = attempt;
+    const submittedAnswerKeys = [...continuedAnswerTextRef.current]
+      .filter(([, answerText]) => content.includes(answerText))
+      .map(([key]) => key);
     setInputValue('');
     // R4: 自己发送消息时恢复底部跟随
     turnHistory.returnLatest();
@@ -1184,6 +1196,10 @@ export function WorkitemClarificationPanel({
     // 观察者上的按次回调在并发下无法与单次提交一一对应；promise 与这次提交绑定。
     void submitMutation.mutateAsync({ content, attachmentIds, clientMessageId })
       .then(() => {
+        submittedAnswerKeys.forEach(key => {
+          unsubmittedAnswersRef.current.delete(key);
+          continuedAnswerTextRef.current.delete(key);
+        });
         // 成功才清空附件草稿：失败时输入框与附件都必须原样保留，供直接重试。
         // 提交期间切走的会话，其草稿已由作用域切换释放，不能误清新会话的附件。
         if (conversationIdRef.current === submittedConversationId) clearPendingAttachments();
@@ -1560,7 +1576,11 @@ export function WorkitemClarificationPanel({
                     canContinue={canWrite && !composerDisabled && !displayedElicitation}
                     onContinue={entry => {
                       if (!canWrite || composerDisabled || displayedElicitation) return;
-                      setInputValue(draft => appendQuestionContext(draft, turn.content, entry));
+                      const answerKey = `${questionScope}:${entry.requestId}`;
+                      const unsubmittedAnswers = unsubmittedAnswersRef.current.get(answerKey);
+                      const { block, answerText } = buildQuestionContext(turn.content, entry, unsubmittedAnswers);
+                      if (answerText) continuedAnswerTextRef.current.set(answerKey, answerText);
+                      setInputValue(draft => appendContextBlock(draft, block));
                       composerRef.current?.focus();
                     }} />
                   </div>

@@ -2005,12 +2005,14 @@ public class WorkitemService {
             dispatches = List.of();
         }
         ProgressReadContext context = new ProgressReadContext(DeliveryProgressSpill.forRequest());
-        runtimeEventDao.streamForProgress(tenantId, workitemId, row -> context.accept(row.getResultObject()));
+        runtimeEventDao.streamForProgress(tenantId, workitemId, dispatches.stream().map(DispatchDO::getId).toList(),
+                row -> context.accept(row.getResultObject()));
         context.bindDelivery(tenantId, workitemId, dispatches);
         if (deliveryRecoveryService != null) {
             context.waitingReasons.putAll(deliveryRecoveryService.waitingReasons(tenantId, dispatches.stream()
                     .filter(d -> DispatchStatus.PENDING.equals(d.getStatus())).map(DispatchDO::getId).toList()));
         }
+        loadLastActivities(tenantId, dispatches, context);
         List<Long> agentIds = resolveProgressAgentIds(w, tenantId, dispatches);
 
         List<DispatchAttemptVO> executions = buildExecutionProgress(dispatches, context);
@@ -2052,6 +2054,35 @@ public class WorkitemService {
             context.timingEventsByDispatch.values().forEach(context.spill::discard);
         }
         return result;
+    }
+
+    /** Telemetry is not streamed, so the unobserved-tail cutoff reads the full activity set only where it is used. */
+    private void loadLastActivities(long tenantId, List<DispatchDO> dispatches, ProgressReadContext context) {
+        Date now = new Date();
+        List<DispatchDO> openStage = dispatches.stream()
+                .filter(dispatch -> !isInteractionDispatch(dispatch))
+                .filter(dispatch -> dispatch.getSdlcStepId() != null)
+                .filter(dispatch -> {
+                    SdlcStepDO entry = context.step(dispatch.getSdlcStepId());
+                    return entry != null && entry.getSdlcId() != null
+                            && DispatchStepTimings.needsLastActivity(dispatch,
+                                    context.eventsByDispatch.getOrDefault(dispatch.getId(), List.of()),
+                                    context.steps(entry.getSdlcId()), now);
+                })
+                .toList();
+        if (openStage.isEmpty()) {
+            return;
+        }
+        for (DispatchRuntimeEventDO activity : safeList(runtimeEventDao.lastActivityTimes(tenantId,
+                openStage.stream().map(DispatchDO::getId).toList()))) {
+            if (activity.getDispatchId() == null || activity.getEventTime() == null) {
+                continue;
+            }
+            context.lastActivityTime.merge(activity.getDispatchId(), activity.getEventTime(),
+                    java.util.function.BinaryOperator.maxBy(Date::compareTo));
+            context.agentActivityTime.merge(new ActivityKey(activity.getAgentId(), activity.getDispatchId()),
+                    activity.getEventTime(), java.util.function.BinaryOperator.maxBy(Date::compareTo));
+        }
     }
 
     private List<DispatchAttemptVO> buildExecutionProgress(List<DispatchDO> dispatches, ProgressReadContext context) {

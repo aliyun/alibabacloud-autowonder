@@ -165,14 +165,14 @@ class WorkitemServiceTest {
 
     private void stubProgressEvents(List<DispatchRuntimeEventDO> events) {
         doAnswer(invocation -> {
-            org.apache.ibatis.session.ResultHandler<DispatchRuntimeEventDO> handler = invocation.getArgument(2);
+            org.apache.ibatis.session.ResultHandler<DispatchRuntimeEventDO> handler = invocation.getArgument(3);
             var context = new org.apache.ibatis.executor.result.DefaultResultContext<DispatchRuntimeEventDO>();
             for (DispatchRuntimeEventDO event : events) {
                 context.nextResultObject(event);
                 handler.handleResult(context);
             }
             return null;
-        }).when(runtimeEventDao).streamForProgress(eq(7L), eq(100L), any());
+        }).when(runtimeEventDao).streamForProgress(eq(7L), eq(100L), anyList(), any());
     }
 
     @Test
@@ -1653,13 +1653,18 @@ class WorkitemServiceTest {
                 {"timing":{"version":1,"segmentId":"first","elapsedMs":4000,
                            "externalWaitMs":3000,"processingMs":0,"unknownMs":1000}}
                 """);
+        // Telemetry such as agent.tool_result is no longer streamed; the open stage reads its last
+        // activity from the same full activity set insights uses, scoped to the executions that need it.
         stubProgressEvents(List.of(
                 runtimeEvent(1, 301, 41, "step.started", 1, "Build", 1000, null),
                 runtimeEvent(2, 301, 41, "session.interrupted", null, null, 4000, null),
                 runtimeEvent(3, 301, 41, "session.resumed", null, null, 8000, null),
-                runtimeEvent(4, 301, 41, "agent.tool_result", null, null, 11_000, null),
-                runtimeEvent(5, 301, 99, "agent.tool_result", null, null, 12_000, null),
                 summary));
+        var ownActivity = runtimeEvent(4, 301, 41, "agent.tool_result", null, null, 11_000, null);
+        ownActivity.setEventTime(new Date(11_000));
+        var foreignActivity = runtimeEvent(5, 301, 99, "agent.tool_result", null, null, 12_000, null);
+        foreignActivity.setEventTime(new Date(12_000));
+        when(runtimeEventDao.lastActivityTimes(7L, List.of(301L))).thenReturn(List.of(ownActivity, foreignActivity));
 
         var progress = service.getDeliveryProgress(100L, 7L);
         var timing = progress.getExecutions().getFirst().getStepTimings().getFirst();
@@ -1673,6 +1678,7 @@ class WorkitemServiceTest {
         var legacy = service.getDeliveryProgress(100L, 7L);
         assertEquals(99_000L, legacy.getExecutions().getFirst().getStepTimings().getFirst().getDurationMs());
         assertEquals(99_000L, legacy.getAgents().getFirst().getSteps().getFirst().getDurationMs());
+        verify(runtimeEventDao, times(2)).lastActivityTimes(7L, List.of(301L));
     }
 
     @Test
@@ -1705,7 +1711,8 @@ class WorkitemServiceTest {
         assertEquals(101L, executions.get(1).getStepTimings().get(0).getStepId());
         assertEquals("Historical triage", executions.get(1).getStepTimings().get(0).getName());
         assertNull(executions.get(2).getStepTimings());
-        verify(runtimeEventDao, times(1)).streamForProgress(eq(7L), eq(100L), any());
+        verify(runtimeEventDao, times(1)).streamForProgress(eq(7L), eq(100L), eq(List.of(301L, 302L, 303L)), any());
+        verify(runtimeEventDao, never()).lastActivityTimes(anyLong(), anyList());
         verify(sdlcStepDao, times(1)).listBySdlc(10L);
     }
 

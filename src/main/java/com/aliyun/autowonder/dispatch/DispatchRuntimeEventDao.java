@@ -27,9 +27,14 @@ public interface DispatchRuntimeEventDao {
     List<DispatchRuntimeEventDO> listByWorkitem(@Param("tenantId") Long tenantId,
                                                 @Param("workitemId") Long workitemId);
 
-    /** Progress rows in arrival order; only workflow plans need detail_json. */
+    /** Lifecycle rows of the listed dispatches in arrival order; telemetry is filtered in the index. */
     void streamForProgress(@Param("tenantId") long tenantId, @Param("workitemId") long workitemId,
+                           @Param("dispatchIds") List<Long> dispatchIds,
                            org.apache.ibatis.session.ResultHandler<DispatchRuntimeEventDO> handler);
+
+    /** Last activity per dispatch and agent over the full activity set; read only for executions whose stage is still open. */
+    List<DispatchRuntimeEventDO> lastActivityTimes(@Param("tenantId") long tenantId,
+                                                   @Param("dispatchIds") List<Long> dispatchIds);
 
     List<DispatchRuntimeEventDO> listByDispatch(@Param("tenantId") Long tenantId,
                                                 @Param("dispatchId") Long dispatchId);

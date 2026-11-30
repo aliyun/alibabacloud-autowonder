@@ -43,10 +43,24 @@ class AuthFilterTest {
         var request=new MockHttpServletRequest("POST",path); request.addHeader("Authorization","Bearer "+jwt.signAccess(new TokenPayload(42L,999L,"review")));
         var response=new MockHttpServletResponse(); var chain=new MockFilterChain(); filter.doFilter(request,response,chain);
         assertEquals(200,response.getStatus()); assertNotNull(chain.getRequest()); verifyNoInteractions(members,workspaces);
-        var statusRequest=new MockHttpServletRequest("GET","/api/design-reviews/"+"a".repeat(43)+"/preview-status");
-        statusRequest.addHeader("Authorization",request.getHeader("Authorization"));
-        var statusChain=new MockFilterChain(); filter.doFilter(statusRequest,new MockHttpServletResponse(),statusChain);
-        assertNotNull(statusChain.getRequest()); verifyNoInteractions(members,workspaces);
+        for (String reviewPath : new String[]{
+                "/api/design-reviews/crm-zh",
+                "/api/design-reviews/crm-zh/preview-status",
+                "/api/design-reviews/" + "a".repeat(43) + "/comments/7"
+        }) {
+            var reviewRequest = new MockHttpServletRequest("GET", reviewPath);
+            reviewRequest.addHeader("Authorization", request.getHeader("Authorization"));
+            var reached = new AtomicReference<Boolean>(false);
+            filter.doFilter(reviewRequest, new MockHttpServletResponse(), (req, res) -> {
+                var context = AutoWonderContext.get();
+                assertEquals(42L, context.getUserId());
+                assertNull(context.getCurrentWorkspaceId(), reviewPath);
+                assertNull(context.getWorkspaceMember(), reviewPath);
+                reached.set(true);
+            });
+            assertTrue(reached.get(), reviewPath);
+        }
+        verifyNoInteractions(members, workspaces);
         var pendingUser=user(42L,0); pendingUser.setStatus(2); when(users.findById(42L)).thenReturn(pendingUser);
         var disabled=new MockHttpServletResponse(); filter.doFilter(request,disabled,new MockFilterChain()); assertEquals(401,disabled.getStatus());
         var unrelated=new MockHttpServletRequest("GET","/api/workitems/10/prd"); unrelated.addHeader("Authorization",request.getHeader("Authorization"));

@@ -1,4 +1,4 @@
-import { appendQuestionContext } from '@/features/workitem/clarification/continueQuestion';
+import { appendContextBlock, buildQuestionContext } from '@/features/workitem/clarification/continueQuestion';
 import { conversationNotice } from '@/features/workitem/clarification/conversationNotice';
 import { questionRefreshSignature } from '@/features/workitem/clarification/answerHistory';
 import { AnswerDeliveryStatus } from "@/features/workitem/clarification/cards/AnswerDeliveryStatus";
@@ -700,7 +700,9 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
                 questionRefreshKey={questionRefreshSignature([...(conversation.data?.pendingElicitations ?? []), ...(conversation.data?.answerDeliveries ?? [])], turn.id)}
                 answerDeliveries={conversation.data?.answerDeliveries}
                 canContinue={canContinue} onContinue={entry => {
-                  if (canContinue) setDraft(current => appendQuestionContext(current, turn.content, entry));
+                  if (!canContinue) return;
+                  const { block } = buildQuestionContext(turn.content, entry);
+                  setDraft(current => appendContextBlock(current, block));
                 }} /></>
               : turnNotices.get(turn.id)?.[0] ?? <AutoConversationTurnContent base={`/api/platform/conversations/${prefs.conversationId}`} conversationId={prefs.conversationId!} turn={turn} enabled={open} copyCodeBlocks />}
             {!!turn.images?.length && <div className="aw-chief-images">{turn.images.map(image => <a key={image.id} href={image.url} target="_blank" rel="noreferrer"><img src={image.url} alt={image.name} /></a>)}</div>}

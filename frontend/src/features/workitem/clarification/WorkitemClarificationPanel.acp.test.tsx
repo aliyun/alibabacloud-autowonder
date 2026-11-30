@@ -161,6 +161,7 @@ describe('WorkitemClarificationPanel ACP 交互接线', () => {
   afterEach(() => {
     clearClarificationPrefill('100');
     realtime.callback = null;
+    useAuthStore.getState().clear();
     vi.restoreAllMocks();
   });
 
@@ -404,7 +405,10 @@ describe('WorkitemClarificationPanel ACP 交互接线', () => {
   });
 
   // 复现线上真实路径：卡片来自流式时间线节点（非 restored），且走提交（accept）路径吃 409。
-  it('流式时间线里的 pending 卡片提交 409 后也撤下', async () => {
+  it('流式卡片提交 409 后撤下，继续回答按实际发送内容清理答案', async () => {
+    useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'Test', description: '' }, 'ADMIN');
+    let sendAttempts = 0;
+    const sentContents: string[] = [];
     await renderPanel({
       acpInteractionSupported: true,
       processingStatus: 'PROCESSING',
@@ -417,14 +421,28 @@ describe('WorkitemClarificationPanel ACP 交互接线', () => {
       data: { requestId: 'req-s', mode: 'form', message: '选一个', requestedSchema: JSON.parse(SELECT_SCHEMA) },
     });
     await screen.findByTestId('elicitation-wizard-req-s');
+    mockPanel({
+      acpInteractionSupported: true,
+      questionHistory: [{
+        requestId: 'req-s', turnId: 3, mode: 'form', message: '选一个',
+        requestedSchema: SELECT_SCHEMA, status: 'EXPIRED', answerJson: null, gmtCreate: '',
+      }],
+      turns: [{ id: 3, direction: 'INBOUND', content: '请给方案', status: 'CANCELED' }],
+    });
     server.use(
       http.post(
         '/api/workitems/:workitemId/clarification-conversations/:conversationId/elicitations/:requestId/reply',
         () => HttpResponse.json(
-          { success: false, code: '10409', message: 'elicitation already settled: CANCELED', traceId: null, data: null },
+          { success: false, code: '10409', message: 'elicitation already settled: EXPIRED', traceId: null, data: null },
           { status: 409 },
         ),
       ),
+      http.post('/api/workitems/:workitemId/clarification-conversations/:conversationId/turns', async ({ request }) => {
+        sendAttempts += 1;
+        const body = await request.json() as { content: string };
+        sentContents.push(body.content);
+        return ok(null);
+      }),
     );
 
     fireEvent.click(screen.getByTestId('elicitation-option-q0-0'));
@@ -432,6 +450,36 @@ describe('WorkitemClarificationPanel ACP 交互接线', () => {
 
     expect(await screen.findByText('该问题已失效，已为你关闭')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByTestId('elicitation-wizard-req-s')).toBeNull());
+    const continueButton = await screen.findByRole('button', { name: '继续回答' });
+    await waitFor(() => expect(continueButton).toBeEnabled());
+    fireEvent.click(continueButton);
+    const input = screen.getByPlaceholderText('输入消息...') as HTMLTextAreaElement;
+    await waitFor(() => expect(input.value).toContain('此前填写但未提交的回答：\n- 首选技术栈: nextjs'));
+
+    fireEvent.click(continueButton);
+    expect(input.value.match(/此前填写但未提交的回答：/g)).toHaveLength(1);
+
+    await typeComposer('只发送其他内容');
+    await waitFor(() => expect(input.value).toBe('只发送其他内容'));
+    fireEvent.click(screen.getByRole('button', { name: '发送消息' }));
+    await waitFor(() => expect(sendAttempts).toBe(1));
+    expect(sentContents[0]).toBe('只发送其他内容');
+    await waitFor(() => expect(input.value).toBe(''));
+
+    await waitFor(() => expect(continueButton).toBeEnabled());
+    fireEvent.click(continueButton);
+    await waitFor(() => expect(input.value).toContain('此前填写但未提交的回答：\n- 首选技术栈: nextjs'));
+    await typeComposer('改动后的说明\n\n- 首选技术栈: nextjs');
+    await waitFor(() => expect(input.value).toBe('改动后的说明\n\n- 首选技术栈: nextjs'));
+    fireEvent.click(screen.getByRole('button', { name: '发送消息' }));
+    await waitFor(() => expect(sendAttempts).toBe(2));
+    expect(sentContents[1]).toBe('改动后的说明\n\n- 首选技术栈: nextjs');
+    await waitFor(() => expect(input.value).toBe(''));
+
+    await waitFor(() => expect(continueButton).toBeEnabled());
+    fireEvent.click(continueButton);
+    await waitFor(() => expect(input.value).toContain('继续回答此前的问题'));
+    expect(input.value).not.toContain('此前填写但未提交的回答：');
   });
 
   it('falls back to a JSON textarea when the restored schema is not valid JSON', async () => {
