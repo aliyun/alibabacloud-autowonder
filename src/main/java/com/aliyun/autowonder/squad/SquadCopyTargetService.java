@@ -12,6 +12,7 @@ import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
 import com.aliyun.autowonder.environment.EnvironmentVariableDO;
 import com.aliyun.autowonder.environment.EnvironmentVariableDao;
+import com.aliyun.autowonder.environment.EnvironmentVariableValueType;
 import com.aliyun.autowonder.evolution.EvolutionMode;
 import com.aliyun.autowonder.executor.ExecutorDO;
 import com.aliyun.autowonder.executor.ExecutorDao;
@@ -249,8 +250,19 @@ public class SquadCopyTargetService {
                                                      long userId, SquadCopyResourceLedger ledger) {
         Map<Long, Long> mapping = new HashMap<>();
         for (CopySourceSnapshot.EnvVarSnapshot envVar : snapshot.envVars()) {
+            EnvironmentVariableValueType valueType =
+                    EnvironmentVariableValueType.fromStored(envVar.valueType());
             String credentialRef = null;
-            if (envVar.credentialRef() != null && !envVar.credentialRef().isBlank()) {
+            String plainValue = null;
+            if (valueType == EnvironmentVariableValueType.PLAIN) {
+                // 明文值按原样复制，credential_ref 置空且不参与重新加密与账本记录。
+                plainValue = envVar.plainValue();
+                if (plainValue == null) {
+                    throw unresolved("squad.copy.env_plain_value_missing",
+                            "environment_variable#" + envVar.name());
+                }
+                credentialRef = "";
+            } else if (envVar.credentialRef() != null && !envVar.credentialRef().isBlank()) {
                 String label = "environment_variable#" + envVar.name();
                 credentialRef = reencrypt(envVar.credentialRef(),
                         "squad.copy.env_value_unresolvable", label);
@@ -258,7 +270,9 @@ public class SquadCopyTargetService {
             }
             EnvironmentVariableDO variable = new EnvironmentVariableDO();
             variable.setTenantId(targetTenantId);
+            variable.setValueType(valueType.name());
             variable.setCredentialRef(credentialRef);
+            variable.setPlainValue(plainValue);
             variable.setDescription(envVar.description());
             variable.setCreatorId(userId);
             variable.setModifierId(userId);
@@ -295,9 +309,14 @@ public class SquadCopyTargetService {
     }
 
     private BizException unresolved(String key, String label) {
-        String diagnostic = "squad.copy.env_value_unresolvable".equals(key)
-                ? "环境变量私密值无法重新加密：" + label
-                : "私密配置无法重新加密：" + label;
+        String diagnostic;
+        if ("squad.copy.env_plain_value_missing".equals(key)) {
+            diagnostic = "环境变量明文值缺失，无法复制：" + label;
+        } else if ("squad.copy.env_value_unresolvable".equals(key)) {
+            diagnostic = "环境变量私密值无法重新加密：" + label;
+        } else {
+            diagnostic = "私密配置无法重新加密：" + label;
+        }
         return BizException.keyed(ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED, key,
                 new Object[]{label}, diagnostic);
     }

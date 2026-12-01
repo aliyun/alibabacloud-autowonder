@@ -195,6 +195,39 @@ class ProjectBackupServiceTest {
     }
 
     @Test
+    void environmentVariableBackupCarriesStorageTypeAndPlaintextValue() throws Exception {
+        jdbc.update("UPDATE environment_variable SET value_type='PLAIN', credential_ref='', "
+                + "plain_value='https://example.test' WHERE id=1");
+        jdbc.update("INSERT INTO environment_variable "
+                + "(id, tenant_id, name, value_type, credential_ref, plain_value, is_deleted, version) "
+                + "VALUES (3, 1, 'SECRET_VAR', 'SECRET', 'kc:v1:ref', NULL, 0, 0)");
+        jdbc.update("INSERT INTO environment_variable "
+                + "(id, tenant_id, name, value_type, credential_ref, plain_value, is_deleted, version) "
+                + "VALUES (4, 2, 'OTHER_TENANT', 'PLAIN', '', 'other', 0, 0)");
+
+        var result = service.create(1, 9);
+
+        assertEquals("SUCCEEDED", result.status());
+        Map<String, byte[]> zip = unzip(objects.get(result.ossRef()));
+        JsonNode rows = json.readTree(zip.get("config/environment_variable.json"));
+        assertEquals(2, rows.size());
+        assertEquals("PLAIN", rows.get(0).get("value_type").asText());
+        assertEquals("https://example.test", rows.get(0).get("plain_value").asText());
+        assertEquals("", rows.get(0).get("credential_ref").asText());
+        assertEquals("SECRET", rows.get(1).get("value_type").asText());
+        assertTrue(rows.get(1).get("plain_value").isNull());
+        assertEquals("kc:v1:ref", rows.get(1).get("credential_ref").asText());
+        JsonNode manifest = json.readTree(zip.get("manifest.json"));
+        assertTrue(manifest.get("restoreNotes").asText()
+                .contains("value_type"), "恢复说明必须交代两种存储方式的还原方式");
+        String excluded = manifest.get("excluded").toString();
+        assertFalse(excluded.contains("\"plaintext secrets\""), "excluded 不得笼统声称明文机密不外泄");
+        assertTrue(excluded.contains("plaintext secret setting values"), "excluded 只应排除设置类机密明文值");
+        assertTrue(manifest.get("credentials").asText().contains("Environment variables stored as PLAIN"),
+                "credentials 说明必须区分 PLAIN 变量值随备份导出");
+    }
+
+    @Test
     void sharedBindingAssociationIsBackedUpWithoutAnyConfirmationState() throws Exception {
         jdbc.update("UPDATE feishu_robot_binding SET binding_mode='SHARED', platform_config_id=42, "
                 + "group_id='oc_group' WHERE id=1");

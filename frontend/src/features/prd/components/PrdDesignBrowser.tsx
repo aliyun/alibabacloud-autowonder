@@ -563,7 +563,7 @@ function LivePrdDesignBrowser({ workitemId, onComment, onReferences, onRecoverPr
       {previewInteractive && <div className="prd-review-markers">{markerPositions.map(position => {
         const view = comments.find(item => String(item.comment.id) === position.id && !item.earlierSource && item.comment.routePath === routeState && (item.comment.status === REVIEW_STATUS.OPEN || locatedMarkerId === item.comment.id));
         return view ? <Tooltip key={position.id} title={view.comment.commentText}><button type="button" className="prd-review-marker" aria-label={t('reviewComments.locate', { id: view.comment.id })}
-          style={{ left: Math.max(0, position.rect.x + position.rect.width - 10), top: Math.max(0, position.rect.y - 10) }}
+          style={{ left: Math.max(0, position.rect.x + position.rect.width - 10), top: position.rect.y - 10 }}
           onClick={() => { setPanelOpen(true); locate(view); }}>
           {comments.filter(item => !item.earlierSource && item.comment.routePath === routeState).findIndex(item => item.comment.id === view.comment.id) + 1}
           {markerPulse?.id === view.comment.id && <span key={markerPulse.requestId} aria-hidden="true" className="prd-review-marker-pulse" />}

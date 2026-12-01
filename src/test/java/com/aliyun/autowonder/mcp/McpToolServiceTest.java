@@ -7830,7 +7830,7 @@ class McpToolServiceTest {
     void environmentVariableToolsMaskValuesAndKeepAdminWrites() {
         var variables = mock(EnvironmentVariableService.class);
         ReflectionTestUtils.setField(service, "environmentVariableService", variables);
-        var masked = new EnvironmentVariableVO(5L, "API_TOKEN", "**", "desc", null,
+        var masked = new EnvironmentVariableVO(5L, "API_TOKEN", "**", "SECRET", "desc", null,
                 new Date(), new Date(), 2, 1, 0);
         when(variables.list(WORKSPACE_ID)).thenReturn(List.of(masked));
         when(variables.create(eq(WORKSPACE_ID), eq(USER_ID), any())).thenReturn(masked);

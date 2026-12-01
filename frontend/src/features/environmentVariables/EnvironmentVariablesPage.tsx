@@ -18,6 +18,7 @@ import {
   Input,
   Modal,
   Popconfirm,
+  Segmented,
   Space,
   Tag,
   Tooltip,
@@ -39,7 +40,8 @@ import {
 import { environmentVariablesQueryKey, useEnvironmentVariables } from './hooks';
 import { QODER_PAT_PRESETS } from './presets';
 import type { QoderPatPreset } from './presets';
-import type { CreateEnvironmentVariableInput, EnvironmentVariable } from './types';
+import { PLAIN_VALUE_TYPE, SECRET_VALUE_TYPE } from './types';
+import type { CreateEnvironmentVariableInput, EnvironmentVariable, EnvironmentVariableValueType, UpdateEnvironmentVariableInput } from './types';
 import { useAuthStore } from '@/shared/auth/store';
 import { ApiError } from '@/shared/types/common';
 import './EnvironmentVariablesPage.css';
@@ -48,9 +50,14 @@ const { Text } = Typography;
 
 interface VariableFormValues extends CreateEnvironmentVariableInput {
   replaceValue?: boolean;
+  valueType: EnvironmentVariableValueType;
 }
 
-const EMPTY_FORM_VALUES: VariableFormValues = { name: '', value: '', description: '', replaceValue: false };
+function valueTypeOf(variable?: EnvironmentVariable): EnvironmentVariableValueType {
+  return variable?.valueType === PLAIN_VALUE_TYPE ? PLAIN_VALUE_TYPE : SECRET_VALUE_TYPE;
+}
+
+const EMPTY_FORM_VALUES: VariableFormValues = { name: '', value: '', description: '', replaceValue: false, valueType: 'SECRET' };
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError || error instanceof Error ? error.message : fallback;
@@ -83,6 +90,12 @@ export function EnvironmentVariablesPage() {
   const replaceValue = Form.useWatch('replaceValue', form);
   const preset = QODER_PAT_PRESETS.find((item) => item.key === presetKey);
   const isCreating = editing === 'create';
+  const editingVariable = editing && editing !== 'create' ? editing : undefined;
+  const targetValueType: EnvironmentVariableValueType = Form.useWatch('valueType', form) ?? 'SECRET';
+  const editingValueType = editingVariable ? valueTypeOf(editingVariable) : undefined;
+  const currentPlainValue = editingValueType === 'PLAIN' ? editingVariable?.value : undefined;
+  const showValueInput = isCreating || Boolean(replaceValue) || currentPlainValue !== undefined;
+  const switchingToPlain = editingValueType === 'SECRET' && targetValueType === 'PLAIN';
   const presetNameExists = preset
     ? (query.data ?? []).some((variable) => variable.name.toUpperCase() === preset.name.toUpperCase())
     : false;
@@ -120,7 +133,7 @@ export function EnvironmentVariablesPage() {
   const selectPreset = (next: QoderPatPreset) => {
     setPresetKey(next.key);
     setDescriptionEdited(false);
-    form.setFieldsValue({ name: next.name, description: t(next.descriptionKey) });
+    form.setFieldsValue({ name: next.name, description: t(next.descriptionKey), valueType: 'SECRET' });
   };
 
   const showEdit = (variable: EnvironmentVariable) => {
@@ -130,14 +143,21 @@ export function EnvironmentVariablesPage() {
     form.setFieldsValue({
       name: variable.name,
       description: variable.description ?? '',
-      value: '',
+      value: valueTypeOf(variable) === 'PLAIN' ? variable.value : '',
       replaceValue: false,
+      valueType: valueTypeOf(variable),
     });
   };
 
   // 弹窗内容按需挂载，首帧 setFieldsValue 会早于 Form 注册而丢失；改用 initialValues 回填。
   const initialValues: VariableFormValues = editing && editing !== 'create'
-    ? { name: editing.name, description: editing.description ?? '', value: '', replaceValue: false }
+    ? {
+      name: editing.name,
+      description: editing.description ?? '',
+      value: valueTypeOf(editing) === 'PLAIN' ? editing.value : '',
+      replaceValue: false,
+      valueType: valueTypeOf(editing),
+    }
     : EMPTY_FORM_VALUES;
 
   const closeEditor = () => {
@@ -183,16 +203,35 @@ export function EnvironmentVariablesPage() {
     if (!stillAuthorizedForFormWorkspace()) {
       return;
     }
+    if (switchingToPlain) {
+      Modal.confirm({
+        title: t('switchToPlainTitle'),
+        content: t('switchToPlainContent'),
+        okText: t('switchToPlainConfirm'),
+        cancelText: t('cancel'),
+        onOk: () => { void persist(values, generation, formWorkspaceId, stillAuthorizedForFormWorkspace); },
+      });
+      return;
+    }
+    await persist(values, generation, formWorkspaceId, stillAuthorizedForFormWorkspace);
+  };
+
+  const persist = async (values: VariableFormValues, generation: number,
+    formWorkspaceId: number | undefined, stillAuthorizedForFormWorkspace: () => boolean) => {
     setSavingGeneration(generation);
     try {
       if (editing === 'create') {
-        await createEnvironmentVariable({
+        const input: CreateEnvironmentVariableInput = {
           name: values.name,
           value: preset ? (values.value ?? '').trim() : values.value ?? '',
           description: values.description,
           // 用户未改写预置说明时才声明来源；改写后按自定义内容保存。
           presetKey: preset && !descriptionEdited ? preset.key : undefined,
-        });
+        };
+        if ((values.valueType ?? 'SECRET') === 'PLAIN') {
+          input.valueType = 'PLAIN';
+        }
+        await createEnvironmentVariable(input);
         if (!stillAuthorizedForFormWorkspace()) {
           await queryClient.invalidateQueries({ queryKey: environmentVariablesQueryKey(formWorkspaceId), exact: true });
           return;
@@ -211,9 +250,17 @@ export function EnvironmentVariablesPage() {
           message.success(i18n.t('environmentVariables:created'));
         }
       } else if (editing) {
-        const input = values.replaceValue
-          ? { name: values.name, description: values.description, updateValue: true, value: values.value ?? '' }
-          : { name: values.name, description: values.description, updateValue: false };
+        const updateValue = Boolean(values.replaceValue)
+          || (currentPlainValue !== undefined && (values.value ?? '') !== currentPlainValue);
+        const input: UpdateEnvironmentVariableInput = {
+          name: values.name,
+          description: values.description,
+          updateValue,
+          ...(updateValue ? { value: values.value ?? '' } : {}),
+        };
+        if (values.valueType !== editingValueType) {
+          input.valueType = values.valueType;
+        }
         await updateEnvironmentVariable(editing.id, input);
         if (!stillAuthorizedForFormWorkspace()) {
           await queryClient.invalidateQueries({ queryKey: environmentVariablesQueryKey(formWorkspaceId), exact: true });
@@ -293,9 +340,17 @@ export function EnvironmentVariablesPage() {
           dataSource={query.data ?? []}
           pagination={false}
           locale={{ emptyText: <EmptyState icon={<AwStrokeIcon name="key" size={30} />} title={t('empty')} /> }}
-          scroll={{ x: 920 }}
+          scroll={{ x: 1030 }}
           columns={[
             { title: t('name'), dataIndex: 'name', align: 'center', width: 210, render: (name: string) => <EllipsisText tooltip={name}><Text code>{name}</Text></EllipsisText> },
+            {
+              title: t('storageType'),
+              key: 'valueType',
+              width: 110,
+              render: (_, variable) => valueTypeOf(variable) === PLAIN_VALUE_TYPE
+                ? <Tag color="blue">{t('storagePlain')}</Tag>
+                : <Tag>{t('storageSecret')}</Tag>,
+            },
             {
               title: t('value'),
               width: 88,
@@ -379,15 +434,25 @@ export function EnvironmentVariablesPage() {
             <Input autoComplete="off" placeholder={t('namePlaceholder')} maxLength={128} disabled={Boolean(preset)} />
           </Form.Item>
           {preset && presetNameExists && <NoticeTip kind="warning" title={t('presetExistsWarning', { name: preset.name })} style={{ marginBottom: 14 }} />}
+          <Form.Item label={t('storageType')} name="valueType" extra={preset ? t('presetSecretLocked') : undefined}>
+            <Segmented disabled={Boolean(preset)} options={[
+              { label: t('storageSecret'), value: 'SECRET' },
+              { label: t('storagePlain'), value: 'PLAIN' },
+            ]} />
+          </Form.Item>
+          {targetValueType === PLAIN_VALUE_TYPE && !preset && <NoticeTip kind="warning"
+            title={switchingToPlain ? t('switchPlainHint') : t('plainStorageHint')} style={{ marginBottom: 20 }} />}
+          {switchingToPlain && !replaceValue && <NoticeTip kind="info"
+            title={t('plainConvertHint')} style={{ marginBottom: 20 }} />}
           {!isCreating && <Form.Item name="replaceValue" valuePropName="checked">
             <Checkbox>{t('replaceValue')}</Checkbox>
           </Form.Item>}
-          {(isCreating || replaceValue) && <Form.Item label={isCreating ? t('value') : t('newValue')} name="value" rules={valueRules}>
+          {showValueInput && <Form.Item label={isCreating || currentPlainValue !== undefined ? t('value') : t('newValue')} name="value" rules={valueRules}>
             <Input.Password iconRender={(visible) => <Button type="text" htmlType="button" aria-label={visible ? t('hideValue') : t('showValue')}
               icon={visible ? <EyeOutlined aria-hidden="true" /> : <EyeInvisibleOutlined aria-hidden="true" />}
               style={{ padding: 0, width: 16, height: 16 }} />} autoComplete="new-password" placeholder={t('valuePlaceholder')} />
           </Form.Item>}
-          {!isCreating && !replaceValue && <NoticeTip className="env-vars-value-alert" kind="info" title={t('unchangedValue')} />}
+          {!isCreating && !replaceValue && currentPlainValue === undefined && <NoticeTip className="env-vars-value-alert" kind="info" title={t('unchangedValue')} />}
           <Form.Item label={t('notes')} name="description" rules={[{ max: 512, message: t('descriptionLimit') }]}>
             <Input.TextArea rows={3} placeholder={t('descriptionPlaceholder')} onChange={() => setDescriptionEdited(true)} />
           </Form.Item>

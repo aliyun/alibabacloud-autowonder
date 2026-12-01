@@ -33,6 +33,56 @@ candidate was proved, not assumed: `25371cb1` is an ancestor of the community ti
 
 ## History
 
+### 2026-12-01: PRD trial incremental environment-variable storage sync
+
+- Trial target: `community-prd-design`; the main Community release baseline above
+  is unchanged. Community start: `9d94286119ec3fe7679949292fef8e0b0ee28bca`.
+- Frozen internal range:
+  `9fb20594383b6b2058cb4955de2c3d6f396e4d76..4a86c4843f4905cd45a174d15298578804c27f59`.
+  Merge: `deda7cc596b2b2cee7483b046c6ef1571799d995`.
+  Product/adaptation candidate: `e03753bc0d82c06ee09254f12091c69cf91359e9`,
+  tree `fcbe4c566ded3880a7001ecedd6b4d4fc48aace9`.
+- Scope: per-variable PLAIN/SECRET storage, compatible legacy SECRET defaults,
+  type conversion, runtime resolution, cross-workspace squad copy and backup
+  export; PRD review markers follow the selected element past the preview edge.
+  The trial PRD entry remains visible. No version bump, tag or release.
+- Preserve Community SecretCrypto. Upstream environment migration V083 becomes
+  new immutable V136. Both V136 and full schema widen inline ciphertext from
+  TEXT to MEDIUMTEXT: a 65,535-byte PLAIN value needs 87,425 encrypted bytes.
+  Existing ciphertext, defaults and indexes remain intact. Operator guidance
+  covers migration before deployment, replacement of old instances before PLAIN
+  writes, maintenance-window implications, read permissions, plaintext backup
+  handling, conversion capacity and rollback preparation.
+- The 92 upstream changed paths are classified in the incremental evidence.
+  Exclude Aone-only rate-bucket development and all upstream E2E changes.
+  Community E2E, historical migrations, README/license/changelog, build inputs,
+  runtime configuration, deployment assets and Skills remain unchanged.
+- User explicitly requested quick incremental verification. Backend: 643 targeted
+  tests passed, no failures/errors/skips. Frontend: 65 environment-variable and
+  PRD browser tests passed. Internationalization check passed. Backend inputs
+  match the product candidate; frontend results bind to identical frontend inputs
+  in the merge. Initial test mock-name compilation errors were corrected and
+  retained in evidence. The JaCoCo report read stale target execution data and
+  warned about class mismatches; no coverage-percentage claim is made.
+- Isolated MySQL 8 validation passed: full pre-sync schema with five real AES-GCM
+  historical fixtures, including empty, combined credential and maximum ASCII/
+  UTF-8 values; V136 twice; candidate mapper/service SECRET/PLAIN round trips;
+  maximum PLAIN conversion; legacy client defaults and tenant isolation.
+  Fresh/full and migrated column types/capacities, defaults, nullability,
+  collations and indexes match. Owned test container/volume were removed.
+  Probe setup/compiler failures are retained separately from the passing result.
+- Independent review covered source semantics, Community boundaries and targeted
+  readiness. No Community adaptation blocker remained. Preserved upstream trial
+  limitations: the static conversion confirmation does not recheck workspace
+  generation before submit; blank SECRET values retain the pre-existing
+  cross-workspace copy rejection. No unsolicited product fixes were added.
+- Evidence bundle: `community-prd-design-20261201-env-storage/artifacts/output/evidence`
+  in the implementation workspace, including `sync-inputs.json`, raw test logs,
+  native Surefire reports, `migration-receipt.json` and `independent-review.md`.
+  Full lifecycle/startup/runtime/E2E acceptance was not rerun and is not claimed.
+  Internal human MR merge is pending at this snapshot; GitHub publication must
+  follow that gate and the exact-tree mirror contract without product retests.
+
 ### 2026-11-25 Community 1.4.0 candidate
 
 - previousVerifiedMasterSha: `69710f67c1cc6c5be437df1c55df023151c573a1`.

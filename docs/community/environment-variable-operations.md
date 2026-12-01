@@ -1,10 +1,23 @@
 # Workspace environment variables
 
-Workspace administrators can manage encrypted environment variables and bind them
-to digital-worker versions. Values are resolved for each task and conversation
-turn; changing a value takes effect on the next execution. Removing a binding
-requires publishing the updated worker version. Lists expose only `**`. Version 1.1.0 removes the plaintext reveal endpoint and
-UI; task/conversation injection still resolves encrypted values at execution time.
+Workspace administrators can manage environment variables with per-variable
+`SECRET` or `PLAIN` storage and bind them to digital-worker versions. Existing
+variables and create requests without a type remain `SECRET`. Update requests
+without a type retain the stored type. SECRET values are encrypted and list APIs
+expose only `**`; PLAIN values are stored and returned as plaintext for viewing
+and editing by administrators; members with READ_ONLY environment-variable access
+can also read PLAIN values. Type-only changes convert the stored value on the server rather
+than saving the masked client placeholder. Values are resolved for each task and
+conversation turn; changing a value takes effect on the next execution. Removing
+a binding requires publishing the updated worker version.
+
+Apply V136 before replacing the server, and enable PLAIN writes only after all
+old server instances have been replaced. Its ciphertext-column expansion can
+rebuild or lock the table; allow an upgrade maintenance window. PLAIN values
+remain limited by MySQL TEXT to 65,535 UTF-8 bytes. The Community ciphertext
+column is MEDIUMTEXT to preserve encryption overhead; this does not expand the
+PLAIN capacity. A larger SECRET value cannot be converted to PLAIN until it is
+reduced to fit. Existing historical SECRET values remain within that boundary.
 
 Community uses `SecretCrypto` with AES-256-GCM and `enc:v1:` references. Preserve
 `AUTOWONDER_SECRET_MASTER_KEY` across upgrades: it must be standard Base64 for
@@ -48,8 +61,8 @@ environment and target runtime. Regenerate and approve the plan if these change.
 Validate the installed protected environment checkpoint after staging and after
 activation; never replace the master key merely because a local file is missing.
 
-Project configuration backups include encrypted references, never decrypted
-values. A database or project backup without its matching encryption key is not
+Project configuration backups include encrypted references for SECRET variables
+and plaintext values for PLAIN variables; restrict backup access accordingly. A database or project backup without its matching encryption key is not
 a complete recovery set. Test isolated restore and restart with an existing
 encrypted variable and a task/conversation injection before relying on recovery.
 Internal encryption references cannot be copied into Community and decrypted:
@@ -64,7 +77,9 @@ and least privilege. Public `ws://` remains functional but provides no transport
 confidentiality; record explicit risk acceptance and available network controls.
 Do not enable payload/frame logging or place bearer tokens in access logs.
 
-Before a Platform rollback, stop mutations, finish affected tasks/conversations,
+Before rolling back to a version without storage-type support, convert all PLAIN
+variables to SECRET through the current server and verify their values. Keep the
+additive columns. Before a Platform rollback, stop mutations, finish affected tasks/conversations,
 unbind and publish or retire all environment-bound active worker versions, and
 verify zero active bindings. Only then roll back Platform, followed by Runtime.
 Keep additive tables, encrypted values and the matching key. Old Platform code

@@ -25,7 +25,7 @@ public final class ProjectBackupRules {
             new Rule("agent_repo_perm", "`id`, `tenant_id`, `agent_version_id`, `repo_id`, `perm_level`, `allowed_branch_patterns`, `gmt_create`", "`tenant_id` = ?"),
             new Rule("agent_skill", "`id`, `tenant_id`, `agent_version_id`, `skill_id`, `gmt_create`", "`tenant_id` = ?"),
             new Rule("agent_memory_ref", "`id`, `tenant_id`, `agent_version_id`, `memory_id`, `source`, `gmt_create`", "`tenant_id` = ?"),
-            new Rule("environment_variable", "`id`, `tenant_id`, `name`, `credential_ref`, `description`, `gmt_create`, `gmt_modified`, `creator_id`, `modifier_id`, `is_deleted`, `version`", "`tenant_id` = ? AND is_deleted = 0"),
+            new Rule("environment_variable", "`id`, `tenant_id`, `name`, `value_type`, `credential_ref`, `plain_value`, `description`, `gmt_create`, `gmt_modified`, `creator_id`, `modifier_id`, `is_deleted`, `version`", "`tenant_id` = ? AND is_deleted = 0"),
             new Rule("agent_environment_variable_ref", "`id`, `tenant_id`, `agent_version_id`, `environment_variable_id`, `gmt_create`", "`tenant_id` = ?"),
             new Rule("squad", "`id`, `tenant_id`, `name`, `description`, `owner_id`, `status`, `gmt_create`, `gmt_modified`, `creator_id`, `modifier_id`, `is_deleted`, `version`", "`tenant_id` = ? AND is_deleted = 0"),
             new Rule("squad_member", "`id`, `tenant_id`, `squad_id`, `agent_id`, `gmt_create`", "`tenant_id` = ?"),

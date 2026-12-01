@@ -12,6 +12,16 @@ vi.mock('@/shared/api/client', () => ({ apiClient: { get: vi.fn(), post: vi.fn()
 const runtime: PrdDesignRuntime = { conversationId: 20, executorId: 30, turnId: 50, dispatchAttempt: 1,
   status: 'READY', port: 5174, route: '/', directory: 'design-demo/10/template', error: null, revision: 1 };
 const queryKey = ['prd-design-runtime', '10', 40];
+
+function reviewComment(id: number, selector: string, status: ReviewCommentView['comment']['status']): ReviewCommentView {
+  return {
+    comment: { id, conversationId: 20, sourceKey: 'source', runtimeRevision: 1, routePath: '/', selector,
+      elementJson: '{}', commentText: `Comment ${id}`, status, creatorId: 1, version: 1,
+      gmtCreate: '2026-11-20T10:00:00', gmtModified: '2026-11-20T10:00:00' },
+    authorName: 'Reviewer', canEdit: false, canDelete: false, canUpdateStatus: false, earlierSource: false,
+  };
+}
+
 function setup(onComment = vi.fn().mockResolvedValue(undefined)) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const result = render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/?prdAgent=40']}>
@@ -516,15 +526,36 @@ describe('PrdDesignBrowser', () => {
     view.unmount(); client.clear();
   });
 
-  it.each(['open', 'resolved'] as const)('pulses only the located %s marker on every successful request', async status => {
-    const comment = (id: number, selector: string, state: ReviewCommentView['comment']['status']): ReviewCommentView => ({
-      comment: { id, conversationId: 20, sourceKey: 'source', runtimeRevision: 1, routePath: '/', selector,
-        elementJson: '{}', commentText: `Comment ${id}`, status: state, creatorId: 1, version: 1,
-        gmtCreate: '2026-11-20T10:00:00', gmtModified: '2026-11-20T10:00:00' },
-      authorName: 'Reviewer', canEdit: false, canDelete: false, canUpdateStatus: false, earlierSource: false,
-    });
+  it('moves a comment marker past the top of the preview as its anchor scrolls', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const context = { title: 'Review', workitemId: 10, viewerId: 1, runtime, sourceKey: 'source', canManage: false,
-      comments: [comment(1, '#target', status), comment(2, '#other', 'open')] };
+      comments: [reviewComment(1, '#score', 'open')] };
+    const view = render(<QueryClientProvider client={client}><MemoryRouter>
+      <PrdDesignBrowser immersive workitemId="10" remote={{ token: 'share', context,
+        entry: { status: 'READY', origin: window.location.origin, basePath: '/design-preview/binding/', code: null, expiresAt: null },
+        initialRoute: '/', refreshSession: vi.fn() }} />
+    </MemoryRouter></QueryClientProvider>);
+    try {
+      const frame = await screen.findByTitle('产品与交互设计') as HTMLIFrameElement;
+      emit(frame, { type: 'demo:ready' });
+      const measure = (y: number) => emit(frame, { type: 'review-markers:positions',
+        positions: [{ id: '1', rect: { x: 20, y, width: 50, height: 55 } }] });
+
+      measure(88);
+      const marker = screen.getByRole('button', { name: '定位评论 1' });
+      expect(marker).toHaveStyle({ top: '78px' });
+      measure(5);
+      expect(marker).toHaveStyle({ top: '-5px' });
+      measure(-22);
+      expect(marker).toHaveStyle({ top: '-32px' });
+      measure(88);
+      expect(marker).toHaveStyle({ top: '78px' });
+    } finally { view.unmount(); client.clear(); }
+  });
+
+  it.each(['open', 'resolved'] as const)('pulses only the located %s marker on every successful request', async status => {
+    const context = { title: 'Review', workitemId: 10, viewerId: 1, runtime, sourceKey: 'source', canManage: false,
+      comments: [reviewComment(1, '#target', status), reviewComment(2, '#other', 'open')] };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const view = render(<QueryClientProvider client={client}><MemoryRouter>
       <PrdDesignBrowser workitemId="10" remote={{ token: 'share', context,
