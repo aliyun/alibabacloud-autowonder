@@ -1,16 +1,22 @@
 package com.aliyun.autowonder.prd;
 
+import com.aliyun.autowonder.clarification.ClarificationDao;
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
+import com.aliyun.autowonder.workitem.WorkitemDO;
+import com.aliyun.autowonder.workitem.WorkitemDao;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * The adapter's confirmation gate is the contract between model output and a stored version: only a
@@ -54,6 +60,34 @@ class PrdDesignAdapterTest {
         assertTrue(prompt.contains("版本号只以 autowonder.report_prd_design 返回的 versionNo 为准"));
         assertTrue(prompt.contains("重复上报只更新当前草稿"));
         assertTrue(prompt.contains("不得自行宣称保存为 vN"));
+    }
+
+    @Test
+    void designConversationsApplyTheSameDocumentSyncRules() {
+        for (String prompt : List.of(adapter.buildConversationSystemPrompt(), adapter.managedConversationPrompt())) {
+            assertTrue(prompt.contains("对照实际改动和当前需求说明"));
+            assertTrue(prompt.contains("完成 Demo 修改即可，无需保存文档"));
+            assertTrue(prompt.contains("在同一轮更新相关条款和验收条件"));
+            assertTrue(prompt.contains("明确说明需求说明尚未同步"));
+        }
+        assertFalse(adapter.buildSystemPrompt(session()).contains(PrdPrompts.DESIGN));
+    }
+
+    @Test
+    void conversationInputLeavesTheDecisionToSyncToTheDesignRules() {
+        var workitems = mock(WorkitemDao.class);
+        var workitem = new WorkitemDO();
+        workitem.setTenantId(1L);
+        when(workitems.findById(10L)).thenReturn(workitem);
+        var prompts = new PrdDesignAdapter(mock(PrdDesignDao.class), null, null, null,
+                workitems, mock(ClarificationDao.class), null);
+
+        for (String input : List.of("调整表单间距", "")) {
+            String prompt = prompts.buildConversationUserPrompt(session(), input);
+            assertTrue(prompt.contains("按设计规则判断是否同步需求说明"));
+            assertFalse(prompt.contains("上报完整 JSON"));
+        }
+        assertTrue(prompts.buildUserPrompt(session(), "修改草稿").contains("上报完整 JSON"));
     }
 
     @Test

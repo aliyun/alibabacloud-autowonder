@@ -24,6 +24,7 @@ import type { PrototypeElement } from './PrdPrototypePreview';
 import { PrdScreenshot } from './PrdScreenshot';
 import type { CommentReference } from '../review';
 import type { PrdDesignRuntime } from '../designBrowser';
+import { usePrdCommentReferenceDraft } from '../usePrdCommentReferenceDraft';
 
 const CODE_ONLY_BROWSER = { codeOnly: true } as const;
 const REPLY_TIME_FORMAT: Intl.DateTimeFormatOptions = {
@@ -122,13 +123,11 @@ export const PrdConversation = forwardRef<PrdConversationHandle, PrdConversation
     }, { replace: true });
   };
   const [input, setInput] = useState('');
-  const [commentReferences, setCommentReferences] = useState<CommentReference[]>([]);
-  useEffect(() => { setCommentReferences([]); }, [workitemId, agentId]);
+  const { draft, updateDraft } = usePrdCommentReferenceDraft(workitemId, agentId);
   const [sending, setSending] = useState(false);
   const [replyingQuestion, setReplyingQuestion] = useState<string | null>(null);
   const [canceling, setCanceling] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
-  const [requestId, setRequestId] = useState(createClientMessageId);
   const feedRef = useRef<HTMLDivElement>(null);
   const followFeed = useRef(true);
   const scrollFrame = useRef<number | null>(null);
@@ -180,14 +179,20 @@ export const PrdConversation = forwardRef<PrdConversationHandle, PrdConversation
   const referenceRuntime = useQuery({
     queryKey: ['prd-design-runtime', workitemId, agentId || undefined],
     queryFn: async () => (await apiClient.get<PrdDesignRuntime | null>(`/api/workitems/${workitemId}/prd/runtime`, { params: { agentId }, backgroundActivity: true })).data,
-    enabled: commentReferences.length > 0 && !!agentId,
+    enabled: draft.references.length > 0 && !!agentId,
     refetchInterval: 2000,
   });
+  const runtime = referenceRuntime.data;
+  const matchesRuntime = (reference: CommentReference) => reference.sourceKey === runtime?.sourceKey
+    && String(reference.conversationId) === String(runtime?.conversationId);
+  const restoringReferences = draft.restored && draft.references.length > 0 && !runtime?.sourceKey;
+  const commentReferences = runtime?.sourceKey ? draft.references.filter(matchesRuntime)
+    : restoringReferences ? [] : draft.references;
   useEffect(() => {
-    const runtime = referenceRuntime.data;
-    if (!runtime?.sourceKey) return;
-    setCommentReferences(previous => previous.filter(comment => comment.sourceKey === runtime.sourceKey && String(comment.conversationId) === String(runtime.conversationId)));
-  }, [referenceRuntime.data?.sourceKey, referenceRuntime.data?.conversationId]);
+    if (runtime?.sourceKey && commentReferences.length < draft.references.length) {
+      updateDraft(current => ({ ...current, references: current.references.filter(matchesRuntime), requestId: createClientMessageId() }));
+    }
+  });
   const turnHistory = useConversationTurnHistory({ base: `${base}/${conversationId}`, conversationId, snapshot: history.data });
   const { t: sharedT } = useTranslation('shared');
   const historyLatestLabel = sharedT('conversationContent.latest');
@@ -216,7 +221,7 @@ export const PrdConversation = forwardRef<PrdConversationHandle, PrdConversation
     if (scrollFrame.current != null) cancelAnimationFrame(scrollFrame.current);
   }, []);
   const send = async () => {
-    if (sending || canceling || !selection?.agentId) return;
+    if (sending || canceling || restoringReferences || !selection?.agentId) return;
     if (!ready) { message.error(t('target.requiredBeforeConversation')); return; }
     turnHistory.returnLatest();
     followFeed.current = true;
@@ -235,18 +240,29 @@ export const PrdConversation = forwardRef<PrdConversationHandle, PrdConversation
           }],
         })).data.id);
       }
-      await apiClient.post(base, { agentId: selection!.agentId, content: input, clientMessageId: requestId, attachmentIds, browser: CODE_ONLY_BROWSER,
+      await apiClient.post(base, { agentId: selection!.agentId, content: input, clientMessageId: draft.requestId, attachmentIds, browser: CODE_ONLY_BROWSER,
         ...(commentReferences.length ? { commentIds: commentReferences.map(comment => comment.id) } : {}),
         ...(element ? { element } : {}) });
+      const submittedIds = new Set(commentReferences.map(comment => String(comment.id)));
+      updateDraft(current => ({
+        ...current,
+        references: current.references.filter(comment => !submittedIds.has(String(comment.id))),
+        requestId: createClientMessageId(),
+      }), true);
       onStarted?.();
-      setInput(''); setFiles([]); setCommentReferences([]); setRequestId(createClientMessageId()); onClearElement?.(); await history.refetch();
+      setInput(''); setFiles([]); onClearElement?.(); await history.refetch();
     } catch (error) { message.error(error instanceof Error ? error.message : t('conversation.failed')); }
     finally { setSending(false); }
   };
   useImperativeHandle(ref, () => ({
     addComments: comments => {
-      setCommentReferences(previous => [...previous, ...comments.filter(comment => !previous.some(item => String(item.id) === String(comment.id)))]);
-      setRequestId(createClientMessageId()); inputRef.current?.focus({ cursor: 'end' });
+      updateDraft(current => {
+        const references = new Map(current.references.map(comment => [String(comment.id), comment]));
+        for (const comment of comments) references.set(String(comment.id), comment);
+        return references.size === current.references.length ? current
+          : { ...current, references: [...references.values()], requestId: createClientMessageId() };
+      });
+      inputRef.current?.focus({ cursor: 'end' });
     },
     sendComment: async (content, selectedElement, clientMessageId) => {
       if (!selection?.agentId) throw new Error(t('conversation.agentRequired'));
@@ -455,7 +471,11 @@ export const PrdConversation = forwardRef<PrdConversationHandle, PrdConversation
     </Space>}
     {commentReferences.length > 0 && <div className="prd-review-reference-drafts" aria-label={t('reviewComments.references')}>
       <span>{t('reviewComments.references')}</span><Space size={4} wrap>{commentReferences.map(comment => <Tag key={comment.id} closable={!sending} title={comment.commentText}
-        onClose={() => { setCommentReferences(previous => previous.filter(item => item.id !== comment.id)); setRequestId(createClientMessageId()); }}>{comment.commentText.slice(0, 32)}</Tag>)}</Space>
+        onClose={() => updateDraft(current => ({
+          ...current,
+          references: current.references.filter(item => String(item.id) !== String(comment.id)),
+          requestId: createClientMessageId(),
+        }))}>{comment.commentText.slice(0, 32)}</Tag>)}</Space>
     </div>}
     <Input.TextArea ref={inputRef} aria-label={t('conversation.title')} placeholder={t('conversation.inputHint')} value={input} rows={3} disabled={sending || !ready}
       onKeyDown={event => {
@@ -467,7 +487,10 @@ export const PrdConversation = forwardRef<PrdConversationHandle, PrdConversation
         const images = Array.from(event.clipboardData.files).filter(file => file.type.startsWith('image/'));
         if (images.length) { event.preventDefault(); setFiles(previous => [...previous, ...images]); }
       }}
-      onChange={event => { setInput(event.target.value); setRequestId(createClientMessageId()); }} />
+      onChange={event => {
+        setInput(event.target.value);
+        updateDraft(current => ({ ...current, requestId: createClientMessageId() }));
+      }} />
     {files.length > 0 && <Space wrap>{files.map((file, index) => <span key={index}><PrdScreenshot source={file} name={file.name} />
       <Tag closable={!sending} onClose={() => setFiles(previous => previous.filter((_, i) => i !== index))}>{file.name}</Tag></span>)}</Space>}
     <div className="prd-conversation-actions">
@@ -480,7 +503,7 @@ export const PrdConversation = forwardRef<PrdConversationHandle, PrdConversation
         {t('conversation.stop')}
       </Button>}
       <Button type="primary" loading={sending}
-        disabled={sending || canceling || !ready || !selection?.agentId || (!input.trim() && !files.length && !commentReferences.length)}
+        disabled={sending || canceling || restoringReferences || !ready || !selection?.agentId || (!input.trim() && !files.length && !commentReferences.length)}
         onClick={() => void send()}>
         {t(processing ? 'conversation.enqueue' : setupLocked ? 'conversation.send' : 'conversation.startDesign')}
       </Button>

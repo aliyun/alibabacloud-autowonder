@@ -77,7 +77,7 @@ public class PrdDesignAdapter implements SceneAdapter {
     }
 
     public String buildConversationSystemPrompt() {
-        return systemPrompt(true);
+        return systemPrompt(true) + "\n" + PrdPrompts.DESIGN;
     }
 
     public String managedConversationPrompt() {
@@ -97,12 +97,12 @@ public class PrdDesignAdapter implements SceneAdapter {
                 ? "1. 进行产品与交互设计，在任务指定的独立设计工程中实现可运行前端并启动本机Vite，使用模拟数据。不得修改源工程、发起正式交付、发布或分享。读取截图、附件及指定工程，未知事实不臆测。\n"
                 : "1. 仅进行需求澄清与设计，不修改仓库或发起交付。可以读取本次会话提供的截图和附件作为设计参考；目标项目技术事实以用户配置及已有上下文为准，不臆测仓库内容。\n");
         sb.append(collaborative
-                ? "2. 对话回复、设计工程和PRD文档是三种独立结果。使用 autowonder.report_prd_design 保存完整结构化PRD；最终答案只用自然语言回复用户，不粘贴JSON，也不用changeLog代替对话。\n"
+                ? "2. 对话回复、设计工程和PRD文档分别处理。按下文规则判断是否同步需求说明；最终答案用自然语言回复用户，不粘贴JSON，也不用changeLog代替对话。\n"
                 : "2. 最终答案只输出一个 JSON 对象，不要输出解释、前言、后记或 Markdown 代码块标记。\n");
         sb.append(managed
-                ? "3. 编辑同一份工程，发生有效变更时用 PRD 工具上报与页面一致的设计文档。预览生命周期由执行器管理。\n"
+                ? "3. 编辑同一份工程，预览生命周期由执行器管理。\n"
                 : collaborative
-                ? "3. 先完成真实设计工程和运行状态报告；发生有效设计变更时调用PRD上报工具。pages描述工程实际页面、交互和需求，mockHtml可省略；文档必须与工程一致，不能用静态HTML替代工程。没有设计变更时直接正常回复，不重复上报。\n"
+                ? "3. 完成真实设计工程和运行状态报告。pages描述工程实际页面、交互和需求，mockHtml可省略；不能用静态HTML替代工程。\n"
                 : "3. 顶层输出结构化 JSON。pages[].mockHtml 必须包含可直接预览的 HTML/CSS 原型，使用模拟数据，禁止外部请求；不要用文字描述代替页面。系统会在隔离预览中渲染它。优先输出 pages 以便用户尽早看到原型。\n");
         sb.append("4. 需求项必须带稳定编号 key（形如 REQ-001）和至少一条 acceptanceCriteria。");
         sb.append("修改既有版本时，沿用原 key，不要重新编号。\n");
@@ -121,6 +121,14 @@ public class PrdDesignAdapter implements SceneAdapter {
 
     @Override
     public String buildUserPrompt(AiSessionDO session, String userInput) {
+        return buildUserPrompt(session, userInput, false);
+    }
+
+    String buildConversationUserPrompt(AiSessionDO session, String userInput) {
+        return buildUserPrompt(session, userInput, true);
+    }
+
+    private String buildUserPrompt(AiSessionDO session, String userInput, boolean collaborative) {
         Long workitemId = session.getBizRefId();
         StringBuilder sb = new StringBuilder();
 
@@ -143,8 +151,13 @@ public class PrdDesignAdapter implements SceneAdapter {
         appendTargetProfile(sb, session.getTenantId(), workitemId);
         appendCurrentDesign(sb, session.getTenantId(), workitemId);
 
-        if (userInput != null && !userInput.isBlank()) {
+        boolean hasUserInput = userInput != null && !userInput.isBlank();
+        if (hasUserInput) {
             sb.append("【本次修改意见】\n").append(truncate(userInput)).append("\n\n");
+        }
+        if (collaborative) {
+            sb.append("请结合本轮意见、附件和圈选评审意见处理，并按设计规则判断是否同步需求说明。");
+        } else if (hasUserInput) {
             sb.append("请按修改意见更新当前草稿并上报完整 JSON。未涉及的部分保持不变，需求 key 不要重新编号；"
                     + "版本号只以PRD上报工具的返回值为准。");
         } else {

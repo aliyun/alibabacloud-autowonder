@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 final class PrdPrompts {
-    static final String VERSION = "prd-design-v4";
+    static final String VERSION = "prd-design-v5";
     static final String PREPARE = load("prepare");
     static final String DESIGN = load("design");
     static final String HANDOFF = load("handoff");

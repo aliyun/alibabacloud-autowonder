@@ -37,7 +37,7 @@ class PrdConversationControllerTest {
         AgentDO agent = new AgentDO(); agent.setId(3L); agent.setTenantId(1L); agent.setOnlineVersionId(4L);
         when(agents.findById(3L)).thenReturn(agent);
         when(prompts.buildConversationSystemPrompt()).thenReturn("system");
-        when(prompts.buildUserPrompt(any(), anyString())).thenReturn("design");
+        when(prompts.buildConversationUserPrompt(any(), anyString())).thenReturn("design");
         doAnswer(i -> { ((AgentConversationDO)i.getArgument(0)).setId(5L); return 1; }).when(conversations).insert(any());
     }
     @AfterEach void clear() { AutoWonderContext.destroy(); }

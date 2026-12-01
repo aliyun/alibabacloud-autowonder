@@ -1,10 +1,11 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createRef } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
+import { useAuthStore } from '@/shared/auth/store';
 import { server } from '@/test/mocks/server';
 import { summaryPage } from '@/test/mocks/handlers';
 import { PrdConversation, type PrdConversationHandle } from './PrdConversation';
@@ -18,6 +19,18 @@ beforeEach(() => {
     { agentId: 42, agentName: 'Designer', roleCode: 'AW_FS_DEV', executorOnline: true },
   ])));
 });
+
+afterEach(() => {
+  useAuthStore.getState().clear();
+  sessionStorage.clear();
+});
+
+function setDraftIdentity(userId: number, workspaceId: number) {
+  useAuthStore.setState({
+    user: { id: userId, username: 'designer', nickname: 'Designer', email: 'designer@example.test' },
+    currentWorkspace: { id: workspaceId, name: 'Design', description: '' },
+  });
+}
 
 describe('PrdConversation API routing', () => {
   it('does not replay completed execution details when restoring chat history', async () => {
@@ -365,6 +378,97 @@ describe('PrdConversation API routing', () => {
     expect(submitted[1].commentIds).toEqual([91]);
     await waitFor(() => expect(screen.queryByText('Review opinion')).not.toBeInTheDocument());
     view.unmount(); client.clear();
+  });
+
+  it('restores references across reloads and reuses the same id when a successful response is lost', async () => {
+    setDraftIdentity(7, 9);
+    const submitted: Record<string, unknown>[] = [];
+    const accepted = new Map();
+    const reference = { id: 91, commentText: 'Rename New Game', selector: '#new', sourceKey: 'source', conversationId: 65 };
+    const turn = { id: 2, direction: 'IN', status: 'SUCCESS', content: '',
+      sourceContext: JSON.stringify({ reviewComments: [{ ...reference, routePath: '/' }] }) };
+    server.use(
+      http.get('/api/workitems/15/prd/conversation', () => ok({ id: 65, turns: [...accepted.values()] })),
+      http.get('/api/workitems/15/prd/runtime', () => ok({ sourceKey: 'source', conversationId: 65 })),
+      http.post('/api/workitems/15/prd/conversation', async ({ request }) => {
+        const payload = await request.json() as Record<string, unknown>;
+        submitted.push(payload);
+        if (submitted.length === 1) return HttpResponse.json({ success: false, code: '10409', message: 'Retry feedback' });
+        accepted.set(payload.clientMessageId, turn);
+        return submitted.length === 2 ? HttpResponse.error() : ok(null);
+      }),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ref = createRef<PrdConversationHandle>();
+    const renderConversation = () => render(<MemoryRouter initialEntries={['/?prdAgent=42&prdSquad=7']}>
+      <QueryClientProvider client={client}><PrdConversation ref={ref} workitemId="15" /></QueryClientProvider>
+    </MemoryRouter>);
+    const sendButton = () => screen.getByRole('button', { name: /发\s*送/ });
+    let view = renderConversation();
+    act(() => ref.current?.addComments([reference]));
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      view.unmount(); client.clear();
+      view = renderConversation();
+      expect(within(await screen.findByLabelText('评审引用')).getByText(reference.commentText)).toBeInTheDocument();
+      expect(sendButton()).toBeEnabled();
+      await userEvent.click(sendButton());
+      await waitFor(() => expect(submitted).toHaveLength(attempt));
+      if (attempt < 3) await waitFor(() => expect(sendButton()).toBeEnabled());
+    }
+    expect(submitted[0]).toMatchObject({ content: '', commentIds: [91] });
+    expect(submitted).toEqual([submitted[0], submitted[0], submitted[0]]);
+    await waitFor(() => expect(screen.queryByLabelText('评审引用')).not.toBeInTheDocument());
+    view.unmount(); client.clear();
+    view = renderConversation();
+    expect(await screen.findByText(reference.commentText)).toBeInTheDocument();
+    expect(screen.queryByLabelText('评审引用')).not.toBeInTheDocument();
+    expect(sendButton()).toBeDisabled();
+    expect(accepted.size).toBe(1);
+    view.unmount(); client.clear();
+  });
+
+  it('scopes saved references to the account, workspace, workitem and agent and clears removed references', async () => {
+    setDraftIdentity(7, 9);
+    const reference = { id: 91, commentText: 'Rename New Game', selector: '#new', sourceKey: 'source', conversationId: 65 };
+    let sourceKey = 'source';
+    server.use(
+      http.get('/api/workitems/:workitemId/prd/conversation', () => ok({ id: 65, turns: [] })),
+      http.get('/api/workitems/:workitemId/prd/runtime', () => ok({ sourceKey, conversationId: 65 })),
+    );
+    const ref = createRef<PrdConversationHandle>();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderConversation = (workitemId = '15', agentId = 42) => render(<MemoryRouter>
+      <QueryClientProvider client={client}>
+        <PrdConversation ref={ref} workitemId={workitemId} launchSelection={{ agentId, squadId: 7 }} />
+      </QueryClientProvider>
+    </MemoryRouter>);
+    let view = renderConversation();
+    const unmount = () => { view.unmount(); client.clear(); };
+    act(() => ref.current?.addComments([reference]));
+    unmount();
+    for (const [userId, workspaceId, workitemId, agentId] of [
+      [8, 9, '15', 42], [7, 10, '15', 42], [7, 9, '16', 42], [7, 9, '15', 43],
+    ] as const) {
+      setDraftIdentity(userId, workspaceId);
+      view = renderConversation(workitemId, agentId);
+      await waitFor(() => expect(client.getQueryData(['prd-conversation', workitemId, agentId])).toBeDefined());
+      expect(screen.queryByLabelText('评审引用')).not.toBeInTheDocument();
+      unmount();
+    }
+    view = renderConversation();
+    const references = await screen.findByLabelText('评审引用');
+    await userEvent.click(within(references).getByRole('img', { name: 'Close' }));
+    unmount();
+    view = renderConversation();
+    expect(screen.queryByLabelText('评审引用')).not.toBeInTheDocument();
+    act(() => ref.current?.addComments([reference]));
+    unmount();
+    sourceKey = 'replacement';
+    view = renderConversation();
+    await waitFor(() => expect(client.getQueryData(['prd-design-runtime', '15', 42])).toEqual({ sourceKey, conversationId: 65 }));
+    expect(screen.queryByLabelText('评审引用')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /发\s*送/ })).toBeDisabled();
+    unmount();
   });
 
   it('queues comment-only feedback during execution and restores it from server history', async () => {

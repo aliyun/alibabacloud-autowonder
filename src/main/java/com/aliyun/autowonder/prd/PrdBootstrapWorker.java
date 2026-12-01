@@ -160,7 +160,7 @@ public class PrdBootstrapWorker {
         String prompt =
                 prompts.managedConversationPrompt()
                         + "\n"
-                        + prompts.buildUserPrompt(context, request)
+                        + prompts.buildConversationUserPrompt(context, request)
                         + "\n执行器已准备好可预览的工程，请直接修改 "
                         + runtime.getDirectory()
                         + " 中的前端。沿用已运行的服务。";

@@ -211,7 +211,7 @@ public class PrdConversationController {
         boolean configuring = currentLaunch != null && "CONFIGURING".equals(currentLaunch.phase());
         String instructions = currentLaunch != null ? prompts.managedConversationPrompt() : prompts.buildConversationSystemPrompt();
         String prompt = configuring ? PrdPrompts.PREPARE + "\n用户补充：" + input.content()
-                : instructions + "\n" + prompts.buildUserPrompt(context, input.content());
+                : instructions + "\n" + prompts.buildConversationUserPrompt(context, input.content());
         var browser = browsers.validate(input.browser(), workspace());
         var element = PrdPrototypeSelection.validate(input.element());
         var comments=input.commentIds()==null || input.commentIds().isEmpty() ? List.<PrdReviewService.CommentSnapshot>of()

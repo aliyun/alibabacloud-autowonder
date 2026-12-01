@@ -467,8 +467,8 @@ function LivePrdDesignBrowser({ workitemId, onComment, onReferences, onRecoverPr
     try {
       if (reviewEnabled) {
         const created = await review.create(comment.trim(), selected, commentId, snapshot.current);
-        if (!remote) await reviewQuery.refetch();
         if (reviewContext?.canManage) onReferences?.([commentReference(created)]);
+        if (!remote) await reviewQuery.refetch();
         if (remote) { setPanelOpen(true); remote.refreshSession(); }
       } else await onComment?.(comment.trim(), selected, commentId);
       closeComment();

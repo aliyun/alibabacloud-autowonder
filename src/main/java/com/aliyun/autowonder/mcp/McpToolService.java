@@ -1363,8 +1363,8 @@ public class McpToolService {
                                 prop("sequence", "integer", "Positive monotonically increasing report sequence for this attempt."))),
                 tool(REPORT_PRD_DESIGN, "Save the structured PRD produced by the active WORKITEM_PRD conversation turn. "
                                 + "This updates the requirement-document surface and is separate from the assistant's "
-                                + "human-readable final reply. Report the complete current PRD after an effective design "
-                                + "change; repeated reports update the current draft without incrementing versionNo. "
+                                + "human-readable final reply. Save the complete current PRD when the design instructions "
+                                + "call for a document update. Repeated reports update the current draft without incrementing versionNo. "
                                 + "Only the returned versionNo is authoritative; never invent a version label or paste "
                                 + "the PRD JSON into the final chat response.",
                         schema(required("design"),
