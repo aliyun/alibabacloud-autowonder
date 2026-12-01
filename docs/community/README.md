@@ -18,10 +18,13 @@ emulator. Aone is optional and disabled by default.
 
 ## Configuration
 
-Use [application.env.example](application.env.example) as the environment
-variable inventory. Generate independent production secrets:
+[application.env.example](application.env.example) is the environment variable
+inventory. `docs/community/init-env.sh` copies it to `docs/community/.env`,
+generates the two secrets below and never overwrites an existing `.env`. To do
+the same by hand:
 
 ```bash
+cp docs/community/application.env.example docs/community/.env
 openssl rand -base64 32 # AUTOWONDER_SECRET_MASTER_KEY: exactly 32 decoded bytes
 openssl rand -base64 48 # AUTOWONDER_JWT_SECRET
 ```
@@ -52,27 +55,50 @@ used.
 
 Import `docs/autowonder-schema.sql` into a new database. This community fork does
 not migrate internal KeyCenter ciphertext or legacy plaintext credential rows.
-The dependency compose file performs the import only when its MySQL volume is
-first created.
+`docker-compose.yml` performs the import only when its MySQL data directory
+(`docs/community/data/mysql`) is first created.
 
 For an existing installation, follow the deployment Skill upgrade runbook and
 apply only new immutable scripts from `docs/migration/`. Never re-import the full
 schema during an upgrade. Database changes require a reviewed backup,
 compatibility assessment, and explicit confirmation before execution.
 
-Start disposable local dependencies:
+For a server that runs on the host, start the dependencies alone:
 
 ```bash
 docker compose -f docs/community/docker-compose.dependencies.yml up -d --wait
 ```
 
-The compose file intentionally provides only MySQL and Redis. Use real OSS and,
-when enabled, SLS services. Host ports are `33060` and `63790`; containers on
-the `autowonder-community` network use `mysql:3306` and `redis:6379`.
+The dependency compose file intentionally provides only MySQL and Redis. Host
+ports are `33060` and `63790`; containers on the `autowonder-community` network
+use `mysql:3306` and `redis:6379`.
 
 ## Build And Run
 
-Use JDK 21 and Maven 3.9.9 or later in the 3.x series.
+The local deployment is one Compose file, `docs/community/docker-compose.yml`,
+which starts MySQL, Redis, and the server. It needs Docker with Compose v2 and
+Git on the host; the image is built from this checkout, so JDK and Maven are
+not installed on the host.
+
+```bash
+git clone https://github.com/aliyun/alibabacloud-autowonder.git
+cd alibabacloud-autowonder
+docs/community/init-env.sh   # creates docs/community/.env with the two secrets
+$EDITOR docs/community/.env  # fill in the five OSS_* values
+docker compose -f docs/community/docker-compose.yml up -d --build
+```
+
+The first `up` compiles and builds the image, which takes about 25 minutes on a
+laptop, and returns once `http://localhost:7001` answers. Later runs reuse the
+image; pass `--build` again only after the source changed. Without
+`docs/community/.env`, Compose stops before starting anything and names the
+missing step.
+
+`.env` is read by the Compose file and is the environment of the server
+container. MySQL takes `SPRING_DATASOURCE_PASSWORD` from the same file, so the
+password is defined once. The file is ignored by Git. `init-env.sh` never
+overwrites an existing `.env`: `AUTOWONDER_SECRET_MASTER_KEY` must stay the
+same for as long as the database is used.
 
 The image build pulls `docker.io/docker/dockerfile:1`, `maven`, and
 `eclipse-temurin` from Docker Hub and downloads Node and npm packages inside the
@@ -81,28 +107,37 @@ daemon (`registry-mirrors` in Docker `daemon.json`, a `[[registry.mirror]]` in
 Podman `registries.conf`) before building; `# syntax=docker/dockerfile:1` needs
 it just like the base images. A builder that passes `http_proxy`/`https_proxy`
 into the build container (Podman does by default) breaks the npm downloads when
-that proxy is unreachable from the container; use `podman build
---http-proxy=false` or pass a reachable proxy with `--build-arg` instead.
+that proxy is unreachable from the container. With Podman, build the image first
+with `podman build --http-proxy=false --platform linux/amd64 -t
+autowonder-community:local -f APP-META/docker-config/Dockerfile .` and run
+`up -d` without `--build`.
 
-```bash
-mvn -DskipGitCommitId=true clean verify
-docker build --platform linux/amd64 \
-  -f APP-META/docker-config/Dockerfile \
-  -t autowonder-community:local .
-docker run --rm --platform linux/amd64 \
-  --name autowonder-community \
-  --network autowonder-community \
-  --env-file docs/community/application.env.example \
-  -p 7001:7001 \
-  autowonder-community:local
-```
-
-Fill all secret and OSS values before starting the server. Then check:
+After `up` returns, check:
 
 ```bash
 curl --fail http://localhost:7001/checkpreload.htm
 curl --fail http://localhost:7001/api/integrations/capabilities
 ```
+
+To change configuration, edit `.env` and run the same `up -d`. Compose
+recreates the server container with the new values while MySQL keeps running.
+
+## Local Data And Daily Commands
+
+MySQL writes to `docs/community/data/mysql`; set `AUTOWONDER_DATA_DIR` in the
+environment to place it elsewhere. `stop`, `down`, and `up` keep the directory,
+and only deleting it removes the data. The server keeps no local state:
+attachments live in OSS and logs go to `docker compose logs`. Redis is
+ephemeral.
+
+| Action | Command |
+| --- | --- |
+| Stop, keep everything | `docker compose -f docs/community/docker-compose.yml stop` |
+| Start again | `docker compose -f docs/community/docker-compose.yml up -d` |
+| Follow server logs | `docker compose -f docs/community/docker-compose.yml logs -f autowonder` |
+| Rebuild after `git pull` | `docker compose -f docs/community/docker-compose.yml up -d --build` |
+| Remove containers, keep data | `docker compose -f docs/community/docker-compose.yml down` |
+| Start over | `down`, then delete `docs/community/data/mysql` and `docs/community/.env` |
 
 The capability response reports `aoneEnabled: false` unless explicitly enabled.
 Open `http://localhost:7001/register` to create the first user. After signing in,
