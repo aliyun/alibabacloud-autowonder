@@ -40,8 +40,39 @@ BACKEND_PID=$!
 echo "==> Starting frontend dev server (port 3000, proxy → localhost:7001)..."
 cd "$PROJECT_ROOT/frontend"
 npm ci
-npx vite --port 3000 &
+# --strictPort: without it Vite silently moves to 3001 when 3000 is busy, while
+# the banner and the readiness check below still talk about 3000.
+npx vite --port 3000 --strictPort &
 FRONTEND_PID=$!
+
+# mvn compiles before Spring starts and Vite needs a moment to bind, so do not
+# advertise URLs until both really answer. Each process's own error output is
+# interleaved with the others'; if one of them exits, say so instead of waiting.
+echo "==> Waiting for the backend (7001) and Vite (3000) ..."
+deadline=$((SECONDS + 180))
+backend_ready=""
+frontend_ready=""
+until [[ -n "$backend_ready" && -n "$frontend_ready" ]]; do
+  for pid in "$BACKEND_PID" "$FRONTEND_PID"; do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      echo "A dev process exited before becoming ready; see its output above." >&2
+      exit 1
+    fi
+  done
+  if (( SECONDS >= deadline )); then
+    echo "Backend or Vite did not answer within 180 seconds." >&2
+    exit 1
+  fi
+  if [[ -z "$backend_ready" ]] && curl -sf -o /dev/null http://localhost:7001/checkpreload.htm; then
+    backend_ready=1
+  fi
+  # /@vite/client only exists on a Vite dev server; whatever else holds port 3000
+  # would answer `/` with 200 before Vite has even failed on the busy port.
+  if [[ -z "$frontend_ready" ]] && curl -sf -o /dev/null http://localhost:3000/@vite/client; then
+    frontend_ready=1
+  fi
+  sleep 1
+done
 
 echo ""
 echo "============================================"
@@ -51,4 +82,4 @@ echo "  (Ctrl+C to stop both)"
 echo "============================================"
 echo ""
 
-wait
+wait "$BACKEND_PID"
