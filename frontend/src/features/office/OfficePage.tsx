@@ -11,7 +11,8 @@ import { useAuthStore } from '@/shared/auth/store';
 import { formatDateTime, formatNumber } from '@/shared/i18n/format';
 import { useRealtime } from '@/shared/realtime/useRealtime';
 import { loadOffice } from './api';
-import { BUCKETS, GROUP_COLORS, sceneMembers, type OfficeMember, type OfficeSnapshot } from './model';
+import { BUCKETS, GROUP_COLORS, sceneMembers, shouldSeatWorkitemConversation,
+  type OfficeMember, type OfficeSnapshot } from './model';
 import { createDemo, demoActivities, demoSnapshot } from './demo';
 import { useOfficeInsights, type OfficeActivity } from './insights';
 import { OfficeActivityPanel, OfficeMetricValues, type OfficeMetrics } from './OfficeInsights';
@@ -143,6 +144,7 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
   const memberLabel = failed ? 'unknown' : member && memberStatus(member);
   const loadedTasks = Object.values(snapshot?.tasks ?? {}).flatMap(tasks => tasks ?? []);
   const decisions = snapshot?.decisionItems;
+  const decisionMemberIds = new Set(decisions?.map(item => item.agentId));
   const canOpenDecisions = !simulation && !demo && !!decisions?.length;
   const otherActivities = member && !failed ? ([
     member.conversationRunning ? 'conversationRunning' : null,
@@ -178,7 +180,8 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
     if (isFullscreen && root.current) root.current.scrollTop = 0;
   }, [isFullscreen]);
   const busy = snapshot?.members ? simulation ? Object.values(simStates).filter(state => state !== 'idle').length :
-    decisions != null && !failed ? members.filter(item => (item.runningTasks ?? 0) > 0).length : null : null;
+    decisions != null && !failed ? members.filter(item => (item.runningTasks ?? 0) > 0
+      || shouldSeatWorkitemConversation(item, decisionMemberIds.has(item.id))).length : null : null;
   const rosterState = (person: OfficeMember) => simulation ? simStates[person.id] ?? 'offFloor' : person.state;
   const displayed = snapshot?.members ? visible.length : null;
   const simulated = simulation && visual instanceof LiveOfficeAnimator ? visual.simulationData : null;

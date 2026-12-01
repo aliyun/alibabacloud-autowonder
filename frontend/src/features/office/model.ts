@@ -27,6 +27,7 @@ export interface OfficeAgentState {
   runningTasks: number;
   workitemIds: number[];
   conversationRunning: boolean;
+  workitemConversationRunning?: boolean;
   scheduledTaskRunning: boolean;
   runtimeUnconfirmed: boolean;
 }
@@ -49,9 +50,14 @@ export interface OfficeMember {
   squads: { id: number; name: string }[];
   workitemIds: string[];
   conversationRunning?: boolean;
+  workitemConversationRunning?: boolean;
   scheduledTaskRunning?: boolean;
   runtimeUnconfirmed?: boolean;
 }
+export function shouldSeatWorkitemConversation(member: OfficeMember, hasDecision: boolean): boolean {
+  return !member.chief && member.state === 'idle' && member.workitemConversationRunning === true && !hasDecision;
+}
+
 export interface OfficeTask {
   id: string;
   title: string;

@@ -80,7 +80,8 @@ it('uses online executors and actual running assignments to assemble the workspa
         ] };
       case '/api/office/activity':
         return { data: { generatedAt: 1, events: [], decisionItems: [], agents: [
-          { agentId: 11, state: 'WORKING', online: true, runningTasks: 1, workitemIds: [25] },
+          { agentId: 11, state: 'WORKING', online: true, runningTasks: 1, workitemIds: [25],
+            workitemConversationRunning: true },
         ] } };
       default:
         throw new Error(`Unexpected request: ${url} ${(config?.params as Record<string, unknown>)?.page ?? ''}`);
@@ -90,6 +91,7 @@ it('uses online executors and actual running assignments to assemble the workspa
   expect(live.partialFailure).toBe(false);
   expect(live.members).toEqual([expect.objectContaining({
     id: 11, name: 'Worker', state: 'working', runningTasks: 1, workitemIds: ['25'],
+    workitemConversationRunning: true,
     heartbeat: '2026-11-18T03:10:00Z', squads: [{ id: 10, name: 'Team' }],
   })]);
   expect(get).toHaveBeenCalledWith('/api/agents', expect.objectContaining({ params: { status: 'ONLINE', page: 1, size: 100 } }));
@@ -133,6 +135,39 @@ it('places a confirmed reviewer at the decision table on first load', () => {
   const actor = visual.agents.find(agent => agent.memberId === reviewer.id);
   expect(actor?.state).toBe('decision');
   expect(actor?.position).toEqual(decisionPoint);
+});
+
+it('seats only resting members with a confirmed design or clarification conversation', () => {
+  const visual = new LiveOfficeAnimator();
+  const idle: OfficeMember = { ...worker, state: 'idle', runningTasks: 0, workitemIds: [] };
+  const design = { ...idle, conversationRunning: true, workitemConversationRunning: true };
+  const analyst = { ...design, id: 12 };
+  const otherConversation = { ...idle, id: 13, conversationRunning: true };
+  const scheduled = { ...idle, id: 14, scheduledTaskRunning: true };
+  const reviewing = { ...design, id: 15 };
+  const paused = { ...design, id: 16, state: 'paused' as const };
+  const unconfirmed = { ...idle, id: 17, state: 'unknown' as const, runtimeUnconfirmed: true };
+  const members = [design, analyst, otherConversation, scheduled, reviewing, paused, unconfirmed];
+  const state = snapshot(workitem('active'), members);
+  state.decisionItems = [{ workitemId: 26, title: 'Decision', agentId: reviewing.id }];
+  visual.sync(state, members);
+  const actor = (id: number) => visual.agents.find(agent => agent.memberId === id);
+  expect(actor(design.id)).toMatchObject({ state: 'working', seatKind: 'work', taskId: null });
+  expect(actor(analyst.id)).toMatchObject({ state: 'working', seatKind: 'work', taskId: null });
+  expect(actor(analyst.id)?.position).not.toEqual(actor(design.id)?.position);
+  expect(actor(otherConversation.id)?.state).toBe('idle');
+  expect(actor(scheduled.id)?.state).toBe('idle');
+  expect(actor(reviewing.id)).toMatchObject({ state: 'decision', position: decisionPoint, taskId: '26' });
+  expect(actor(paused.id)?.state).toBe('paused');
+  expect(actor(unconfirmed.id)?.state).toBe('unknown');
+
+  const after = { ...idle, conversationRunning: false, workitemConversationRunning: false };
+  const refreshed = [after, ...members.slice(1)];
+  visual.sync({ ...state, members: refreshed }, refreshed);
+  for (let frame = 0; frame < 500; frame++) visual.advance(0.05);
+  expect(actor(design.id)?.state).toBe('idle');
+  expect(homes).toContainEqual(actor(design.id)?.position);
+  expect(actor(analyst.id)).toMatchObject({ state: 'working', seatKind: 'work', taskId: null });
 });
 
 it('uses a decision beyond the recent page and ignores past completion while the decision is pending', () => {

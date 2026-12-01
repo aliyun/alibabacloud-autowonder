@@ -1,6 +1,6 @@
 import { createActors, walkRoute } from './movement';
 import type { OfficeSnapshot, OfficeMember, OfficeEvent } from '../model';
-import { GROUP_COLORS } from '../model';
+import { GROUP_COLORS, shouldSeatWorkitemConversation } from '../model';
 import type { OfficeActivity } from '../insights';
 import { announce, type Speaker } from './annotations';
 import { OfficeSimulation } from './workflow';
@@ -87,11 +87,14 @@ export class LiveOfficeAnimator implements VisualState {
         reviewByMember.set(item.agentId, String(item.workitemId));
       }
     }
+    const conversationWorkers = new Set(snapshot.members
+      .filter(member => shouldSeatWorkitemConversation(member, reviewByMember.has(member.id))).map(member => member.id));
     const fresh = this.latest !== snapshot;
     if (fresh) {
       this.decisionIds = new Set(decisions.map(item => String(item.workitemId)));
       const protectedMembers = new Set(snapshot.members
-        .filter(member => member.state === 'working' || reviewByMember.has(member.id)).map(member => member.id));
+        .filter(member => member.state === 'working' || conversationWorkers.has(member.id)
+          || reviewByMember.has(member.id)).map(member => member.id));
       if (this.liveHandoff && [this.liveHandoff.from, this.liveHandoff.to].some(slot => {
         const memberId = this.liveAgents[slot].memberId;
         return memberId != null && reviewByMember.has(memberId);
@@ -122,13 +125,16 @@ export class LiveOfficeAnimator implements VisualState {
       }
     }
     const chiefId = selected.find(member => member.chief)?.id;
-    const resting = selected.filter(m => !m.chief && !['working', 'preparing'].includes(m.state) && !reviewByMember.has(m.id));
+    const resting = selected.filter(m => !m.chief && !['working', 'preparing'].includes(m.state)
+      && !conversationWorkers.has(m.id) && !reviewByMember.has(m.id));
     this.loungeSpots = assignLoungeSpots(resting.map(m => m.id), this.loungeSpots);
     const usedSeats = new Set<number>();
     for (const member of selected) {
       const target = this.targets.get(this.slots.get(member.id) ?? -1);
       if (['working', 'preparing'].includes(target?.state ?? '') && target?.seatIndex != null
-          && ['working', 'preparing'].includes(member.state)) usedSeats.add(target.seatIndex);
+          && (['working', 'preparing'].includes(member.state) || conversationWorkers.has(member.id))) {
+        usedSeats.add(target.seatIndex);
+      }
     }
     for (const member of selected) {
       let slot = this.slots.get(member.id);
@@ -148,10 +154,11 @@ export class LiveOfficeAnimator implements VisualState {
       agent.name = member.name; agent.role = member.role; agent.color = GROUP_COLORS[member.group]; agent.memberId = member.id;
       const reviewTaskId = reviewByMember.get(member.id);
       const waiting = slot !== 7 && member.state !== 'working' && reviewTaskId !== undefined;
-      const working = slot !== 7 && !waiting && ['working', 'preparing'].includes(member.state);
+      const workState = conversationWorkers.has(member.id) ? 'working' : member.state;
+      const working = slot !== 7 && !waiting && ['working', 'preparing'].includes(workState);
       const restSpot = this.loungeSpots.get(member.id);
       let point: Point = restSpot === undefined ? dispatch.coordinator : homes[restSpot];
-      const state = slot === 7 ? 'dispatching' : waiting ? 'decision' : member.state;
+      const state = slot === 7 ? 'dispatching' : waiting ? 'decision' : workState;
       let seatKind = restSpot !== undefined && waitingSeats[restSpot] ? 'waiting' : null;
       let seatIndex: number | null = seatKind ? restSpot! : null;
       if (working) {

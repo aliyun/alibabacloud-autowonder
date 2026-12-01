@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -37,6 +38,7 @@ import java.util.Set;
 public class OfficeActivityService {
     private static final long HISTORY_MILLIS = Duration.ofHours(24).toMillis();
     private static final int HISTORY_LIMIT = 200;
+    private static final int CONVERSATION_LOOKUP_BATCH_SIZE = 500;
     private static final Set<String> RUNNABLE = Set.of(
             DispatchStatus.ACKED, DispatchStatus.RUNNING, DispatchStatus.PAUSING, DispatchStatus.WAITING_FOR_PAUSE,
             DispatchStatus.PAUSE_FAILED);
@@ -233,17 +235,20 @@ public class OfficeActivityService {
                     && inventory.inventoryError() == null;
             agent.inventoryKnown |= ready;
             agent.inventoryUnknown |= !ready;
+            Set<Long> computingTurns = inventory.computingConversationTurnIds();
             if (inventory.inventoryError() == null) {
-                runningByExecutor.put(executor.getId(), new ExecutorActivity(executor.getAgentId(), inventory.runningDispatchIds()));
+                runningByExecutor.put(executor.getId(), new ExecutorActivity(executor.getAgentId(),
+                        inventory.runningDispatchIds(), ready && computingTurns != null ? computingTurns : Set.of()));
             }
             agent.unmatchedRunning.addAll(inventory.runningDispatchIds());
             agent.unmatchedOwned.addAll(inventory.ownedDispatchIds());
-            if (inventory.inventoryError() == null && inventory.computingConversationTurnIds() != null) {
-                agent.conversationRunning |= !inventory.computingConversationTurnIds().isEmpty();
+            if (inventory.inventoryError() == null && computingTurns != null) {
+                agent.conversationRunning |= !computingTurns.isEmpty();
             } else {
                 agent.conversationUnconfirmed |= !inventory.runningConversationTurnIds().isEmpty();
             }
         }
+        confirmWorkitemConversations(workspaceId, runningByExecutor, facts);
 
         Set<Long> waitingDispatches = new LinkedHashSet<>();
         for (DecisionRequest request : requests) waitingDispatches.add(request.dispatchId());
@@ -298,12 +303,48 @@ public class OfficeActivityService {
                     || agent.conversationUnconfirmed;
             return new OfficeAgentStateVO(entry.getKey(), agent.state(busyUnconfirmed), agent.online,
                     agent.runningWorkitems.size(), List.copyOf(agent.runningWorkitems), agent.conversationRunning,
-                    agent.scheduledTaskRunning, busyUnconfirmed);
+                    agent.scheduledTaskRunning, busyUnconfirmed, agent.workitemConversationRunning);
         }).sorted(Comparator.comparingLong(OfficeAgentStateVO::agentId)).toList();
     }
 
+    private void confirmWorkitemConversations(long workspaceId, Map<Long, ExecutorActivity> runningByExecutor,
+            Map<Long, AgentFacts> facts) {
+        List<Long> computingTurnIds = runningByExecutor.values().stream()
+                .flatMap(executor -> executor.computingTurnIds().stream()).distinct().toList();
+        for (int offset = 0; offset < computingTurnIds.size(); offset += CONVERSATION_LOOKUP_BATCH_SIZE) {
+            List<Long> batch = computingTurnIds.subList(offset,
+                    Math.min(offset + CONVERSATION_LOOKUP_BATCH_SIZE, computingTurnIds.size()));
+            String placeholders = String.join(",", Collections.nCopies(batch.size(), "?"));
+            String sql = """
+                    SELECT t.id, c.agent_id, c.executor_id
+                    FROM agent_conversation_turn t
+                    JOIN agent_conversation c ON c.id=t.conversation_id AND c.tenant_id=t.tenant_id
+                    JOIN workitem w ON w.id=c.biz_ref_id AND w.tenant_id=c.tenant_id AND w.is_deleted=0
+                    WHERE t.tenant_id=? AND t.direction='IN' AND t.status='PROCESSING'
+                      AND c.biz_ref_type='WORKITEM' AND c.deleted_at IS NULL
+                      AND c.channel IN ('WORKITEM_PRD','WORKITEM_CLARIFICATION')
+                      AND t.id IN (%s)
+                      AND NOT EXISTS (
+                        SELECT 1 FROM agent_conversation_elicitation e
+                        WHERE e.tenant_id=t.tenant_id AND e.turn_id=t.id AND e.status='PENDING'
+                      )
+                    """.formatted(placeholders);
+            List<Object> args = new ArrayList<>(batch.size() + 1);
+            args.add(workspaceId);
+            args.addAll(batch);
+            for (Map<String, Object> row : jdbc.queryForList(sql, args.toArray())) {
+                Long agentId = longOrNull(row.get("agent_id"));
+                ExecutorActivity executor = runningByExecutor.get(longOrNull(row.get("executor_id")));
+                if (agentId != null && executor != null && executor.agentId() == agentId
+                        && executor.computingTurnIds().contains(longOrNull(row.get("id")))) {
+                    facts.get(agentId).workitemConversationRunning = true;
+                }
+            }
+        }
+    }
+
     private record DecisionRequest(Long dispatchId, Long workitemId, Long agentId) {}
-    private record ExecutorActivity(long agentId, Set<Long> runningIds) {}
+    private record ExecutorActivity(long agentId, Set<Long> runningIds, Set<Long> computingTurnIds) {}
 
     private static boolean dispatchStarted(String status) {
         return status != null && !DispatchStatus.PENDING.equals(status)
@@ -358,6 +399,7 @@ public class OfficeActivityService {
         private boolean paused;
         private boolean executionUnconfirmed;
         private boolean conversationRunning;
+        private boolean workitemConversationRunning;
         private boolean conversationUnconfirmed;
         private boolean scheduledTaskRunning;
         private final Set<Long> runningWorkitems = new LinkedHashSet<>();

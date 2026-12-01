@@ -12,8 +12,11 @@ import com.aliyun.autowonder.workitem.WorkitemEventDao;
 import org.junit.jupiter.api.Test;
 import org.mockito.stubbing.Answer;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
 
 import java.sql.Timestamp;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +25,8 @@ import java.util.Set;
 import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -79,11 +84,94 @@ class OfficeActivityServiceTest {
         assertEquals(new OfficeActivitySnapshotVO.DecisionItem(86L, "Work item 86", 14L), snapshot.decisionItems().get(26));
         assertEquals(null, snapshot.decisionItems().getFirst().agentId());
         assertEquals(List.of(
-                new OfficeAgentStateVO(11L, "PAUSED", true, 0, List.of(), false, false, true),
-                new OfficeAgentStateVO(13L, "UNKNOWN", true, 0, List.of(), false, false, true),
-                new OfficeAgentStateVO(14L, "WORKING", true, 1, List.of(55L), false, false, false),
-                new OfficeAgentStateVO(15L, "IDLE", true, 0, List.of(), true, true, false),
-                new OfficeAgentStateVO(18L, "WAITING", true, 0, List.of(), false, false, false)), snapshot.agents());
+                new OfficeAgentStateVO(11L, "PAUSED", true, 0, List.of(), false, false, true, false),
+                new OfficeAgentStateVO(13L, "UNKNOWN", true, 0, List.of(), false, false, true, false),
+                new OfficeAgentStateVO(14L, "WORKING", true, 1, List.of(55L), false, false, false, false),
+                new OfficeAgentStateVO(15L, "IDLE", true, 0, List.of(), true, true, false, false),
+                new OfficeAgentStateVO(18L, "WAITING", true, 0, List.of(), false, false, false, false)), snapshot.agents());
+    }
+
+    @Test
+    void confirmsOnlyComputingDesignAndClarificationTurnsForTheirOwnWorkspaceAndExecutor() {
+        var database = new EmbeddedDatabaseBuilder().generateUniqueName(true).setType(EmbeddedDatabaseType.H2)
+                .addScript("conversation-elicitation-schema-h2.sql").build();
+        try {
+            var realJdbc = new JdbcTemplate(database);
+            realJdbc.execute("CREATE TABLE workitem (id BIGINT, tenant_id BIGINT, is_deleted INT)");
+            realJdbc.execute("""
+                    CREATE TABLE agent_conversation (id BIGINT, tenant_id BIGINT, agent_id BIGINT, executor_id BIGINT,
+                        biz_ref_type VARCHAR(24), biz_ref_id BIGINT, deleted_at TIMESTAMP, channel VARCHAR(32))
+                    """);
+            realJdbc.execute("""
+                    CREATE TABLE agent_conversation_turn (id BIGINT, tenant_id BIGINT, conversation_id BIGINT,
+                        direction VARCHAR(8), status VARCHAR(16))
+                    """);
+            realJdbc.update("INSERT INTO workitem VALUES (1, 2048, 0), (1, 2049, 0)");
+            realJdbc.update("""
+                    INSERT INTO agent_conversation VALUES
+                    (1, 2048, 11, 11, 'WORKITEM', 1, NULL, 'WORKITEM_PRD'),
+                    (2, 2048, 12, 12, 'WORKITEM', 1, NULL, 'WORKITEM_CLARIFICATION'),
+                    (3, 2048, 13, 13, 'WORKITEM', 1, NULL, 'PLATFORM_ASSISTANT'),
+                    (4, 2049, 14, 14, 'WORKITEM', 1, NULL, 'WORKITEM_PRD'),
+                    (5, 2048, 15, 16, 'WORKITEM', 1, NULL, 'WORKITEM_CLARIFICATION')
+                    """);
+            realJdbc.update("""
+                    INSERT INTO agent_conversation_turn VALUES
+                    (101, 2048, 1, 'IN', 'PROCESSING'), (102, 2048, 2, 'IN', 'PROCESSING'),
+                    (103, 2048, 3, 'IN', 'PROCESSING'), (104, 2049, 4, 'IN', 'PROCESSING'),
+                    (105, 2048, 5, 'IN', 'PROCESSING'), (106, 2048, 2, 'IN', 'QUEUED')
+                    """);
+            var jdbc = mock(JdbcTemplate.class, invocation -> {
+                if (invocation.getMethod().getName().equals("queryForList")
+                        && invocation.<String>getArgument(0).contains("FROM agent_conversation_turn")) {
+                    Object[] args = invocation.getArguments();
+                    return realJdbc.queryForList(invocation.getArgument(0), Arrays.copyOfRange(args, 1, args.length));
+                }
+                return List.of();
+            });
+            var executors = mock(ExecutorDao.class);
+            var registry = mock(ExecutorRegistry.class);
+            when(executors.listAll(2048L, null)).thenReturn(LongStream.rangeClosed(11, 15)
+                    .mapToObj(OfficeActivityServiceTest::executor).toList());
+            when(registry.isOnline(anyLong())).thenReturn(true);
+            for (long id = 11; id <= 15; id++) {
+                when(registry.currentDispatchSnapshot(id)).thenReturn(Optional.of(inventory(Set.of(), Set.of(id + 90))));
+            }
+            var service = new OfficeActivityService(jdbc, executors, registry,
+                    mock(WorkitemDao.class), mock(WorkitemEventDao.class));
+            var agents = service.snapshot(2048L).agents();
+            assertEquals(List.of(11L, 12L), agents.stream().filter(OfficeAgentStateVO::workitemConversationRunning)
+                    .map(OfficeAgentStateVO::agentId).toList());
+            assertEquals(List.of("IDLE", "IDLE", "IDLE", "IDLE", "IDLE"),
+                    agents.stream().map(OfficeAgentStateVO::state).toList());
+            assertEquals(List.of(0, 0, 0, 0, 0), agents.stream().map(OfficeAgentStateVO::runningTasks).toList());
+            assertTrue(agents.get(2).conversationRunning());
+
+            realJdbc.update("""
+                    INSERT INTO agent_conversation_elicitation (tenant_id, conversation_id, turn_id, request_id)
+                    VALUES (2048, 2, 102, 'ask-user')
+                    """);
+            assertEquals(List.of(11L), service.snapshot(2048L).agents().stream()
+                    .filter(OfficeAgentStateVO::workitemConversationRunning).map(OfficeAgentStateVO::agentId).toList());
+            realJdbc.update("UPDATE agent_conversation_elicitation SET status='ANSWERED' WHERE turn_id=102");
+            assertTrue(service.snapshot(2048L).agents().get(1).workitemConversationRunning());
+
+            when(registry.currentDispatchSnapshot(11L)).thenReturn(Optional.of(new ExecutorDispatchSnapshot(
+                    "session", 8, true, false, Set.of(), Set.of(), Set.of(101L),
+                    Set.of(ExecutorDispatchSnapshot.COMPUTE_INVENTORY_FEATURE), null, 1, Set.of(101L))));
+            var unconfirmed = service.snapshot(2048L).agents().get(0);
+            assertEquals("UNKNOWN", unconfirmed.state());
+            assertTrue(unconfirmed.conversationRunning());
+            assertFalse(unconfirmed.workitemConversationRunning());
+
+            when(registry.currentDispatchSnapshot(11L)).thenReturn(Optional.of(inventory(Set.of(), Set.of(101L))));
+            realJdbc.update("UPDATE agent_conversation_turn SET status='SUCCESS' WHERE id=101");
+            when(registry.currentDispatchSnapshot(12L)).thenReturn(Optional.of(inventory(Set.of(), Set.of(106L))));
+            assertEquals(List.of(), service.snapshot(2048L).agents().stream()
+                    .filter(OfficeAgentStateVO::workitemConversationRunning).toList());
+        } finally {
+            database.shutdown();
+        }
     }
 
     @Test

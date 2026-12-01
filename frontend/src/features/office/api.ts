@@ -104,6 +104,7 @@ export async function loadOffice(workspaceId: number, signal: AbortSignal): Prom
       const fact = states.get(member.id);
       return fact ? { ...member, state: stateNames[fact.state], runningTasks: fact.runningTasks,
         workitemIds: fact.workitemIds.map(String), conversationRunning: fact.conversationRunning,
+        workitemConversationRunning: fact.workitemConversationRunning,
         scheduledTaskRunning: fact.scheduledTaskRunning, runtimeUnconfirmed: fact.runtimeUnconfirmed } : member;
     });
   }

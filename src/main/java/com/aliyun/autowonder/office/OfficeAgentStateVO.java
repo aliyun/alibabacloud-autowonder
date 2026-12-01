@@ -10,5 +10,6 @@ public record OfficeAgentStateVO(
         List<Long> workitemIds,
         boolean conversationRunning,
         boolean scheduledTaskRunning,
-        boolean runtimeUnconfirmed) {
+        boolean runtimeUnconfirmed,
+        boolean workitemConversationRunning) {
 }

@@ -97,3 +97,30 @@ it('updates the board from simulated claims and deliveries, then restores the re
   expect(source.counts).toEqual({ pending: 91, active: 82, done: 73 });
   unmount(); client.clear();
 });
+
+it('counts confirmed design and clarification conversations without changing the member labels', async () => {
+  await i18n.changeLanguage('zh-CN');
+  useAuthStore.setState({ currentWorkspace: { id: 1, name: 'Workspace', description: '' } });
+  const source: OfficeSnapshot = {
+    counts: { pending: 0, active: 0, done: 0 }, tasks: { pending: [], active: [], done: [] },
+    updatedAt: '', partialFailure: false, events: [], decisionItems: [],
+    members: [1, 2, 3].map(id => ({ id, name: `Person ${id}`, group: 'product', role: '', chief: false,
+      state: id === 2 ? 'working' : 'idle', runningTasks: id === 2 ? 1 : 0,
+      conversationRunning: true, workitemConversationRunning: id !== 3,
+      heartbeat: null, squads: [], workitemIds: id === 2 ? ['25'] : [] })),
+  };
+  vi.mocked(loadOffice).mockResolvedValue(source);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { unmount } = render(<QueryClientProvider client={client}><MemoryRouter><OfficePage /></MemoryRouter></QueryClientProvider>);
+  expect(await screen.findByText('2 位工作中 · 场景显示 3 位')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Person 1.*会话处理中/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Person 3.*会话处理中/ })).toBeInTheDocument();
+  act(() => client.setQueryData(['office', 1], {
+    ...source,
+    members: source.members?.map(member => member.id === 1
+      ? { ...member, conversationRunning: false, workitemConversationRunning: false } : member),
+  }));
+  expect(await screen.findByText('1 位工作中 · 场景显示 3 位')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Person 1.*休息中/ })).toBeInTheDocument();
+  unmount(); client.clear();
+});
