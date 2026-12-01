@@ -24,4 +24,4 @@ fi
 
 echo "Created $(pwd)/.env"
 echo "Next: fill in OSS_ENDPOINT, OSS_PUBLIC_ENDPOINT, OSS_BUCKET, OSS_ACCESS_KEY_ID and OSS_ACCESS_KEY_SECRET,"
-echo "then: docker compose -f docs/community/docker-compose.yml up -d --build"
+echo "then: docker compose -f docs/community/docker-compose.yml up -d --build --wait"

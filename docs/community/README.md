@@ -85,12 +85,15 @@ git clone https://github.com/aliyun/alibabacloud-autowonder.git
 cd alibabacloud-autowonder
 docs/community/init-env.sh   # creates docs/community/.env with the two secrets
 $EDITOR docs/community/.env  # fill in the five OSS_* values
-docker compose -f docs/community/docker-compose.yml up -d --build
+docker compose -f docs/community/docker-compose.yml up -d --build --wait
 ```
 
-The first `up` compiles and builds the image, which takes about 25 minutes on a
-laptop, and returns once `http://localhost:7001` answers. Later runs reuse the
-image; pass `--build` again only after the source changed. Without
+The first `up` compiles and builds the image, which took 40 minutes on an
+Apple silicon machine (the amd64 build runs emulated) and is faster on
+x86_64. `--wait` is what makes `up` return once `http://localhost:7001`
+answers; without it Compose returns as soon as the containers are started,
+and a server that never turns healthy fails the command instead. Later runs
+reuse the image; pass `--build` again only after the source changed. Without
 `docs/community/.env`, Compose stops before starting anything and names the
 missing step.
 
@@ -109,8 +112,11 @@ it just like the base images. A builder that passes `http_proxy`/`https_proxy`
 into the build container (Podman does by default) breaks the npm downloads when
 that proxy is unreachable from the container. With Podman, build the image first
 with `podman build --http-proxy=false --platform linux/amd64 -t
-autowonder-community:local -f APP-META/docker-config/Dockerfile .` and run
-`up -d` without `--build`.
+localhost/autowonder-community:local -f APP-META/docker-config/Dockerfile .`
+and run `up -d --wait` without `--build`. Keep the `localhost/` prefix: it is
+the name the Compose file uses, and Podman resolves a short name such as
+`autowonder-community:local` against its own candidate list, so a differently
+tagged image can be started instead of the one just built.
 
 After `up` returns, check:
 
@@ -119,7 +125,7 @@ curl --fail http://localhost:7001/checkpreload.htm
 curl --fail http://localhost:7001/api/integrations/capabilities
 ```
 
-To change configuration, edit `.env` and run the same `up -d`. Compose
+To change configuration, edit `.env` and run the same `up -d --wait`. Compose
 recreates the server container with the new values while MySQL keeps running.
 
 ## Local Data And Daily Commands
@@ -133,9 +139,9 @@ ephemeral.
 | Action | Command |
 | --- | --- |
 | Stop, keep everything | `docker compose -f docs/community/docker-compose.yml stop` |
-| Start again | `docker compose -f docs/community/docker-compose.yml up -d` |
+| Start again | `docker compose -f docs/community/docker-compose.yml up -d --wait` |
 | Follow server logs | `docker compose -f docs/community/docker-compose.yml logs -f autowonder` |
-| Rebuild after `git pull` | `docker compose -f docs/community/docker-compose.yml up -d --build` |
+| Rebuild after `git pull` | `docker compose -f docs/community/docker-compose.yml up -d --build --wait` |
 | Remove containers, keep data | `docker compose -f docs/community/docker-compose.yml down` |
 | Start over | `down`, then delete `docs/community/data/mysql` and `docs/community/.env` |
 

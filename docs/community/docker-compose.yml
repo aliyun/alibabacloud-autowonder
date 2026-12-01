@@ -2,12 +2,14 @@
 #
 #   docs/community/init-env.sh                      # creates .env with fresh secrets
 #   $EDITOR docs/community/.env                     # fill in the OSS_* values
-#   docker compose -f docs/community/docker-compose.yml up -d --build
+#   docker compose -f docs/community/docker-compose.yml up -d --build --wait
 #
 # .env (copied from application.env.example) is both the variable source for the
 # ${...} references below and the environment of the server container, so the
 # MySQL password is defined once. MySQL data lives in ./data/mysql on the host;
 # `docker compose down` keeps it, only deleting the directory drops it.
+# --wait is what makes `up` return once the server answers on 7001; without it
+# compose returns as soon as the containers are started.
 name: autowonder-community
 
 services:
@@ -46,7 +48,9 @@ services:
   autowonder:
     # Built from this checkout on first `up`. Once a published image exists, point
     # AUTOWONDER_IMAGE at it (or change the default) and `up` will pull instead.
-    image: ${AUTOWONDER_IMAGE:-autowonder-community:local}
+    # The localhost/ prefix keeps Podman from resolving the short name against a
+    # different local image or docker.io.
+    image: ${AUTOWONDER_IMAGE:-localhost/autowonder-community:local}
     platform: linux/amd64
     build:
       context: ../..
