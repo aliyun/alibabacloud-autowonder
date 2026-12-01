@@ -110,8 +110,8 @@ daemon (`registry-mirrors` in Docker `daemon.json`, a `[[registry.mirror]]` in
 Podman `registries.conf`) before building; `# syntax=docker/dockerfile:1` needs
 it just like the base images. A builder that passes `http_proxy`/`https_proxy`
 into the build container (Podman does by default) breaks the npm downloads when
-that proxy is unreachable from the container. With Podman, build the image first
-with `podman build --http-proxy=false --platform linux/amd64 -t
+that proxy is unreachable from the container. In that case build the image
+first with `podman build --http-proxy=false --platform linux/amd64 -t
 localhost/autowonder-community:local -f APP-META/docker-config/Dockerfile .`
 and run `up -d --wait` without `--build`. Keep the `localhost/` prefix: it is
 the name the Compose file uses, and Podman resolves a short name such as
