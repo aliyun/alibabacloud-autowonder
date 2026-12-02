@@ -9,7 +9,6 @@
 #                             applied, because its schema file contains them
 #   --allow-destructive       also apply scripts with DROP, TRUNCATE or RENAME
 #   --restore <backup file>   put the database back to a backup
-#   --yes                     apply without asking
 set -eu
 
 die() { echo "upgrade-db.sh: $*" >&2; exit 1; }
@@ -17,13 +16,11 @@ die() { echo "upgrade-db.sh: $*" >&2; exit 1; }
 baseline_ref=
 allow_destructive=
 restore=
-yes=
 while [ $# -gt 0 ]; do
   case $1 in
     --baseline) [ $# -ge 2 ] || die '--baseline needs a tag or commit'; baseline_ref=$2; shift 2 ;;
     --allow-destructive) allow_destructive=1; shift ;;
     --restore) [ $# -ge 2 ] || die '--restore needs a backup file'; restore=$2; shift 2 ;;
-    --yes) yes=1; shift ;;
     *) die "unknown option: $1" ;;
   esac
 done
@@ -160,12 +157,6 @@ if [ "$count" -gt 0 ]; then
   done < "$plan"
   if grep -q ' d$' "$plan" && [ -z "$allow_destructive" ]; then
     die "a migration with DROP, TRUNCATE or RENAME statements needs --allow-destructive."
-  fi
-  if [ -z "$yes" ]; then
-    [ -t 0 ] || die "run docs/community/upgrade-db.sh yourself to confirm the migrations, or pass --yes"
-    echo "The server stops and docs/community/backups/ gets a database backup before they run. Apply them? [y/N]"
-    read -r answer
-    case $answer in y|Y) ;; *) die 'cancelled; nothing was changed.' ;; esac
   fi
 
   compose stop autowonder 2>/dev/null || true

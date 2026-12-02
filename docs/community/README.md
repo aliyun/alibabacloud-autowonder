@@ -66,17 +66,16 @@ those scripts as applied in `autowonder_schema_history`.
 
 For an existing installation, follow the deployment Skill upgrade runbook and
 apply only new immutable scripts from `docs/migration/`. Never re-import the full
-schema during an upgrade. Database changes require a reviewed backup,
-compatibility assessment, and explicit confirmation before execution.
+schema during an upgrade. The database is backed up before any script runs, and
+a script that drops data needs `--allow-destructive`.
 
 `docs/community/upgrade-db.sh` does this for the Compose setup, and `build.sh`
 runs it before it starts the new image. It lists the scripts the database has
-not recorded, asks for confirmation, stops the server, saves a `mysqldump` of
-the database to `docs/community/backups/` (the five newest are kept), and then
-applies the scripts in version order, recording each checksum. It also installs
-the four system squad templates from
-`docs/autowonder-community-templates.sql`. When you start Compose without
-`build.sh`, run it yourself first:
+not recorded, stops the server, saves a `mysqldump` of the database to
+`docs/community/backups/` (the five newest are kept), and then applies the
+scripts in version order, recording each checksum. It also installs the four
+system squad templates from `docs/autowonder-community-templates.sql`. When you
+start Compose without `build.sh`, run it yourself first:
 
 ```bash
 docs/community/upgrade-db.sh
