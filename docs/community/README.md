@@ -52,8 +52,7 @@ otherwise inherit `OSS_BUCKET`.
 
 To enable SLS, set `AUTOWONDER_SLS_ENABLED=true` and configure its endpoint,
 project, three logstores, and access key pair. Keep it false when SLS delivery is
-not required. Configure `ANTHROPIC_*` only when the server-side AI provider is
-used.
+not required.
 
 ## Database
 
