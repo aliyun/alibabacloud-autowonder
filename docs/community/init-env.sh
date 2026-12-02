@@ -1,17 +1,19 @@
 #!/bin/sh
 # Create docs/community/.env from application.env.example with fresh secrets.
 # An existing .env keeps every value it has: AUTOWONDER_SECRET_MASTER_KEY must
-# stay the same for as long as the database is used. Only variables that
+# stay the same for as long as the database is used, and SPRING_DATASOURCE_PASSWORD
+# must match the password MySQL was first initialized with. Only variables that
 # application.env.example has and the file lacks are appended.
 set -eu
 cd "$(dirname "$0")"
 
-have_openssl() { command -v openssl >/dev/null 2>&1; }
+have_openssl() { openssl rand -hex 4 >/dev/null 2>&1; }
 
 secret_for() {
   case $1 in
     AUTOWONDER_SECRET_MASTER_KEY) openssl rand -base64 32 ;;
     AUTOWONDER_JWT_SECRET) openssl rand -base64 48 ;;
+    SPRING_DATASOURCE_PASSWORD) openssl rand -hex 24 ;;
     *) return 1 ;;
   esac
 }
@@ -47,13 +49,14 @@ fi
 
 umask 077
 if have_openssl; then
-  awk -v master="$(openssl rand -base64 32)" -v jwt="$(openssl rand -base64 48)" '
+  awk -v master="$(openssl rand -base64 32)" -v jwt="$(openssl rand -base64 48)" -v db="$(openssl rand -hex 24)" '
     /^AUTOWONDER_SECRET_MASTER_KEY=/ { print "AUTOWONDER_SECRET_MASTER_KEY=" master; next }
     /^AUTOWONDER_JWT_SECRET=/ { print "AUTOWONDER_JWT_SECRET=" jwt; next }
+    /^SPRING_DATASOURCE_PASSWORD=/ { print "SPRING_DATASOURCE_PASSWORD=" db; next }
     { print }
   ' application.env.example > .env
 else
-  echo "openssl not found: generate AUTOWONDER_SECRET_MASTER_KEY and AUTOWONDER_JWT_SECRET yourself." >&2
+  echo "openssl not found: generate AUTOWONDER_SECRET_MASTER_KEY, AUTOWONDER_JWT_SECRET and SPRING_DATASOURCE_PASSWORD yourself." >&2
   cp application.env.example .env
 fi
 

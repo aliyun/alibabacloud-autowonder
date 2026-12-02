@@ -20,18 +20,22 @@ emulator. Aone is optional and disabled by default.
 
 [application.env.example](application.env.example) is the environment variable
 inventory. `docs/community/init-env.sh` copies it to `docs/community/.env`,
-generates the two secrets below and never overwrites an existing `.env`. To do
+generates the three secrets below and never overwrites an existing `.env`. To do
 the same by hand:
 
 ```bash
 cp docs/community/application.env.example docs/community/.env
+openssl rand -hex 24 # SPRING_DATASOURCE_PASSWORD: used by MySQL and the server
 openssl rand -base64 32 # AUTOWONDER_SECRET_MASTER_KEY: exactly 32 decoded bytes
 openssl rand -base64 48 # AUTOWONDER_JWT_SECRET
 ```
 
 The master key encrypts persisted business credentials with AES-256-GCM. Keep it
 stable across restarts and back it up outside the database. Losing or changing
-it makes existing `enc:v1:` ciphertext unreadable. Never commit either secret.
+it makes existing `enc:v1:` ciphertext unreadable. Never commit any of the
+secrets. `SPRING_DATASOURCE_PASSWORD` is set once when MySQL first creates its
+data directory; changing it in `.env` later does not change the password in the
+database.
 
 `OSS_ENDPOINT`, `OSS_PUBLIC_ENDPOINT`, `OSS_BUCKET`, `OSS_ACCESS_KEY_ID`, and
 `OSS_ACCESS_KEY_SECRET` are mandatory. Use the regional public HTTPS endpoint
@@ -83,7 +87,7 @@ not installed on the host.
 ```bash
 git clone https://github.com/aliyun/alibabacloud-autowonder.git
 cd alibabacloud-autowonder
-docs/community/init-env.sh   # creates docs/community/.env with the two secrets
+docs/community/init-env.sh   # creates docs/community/.env with the three secrets
 $EDITOR docs/community/.env  # fill in the five OSS_* values
 docker compose -f docs/community/docker-compose.yml up -d --build --wait
 ```
