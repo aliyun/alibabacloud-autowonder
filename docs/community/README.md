@@ -67,6 +67,13 @@ apply only new immutable scripts from `docs/migration/`. Never re-import the ful
 schema during an upgrade. Database changes require a reviewed backup,
 compatibility assessment, and explicit confirmation before execution.
 
+This Compose setup does not apply those scripts. Before starting a newer
+version, check whether it added any: `git diff --name-status <old tag> HEAD --
+docs/migration` (`git describe` on the commit the old image was built from gives
+the tag). If it did, do not upgrade the existing data directory until the
+scripts have been applied and recorded; a new data directory starts from the
+full schema and needs none.
+
 For a server that runs on the host, start the dependencies alone:
 
 ```bash
@@ -89,17 +96,16 @@ git clone https://github.com/aliyun/alibabacloud-autowonder.git
 cd alibabacloud-autowonder
 docs/community/init-env.sh   # creates docs/community/.env with the three secrets
 $EDITOR docs/community/.env  # fill in the five OSS_* values
-docker compose -f docs/community/docker-compose.yml up -d --build --wait
+docs/community/build.sh      # builds the image from this checkout and starts the stack
 ```
 
-The first `up` compiles and builds the image, which took 40 minutes on an
-Apple silicon machine (the amd64 build runs emulated) and is faster on
-x86_64. `--wait` is what makes `up` return once `http://localhost:7001`
-answers; without it Compose returns as soon as the containers are started,
-and a server that never turns healthy fails the command instead. Later runs
-reuse the image; pass `--build` again only after the source changed. Without
-`docs/community/.env`, Compose stops before starting anything and names the
-missing step.
+The first build compiles the application, which took 40 minutes on an Apple
+silicon machine (the amd64 build runs emulated) and is faster on x86_64. `--wait`
+is what makes `up` return once `http://localhost:7001` answers; without it
+Compose returns as soon as the containers are started, and a server that never
+turns healthy fails the command instead. Later runs reuse the image; run
+`build.sh` again only after the source changed. Without `docs/community/.env`,
+Compose stops before starting anything and names the missing step.
 
 `.env` is read by the Compose file and is the environment of the server
 container. MySQL takes `SPRING_DATASOURCE_PASSWORD` from the same file, so the
@@ -119,11 +125,13 @@ it just like the base images. A builder that passes `http_proxy`/`https_proxy`
 into the build container (Podman does by default) breaks the npm downloads when
 that proxy is unreachable from the container. In that case build the image
 first with `podman build --http-proxy=false --platform linux/amd64 -t
-localhost/autowonder-community:local -f APP-META/docker-config/Dockerfile .`
-and run `up -d --wait` without `--build`. Keep the `localhost/` prefix: it is
-the name the Compose file uses, and Podman resolves a short name such as
-`autowonder-community:local` against its own candidate list, so a differently
-tagged image can be started instead of the one just built.
+localhost/autowonder-community:"$(git describe --tags --always --dirty)" -f
+APP-META/docker-config/Dockerfile .` and start it with
+`AUTOWONDER_IMAGE_TAG="$(git describe --tags --always --dirty)" docker compose
+-f docs/community/docker-compose.yml up -d --wait`. Keep the `localhost/`
+prefix: it is the name the Compose file uses, and Podman resolves a short name
+such as `autowonder-community:local` against its own candidate list, so a
+differently tagged image can be started instead of the one just built.
 
 After `up` returns, check:
 
@@ -148,9 +156,26 @@ ephemeral.
 | Stop, keep everything | `docker compose -f docs/community/docker-compose.yml stop` |
 | Start again | `docker compose -f docs/community/docker-compose.yml up -d --wait` |
 | Follow server logs | `docker compose -f docs/community/docker-compose.yml logs -f autowonder` |
-| Rebuild after `git pull` | `docker compose -f docs/community/docker-compose.yml up -d --build --wait` |
+| Rebuild after `git pull` | `docs/community/init-env.sh`, then `docs/community/build.sh` |
 | Remove containers, keep data | `docker compose -f docs/community/docker-compose.yml down` |
 | Start over | `down`, then delete `docs/community/data/mysql` and `docs/community/.env` |
+
+## Upgrade And Rollback
+
+`build.sh` builds the image, tags it with the Git version (`git describe`, for
+example `1.4.1-12-gdf9d981`), and then starts the stack. Each build is kept
+under its own tag; `docker images localhost/autowonder-community` lists them.
+Older ones take disk space until they are removed with `docker image rm`.
+
+To run an earlier build again, set `AUTOWONDER_IMAGE_TAG` to its tag. The image
+already exists, so nothing is rebuilt:
+
+```bash
+AUTOWONDER_IMAGE_TAG=1.4.1-12-gdf9d981 docker compose -f docs/community/docker-compose.yml up -d --wait
+```
+
+This switches the application only. The database is not changed, so a rollback
+across a database migration is not covered; see the Database section above.
 
 The capability response reports `aoneEnabled: false` unless explicitly enabled.
 Open `http://localhost:7001/register` to create the first user. After signing in,

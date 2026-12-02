@@ -2,7 +2,7 @@
 #
 #   docs/community/init-env.sh                      # creates .env with fresh secrets
 #   $EDITOR docs/community/.env                     # fill in the OSS_* values
-#   docker compose -f docs/community/docker-compose.yml up -d --build --wait
+#   docs/community/build.sh                         # builds the image, starts the stack
 #
 # .env (copied from application.env.example) is both the variable source for the
 # ${...} references below and the environment of the server container. The MySQL
@@ -50,8 +50,9 @@ services:
     # Built from this checkout on first `up`. Once a published image exists, point
     # AUTOWONDER_IMAGE at it (or change the default) and `up` will pull instead.
     # The localhost/ prefix keeps Podman from resolving the short name against a
-    # different local image or docker.io.
-    image: ${AUTOWONDER_IMAGE:-localhost/autowonder-community:local}
+    # different local image or docker.io. build.sh also tags each build with the
+    # Git version; AUTOWONDER_IMAGE_TAG selects one of those to roll back to.
+    image: ${AUTOWONDER_IMAGE:-localhost/autowonder-community:${AUTOWONDER_IMAGE_TAG:-local}}
     platform: linux/amd64
     build:
       context: ../..
