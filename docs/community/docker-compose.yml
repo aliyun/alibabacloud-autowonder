@@ -2,7 +2,7 @@
 #
 #   docs/community/init-env.sh                      # creates .env with fresh secrets
 #   $EDITOR docs/community/.env                     # fill in the OSS_* values
-#   docs/community/build.sh                         # builds the image, starts the stack
+#   docs/community/build.sh                         # builds the image, upgrades the database, starts the stack
 #
 # .env (copied from application.env.example) is both the variable source for the
 # ${...} references below and the environment of the server container. The MySQL
@@ -28,8 +28,14 @@ services:
     volumes:
       - ${AUTOWONDER_DATA_DIR:-./data}/mysql:/var/lib/mysql
       - ../autowonder-schema.sql:/docker-entrypoint-initdb.d/001-autowonder-schema.sql:ro
+      # The full schema already contains every migration of this checkout; the
+      # hook records them so upgrade-db.sh applies only what a newer one adds.
+      - ./record-schema-history.sh:/docker-entrypoint-initdb.d/002-record-schema-history.sh:ro
+      - ../migration:/autowonder-migration:ro
+    # Over TCP: the temporary server that runs the init scripts only listens on
+    # the socket, and upgrade-db.sh connects over TCP.
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-change-root-me}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-change-root-me}"]
       interval: 5s
       timeout: 5s
       retries: 30

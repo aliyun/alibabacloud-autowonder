@@ -60,19 +60,46 @@ used.
 Import `docs/autowonder-schema.sql` into a new database. This community fork does
 not migrate internal KeyCenter ciphertext or legacy plaintext credential rows.
 `docker-compose.yml` performs the import only when its MySQL data directory
-(`docs/community/data/mysql`) is first created.
+(`docs/community/data/mysql`) is first created. The full schema already contains
+the result of every script in `docs/migration/`, so the first start also records
+those scripts as applied in `autowonder_schema_history`.
 
 For an existing installation, follow the deployment Skill upgrade runbook and
 apply only new immutable scripts from `docs/migration/`. Never re-import the full
 schema during an upgrade. Database changes require a reviewed backup,
 compatibility assessment, and explicit confirmation before execution.
 
-This Compose setup does not apply those scripts. Before starting a newer
-version, check whether it added any: `git diff --name-status <old tag> HEAD --
-docs/migration` (`git describe` on the commit the old image was built from gives
-the tag). If it did, do not upgrade the existing data directory until the
-scripts have been applied and recorded; a new data directory starts from the
-full schema and needs none.
+`docs/community/upgrade-db.sh` does this for the Compose setup, and `build.sh`
+runs it before it starts the new image. It lists the scripts the database has
+not recorded, asks for confirmation, stops the server, saves a `mysqldump` of
+the database to `docs/community/backups/` (the five newest are kept), and then
+applies the scripts in version order, recording each checksum. It also installs
+the four system squad templates from
+`docs/autowonder-community-templates.sql`. When you start Compose without
+`build.sh`, run it yourself first:
+
+```bash
+docs/community/upgrade-db.sh
+```
+
+MySQL cannot roll back DDL. If a script fails, the upgrade stops, the failure
+is recorded, and the next run refuses to continue. To go back, restore the
+backup and start the previous image:
+
+```bash
+docs/community/upgrade-db.sh --restore docs/community/backups/<backup file>
+AUTOWONDER_IMAGE_TAG=<previous tag> docker compose -f docs/community/docker-compose.yml up -d --wait
+```
+
+A script with `DROP`, `TRUNCATE` or `RENAME` statements is applied only with
+`--allow-destructive`. `V075__unify_status_kanban.sql` has manual steps in its
+header and is never applied by the script. A database created before
+`upgrade-db.sh` existed has no history; name the version whose checkout created
+it, once:
+
+```bash
+docs/community/upgrade-db.sh --baseline 1.4.1
+```
 
 For a server that runs on the host, start the dependencies alone:
 
@@ -128,7 +155,8 @@ first with `podman build --http-proxy=false --platform linux/amd64 -t
 localhost/autowonder-community:"$(git describe --tags --always --dirty)" -f
 APP-META/docker-config/Dockerfile .` and start it with
 `AUTOWONDER_IMAGE_TAG="$(git describe --tags --always --dirty)" docker compose
--f docs/community/docker-compose.yml up -d --wait`. Keep the `localhost/`
+-f docs/community/docker-compose.yml up -d --wait`, running
+`docs/community/upgrade-db.sh` first to apply new database migrations. Keep the `localhost/`
 prefix: it is the name the Compose file uses, and Podman resolves a short name
 such as `autowonder-community:local` against its own candidate list, so a
 differently tagged image can be started instead of the one just built.
@@ -156,7 +184,7 @@ ephemeral.
 | Stop, keep everything | `docker compose -f docs/community/docker-compose.yml stop` |
 | Start again | `docker compose -f docs/community/docker-compose.yml up -d --wait` |
 | Follow server logs | `docker compose -f docs/community/docker-compose.yml logs -f autowonder` |
-| Rebuild after `git pull` | `docs/community/init-env.sh`, then `docs/community/build.sh` |
+| Rebuild after `git pull` | `docs/community/init-env.sh`, then `docs/community/build.sh` (applies new database migrations before it starts) |
 | Remove containers, keep data | `docker compose -f docs/community/docker-compose.yml down` |
 | Start over | `down`, then delete `docs/community/data/mysql` and `docs/community/.env` |
 
@@ -174,8 +202,8 @@ already exists, so nothing is rebuilt:
 AUTOWONDER_IMAGE_TAG=1.4.1-12-gdf9d981 docker compose -f docs/community/docker-compose.yml up -d --wait
 ```
 
-This switches the application only. The database is not changed, so a rollback
-across a database migration is not covered; see the Database section above.
+This switches the application only. A rollback across a database migration
+also needs the backup taken before it; see the Database section above.
 
 The capability response reports `aoneEnabled: false` unless explicitly enabled.
 Open `http://localhost:7001/register` to create the first user. After signing in,

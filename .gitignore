@@ -88,3 +88,5 @@ docs/superpowers/
 /docs/community/.env
 /docs/community/application.env
 /docs/community/data/
+# Database backups written by docs/community/upgrade-db.sh
+/docs/community/backups/
