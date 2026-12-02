@@ -5,8 +5,9 @@
 #   docker compose -f docs/community/docker-compose.yml up -d --build --wait
 #
 # .env (copied from application.env.example) is both the variable source for the
-# ${...} references below and the environment of the server container, so the
-# MySQL password is defined once. MySQL data lives in ./data/mysql on the host;
+# ${...} references below and the environment of the server container. The MySQL
+# password is interpolated once and passed to both services, so it stays defined
+# once in .env even when the variable is also exported in the shell. MySQL data lives in ./data/mysql on the host;
 # `docker compose down` keeps it, only deleting the directory drops it.
 # --wait is what makes `up` return once the server answers on 7001; without it
 # compose returns as soon as the containers are started.
@@ -56,6 +57,10 @@ services:
       context: ../..
       dockerfile: APP-META/docker-config/Dockerfile
     env_file: .env
+    # Same interpolated value as MYSQL_PASSWORD above, so an exported
+    # SPRING_DATASOURCE_PASSWORD cannot give the two services different passwords.
+    environment:
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?docs/community/.env not found or SPRING_DATASOURCE_PASSWORD unset. Run docs/community/init-env.sh first.}
     ports:
       - "7001:7001"
     depends_on:
