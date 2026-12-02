@@ -66,7 +66,9 @@ start_mysql() {
     sleep 2
   done
 }
-# Same rule as the cloud deployment Skill: DROP INDEX/KEY is not data loss.
+# Same rule as scripts/migration_policy.py of the deployment Skill: comments
+# and DROP INDEX/KEY do not count. plan-upgrade.sh of the same Skill is
+# stricter and counts both as destructive.
 destructive() {
   sed -E -e 's/--.*$//' -e 's/#.*$//' -e 's/[Dd][Rr][Oo][Pp][[:space:]]+(INDEX|KEY)[[:space:]]*[`[:alnum:]_]+//g' "$1" |
     grep -Eiq '(^|[^A-Za-z0-9_])(DROP|TRUNCATE|RENAME)([^A-Za-z0-9_]|$)'
