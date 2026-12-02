@@ -95,7 +95,8 @@ A script with `DROP`, `TRUNCATE` or `RENAME` statements is applied only with
 `--allow-destructive`. `V075__unify_status_kanban.sql` has manual steps in its
 header and is never applied by the script. A database created before
 `upgrade-db.sh` existed has no history; name the version whose checkout created
-it, once:
+it, once. The script refuses a baseline whose schema has tables the database
+lacks, so a version that is too new cannot skip migrations:
 
 ```bash
 docs/community/upgrade-db.sh --baseline 1.4.1

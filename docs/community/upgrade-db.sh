@@ -30,6 +30,9 @@ done
 [ -z "$restore" ] || [ -f "$restore" ] || die "backup not found: $restore"
 
 cd "$(dirname "$0")/../.."
+tmp_dir=$(mktemp -d)
+trap 'rm -rf "$tmp_dir"' EXIT
+plan="$tmp_dir/plan"
 compose() { docker compose -f docs/community/docker-compose.yml "$@"; }
 # The autowonder user is autowonder@% and cannot connect through the socket.
 db() {
@@ -60,11 +63,26 @@ SQL
 start_mysql() {
   compose up -d --no-recreate --wait --wait-timeout 180 mysql >/dev/null
   tries=0
-  until db <<< 'SELECT 1' >/dev/null 2>&1; do
+  until printf 'SELECT 1\n' | db >/dev/null 2>&1; do
     tries=$((tries + 1))
     [ "$tries" -lt 60 ] || die 'MySQL is running but does not accept connections.'
     sleep 2
   done
+}
+# Tables that a schema file defines and the database lacks, one per line.
+missing_tables() {
+  sed -nE 's/^CREATE TABLE( IF NOT EXISTS)? `?([A-Za-z0-9_]+)`? .*/\2/p' "$1" |
+    tr '[:upper:]' '[:lower:]' | LC_ALL=C sort -u >"$tmp_dir/expected-tables"
+  db >"$tmp_dir/actual-tables" <<'SQL'
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';
+SQL
+  tr '[:upper:]' '[:lower:]' <"$tmp_dir/actual-tables" | LC_ALL=C sort -u >"$tmp_dir/sorted-tables"
+  comm -23 "$tmp_dir/expected-tables" "$tmp_dir/sorted-tables"
+}
+report_missing_tables() {
+  missing=$(paste -sd, -)
+  [ -z "$missing" ] || die "the database lacks tables that $1 defines: $missing. $2"
 }
 # Same rule as scripts/migration_policy.py of the deployment Skill: comments
 # and DROP INDEX/KEY do not count. plan-upgrade.sh of the same Skill is
@@ -91,6 +109,12 @@ SQL
 if [ "$has_history" = 0 ]; then
   [ -n "$baseline_ref" ] || die "this database has no migration history, so it was created before upgrade-db.sh existed. Run again with --baseline <tag or commit> naming the version whose checkout created it, for example --baseline 1.4.1"
   commit=$(git rev-parse --verify --quiet "$baseline_ref^{commit}") || die "not a tag or commit: $baseline_ref"
+  git show "$commit:docs/autowonder-schema.sql" >"$tmp_dir/baseline-schema.sql" 2>/dev/null
+  [ -s "$tmp_dir/baseline-schema.sql" ] || die "cannot read the schema of $baseline_ref"
+  # A baseline that is newer than the version which created the database
+  # would record scripts as applied that never ran.
+  missing_tables "$tmp_dir/baseline-schema.sql" |
+    report_missing_tables "$baseline_ref" "Name the version whose checkout created the database."
   ensure_history
   for path in $(git ls-tree --name-only "$commit" docs/migration/ | grep '/V.*\.sql$'); do
     name=${path##*/}
@@ -109,8 +133,7 @@ SQL
 )
 commit=$(git rev-parse HEAD 2>/dev/null || true)
 [ ${#commit} = 40 ] || commit=
-plan=$(mktemp)
-trap 'rm -f "$plan"' EXIT
+: >"$plan"
 for file in docs/migration/V*.sql; do
   name=${file##*/}
   echo "$name" | grep -Eq '^V[0-9]+__[a-z0-9]+(_[a-z0-9]+)*\.sql$' || die "not a migration file name: $name"
@@ -178,5 +201,8 @@ fi
 
 db < docs/autowonder-community-templates.sql
 echo "System squad templates are in place."
+hint="Report this database before upgrading it again."
+[ "$count" -eq 0 ] || hint="Restore the backup taken before this run and report the failed upgrade."
+missing_tables docs/autowonder-schema.sql | report_missing_tables docs/autowonder-schema.sql "$hint"
 [ "$count" -gt 0 ] || exit 0
 echo "Migrations applied. Start the server with docker compose -f docs/community/docker-compose.yml up -d --wait."
