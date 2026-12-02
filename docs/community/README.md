@@ -83,7 +83,8 @@ docs/community/upgrade-db.sh
 
 MySQL cannot roll back DDL. If a script fails, the upgrade stops, the failure
 is recorded, and the next run refuses to continue. To go back, restore the
-backup and start the previous image:
+backup and start the previous image. The restore drops every table first, so
+tables that a failed script created are removed as well:
 
 ```bash
 docs/community/upgrade-db.sh --restore docs/community/backups/<backup file>

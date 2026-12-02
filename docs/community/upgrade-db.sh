@@ -67,15 +67,22 @@ start_mysql() {
   done
 }
 # Tables that a schema file defines and the database lacks, one per line.
-missing_tables() {
+schema_tables() {
   sed -nE 's/^CREATE TABLE( IF NOT EXISTS)? `?([A-Za-z0-9_]+)`? .*/\2/p' "$1" |
-    tr '[:upper:]' '[:lower:]' | LC_ALL=C sort -u >"$tmp_dir/expected-tables"
+    tr '[:upper:]' '[:lower:]' | LC_ALL=C sort -u >"$tmp_dir/schema-tables"
+}
+db_tables() {
   db >"$tmp_dir/actual-tables" <<'SQL'
 SELECT table_name FROM information_schema.tables
 WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';
 SQL
-  tr '[:upper:]' '[:lower:]' <"$tmp_dir/actual-tables" | LC_ALL=C sort -u >"$tmp_dir/sorted-tables"
-  comm -23 "$tmp_dir/expected-tables" "$tmp_dir/sorted-tables"
+  tr '[:upper:]' '[:lower:]' <"$tmp_dir/actual-tables" | LC_ALL=C sort -u >"$tmp_dir/db-tables"
+}
+# Tables that a schema file defines and the database lacks, one per line.
+missing_tables() {
+  schema_tables "$1"
+  db_tables
+  comm -23 "$tmp_dir/schema-tables" "$tmp_dir/db-tables"
 }
 report_missing_tables() {
   missing=$(paste -sd, -)
@@ -92,7 +99,21 @@ destructive() {
 if [ -n "$restore" ]; then
   start_mysql
   compose stop autowonder 2>/dev/null || true
+  # Dropping the tables below is safe only when the backup is complete.
+  grep -q '^-- Dump completed' "$restore" || die "not a complete mysqldump file: $restore"
+  # The dump replaces only the tables it contains, so tables that a failed
+  # migration created would otherwise survive next to the restored history.
+  db >"$tmp_dir/drop-tables.sql" <<'SQL'
+SELECT CONCAT('DROP TABLE IF EXISTS `', table_name, '`;')
+FROM information_schema.tables
+WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';
+SQL
+  { echo 'SET foreign_key_checks = 0;'; cat "$tmp_dir/drop-tables.sql"; } | db
   db < "$(cd "$(dirname "$restore")" && pwd)/$(basename "$restore")"
+  schema_tables "$restore"
+  db_tables
+  [ -z "$(comm -3 "$tmp_dir/schema-tables" "$tmp_dir/db-tables")" ] ||
+    die "the restored database does not match the tables of $restore"
   echo "Restored $restore. Start the image that matches it with AUTOWONDER_IMAGE_TAG=<tag> docker compose -f docs/community/docker-compose.yml up -d --wait"
   exit 0
 fi
