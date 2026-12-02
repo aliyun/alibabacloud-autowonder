@@ -101,7 +101,10 @@ missing step.
 container. MySQL takes `SPRING_DATASOURCE_PASSWORD` from the same file, so the
 password is defined once. The file is ignored by Git. `init-env.sh` never
 overwrites an existing `.env`: `AUTOWONDER_SECRET_MASTER_KEY` must stay the
-same for as long as the database is used.
+same for as long as the database is used. Run it again after `git pull`: it
+only appends the variables that `application.env.example` has gained since,
+with their defaults, and names the new ones without a default that you have
+to fill in before starting the new version.
 
 The image build pulls `docker.io/docker/dockerfile:1`, `maven`, and
 `eclipse-temurin` from Docker Hub and downloads Node and npm packages inside the
