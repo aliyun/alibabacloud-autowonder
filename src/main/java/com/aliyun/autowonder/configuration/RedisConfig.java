@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.JedisPoolConfig;
-import redis.clients.jedis.Protocol;
 
 @EnableCaching
 @Configuration
@@ -26,6 +25,7 @@ public class RedisConfig {
                                      @Value("${spring.redis-meta.poolMaxIdle:100}") int poolMaxIdle,
                                      @Value("${spring.redis-meta.poolMinIdle:8}") int poolMinIdle,
                                      @Value("${spring.redis-meta.poolMaxWaitMs:2000}") long poolMaxWaitMs,
+                                     @Value("${spring.redis-meta.database:0}") int database,
                                      @Value("${application.env:daily}") String env) {
 
         JedisPoolConfig poolConfig = new JedisPoolConfig();
@@ -47,7 +47,7 @@ public class RedisConfig {
 
         JedisPool jedisPool = new JedisPool(poolConfig, hostName, port, connectTimeoutMs, socketTimeoutMs,
                 optionalPassword(password),
-                Protocol.DEFAULT_DATABASE, null);
+                database, null);
         boolean testEnterprise = !"daily".equals(env);
         return new RedisManager(jedisPool, testEnterprise);
     }
