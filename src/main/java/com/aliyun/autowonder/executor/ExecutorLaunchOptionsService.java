@@ -30,9 +30,11 @@ public class ExecutorLaunchOptionsService {
     public static final String CLIENT_KIND_QODER_CLI = ExecutorProviderSpec.CLIENT_KIND_QODER_CLI;
     public static final String CLIENT_KIND_QODER_CN_CLI = ExecutorProviderSpec.CLIENT_KIND_QODER_CN_CLI;
     public static final String CLIENT_KIND_DEEPSEEK_HARNESS = ExecutorProviderSpec.CLIENT_KIND_DEEPSEEK_HARNESS;
+    public static final String CLIENT_KIND_GITHUB_COPILOT_CLI = ExecutorProviderSpec.CLIENT_KIND_GITHUB_COPILOT_CLI;
     public static final String PROVIDER_QODER = ExecutorProviderSpec.PROVIDER_QODER;
     public static final String PROVIDER_QODER_CN = ExecutorProviderSpec.PROVIDER_QODER_CN;
     public static final String PROVIDER_DSH = ExecutorProviderSpec.PROVIDER_DSH;
+    public static final String PROVIDER_COPILOT = ExecutorProviderSpec.PROVIDER_COPILOT;
     public static final String PROVIDER_CLAUDE = ExecutorProviderSpec.PROVIDER_CLAUDE;
     public static final String PROVIDER_CODEX = ExecutorProviderSpec.PROVIDER_CODEX;
     public static final String PROVIDER_CURSOR = ExecutorProviderSpec.PROVIDER_CURSOR;

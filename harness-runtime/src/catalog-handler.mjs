@@ -2,7 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import {
   AcpClient,
-  extractCatalogModelsFromConfigOptions,
+  extractCatalogModelsFromSession,
 } from './acp-client.mjs';
 import { buildChildEnv } from './conversation-handler.mjs';
 
@@ -68,7 +68,7 @@ export class CatalogHandler {
     try {
       await client.ensureStarted();
       const created = await client.newSession({ cwd: probeDir, mcpServers: [] });
-      const models = extractCatalogModelsFromConfigOptions(created?.configOptions || []);
+      const models = extractCatalogModelsFromSession(created);
       if (created?.sessionId) {
         await client.closeSession(created.sessionId);
       }

@@ -63,11 +63,11 @@ export class ConversationHandler {
 
       if (sessionId) {
         try {
-          const resumed = await client.resumeSession({ sessionId, cwd: convDir, mcpServers });
+          const resumed = await client.restoreSession({ sessionId, cwd: convDir, mcpServers });
           configOptions = resumed?.configOptions || [];
         } catch (resumeErr) {
           if (this.config.debug) {
-            this.log(`[conversation:${conversationId}] session/resume failed (${resumeErr.message}); starting fresh session`);
+            this.log(`[conversation:${conversationId}] session restore failed (${resumeErr.message}); starting fresh session`);
           }
           sessionId = '';
         }
@@ -208,8 +208,12 @@ export function buildAutoWonderMcpServers(httpBaseUrl, mcpToken) {
 }
 
 export function buildChildEnv(config, extraEnv = {}) {
-  const dshHome = process.env.DSH_HOME || path.join(config.workspaceRoot, '.dsh-home');
-  const merged = { DSH_HOME: dshHome };
+  const merged = {};
+  if (config.provider === 'dsh') {
+    merged.DSH_HOME = process.env.DSH_HOME || path.join(config.workspaceRoot, '.dsh-home');
+  } else if (config.provider === 'copilot') {
+    merged.COPILOT_ALLOW_ALL = 'true';
+  }
   if (extraEnv && typeof extraEnv === 'object') {
     for (const [key, value] of Object.entries(extraEnv)) {
       if (typeof value === 'string') {

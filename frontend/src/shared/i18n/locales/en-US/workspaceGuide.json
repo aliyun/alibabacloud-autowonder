@@ -43,6 +43,7 @@
     "clientQoder": "Qoder",
     "clientQoderCn": "Qoder CN",
     "clientDeepSeekHarness": "DeepSeek Harness (dsh)",
+    "clientGitHubCopilotCli": "GitHub Copilot CLI",
     "osLabel": "Executor host OS",
     "posix": "macOS / Linux",
     "windows": "Windows",

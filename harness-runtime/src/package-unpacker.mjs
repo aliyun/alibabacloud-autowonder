@@ -119,14 +119,17 @@ export async function unpackPackageZip(zipBuffer, targetDir, workspaceDir = targ
     await mkdir(path.dirname(dest), { recursive: true });
     await writeFile(dest, data);
 
-    // Mirror packaged skills (`skills/<name>/...`) into `<workspaceDir>/.dsh/skills/<name>/...`
-    // so `dsh`'s built-in skill-filesystem plugin discovers and exposes them automatically.
+    // Mirror packaged skills (`skills/<name>/...`) into both `<workspaceDir>/.dsh/skills/<name>/...`
+    // and `<workspaceDir>/.github/skills/<name>/...` so DeepSeek Harness and GitHub Copilot CLI
+    // discover and expose them natively.
     if (relPath.startsWith('skills/')) {
       const skillRel = relPath.slice('skills/'.length);
       if (skillRel) {
-        const dshSkillDest = path.join(workspaceDir, '.dsh', 'skills', skillRel);
-        await mkdir(path.dirname(dshSkillDest), { recursive: true });
-        await writeFile(dshSkillDest, data);
+        for (const rootDir of ['.dsh', '.github']) {
+          const skillDest = path.join(workspaceDir, rootDir, 'skills', skillRel);
+          await mkdir(path.dirname(skillDest), { recursive: true });
+          await writeFile(skillDest, data);
+        }
       }
     }
   }

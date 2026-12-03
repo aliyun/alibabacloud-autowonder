@@ -88,4 +88,48 @@ class ExecutorDeepSeekHarnessTest {
         assertEquals("dsh", ProviderModelCatalogService.providerForClientKind("DEEPSEEK_HARNESS"));
         assertEquals("dsh", catalog.read(1L, "dsh").getProvider());
     }
+
+    @Test
+    void launchConfigCommandAndCatalogSupportGitHubCopilotCli() {
+        ExecutorDao dao = mock(ExecutorDao.class);
+        ExecutorLaunchConfigService configService = new ExecutorLaunchConfigService(
+                dao, new ExecutorLaunchOptionsService(null));
+
+        CreateExecutorRequest req = new CreateExecutorRequest();
+        req.setClientKind("GITHUB_COPILOT_CLI");
+        req.setMemoryMode("platform");
+        ExecutorLaunchConfigService.LaunchConfig created = configService.resolveForCreate(1L, req);
+
+        assertEquals("auto", created.model);
+        assertEquals("medium", created.reasoningEffort);
+        assertNull(created.contextWindow);
+        assertEquals("platform", created.memoryMode);
+
+        PlatformBrandingService branding = mock(PlatformBrandingService.class);
+        when(branding.effectivePublicBaseUrl()).thenReturn("http://localhost:7001");
+        when(branding.recommendedRuntimeVersion()).thenReturn("0.3.48");
+
+        ExecutorLaunchCommandService cmdService = new ExecutorLaunchCommandService(branding, null, null);
+        ExecutorLaunchCommandVO vo = cmdService.buildAt("exec_token_456", 11L, "GITHUB_COPILOT_CLI",
+                "platform", "claude-sonnet-4.5", "high", null, "posix", false, null, 4);
+
+        assertEquals("copilot", vo.getProvider());
+        assertEquals("claude-sonnet-4.5", vo.getModel());
+        assertEquals("high", vo.getReasoningEffort());
+        assertNull(vo.getContextWindow());
+        assertTrue(vo.getCommand().startsWith("node harness-runtime/bin/autowonder-harness.mjs connect "));
+        assertTrue(vo.getCommand().contains("--provider copilot"));
+        assertTrue(vo.getCommand().contains("--model claude-sonnet-4.5"));
+        assertTrue(vo.getCommand().contains("--reasoning-effort high"));
+        assertFalse(vo.getCommand().contains("--token-aware-enable"));
+        assertFalse(vo.getCommand().contains("--context-window"));
+
+        String edited = vo.getCommand().replace("--model claude-sonnet-4.5", "--model gpt-5.4");
+        UpdateExecutorLaunchConfigRequest parsed = ExecutorLaunchCommandParser.parse(edited, vo.getCommand(), 3);
+        assertEquals("gpt-5.4", parsed.getModel());
+
+        ProviderModelCatalogService catalog = new ProviderModelCatalogService(mock(RedisManager.class));
+        assertEquals("copilot", ProviderModelCatalogService.providerForClientKind("GITHUB_COPILOT_CLI"));
+        assertEquals("copilot", catalog.read(1L, "copilot").getProvider());
+    }
 }

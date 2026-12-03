@@ -48,7 +48,8 @@ export function ChiefSetupPanel({
     {!admin ? <p>{t('contactAdmin')}</p> : <>
       {!setup.executorConfigured && <Select aria-label={t('provider')} value={clientKind} onChange={onClientKindChange}
         options={[{ value: 'QODER_CLI', label: t('qoder') }, { value: 'QODER_CN_CLI', label: t('qoderCn') },
-          { value: 'DEEPSEEK_HARNESS', label: t('deepseekHarness') }]} />}
+          { value: 'DEEPSEEK_HARNESS', label: t('deepseekHarness') },
+          { value: 'GITHUB_COPILOT_CLI', label: t('githubCopilotCli') }]} />}
       {(!setup.skillsConfigured || !setup.executorConfigured || !setup.launchConfigured)
         && <Button type="primary" loading={busy} onClick={onComplete}>{t('completeSetup')}</Button>}
       {setup.agentId && <Button onClick={onNavigateAgent}>{t('agentConfiguration')}</Button>}

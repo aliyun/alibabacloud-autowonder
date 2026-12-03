@@ -9,6 +9,7 @@ import {
   AcpClient,
   extractCatalogModelsFromConfigOptions,
   matchAcpModelOptionValue,
+  resolveAcpCommand,
 } from '../src/acp-client.mjs';
 import { CatalogHandler } from '../src/catalog-handler.mjs';
 import { parseConnectArgs } from '../src/cli-args.mjs';
@@ -84,9 +85,23 @@ test('parseConnectArgs parses AutoWonder connect command flags cleanly', () => {
   assert.equal(cfg.model, 'deepseek-v4-pro');
   assert.equal(cfg.reasoningEffort, 'high');
   assert.equal(cfg.debug, true);
+
+  const copilotCfg = parseConnectArgs([
+    'connect',
+    '--ws-url', 'ws://localhost:7001/ws/executor',
+    '--token', 'exec_secret',
+    '--executor-id', '43',
+    '--provider', 'copilot',
+  ]);
+  assert.equal(copilotCfg.provider, 'copilot');
+  assert.equal(copilotCfg.model, 'auto');
+
+  const resolvedCopilot = resolveAcpCommand('copilot');
+  assert.ok(resolvedCopilot.args.includes('--acp'));
+  assert.ok(resolvedCopilot.args.includes('--allow-all'));
 });
 
-test('unpackPackageZip mirrors bundled skills into .dsh/skills and rejects path traversal', async () => {
+test('unpackPackageZip mirrors bundled skills into .dsh/skills and .github/skills and rejects path traversal', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'aw-harness-zip-'));
   try {
     const zip = makeZip({
@@ -98,6 +113,10 @@ test('unpackPackageZip mirrors bundled skills into .dsh/skills and rejects path 
     assert.equal(await readFile(path.join(tmp, 'pkg/workitem.md'), 'utf8'), '# Test Task\nHello');
     assert.equal(
       await readFile(path.join(tmp, 'ws/.dsh/skills/admin-sec/SKILL.md'), 'utf8'),
+      '---\nname: admin-sec\n---\nInstructions',
+    );
+    assert.equal(
+      await readFile(path.join(tmp, 'ws/.github/skills/admin-sec/SKILL.md'), 'utf8'),
       '---\nname: admin-sec\n---\nInstructions',
     );
 
@@ -227,6 +246,96 @@ test('AcpClient + CatalogHandler + ConversationHandler + DispatchHandler end-to-
     await dispatchHandler.dispose();
   } finally {
     server.close();
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
+test('GitHub Copilot CLI ACP mode supports catalog discovery, active session reuse, and session/load recovery', async () => {
+  const tmp = await mkdtemp(path.join(os.tmpdir(), 'aw-harness-copilot-'));
+  const sentFrames = [];
+  const config = {
+    wsUrl: 'ws://127.0.0.1:7001/ws/executor',
+    token: 'tok',
+    executorId: 8,
+    provider: 'copilot',
+    maxTasks: 2,
+    memoryMode: 'platform',
+    model: 'claude-sonnet-4.5',
+    reasoningEffort: 'high',
+    workspaceRoot: tmp,
+    debug: false,
+  };
+  const acpCommand = { command: process.execPath, args: [FAKE_SERVER, '--mode', 'copilot'] };
+  const sendFrame = (frame) => sentFrames.push(frame);
+
+  try {
+    // 1. Dynamic model catalog discovery via flat Copilot configOptions
+    const catalogHandler = new CatalogHandler({ config, acpCommand, sendFrame, log: () => {} });
+    await catalogHandler.handleCatalogRequest({
+      type: 'QODER_MODEL_CATALOG_REQUEST',
+      requestId: 'copilot-req-1',
+      executorId: 8,
+      provider: 'copilot',
+    });
+    const catalogReply = sentFrames.find((f) => f.type === 'QODER_MODEL_CATALOG_RESULT');
+    assert.ok(catalogReply);
+    assert.equal(catalogReply.success, true);
+    assert.deepEqual(catalogReply.models.map((m) => m.id), ['auto', 'claude-sonnet-4.5', 'gpt-5.4']);
+
+    // 2. Multi-turn conversation: Turn 2 reuses active session (no duplicate session/load),
+    // and Turn 3 (after env change triggers child restart) recovers via session/load!
+    const convHandler = new ConversationHandler({
+      config,
+      httpBaseUrl: 'http://127.0.0.1:7001',
+      acpCommand,
+      sendFrame,
+      log: () => {},
+    });
+    await convHandler.handleTurn({
+      type: 'CONVERSATION_TURN',
+      conversationId: 201,
+      turnId: 1,
+      content: 'Turn 1 prompt',
+      mcpToken: 'mcp-tok-1',
+      environmentVariables: { COPILOT_GITHUB_TOKEN: 'dummy-copilot-token-1' },
+    });
+    const ack1 = sentFrames.find((f) => f.type === 'CONVERSATION_TURN_ACK' && f.turnId === 1);
+    assert.equal(ack1.status, 'SUCCESS');
+    assert.ok(ack1.sessionId.startsWith('copilot-sess-'));
+    assert.match(ack1.replyMarkdown, /turn=1,mcp=1,key=true,perm=allow-once,model=claude-sonnet-4\.5/);
+
+    // Turn 2 on same live process: must NOT call session/load (which throws "already loaded")
+    await convHandler.handleTurn({
+      type: 'CONVERSATION_TURN',
+      conversationId: 201,
+      turnId: 2,
+      cliSessionRef: ack1.sessionId,
+      content: 'Turn 2 prompt',
+      mcpToken: 'mcp-tok-2',
+      environmentVariables: { COPILOT_GITHUB_TOKEN: 'dummy-copilot-token-1' },
+    });
+    const ack2 = sentFrames.find((f) => f.type === 'CONVERSATION_TURN_ACK' && f.turnId === 2);
+    assert.equal(ack2.status, 'SUCCESS');
+    assert.equal(ack2.sessionId, ack1.sessionId);
+    assert.match(ack2.replyMarkdown, /turn=2/);
+
+    // Turn 3 with rotated token (restarts ACP child): must recover session via session/load
+    await convHandler.handleTurn({
+      type: 'CONVERSATION_TURN',
+      conversationId: 201,
+      turnId: 3,
+      cliSessionRef: ack1.sessionId,
+      content: 'Turn 3 after restart',
+      mcpToken: 'mcp-tok-3',
+      environmentVariables: { COPILOT_GITHUB_TOKEN: 'dummy-copilot-token-2' },
+    });
+    const ack3 = sentFrames.find((f) => f.type === 'CONVERSATION_TURN_ACK' && f.turnId === 3);
+    assert.equal(ack3.status, 'SUCCESS');
+    assert.equal(ack3.sessionId, ack1.sessionId);
+    assert.match(ack3.replyMarkdown, /turn=11/);
+
+    await convHandler.dispose();
+  } finally {
     await rm(tmp, { recursive: true, force: true });
   }
 });

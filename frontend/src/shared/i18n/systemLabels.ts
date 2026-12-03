@@ -27,6 +27,7 @@ const SYSTEM_LABEL_TRANSLATIONS = {
   'envPreset.qoder': 'systemLabels:envPreset.qoder',
   'envPreset.qodercn': 'systemLabels:envPreset.qodercn',
   'envPreset.deepseek': 'systemLabels:envPreset.deepseek',
+  'envPreset.copilot': 'systemLabels:envPreset.copilot',
 } as const;
 
 export type SystemLabelKey = keyof typeof SYSTEM_LABEL_TRANSLATIONS;

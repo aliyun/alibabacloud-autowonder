@@ -52,6 +52,7 @@ const CLIENT_KINDS: { value: string; label: string; color: string; icon: ReactNo
   { value: 'QODER_CN_CLI', label: 'Qoder CLI CN', color: 'var(--aw-accent-text)', icon: <AwStrokeIcon name="code" size={18} /> },
   { value: 'QODER_CLI', label: 'Qoder CLI', color: 'var(--aw-accent-text)', icon: <AwStrokeIcon name="code" size={18} /> },
   { value: 'DEEPSEEK_HARNESS', label: i18n.t('executor:clientDeepSeekHarness'), color: '#2563eb', icon: <AwStrokeIcon name="code" size={18} /> },
+  { value: 'GITHUB_COPILOT_CLI', label: i18n.t('executor:clientGitHubCopilotCli'), color: '#6e40c9', icon: <AwStrokeIcon name="code" size={18} /> },
   { value: 'CLAUDE_CODE', label: 'Claude Code', color: '#d4380d', icon: <RobotHeadIcon aria-hidden="true" /> },
   { value: 'CODEX_CLI', label: 'Codex CLI', color: '#13a8a8', icon: <CodeSandboxOutlined aria-hidden="true" /> },
   { value: 'CURSOR_CLI', label: 'Cursor CLI', color: 'var(--aw-text)', icon: <CodeSandboxOutlined aria-hidden="true" /> },
@@ -64,7 +65,7 @@ export function isQoderClientKind(kind?: string | null): boolean {
 }
 
 export function isCreatableClientKind(kind?: string | null): boolean {
-  return isQoderClientKind(kind) || kind === 'DEEPSEEK_HARNESS';
+  return isQoderClientKind(kind) || kind === 'DEEPSEEK_HARNESS' || kind === 'GITHUB_COPILOT_CLI';
 }
 
 // 0.8 及更早版本创建的执行器 client_kind 可为 NULL/空白（历史数据），这类执行器需要先补齐类型
@@ -450,9 +451,16 @@ export function ExecutorListPage() {
     enabled: createQoderProvider === 'dsh' || startupQoderProvider === 'dsh',
     retry: false,
   });
+  const copilotCatalogQuery = useQuery({
+    queryKey: ['executor-model-catalog', 'copilot'],
+    queryFn: () => getExecutorModelCatalog('copilot'),
+    enabled: createQoderProvider === 'copilot' || startupQoderProvider === 'copilot',
+    retry: false,
+  });
   const qoderCatalogModels = qoderCatalogQuery.isError ? undefined : qoderCatalogQuery.data?.models;
   const qoderCnCatalogModels = qoderCnCatalogQuery.isError ? undefined : qoderCnCatalogQuery.data?.models;
   const dshCatalogModels = dshCatalogQuery.isError ? undefined : dshCatalogQuery.data?.models;
+  const copilotCatalogModels = copilotCatalogQuery.isError ? undefined : copilotCatalogQuery.data?.models;
   const createQoderModelOptions = useMemo(() => resolveQoderModelOptions(
     createQoderProvider === 'qoder'
       ? qoderCatalogModels
@@ -460,9 +468,11 @@ export function ExecutorListPage() {
         ? qoderCnCatalogModels
         : createQoderProvider === 'dsh'
           ? dshCatalogModels
-          : undefined,
+          : createQoderProvider === 'copilot'
+            ? copilotCatalogModels
+            : undefined,
     createQoderProvider,
-  ), [createQoderProvider, qoderCatalogModels, qoderCnCatalogModels, dshCatalogModels, t]);
+  ), [createQoderProvider, qoderCatalogModels, qoderCnCatalogModels, dshCatalogModels, copilotCatalogModels, t]);
   const startupQoderModelOptions = useMemo(() => resolveQoderModelOptions(
     startupQoderProvider === 'qoder'
       ? qoderCatalogModels
@@ -470,9 +480,11 @@ export function ExecutorListPage() {
         ? qoderCnCatalogModels
         : startupQoderProvider === 'dsh'
           ? dshCatalogModels
-          : undefined,
+          : startupQoderProvider === 'copilot'
+            ? copilotCatalogModels
+            : undefined,
     startupQoderProvider,
-  ), [startupQoderProvider, qoderCatalogModels, qoderCnCatalogModels, dshCatalogModels, t]);
+  ), [startupQoderProvider, qoderCatalogModels, qoderCnCatalogModels, dshCatalogModels, copilotCatalogModels, t]);
 
   // 创建弹窗的模型下拉依赖服务端目录，目录变化时把默认值补齐，保证提交的四个启动参数完整。
   useEffect(() => {

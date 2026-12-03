@@ -43,6 +43,7 @@
     "clientQoder": "Qoder",
     "clientQoderCn": "Qoder 中国版",
     "clientDeepSeekHarness": "DeepSeek Harness (dsh)",
+    "clientGitHubCopilotCli": "GitHub Copilot CLI",
     "osLabel": "执行器所在系统",
     "posix": "macOS / Linux",
     "windows": "Windows",

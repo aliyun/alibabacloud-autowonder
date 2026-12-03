@@ -1,10 +1,10 @@
 export interface QoderPatPreset {
-  key: 'qoder' | 'qodercn' | 'deepseek';
-  name: 'QODER_PERSONAL_ACCESS_TOKEN' | 'QODERCN_PERSONAL_ACCESS_TOKEN' | 'DEEPSEEK_API_KEY';
+  key: 'qoder' | 'qodercn' | 'deepseek' | 'copilot';
+  name: 'QODER_PERSONAL_ACCESS_TOKEN' | 'QODERCN_PERSONAL_ACCESS_TOKEN' | 'DEEPSEEK_API_KEY' | 'COPILOT_GITHUB_TOKEN';
   tokenUrl: string;
-  labelKey: 'presetQoderPat' | 'presetQoderCnPat' | 'presetDeepSeekKey';
-  hintKey: 'presetQoderPatHint' | 'presetQoderCnPatHint' | 'presetDeepSeekKeyHint';
-  descriptionKey: 'patDescription' | 'patDescriptionCn' | 'deepseekKeyDescription';
+  labelKey: 'presetQoderPat' | 'presetQoderCnPat' | 'presetDeepSeekKey' | 'presetCopilotToken';
+  hintKey: 'presetQoderPatHint' | 'presetQoderCnPatHint' | 'presetDeepSeekKeyHint' | 'presetCopilotTokenHint';
+  descriptionKey: 'patDescription' | 'patDescriptionCn' | 'deepseekKeyDescription' | 'copilotTokenDescription';
 }
 
 export const QODER_PAT_PRESETS: readonly QoderPatPreset[] = [
@@ -31,5 +31,13 @@ export const QODER_PAT_PRESETS: readonly QoderPatPreset[] = [
     labelKey: 'presetDeepSeekKey',
     hintKey: 'presetDeepSeekKeyHint',
     descriptionKey: 'deepseekKeyDescription',
+  },
+  {
+    key: 'copilot',
+    name: 'COPILOT_GITHUB_TOKEN',
+    tokenUrl: 'https://github.com/settings/personal-access-tokens',
+    labelKey: 'presetCopilotToken',
+    hintKey: 'presetCopilotTokenHint',
+    descriptionKey: 'copilotTokenDescription',
   },
 ];

@@ -36,10 +36,19 @@ const DSH_MODELS: { value: string; key: 'modelDeepSeekV4Flash' | 'modelDeepSeekV
   { value: 'deepseek-reasoner', key: 'modelDeepSeekReasoner' },
 ];
 
+const COPILOT_MODELS: { value: string; key: 'modelAuto' | 'modelClaudeSonnet45' | 'modelClaudeHaiku45' | 'modelGpt54' | 'modelGpt53Codex' }[] = [
+  { value: 'auto', key: 'modelAuto' },
+  { value: 'claude-sonnet-4.5', key: 'modelClaudeSonnet45' },
+  { value: 'claude-haiku-4.5', key: 'modelClaudeHaiku45' },
+  { value: 'gpt-5.4', key: 'modelGpt54' },
+  { value: 'gpt-5.3-codex', key: 'modelGpt53Codex' },
+];
+
 export function qoderProviderForClientKind(kind?: string | null): ExecutorModelCatalogProvider | undefined {
   if (kind === 'QODER_CLI') return 'qoder';
   if (kind === 'QODER_CN_CLI') return 'qodercn';
   if (kind === 'DEEPSEEK_HARNESS') return 'dsh';
+  if (kind === 'GITHUB_COPILOT_CLI') return 'copilot';
   return undefined;
 }
 
@@ -56,6 +65,9 @@ export function resolveQoderModelOptions(
   }
   if (provider === 'dsh') {
     return DSH_MODELS.map(({ value, key }) => ({ value, label: i18n.t(`executor:${key}`) }));
+  }
+  if (provider === 'copilot') {
+    return COPILOT_MODELS.map(({ value, key }) => ({ value, label: i18n.t(`executor:${key}`) }));
   }
   return QODER_MODELS.map(({ value, label, key }) => ({ value, label: key ? i18n.t(`executor:${key}`) : label! }));
 }

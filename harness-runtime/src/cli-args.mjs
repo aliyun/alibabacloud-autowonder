@@ -14,6 +14,7 @@ const VALUE_FLAGS = new Set([
   'memory-mode',
   'workspace-root',
   'dsh-cmd',
+  'copilot-cmd',
   'acp-cmd',
 ]);
 
@@ -110,9 +111,13 @@ export function parseConnectArgs(argv) {
 
   const acpCommandRaw = flags['acp-cmd']
     || flags['dsh-cmd']
+    || flags['copilot-cmd']
     || process.env.AUTOWONDER_ACP_CMD
     || process.env.AUTOWONDER_DSH_CMD
+    || process.env.AUTOWONDER_COPILOT_CMD
     || '';
+
+  const defaultModel = provider === 'copilot' ? 'auto' : 'deepseek-v4-flash';
 
   return {
     help: false,
@@ -123,7 +128,7 @@ export function parseConnectArgs(argv) {
     name: flags.name || `harness_${provider}_${executorId}`,
     maxTasks,
     memoryMode,
-    model: flags.model || 'deepseek-v4-flash',
+    model: flags.model || defaultModel,
     reasoningEffort: flags['reasoning-effort'] || 'medium',
     workspaceRoot,
     acpCommandRaw,

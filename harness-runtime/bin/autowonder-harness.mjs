@@ -7,8 +7,8 @@ const USAGE = `Usage:
     --ws-url <ws://host:port/ws/executor> \\
     --token <executor-token> \\
     --executor-id <id> \\
-    [--provider dsh] \\
-    [--model deepseek-v4-flash] \\
+    [--provider dsh|copilot] \\
+    [--model auto|deepseek-v4-flash|<model-id>] \\
     [--reasoning-effort medium] \\
     [--memory-mode platform] \\
     [--max-tasks 5] \\

@@ -44,10 +44,12 @@ public record ExecutorProviderSpec(
     public static final String CLIENT_KIND_QODER_CLI = "QODER_CLI";
     public static final String CLIENT_KIND_QODER_CN_CLI = "QODER_CN_CLI";
     public static final String CLIENT_KIND_DEEPSEEK_HARNESS = "DEEPSEEK_HARNESS";
+    public static final String CLIENT_KIND_GITHUB_COPILOT_CLI = "GITHUB_COPILOT_CLI";
 
     public static final String PROVIDER_QODER = "qoder";
     public static final String PROVIDER_QODER_CN = "qodercn";
     public static final String PROVIDER_DSH = "dsh";
+    public static final String PROVIDER_COPILOT = "copilot";
     public static final String PROVIDER_CLAUDE = "claude";
     public static final String PROVIDER_CODEX = "codex";
     public static final String PROVIDER_CURSOR = "cursor";
@@ -55,6 +57,7 @@ public record ExecutorProviderSpec(
     public static final String QODER_DEFAULT_MODEL = "qmodel_latest";
     public static final String QODER_AUTO_MODEL = "auto";
     public static final String DSH_DEFAULT_MODEL = "deepseek-v4-flash";
+    public static final String COPILOT_DEFAULT_MODEL = "auto";
 
     private static final List<SelectOptionVO> QODER_FALLBACK_MODELS = List.of(
             SelectOptionVO.of(QODER_AUTO_MODEL, "Auto (default)"),
@@ -79,6 +82,13 @@ public record ExecutorProviderSpec(
             SelectOptionVO.of("deepseek-v4-pro", "DeepSeek-V4-Pro"),
             SelectOptionVO.of("deepseek-chat", "DeepSeek Chat"),
             SelectOptionVO.of("deepseek-reasoner", "DeepSeek Reasoner"));
+
+    private static final List<SelectOptionVO> COPILOT_FALLBACK_MODELS = List.of(
+            SelectOptionVO.of(COPILOT_DEFAULT_MODEL, "Auto (default)"),
+            SelectOptionVO.of("claude-sonnet-4.5", "Claude Sonnet 4.5"),
+            SelectOptionVO.of("claude-haiku-4.5", "Claude Haiku 4.5"),
+            SelectOptionVO.of("gpt-5.4", "GPT-5.4"),
+            SelectOptionVO.of("gpt-5.3-codex", "GPT-5.3-Codex"));
 
     private static final List<ExecutorProviderSpec> ALL_SPECS = List.of(
             new ExecutorProviderSpec(
@@ -131,6 +141,23 @@ public record ExecutorProviderSpec(
                     DSH_DEFAULT_MODEL,
                     DSH_DEFAULT_MODEL,
                     DSH_FALLBACK_MODELS,
+                    LauncherKind.HARNESS_RUNTIME),
+            new ExecutorProviderSpec(
+                    CLIENT_KIND_GITHUB_COPILOT_CLI,
+                    PROVIDER_COPILOT,
+                    "GitHub Copilot CLI",
+                    "executor.option.client.github_copilot_cli.description",
+                    "GitHub Copilot CLI (copilot) ACP 执行器",
+                    true,
+                    true,
+                    true,
+                    false,
+                    false,
+                    true,
+                    true,
+                    COPILOT_DEFAULT_MODEL,
+                    COPILOT_DEFAULT_MODEL,
+                    COPILOT_FALLBACK_MODELS,
                     LauncherKind.HARNESS_RUNTIME),
             new ExecutorProviderSpec(
                     "CLAUDE_CODE",

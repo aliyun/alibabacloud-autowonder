@@ -31,6 +31,7 @@
   "envPreset": {
     "qoder": "Qoder API key (PAT) used by executors to authenticate at startup without a browser login on the machine",
     "qodercn": "Qoder CN API key (PAT) used by executors to authenticate at startup without a browser login on the machine",
-    "deepseek": "DeepSeek API key used by DeepSeek Harness (dsh) executors to call DeepSeek models"
+    "deepseek": "DeepSeek API key used by DeepSeek Harness (dsh) executors to call DeepSeek models",
+    "copilot": "GitHub Copilot token (COPILOT_GITHUB_TOKEN) used by GitHub Copilot CLI executors for headless authentication"
   }
 }

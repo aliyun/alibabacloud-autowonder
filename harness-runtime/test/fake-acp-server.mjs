@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Minimal fake ACP v1 stdio server mirroring @deepseek-ai/dsh-acp wire shapes for tests.
+// Minimal fake ACP v1 stdio server mirroring @deepseek-ai/dsh-acp (default) and
+// GitHub Copilot CLI (`--mode copilot`) wire shapes for unit tests.
 import readline from 'node:readline';
 
+const copilotMode = process.argv.includes('--mode') && process.argv[process.argv.indexOf('--mode') + 1] === 'copilot';
 const sessions = new Map();
 let seq = 1;
 
@@ -9,37 +11,64 @@ function send(msg) {
   process.stdout.write(`${JSON.stringify(msg)}\n`);
 }
 
-const MODEL_OPTIONS = [
-  {
-    id: 'model',
-    name: 'Model',
-    category: 'model',
-    type: 'select',
-    currentValue: JSON.stringify(['deepseek-official', 'deepseek-v4-flash']),
-    options: [
+const MODEL_OPTIONS = copilotMode
+  ? [
       {
-        group: 'deepseek-official',
-        name: 'DeepSeek',
+        id: 'model',
+        name: 'Model',
+        category: 'model',
+        type: 'select',
+        currentValue: 'auto',
         options: [
-          { value: JSON.stringify(['deepseek-official', 'deepseek-v4-flash']), name: 'DeepSeek-V4-Flash' },
-          { value: JSON.stringify(['deepseek-official', 'deepseek-v4-pro']), name: 'DeepSeek-V4-Pro' },
+          { value: 'auto', name: 'Auto' },
+          { value: 'claude-sonnet-4.5', name: 'Claude Sonnet 4.5' },
+          { value: 'gpt-5.4', name: 'GPT-5.4' },
         ],
       },
-    ],
-  },
-  {
-    id: 'reasoning_effort',
-    name: 'Reasoning effort',
-    category: 'thought_level',
-    type: 'select',
-    currentValue: 'medium',
-    options: [
-      { value: 'low', name: 'Low' },
-      { value: 'medium', name: 'Medium' },
-      { value: 'high', name: 'High' },
-    ],
-  },
-];
+      {
+        id: 'reasoning_effort',
+        name: 'Reasoning Effort',
+        category: 'thought_level',
+        type: 'select',
+        currentValue: 'medium',
+        options: [
+          { value: 'low', name: 'low' },
+          { value: 'medium', name: 'medium' },
+          { value: 'high', name: 'high' },
+        ],
+      },
+    ]
+  : [
+      {
+        id: 'model',
+        name: 'Model',
+        category: 'model',
+        type: 'select',
+        currentValue: JSON.stringify(['deepseek-official', 'deepseek-v4-flash']),
+        options: [
+          {
+            group: 'deepseek-official',
+            name: 'DeepSeek',
+            options: [
+              { value: JSON.stringify(['deepseek-official', 'deepseek-v4-flash']), name: 'DeepSeek-V4-Flash' },
+              { value: JSON.stringify(['deepseek-official', 'deepseek-v4-pro']), name: 'DeepSeek-V4-Pro' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'reasoning_effort',
+        name: 'Reasoning effort',
+        category: 'thought_level',
+        type: 'select',
+        currentValue: 'medium',
+        options: [
+          { value: 'low', name: 'Low' },
+          { value: 'medium', name: 'Medium' },
+          { value: 'high', name: 'High' },
+        ],
+      },
+    ];
 
 let pendingPermissionResolve = null;
 
@@ -60,25 +89,56 @@ rl.on('line', (line) => {
   }
 
   if (msg.method === 'initialize') {
-    send({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: 1, agentCapabilities: {} } });
+    send({
+      jsonrpc: '2.0',
+      id: msg.id,
+      result: {
+        protocolVersion: 1,
+        agentCapabilities: copilotMode ? { loadSession: true } : {},
+      },
+    });
     return;
   }
 
   if (msg.method === 'session/new') {
-    const sessionId = `dsh-sess-${seq++}`;
+    const sessionId = `${copilotMode ? 'copilot' : 'dsh'}-sess-${seq++}`;
     sessions.set(sessionId, {
       cwd: msg.params.cwd,
       mcpServers: msg.params.mcpServers || [],
-      model: 'deepseek-v4-flash',
+      model: copilotMode ? 'auto' : 'deepseek-v4-flash',
       effort: 'medium',
       turns: 0,
+      loaded: true,
     });
     send({ jsonrpc: '2.0', id: msg.id, result: { sessionId, configOptions: MODEL_OPTIONS } });
     return;
   }
 
+  if (msg.method === 'session/load') {
+    const { sessionId } = msg.params;
+    if (sessions.has(sessionId)) {
+      // Match real GitHub Copilot CLI behavior: rejecting session/load on an already-loaded session.
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: `Session ${sessionId} is already loaded` } });
+      return;
+    }
+    sessions.set(sessionId, {
+      cwd: msg.params.cwd,
+      mcpServers: msg.params.mcpServers || [],
+      model: 'auto',
+      effort: 'medium',
+      turns: 10,
+      loaded: true,
+    });
+    send({ jsonrpc: '2.0', id: msg.id, result: { configOptions: MODEL_OPTIONS } });
+    return;
+  }
+
   if (msg.method === 'session/resume') {
     const { sessionId } = msg.params;
+    if (copilotMode) {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32601, message: 'Method not found: session/resume' } });
+      return;
+    }
     if (!sessions.has(sessionId)) {
       send({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: `unknown session: ${sessionId}` } });
       return;
@@ -117,7 +177,9 @@ rl.on('line', (line) => {
     });
     pendingPermissionResolve = (permResult) => {
       const mcpCount = sess.mcpServers.length;
-      const keySet = Boolean(process.env.DEEPSEEK_API_KEY);
+      const keySet = copilotMode
+        ? Boolean(process.env.COPILOT_GITHUB_TOKEN && process.env.COPILOT_ALLOW_ALL === 'true')
+        : Boolean(process.env.DEEPSEEK_API_KEY);
       send({
         jsonrpc: '2.0',
         method: 'session/update',

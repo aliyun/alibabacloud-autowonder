@@ -134,7 +134,7 @@ class ExecutorLaunchOptionsServiceTest {
             BizException ex = assertThrows(BizException.class, () -> service.launchOptions(WORKSPACE, clientKind),
                     String.valueOf(clientKind));
             assertEquals("27003", ex.getCode(), String.valueOf(clientKind));
-            assertTrue(ex.getMessage().contains("clientKind 仅支持 QODER_CLI/QODER_CN_CLI/DEEPSEEK_HARNESS"), ex.getMessage());
+            assertTrue(ex.getMessage().contains("clientKind 仅支持 QODER_CLI/QODER_CN_CLI/DEEPSEEK_HARNESS/GITHUB_COPILOT_CLI"), ex.getMessage());
         }
         verify(modelCatalogService, never()).read(anyLong(), anyString());
     }
@@ -155,15 +155,17 @@ class ExecutorLaunchOptionsServiceTest {
 
     @Test
     void creatableClientKindsExposeQoderFamilyAndDeepSeekHarness() {
-        assertEquals(List.of("QODER_CLI", "QODER_CN_CLI", "DEEPSEEK_HARNESS"),
+        assertEquals(List.of("QODER_CLI", "QODER_CN_CLI", "DEEPSEEK_HARNESS", "GITHUB_COPILOT_CLI"),
                 ExecutorLaunchOptionsService.creatableClientKindValues());
-        assertEquals(List.of("Qoder CLI", "Qoder CLI CN", "DeepSeek Harness (dsh)"),
+        assertEquals(List.of("Qoder CLI", "Qoder CLI CN", "DeepSeek Harness (dsh)", "GitHub Copilot CLI"),
                 ExecutorLaunchOptionsService.creatableClientKinds().stream()
                         .map(SelectOptionVO::getLabel).toList());
         assertEquals("国际版 Qoder CLI 执行器",
                 ExecutorLaunchOptionsService.creatableClientKinds().get(0).getDescription());
         assertEquals("DeepSeek Harness (dsh) ACP 执行器",
                 ExecutorLaunchOptionsService.creatableClientKinds().get(2).getDescription());
+        assertEquals("GitHub Copilot CLI (copilot) ACP 执行器",
+                ExecutorLaunchOptionsService.creatableClientKinds().get(3).getDescription());
     }
 
     @Test
@@ -184,6 +186,23 @@ class ExecutorLaunchOptionsServiceTest {
     }
 
     @Test
+    void launchOptionsSupportGitHubCopilotCli() {
+        when(modelCatalogService.read(WORKSPACE, "copilot")).thenReturn(new ProviderModelCatalogVO("copilot", List.of(), null));
+
+        ExecutorLaunchOptionsVO vo = service.launchOptions(WORKSPACE, "github_copilot_cli");
+
+        assertEquals("GITHUB_COPILOT_CLI", vo.getClientKind());
+        assertEquals("copilot", vo.getProvider());
+        assertEquals("auto", vo.getDefaultModel());
+        assertEquals("auto", vo.getDefaultCreateModel());
+        assertEquals("medium", vo.getDefaultReasoningEffort());
+        assertNull(vo.getDefaultContextWindow());
+        assertTrue(vo.getContextWindows().isEmpty());
+        assertEquals(List.of("auto", "claude-sonnet-4.5", "claude-haiku-4.5", "gpt-5.4", "gpt-5.3-codex"),
+                values(vo.getModels()));
+    }
+
+    @Test
     void fallbackModelsMatchThePageList() {
         assertEquals(List.of("auto", "ultimate", "performance", "efficient", "lite", "qmodel_38max",
                         "qfmodel", "qmodel_latest", "qmodel", "kmodel_latest", "kmodel", "gmodel",
@@ -197,6 +216,7 @@ class ExecutorLaunchOptionsServiceTest {
         assertEquals("qoder", ExecutorLaunchOptionsService.resolveProvider("QODER_CLI"));
         assertEquals("qodercn", ExecutorLaunchOptionsService.resolveProvider("QODER_CN_CLI"));
         assertEquals("dsh", ExecutorLaunchOptionsService.resolveProvider("DEEPSEEK_HARNESS"));
+        assertEquals("copilot", ExecutorLaunchOptionsService.resolveProvider("GITHUB_COPILOT_CLI"));
         assertEquals("claude", ExecutorLaunchOptionsService.resolveProvider("CLAUDE_CODE"));
         assertEquals("codex", ExecutorLaunchOptionsService.resolveProvider("CODEX_CLI"));
         assertEquals("cursor", ExecutorLaunchOptionsService.resolveProvider("CURSOR_CLI"));

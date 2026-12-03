@@ -12,6 +12,7 @@ describe('qoder model catalog helpers', () => {
     ['QODER_CLI', 'qoder'],
     ['QODER_CN_CLI', 'qodercn'],
     ['DEEPSEEK_HARNESS', 'dsh'],
+    ['GITHUB_COPILOT_CLI', 'copilot'],
     ['CLAUDE_CODE', undefined],
     [undefined, undefined],
     // 历史数据的 clientKind 为 null 时同样不算受支持目录系，不得解析出 provider
@@ -23,6 +24,12 @@ describe('qoder model catalog helpers', () => {
   it('returns DeepSeek Harness fallback models when dsh catalog is empty', () => {
     expect(resolveQoderModelOptions([], 'dsh').map(({ value }) => value)).toEqual([
       'deepseek-v4-flash', 'deepseek-v4-pro', 'deepseek-chat', 'deepseek-reasoner',
+    ]);
+  });
+
+  it('returns GitHub Copilot CLI fallback models when copilot catalog is empty', () => {
+    expect(resolveQoderModelOptions([], 'copilot').map(({ value }) => value)).toEqual([
+      'auto', 'claude-sonnet-4.5', 'claude-haiku-4.5', 'gpt-5.4', 'gpt-5.3-codex',
     ]);
   });
 
