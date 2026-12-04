@@ -65,8 +65,23 @@ Use the equivalent model name provided by the selected executor.
   </a>
 </p>
 
-For a local Docker Compose deployment, follow the
-[Local Deployment Quickstart](local-deploy-quickstart.md).
+To get AutoWonder running locally with Docker Compose, follow the
+[Local Deployment Quickstart](local-deploy-quickstart.md) or copy the prompt
+below into your local agent.
+
+```text
+In a clean temporary directory, run `git clone https://github.com/aliyun/alibabacloud-autowonder.git`.
+Use only the root-level `local-deploy-quickstart.md` to build and start the cloned
+version of AutoWonder with a dedicated Compose project and available ports.
+
+Confirm that AutoWonder, MySQL, Redis, and the local RustFS service are healthy.
+In AutoWonder, upload, preview, and download an attachment, then verify that
+the downloaded content matches the original.
+
+Report the access URL, total elapsed time, and verification results. Flag any
+missing, unclear, or unusable steps in the guide and include relevant
+redacted error messages.
+```
 
 Deployment details are in the
 [community runtime guide](docs/community/README.md) and the
