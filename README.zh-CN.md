@@ -57,7 +57,7 @@ AutoWonder 源于阿里云内部的 AI 原生工程实践，**推动软件交付
 </p>
 
 要用 Docker Compose 快速在本地启动 AutoWonder，可以参阅[本地部署快速指南](local-deploy-quickstart.md)，
-也可以把下面的提示词复制给你的本地 Agent。
+也可以把下面的提示词复制给你的本地 Agent：codex/qoder/qwenwork
 
 ```text
 请在一个干净的临时目录中运行 `git clone https://github.com/aliyun/alibabacloud-autowonder.git`。

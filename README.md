@@ -67,7 +67,7 @@ Use the equivalent model name provided by the selected executor.
 
 To get AutoWonder running locally with Docker Compose, follow the
 [Local Deployment Quickstart](local-deploy-quickstart.md) or copy the prompt
-below into your local agent.
+below into your local agent: codex/qoder/qwenwork
 
 ```text
 In a clean temporary directory, run `git clone https://github.com/aliyun/alibabacloud-autowonder.git`.
