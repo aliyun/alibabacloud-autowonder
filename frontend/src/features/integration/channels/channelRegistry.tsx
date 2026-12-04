@@ -1,5 +1,6 @@
 import { i18n } from '@/shared/i18n';
 import type { ComponentType } from 'react';
+import { WeComBindingPanel } from './wecom/WeComBindingPanel';
 import { FeishuBindingPanel } from './feishu/FeishuBindingPanel';
 import { DingTalkBindingPanel } from './dingtalk/DingTalkBindingPanel';
 
@@ -28,6 +29,12 @@ export const CHANNEL_REGISTRY: ChannelDescriptor[] = [
     get label() { return i18n.t('integration:feishu'); },
     enabled: true,
     Panel: FeishuBindingPanel,
+  },
+  {
+    key: 'WECOM',
+    get label() { return i18n.t('integration:wecom'); },
+    enabled: true,
+    Panel: WeComBindingPanel,
   },
   {
     key: 'SLACK',

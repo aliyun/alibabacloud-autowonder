@@ -50,6 +50,23 @@ function mockConfig(provider: string, body: Record<string, unknown>) {
 }
 
 describe('GroupChatConfigPanel', () => {
+  it('configures a WeCom long-connection bot without callback or DingTalk fields', async () => {
+    let saved: Record<string, unknown> | null = null;
+    mockConfig('WECOM', config({ provider: 'WECOM', appKey: 'bot-1', robotCode: null }));
+    server.use(http.put('/api/platform/im-channels/WECOM/group-chat', async ({ request }) => {
+      saved = await request.json() as Record<string, unknown>;
+      return HttpResponse.json(ok(config({ provider: 'WECOM', appKey: 'bot-1', robotCode: null })));
+    }));
+    renderPanel('WECOM');
+    expect(await screen.findByDisplayValue('bot-1')).toBeInTheDocument();
+    expect(screen.getByLabelText('Bot ID')).toHaveValue('bot-1');
+    expect(screen.queryByLabelText('群聊 RobotCode')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Verification Token/)).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Secret'), 'new-secret');
+    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    await waitFor(() => expect(saved).toEqual({ enabled: true, version: 4, appKey: 'bot-1', appSecret: 'new-secret' }));
+  });
+
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(message, 'success').mockImplementation(

@@ -1,3 +1,4 @@
+import { USER_INFO_COMMAND } from '@/features/integration/channels/channelProtocol';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/shared/i18n';
 import { PageHead } from '@/shared/ui/PageHead';
@@ -21,6 +22,8 @@ import {
   updateMyDingTalkIdentity,
   updateMyFeishuIdentity,
   sendMyFeishuIdentityTest,
+  updateMyWeComIdentity,
+  sendMyWeComIdentityTest,
   type UserImIdentity,
 } from './profileApi';
 import {
@@ -61,6 +64,8 @@ function getImTestStatusText(hasIdentityRow: boolean, hasSavedIdentity: boolean,
   return i18n.t(identity.testAvailable ? 'profile:im.testAvailable' : 'profile:im.saveFirst');
 }
 
+const WECOM_PROVIDER = 'WECOM';
+
 export function ProfileSettingsPage() {
   const { t } = useTranslation('profile');
   const [searchParams, setSearchParams] = useSearchParams();
@@ -95,8 +100,9 @@ export function ProfileSettingsPage() {
 
   const identityRow = identityQuery.data?.[0];
   const provider = identityRow?.provider ?? 'DINGTALK';
-  const providerLabel = provider === 'FEISHU' ? t('im.feishu') : provider === 'DINGTALK' ? t('im.dingtalk') : provider;
+  const providerLabel = provider === 'FEISHU' ? t('im.feishu') : provider === 'DINGTALK' ? t('im.dingtalk') : provider === WECOM_PROVIDER ? t('im.wecom') : provider;
   const isFeishu = provider === 'FEISHU';
+  const isWeCom = provider === WECOM_PROVIDER;
   const hydratedProviderRef = useRef(provider);
   const hasIdentityRow = Boolean(identityRow);
   const identity = identityRow || EMPTY_IM_IDENTITY;
@@ -125,7 +131,7 @@ export function ProfileSettingsPage() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       const values = await form.validateFields();
-      return (provider === 'FEISHU' ? updateMyFeishuIdentity : updateMyDingTalkIdentity)({ externalUserId: values.externalUserId?.trim() || '' });
+      return (provider === WECOM_PROVIDER ? updateMyWeComIdentity : provider === 'FEISHU' ? updateMyFeishuIdentity : updateMyDingTalkIdentity)({ externalUserId: values.externalUserId?.trim() || '' });
     },
     onSuccess: async () => {
       message.success(i18n.t('profile:im.saved'));
@@ -137,7 +143,7 @@ export function ProfileSettingsPage() {
   });
 
   const testMutation = useMutation({
-    mutationFn: () => (provider === 'FEISHU' ? sendMyFeishuIdentityTest() : sendMyDingTalkIdentityTest()),
+    mutationFn: () => (provider === WECOM_PROVIDER ? sendMyWeComIdentityTest() : provider === 'FEISHU' ? sendMyFeishuIdentityTest() : sendMyDingTalkIdentityTest()),
     onSuccess: () => {
       message.success(i18n.t('profile:im.testSent'));
     },
@@ -226,8 +232,8 @@ export function ProfileSettingsPage() {
           >
             <div className="prof-channel">
               <div className="prof-channel-head">
-                <span className={isFeishu ? 'prof-provider-badge prof-provider-feishu' : 'prof-provider-badge prof-provider-dingtalk'} aria-hidden="true">
-                  {isFeishu ? t('im.feishuBadge') : t('im.dingtalkBadge')}
+                <span className={isWeCom ? 'prof-provider-badge prof-provider-wecom' : isFeishu ? 'prof-provider-badge prof-provider-feishu' : 'prof-provider-badge prof-provider-dingtalk'} aria-hidden="true">
+                  {isWeCom ? t('im.wecomBadge') : isFeishu ? t('im.feishuBadge') : t('im.dingtalkBadge')}
                 </span>
                 <div className="prof-channel-main">
                   <div className="prof-channel-name">{providerLabel}</div>
@@ -242,7 +248,7 @@ export function ProfileSettingsPage() {
               <Form.Item
                 label={t('im.label', { provider: providerLabel })}
                 name="externalUserId"
-                extra={isFeishu ? t('im.feishuHint') : t('im.dingtalkHint')}
+                extra={isWeCom ? t('im.wecomHint', { command: USER_INFO_COMMAND }) : isFeishu ? t('im.feishuHint') : t('im.dingtalkHint')}
                 style={{ marginTop: 14 }}
               >
                 <Input maxLength={256} placeholder={t('im.placeholder')} autoComplete="off" />

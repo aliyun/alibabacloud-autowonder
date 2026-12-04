@@ -148,9 +148,9 @@ public class ImReplyDeliveryService {
         if (availableAt == null || availableAt.getTime() > System.currentTimeMillis()) {
             return null;
         }
-        if (CHANNEL_DINGTALK.equals(channel)) {
+        if (!CHANNEL_FEISHU.equals(channel)) {
             // DingTalk has no idempotency key: an expired lease must never be resent blindly.
-            if (turnDao.expireUnconfirmedDelivery(turn.getId(), ERROR_DINGTALK_LEASE_EXPIRED) == 1) {
+            if (turnDao.expireUnconfirmedDelivery(turn.getId(), ("WECOM".equals(channel) ? "WeCom delivery acknowledgement expired" : ERROR_DINGTALK_LEASE_EXPIRED)) == 1) {
                 log.warn("IM reply delivery marked UNKNOWN outTurnId={} channel={} reason=lease_expired",
                         turn.getId(), channel);
             }

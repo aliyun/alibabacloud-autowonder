@@ -123,7 +123,10 @@
     "robotBlocked": "The platform {{provider}} bot is not configured",
     "identityBlocked": "Save your {{provider}} user ID before testing",
     "hint": "Save your {{provider}} user ID to receive assignment and test notifications. The channel is configured by the platform.",
-    "label": "{{provider}} user ID"
+    "label": "{{provider}} user ID",
+    "wecom": "WeCom intelligent bot",
+    "wecomHint": "Send {{command}} in a direct chat with the platform notification bot to obtain your userid, then save it and send a test message.",
+    "wecomBadge": "WC"
   },
   "federated": {
     "title": "Enterprise identity",

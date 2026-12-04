@@ -28,6 +28,17 @@ public class UserImIdentityController {
         return Result.ok(identityService.list(AutoWonderContext.get().getUserId()));
     }
 
+    @PutMapping("/wecom")
+    public Result<UserImIdentityVO> updateWeCom(@Valid @RequestBody UpdateUserImIdentityRequest request) {
+        return Result.ok(identityService.update(AutoWonderContext.get().getUserId(), "WECOM", request.getExternalUserId()));
+    }
+
+    @PostMapping("/wecom/test")
+    public Result<Void> testWeCom() {
+        identityService.sendTest(AutoWonderContext.get().getUserId(), "WECOM");
+        return Result.ok(null);
+    }
+
     @PutMapping("/feishu")
     public Result<UserImIdentityVO> updateFeishu(@Valid @RequestBody UpdateUserImIdentityRequest request) {
         return Result.ok(identityService.update(AutoWonderContext.get().getUserId(), "FEISHU", request.getExternalUserId()));

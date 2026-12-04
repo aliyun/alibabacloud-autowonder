@@ -21,7 +21,7 @@ export interface UpdatePlatformBrandingParams {
 }
 
 export interface PlatformImChannel {
-  provider: 'DINGTALK' | 'FEISHU' | string;
+  provider: 'DINGTALK' | 'FEISHU' | 'WECOM' | string;
   selected?: boolean;
   enabled: boolean;
   appKey: string;
@@ -40,13 +40,13 @@ export interface UpdateDingTalkImChannelParams {
 }
 
 export interface ImSelection {
-  provider: 'DINGTALK' | 'FEISHU' | string;
+  provider: 'DINGTALK' | 'FEISHU' | 'WECOM' | string;
   generation: number;
   activatedAt: string | null;
 }
 
 export interface GroupChatConfig {
-  provider: 'DINGTALK' | 'FEISHU' | string;
+  provider: 'DINGTALK' | 'FEISHU' | 'WECOM' | string;
   configured: boolean;
   ready: boolean;
   desiredEnabled: boolean;
@@ -68,7 +68,7 @@ export interface GroupChatConfig {
 
 /** Workspace-visible summary of the selected shared group-chat bot; never contains secrets. */
 export interface GroupChatPublicConfig {
-  provider: 'DINGTALK' | 'FEISHU' | string;
+  provider: 'DINGTALK' | 'FEISHU' | 'WECOM' | string;
   configured: boolean;
   ready: boolean;
   desiredEnabled: boolean;
@@ -204,4 +204,8 @@ export async function uploadBrandingLogo(file: File): Promise<{ logoUrl: string 
     headers: { 'Content-Type': 'multipart/form-data' },
   });
   return resp.data;
+}
+
+export async function updateWeComImChannel(params: UpdateDingTalkImChannelParams): Promise<PlatformImChannel> {
+  return (await apiClient.put<PlatformImChannel>('/api/platform/im-channels/wecom', params)).data;
 }

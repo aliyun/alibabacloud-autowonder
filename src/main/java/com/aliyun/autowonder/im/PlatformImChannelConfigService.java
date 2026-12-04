@@ -148,7 +148,7 @@ public class PlatformImChannelConfigService {
             }
             String appKey = normalizeLength(request.getAppKey(), 128, "appKey");
             String appSecret = normalizeLength(request.getAppSecret(), 1024, "appSecret");
-            String robotCode = normalizeLength(request.getRobotCode(), 128, "robotCode");
+            String robotCode = "WECOM".equals(provider) ? null : normalizeLength(request.getRobotCode(), 128, "robotCode");
             String baseUrl = normalizeHttpsUrl(request.getBaseUrl());
             boolean enabled = request.isEnabled();
             String credentialRef = appSecret == null ? null
@@ -157,6 +157,14 @@ public class PlatformImChannelConfigService {
             configDao.lockSelection();
             PlatformImChannelConfigDO existing = configDao.findByProviderAndPurpose(
                     provider, ImChannelPurpose.NOTIFY.name());
+            if ("WECOM".equals(provider)) {
+                if (existing != null && !Objects.equals(appKey, existing.getAppKey()) && appSecret == null) {
+                    requireNewApplicationCredentials(provider, appSecret, null);
+                }
+                rejectWeComOtherPurposeIdentityConflict(
+                        ImChannelPurpose.GROUP_CHAT.name(),
+                        existing == null ? null : existing.getAppKey(), appKey);
+            }
 
             PlatformImChannelConfigDO next = new PlatformImChannelConfigDO();
             next.setProvider(provider);
@@ -304,6 +312,11 @@ public class PlatformImChannelConfigService {
             if (identityGuard != null) {
                 identityGuard.assertGroupChatIdentityAvailable(
                         normalized, identity.appKey(), identity.robotCode());
+            }
+            if ("WECOM".equals(normalized)) {
+                rejectWeComOtherPurposeIdentityConflict(
+                        ImChannelPurpose.NOTIFY.name(),
+                        existing == null ? null : existing.getAppKey(), identity.appKey());
             }
 
             boolean identityChanged = identityDiffers(existing, identity);
@@ -500,7 +513,8 @@ public class PlatformImChannelConfigService {
             robotCode = null;
         } else {
             appKey = normalizeLength(request.getAppKey(), 128, "appKey");
-            robotCode = normalizeLength(request.getRobotCode(), 128, "robotCode");
+            robotCode = "DINGTALK".equals(provider)
+                    ? normalizeLength(request.getRobotCode(), 128, "robotCode") : null;
         }
         if (existing != null) {
             if (appKey == null) {
@@ -536,13 +550,29 @@ public class PlatformImChannelConfigService {
         }
     }
 
+    private void rejectWeComOtherPurposeIdentityConflict(String otherPurpose,
+                                                         String previousAppKey,
+                                                         String incomingAppKey) {
+        PlatformImChannelConfigDO other = configDao.findByProviderAndPurpose("WECOM", otherPurpose);
+        if (other == null) {
+            return;
+        }
+        if (hasText(incomingAppKey) && hasText(other.getAppKey())
+                && incomingAppKey.equals(other.getAppKey())
+                && (!hasText(previousAppKey) || !incomingAppKey.equals(previousAppKey))) {
+            throw new ImIdentityConflictException(
+                    ImIdentityConflictReason.NOTIFY_GROUP_IDENTITY_CONFLICT,
+                    java.util.List.of());
+        }
+    }
+
     private ImGroupChatCredentials mergeCredentials(ImGroupChatCredentials current,
                                                     String provider, String appSecret,
                                                     String verificationToken, String encryptKey,
                                                     boolean clearEncryptKey) {
         ImGroupChatCredentials base = current == null
                 ? new ImGroupChatCredentials(null, null, null) : current;
-        if ("DINGTALK".equals(provider)) {
+        if (!"FEISHU".equals(provider)) {
             return base.merge(appSecret, null, null, true);
         }
         return base.merge(appSecret, verificationToken, encryptKey, clearEncryptKey);
@@ -590,13 +620,13 @@ public class PlatformImChannelConfigService {
     private static boolean isNotifyComplete(PlatformImChannelConfigDO config) {
         return hasText(config.getAppKey())
                 && hasText(config.getCredentialRef())
-                && ("FEISHU".equals(config.getProvider()) || hasText(config.getRobotCode()));
+                && (!"DINGTALK".equals(config.getProvider()) || hasText(config.getRobotCode()));
     }
 
     private static boolean isGroupChatComplete(PlatformImChannelConfigDO config) {
         return hasText(config.getAppKey())
                 && hasText(config.getCredentialRef())
-                && ("FEISHU".equals(config.getProvider()) || hasText(config.getRobotCode()));
+                && (!"DINGTALK".equals(config.getProvider()) || hasText(config.getRobotCode()));
     }
 
     private boolean isGroupChatReadyConfig(PlatformImChannelConfigDO config) {

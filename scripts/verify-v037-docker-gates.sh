@@ -29,6 +29,7 @@ test_classes=(
   ExternalWorkitemLinkConcurrencyMySqlTest
   ExternalWorkitemIdentityMigrationMySqlTest
   SharedGroupChannelMySqlTest
+  WeComSchemaMySqlTest
   InsightsDeliveryMySqlTest
   SquadWorkflowConcurrencyMySqlTest
   SdlcStructureMySqlTest
@@ -53,6 +54,7 @@ report_classes=(
   com.aliyun.autowonder.integration.ExternalWorkitemLinkConcurrencyMySqlTest
   com.aliyun.autowonder.integration.ExternalWorkitemIdentityMigrationMySqlTest
   com.aliyun.autowonder.integration.SharedGroupChannelMySqlTest
+  com.aliyun.autowonder.integration.wecom.WeComSchemaMySqlTest
   com.aliyun.autowonder.insights.InsightsDeliveryMySqlTest
   com.aliyun.autowonder.squad.workflow.SquadWorkflowConcurrencyMySqlTest
   com.aliyun.autowonder.sdlc.SdlcStructureMySqlTest

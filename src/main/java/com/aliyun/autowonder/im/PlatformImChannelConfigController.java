@@ -55,6 +55,13 @@ public class PlatformImChannelConfigController {
         return Result.ok(configService.update(AutoWonderContext.get().getUserId(), "FEISHU", request));
     }
 
+    @PutMapping("/wecom")
+    public Result<PlatformImChannelConfigVO> updateWeCom(
+            @Valid @RequestBody UpdateDingTalkChannelRequest request) {
+        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "配置协作通知", "access.admin.im_denied");
+        return Result.ok(configService.update(AutoWonderContext.get().getUserId(), "WECOM", request));
+    }
+
     @PutMapping("/dingtalk")
     public Result<PlatformImChannelConfigVO> updateDingTalk(
             @Valid @RequestBody UpdateDingTalkChannelRequest request) {
