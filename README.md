@@ -87,6 +87,16 @@ Deployment details are in the
 [community runtime guide](docs/community/README.md) and the
 [Alibaba Cloud deployment Skill](skills/deploying-autowonder-on-alibaba-cloud/SKILL.md).
 
+To deploy AutoWonder on Alibaba Cloud, copy the prompt below into your agent.
+
+```text
+Clone https://github.com/aliyun/alibabacloud-autowonder.git and use the Alibaba
+Cloud deployment skill at skills/deploying-autowonder-on-alibaba-cloud/SKILL.md
+to collect the required information for a new deployment. Once I confirm the
+deployment plan and estimated cost, deploy and verify AutoWonder Community on
+Alibaba Cloud, then report the access URL and verification results.
+```
+
 To connect an executor, follow the [client Runtime guide (Chinese)](docs/runtime-usage.md).
 
 See the [changelog](CHANGELOG.md) for release highlights and upgrade notes.

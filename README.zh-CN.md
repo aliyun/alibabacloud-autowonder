@@ -74,6 +74,14 @@ AutoWonder 源于阿里云内部的 AI 原生工程实践，**推动软件交付
 部署详情请参阅[社区运行指南](docs/community/README.md)和
 [阿里云部署 Skill](skills/deploying-autowonder-on-alibaba-cloud/SKILL.md)。
 
+如需在阿里云上部署 AutoWonder，请将下面的提示词复制给你的 Agent。
+
+```text
+请克隆 https://github.com/aliyun/alibabacloud-autowonder.git，使用仓库内的阿里云部署 Skill
+（skills/deploying-autowonder-on-alibaba-cloud/SKILL.md），按新部署流程向我收集必要信息，
+待我确认部署方案和预估费用后，在阿里云上部署并验收 AutoWonder 社区版，最后提供访问地址和验收结果。
+```
+
 接入执行器请参阅[客户端 Runtime 使用指南](docs/runtime-usage.md)。
 
 版本亮点和升级注意事项请参阅[变更日志](CHANGELOG.md)。
