@@ -134,7 +134,7 @@ class ScheduledTaskControllerTest {
         ScheduledTaskService tasks = mock(ScheduledTaskService.class);
         BizException failure = assertThrows(BizException.class, () -> new ScheduledTaskController(tasks,
                 mock(ScheduledTaskRunDao.class), mock(ScheduledTaskTriggerService.class)).runNow(900L, null));
-        assertBilingual(failure, "requestId 必须提供", "requestId is required");
+        assertBilingual(failure, "requestId is required", "requestId is required");
         verifyNoInteractions(tasks);
     }
 

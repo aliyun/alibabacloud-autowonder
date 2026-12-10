@@ -11,7 +11,7 @@ export interface WorkspaceGuide {
   clientMessageId: string | null;
   version: number | null;
   globallyDisabled: boolean;
-  /** 57450 初始化能力是否已随平台技能目录安装；缺失时不能宣称可接力。 */
+  /** Whether the 57450 initialization capability is installed with the platform skill catalog; without it we cannot claim relay readiness. */
   capabilityReady: boolean;
 }
 
@@ -42,8 +42,8 @@ export function workspaceGuideQueryKey(workspaceId: number | null | undefined, u
   return ['workspace-guide', workspaceId, userId ?? null] as const;
 }
 
-/** 账号级「不再提示」偏好；与普通跳过分开，存在用户设置里跨设备生效。 */
+/** Account-level "don't remind again" preference; separate from a plain skip, stored in user settings so it applies across devices. */
 export const GUIDE_DISABLED_SETTING_KEY = 'workspace_guide.disabled';
 
-/** 账号偏好读取失败专属错误码；引导表、鉴权、网络失败保留各自错误码，不得归因到偏好。 */
+/** Error code dedicated to account-preference read failures; guide-table, auth and network failures keep their own codes and must not be attributed to the preference. */
 export const GUIDE_PREFERENCE_UNAVAILABLE_CODE = '40005';

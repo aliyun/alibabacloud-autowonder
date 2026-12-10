@@ -24,14 +24,14 @@ function renderNotice() {
   return render(
     <QueryClientProvider client={queryClient}>
       <PlatformAgentStatusNotice />
-      <div>页面内容</div>
+      <div>Page content</div>
     </QueryClientProvider>,
   );
 }
 
 function enterWorkspaceAs(accessLevel: 'ADMIN' | 'READ_WRITE' | 'READ_ONLY') {
   useAuthStore.getState().setCurrentWorkspace(
-    { id: 7, name: '星云工坊', description: '' },
+    { id: 7, name: 'Nebula Workshop', description: '' },
     accessLevel,
   );
 }
@@ -47,7 +47,7 @@ describe('PlatformAgentStatusNotice', () => {
     enterWorkspaceAs('READ_WRITE');
 
     renderNotice();
-    await screen.findByText('页面内容');
+    await screen.findByText('Page content');
 
     expect(requestCount).toBe(0);
     expect(document.querySelector('.ant-alert')).toBeNull();
@@ -69,10 +69,10 @@ describe('PlatformAgentStatusNotice', () => {
 
     renderNotice();
 
-    expect(await screen.findByText('建议配置平台智能体 Chief of Staff')).toBeInTheDocument();
-    // 走公共 NoticeTip：标题 + 一行用途说明，保持 message tip 的通用样式。
+    expect(await screen.findByText('Consider setting up the Chief of Staff platform agent')).toBeInTheDocument();
+    // Uses the shared NoticeTip: title + one-line purpose description, keeping the generic message-tip style.
     expect(document.querySelector('.aw-notice-tip')).not.toBeNull();
-    expect(screen.getByText('配置并启动执行器后，可自动接单、拆解需求，并调度数字员工协作交付。')).toBeInTheDocument();
+    expect(screen.getByText('With an executor configured and started, Chief picks up work items, breaks down requirements, and coordinates agents to deliver.')).toBeInTheDocument();
   });
 
   it('shows the offline reason on the executor page', async () => {
@@ -81,7 +81,7 @@ describe('PlatformAgentStatusNotice', () => {
 
     renderNotice();
 
-    expect(await screen.findByText('平台智能体 Chief of Staff 执行器全部离线')).toBeInTheDocument();
-    expect(screen.getByText('重新启动执行器后，自动接单与协作交付会自动恢复。')).toBeInTheDocument();
+    expect(await screen.findByText('All executors for the Chief of Staff platform agent are offline')).toBeInTheDocument();
+    expect(screen.getByText('Restart an executor to resume automatic intake and collaborative delivery.')).toBeInTheDocument();
   });
 });

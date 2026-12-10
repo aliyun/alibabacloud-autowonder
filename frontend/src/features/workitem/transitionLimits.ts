@@ -1,2 +1,2 @@
-/** 人工流转备注长度上限：与后端 `WorkitemService.MAX_TRANSITION_REASON_LENGTH` 保持一致。 */
+/** Max length of a manual transition reason: keep in sync with the backend `WorkitemService.MAX_TRANSITION_REASON_LENGTH`. */
 export const TRANSITION_REASON_MAX_LENGTH = 500;

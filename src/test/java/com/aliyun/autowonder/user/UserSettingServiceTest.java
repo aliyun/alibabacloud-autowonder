@@ -59,7 +59,7 @@ class UserSettingServiceTest {
 
     @Test
     void getIgnoresSoftDeletedRowSoDeleteReallyResetsToDefault() {
-        // 读取必须走带 is_deleted = 0 过滤的语句，否则「恢复默认」之后旧偏好还会被读回来。
+        // Reads must go through the statement filtered by is_deleted = 0, otherwise the old preference would still be read back after "restore defaults".
         when(dao.findLive(USER_ID, SEND_MODE_KEY)).thenReturn(null);
 
         assertNull(service.get(USER_ID, SEND_MODE_KEY).getValueJson());
@@ -106,8 +106,9 @@ class UserSettingServiceTest {
 
     @Test
     void upsertFallsBackToUpdateWhenConcurrentFirstWriteWinsTheUniqueKey() {
-        // 并发首写：本请求查不到已有行、insert 时对方已抢先插入，撞 uk_user_setting。
-        // 转成对同一行的 update 幂等落库，而不是把并发竞争放大成 500（工单 55511）。
+        // Concurrent first write: this request finds no existing row, but by insert time the other side has already
+        // inserted, colliding with uk_user_setting. Convert to an idempotent update of the same row instead of
+        // amplifying the race into a 500 (work item 55511).
         when(dao.findByUk(USER_ID, SEND_MODE_KEY)).thenReturn(null, row(9L, "\"shift-enter\"", 0));
         doThrow(new DuplicateKeyException("uk_user_setting")).when(dao).insert(any());
 
@@ -119,7 +120,7 @@ class UserSettingServiceTest {
 
     @Test
     void upsertRethrowsWhenUniqueKeyConflictHasNoCompetingRow() {
-        // 撞了唯一键却查不到冲突行：不是已知竞争形态，原样抛出让上层看到真实错误。
+        // Unique-key collision but no conflicting row found: not a known race shape; rethrow as-is so upper layers see the real error.
         when(dao.findByUk(USER_ID, SEND_MODE_KEY)).thenReturn(null, null);
         doThrow(new DuplicateKeyException("uk_user_setting")).when(dao).insert(any());
 
@@ -140,8 +141,9 @@ class UserSettingServiceTest {
 
     @Test
     void upsertRevivesSoftDeletedRowInsteadOfInsertingADuplicateKey() {
-        // uk_user_setting(user_id, setting_key) 不含 is_deleted，软删行仍占着唯一键槽位。
-        // 若这里走 insert，用户删除偏好后再改一次发送方式就会撞唯一键报 500。
+        // uk_user_setting(user_id, setting_key) does not include is_deleted, so soft-deleted rows still occupy the
+        // unique-key slot. Taking the insert path here would make "delete preference, then change the send method
+        // again" collide with the unique key and report a 500.
         when(dao.findByUk(USER_ID, SEND_MODE_KEY)).thenReturn(row(7L, "\"enter\"", 1));
 
         service.upsert(USER_ID, SEND_MODE_KEY, "\"shift-enter\"");

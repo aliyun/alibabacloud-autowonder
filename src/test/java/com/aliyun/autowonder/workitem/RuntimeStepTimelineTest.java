@@ -31,7 +31,7 @@ class RuntimeStepTimelineTest {
         return e;
     }
 
-    /** eventTime 为空、只有 gmtCreate 的事件。 */
+    /** An event with null eventTime and only gmtCreate. */
     private static DispatchRuntimeEventDO eventWithoutEventTime(long id, int order, String type, long epochMillis) {
         DispatchRuntimeEventDO e = new DispatchRuntimeEventDO();
         e.setId(id);
@@ -110,8 +110,8 @@ class RuntimeStepTimelineTest {
 
     @Test
     void doesNotMutateTheOrderOfSharedEventBuckets() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
-        // id 递增但 eventTime 乱序：若就地重排，lastEventOf 会从 completed 变成 started
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
+        // ids ascend but eventTime is out of order: re-sorting in place would flip lastEventOf from completed to started
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 9_000L),
                 event(2L, 1, "step.completed", 1_000L));
@@ -123,7 +123,7 @@ class RuntimeStepTimelineTest {
 
     @Test
     void fallsBackToGmtCreateWhenEventTimeIsNull() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
         List<DispatchRuntimeEventDO> events = List.of(
                 eventWithoutEventTime(1L, 1, "step.started", 1_000L),
                 eventWithoutEventTime(2L, 1, "step.completed", 6_000L));
@@ -135,7 +135,7 @@ class RuntimeStepTimelineTest {
 
     @Test
     void measuresASingleClosedInterval() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 1_000L),
                 event(2L, 1, "step.completed", 61_000L));
@@ -147,8 +147,8 @@ class RuntimeStepTimelineTest {
 
     @Test
     void sumsIntervalsAndExcludesTheGapBetweenThem() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
-        // 第一次 10s 失败，中间隔 100s（CR 在跑），第二次 20s 成功 → 应为 30s，不是 130s
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
+        // First attempt fails after 10s, a 100s gap follows (CR running), second attempt succeeds in 20s -> should be 30s, not 130s
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 0L),
                 event(2L, 1, "step.failed", 10_000L),
@@ -162,7 +162,7 @@ class RuntimeStepTimelineTest {
 
     @Test
     void usesNowForAnUnclosedInterval() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
         List<DispatchRuntimeEventDO> events = List.of(event(1L, 1, "step.started", 1_000L));
 
         RuntimeStepTimeline timeline = RuntimeStepTimeline.from(events, steps, new Date(46_000L));
@@ -193,7 +193,7 @@ class RuntimeStepTimelineTest {
 
     @Test
     void addsAnInFlightIntervalOnTopOfClosedOnes() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 0L),
                 event(2L, 1, "step.failed", 10_000L),
@@ -221,8 +221,8 @@ class RuntimeStepTimelineTest {
 
     @Test
     void countsGateAndFixRequiredTimeInsideTheStep() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
-        // gate 与 fix_required 不闭合区间，其耗时算在该步骤内
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
+        // gate and fix_required do not close the interval; their time counts within the step
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 0L),
                 event(2L, 1, "step.gate_started", 20_000L),
@@ -237,7 +237,7 @@ class RuntimeStepTimelineTest {
 
     @Test
     void returnsNullWhenTheStepNeverStarted() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"), step(2L, 2, "自测"));
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"), step(2L, 2, "Self-test"));
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 0L),
                 event(2L, 1, "step.completed", 5_000L));
@@ -249,7 +249,7 @@ class RuntimeStepTimelineTest {
 
     @Test
     void returnsZeroRatherThanNullForAnInstantStep() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 5_000L),
                 event(2L, 1, "step.completed", 5_000L));
@@ -261,8 +261,8 @@ class RuntimeStepTimelineTest {
 
     @Test
     void pairsIntervalsCorrectlyWhenEventsArriveOutOfOrder() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
-        // 入参顺序与时间顺序不一致，耗时仍应为 8s
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
+        // Input order differs from time order; the duration should still be 8s
         List<DispatchRuntimeEventDO> events = List.of(
                 event(2L, 1, "step.completed", 9_000L),
                 event(1L, 1, "step.started", 1_000L));
@@ -274,7 +274,7 @@ class RuntimeStepTimelineTest {
 
     @Test
     void keepsTheEarliestStartWhenStartedRepeatsWithoutATerminal() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 0L),
                 event(2L, 1, "step.started", 30_000L),
@@ -287,8 +287,8 @@ class RuntimeStepTimelineTest {
 
     @Test
     void clampsNegativeIntervalsToZeroOnClockSkew() {
-        List<SdlcStepDO> steps = List.of(step(1L, 1, "编码"));
-        // completed 的 id 更大但时间早于 started（客户端时钟回拨）
+        List<SdlcStepDO> steps = List.of(step(1L, 1, "Coding"));
+        // completed has a larger id but an earlier time than started (client clock rolled back)
         List<DispatchRuntimeEventDO> events = List.of(
                 event(1L, 1, "step.started", 10_000L),
                 event(2L, 1, "step.completed", 4_000L));
@@ -306,8 +306,8 @@ class RuntimeStepTimelineTest {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
             DispatchRuntimeEventDO event = new DispatchRuntimeEventDO(); event.setEventType("step.gate_started");
             assertEquals("Start validation", org.springframework.test.util.ReflectionTestUtils.invokeMethod(RuntimeStepTimeline.class, "labelOf", event));
-            event.setMessage("开始校验");
-            assertEquals("开始校验", org.springframework.test.util.ReflectionTestUtils.invokeMethod(RuntimeStepTimeline.class, "labelOf", event));
+            event.setMessage("Validation started");
+            assertEquals("Validation started", org.springframework.test.util.ReflectionTestUtils.invokeMethod(RuntimeStepTimeline.class, "labelOf", event));
         } finally { org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous); }
     }
 

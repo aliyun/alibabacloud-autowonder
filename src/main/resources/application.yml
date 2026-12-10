@@ -68,8 +68,8 @@ s3:
 autowonder:
   version: ${AUTOWONDER_VERSION:1.4.1}
   public-base-url: ${AUTOWONDER_PUBLIC_BASE_URL:http://localhost:7001}
-  # 社区版本：为 true 时前端隐藏新建 MCP 令牌入口中的「更多客户端接入」。
-  # 支持环境变量 AUTOWONDER_COMMUNITY_EDITION 覆盖。
+  # Community edition: when true, the frontend hides "More clients" in the new MCP token entry.
+  # Can be overridden via the AUTOWONDER_COMMUNITY_EDITION environment variable.
   community-edition: ${AUTOWONDER_COMMUNITY_EDITION:true}
   telemetry:
     # Additional metric/business export switch; AUTOWONDER_SLS_ENABLED still gates all SLS.
@@ -115,8 +115,10 @@ autowonder:
       max-input-bytes: ${AUTOWONDER_SQUAD_WORKFLOW_MAX_INPUT_BYTES:2097152}
   runtime:
     recommended-version: ${AUTOWONDER_RUNTIME_RECOMMENDED_VERSION:0.3.48}
-    # 全局自动升级开关：开启后服务端发现执行器版本落后就自动下发升级指令。默认开启；
-    # 关闭请改这里（或设同名环境变量）后重启服务端，手动与批量升级不受它影响。
+    # Global auto-upgrade switch: when on, the server automatically sends an upgrade command
+    # once it detects an executor version lagging behind. Enabled by default; to disable, change
+    # this value (or set the environment variable of the same name) and restart the server.
+    # Manual and bulk upgrades are not affected by it.
     executor-auto-update-enabled: ${AUTOWONDER_RUNTIME_EXECUTOR_AUTO_UPDATE_ENABLED:true}
   frontend-project:
     probe:

@@ -37,16 +37,16 @@ describe('FeishuBindingPanel', () => {
       }),
     );
     renderPanel();
-    await user.click(await screen.findByRole('button', { name: '新建飞书绑定' }));
-    expect(await screen.findByText('先获取群 ID')).toBeInTheDocument();
-    expect(screen.getByText('群 ID 指 chat_id（以 oc_ 开头）。请先在飞书后台配置事件订阅与所需权限。')).toBeInTheDocument();
-    await user.type(await screen.findByLabelText('群 ID'), 'oc_group');
-    await user.click(screen.getByLabelText('关联数字员工'));
+    await user.click(await screen.findByRole('button', { name: 'New Feishu binding' }));
+    expect(await screen.findByText('Get the group ID first')).toBeInTheDocument();
+    expect(screen.getByText('The group ID is the chat_id (starting with oc_). Configure event subscriptions and the required permissions in Feishu first.')).toBeInTheDocument();
+    await user.type(await screen.findByLabelText('Group ID'), 'oc_group');
+    await user.click(screen.getByLabelText('Linked Agent'));
     await user.click(await screen.findByText('Alpha'));
-    await user.click(screen.getByRole('button', { name: '保存' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
     // One save closes the drawer; no second save and no group confirmation step.
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '新建飞书绑定' })).not.toBeInTheDocument());
-    expect(screen.queryByRole('dialog', { name: /等待群内确认/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New Feishu binding' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('dialog', { name: /awaiting group confirmation/ })).not.toBeInTheDocument();
     expect(payload).toMatchObject({ bindingMode: 'SHARED', groupId: 'oc_group', agentId: 7, status: 'ENABLED' });
     expect(payload).not.toHaveProperty('appSecret');
   });
@@ -59,10 +59,10 @@ describe('FeishuBindingPanel', () => {
     renderPanel();
 
     expect(await screen.findByText('oc_shared')).toBeInTheDocument();
-    expect(screen.getByText('共享群聊')).toBeInTheDocument();
-    expect(screen.getByText('旧独立机器人')).toBeInTheDocument();
-    expect(screen.queryByText(/已确认：/)).not.toBeInTheDocument();
-    expect(screen.queryByText('群确认')).not.toBeInTheDocument();
+    expect(screen.getByText('Shared group chat')).toBeInTheDocument();
+    expect(screen.getByText('Legacy standalone bot')).toBeInTheDocument();
+    expect(screen.queryByText(/Confirmed:/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Group confirmation')).not.toBeInTheDocument();
     // The legacy row is located by its application identity, never a fabricated group ID.
     expect(screen.getByText('cli_test')).toBeInTheDocument();
   });
@@ -82,13 +82,13 @@ describe('FeishuBindingPanel', () => {
     );
     renderPanel();
     await screen.findByText('oc_group');
-    await user.click(screen.getByRole('button', { name: '新建飞书绑定' }));
-    await user.type(await screen.findByLabelText('群 ID'), 'oc_group');
-    await user.click(screen.getByLabelText('关联数字员工'));
+    await user.click(screen.getByRole('button', { name: 'New Feishu binding' }));
+    await user.type(await screen.findByLabelText('Group ID'), 'oc_group');
+    await user.click(screen.getByLabelText('Linked Agent'));
     await user.click(await screen.findByText('Alpha', { selector: '.ant-select-item-option-content' }));
-    await user.click(screen.getByRole('button', { name: '保存' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    const detail = within(await screen.findByRole('dialog', { name: '绑定详情' }));
+    const detail = within(await screen.findByRole('dialog', { name: 'Binding details' }));
     expect(detail.getByText('oc_group')).toBeInTheDocument();
     expect(posts).toBe(1);
   });
@@ -101,10 +101,10 @@ describe('FeishuBindingPanel', () => {
         payload = await request.json() as Record<string, unknown>; return HttpResponse.json(ok({ ...binding, version: 1 }));
       }),
     );
-    renderPanel(); await user.click(await screen.findByRole('button', { name: /编\s*辑/ }));
+    renderPanel(); await user.click(await screen.findByRole('button', { name: /Edit/ }));
     expect(screen.getByLabelText('App ID')).toBeDisabled();
     expect(screen.getByLabelText('App Secret')).toHaveValue('');
-    await user.click(screen.getByRole('button', { name: '保存' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(payload).toMatchObject({ version: 0, appId: 'cli_test', agentId: 7 }));
     expect(payload?.appSecret).toBeUndefined(); expect(payload?.verificationToken).toBeUndefined();
   });
@@ -112,8 +112,8 @@ describe('FeishuBindingPanel', () => {
   it('denies creation for read-only members', async () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_ONLY');
     server.use(http.get('/api/integrations/feishu/bindings', () => HttpResponse.json(ok([]))));
-    renderPanel(); await userEvent.click(await screen.findByRole('button', { name: '新建飞书绑定' }));
-    expect(await screen.findByText('当前为只读权限，新建飞书绑定需要管理员权限')).toBeInTheDocument();
+    renderPanel(); await userEvent.click(await screen.findByRole('button', { name: 'New Feishu binding' }));
+    expect(await screen.findByText('Current access: Read-only access. New Feishu binding requires Administrator access.')).toBeInTheDocument();
     expect(screen.queryByLabelText('App ID')).not.toBeInTheDocument();
   });
 
@@ -129,11 +129,11 @@ describe('FeishuBindingPanel', () => {
     await screen.findByText('cli_test');
 
     const row = screen.getByText('cli_test').closest('tr') as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: /删\s*除/ }));
+    await user.click(within(row).getByRole('button', { name: /Delete/ }));
     const popup = within(await screen.findByRole('tooltip'));
-    expect(popup.getByText('确认删除该绑定？')).toBeInTheDocument();
-    expect(popup.getByText('删除该绑定会立即停止其群聊服务，且不可恢复。')).toBeInTheDocument();
-    await user.click(popup.getByRole('button', { name: '删除绑定' }));
+    expect(popup.getByText('Delete this binding?')).toBeInTheDocument();
+    expect(popup.getByText('Deleting this binding stops its group-chat service immediately and cannot be undone.')).toBeInTheDocument();
+    await user.click(popup.getByRole('button', { name: 'Delete binding' }));
     await waitFor(() => expect(removed).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.queryByText('cli_test')).not.toBeInTheDocument());
   });
@@ -149,9 +149,9 @@ describe('FeishuBindingPanel', () => {
     await screen.findByText('cli_test');
 
     const row = screen.getByText('cli_test').closest('tr') as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: /删\s*除/ }));
+    await user.click(within(row).getByRole('button', { name: /Delete/ }));
     const popup = within(await screen.findByRole('tooltip'));
-    await user.click(popup.getByRole('button', { name: /取\s*消/ }));
+    await user.click(popup.getByRole('button', { name: /Cancel/ }));
 
     expect(removed).not.toHaveBeenCalled();
     expect(screen.getByText('cli_test')).toBeInTheDocument();
@@ -165,11 +165,11 @@ describe('FeishuBindingPanel', () => {
     );
     renderPanel();
     await screen.findByText('cli_test');
-    await userEvent.click(screen.getByRole('button', { name: '详情' }));
-    const detail = within(await screen.findByRole('dialog', { name: '绑定详情' }));
-    await userEvent.click(detail.getByRole('button', { name: '删除绑定' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const detail = within(await screen.findByRole('dialog', { name: 'Binding details' }));
+    await userEvent.click(detail.getByRole('button', { name: 'Delete binding' }));
     const confirm = await screen.findByRole('tooltip');
-    await userEvent.click(within(confirm).getByRole('button', { name: '删除绑定' }));
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Delete binding' }));
     await waitFor(() => expect(removed).toHaveBeenCalledOnce());
   });
 
@@ -184,11 +184,11 @@ describe('FeishuBindingPanel', () => {
     await screen.findByText('cli_test');
 
     const row = screen.getByText('cli_test').closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: /删\s*除/ }));
+    await userEvent.click(within(row).getByRole('button', { name: /Delete/ }));
     const popup = within(await screen.findByRole('tooltip'));
-    await userEvent.click(popup.getByRole('button', { name: '删除绑定' }));
+    await userEvent.click(popup.getByRole('button', { name: 'Delete binding' }));
 
-    expect(await screen.findByText('当前为只读权限，删除绑定需要管理员权限')).toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read-only access. Delete binding requires Administrator access.')).toBeInTheDocument();
     expect(removed).not.toHaveBeenCalled();
   });
 });

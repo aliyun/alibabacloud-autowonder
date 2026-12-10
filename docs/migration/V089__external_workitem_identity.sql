@@ -1,17 +1,17 @@
--- 外部工单身份唯一：同一租户、同一来源下，一张外部工单只能映射一个本地工单。
--- Aone 以唯一工单号去重，同一工单可同时属于多个项目；项目绑定不能作为本地去重依据。
+-- External work item identity uniqueness: within the same tenant and the same source, one external work item may map to only one local work item.
+-- Aone deduplicates by unique work item number; the same work item can belong to multiple projects at once, so project bindings cannot serve as the local deduplication basis.
 --
--- 安全策略：本迁移不删除任何存量映射。
--- 1) 先整表备份；备份表已存在时迁移直接失败，避免重跑沿用旧快照。
--- 2) 生成冲突清单与孤儿清单；只要存在未处理项，迁移在加唯一键前显式中断。
--- 3) 人工按清单处理（见 MR 描述中的独立清理方案）后，移走旧备份表再重跑。
--- 不要在 mysql CLI 使用 --force，否则可能绕过冲突阻断并只留下唯一键错误。
+-- Safety policy: this migration deletes no legacy mappings.
+-- 1) Back up the whole table first; if the backup table already exists the migration fails immediately, preventing re-runs from reusing a stale snapshot.
+-- 2) Generate conflict and orphan lists; as long as unhandled items exist, the migration aborts explicitly before adding the unique key.
+-- 3) After handling the lists manually (see the standalone cleanup plan in the MR description), move the old backup table away and re-run.
+-- Do not use --force in the mysql CLI; it could bypass the conflict block and leave only unique-key errors.
 
--- 1. 迁移前快照。重跑前必须先把上一轮备份表改名/移走。
+-- 1. Pre-migration snapshot. Before re-running, rename/move away the previous backup table first.
 CREATE TABLE external_workitem_link_backup_v089 AS
 SELECT * FROM external_workitem_link;
 
--- 2. 冲突清单：每条重复映射一行，附带交付/评论历史，供人工决定保留哪一份。
+-- 2. Conflict list: one row per duplicate mapping, with delivery/comment history, for manually deciding which copy to keep.
 DROP TABLE IF EXISTS external_workitem_identity_conflicts_v089;
 CREATE TABLE external_workitem_identity_conflicts_v089 (
   tenant_id BIGINT UNSIGNED NOT NULL,
@@ -27,7 +27,7 @@ CREATE TABLE external_workitem_identity_conflicts_v089 (
   active_dispatch_count BIGINT NOT NULL,
   external_comment_link_count BIGINT NOT NULL,
   PRIMARY KEY (tenant_id, provider, external_workitem_id, link_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='V089 待人工处理的重复外部工单映射';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='V089 duplicate external work item mappings pending manual handling';
 
 INSERT INTO external_workitem_identity_conflicts_v089
 (tenant_id, provider, external_workitem_id, link_id, binding_id, workitem_id,
@@ -55,7 +55,7 @@ WHERE EXISTS (
     AND l2.external_workitem_id = l.external_workitem_id AND l2.id <> l.id
 );
 
--- 3. 孤儿清单：工单已删除/不存在但映射仍在，会占用新的租户级唯一身份。
+-- 3. Orphan list: the work item is deleted/missing but the mapping remains, which would occupy the new tenant-level unique identity.
 DROP TABLE IF EXISTS external_workitem_identity_orphans_v089;
 CREATE TABLE external_workitem_identity_orphans_v089 (
   tenant_id BIGINT UNSIGNED NOT NULL,
@@ -66,7 +66,7 @@ CREATE TABLE external_workitem_identity_orphans_v089 (
   workitem_id BIGINT UNSIGNED NOT NULL,
   workitem_missing TINYINT NOT NULL,
   PRIMARY KEY (tenant_id, provider, external_workitem_id, link_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='V089 待人工处理的孤儿外部工单映射';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='V089 orphan external work item mappings pending manual handling';
 
 INSERT INTO external_workitem_identity_orphans_v089
 (tenant_id, provider, external_workitem_id, link_id, binding_id, workitem_id, workitem_missing)
@@ -76,8 +76,8 @@ FROM external_workitem_link l
 LEFT JOIN workitem w ON w.id = l.workitem_id AND w.tenant_id = l.tenant_id
 WHERE w.id IS NULL OR w.is_deleted = 1;
 
--- 4. 未处理项阻断：向单行 guard 表再次插入 1 会触发主键冲突并中断脚本。
---    报错表名 v089_blocked_* 即原因；清单表保留供人工核查。
+-- 4. Unhandled-item block: inserting 1 again into the single-row guard table triggers a primary-key conflict and aborts the script.
+--    The failing table name v089_blocked_* is the reason; the list tables are kept for manual inspection.
 DROP TABLE IF EXISTS v089_blocked_by_duplicate_links;
 CREATE TABLE v089_blocked_by_duplicate_links (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;
 INSERT INTO v089_blocked_by_duplicate_links VALUES (1);
@@ -92,11 +92,11 @@ INSERT INTO v089_blocked_by_orphan_links
 SELECT 1 FROM external_workitem_identity_orphans_v089 LIMIT 1;
 DROP TABLE v089_blocked_by_orphan_links;
 
--- 5. 存量无冲突后，添加租户级唯一键。
+-- 5. Once legacy data has no conflicts, add the tenant-level unique key.
 ALTER TABLE external_workitem_link
   ADD UNIQUE KEY uk_external_workitem_identity (tenant_id, provider, external_workitem_id);
 
--- 回滚（先删唯一键再恢复备份；恢复前确认备份表是本次执行前快照）：
+-- Rollback (drop the unique key first, then restore the backup; confirm the backup table is the snapshot from before this run):
 -- ALTER TABLE external_workitem_link DROP INDEX uk_external_workitem_identity;
 -- DELETE FROM external_workitem_link;
 -- INSERT INTO external_workitem_link SELECT * FROM external_workitem_link_backup_v089;

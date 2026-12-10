@@ -26,9 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 
 /**
- * 真实 MySQL 8 上的交付统计回归：用真实 Mapper XML 执行两个统计接口的取数路径并校验口径。
- * 注意仓库标准容器镜像 mysql:8.4.4 会接受「JOIN ... ON 引用外层查询列」的旧写法，
- * 无法复现客户侧 MySQL 的 Unknown column 报错，因此作用域回归由 DeliveredScopeSqlTest 结构用例兜底。
+ * Delivery statistics regression on real MySQL 8: runs the data paths of the two statistics endpoints with the real
+ * Mapper XML and validates the scope. Note that the repository's standard container image mysql:8.4.4 accepts the old
+ * "JOIN ... ON referencing outer-query columns" style, so it cannot reproduce the customer-side MySQL Unknown column error;
+ * the scope regression is therefore backstopped by the structural case in DeliveredScopeSqlTest.
  */
 @Testcontainers(disabledWithoutDocker = true)
 class InsightsDeliveryMySqlTest {
@@ -54,7 +55,7 @@ class InsightsDeliveryMySqlTest {
             var overview = new DeliveryOverviewService(session.getMapper(DeliveryOverviewDao.class))
                     .overview(9L, LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 8));
             assertEquals(7L, overview.getCreated().getCount());
-            // 301/302/304 完成于区间内；303 模板不符、305 重开、306 取消、307 上界排他、308 他租户、309 已删除均不计
+            // 301/302/304 completed within the range; 303 template mismatch, 305 reopened, 306 canceled, 307 exclusive upper bound, 308 other tenant, 309 deleted are all excluded
             assertEquals(3L, overview.getDelivered().getCount());
             assertEquals(1L, overview.getDelivered().getPrevious().getCount());
             assertEquals(200.0, overview.getDelivered().getChangePercent().doubleValue());
@@ -62,13 +63,13 @@ class InsightsDeliveryMySqlTest {
             var delivery = new RequirementDeliveryService(session.getMapper(RequirementDeliveryDao.class),
                     mock(UserSettingService.class))
                     .get(9L, null, LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 8));
-            // REQ 口径：TASK 304 不计，模板不符 303 不计
+            // REQ scope: TASK 304 excluded, template-mismatch 303 excluded
             assertEquals(2L, delivery.getSummary().getDeliveredCount());
             assertEquals(1L, delivery.getSummary().getPrevious().getDeliveredCount());
             var samples = delivery.getSamples();
             assertEquals(List.of(301L, 302L),
                     samples.stream().map(RequirementDeliveryVO.Sample::getWorkitemId).toList());
-            // 301: 01-05 08:00 首次正式派发 → 01-06 10:00 完成 = 26h；302 无派发，时长为缺失样本
+            // 301: 01-05 08:00 first formal dispatch → 01-06 10:00 completion = 26h; 302 has no dispatch, its duration is a missing sample
             assertEquals(93_600L, samples.get(0).getDurationSeconds().longValue());
             assertNull(samples.get(0).getMetTarget());
             assertEquals("MISSING_DELIVERY_START", samples.get(1).getMissingReason());
@@ -104,20 +105,20 @@ class InsightsDeliveryMySqlTest {
 
     private void seedRows() {
         jdbc.execute("INSERT INTO status_node VALUES "
-                + "(1,9,500,'INIT','待处理','INIT'),(2,9,500,'IN_PROGRESS','进行中','IN_PROGRESS'),"
-                + "(3,9,500,'DONE','已完成','DONE'),(4,9,500,'CANCELED','已取消','CANCELED'),"
-                + "(5,99,500,'DONE','已完成','DONE')");
+                + "(1,9,500,'INIT','New','INIT'),(2,9,500,'IN_PROGRESS','In Progress','IN_PROGRESS'),"
+                + "(3,9,500,'DONE','Done','DONE'),(4,9,500,'CANCELED','Canceled','CANCELED'),"
+                + "(5,99,500,'DONE','Done','DONE')");
         jdbc.execute("INSERT INTO workitem VALUES "
-                + "(301,9,'首次完成',500,3,'REQ','2026-01-06 09:00:00',0),"
-                + "(302,9,'重复完成',500,3,'REQ','2026-01-06 09:00:00',0),"
-                + "(303,9,'模板不符',501,3,'REQ','2026-01-06 09:00:00',0),"
-                + "(304,9,'任务完成',500,3,'TASK','2026-01-06 09:00:00',0),"
-                + "(305,9,'重开未完成',500,2,'REQ','2026-01-06 09:00:00',0),"
-                + "(306,9,'已取消',500,4,'REQ','2026-01-06 09:00:00',0),"
-                + "(307,9,'上界排他',500,3,'REQ','2026-01-06 09:00:00',0),"
-                + "(308,99,'其他租户',500,5,'REQ','2026-01-06 09:00:00',0),"
-                + "(309,9,'已删除',500,3,'REQ','2026-01-06 09:00:00',1),"
-                + "(310,9,'上期完成',500,3,'REQ','2026-01-03 09:00:00',0)");
+                + "(301,9,'First completion',500,3,'REQ','2026-01-06 09:00:00',0),"
+                + "(302,9,'Repeated completion',500,3,'REQ','2026-01-06 09:00:00',0),"
+                + "(303,9,'Template mismatch',501,3,'REQ','2026-01-06 09:00:00',0),"
+                + "(304,9,'Task completion',500,3,'TASK','2026-01-06 09:00:00',0),"
+                + "(305,9,'Reopened not completed',500,2,'REQ','2026-01-06 09:00:00',0),"
+                + "(306,9,'Canceled',500,4,'REQ','2026-01-06 09:00:00',0),"
+                + "(307,9,'Exclusive upper bound',500,3,'REQ','2026-01-06 09:00:00',0),"
+                + "(308,99,'Other tenant',500,5,'REQ','2026-01-06 09:00:00',0),"
+                + "(309,9,'Deleted',500,3,'REQ','2026-01-06 09:00:00',1),"
+                + "(310,9,'Completed in previous period',500,3,'REQ','2026-01-03 09:00:00',0)");
         jdbc.execute("INSERT INTO workitem_event VALUES "
                 + "(1,9,301,'STATUS_CHANGE','DONE','2026-01-06 10:00:00'),"
                 + "(2,9,302,'STATUS_CHANGE','DONE','2026-01-04 10:00:00'),"

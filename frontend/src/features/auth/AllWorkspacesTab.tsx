@@ -24,7 +24,7 @@ const PAGE_SIZE = 20;
 const KEYWORD_DEBOUNCE_MS = 300;
 
 interface AllWorkspacesTabProps {
-  /** 切换成功后要恢复的站内目标；由空间选择页传入，缺省落到首页。 */
+  /** In-app target to restore after a successful switch; passed in by the workspace selection page, defaults to the home page. */
   switchDestination?: string;
 }
 
@@ -148,7 +148,7 @@ export function AllWorkspacesTab({ switchDestination = '/' }: AllWorkspacesTabPr
     <WorkspaceEditModal workspace={editTarget} onClose={() => setEditTarget(null)} />
     <WorkspaceDeleteModal workspace={deleteTarget} onDeleted={handleDeleted} onClose={() => setDeleteTarget(null)} />
     <Modal title={t('workspace.withdraw')} open={cancelTarget !== null} okText={t('workspace.confirmWithdraw')}
-      // 原型用原生 dialog，关闭后不把焦点还给「撤销」触发按钮；antd 默认还原会留下 :focus-visible 主题色描边。
+      // The prototype uses a native dialog and does not return focus to the "Withdraw" trigger button after closing; antd's default focus restoration leaves a :focus-visible themed outline.
       focusTriggerAfterClose={false}
       cancelText={t('action.back')} okButtonProps={{ danger: true }} confirmLoading={cancelling}
       onCancel={() => setCancelTargetId(null)} onOk={handleCancelRequest} destroyOnHidden

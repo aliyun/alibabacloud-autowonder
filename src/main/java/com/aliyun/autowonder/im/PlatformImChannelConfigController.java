@@ -51,14 +51,14 @@ public class PlatformImChannelConfigController {
     @PutMapping("/feishu")
     public Result<PlatformImChannelConfigVO> updateFeishu(
             @Valid @RequestBody UpdateDingTalkChannelRequest request) {
-        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "配置协作通知", "access.admin.im_denied");
+        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "configure collaboration notifications", "access.admin.im_denied");
         return Result.ok(configService.update(AutoWonderContext.get().getUserId(), "FEISHU", request));
     }
 
     @PutMapping("/dingtalk")
     public Result<PlatformImChannelConfigVO> updateDingTalk(
             @Valid @RequestBody UpdateDingTalkChannelRequest request) {
-        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "配置协作通知", "access.admin.im_denied");
+        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "configure collaboration notifications", "access.admin.im_denied");
         return Result.ok(configService.updateDingTalk(
                 AutoWonderContext.get().getUserId(), request));
     }
@@ -71,21 +71,21 @@ public class PlatformImChannelConfigController {
     @PutMapping("/selection")
     public Result<PlatformImSelectionVO> selectProvider(
             @Valid @RequestBody SelectImChannelRequest request) {
-        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "配置协作渠道", "access.admin.im_selection_denied");
+        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "configure the collaboration channel", "access.admin.im_selection_denied");
         return Result.ok(configService.selectProvider(AutoWonderContext.get().getUserId(),
                 request.getProvider(), request.getExpectedGeneration()));
     }
 
     @GetMapping("/{provider}/group-chat")
     public Result<GroupChatConfigVO> groupChat(@PathVariable String provider) {
-        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "配置共享群聊机器人", "access.admin.im_group_chat_denied");
+        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "configure the shared group-chat bot", "access.admin.im_group_chat_denied");
         return Result.ok(withStatus(configService.groupChat(provider)));
     }
 
     @PutMapping("/{provider}/group-chat")
     public Result<GroupChatConfigVO> updateGroupChat(@PathVariable String provider,
                                                      @Valid @RequestBody UpdateGroupChatConfigRequest request) {
-        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "配置共享群聊机器人", "access.admin.im_group_chat_denied");
+        systemAdminService.requireSystemAdmin(AutoWonderContext.get().getUserId(), "configure the shared group-chat bot", "access.admin.im_group_chat_denied");
         return Result.ok(withStatus(configService.updateGroupChat(
                 AutoWonderContext.get().getUserId(), provider, request)));
     }

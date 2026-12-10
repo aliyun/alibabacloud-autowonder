@@ -20,9 +20,10 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 外部身份的绑定关系：绑定键是 (providerId, issuer, subject) 三段组，email/UPN 只做展示同步，
- * 绝不参与匹配，因此 IdP 侧改邮箱或改 UPN 不会迁移账号。冲突（身份已绑定其他账号）一律拒绝，
- * 不会因邮箱相同而自动合并。
+ * External identity bindings: the binding key is the (providerId, issuer, subject) triple; email/UPN are
+ * only synced for display and never participate in matching, so changing the email or UPN on the IdP side
+ * does not migrate the account. Conflicts (identity already bound to another account) are always rejected;
+ * accounts are never auto-merged just because the emails match.
  */
 @Service
 public class FederatedIdentityService {
@@ -67,7 +68,7 @@ public class FederatedIdentityService {
         return identityDao.findBinding(identity.providerId(), identity.issuer(), identity.subject());
     }
 
-    /** 幂等建绑：同一账号重复绑定同一身份直接返回已有记录；身份已被他人占用则拒绝。 */
+    /** Idempotent binding creation: re-binding the same identity to the same account returns the existing record; reject if the identity is already occupied by someone else. */
     public FederatedIdentityDO createBinding(ExternalIdentity identity, Long userId) {
         if (userId == null) {
             throw new BizException(ErrorCode.FEDERATION_BIND_TICKET_INVALID);
@@ -90,7 +91,7 @@ public class FederatedIdentityService {
         try {
             identityDao.insert(record);
         } catch (DuplicateKeyException e) {
-            // 并发回调可能同时到达：唯一键兜底，冲突方按「已绑定他人」处理。
+            // Concurrent callbacks may arrive at the same time: the unique key is the fallback, and the losing side is treated as "already bound to someone else".
             FederatedIdentityDO raced = findBinding(identity);
             if (raced != null && raced.getUserId().equals(userId)) {
                 return raced;
@@ -100,12 +101,12 @@ public class FederatedIdentityService {
         return record;
     }
 
-    /** 登录成功刷新展示信息与最近登录时间；email 变更不会改写绑定键。 */
+    /** Refresh display information and last login time on successful login; an email change never rewrites the binding key. */
     public void touchLogin(FederatedIdentityDO binding, ExternalIdentity identity) {
         identityDao.updateLastLogin(binding.getId(), identity.displayName(), identity.email());
     }
 
-    /** 首次绑定（未登录）：用已验证的企业身份 + 已有 AutoWonder 账号凭据认领一条绑定并直接进入会话。 */
+    /** First-time binding (not signed in): claim a binding with a verified enterprise identity plus existing AutoWonder account credentials and enter the session directly. */
     public LoginResponse bindWithCredentials(SsoBindRequest request) {
         String ticket = request == null ? null : request.getTicket();
         FederationTicket data = requireBindingTicket(ticket);
@@ -116,18 +117,18 @@ public class FederatedIdentityService {
         if (user == null || user.getPasswordHash() == null
                 || !PasswordEncoderUtil.matches(password, user.getPasswordHash())) {
             throw BizException.keyed(ErrorCode.UNAUTHORIZED, "user.credentials_incorrect", null,
-                    "用户名或密码错误");
+                    "Incorrect username or password.");
         }
         requireActiveUser(user);
         createBinding(toIdentity(data), user.getId());
         stateStore.deleteTicket(ticket);
-        // 手动绑定路径同样按规则同步飞书身份；同步失败不影响绑定与登录。
+        // The manual binding path also syncs the Feishu identity by the same rules; a sync failure does not affect binding or login.
         attributeSyncService.syncFeishu(user.getId(),
                 connectionDao.findById(data.getProviderId()), toIdentity(data));
         return sessionIssuanceService.issue(user);
     }
 
-    /** 已登录用户认领绑定票据：跨 IdP 新增身份必须先通过一次完整的 IdP 校验。 */
+    /** A signed-in user claims a binding ticket: adding an identity across IdPs must first pass a full IdP verification. */
     public FederatedIdentityVO claim(Long userId, String ticket) {
         FederationTicket data = requireBindingTicket(ticket);
         registryService.requireEnabledConnectionState(data.getProviderId());
@@ -135,7 +136,7 @@ public class FederatedIdentityService {
         FederatedIdentityDO binding = createBinding(toIdentity(data), userId);
         stateStore.deleteTicket(ticket);
         FederationConnectionDO connection = connectionDao.findById(binding.getProviderId());
-        // 与其他绑定路径一致：核心绑定成功后按飞书通道同步，失败不影响认领结果。
+        // Consistent with the other binding paths: after the core binding succeeds, sync via the Feishu channel; a failure does not affect the claim result.
         attributeSyncService.syncFeishu(userId, connection, toIdentity(data));
         return toVO(binding, connection);
     }
@@ -144,7 +145,7 @@ public class FederatedIdentityService {
         FederatedIdentityDO identity = identityId == null ? null : identityDao.findById(identityId);
         if (identity == null || !Objects.equals(identity.getUserId(), userId)) {
             throw BizException.keyed(ErrorCode.NOT_FOUND, "federation.identity_not_found", null,
-                    "绑定不存在或不属于当前用户");
+                    "The binding does not exist or does not belong to the current user");
         }
         UserDO user = userDao.findById(userId);
         boolean hasPassword = user != null && user.getPasswordHash() != null
@@ -155,7 +156,7 @@ public class FederatedIdentityService {
         identityDao.deleteById(identity.getId());
     }
 
-    /** 停用/待审状态与密码字段解耦：纯 SSO 账号（无 password_hash）同样被拦下。 */
+    /** Disabled/pending-review status is decoupled from the password field: pure SSO accounts (no password_hash) are blocked as well. */
     static void requireActiveUser(UserDO user) {
         if (user == null || Integer.valueOf(1).equals(user.getStatus())) {
             throw new BizException(ErrorCode.FEDERATION_ACCOUNT_DISABLED);

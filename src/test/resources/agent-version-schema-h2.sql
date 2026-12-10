@@ -1,7 +1,7 @@
--- H2 版 agent / agent_version 建表语句，镜像 docs/autowonder-schema.sql 的相关列，
--- 仅用于 AgentVersionDao.listAgentIdsBySdlcId 的“当前生效版本引用”真实查询回归测试。
--- 用 BIGINT 代替 BIGINT UNSIGNED、TIMESTAMP 代替 DATETIME(3)、CLOB 代替 MEDIUMTEXT/JSON，
--- 省略 ENGINE/CHARSET/COMMENT 与内联 KEY 索引（H2 保留字），保留主键与唯一键。
+-- H2 version of the agent / agent_version CREATE TABLE statements, mirroring the relevant columns of docs/autowonder-schema.sql,
+-- used only for the real-query regression test of "currently effective version references" in AgentVersionDao.listAgentIdsBySdlcId.
+-- BIGINT replaces BIGINT UNSIGNED, TIMESTAMP replaces DATETIME(3), CLOB replaces MEDIUMTEXT/JSON.
+-- ENGINE/CHARSET/COMMENT and inline KEY indexes (an H2 reserved word) are omitted, keeping primary keys and unique keys.
 CREATE TABLE IF NOT EXISTS agent (
     id                 BIGINT       NOT NULL AUTO_INCREMENT,
     tenant_id          BIGINT       NOT NULL,
@@ -46,6 +46,6 @@ CREATE TABLE IF NOT EXISTS agent_version (
     CONSTRAINT uk_agent_ver UNIQUE (agent_id, version_no)
 );
 
--- 与线上一致：自增从 10000 起步（测试均显式指定 id，此处仅为对齐生产序列）。
+-- Same as production: auto-increment starts at 10000 (tests always specify ids explicitly, this only aligns with the production sequence).
 ALTER TABLE agent ALTER COLUMN id RESTART WITH 10000;
 ALTER TABLE agent_version ALTER COLUMN id RESTART WITH 10000;

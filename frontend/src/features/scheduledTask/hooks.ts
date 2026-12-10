@@ -89,7 +89,7 @@ export function useScheduledTaskRunParticipants(runId?: number) {
   });
 }
 
-/** 仅在评论框进入 @ 候选态时拉取，避免未使用 @ 的页面断言被额外请求干扰；查询透传给后端以便召回默认 limit 之外的成员。 */
+/** Fetch only when the comment box enters the @ candidate state, so pages not using @ are not disturbed by extra requests in assertions; the query is passed through to the backend to recall members beyond the default limit. */
 export function useScheduledTaskRunMentionCandidates(runId?: number, q?: string | null, enabled = false) {
   return useQuery({
     queryKey: ['scheduled-task-run', runId, 'mention-candidates', q || ''],

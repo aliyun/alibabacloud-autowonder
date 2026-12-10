@@ -14,7 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/memory-stores")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看记忆文档", actionKey = "access.action.view_memory_documents")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view memory documents", actionKey = "access.action.view_memory_documents")
 public class MemoryStoreController {
     private final MemoryStoreApplicationService memories;
 
@@ -33,13 +33,13 @@ public class MemoryStoreController {
     }
 
     @PostMapping
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "创建记忆存储", actionKey = "access.action.create_a_memory_store")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "create a memory store", actionKey = "access.action.create_a_memory_store")
     public Result<MemoryStoreDO> create(@RequestBody MemoryStoreDO store) {
         return Result.ok(memories.createStore(tenantId(), userId(), administrator(), store));
     }
 
     @DeleteMapping("/{storeId}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "归档记忆存储", actionKey = "access.action.archive_a_memory_store")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "archive a memory store", actionKey = "access.action.archive_a_memory_store")
     public Result<Void> archive(@PathVariable long storeId, @RequestParam int version) {
         memories.archiveStore(tenantId(), userId(), administrator(), storeId, version);
         return Result.ok(null);
@@ -53,7 +53,7 @@ public class MemoryStoreController {
     }
 
     @PostMapping("/{storeId}/mutations")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "维护记忆文档", actionKey = "access.action.maintain_memory_documents")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "maintain memory documents", actionKey = "access.action.maintain_memory_documents")
     public Result<MemoryDocumentDO> mutate(@PathVariable long storeId, @RequestBody MemoryMutationRequest request) {
         return Result.ok(memories.mutateForUser(tenantId(), userId(), administrator(), storeId, request));
     }
@@ -67,20 +67,20 @@ public class MemoryStoreController {
     }
 
     @PutMapping("/{storeId}/acls")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "管理记忆权限", actionKey = "access.action.manage_memory_access")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "manage memory access", actionKey = "access.action.manage_memory_access")
     public Result<Void> putAcl(@PathVariable long storeId, @RequestBody MemoryStoreAclDO acl) {
         memories.putAcl(tenantId(), userId(), administrator(), storeId, acl);
         return Result.ok(null);
     }
 
     @GetMapping("/{storeId}/acls")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "查看记忆权限", actionKey = "access.action.view_memory_access")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "view memory access", actionKey = "access.action.view_memory_access")
     public Result<List<MemoryStoreAclDO>> acls(@PathVariable long storeId) {
         return Result.ok(memories.aclsForUser(tenantId(), userId(), administrator(), storeId));
     }
 
     @DeleteMapping("/{storeId}/acls/{aclId}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "管理记忆权限", actionKey = "access.action.manage_memory_access")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "manage memory access", actionKey = "access.action.manage_memory_access")
     public Result<Void> deleteAcl(@PathVariable long storeId, @PathVariable long aclId) {
         memories.deleteAcl(tenantId(), userId(), administrator(), storeId, aclId);
         return Result.ok(null);

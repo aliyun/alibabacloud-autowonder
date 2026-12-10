@@ -100,7 +100,7 @@ class ShareControllerTest {
         var pending = controller.request(TOKEN, 41L, false, "");
         assertEquals(202, pending.getStatusCode().value());
         assertEquals("no-store", pending.getHeaders().getCacheControl());
-        assertTrue(new String(pending.getBody(), java.nio.charset.StandardCharsets.UTF_8).contains("产物正在生成"));
+        assertTrue(new String(pending.getBody(), java.nio.charset.StandardCharsets.UTF_8).contains("The artifact is being generated"));
         verify(shareService, never()).loadContent(any());
 
         ArtifactDO artifact = artifact(301L, "report.html", 6L);
@@ -131,7 +131,7 @@ class ShareControllerTest {
         WorkitemDO w = new WorkitemDO();
         w.setId(WORKITEM_ID);
         w.setTenantId(TENANT_ID);
-        w.setTitle("工单 <标题> & 测试");
+        w.setTitle("Work item <title> & test");
         return w;
     }
 
@@ -160,8 +160,8 @@ class ShareControllerTest {
         assertEquals(MediaType.valueOf("text/html;charset=UTF-8"), resp.getHeaders().getContentType());
         assertEquals("no-store", resp.getHeaders().getCacheControl());
         String html = resp.getBody();
-        // 标题与文件名均转义，防注入；链接只含 token 与 artifactId
-        assertTrue(html.contains("工单 &lt;标题&gt; &amp; 测试"));
+        // Both the title and file names are escaped to prevent injection; links contain only the token and artifactId
+        assertTrue(html.contains("Work item &lt;title&gt; &amp; test"));
         assertTrue(html.contains("deliverables/closure-report.md"));
         assertTrue(html.contains("href=\"/api/share/workitems/" + TOKEN + "/artifacts/301\""));
         assertFalse(html.contains("artifacts/output/"));
@@ -179,7 +179,7 @@ class ShareControllerTest {
         when(shareService.findWorkitemByShareToken(TOKEN)).thenReturn(workitem());
         ArtifactDO a = artifact(301L, "artifacts/output/deliverables/closure-report.md", 6L);
         when(shareService.findExposedArtifact(TENANT_ID, WORKITEM_ID, 301L)).thenReturn(a);
-        when(shareService.loadContent(a)).thenReturn("# 结论".getBytes());
+        when(shareService.loadContent(a)).thenReturn("# Conclusion".getBytes());
 
         ResponseEntity<byte[]> resp = controller.artifact(TOKEN, 301L, false, "");
 
@@ -187,7 +187,7 @@ class ShareControllerTest {
         assertEquals(MediaType.valueOf("text/markdown;charset=UTF-8"), resp.getHeaders().getContentType());
         assertEquals("nosniff", resp.getHeaders().getFirst("X-Content-Type-Options"));
         assertTrue(resp.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).startsWith("inline"));
-        assertEquals("# 结论", new String(resp.getBody()));
+        assertEquals("# Conclusion", new String(resp.getBody()));
     }
 
     @Test
@@ -201,7 +201,7 @@ class ShareControllerTest {
         assertTrue(forced.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION)
                 .contains("attachment; filename*=UTF-8''deliverables_closure-report.md"));
 
-        // html 一律附件下载，不内联渲染
+        // html is always downloaded as an attachment, never rendered inline
         ArtifactDO htmlArtifact = artifact(302L, "evidence/report.html", 6L);
         when(shareService.findExposedArtifact(TENANT_ID, WORKITEM_ID, 302L)).thenReturn(htmlArtifact);
         when(shareService.loadContent(htmlArtifact)).thenReturn("<script>".getBytes());
@@ -227,14 +227,15 @@ class ShareControllerTest {
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.forLanguageTag(language));
         try {
             boolean en=language.equals("en-US");
-            String missing=en ? "This link is invalid or the artifact is no longer available" : "链接无效或产物已下线";
+            // Both locales now render the same English labels; the lang attribute still follows the locale.
+            String missing="This link is invalid or the artifact is no longer available";
             var notFound=controller.directory("invalid");
             assertEquals(404,notFound.getStatusCode().value());
             assertEquals(missing,notFound.getBody());
             var missingBytes=controller.artifact("invalid",301L,false,"");
             assertArrayEquals(missing.getBytes(java.nio.charset.StandardCharsets.UTF_8),missingBytes.getBody());
             when(shareService.findWorkitemByShareToken(TOKEN)).thenReturn(workitem());
-            var receipt=new ArtifactShareRequestDO(); receipt.setStatus("PENDING"); receipt.setName("<raw文件>");
+            var receipt=new ArtifactShareRequestDO(); receipt.setStatus("PENDING"); receipt.setName("<raw file>");
             when(requests.findById(TENANT_ID,WORKITEM_ID,41L)).thenReturn(receipt);
             var pending=controller.request(TOKEN,41L,false,"");
             String page=new String(pending.getBody(),java.nio.charset.StandardCharsets.UTF_8);
@@ -242,19 +243,19 @@ class ShareControllerTest {
             assertEquals("5",pending.getHeaders().getFirst("Retry-After"));
             assertEquals("no-store",pending.getHeaders().getCacheControl());
             assertTrue(page.contains("lang=\""+(en ? "en" : "zh")+"\""),page);
-            assertTrue(page.contains(en ? "Artifact generation in progress" : "产物生成中"),page);
-            assertTrue(page.contains(en ? "The artifact is being generated. It will be available after execution succeeds and verification passes. This page refreshes automatically." : "产物正在生成，执行成功并校验通过后可读取。此页面会自动刷新。"),page);
+            assertTrue(page.contains("Artifact generation in progress"),page);
+            assertTrue(page.contains("The artifact is being generated. It will be available after execution succeeds and verification passes. This page refreshes automatically."),page);
             assertTrue(page.contains("content=\"5\""),page);
-            assertEquals("<raw文件>",controller.metadata(TOKEN,"requests",41L).getBody().name());
+            assertEquals("<raw file>",controller.metadata(TOKEN,"requests",41L).getBody().name());
             when(shareService.listExposed(TENANT_ID,WORKITEM_ID)).thenReturn(List.of());
             String empty=controller.directory(TOKEN).getBody();
-            assertTrue(empty.contains(en ? "No artifacts have been shared publicly." : "暂无对外公开的产物。"),empty);
-            when(shareService.listExposed(TENANT_ID,WORKITEM_ID)).thenReturn(List.of(artifact(301L,"<script>文件.md",3L)));
+            assertTrue(empty.contains("No artifacts have been shared publicly."),empty);
+            when(shareService.listExposed(TENANT_ID,WORKITEM_ID)).thenReturn(List.of(artifact(301L,"<script>file.md",3L)));
             String directory=controller.directory(TOKEN).getBody();
-            assertTrue(org.springframework.web.util.HtmlUtils.htmlUnescape(directory).contains(en ? "AutoWonder read-only shared artifacts (1) · Only authorized public conclusion files are included" : "AutoWonder 对外只读产物（1）· 仅含已授权公开的结论文件"),directory);
-            for(String label: en ? new String[]{"File","Type","Size","Published at","Download"} : new String[]{"文件","类型","大小","发布时间","下载"}) assertTrue(directory.contains(">"+label+"<"),directory);
-            assertTrue(directory.contains("工单 &lt;标题&gt; &amp; 测试"),directory);
-            assertTrue(directory.contains("&lt;script&gt;文件.md"),directory);
+            assertTrue(org.springframework.web.util.HtmlUtils.htmlUnescape(directory).contains("AutoWonder read-only shared artifacts (1) · Only authorized public conclusion files are included"),directory);
+            for(String label: new String[]{"File","Type","Size","Published at","Download"}) assertTrue(directory.contains(">"+label+"<"),directory);
+            assertTrue(directory.contains("Work item &lt;title&gt; &amp; test"),directory);
+            assertTrue(directory.contains("&lt;script&gt;file.md"),directory);
             assertFalse(directory.contains("<script>"),directory);
             assertTrue(directory.contains("/api/share/workitems/"+TOKEN+"/artifacts/301?download=1"),directory);
             assertTrue(directory.contains("DELIVERABLE"),directory);
@@ -284,19 +285,19 @@ class ShareControllerTest {
                 assertEquals("5",response.getHeaders().getFirst("Retry-After"));
                 assertEquals("no-store",response.getHeaders().getCacheControl());
                 page=new String(response.getBody(),java.nio.charset.StandardCharsets.UTF_8);
-                assertTrue(page.contains(en ? "Artifact generation in progress" : "产物生成中"),page);
-                assertTrue(page.contains(en ? "The artifact is being generated. It will be available after execution succeeds and verification passes. This page refreshes automatically." : "产物正在生成，执行成功并校验通过后可读取。此页面会自动刷新。"),page);
+                assertTrue(page.contains("Artifact generation in progress"),page);
+                assertTrue(page.contains("The artifact is being generated. It will be available after execution succeeds and verification passes. This page refreshes automatically."),page);
                 assertTrue(page.contains("content=\"5\""),page);
             } else {
-                when(shareService.listExposed(TENANT_ID,WORKITEM_ID)).thenReturn(kind.equals("empty") ? List.of() : List.of(artifact(301L,"<script>文件.md",3L)));
+                when(shareService.listExposed(TENANT_ID,WORKITEM_ID)).thenReturn(kind.equals("empty") ? List.of() : List.of(artifact(301L,"<script>file.md",3L)));
                 var response=controller.directory(TOKEN);page=response.getBody();
                 assertEquals(200,response.getStatusCode().value());
-                assertTrue(page.contains("工单 &lt;标题&gt; &amp; 测试"),page);
-                if(kind.equals("empty")) assertTrue(page.contains(en ? "No artifacts have been shared publicly." : "暂无对外公开的产物。"),page);
+                assertTrue(page.contains("Work item &lt;title&gt; &amp; test"),page);
+                if(kind.equals("empty")) assertTrue(page.contains("No artifacts have been shared publicly."),page);
                 else {
-                    assertTrue(org.springframework.web.util.HtmlUtils.htmlUnescape(page).contains(en ? "AutoWonder read-only shared artifacts (1) · Only authorized public conclusion files are included" : "AutoWonder 对外只读产物（1）· 仅含已授权公开的结论文件"),page);
-                    for(String label: en ? new String[]{"File","Type","Size","Published at","Download"} : new String[]{"文件","类型","大小","发布时间","下载"}) assertTrue(page.contains(">"+label+"<"),page);
-                    assertTrue(page.contains("&lt;script&gt;文件.md"),page);
+                    assertTrue(org.springframework.web.util.HtmlUtils.htmlUnescape(page).contains("AutoWonder read-only shared artifacts (1) · Only authorized public conclusion files are included"),page);
+                    for(String label: new String[]{"File","Type","Size","Published at","Download"}) assertTrue(page.contains(">"+label+"<"),page);
+                    assertTrue(page.contains("&lt;script&gt;file.md"),page);
                     assertTrue(page.contains("/api/share/workitems/"+TOKEN+"/artifacts/301?download=1"),page);
                 }
             }

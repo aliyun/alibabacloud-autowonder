@@ -72,7 +72,7 @@ class WorkspaceAccessCancelledListenerTest {
         assertEquals(0L, task.workitemId());
         assertEquals(ImNotificationTask.TYPE_WORKSPACE_ACCESS_REQUEST, task.notificationType());
         assertEquals(ImNotificationTask.SOURCE_ACCESS_CANCELLED, task.sourceType());
-        assertEquals("李四", task.actorDisplayName());
+        assertEquals("Li Si", task.actorDisplayName());
         assertEquals(9L, task.actorRef());
         assertEquals("READ_WRITE", task.commentContentMd());
         assertFalse(task.isScheduledTaskRun());
@@ -131,7 +131,7 @@ class WorkspaceAccessCancelledListenerTest {
     }
 
     private static WorkspaceAccessCancelledEvent event() {
-        return new WorkspaceAccessCancelledEvent(100L, 555L, 9L, "李四", "READ_WRITE", "研发效能部");
+        return new WorkspaceAccessCancelledEvent(100L, 555L, 9L, "Li Si", "READ_WRITE", "R&D Efficiency Department");
     }
 
     private static WorkspaceMemberDO member(long userId, String accessLevel) {

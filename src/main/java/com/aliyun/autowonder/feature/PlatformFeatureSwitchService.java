@@ -9,8 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 全局功能开关。读取永不写库：缺行使用各自默认值，升级保持默认值。
- * 每个按键独立存量与版本，两个开关分别更新时互不覆盖。
+ * Global feature switches. Reads never write to the database: missing rows use their respective
+ * defaults, and upgrades keep the defaults. Each key has its own stored row and version, so
+ * updating the switches separately never overwrites one another.
  */
 @Service
 public class PlatformFeatureSwitchService {
@@ -35,23 +36,23 @@ public class PlatformFeatureSwitchService {
         vo.setVersion(versionOf(duplicate));
         vo.setUserRegistrationReviewEnabled(isEnabled(registrationReview));
         vo.setUserRegistrationReviewVersion(versionOf(registrationReview));
-        // 缺行时空间创建默认允许，与历史行为一致。
+        // When the row is missing, workspace creation is allowed by default, consistent with historical behavior.
         vo.setWorkspaceCreationDefaultAllowed(workspaceCreation == null || isEnabled(workspaceCreation));
         vo.setWorkspaceCreationDefaultAllowedVersion(versionOf(workspaceCreation));
         return vo;
     }
 
-    /** 后台检测读取同一全局值；任何读取失败都按关闭处理，由调用方记录诊断日志。 */
+    /** Background detection reads the same global value; any read failure is treated as disabled, and the caller logs diagnostics. */
     public boolean duplicateIntentEnabled() {
         return isEnabled(featureSwitchDao.findByKey(DUPLICATE_INTENT_KEY));
     }
 
-    /** 注册事务内只读取一次该值。 */
+    /** Reads this value only once within the registration transaction. */
     public boolean registrationReviewEnabled() {
         return isEnabled(featureSwitchDao.findByKey(USER_REGISTRATION_REVIEW_KEY));
     }
 
-    /** 空间创建默认权限；缺行等价允许。 */
+    /** Default permission for workspace creation; a missing row means allowed. */
     public boolean workspaceCreationDefaultAllowed() {
         PlatformFeatureSwitchDO row = featureSwitchDao.findByKey(WORKSPACE_CREATION_DEFAULT_ALLOWED_KEY);
         return row == null || isEnabled(row);
@@ -68,7 +69,7 @@ public class PlatformFeatureSwitchService {
         return get();
     }
 
-    /** 只更新本次显式提交的开关；未提交的开关保持原值。 */
+    /** Only updates switches explicitly submitted this time; switches not submitted keep their current values. */
     private void applyIfPresent(String key, Boolean requestedValue, Integer requestedVersion, long userId) {
         if (requestedValue == null) {
             return;

@@ -507,14 +507,14 @@ class ConversationEventDisplayPreparationServiceTest {
 
         service.scanHistoryBatch(200, 500L);
 
-        // 无 gmt_create 的旧事件按历史通道处理；缺失 attempt/seq 归一为 0。
+        // Old events without gmt_create go through the history channel; missing attempt/seq normalize to 0.
         verify(displayDao).insertFromFirstRawChunk(1L, 2L, 7L, 1, 1L,
                 ConversationEventDisplayBudget.PROJECTION_VERSION,
                 ConversationEventDisplayDO.CLASS_HISTORY);
         verify(displayDao).insertFromFirstRawChunk(1L, 2L, 7L, 0, 0L,
                 ConversationEventDisplayBudget.PROJECTION_VERSION,
                 ConversationEventDisplayDO.CLASS_REALTIME);
-        // 同批次重复逻辑键只补建一次。
+        // Duplicate logical keys within one batch are backfilled only once.
         verify(displayDao, org.mockito.Mockito.times(1)).insertFromFirstRawChunk(anyLong(),
                 anyLong(), anyLong(), eq(1), eq(1L), anyString(), anyString());
     }
@@ -618,7 +618,7 @@ class ConversationEventDisplayPreparationServiceTest {
         verifyNoInteractions(publisher);
     }
 
-    /** CR-2：中部空档是乱序/迟到，不是结构损坏，先重试而不是永久失败。 */
+    /** CR-2: a gap in the middle is out-of-order/late arrival, not structural damage; retry first instead of failing permanently. */
     @Test
     void gapInChunkIndexIsRetriedUntilTheMissingSliceArrives() {
         var row = display();
@@ -634,7 +634,7 @@ class ConversationEventDisplayPreparationServiceTest {
         verify(displayDao, never()).markFailedIfCurrent(anyLong(), anyLong(), anyString(), anyInt(), anyString(), any());
     }
 
-    /** CR-2：补片到达后同一逻辑键可以完整发布。 */
+    /** CR-2: once the missing slice arrives, the same logical key can be published in full. */
     @Test
     void lateSliceCompletesAfterGapRetry() {
         var row = display();
@@ -653,7 +653,7 @@ class ConversationEventDisplayPreparationServiceTest {
                 eq(false), eq(false), eq("v2-semantic"), any());
     }
 
-    /** CR-2：迟到补片会重新武装永久失败的同一逻辑键。 */
+    /** CR-2: a late slice re-arms the same logical key that failed permanently. */
     @Test
     void lateSliceRearmsAPermanentlyFailedRow() {
         service.markDirty(1L, 2L, 7L, 1, 3L, "tool_result");
@@ -811,7 +811,7 @@ class ConversationEventDisplayPreparationServiceTest {
         verify(displayDao).scheduleRetry(eq(50L), any(), anyString(), any());
     }
 
-    /** N-1：扫描进度持久化在 checkpoint 行，重启/多实例不会退回从 0 全表重扫。 */
+    /** N-1: scan progress is persisted in the checkpoint row; restarts/multiple instances never fall back to a full rescan from 0. */
     @Test
     void historyScanResumesFromThePersistedCheckpointAfterRestart() {
         var scan = new ConversationEventDisplayScanDO();
@@ -828,7 +828,7 @@ class ConversationEventDisplayPreparationServiceTest {
                 eq(900L), eq(4L), any(), any());
     }
 
-    /** QA-B2：切片数超过处理上限 → 明确失败（不可用），不尝试读入。 */
+    /** QA-B2: slice count exceeds the processing cap → explicit failure (unavailable), no read attempt. */
     @Test
     void chunkCountOverTheLimitIsRejectedWithoutReadingPayloads() {
         var row = display();
@@ -849,7 +849,7 @@ class ConversationEventDisplayPreparationServiceTest {
         verify(displayDao).markFailedIfCurrent(eq(50L), eq(1L), anyString(), anyInt(), anyString(), any());
     }
 
-    /** QA-B2：各片元数据都小于 32MiB，但合计超限 → 明确失败。 */
+    /** QA-B2: each slice's metadata is under 32MiB but the total exceeds the cap → explicit failure. */
     @Test
     void aggregateMetadataOverThirtyTwoMebibytesIsRejected() {
         var row = display();
@@ -867,7 +867,7 @@ class ConversationEventDisplayPreparationServiceTest {
         verify(displayDao).markFailedIfCurrent(eq(50L), eq(1L), anyString(), anyInt(), anyString(), any());
     }
 
-    /** QA-B2：元数据未超限但重组后实际内容超 32MiB → 二次守卫失败。 */
+    /** QA-B2: metadata within the cap but the reassembled content actually exceeds 32MiB → the second guard fails. */
     @Test
     void reassembledPayloadOverThirtyTwoMebibytesIsRejected() {
         var row = display();
@@ -886,7 +886,7 @@ class ConversationEventDisplayPreparationServiceTest {
         verify(displayDao).markFailedIfCurrent(eq(50L), eq(1L), anyString(), anyInt(), anyString(), any());
     }
 
-    /** QA-B5：投影抛运行时异常 → 进入重试而不是崩溃或永久失败。 */
+    /** QA-B5: the projection throws a runtime exception → enter retry instead of crashing or failing permanently. */
     @Test
     void projectionRuntimeFailureSchedulesARetry() {
         var row = display();

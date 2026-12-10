@@ -46,15 +46,15 @@ function changedVersions() {
     roleName: 'Architect',
     sdlcId: 2,
     identityJson: '{"evolutionMode":"AUTO_PROPOSAL"}',
-    submitNote: '升级架构并收窄权限',
+    submitNote: 'Upgrade architecture and narrow permissions',
     creatorId: 7,
-    creatorName: '蔡何',
+    creatorName: 'Cai He',
     repoPerms: [
       { repoId: 1, repoName: 'auto-wonder', permLevel: 'WRITE', allowedBranchPatterns: ['feature/*'] },
       { repoId: 2, repoName: 'legacy', permLevel: 'ADMIN', allowedBranchPatterns: [] },
     ],
     skills: [{ skillId: 4, skillName: 'reviewer' }],
-    memoryRefs: [{ memoryId: 9, source: 'SQUAD_IMPORT', title: '发布规范' }],
+    memoryRefs: [{ memoryId: 9, source: 'SQUAD_IMPORT', title: 'Release guidelines' }],
     environmentVariables: [{ id: 3, name: 'TOKEN', description: 'token desc', value: '**' }],
   });
   return { base, target };
@@ -83,16 +83,16 @@ describe('AgentVersionDiff', () => {
     render(<AgentVersionDiff base={base} target={target} variant="modal" />);
 
     expect(screen.getAllByTestId(/^awdiff-section-/)).toHaveLength(7);
-    expect(screen.getByText('升级架构并收窄权限')).toBeInTheDocument();
-    expect(screen.getByText(/提交人：蔡何/)).toBeInTheDocument();
+    expect(screen.getByText('Upgrade architecture and narrow permissions')).toBeInTheDocument();
+    expect(screen.getByText(/Submitted by: Cai He/)).toBeInTheDocument();
     expect(screen.getByText('v12')).toBeInTheDocument();
     expect(screen.getByText('v13')).toBeInTheDocument();
 
     const soul = section('soul');
     expect(within(soul).getByText('old line').closest('tr')).toHaveClass('awdiff-row-del');
     expect(within(soul).getByText('new line').closest('tr')).toHaveClass('awdiff-row-add');
-    expect(within(soul).getByText('在线版本 v12')).toBeInTheDocument();
-    expect(within(soul).getByText('待审核版本 v13')).toBeInTheDocument();
+    expect(within(soul).getByText('Online version v12')).toBeInTheDocument();
+    expect(within(soul).getByText('Pending version v13')).toBeInTheDocument();
   });
 
   it('shows collection changes and annotation badges', () => {
@@ -102,9 +102,9 @@ describe('AgentVersionDiff', () => {
     expect(within(section('repoPerms')).getByText('auto-wonder')).toBeInTheDocument();
     expect(within(section('repoPerms')).getByText('legacy')).toBeInTheDocument();
     expect(within(section('skills')).getByText('reviewer')).toBeInTheDocument();
-    expect(within(section('memoryRefs')).getByText('发布规范')).toBeInTheDocument();
-    expect(within(section('memoryRefs')).getByText('系统自动导入')).toBeInTheDocument();
-    expect(within(section('environmentVariables')).getByText(/仅对比绑定关系与元数据/)).toBeInTheDocument();
+    expect(within(section('memoryRefs')).getByText('Release guidelines')).toBeInTheDocument();
+    expect(within(section('memoryRefs')).getByText('Imported automatically')).toBeInTheDocument();
+    expect(within(section('environmentVariables')).getByText(/Only bindings and metadata are compared/)).toBeInTheDocument();
     expect(within(section('environmentVariables')).getAllByText('**').length).toBeGreaterThan(0);
   });
 
@@ -113,10 +113,10 @@ describe('AgentVersionDiff', () => {
     render(<AgentVersionDiff base={base} target={target} variant="modal" />);
 
     expect(screen.getAllByTestId('awdiff-split-table').length).toBeGreaterThan(0);
-    await userEvent.click(screen.getByRole('button', { name: '切换单栏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to unified view' }));
     expect(screen.queryAllByTestId('awdiff-split-table')).toHaveLength(0);
     expect(screen.getAllByTestId('awdiff-unified-table').length).toBeGreaterThan(0);
-    await userEvent.click(screen.getByRole('button', { name: '切换分栏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to split view' }));
     expect(screen.getAllByTestId('awdiff-split-table').length).toBeGreaterThan(0);
   });
 
@@ -129,9 +129,9 @@ describe('AgentVersionDiff', () => {
     render(<AgentVersionDiff base={base} target={target} variant="modal" />);
 
     const soul = section('soul');
-    expect(within(soul).getAllByText(/未变更的 \d+ 行/)).toHaveLength(2);
-    await userEvent.click(within(soul).getAllByRole('button', { name: '展开上下文' })[0]);
-    expect(within(soul).getAllByText(/未变更的 \d+ 行/)).toHaveLength(1);
+    expect(within(soul).getAllByText(/\d+ unchanged lines/)).toHaveLength(2);
+    await userEvent.click(within(soul).getAllByRole('button', { name: 'Expand context' })[0]);
+    expect(within(soul).getAllByText(/\d+ unchanged lines/)).toHaveLength(1);
   });
 
   it('navigates between change blocks', async () => {
@@ -145,7 +145,7 @@ describe('AgentVersionDiff', () => {
     const soul = section('soul');
     const counter = within(soul).getByTestId('awdiff-nav-count-soul');
     expect(counter).toHaveTextContent('1 / 2');
-    await userEvent.click(within(soul).getByRole('button', { name: '下一处' }));
+    await userEvent.click(within(soul).getByRole('button', { name: 'Next change' }));
     expect(counter).toHaveTextContent('2 / 2');
     expect(scrollSpy).toHaveBeenCalled();
   });
@@ -159,8 +159,8 @@ describe('AgentVersionDiff', () => {
     render(<AgentVersionDiff base={base} target={target} variant="modal" />);
 
     const soul = section('soul');
-    await userEvent.click(within(soul).getByRole('button', { name: '展开全部' }));
-    expect(within(soul).queryByText(/未变更的/)).not.toBeInTheDocument();
+    await userEvent.click(within(soul).getByRole('button', { name: 'Expand all' }));
+    expect(within(soul).queryByText(/\d+ unchanged lines/)).not.toBeInTheDocument();
   });
 
   it('shows unchanged configuration fields only after toggling them on', async () => {
@@ -169,16 +169,16 @@ describe('AgentVersionDiff', () => {
     render(<AgentVersionDiff base={base} target={target} variant="modal" />);
 
     const config = section('config');
-    expect(within(config).queryByText('SDLC流程')).not.toBeInTheDocument();
+    expect(within(config).queryByText('SDLC workflow')).not.toBeInTheDocument();
     await userEvent.click(within(config).getByRole('switch'));
-    expect(within(config).getByText('SDLC流程')).toBeInTheDocument();
+    expect(within(config).getByText('SDLC workflow')).toBeInTheDocument();
   });
 
   it('renders a first version as additions only without navigation', () => {
     render(<AgentVersionDiff base={null} target={version({ versionNo: 13, businessBackground: 'a\nb' })} variant="modal" />);
 
-    expect(screen.getByText(/该数字员工尚无在线版本/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '上一处' })).not.toBeInTheDocument();
+    expect(screen.getByText(/This agent has no online version yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Previous change' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('awdiff-split-table')).not.toBeInTheDocument();
     expect(screen.getAllByTestId('awdiff-unified-table').length).toBeGreaterThan(0);
     expect(screen.queryByText(/^−/)).not.toBeInTheDocument();
@@ -187,54 +187,54 @@ describe('AgentVersionDiff', () => {
   it('degrades with a notice when the baseline version is unavailable', () => {
     render(<AgentVersionDiff base={null} target={version({ versionNo: 13 })} variant="modal" baselineUnavailable />);
 
-    expect(screen.getByText(/基线版本已不可用/)).toBeInTheDocument();
-    expect(screen.queryByText(/该数字员工尚无在线版本/)).not.toBeInTheDocument();
+    expect(screen.getByText(/The baseline version is no longer available/)).toBeInTheDocument();
+    expect(screen.queryByText(/This agent has no online version yet/)).not.toBeInTheDocument();
   });
 
   it('reports when nothing differs at all', () => {
     render(<AgentVersionDiff base={version()} target={version()} variant="modal" />);
 
-    expect(screen.getByText('本次提交与在线版本无差异。')).toBeInTheDocument();
-    expect(screen.getAllByText('无变化').length).toBeGreaterThan(0);
+    expect(screen.getByText('This submission has no differences from the online version.')).toBeInTheDocument();
+    expect(screen.getAllByText('No changes').length).toBeGreaterThan(0);
   });
 
   it('shows an empty hint for blank documents', () => {
     render(<AgentVersionDiff base={version({ businessBackground: '' })} target={version({ versionNo: 13, businessBackground: '' })} variant="modal" />);
 
-    expect(within(section('soul')).getByText('无内容')).toBeInTheDocument();
+    expect(within(section('soul')).getByText('No content')).toBeInTheDocument();
   });
 
   it('scrolls to a group when its chip is clicked', async () => {
     const { base, target } = changedVersions();
     render(<AgentVersionDiff base={base} target={target} variant="modal" />);
 
-    await userEvent.click(screen.getByRole('button', { name: /仓库权限/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Repository permissions/ }));
     expect(scrollSpy).toHaveBeenCalled();
   });
 
   it('renders modified permissions, branch patterns and environment descriptions', () => {
     const base = version({
       repoPerms: [{ repoId: 1, repoName: 'auto-wonder', permLevel: 'READ', allowedBranchPatterns: ['main'] }],
-      environmentVariables: [{ id: 3, name: 'JIRA_URL', description: '旧描述', value: '**' }],
+      environmentVariables: [{ id: 3, name: 'JIRA_URL', description: 'Old description', value: '**' }],
     });
     const target = version({
       versionNo: 13,
       repoPerms: [{ repoId: 1, repoName: 'auto-wonder', permLevel: 'WRITE', allowedBranchPatterns: ['feature/*'] }],
-      environmentVariables: [{ id: 3, name: 'JIRA_URL', description: '新描述', value: '**' }],
+      environmentVariables: [{ id: 3, name: 'JIRA_URL', description: 'New description', value: '**' }],
     });
     render(<AgentVersionDiff base={base} target={target} variant="modal" />);
 
     const repos = section('repoPerms');
-    // 修改态同时有标题旁的变更标签与行尾徽标，两处都渲染同一文案。
-    expect(within(repos).getAllByText('修改').length).toBeGreaterThan(0);
-    expect(within(repos).getByText('只读')).toBeInTheDocument();
-    expect(within(repos).getByText('读写')).toBeInTheDocument();
+    // A modified state has both a change tag next to the title and an end-of-row badge; both render the same copy.
+    expect(within(repos).getAllByText('Modified').length).toBeGreaterThan(0);
+    expect(within(repos).getByText('Read only')).toBeInTheDocument();
+    expect(within(repos).getByText('Read and write')).toBeInTheDocument();
     expect(within(repos).getByText('main')).toBeInTheDocument();
     expect(within(repos).getByText('feature/*')).toBeInTheDocument();
 
     const env = section('environmentVariables');
-    expect(within(env).getByText('旧描述')).toBeInTheDocument();
-    expect(within(env).getByText('新描述')).toBeInTheDocument();
+    expect(within(env).getByText('Old description')).toBeInTheDocument();
+    expect(within(env).getByText('New description')).toBeInTheDocument();
   });
 
   it('keeps an expanded fold when the context window changes', async () => {
@@ -250,15 +250,15 @@ describe('AgentVersionDiff', () => {
     );
 
     const soul = section('soul');
-    expect(within(soul).getAllByText(/未变更的 \d+ 行/)).toHaveLength(2);
-    await userEvent.click(within(soul).getAllByRole('button', { name: '展开上下文' })[0]);
-    expect(within(soul).getAllByText(/未变更的 \d+ 行/)).toHaveLength(1);
+    expect(within(soul).getAllByText(/\d+ unchanged lines/)).toHaveLength(2);
+    await userEvent.click(within(soul).getAllByRole('button', { name: 'Expand context' })[0]);
+    expect(within(soul).getAllByText(/\d+ unchanged lines/)).toHaveLength(1);
 
-    await userEvent.click(within(soul).getByRole('combobox', { name: '上下文' }));
-    await userEvent.click(await screen.findByRole('option', { name: '5 行' }));
+    await userEvent.click(within(soul).getByRole('combobox', { name: 'Context' }));
+    await userEvent.click(await screen.findByRole('option', { name: '5 lines' }));
 
     // The expanded leading gap keeps its identity, so only the trailing gap is still folded.
-    expect(within(soul).getAllByText(/未变更的 \d+ 行/)).toHaveLength(1);
+    expect(within(soul).getAllByText(/\d+ unchanged lines/)).toHaveLength(1);
   });
 
   it('warns and renders only change blocks for very large documents', () => {
@@ -271,7 +271,7 @@ describe('AgentVersionDiff', () => {
       />,
     );
 
-    expect(screen.getByText(/文档较长/)).toBeInTheDocument();
+    expect(screen.getByText(/This document is large/)).toBeInTheDocument();
     expect(within(section('soul')).getByText('extra').closest('tr')).toHaveClass('awdiff-row-add');
   });
 });

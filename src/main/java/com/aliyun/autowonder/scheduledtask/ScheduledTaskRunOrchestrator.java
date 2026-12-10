@@ -204,7 +204,7 @@ public class ScheduledTaskRunOrchestrator {
             record.setTenantId(run.getWorkspaceId()); record.setModule("SCHEDULED_TASK");
             record.setAction("OWNER_INACTIVE"); record.setTargetType("scheduled_task_run"); record.setTargetId(run.getId());
             auditLogService.record(record); }
-        if (notifyService != null && run.getOwnerId() != null) { NotifyEvent e=new NotifyEvent(); e.setTenantId(run.getWorkspaceId()); e.setType("SCHEDULED_TASK_OWNER_INACTIVE"); e.setTitle("定时任务已暂停"); e.setContent("任务所有者不可用"); e.setTitleKey("notification.scheduled_run.paused.title"); e.setContentKey("notification.scheduled_run.owner_inactive"); e.setRefType("SCHEDULED_TASK_RUN"); e.setRefId(run.getId()); e.setRecipientIds(List.of(run.getOwnerId())); notifyService.notify(e); }
+        if (notifyService != null && run.getOwnerId() != null) { NotifyEvent e=new NotifyEvent(); e.setTenantId(run.getWorkspaceId()); e.setType("SCHEDULED_TASK_OWNER_INACTIVE"); e.setTitle("Scheduled task paused"); e.setContent("Task owner is unavailable"); e.setTitleKey("notification.scheduled_run.paused.title"); e.setContentKey("notification.scheduled_run.owner_inactive"); e.setRefType("SCHEDULED_TASK_RUN"); e.setRefId(run.getId()); e.setRecipientIds(List.of(run.getOwnerId())); notifyService.notify(e); }
     }
 
     private JSONObject parseAndValidate(ScheduledTaskRunDO run) {

@@ -19,7 +19,7 @@ describe('ReviewConsole', () => {
     const onApprove = vi.fn();
     render(<ReviewConsole items={items} onApprove={onApprove} onReject={vi.fn()} />);
     const user = userEvent.setup();
-    const approveButtons = screen.getAllByRole('button', { name: /通过/ });
+    const approveButtons = screen.getAllByRole('button', { name: /Approve/ });
     await user.click(approveButtons[0]);
     expect(onApprove).toHaveBeenCalledWith(1);
   });
@@ -28,7 +28,7 @@ describe('ReviewConsole', () => {
     const onReject = vi.fn();
     render(<ReviewConsole items={items} onApprove={vi.fn()} onReject={onReject} />);
     const user = userEvent.setup();
-    const rejectButtons = screen.getAllByRole('button', { name: /驳回/ });
+    const rejectButtons = screen.getAllByRole('button', { name: /Reject/ });
     await user.click(rejectButtons[0]);
     expect(onReject).toHaveBeenCalledWith(1);
   });

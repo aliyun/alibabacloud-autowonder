@@ -18,7 +18,7 @@ public interface UserImIdentityDao {
                    @Param("modifierId") long modifierId);
 
     /**
-     * 软删除该用户全部渠道工号（逻辑删除用户时调用）。幂等：is_deleted = 0 守卫使重复调用为 no-op。
+     * Soft-deletes the user's employee IDs across all channels (called when the user is logically deleted). Idempotent: the is_deleted = 0 guard makes repeated calls a no-op.
      */
     int softDeleteAllByUser(@Param("userId") long userId, @Param("modifierId") long modifierId);
 }

@@ -114,78 +114,78 @@ class StatusTemplateServiceTest {
 
     @Test
     void detailExposesSystemLabelKeysWithOriginalNames() {
-        when(templateDao.findById(1L)).thenReturn(template("需求默认流程", SystemLabelKeys.STATUS_TEMPLATE_REQ));
-        when(nodeDao.listByTemplateId(1L)).thenReturn(List.of(node("new", "新建", SystemLabelKeys.STATUS_NODE_REQ_NEW)));
-        when(transitionDao.listByTemplateId(1L)).thenReturn(List.of(transition("前进", SystemLabelKeys.STATUS_TRANSITION_FORWARD)));
+        when(templateDao.findById(1L)).thenReturn(template("Requirement Default Flow", SystemLabelKeys.STATUS_TEMPLATE_REQ));
+        when(nodeDao.listByTemplateId(1L)).thenReturn(List.of(node("new", "New", SystemLabelKeys.STATUS_NODE_REQ_NEW)));
+        when(transitionDao.listByTemplateId(1L)).thenReturn(List.of(transition("Advance", SystemLabelKeys.STATUS_TRANSITION_FORWARD)));
 
         TemplateDetailVO detail = service.getTemplateDetail(1L);
 
-        assertEquals("需求默认流程", detail.getName());
+        assertEquals("Requirement Default Flow", detail.getName());
         assertEquals(SystemLabelKeys.STATUS_TEMPLATE_REQ, detail.getSystemLabelKey());
-        assertEquals("新建", detail.getNodes().get(0).getName());
+        assertEquals("New", detail.getNodes().get(0).getName());
         assertEquals(SystemLabelKeys.STATUS_NODE_REQ_NEW, detail.getNodes().get(0).getSystemLabelKey());
-        assertEquals("前进", detail.getTransitions().get(0).getName());
+        assertEquals("Advance", detail.getTransitions().get(0).getName());
         assertEquals(SystemLabelKeys.STATUS_TRANSITION_FORWARD, detail.getTransitions().get(0).getSystemLabelKey());
     }
 
     @Test
     void renamingTemplateClearsSystemLabelKey() {
-        when(templateDao.update(1L, 9L, "自定义流程", null, 1, 2, 7L)).thenReturn(1);
+        when(templateDao.update(1L, 9L, "Custom Flow", null, 1, 2, 7L)).thenReturn(1);
         when(templateDao.findById(1L))
-                .thenReturn(template("需求默认流程", SystemLabelKeys.STATUS_TEMPLATE_REQ))
-                .thenReturn(template("自定义流程", null));
+                .thenReturn(template("Requirement Default Flow", SystemLabelKeys.STATUS_TEMPLATE_REQ))
+                .thenReturn(template("Custom Flow", null));
 
-        TemplateVO result = service.updateTemplate(1L, templateUpdate("自定义流程", null), 9L, 7L);
+        TemplateVO result = service.updateTemplate(1L, templateUpdate("Custom Flow", null), 9L, 7L);
 
         assertNull(result.getSystemLabelKey());
-        verify(templateDao).update(1L, 9L, "自定义流程", null, 1, 2, 7L);
+        verify(templateDao).update(1L, 9L, "Custom Flow", null, 1, 2, 7L);
     }
 
     @Test
     void unchangedTemplateNameKeepsSystemLabelKey() {
-        when(templateDao.findById(1L)).thenReturn(template("需求默认流程", SystemLabelKeys.STATUS_TEMPLATE_REQ));
-        when(templateDao.update(1L, 9L, "需求默认流程", SystemLabelKeys.STATUS_TEMPLATE_REQ, 1, 2, 7L)).thenReturn(1);
+        when(templateDao.findById(1L)).thenReturn(template("Requirement Default Flow", SystemLabelKeys.STATUS_TEMPLATE_REQ));
+        when(templateDao.update(1L, 9L, "Requirement Default Flow", SystemLabelKeys.STATUS_TEMPLATE_REQ, 1, 2, 7L)).thenReturn(1);
 
-        service.updateTemplate(1L, templateUpdate("需求默认流程", null), 9L, 7L);
+        service.updateTemplate(1L, templateUpdate("Requirement Default Flow", null), 9L, 7L);
 
-        verify(templateDao).update(1L, 9L, "需求默认流程", SystemLabelKeys.STATUS_TEMPLATE_REQ, 1, 2, 7L);
+        verify(templateDao).update(1L, 9L, "Requirement Default Flow", SystemLabelKeys.STATUS_TEMPLATE_REQ, 1, 2, 7L);
     }
 
     @Test
     void renamingNodeClearsSystemLabelKey() {
-        StatusNodeDO existing = node("new", "新建", SystemLabelKeys.STATUS_NODE_REQ_NEW);
+        StatusNodeDO existing = node("new", "New", SystemLabelKeys.STATUS_NODE_REQ_NEW);
         when(nodeDao.findById(11L)).thenReturn(existing);
 
-        service.updateNode(11L, nodeUpdate(null, "新名称", null, null));
+        service.updateNode(11L, nodeUpdate(null, "New Name", null, null));
 
-        verify(nodeDao).update(11L, "new", "新名称", null, "IN_PROGRESS", 1);
+        verify(nodeDao).update(11L, "new", "New Name", null, "IN_PROGRESS", 1);
     }
 
     @Test
     void changingNodeCodeClearsSystemLabelKey() {
-        when(nodeDao.findById(11L)).thenReturn(node("new", "新建", SystemLabelKeys.STATUS_NODE_REQ_NEW));
+        when(nodeDao.findById(11L)).thenReturn(node("new", "New", SystemLabelKeys.STATUS_NODE_REQ_NEW));
         when(nodeDao.findByTemplateAndCode(1L, "renamed")).thenReturn(null);
 
         service.updateNode(11L, nodeUpdate("renamed", null, null, null));
 
-        verify(nodeDao).update(11L, "renamed", "新建", null, "IN_PROGRESS", 1);
+        verify(nodeDao).update(11L, "renamed", "New", null, "IN_PROGRESS", 1);
     }
 
     @Test
     void nodeStructureEditKeepsSystemLabelKey() {
-        when(nodeDao.findById(11L)).thenReturn(node("new", "新建", SystemLabelKeys.STATUS_NODE_REQ_NEW));
+        when(nodeDao.findById(11L)).thenReturn(node("new", "New", SystemLabelKeys.STATUS_NODE_REQ_NEW));
 
         service.updateNode(11L, nodeUpdate(null, null, "DONE", 4));
 
-        verify(nodeDao).update(11L, "new", "新建", SystemLabelKeys.STATUS_NODE_REQ_NEW, "DONE", 4);
+        verify(nodeDao).update(11L, "new", "New", SystemLabelKeys.STATUS_NODE_REQ_NEW, "DONE", 4);
     }
 
     @Test
     void userCreatedNodeHasNoSystemLabelKey() {
-        when(templateDao.findById(1L)).thenReturn(template("自定义流程", null));
+        when(templateDao.findById(1L)).thenReturn(template("Custom Flow", null));
         when(nodeDao.findByTemplateAndCode(1L, "custom")).thenReturn(null);
 
-        service.createNode(1L, newNode("custom", "自定义节点", "IN_PROGRESS", 3), 9L);
+        service.createNode(1L, newNode("custom", "Custom Node", "IN_PROGRESS", 3), 9L);
 
         ArgumentCaptor<StatusNodeDO> captor = ArgumentCaptor.forClass(StatusNodeDO.class);
         verify(nodeDao).insert(captor.capture());
@@ -195,26 +195,26 @@ class StatusTemplateServiceTest {
 
     @Test
     void renamingTransitionClearsSystemLabelKey() {
-        when(transitionDao.findById(21L)).thenReturn(transition("前进", SystemLabelKeys.STATUS_TRANSITION_FORWARD));
+        when(transitionDao.findById(21L)).thenReturn(transition("Advance", SystemLabelKeys.STATUS_TRANSITION_FORWARD));
 
-        service.updateTransition(21L, transitionUpdate(null, null, "推进"));
+        service.updateTransition(21L, transitionUpdate(null, null, "Move Forward"));
 
-        verify(transitionDao).update(21L, 11L, 12L, "推进", null);
+        verify(transitionDao).update(21L, 11L, 12L, "Move Forward", null);
     }
 
     @Test
     void transitionEndpointChangeKeepsSystemLabelKey() {
-        when(transitionDao.findById(21L)).thenReturn(transition("前进", SystemLabelKeys.STATUS_TRANSITION_FORWARD));
+        when(transitionDao.findById(21L)).thenReturn(transition("Advance", SystemLabelKeys.STATUS_TRANSITION_FORWARD));
 
         service.updateTransition(21L, transitionUpdate(13L, 14L, null));
 
-        verify(transitionDao).update(21L, 13L, 14L, "前进", SystemLabelKeys.STATUS_TRANSITION_FORWARD);
+        verify(transitionDao).update(21L, 13L, 14L, "Advance", SystemLabelKeys.STATUS_TRANSITION_FORWARD);
     }
 
     @Test
     void listTemplatesCarriesSystemLabelKeys() {
         when(templateDao.listByWorkType(9L, "REQ"))
-                .thenReturn(List.of(template("需求默认流程", SystemLabelKeys.STATUS_TEMPLATE_REQ)));
+                .thenReturn(List.of(template("Requirement Default Flow", SystemLabelKeys.STATUS_TEMPLATE_REQ)));
 
         List<TemplateVO> templates = service.listTemplates(9L, "REQ");
 
@@ -224,10 +224,10 @@ class StatusTemplateServiceTest {
 
     @Test
     void userCreatedTransitionHasNoSystemLabelKey() {
-        when(templateDao.findById(1L)).thenReturn(template("需求默认流程", SystemLabelKeys.STATUS_TEMPLATE_REQ));
+        when(templateDao.findById(1L)).thenReturn(template("Requirement Default Flow", SystemLabelKeys.STATUS_TEMPLATE_REQ));
         when(transitionDao.findByTemplateFromTo(1L, 11L, 12L)).thenReturn(null);
 
-        service.createTransition(1L, newTransition(11L, 12L, "自定义流转"), 9L);
+        service.createTransition(1L, newTransition(11L, 12L, "Custom Transition"), 9L);
 
         ArgumentCaptor<StatusTransitionDO> captor = ArgumentCaptor.forClass(StatusTransitionDO.class);
         verify(transitionDao).insert(captor.capture());
@@ -236,7 +236,7 @@ class StatusTemplateServiceTest {
 
     @Test
     void createTemplateHasNoSystemLabelKey() {
-        service.createTemplate(newTemplate("REQ", "自定义"), 9L, 7L);
+        service.createTemplate(newTemplate("REQ", "Custom"), 9L, 7L);
 
         ArgumentCaptor<StatusTemplateDO> captor = ArgumentCaptor.forClass(StatusTemplateDO.class);
         verify(templateDao).insert(captor.capture());

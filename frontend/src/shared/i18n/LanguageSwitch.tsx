@@ -7,7 +7,7 @@ export function LanguageSwitch() {
   const { t } = useTranslation('common');
   return <Dropdown trigger={['click']} placement="bottomRight" menu={{
     selectable: true, selectedKeys: [locale],
-    items: [{ key: 'zh-CN', label: '中文' }, { key: 'en-US', label: 'English' }],
+    items: [{ key: 'zh-CN', label: 'Chinese' }, { key: 'en-US', label: 'English' }],
     onClick: ({ key }) => { if (key === 'zh-CN' || key === 'en-US') setLocale(key); },
   }}><Button type="text" icon={<AwStrokeIcon name="globe" size={16} />} aria-label={t('language.switch')} title={t('language.switch')} /></Dropdown>;
 }

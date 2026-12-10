@@ -6,9 +6,9 @@ import lombok.Setter;
 import java.util.List;
 
 /**
- * 需求交付吞吐、交付时长与每周目标完成比例。统计口径见 {@code RequirementDeliveryService}。
+ * Requirement delivery throughput, delivery duration and weekly target completion ratio. See {@code RequirementDeliveryService} for the statistics scope.
  * <p>
- * 数据洞察「需求交付」tab 已下线（工单 #56970），响应结构保持不变以兼容存量调用方。
+ * The "Requirements delivered" tab in Insights has been taken offline (work item #56970); the response structure stays unchanged for compatibility with existing callers.
  */
 @Deprecated
 @Getter
@@ -18,7 +18,7 @@ public class RequirementDeliveryVO {
     private String endDate;
     private String timezone;
     private String dataThrough;
-    /** 用户配置的处理时长目标（小时）；未配置为 null，不预填默认目标。 */
+    /** User-configured handling-duration target (hours); null when unset — no default target is prefilled. */
     private Long targetHours;
     private Summary summary;
     private List<Week> weeks;
@@ -31,20 +31,20 @@ public class RequirementDeliveryVO {
         private Long medianDurationSeconds;
         private int validSampleCount;
         private int missingSampleCount;
-        /** 达标样本数；未配置目标为 null。 */
+        /** Number of samples meeting the target; null when no target is configured. */
         private Integer metTargetCount;
-        /** 达标样本数 / 可判定时长的样本数 × 100，一位小数；未配置目标或无有效样本为 null。 */
+        /** Samples meeting the target / samples with determinable duration × 100, one decimal place; null when no target is configured or there are no valid samples. */
         private Double goalRatio;
     }
 
     @Getter
     @Setter
     public static class Summary extends DurationStats {
-        /** 区间内已交付的独立需求数（按 workitem 去重）。 */
+        /** Number of distinct requirements delivered within the range (deduplicated by workitem). */
         private long deliveredCount;
-        /** 紧邻的前一个等时长区间。 */
+        /** The immediately preceding equal-length period. */
         private Period previous;
-        /** (本期 - 上期) / 上期 × 100；上期为 0 表示暂无可比基数，返回 null。 */
+        /** (current - previous) / previous × 100; a previous period of 0 means no comparable base, returns null. */
         private Double changePercent;
     }
 
@@ -59,10 +59,10 @@ public class RequirementDeliveryVO {
     @Getter
     @Setter
     public static class Week extends DurationStats {
-        /** ISO 周（周一）完整周区间。 */
+        /** Full ISO week range (Monday-based). */
         private String weekStart;
         private String weekEnd;
-        /** 该周落在所选时间范围内的实际覆盖区间；与完整周不一致时 partial 为 true。 */
+        /** The actually covered range of this week within the selected time range; partial is true when it differs from the full week. */
         private String coveredFrom;
         private String coveredTo;
         private boolean partial;
@@ -77,9 +77,9 @@ public class RequirementDeliveryVO {
         private String deliveredAt;
         private String deliveryStartedAt;
         private Long durationSeconds;
-        /** 未配置目标或时长缺失时为 null，不把无法判定的样本算成未达标。 */
+        /** Null when no target is configured or the duration is missing; undeterminable samples are not counted as missing the target. */
         private Boolean metTarget;
-        /** 时长缺失原因：MISSING_DELIVERY_START / INVALID_TIMELINE；有效样本为 null。 */
+        /** Reason for missing duration: MISSING_DELIVERY_START / INVALID_TIMELINE; null for valid samples. */
         private String missingReason;
     }
 }

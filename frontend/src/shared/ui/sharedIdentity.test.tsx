@@ -17,9 +17,9 @@ describe('StatusTag', () => {
   });
 
   it('renders label with default and sm geometry', () => {
-    const { container } = render(<StatusTag label="执行中" colorKey="green" />);
+    const { container } = render(<StatusTag label="In Progress" colorKey="green" />);
     const el = container.firstChild as HTMLElement;
-    expect(el).toHaveTextContent('执行中');
+    expect(el).toHaveTextContent('In Progress');
     expect(el.getAttribute('style')).toContain('height: 22px');
     const sm = render(<StatusTag label="P1" colorKey="red" size="sm" />).container.firstChild as HTMLElement;
     expect(sm.getAttribute('style')).toContain('height: 18px');
@@ -27,7 +27,7 @@ describe('StatusTag', () => {
   });
 
   it('dot renders a 6px currentColor circle', () => {
-    const { container } = render(<StatusTag label="待决策" colorKey="amber" dot />);
+    const { container } = render(<StatusTag label="Pending decision" colorKey="amber" dot />);
     const dot = (container.firstChild as HTMLElement).firstChild as HTMLElement;
     expect(dot.getAttribute('style')).toContain('width: 6px');
     expect(dot.getAttribute('style')).toContain('background: currentColor');
@@ -57,8 +57,8 @@ describe('TimeCell', () => {
 
 describe('AiIdentity', () => {
   it('renders violet AI badge next to name without avatar', () => {
-    render(<AiIdentity name="后端开发" aiBadge />);
-    expect(screen.getByText('后端开发')).toBeInTheDocument();
+    render(<AiIdentity name="Backend Developer" aiBadge />);
+    expect(screen.getByText('Backend Developer')).toBeInTheDocument();
     expect(screen.getByText('AI')).toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe('AiIdentity', () => {
   });
 
   it('keeps long names shrinkable while preserving the badge and avatar', () => {
-    const name = '超长数字员工名称'.repeat(15);
+    const name = 'Very long agent name'.repeat(15);
     const { container } = render(<AiIdentity name={name} title={name} aiBadge avatar icon />);
     expect(container.firstElementChild).toHaveStyle({ minWidth: 0, maxWidth: '100%' });
     expect(screen.getByText(name)).toHaveStyle({ minWidth: 0, flexShrink: 1, textOverflow: 'ellipsis' });
@@ -93,14 +93,14 @@ describe('AiIdentity', () => {
 
 describe('EmptyState', () => {
   it('keeps legacy single-description rendering untouched', () => {
-    render(<EmptyState description="暂无数据" />);
-    expect(screen.getByText('暂无数据')).toBeInTheDocument();
+    render(<EmptyState description="No data" />);
+    expect(screen.getByText('No data', { selector: '.ant-empty-description' })).toBeInTheDocument();
   });
 
   it('renders icon, title, subtext and action when provided', () => {
-    render(<EmptyState icon={<span>x</span>} title="暂无工单" subtext="创建第一个工单" action={<button>新建</button>} />);
-    expect(screen.getByText('暂无工单')).toBeInTheDocument();
-    expect(screen.getByText('创建第一个工单')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '新建' })).toBeInTheDocument();
+    render(<EmptyState icon={<span>x</span>} title="No work items" subtext="Create your first work item" action={<button>Create</button>} />);
+    expect(screen.getByText('No work items')).toBeInTheDocument();
+    expect(screen.getByText('Create your first work item')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument();
   });
 });

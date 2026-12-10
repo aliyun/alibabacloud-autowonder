@@ -11,7 +11,7 @@ public class CategoryVO {
     private Long parentId;
     private String name;
     private String description;
-    /** 完整路径，如「编码 → 前端 → Vue」；仅用于展示与理解，关联始终使用稳定分类 ID。 */
+    /** Full path, e.g. "Coding → Frontend → Vue"; for display and comprehension only — references always use the stable category ID. */
     private String path;
     private Integer version;
     private Date gmtCreate;

@@ -18,9 +18,9 @@ describe('useAccessCommand', () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_ONLY');
     const { result } = renderHook(() => useAccessCommand());
 
-    act(() => result.current('READ_WRITE', '编辑工单', command));
+    act(() => result.current('READ_WRITE', 'Edit work item', command));
 
-    expect(error).toHaveBeenCalledWith('当前为只读权限，编辑工单需要读写权限');
+    expect(error).toHaveBeenCalledWith('Current access: Read-only access. Edit work item requires Read and write access.');
     expect(command).not.toHaveBeenCalled();
   });
 
@@ -32,9 +32,9 @@ describe('useAccessCommand', () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     const { result } = renderHook(() => useAccessCommand());
 
-    act(() => result.current('ADMIN', '删除执行器', command));
+    act(() => result.current('ADMIN', 'Delete Executor', command));
 
-    expect(error).toHaveBeenCalledWith('当前为读写权限，删除执行器需要管理员权限');
+    expect(error).toHaveBeenCalledWith('Current access: Read and write access. Delete Executor requires Administrator access.');
     expect(command).not.toHaveBeenCalled();
   });
 
@@ -45,7 +45,7 @@ describe('useAccessCommand', () => {
     let commandResult: string | undefined;
 
     act(() => {
-      commandResult = result.current('READ_WRITE', '编辑工单', command);
+      commandResult = result.current('READ_WRITE', 'Edit work item', command);
     });
 
     expect(command).toHaveBeenCalledTimes(1);
@@ -61,9 +61,9 @@ describe('useAccessCommand', () => {
     useAuthStore.getState().setReadOnlyDomains(['SDLC']);
     const { result } = renderHook(() => useAccessCommand());
 
-    act(() => result.current('READ_WRITE', '更新SDLC流程', command, 'SDLC'));
+    act(() => result.current('READ_WRITE', 'update an SDLC workflow', command, 'SDLC'));
 
-    expect(error).toHaveBeenCalledWith('「SDLC 流程」对当前角色为只读，无法更新SDLC流程。');
+    expect(error).toHaveBeenCalledWith('“SDLC workflows” is read-only for your role; cannot update an SDLC workflow.');
     expect(command).not.toHaveBeenCalled();
   });
 
@@ -75,7 +75,7 @@ describe('useAccessCommand', () => {
     let commandResult: string | undefined;
 
     act(() => {
-      commandResult = result.current('READ_WRITE', '编辑工单', command, 'WORKITEM');
+      commandResult = result.current('READ_WRITE', 'Edit work item', command, 'WORKITEM');
     });
 
     expect(command).toHaveBeenCalledTimes(1);
@@ -96,10 +96,10 @@ describe('useAccessCommand', () => {
         { id: 1, name: 'O', description: '' },
         'READ_ONLY',
       );
-      existingCallback('ADMIN', '编辑成员', command);
+      existingCallback('ADMIN', 'Edit member', command);
     });
 
-    expect(error).toHaveBeenCalledWith('当前为只读权限，编辑成员需要管理员权限');
+    expect(error).toHaveBeenCalledWith('Current access: Read-only access. Edit member requires Administrator access.');
     expect(command).not.toHaveBeenCalled();
   });
   it.each(['READ_ONLY', 'READ_WRITE', 'ADMIN'] as const)('allows domain reads for %s', (level) => {
@@ -107,7 +107,7 @@ describe('useAccessCommand', () => {
     useAuthStore.getState().setReadOnlyDomains(['SDLC']);
     const command = vi.fn();
     const { result } = renderHook(() => useAccessCommand());
-    act(() => result.current('READ_ONLY', '查看流程', command, 'SDLC'));
+    act(() => result.current('READ_ONLY', 'View workflow', command, 'SDLC'));
     expect(command).toHaveBeenCalledOnce();
   });
 
@@ -116,7 +116,7 @@ describe('useAccessCommand', () => {
     useAuthStore.getState().setReadOnlyDomains(['SDLC']);
     const command = vi.fn();
     const { result } = renderHook(() => useAccessCommand());
-    act(() => result.current('ADMIN', '删除流程', command, 'SDLC'));
+    act(() => result.current('ADMIN', 'Delete workflow', command, 'SDLC'));
     expect(command).toHaveBeenCalledOnce();
   });
 

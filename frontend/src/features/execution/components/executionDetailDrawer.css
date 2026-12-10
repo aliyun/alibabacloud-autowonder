@@ -1,4 +1,4 @@
-/* 执行详情抽屉 · 对齐原型 19-executions.html 抽屉标本；设计令牌一律走 crystal.css var(--aw-*)。 */
+/* Execution detail drawer · aligned with the drawer specimen in prototype 19-executions.html; all design tokens go through crystal.css var(--aw-*). */
 html .ant-drawer .exec-drawer-title-row {
   display: inline-flex;
   align-items: center;
@@ -19,7 +19,7 @@ html .ant-drawer .exec-drawer-title-row {
   padding: 48px 0;
 }
 
-/* 原型 .drawer-sec：分区纵向排布。 */
+/* Prototype .drawer-sec: sections laid out vertically. */
 .exec-drawer-sec {
   margin-bottom: 20px;
 }
@@ -35,7 +35,7 @@ html .ant-drawer .exec-drawer-title-row {
   margin-bottom: 10px;
 }
 
-/* 原型 .exec-steps 六步时间线：done=success 实心、run=primary 空心+光环、fail=error 实心。 */
+/* Prototype .exec-steps six-step timeline: done=success solid, run=primary hollow + halo, fail=error solid. */
 .exec-steps {
   display: flex;
   align-items: center;
@@ -116,7 +116,7 @@ html .ant-drawer .exec-drawer-title-row {
   font-weight: 600;
 }
 
-/* 原型 .kv-list：110px 标签列 + 值列网格。 */
+/* Prototype .kv-list: grid with a 110px label column + value column. */
 .exec-kv-list {
   display: grid;
   grid-template-columns: 110px 1fr;
@@ -154,7 +154,7 @@ html .ant-drawer .exec-drawer-title-row {
   max-width: 100%;
 }
 
-/* 原型 .result-summary：灰底摘要块。 */
+/* Prototype .result-summary: gray-background summary block. */
 .exec-result-summary {
   background: var(--aw-gray-bg);
   border-radius: 6px;
@@ -173,7 +173,7 @@ html .ant-drawer .exec-drawer-title-row {
   padding: 0 4px;
 }
 
-/* 原型 .artifact-item：产物行 = outline 类型标签 + 原名。 */
+/* Prototype .artifact-item: artifact row = outline type tag + original name. */
 .exec-artifact-item {
   display: flex;
   align-items: center;

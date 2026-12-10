@@ -18,16 +18,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 可执行的 scope 判定验证（评审 N2）：真跑 {@code SpaceDashboardDao.xml} 的
- * {@code listScopedWorkspaces}，覆盖平台管理员、owner、ADMIN / READ_WRITE / READ_ONLY、
- * 停用与删除空间、无效成员关系，以及「等级只读 workspace_role」这一迁移约束。
+ * Executable scope-decision verification (review N2): really runs {@code listScopedWorkspaces} from
+ * {@code SpaceDashboardDao.xml}, covering platform admin, owner, ADMIN / READ_WRITE / READ_ONLY,
+ * disabled and deleted workspaces, invalid memberships, and the migration constraint that
+ * "access level reads only workspace_role".
  */
 class SpaceDashboardScopeH2Test {
 
     private static final String JDBC_URL = "jdbc:h2:mem:space_dashboard_scope_test;MODE=MySQL;DB_CLOSE_DELAY=-1";
     private static final long USER = 42L;
     private static final long OTHER = 43L;
-    /** 与成员关系无关的空间负责人，保证 OTHER 不会因为 owner 身份进入 scope。 */
+    /** A workspace owner unrelated to the membership, ensuring OTHER does not enter scope via ownership. */
     private static final long ELSEWHERE_OWNER = 44L;
 
     private static SpaceDashboardDao dao;
@@ -97,9 +98,9 @@ class SpaceDashboardScopeH2Test {
         insertOrg(31, "role-admin", OTHER, 0, 0);
         insertRole(100, 30, "READ_WRITE", 0);
         insertRole(101, 31, "ADMIN", 0);
-        // org_member.access_level 是迁移保留字段：写着 ADMIN 但角色是 READ_WRITE，不得放行。
+        // org_member.access_level is a migration-retained field: it says ADMIN but the role is READ_WRITE, so access must be denied.
         insertMember(200, 30, USER, 0, 0, 100, "ADMIN");
-        // 反向：成员行旧值 READ_ONLY，但角色是 ADMIN，必须放行。
+        // The reverse: the member row's legacy value is READ_ONLY but the role is ADMIN, so access must be granted.
         insertMember(201, 31, USER, 0, 0, 101, "READ_ONLY");
 
         assertEquals(List.of(31L), ids(dao.listScopedWorkspaces(USER, false)));

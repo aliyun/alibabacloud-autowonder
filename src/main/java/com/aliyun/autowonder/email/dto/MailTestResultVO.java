@@ -5,12 +5,12 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 测试发送结果：成功只表示 SMTP 服务接受邮件，不表示最终送达。 */
+/** Test send result: success only means the SMTP service accepted the mail, not final delivery. */
 @Getter
 @Setter
 public class MailTestResultVO {
     private boolean success;
-    /** 脱敏失败分类，前端按语言渲染；成功时为 null。 */
+    /** Sanitized failure classification, rendered by the frontend per language; null on success. */
     private String failureCode;
     private String fingerprint;
     private Date testedAt;

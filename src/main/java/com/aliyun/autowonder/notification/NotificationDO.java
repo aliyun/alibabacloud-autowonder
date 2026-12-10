@@ -17,7 +17,7 @@ public class NotificationDO extends BaseDO {
     private Long refId;
     private String status;
     private String channelsJson;
-    /** WORKSPACE（缺省）或 PLATFORM；平台级通知不绑定业务工作空间。 */
+    /** WORKSPACE (default) or PLATFORM; platform-level notifications are not bound to a business workspace. */
     private String scope;
     /** Optional immutable snapshot of related work item links; NULL for legacy and unrelated rows. */
     private String relatedLinksJson;

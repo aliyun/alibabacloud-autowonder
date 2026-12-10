@@ -1,6 +1,6 @@
--- H2 版新空间引导进度表，镜像 docs/migration/V108__workspace_guide_progress.sql 的列与唯一键
--- （uk_workspace_guide / idx_workspace_guide_user）；用 BIGINT 代替 BIGINT UNSIGNED、
--- TIMESTAMP 代替 DATETIME(3)，省略 ENGINE/CHARSET/COMMENT，仅用于 DAO 层回归测试。
+-- H2 version of the workspace guide progress table, mirroring the columns and unique keys of
+-- docs/migration/V108__workspace_guide_progress.sql (uk_workspace_guide / idx_workspace_guide_user).
+-- BIGINT replaces BIGINT UNSIGNED, TIMESTAMP replaces DATETIME(3), ENGINE/CHARSET/COMMENT are omitted, DAO-layer regression tests only.
 CREATE TABLE IF NOT EXISTS workspace_guide_progress (
     id                BIGINT       NOT NULL AUTO_INCREMENT,
     workspace_id      BIGINT       NOT NULL,

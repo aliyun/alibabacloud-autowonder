@@ -42,7 +42,7 @@ class WorkspaceAccessRequestSchemaContractTest {
                 "UNIQUE KEY `uk_workspace_access_request_pending`"
                         + " (`tenant_id`, `requester_id`, `pending_marker`)",
                 "ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4",
-                "COMMENT='工作空间权限申请'");
+                "COMMENT='Workspace access request'");
         assertPendingMarkerGuard(definition, "V044 migration");
     }
 

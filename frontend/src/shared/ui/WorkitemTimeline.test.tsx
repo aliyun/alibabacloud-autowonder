@@ -25,7 +25,7 @@ afterEach(async () => { cleanup(); await i18n.changeLanguage('zh-CN'); });
 describe('WorkitemTimeline', () => {
   it('renders timeline events', () => {
     renderTimeline();
-    expect(screen.getByText(/创建了工单/)).toBeInTheDocument();
+    expect(screen.getByText(/created the work item/)).toBeInTheDocument();
     expect(screen.getByText(/in_progress/)).toBeInTheDocument();
   });
 
@@ -57,7 +57,7 @@ it.each(['zh-CN', 'en-US'])('keeps owned timeline decorative icons out of access
 });
 
 it('renders held source identities across locales while malformed metadata and authored names remain raw', async () => {
-  const raw = 'Aone 用户（staffId: <b>42</b>）';
+  const raw = 'Raw Aone user <b>42</b>';
   const fixture = [
     { ...events[0], id: 20, actorDisplayName: raw, actorNameFallback: { provider: 'AONE', subjectId: '<b>42</b>', displayName: null } },
     { ...events[0], id: 21, actorDisplayName: raw },
@@ -65,12 +65,13 @@ it('renders held source identities across locales while malformed metadata and a
     { ...events[0], id: 23, actorDisplayName: raw, actorNameFallback: { provider: ' ', subjectId: '<b>42</b>', displayName: null } },
   ];
   const { container } = renderTimeline({ events: fixture });
-  expect(screen.getAllByText(raw)).toHaveLength(4);
+  expect(screen.getAllByText(raw)).toHaveLength(3);
+  expect(screen.getByText('Aone user (staffId: <b>42</b>)')).toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByText('Aone user (staffId: <b>42</b>)')).toBeInTheDocument();
   expect(screen.getAllByText(raw)).toHaveLength(3);
   expect(container.querySelector('b')).toBeNull();
   expect(fixture[0].actorDisplayName).toBe(raw);
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
-  expect(screen.getAllByText(raw)).toHaveLength(4);
+  expect(screen.getAllByText(raw)).toHaveLength(3);
 });

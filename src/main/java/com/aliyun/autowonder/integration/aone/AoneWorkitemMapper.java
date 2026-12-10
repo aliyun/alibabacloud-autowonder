@@ -64,9 +64,9 @@ public class AoneWorkitemMapper {
 
     private List<ExternalPrincipalRelation> principalRelations(JSONObject issue) {
         List<ExternalPrincipalRelation> relations = new ArrayList<>();
-        addRelation(relations, issue, "participants", "参与者",
+        addRelation(relations, issue, "participants", "Participants",
                 "participants", "participantList", "involvedUserList", "participantStaffIds");
-        addRelation(relations, issue, "watchers", "关注者",
+        addRelation(relations, issue, "watchers", "Watchers",
                 "watchers", "watcherList", "subscriberList", "trackerStaffIds", "trackers");
         return relations;
     }

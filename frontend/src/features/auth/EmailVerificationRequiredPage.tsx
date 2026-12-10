@@ -17,8 +17,8 @@ import { EmailSuffixHint } from './EmailSuffixHint';
 const { Title } = Typography;
 
 /**
- * 受限验证页：只接受登录/SSO 完成时取得的 15 分钟受限凭证，
- * 可验证或更换邮箱；验证成功后服务端重新签发正常会话。
+ * Restricted verification page: only accepts the 15-minute restricted credential obtained at login/SSO completion;
+ * the email can be verified or replaced, and the server reissues a normal session after successful verification.
  */
 export function EmailVerificationRequiredPage() {
   const { t } = useTranslation('auth');
@@ -113,7 +113,7 @@ export function EmailVerificationRequiredPage() {
     try {
       await signOutRestricted(restrictedToken);
     } catch {
-      // 退出以本地清理为准，服务端凭证到期后自然失效。
+      // Sign-out relies on local cleanup; the server-side credential expires on its own.
     }
     clearSession();
     navigate('/login', { replace: true });

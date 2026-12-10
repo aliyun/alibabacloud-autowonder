@@ -20,7 +20,7 @@ export function AgentStatCards({ workitems, memoryCount }: AgentStatCardsProps) 
   ];
 
   return (
-    // 原型 13 stat-strip：浅灰无框指标条，标签在上、数值在下（同小队详情）。
+    // Prototype 13 stat-strip: light-gray borderless metric strip, label on top and value below (same as squad details).
     <div className="aw-agent-stats">
       {stats.map(stat => (
         <div key={stat.key} className="aw-agent-stat">

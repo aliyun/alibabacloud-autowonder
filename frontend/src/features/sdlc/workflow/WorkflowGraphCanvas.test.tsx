@@ -17,22 +17,22 @@ const graph: WorkflowGraph = {
   inputHash: 'hash',
   workflow: {
     nodes: [
-      { id: 'n1', kind: 'MEMBER', label: '开发', agentId: '1', responsibility: '实现', stepSummaries: [], evidenceRefs: [] },
-      { id: 'n2', kind: 'HUMAN', label: '审批', agentId: null, responsibility: '审批', stepSummaries: [], evidenceRefs: [] },
-      { id: 'n3', kind: 'EXTERNAL', label: '外部系统', agentId: null, responsibility: '通知', stepSummaries: [], evidenceRefs: [] },
+      { id: 'n1', kind: 'MEMBER', label: 'Development', agentId: '1', responsibility: 'Implementation', stepSummaries: [], evidenceRefs: [] },
+      { id: 'n2', kind: 'HUMAN', label: 'Approval', agentId: null, responsibility: 'Approval', stepSummaries: [], evidenceRefs: [] },
+      { id: 'n3', kind: 'EXTERNAL', label: 'External system', agentId: null, responsibility: 'Notification', stepSummaries: [], evidenceRefs: [] },
     ],
     edges: [
       {
         id: 'e1', source: 'n1', target: 'n2', kind: 'HANDOFF',
-        condition: '编码完成后提交人工审批', isMainPath: true, evidenceRefs: [],
+        condition: 'Submit for human approval after coding is complete', isMainPath: true, evidenceRefs: [],
       },
       {
         id: 'e2', source: 'n2', target: 'n1', kind: 'REWORK',
-        condition: '审批驳回后返工', isMainPath: false, evidenceRefs: [],
+        condition: 'Rework after the approval is rejected', isMainPath: false, evidenceRefs: [],
       },
       {
         id: 'e3', source: 'n2', target: 'n3', kind: 'ESCALATION',
-        condition: '长时间未响应升级通知', isMainPath: false, evidenceRefs: [],
+        condition: 'Escalation notification after a long time without response', isMainPath: false, evidenceRefs: [],
       },
     ],
     findings: [],
@@ -100,7 +100,7 @@ describe('WorkflowGraphCanvas', () => {
     const onSelect = vi.fn();
     renderCanvas({ onSelect });
 
-    await userEvent.click(screen.getByRole('button', { name: '开发' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Development' }));
     expect(onSelect).toHaveBeenLastCalledWith({ type: 'node', id: 'n1' });
 
     await userEvent.click(document.querySelector('[data-edge-id="e1"]') as HTMLElement);
@@ -124,7 +124,7 @@ describe('WorkflowGraphCanvas', () => {
   it('retains condition labels and selects their edge on click', async () => {
     const onSelect = vi.fn();
     renderCanvas({ onSelect });
-    const label = screen.getByRole('button', { name: '编码完成后提交人工审批' });
+    const label = screen.getByRole('button', { name: 'Submit for human approval after coding is complete' });
     expect(label).toHaveAttribute('data-workflow-edge-label', 'e1');
     await userEvent.click(label);
     expect(onSelect).toHaveBeenLastCalledWith({ type: 'edge', id: 'e1' });
@@ -217,13 +217,13 @@ describe('WorkflowGraphCanvas', () => {
 
   it('marks the selected node for assistive technology', async () => {
     renderCanvas({ selection: { type: 'node', id: 'n2' } });
-    const pressed = await screen.findByRole('button', { name: '审批' });
+    const pressed = await screen.findByRole('button', { name: 'Approval' });
     expect(pressed).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('renders an empty state without nodes', async () => {
     renderCanvas({ graph: null });
-    expect(await screen.findByText('协作图中没有可展示的节点')).toBeInTheDocument();
+    expect(await screen.findByText('The graph has no node to display')).toBeInTheDocument();
   });
 
   it('fits the graph into the canvas through the external control', async () => {

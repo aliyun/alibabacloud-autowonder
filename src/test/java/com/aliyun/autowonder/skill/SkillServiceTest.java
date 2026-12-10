@@ -65,12 +65,12 @@ class SkillServiceTest {
         skill.setName("platform-skill");
         when(skillDao.findByTypeAndName(1L, "SKILL", "platform-skill")).thenReturn(skill);
         when(categories.mapCategoryIdsByAssets(1L, List.of(4L))).thenReturn(java.util.Map.of(4L, 9L));
-        when(categories.mapCategoryPaths(1L)).thenReturn(java.util.Map.of(9L, "编码 / 前端"));
+        when(categories.mapCategoryPaths(1L)).thenReturn(java.util.Map.of(9L, "Coding / Frontend"));
 
         SkillVO found = service.findByTypeAndName(1L, "SKILL", "platform-skill");
 
         assertEquals(9L, found.getCategoryId());
-        assertEquals("编码 / 前端", found.getCategoryPath());
+        assertEquals("Coding / Frontend", found.getCategoryPath());
     }
 
     @Test
@@ -112,8 +112,8 @@ class SkillServiceTest {
         when(categories.mapCategoryPaths(1L)).thenThrow(new org.springframework.jdbc.BadSqlGrammarException(
                 "query", "select", new java.sql.SQLException("Table 'autowonderdev.asset_category' doesn't exist", "42S02", 1146)));
         assertNull(service.get(1L).getCategoryId());
-        doReturn(java.util.Map.of(2L, "编码 / 前端")).when(categories).mapCategoryPaths(1L);
-        assertEquals("编码 / 前端", service.get(1L).getCategoryPath());
+        doReturn(java.util.Map.of(2L, "Coding / Frontend")).when(categories).mapCategoryPaths(1L);
+        assertEquals("Coding / Frontend", service.get(1L).getCategoryPath());
     }
 
     @Test
@@ -193,7 +193,7 @@ class SkillServiceTest {
         s.setModifierId(20L);
         UserDO modifier = new UserDO();
         modifier.setId(20L);
-        modifier.setNickname("蔡何");
+        modifier.setNickname("Cai He");
         modifier.setUsername("caihe");
         when(skillDao.findById(1L)).thenReturn(s);
         when(userDao.findByIdIncludingDeleted(20L)).thenReturn(modifier);
@@ -202,7 +202,7 @@ class SkillServiceTest {
 
         assertEquals(modifiedAt, vo.getGmtModified());
         assertEquals(20L, vo.getModifierId());
-        assertEquals("蔡何", vo.getModifierName());
+        assertEquals("Cai He", vo.getModifierName());
     }
 
     @Test
@@ -257,7 +257,7 @@ class SkillServiceTest {
         SkillDO existing = new SkillDO();
         existing.setId(99L);
         existing.setName("dup");
-        // 只按 trim 后的 "dup" 打桩：若判重仍用未 trim 原值则打桩不命中，用例会因未抛异常而失败
+        // Stub only the trimmed "dup": if the duplicate check still used the untrimmed original, the stub would not match and the case would fail because no exception is thrown
         when(skillDao.findByTypeAndName(1L, "SKILL", "dup")).thenReturn(existing);
 
         CreateSkillRequest req = new CreateSkillRequest();
@@ -269,7 +269,7 @@ class SkillServiceTest {
 
         assertEquals(ErrorCode.SKILL_DUPLICATE_NAME.getCode(), ex.getCode());
         verify(skillDao).findByTypeAndName(1L, "SKILL", "dup");
-        // 存在在用同名技能时绝不能释放名称槽位（会改写在用行）、绝不能写入
+        // When an in-use skill with the same name exists, never release the name slot (that would rewrite the in-use row) and never write
         verify(skillDao, never()).releaseSoftDeletedName(anyLong(), anyString(), anyString());
         verify(skillDao, never()).insert(any());
     }
@@ -277,7 +277,7 @@ class SkillServiceTest {
     @Test
     void createPropagatesInsertFailureAfterReleaseAndRetrySucceeds() {
         when(skillDao.findByTypeAndName(1L, "MCP", "flaky")).thenReturn(null);
-        // 首次释放命中遗留软删除行返回 1，重试时该行已墓碑化返回 0
+        // The first release hits a legacy soft-deleted row and returns 1; on retry the row is already tombstoned and returns 0
         when(skillDao.releaseSoftDeletedName(1L, "MCP", "flaky")).thenReturn(1).thenReturn(0);
         doThrow(new RuntimeException("insert failed")).doNothing().when(skillDao).insert(any());
 
@@ -292,7 +292,7 @@ class SkillServiceTest {
         inOrder.verify(skillDao).releaseSoftDeletedName(1L, "MCP", "flaky");
         inOrder.verify(skillDao).insert(any());
 
-        // 释放与 INSERT 非原子（create 未标注 @Transactional），但槽位已释放且释放幂等 → 重试即可成功
+        // Release and INSERT are not atomic (create is not annotated @Transactional), but the slot is released and release is idempotent → a retry succeeds
         assertNotNull(service.create(req, 1L, 2L));
         verify(skillDao, times(2)).releaseSoftDeletedName(1L, "MCP", "flaky");
         verify(skillDao, times(2)).insert(any());
@@ -502,7 +502,7 @@ class SkillServiceTest {
         row.setType("MCP");
         row.setName("github-mcp");
         row.setInstallSpec("\"npx\"");
-        // page=3,size=10 -> offset=(3-1)*10=20；tenantId 必须透传给 DAO 做租户隔离
+        // page=3,size=10 -> offset=(3-1)*10=20; tenantId must be passed through to the DAO for tenant isolation
         when(skillDao.list(7L, "MCP", null, false, 20, 10)).thenReturn(List.of(row));
 
         List<SkillVO> result = service.list(7L, "MCP", 3, 10);
@@ -516,7 +516,7 @@ class SkillServiceTest {
     void listNormalizesPageAndSizeBounds() {
         when(skillDao.list(7L, null, null, false, 0, 100)).thenReturn(List.of());
 
-        // page<1 归一到第 1 页(offset 0)，size 超过上限被夹到 100
+        // page<1 normalizes to page 1 (offset 0); size above the cap is clamped to 100
         service.list(7L, null, 0, 1000);
 
         verify(skillDao).list(7L, null, null, false, 0, 100);
@@ -532,7 +532,7 @@ class SkillServiceTest {
         b.setId(2L);
         b.setType("SKILL");
         b.setName("b");
-        // 当前页只有 2 行，但租户内真实总数是 45：total 必须取自 count，而不是 list.size()
+        // The current page has only 2 rows, but the real total within the tenant is 45: total must come from count, not list.size()
         when(skillDao.list(7L, "SKILL", null, false, 0, 20)).thenReturn(List.of(a, b));
         when(skillDao.count(7L, "SKILL", null, false)).thenReturn(45L);
 
@@ -542,25 +542,25 @@ class SkillServiceTest {
         assertEquals(2, page.getList().size());
         assertEquals(1, page.getPageNum());
         assertEquals(20, page.getPageSize());
-        // count 同样按 tenantId+type 收敛，避免跨租户串数
+        // count is likewise scoped by tenantId+type to avoid leaking data across tenants
         verify(skillDao).count(7L, "SKILL", null, false);
     }
     static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> ownedConfigCases() {
         return java.util.stream.Stream.of(
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "[]", "MCP 配置必须是 JSON 对象", "MCP configuration must be a JSON object"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"transport\":\"other\"}", "MCP 连接方式仅支持 HTTP、SSE 或 stdio", "MCP transport must be HTTP, SSE or stdio"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"transport\":\"stdio\"}", "MCP 本地命令不能为空", "The local MCP command cannot be empty"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"transport\":\"stdio\",\"command\":\"x\",\"headers\":{}}", "stdio MCP 不支持请求头或超时配置", "stdio MCP does not support headers or timeout configuration"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{}", "MCP 地址必须是 HTTP/HTTPS URL", "The MCP address must be an HTTP/HTTPS URL"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"timeoutSeconds\":601}", "MCP 超时时间必须在 1 到 600 秒之间", "MCP timeout must be between 1 and 600 seconds"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":[]}", "MCP Headers 必须是键值对象", "MCP Headers must be a key-value object"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":{\"<raw>\":\"x\"}}", "MCP Headers 名称不合法: <raw>", "MCP Headers has an invalid name: <raw>"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":{\"x\":\"a\",\"X\":\"b\"}}", "MCP Headers 名称不能重复: X", "MCP Headers has a duplicate name: X"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":{\"X\":\"a\\nb\"}}", "MCP Headers 值不合法: X", "MCP Headers has an invalid value: X"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"transport\":\"stdio\",\"command\":\"x\",\"env\":[]}", "MCP Env 必须是键值对象", "MCP Env must be a key-value object"),
-            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":{\"X\":{\"secret\":true}}}", "私密配置首次保存时必须填写值", "A value is required when first saving private configuration"),
-            org.junit.jupiter.params.provider.Arguments.of("HOOK", "{}", "插件和 Runtime Hook 必须通过安装包入口配置", "Plugins and Runtime Hooks must be configured through package installation"),
-            org.junit.jupiter.params.provider.Arguments.of("PLUGIN", "{}", "插件和 Runtime Hook 必须通过安装包入口配置", "Plugins and Runtime Hooks must be configured through package installation")
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "[]", "MCP configuration must be a JSON object", "MCP configuration must be a JSON object"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"transport\":\"other\"}", "MCP transport must be HTTP, SSE or stdio", "MCP transport must be HTTP, SSE or stdio"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"transport\":\"stdio\"}", "The local MCP command cannot be empty", "The local MCP command cannot be empty"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"transport\":\"stdio\",\"command\":\"x\",\"headers\":{}}", "stdio MCP does not support headers or timeout configuration", "stdio MCP does not support headers or timeout configuration"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{}", "The MCP address must be an HTTP/HTTPS URL", "The MCP address must be an HTTP/HTTPS URL"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"timeoutSeconds\":601}", "MCP timeout must be between 1 and 600 seconds", "MCP timeout must be between 1 and 600 seconds"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":[]}", "MCP Headers must be a key-value object", "MCP Headers must be a key-value object"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":{\"<raw>\":\"x\"}}", "MCP Headers has an invalid name: <raw>", "MCP Headers has an invalid name: <raw>"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":{\"x\":\"a\",\"X\":\"b\"}}", "MCP Headers has a duplicate name: X", "MCP Headers has a duplicate name: X"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":{\"X\":\"a\\nb\"}}", "MCP Headers has an invalid value: X", "MCP Headers has an invalid value: X"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"transport\":\"stdio\",\"command\":\"x\",\"env\":[]}", "MCP Env must be a key-value object", "MCP Env must be a key-value object"),
+            org.junit.jupiter.params.provider.Arguments.of("MCP", "{\"url\":\"https://raw\",\"headers\":{\"X\":{\"secret\":true}}}", "A value is required when first saving private configuration", "A value is required when first saving private configuration"),
+            org.junit.jupiter.params.provider.Arguments.of("HOOK", "{}", "Plugins and Runtime Hooks must be configured through package installation", "Plugins and Runtime Hooks must be configured through package installation"),
+            org.junit.jupiter.params.provider.Arguments.of("PLUGIN", "{}", "Plugins and Runtime Hooks must be configured through package installation", "Plugins and Runtime Hooks must be configured through package installation")
         );
     }
 
@@ -584,14 +584,14 @@ class SkillServiceTest {
         when(skillDao.list(100L, null, null, false, 0, 20)).thenReturn(List.of(one, two));
         if (!source.equals("missing")) {
             UserDO user = new UserDO(); user.setId(7L);
-            if (source.equals("raw-name")) user.setNickname("用户 #7");
+            if (source.equals("raw-name")) user.setNickname("User #7");
             when(userDao.findByIdIncludingDeleted(7L)).thenReturn(user);
         }
         var result = service.list(100L, null, 1, 20);
         verify(userDao, times(1)).findByIdIncludingDeleted(7L);
         for (var skill : result) {
             var json = JSON.parseObject(JSON.toJSONString(skill));
-            assertEquals("用户 #7", skill.getModifierName()); assertEquals(7L, skill.getModifierId());
+            assertEquals("User #7", skill.getModifierName()); assertEquals(7L, skill.getModifierId());
             assertEquals(source.equals("raw-name") ? null : "USER_ID_FALLBACK", json.getString("modifierNameKind"));
         }
     }
@@ -609,7 +609,7 @@ class SkillServiceTest {
             var req=new CreateSkillRequest();req.setType("MCP");req.setName("raw");req.setInstallSpec(JSON.toJSONString(config));
             error=assertThrows(BizException.class,()->service.create(req,100L,1L));
         }
-        String raw=switch(branch){case "filter-conflict"->"分类筛选与未分类筛选互斥，不能同时使用";case "filter-id"->"分类 ID 不合法";case "headers-limit"->"MCP Headers 最多支持 32 项";default->"MCP Env 最多支持 32 项";};
+        String raw=switch(branch){case "filter-conflict"->"Category and uncategorized filters cannot be used together";case "filter-id"->"The category ID is invalid";case "headers-limit"->"MCP Headers supports at most 32 entries";default->"MCP Env supports at most 32 entries";};
         String en=switch(branch){case "filter-conflict"->"Category and uncategorized filters cannot be used together";case "filter-id"->"The category ID is invalid";case "headers-limit"->"MCP Headers supports at most 32 entries";default->"MCP Env supports at most 32 entries";};
         assertEquals(raw,error.getMessage());assertEquals(BizException.class,error.getClass());assertNull(error.getCause());
         assertEquals(en,com.aliyun.autowonder.common.i18n.SystemMessages.render(error.getMessageKey(),error.getMessageArgs(),raw,java.util.Locale.US));

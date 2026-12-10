@@ -73,13 +73,13 @@ class FederatedIdentityServiceTest {
 
     @Test
     void listMineDecoratesBindingsWithProviderNameAndProtocol() {
-        when(connectionDao.listAll()).thenReturn(List.of(connection(PROVIDER_ID, "Entra 租户 A 登录", "OIDC")));
+        when(connectionDao.listAll()).thenReturn(List.of(connection(PROVIDER_ID, "Entra tenant A sign-in", "OIDC")));
         when(identityDao.listByUser(USER)).thenReturn(List.of(binding(5L, USER), binding(6L, USER)));
 
         List<FederatedIdentityVO> identities = service.listMine(USER);
 
         assertEquals(2, identities.size());
-        assertEquals("Entra 租户 A 登录", identities.get(0).getProviderName());
+        assertEquals("Entra tenant A sign-in", identities.get(0).getProviderName());
         assertEquals("OIDC", identities.get(0).getProtocol());
         assertEquals(ISSUER, identities.get(0).getIssuer());
         assertEquals(SUBJECT, identities.get(0).getSubject());
@@ -254,12 +254,12 @@ class FederatedIdentityServiceTest {
         when(userDao.findById(USER)).thenReturn(user(USER, null, 0));
         when(identityDao.findBinding(PROVIDER_ID, ISSUER, SUBJECT)).thenReturn(null);
         when(connectionDao.findById(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "Entra 租户 A 登录", "OIDC"));
+                .thenReturn(connection(PROVIDER_ID, "Entra tenant A sign-in", "OIDC"));
 
         FederatedIdentityVO claimed = service.claim(USER, "ticket-1");
 
         assertEquals(USER, capturedInsertedUserId());
-        assertEquals("Entra 租户 A 登录", claimed.getProviderName());
+        assertEquals("Entra tenant A sign-in", claimed.getProviderName());
         assertEquals("OIDC", claimed.getProtocol());
         verify(stateStore).deleteTicket("ticket-1");
         verify(attributeSyncService).syncFeishu(eq(USER), any(), any());

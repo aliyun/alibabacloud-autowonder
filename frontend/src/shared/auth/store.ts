@@ -6,7 +6,7 @@ import type { UserInfo, WorkspaceAccessLevel, WorkspaceDomain, WorkspaceInfo } f
 interface AuthState {
   accessToken: string | null;
   refreshToken: string | null;
-  /** 需要先验证邮箱时后端下发的 15 分钟受限凭证；仅保存在内存。 */
+  /** 15-minute restricted credential issued by the backend when email verification is required first; kept in memory only. */
   restrictedToken: string | null;
   user: UserInfo | null;
   currentWorkspace: WorkspaceInfo | null;
@@ -26,8 +26,9 @@ interface AuthState {
   isAuthenticated: () => boolean;
   clear: () => void;
   /**
-   * 会话失效（过期/撤销）只清身份与令牌，保留空间上下文，便于重新登录后回到原页面；
-   * 空间是否仍可用由服务端判定，失效时再退回空间选择页。显式登出仍走 clear()。
+   * Session expiry (expiration/revocation) clears only identity and tokens, keeping the workspace
+   * context so re-login can return to the original page; whether the workspace is still usable is
+   * decided server-side, falling back to the workspace select page when it is not. Explicit logout still uses clear().
    */
   clearSession: () => void;
 }
@@ -79,7 +80,7 @@ export const useAuthStore = create<AuthState>()(
       setRestrictedToken: (token) => set({ restrictedToken: token }),
       setUser: (user) => set({ user }),
       setCurrentWorkspace: (workspace, accessLevel) => set({
-        // 进入新空间时角色只读功能快照一律作废，由 membership 同步重新填充，避免跨空间残留。
+        // Entering a new workspace always invalidates the role read-only feature snapshot; membership sync refills it, avoiding cross-workspace leftovers.
         currentWorkspace: workspace, accessLevel, readOnlyDomains: [],
       }),
       setWorkspaceSession: (accessToken, currentWorkspace, accessLevel) => set({

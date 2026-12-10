@@ -35,10 +35,10 @@ class AoneOutboxServiceTest {
         when(linkDao.findByWorkitem(10000L, "AONE", 500L)).thenReturn(link);
         when(commentLinkDao.findByLocalComment(10000L, 88001L)).thenReturn(null);
         when(identityResolver.resolve("AGENT", 10001L))
-                .thenReturn(new ExternalActorIdentityResolver.Identity("代码助手", "Agent: 代码助手（ID: 10001）"));
+                .thenReturn(new ExternalActorIdentityResolver.Identity("Code assistant", "Agent: Code assistant (ID: 10001)"));
 
         service.onCommentCreated(new WorkitemCommentCreatedEvent(10000L, 500L, 88001L,
-                "AGENT", 10001L, "关键结论：已完成"));
+                "AGENT", 10001L, "Key conclusion: Done"));
 
         verify(outboxDao).insert(argThat(outbox -> {
             JSONObject payload = JSON.parseObject(outbox.getPayloadJson());
@@ -73,7 +73,7 @@ class AoneOutboxServiceTest {
         when(linkDao.findByWorkitem(10000L, "AONE", 500L)).thenReturn(link);
 
         service.onCommentCreated(new WorkitemCommentCreatedEvent(
-                10000L, 500L, 88001L, "HUMAN", 10001L, "不应写回"));
+                10000L, 500L, 88001L, "HUMAN", 10001L, "Must not be written back"));
 
         verify(outboxDao, never()).insert(argThat(outbox -> true));
         verify(commentLinkDao, never()).findByLocalComment(10000L, 88001L);
@@ -87,7 +87,7 @@ class AoneOutboxServiceTest {
                 mock(ExternalActorIdentityResolver.class));
 
         service.onContentUpdated(new WorkitemContentUpdatedEvent(10000L, 500L,
-                "新标题", "新正文", 7L, true));
+                "New title", "New body", 7L, true));
 
         verify(outboxDao, never()).insert(argThat(outbox -> true));
         verify(linkDao, never()).listByWorkitem(10000L, 500L);

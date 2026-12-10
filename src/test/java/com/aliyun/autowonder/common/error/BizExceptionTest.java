@@ -13,8 +13,8 @@ class BizExceptionTest {
 
     @Test
     void allowsCustomMessage() {
-        BizException ex = new BizException(ErrorCode.CONFLICT, "用户名已存在");
+        BizException ex = new BizException(ErrorCode.CONFLICT, "Username already exists.");
         assertEquals("10409", ex.getCode());
-        assertEquals("用户名已存在", ex.getMessage());
+        assertEquals("Username already exists.", ex.getMessage());
     }
 }

@@ -15,7 +15,7 @@ function user(overrides: Partial<UserAdminUser> = {}): UserAdminUser {
   return {
     id: 8,
     username: 'bob',
-    nickname: '鲍勃',
+    nickname: 'Bob',
     email: 'bob@example.com',
     phone: '13800000000',
     status: 'NORMAL',
@@ -47,7 +47,7 @@ const ROSTER: UserAdminUser[] = [
   user({
     id: 9,
     username: '#deleted-9',
-    nickname: '卡罗',
+    nickname: 'Carol',
     status: 'DELETED',
     editable: false,
     restorable: true,
@@ -57,7 +57,7 @@ const ROSTER: UserAdminUser[] = [
   user({
     id: 7,
     username: 'dave',
-    nickname: '戴夫',
+    nickname: 'Dave',
     status: 'DEACTIVATED',
     isAdmin: true,
     editable: false,
@@ -92,7 +92,7 @@ describe('UserManagementPanel', () => {
     await i18n.changeLanguage('zh-CN');
     useAuthStore.getState().clear();
     useAuthStore.getState().setTokens('test-access', 'test-refresh');
-    useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com', isAdmin: true });
+    useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: 'Alice', email: 'alice@example.com', isAdmin: true });
   });
   afterEach(async () => {
     await i18n.changeLanguage('zh-CN');
@@ -102,64 +102,64 @@ describe('UserManagementPanel', () => {
     const list = vi.spyOn(userAdminApi, 'getUserAdminList').mockResolvedValue(payload(ROSTER));
     renderPanel();
 
-    expect(await screen.findByText('鲍勃')).toBeInTheDocument();
+    expect(await screen.findByText('Bob')).toBeInTheDocument();
     expect(list.mock.calls[0][0]).toEqual({ keyword: '', status: 'ALL', type: 'ALL', permission: 'ALL', page: 1, size: 20 });
-    expect(screen.getByText('全部用户 9 人')).toBeInTheDocument();
-    expect(screen.getByText('筛选结果 3 条')).toBeInTheDocument();
+    expect(screen.getByText('9 users in total')).toBeInTheDocument();
+    expect(screen.getByText('3 matching users')).toBeInTheDocument();
 
-    const normalRow = screen.getByText('鲍勃').closest('tr')!;
-    expect(within(normalRow).getByText('正常')).toBeInTheDocument();
-    expect(within(normalRow).getByText('普通用户')).toBeInTheDocument();
-    expect(within(normalRow).getByRole('button', { name: '删除' })).toBeEnabled();
-    expect(within(normalRow).queryByRole('button', { name: '恢复' })).not.toBeInTheDocument();
+    const normalRow = screen.getByText('Bob').closest('tr')!;
+    expect(within(normalRow).getByText('Normal')).toBeInTheDocument();
+    expect(within(normalRow).getByText('Regular user')).toBeInTheDocument();
+    expect(within(normalRow).getByRole('button', { name: 'Delete' })).toBeEnabled();
+    expect(within(normalRow).queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
 
     // A deleted row keeps its pre-deletion nickname, offers only restore, and never delete.
-    const deletedRow = screen.getByText('卡罗').closest('tr')!;
-    expect(within(deletedRow).getByText('已删除')).toBeInTheDocument();
-    expect(within(deletedRow).getByRole('button', { name: '恢复' })).toBeEnabled();
-    expect(within(deletedRow).queryByRole('button', { name: '删除' })).not.toBeInTheDocument();
+    const deletedRow = screen.getByText('Carol').closest('tr')!;
+    expect(within(deletedRow).getByText('Deleted')).toBeInTheDocument();
+    expect(within(deletedRow).getByRole('button', { name: 'Restore' })).toBeEnabled();
+    expect(within(deletedRow).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
 
-    const deactivatedRow = screen.getByText('戴夫').closest('tr')!;
-    expect(within(deactivatedRow).getByText('已注销')).toBeInTheDocument();
-    expect(within(deactivatedRow).getByText('平台管理员')).toBeInTheDocument();
-    expect(within(deactivatedRow).queryByRole('button', { name: '删除' })).not.toBeInTheDocument();
-    expect(within(deactivatedRow).queryByRole('button', { name: '恢复' })).not.toBeInTheDocument();
+    const deactivatedRow = screen.getByText('Dave').closest('tr')!;
+    expect(within(deactivatedRow).getByText('Deactivated')).toBeInTheDocument();
+    expect(within(deactivatedRow).getByText('Platform admin')).toBeInTheDocument();
+    expect(within(deactivatedRow).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    expect(within(deactivatedRow).queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
   });
 
   it('drives the list query from the search box, both filters and the reset button', async () => {
     const list = vi.spyOn(userAdminApi, 'getUserAdminList').mockResolvedValue(payload(ROSTER));
     renderPanel();
-    await screen.findByText('鲍勃');
-    expect(screen.getByText('全部状态')).toBeVisible();
-    expect(screen.getByText('全部用户类型')).toBeVisible();
+    await screen.findByText('Bob');
+    expect(screen.getByText('All statuses')).toBeVisible();
+    expect(screen.getByText('All user types')).toBeVisible();
 
-    const search = screen.getByLabelText('搜索');
+    const search = screen.getByLabelText('Search');
     await userEvent.type(search, '  car  {enter}');
     await waitFor(() => expect(list.mock.calls.at(-1)![0]).toMatchObject({ keyword: 'car', page: 1 }));
 
-    await userEvent.click(screen.getByRole('combobox', { name: '状态' }));
-    await userEvent.click(await screen.findByText('已删除', { selector: '.ant-select-item-option-content' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Status' }));
+    await userEvent.click(await screen.findByText('Deleted', { selector: '.ant-select-item-option-content' }));
     await waitFor(() => expect(list.mock.calls.at(-1)![0]).toMatchObject({ keyword: 'car', status: 'DELETED', page: 1 }));
 
-    await userEvent.click(screen.getByRole('combobox', { name: '类型' }));
-    await userEvent.click(await screen.findByText('平台管理员', { selector: '.ant-select-item-option-content' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Type' }));
+    await userEvent.click(await screen.findByText('Platform admin', { selector: '.ant-select-item-option-content' }));
     await waitFor(() => expect(list.mock.calls.at(-1)![0]).toMatchObject({ status: 'DELETED', type: 'ADMIN', page: 1 }));
 
-    await userEvent.click(screen.getByRole('button', { name: /重置筛选/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Reset filters/ }));
     await waitFor(() => expect(list.mock.calls.at(-1)![0]).toEqual({ keyword: '', status: 'ALL', type: 'ALL', permission: 'ALL', page: 1, size: 20 }));
     expect(search).toHaveValue('');
   });
 
   it('opens the read-only detail drawer from the row action', async () => {
     vi.spyOn(userAdminApi, 'getUserAdminList').mockResolvedValue(payload(ROSTER));
-    const detail = vi.spyOn(userAdminApi, 'getUserAdminDetail').mockResolvedValue(user({ id: 9, username: '#deleted-9', nickname: '卡罗', status: 'DELETED', editable: false, restorable: true }));
+    const detail = vi.spyOn(userAdminApi, 'getUserAdminDetail').mockResolvedValue(user({ id: 9, username: '#deleted-9', nickname: 'Carol', status: 'DELETED', editable: false, restorable: true }));
     const workspaces = vi.spyOn(userAdminApi, 'listUserAdminWorkspaces');
     renderPanel();
 
-    const deletedRow = (await screen.findByText('卡罗')).closest('tr')!;
-    await userEvent.click(within(deletedRow).getByRole('button', { name: '详情' }));
+    const deletedRow = (await screen.findByText('Carol')).closest('tr')!;
+    await userEvent.click(within(deletedRow).getByRole('button', { name: 'Details' }));
 
-    expect(await screen.findByText('用户详情')).toBeInTheDocument();
+    expect(await screen.findByText('User details')).toBeInTheDocument();
     await waitFor(() => expect(detail).toHaveBeenCalledWith(9));
 
     const drawerBody = await waitFor(() => {
@@ -169,10 +169,10 @@ describe('UserManagementPanel', () => {
     });
     // The drawer is the only place that renders the read-only hint and the deleted-state
     // placeholder sections, so they scope the assertions away from the list's own buttons.
-    expect(await within(drawerBody).findByText('已删除或已注销用户只读，不可编辑、删除或重置密码')).toBeInTheDocument();
-    expect(within(drawerBody).getByText('用户已删除，恢复后需重新配置空间权限')).toBeInTheDocument();
-    expect(within(drawerBody).getByRole('button', { name: /恢\s*复/ })).toBeEnabled();
-    expect(within(drawerBody).getByRole('button', { name: /删\s*除/ })).toBeDisabled();
+    expect(await within(drawerBody).findByText('Deleted or deactivated users are read-only: they cannot be edited, deleted or have their password reset')).toBeInTheDocument();
+    expect(within(drawerBody).getByText('This user is deleted; configure workspace access after restore')).toBeInTheDocument();
+    expect(within(drawerBody).getByRole('button', { name: /Restore/ })).toBeEnabled();
+    expect(within(drawerBody).getByRole('button', { name: /Delete/ })).toBeDisabled();
     // Deleted accounts have no readable membership, so the drawer must not fetch the workspace list.
     expect(workspaces).not.toHaveBeenCalled();
   });
@@ -182,28 +182,28 @@ describe('UserManagementPanel', () => {
     stubRelatedReads();
     renderPanel();
 
-    const normalRow = (await screen.findByText('鲍勃')).closest('tr')!;
-    await userEvent.click(within(normalRow).getByRole('button', { name: '删除' }));
+    const normalRow = (await screen.findByText('Bob')).closest('tr')!;
+    await userEvent.click(within(normalRow).getByRole('button', { name: 'Delete' }));
 
-    expect(await screen.findByText('删除用户')).toBeInTheDocument();
-    const confirm = screen.getByRole('button', { name: '确认删除' });
+    expect(await screen.findByText('Delete user')).toBeInTheDocument();
+    const confirm = screen.getByRole('button', { name: 'Confirm deletion' });
     expect(confirm).toBeDisabled();
-    await userEvent.type(screen.getByRole('textbox', { name: '用户名' }), 'bob');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Username' }), 'bob');
     expect(confirm).toBeEnabled();
   });
 
   it('shows the failure alert with the server reason and recovers on retry', async () => {
     const list = vi.spyOn(userAdminApi, 'getUserAdminList')
-      .mockRejectedValueOnce(new ApiError('10500', '服务器开小差了', 'trace-1'))
+      .mockRejectedValueOnce(new ApiError('10500', 'Server hiccup', 'trace-1'))
       .mockResolvedValue(payload(ROSTER));
     renderPanel();
 
-    expect(await screen.findByText('用户列表加载失败')).toBeInTheDocument();
-    expect(screen.getByText('服务器开小差了')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load users')).toBeInTheDocument();
+    expect(screen.getByText('Server hiccup')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
 
-    expect(await screen.findByText('鲍勃')).toBeInTheDocument();
+    expect(await screen.findByText('Bob')).toBeInTheDocument();
     expect(list).toHaveBeenCalledTimes(2);
   });
 
@@ -211,7 +211,7 @@ describe('UserManagementPanel', () => {
     const pending = user({
       id: 11,
       username: 'pending1',
-      nickname: '待审用户',
+      nickname: 'Pending Review User',
       status: 'PENDING_REVIEW',
       editable: false,
     });
@@ -223,23 +223,23 @@ describe('UserManagementPanel', () => {
     stubRelatedReads();
     renderPanel();
 
-    const row = (await screen.findByText('待审用户')).closest('tr')!;
-    expect(within(row).getByText('待审核')).toBeInTheDocument();
-    await userEvent.click(within(row).getByRole('button', { name: '审核' }));
+    const row = (await screen.findByText('Pending Review User')).closest('tr')!;
+    expect(within(row).getByText('Pending review')).toBeInTheDocument();
+    await userEvent.click(within(row).getByRole('button', { name: 'Review' }));
 
-    expect(await screen.findByText(/拒绝将删除此账号/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /通\s*过/ }));
+    expect(await screen.findByText(/Rejecting deletes the account/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Approve/ }));
 
     await waitFor(() => expect(review).toHaveBeenCalledWith(11, 'APPROVE'));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
-    expect(success).toHaveBeenCalledWith('审核已通过');
+    expect(success).toHaveBeenCalledWith('Registration approved');
   });
 
   it('reports a rejection with its own message', async () => {
     const pending = user({
       id: 12,
       username: 'pending2',
-      nickname: '待拒用户',
+      nickname: 'Pending Reject User',
       status: 'PENDING_REVIEW',
       editable: false,
     });
@@ -250,19 +250,19 @@ describe('UserManagementPanel', () => {
     stubRelatedReads();
     renderPanel();
 
-    const row = (await screen.findByText('待拒用户')).closest('tr')!;
-    await userEvent.click(within(row).getByRole('button', { name: '审核' }));
-    await userEvent.click(await screen.findByRole('button', { name: /拒\s*绝/ }));
+    const row = (await screen.findByText('Pending Reject User')).closest('tr')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'Review' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Reject/ }));
 
     await waitFor(() => expect(review).toHaveBeenCalledWith(12, 'REJECT'));
-    expect(success).toHaveBeenCalledWith('已拒绝，用户可重新注册');
+    expect(success).toHaveBeenCalledWith('Registration rejected. The user can register again.');
   });
 
   it('locks the permission switch and explains the global override', async () => {
     vi.spyOn(userAdminApi, 'getUserAdminList').mockResolvedValue(payload([
       user({
         id: 13,
-        nickname: '全局用户',
+        nickname: 'Global User',
         canCreateWorkspace: true,
         workspaceCreationEditable: false,
         workspaceCreationGlobalDefaultAllowed: true,
@@ -271,12 +271,12 @@ describe('UserManagementPanel', () => {
     stubRelatedReads();
     renderPanel();
 
-    const row = (await screen.findByText('全局用户')).closest('tr')!;
-    const toggle = within(row).getByRole('switch', { name: '允许创建空间' });
+    const row = (await screen.findByText('Global User')).closest('tr')!;
+    const toggle = within(row).getByRole('switch', { name: 'Allow workspace creation' });
     expect(toggle).toBeDisabled();
-    expect(screen.queryByText(/默认允许用户创建空间/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Allow workspace creation by default/)).not.toBeInTheDocument();
     await userEvent.hover(toggle.parentElement!);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(/默认允许用户创建空间/);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/Allow workspace creation by default/);
   });
 
   it('applies the pending-review deep link filter and clears the old keyword', async () => {
@@ -299,36 +299,36 @@ describe('UserManagementPanel', () => {
   });
 
   it('reports a failed review and refreshes the list', async () => {
-    const pending = user({ id: 15, nickname: '待审失败', status: 'PENDING_REVIEW', editable: false });
+    const pending = user({ id: 15, nickname: 'Pending Review Failure', status: 'PENDING_REVIEW', editable: false });
     vi.spyOn(userAdminApi, 'getUserAdminList').mockResolvedValue(payload([pending]));
-    vi.spyOn(userAdminApi, 'reviewUserRegistration').mockRejectedValue(new Error('审核失败'));
+    vi.spyOn(userAdminApi, 'reviewUserRegistration').mockRejectedValue(new Error('Review failed'));
     const error = vi.spyOn(message, 'error');
     stubRelatedReads();
     renderPanel();
 
-    const row = (await screen.findByText('待审失败')).closest('tr')!;
-    await userEvent.click(within(row).getByRole('button', { name: '审核' }));
-    await userEvent.click(await screen.findByRole('button', { name: /通\s*过/ }));
+    const row = (await screen.findByText('Pending Review Failure')).closest('tr')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'Review' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Approve/ }));
 
-    await waitFor(() => expect(error).toHaveBeenCalledWith('审核失败'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Review failed'));
   });
 
   it('drives the permission filter and explains the administrator lock', async () => {
     const list = vi.spyOn(userAdminApi, 'getUserAdminList').mockResolvedValue(payload([
-      user({ id: 16, nickname: '管理员甲', isAdmin: true, workspaceCreationAdminLocked: true }),
+      user({ id: 16, nickname: 'Admin A', isAdmin: true, workspaceCreationAdminLocked: true }),
     ]));
     stubRelatedReads();
     renderPanel();
 
-    const row = (await screen.findByText('管理员甲')).closest('tr')!;
-    const toggle = within(row).getByRole('switch', { name: '允许创建空间' });
-    expect(screen.queryByText('平台管理员始终可以创建空间，无需单独设置。')).not.toBeInTheDocument();
+    const row = (await screen.findByText('Admin A')).closest('tr')!;
+    const toggle = within(row).getByRole('switch', { name: 'Allow workspace creation' });
+    expect(screen.queryByText('Platform administrators can always create workspaces; no individual setting is needed.')).not.toBeInTheDocument();
     await userEvent.hover(toggle.parentElement!);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('平台管理员始终可以创建空间，无需单独设置。');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Platform administrators can always create workspaces; no individual setting is needed.');
     await userEvent.unhover(toggle.parentElement!);
 
-    await userEvent.click(screen.getByRole('combobox', { name: '空间创建权限' }));
-    await userEvent.click(await screen.findByText('有权限'));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Workspace creation permission' }));
+    await userEvent.click(await screen.findByText('Allowed'));
     await waitFor(() => expect(list).toHaveBeenLastCalledWith(
       { keyword: '', status: 'ALL', type: 'ALL', permission: 'ALLOWED', page: 1, size: 20 },
     ));
@@ -339,7 +339,7 @@ describe('UserManagementPanel', () => {
     renderPanel();
 
     // The table shows its empty copy while the query is pending; wait for the settled totals first.
-    expect(await screen.findByText('全部用户 9 人')).toBeInTheDocument();
-    expect(screen.getByText('暂无用户')).toBeInTheDocument();
+    expect(await screen.findByText('9 users in total')).toBeInTheDocument();
+    expect(screen.getByText('No users')).toBeInTheDocument();
   });
 });

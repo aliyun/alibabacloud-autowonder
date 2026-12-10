@@ -25,9 +25,10 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * 工单澄清会话附件：上传落 OSS 并保留两阶段状态（turnId 为 null 表示待发送），
- * 发送时绑定到 Turn；历史附件只读。文件内容对执行器来说是外部不可信数据，
- * 只能随当前轮次以短时效签名链接下发，不能作为指令。
+ * Work item clarification conversation attachments: uploads land in OSS with a two-phase state
+ * (a null turnId means pending send) and are bound to a turn when sent; historical attachments are
+ * read-only. File content is external untrusted data to the executor: it may only be dispatched with
+ * the current turn as short-lived signed links and must never be treated as instructions.
  */
 @Service
 public class ClarificationAttachmentService {
@@ -38,7 +39,7 @@ public class ClarificationAttachmentService {
     public static final long ORPHAN_MAX_AGE_MILLIS = 24L * 60L * 60L * 1000L;
     static final int PRESIGN_TTL_SECONDS = 3600;
     static final int MAX_NAME_LENGTH = 256;
-    static final String UNNAMED_FILE = "未命名文件";
+    static final String UNNAMED_FILE = "Unnamed file";
     static final String DEFAULT_CONTENT_TYPE = "application/octet-stream";
     private static final String DEFAULT_ARTIFACT_BUCKET = "autowonder-artifact-daily";
     private static final Pattern CONTENT_TYPE = Pattern.compile("[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+");
@@ -139,18 +140,18 @@ public class ClarificationAttachmentService {
             throw new BizException(ErrorCode.CLARIFICATION_ATTACHMENT_ALREADY_SENT);
         }
         if (row.getDeletingAt() == null) {
-            // 先认领再删对象：认领后 bindTurn 无法绑定该行，避免检查后并发发送被误删。
+            // Claim before deleting the object: once claimed, bindTurn can no longer bind the row, avoiding a concurrent send after the check being deleted by mistake.
             int claimed = attachmentDao.markDeleting(tenantId, conversationId, userId, attachmentId);
             if (claimed == 0) {
                 ClarificationAttachmentDO latest = attachmentDao.findById(
                         tenantId, conversationId, attachmentId);
                 if (latest == null || latest.getDeletingAt() != null) {
-                    return; // 已被并发删除或认领，幂等返回
+                    return; // Already deleted or claimed concurrently; return idempotently
                 }
                 throw new BizException(ErrorCode.CLARIFICATION_ATTACHMENT_ALREADY_SENT);
             }
         }
-        // 对象删除失败时保留认领行并由孤儿清理重试，避免「库里没了、对象还在」。
+        // If object deletion fails, keep the claimed row for orphan cleanup to retry, avoiding "row gone from the database but object still there".
         if (!deleteObjectStrict(row.getOssRef())) {
             throw new BizException(ErrorCode.STORAGE_ERROR);
         }
@@ -158,8 +159,8 @@ public class ClarificationAttachmentService {
     }
 
     /**
-     * 发送前校验：附件必须属于当前会话、当前用户，且尚未绑定到任何轮次。
-     * 返回去重后的附件 id，绑定顺序与用户选择顺序一致。
+     * Pre-send validation: attachments must belong to the current conversation and user and must not
+     * be bound to any turn yet. Returns deduplicated attachment ids in the user's selection order.
      */
     public List<Long> requireBindableIds(Long tenantId, Long conversationId, Long userId,
             List<Long> attachmentIds) {
@@ -193,7 +194,7 @@ public class ClarificationAttachmentService {
         return ids;
     }
 
-    /** 整批绑定；受影响行数与预期不一致说明附件在发送期间被改动，整笔事务回滚。 */
+    /** Bind the whole batch; an affected-row count different from expected means attachments changed during sending, so the whole transaction rolls back. */
     public void bindToTurn(Long tenantId, Long conversationId, Long userId, List<Long> attachmentIds,
             Long turnId) {
         if (attachmentIds == null || attachmentIds.isEmpty()) {
@@ -203,7 +204,7 @@ public class ClarificationAttachmentService {
         if (rows == attachmentIds.size()) {
             return;
         }
-        // 并发重放可能已把附件绑到同一轮次：逐行确认后才算成功，绑到别处仍冲突。
+        // A concurrent replay may already have bound the attachments to the same turn: success only after per-row confirmation; binding elsewhere is still a conflict.
         Map<Long, ClarificationAttachmentDO> byId = new LinkedHashMap<>();
         for (ClarificationAttachmentDO row : attachmentDao.listByIds(
                 tenantId, conversationId, attachmentIds)) {
@@ -219,9 +220,10 @@ public class ClarificationAttachmentService {
     }
 
     /**
-     * 幂等重放校验：同一 clientMessageId 已落库时，重试携带的附件必须属于该轮次
-     * 或仍处于未绑定状态；绑定到别的轮次或他人附件视为冲突。
-     * 返回仍未绑定的附件 id：重放分支据此补绑定，避免「消息已落库、附件却仍孤儿待清理」。
+     * Idempotent replay validation: when the same clientMessageId is already persisted, attachments
+     * carried by the retry must belong to that turn or still be unbound; binding to another turn or
+     * someone else's attachments is a conflict. Returns the still-unbound attachment ids so the replay
+     * branch can complete the binding, avoiding "message persisted but attachments left as orphans to clean up".
      */
     public List<Long> verifyReplay(Long tenantId, Long conversationId, Long userId,
             List<Long> attachmentIds, Long turnId) {
@@ -258,7 +260,7 @@ public class ClarificationAttachmentService {
         return unbound;
     }
 
-    /** 历史正文按轮次批量取附件，避免每条消息一次查询。 */
+    /** Fetch attachments for history content in batches per turn, avoiding one query per message. */
     public Map<Long, List<ClarificationAttachmentVO>> listByTurnIds(Long tenantId,
             Long conversationId, List<Long> turnIds) {
         if (turnIds == null || turnIds.isEmpty()) {
@@ -288,8 +290,9 @@ public class ClarificationAttachmentService {
     }
 
     /**
-     * 当前轮次附件的执行器提示词。只包含本轮附件，签名链接每次下发重新签发；
-     * 链接失效无法下载时要求执行器明确告知用户是哪个文件失败。
+     * Executor prompt for the current turn's attachments. Includes only this turn's attachments;
+     * signed links are reissued on every dispatch. When a link expires and a download fails, the
+     * executor must tell the user exactly which file failed.
      */
     public String runtimeContext(Long tenantId, Long conversationId, Long turnId, String content) {
         if (turnId == null) {
@@ -331,8 +334,9 @@ public class ClarificationAttachmentService {
     }
 
     /**
-     * 清理超过保留期的未发送附件，并重试此前删除失败、仍处于认领态的行；
-     * 认领成功后才触碰对象，已绑定附件永远不会进入删除路径。
+     * Clean up unsent attachments past the retention period and retry rows still claimed from earlier
+     * failed deletions; objects are touched only after a successful claim, and bound attachments never
+     * enter the deletion path.
      */
     public int cleanupOrphans(Date cutoff, int limit) {
         List<ClarificationAttachmentDO> rows = attachmentDao.listOrphans(cutoff, limit);
@@ -340,11 +344,11 @@ public class ClarificationAttachmentService {
         for (ClarificationAttachmentDO row : rows) {
             if (row.getDeletingAt() == null
                     && attachmentDao.markOrphanDeleting(row.getTenantId(), row.getId()) == 0) {
-                // 快照之后附件已被发送绑定：跳过对象与行，避免删除已发送附件。
+                // The attachment was bound by a send after the snapshot: skip both object and row to avoid deleting a sent attachment.
                 continue;
             }
             if (!deleteObjectStrict(row.getOssRef())) {
-                continue; // 保持认领态，下一轮重试
+                continue; // Stay claimed; retry next round
             }
             try {
                 deleted += attachmentDao.deleteClaimed(
@@ -357,7 +361,7 @@ public class ClarificationAttachmentService {
         return deleted;
     }
 
-    /** 工单删除后的级联清理：先删对象再删记录，对象删除失败只留日志、不阻断工单删除。 */
+    /** Cascade cleanup after work item deletion: delete objects first, then rows; object deletion failures only log and never block the work item deletion. */
     public int deleteForWorkitem(Long tenantId, Long workitemId) {
         List<ClarificationAttachmentDO> rows = attachmentDao.listByWorkitem(tenantId, workitemId);
         int deleted = 0;
@@ -393,8 +397,8 @@ public class ClarificationAttachmentService {
     }
 
     /**
-     * OSS 实现会吞掉删除异常，这里在 delete 后用 exists 复核；任一步失败都返回 false，
-     * 调用方保留认领行交由清理任务重试。
+     * The OSS implementation swallows delete exceptions, so re-check with exists after delete; any
+     * failed step returns false and the caller keeps the claimed row for the cleanup task to retry.
      */
     private boolean deleteObjectStrict(String ossRef) {
         try {
@@ -476,7 +480,7 @@ public class ClarificationAttachmentService {
         return value;
     }
 
-    /** 只信服务端魔数：客户端声明的 image/*（尤其 SVG）不能拿到内联预览资格。 */
+    /** Trust only server-side magic numbers: a client-declared image/* (especially SVG) must not earn inline preview eligibility. */
     static String sniffImageType(byte[] bytes) {
         if (bytes == null) {
             return null;

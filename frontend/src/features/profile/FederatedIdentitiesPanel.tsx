@@ -20,7 +20,7 @@ function redirectToAuthorizeUrl(url: string) {
   try {
     window.location.href = url;
   } catch {
-    // jsdom 不执行整页跳转；浏览器路径才是真实行为。
+    // jsdom does not perform full-page navigation; the browser path is the real behavior.
   }
 }
 
@@ -63,8 +63,8 @@ export function FederatedIdentitiesPanel() {
     },
   });
 
-  // 抽成具名函数而非内联在 onConfirm 上，是为了符合 accessSourceGuard 对确认类变更的扫描约定。
-  // 企业身份绑定是登录用户私有数据（/api/users/me 面），不经工作区访问阶梯。
+  // Extracted as a named function instead of inlining it on onConfirm to satisfy accessSourceGuard's scanning convention for confirmation-style changes.
+  // Enterprise identity bindings are private data of the logged-in user (the /api/users/me surface) and do not go through the workspace access ladder.
   const handleUnbind = (identityId: number) => unbindMutation.mutate(identityId);
 
   const renderBody = () => {

@@ -8,7 +8,7 @@ const record = (overrides: Partial<AuditLog> = {}): AuditLog => ({
   action: 'UPDATE',
   actorId: 7,
   actorType: 'HUMAN',
-  actorName: '张三',
+  actorName: 'Zhang San',
   targetType: 'workitem',
   targetId: 42,
   detail: null,
@@ -34,10 +34,10 @@ describe('parseDetail', () => {
 describe('detailText', () => {
   it('joins known fields in order and skips empty ones', () => {
     const text = detailText(record({
-      detailJson: '{"message":"更新工单","error":null,"stepName":"编码","path":"","status":200}',
+      detailJson: '{"message":"Update work item","error":null,"stepName":"Code","path":"","status":200}',
     }));
 
-    expect(text).toBe('message: 更新工单；stepName: 编码；status: 200');
+    expect(text).toBe('message: Update work item；stepName: Code；status: 200');
   });
 
   it('falls back to event type, raw payload and finally a dash', () => {

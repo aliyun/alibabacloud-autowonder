@@ -28,7 +28,7 @@ export function ReposHubPage() {
   const [createOpen, setCreateOpen] = useState(false);
   useLocalizedValidation(form, createOpen);
 
-  // 原型 15 页头 actions：新建主按钮 + Modal 常驻 hub 层，列表 tab 只保留表格。
+  // Prototype 15 page-head actions: primary New button + Modal kept at the hub layer; the list tab keeps only the table.
   const createMutation = useMutation({
     mutationFn: createRepo,
     onSuccess: () => {
@@ -44,7 +44,7 @@ export function ReposHubPage() {
 
   const handleCreateRepo = async () => {
     await runWithAccess('READ_WRITE', t('actions.addRepo'), async () => {
-      // 校验失败时 antd 已在表单项下方展示错误信息，这里吞掉拒绝避免未处理 Promise。
+      // On validation failure antd already shows the error under the form item; swallow the rejection here to avoid an unhandled Promise.
       const values = await form.validateFields().catch(() => null);
       if (values) {
         createMutation.mutate(values);

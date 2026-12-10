@@ -106,7 +106,7 @@ class AoneOpenApiClientTest {
 
     @Test
     void businessFailureIsTerminal() throws Exception {
-        String baseUrl = startServer(200, "{\"success\":false,\"message\":\"状态流转限制,不能将状态置为Closed\"}");
+        String baseUrl = startServer(200, "{\"success\":false,\"message\":\"Status transition restriction, cannot set the status to Closed\"}");
         AoneOpenApiClient client = client();
 
         AoneOpenApiException error = assertThrows(AoneOpenApiException.class,

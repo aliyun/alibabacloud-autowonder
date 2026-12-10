@@ -6,7 +6,7 @@ import { formatCredits } from '@/shared/lib/tokenFormat';
 import type { CostComposition, CostCompositionSource } from '../realtime/api';
 import FlashValue from '../realtime/FlashValue';
 
-// 后端 key 为稳定枚举，用于本地化与配色；未知 key 回落到服务端返回的展示名。
+// Backend keys are stable enums used for localization and colors; unknown keys fall back to the display name returned by the server.
 const SOURCE_LABEL_KEYS = {
   WORKITEM_EXECUTION: 'cost.source.dispatch',
   REQUIREMENT_CLARIFY: 'cost.source.clarification',
@@ -38,13 +38,13 @@ function formatShare(share: number): string {
 
 export interface InsightsCostCompositionProps {
   composition: CostComposition | null;
-  /** 当前筛选范围文案，如「近30天」；chip 始终展示当前所选日期。 */
+  /** Text for the current filter range, e.g. "Last 30 days"; the chip always shows the currently selected dates. */
   rangeLabel: string;
-  /** 上方选中具体员工时展示带锁口径。 */
+  /** Show the locked scope when a specific agent is selected above. */
   locked: boolean;
 }
 
-/** 成本分析面板的紧凑构成条：100% 堆叠条 + 图例，数据恒定按全员口径。 */
+/** Compact composition bar for the cost analysis panel: 100% stacked bar + legend, data always on the all-agents scope. */
 export function InsightsCostComposition({ composition, rangeLabel, locked }: InsightsCostCompositionProps) {
   const { t } = useTranslation('insights');
   const sources = composition?.sources ?? [];

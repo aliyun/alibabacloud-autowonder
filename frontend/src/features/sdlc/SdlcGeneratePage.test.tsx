@@ -33,7 +33,7 @@ afterEach(async () => { await i18n.changeLanguage('zh-CN'); });
 
 it('preserves the AI prompt, scene, raw result and confirmation navigation across a live switch', async () => {
   useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
-  const resultJson = '{"name":"<b>原工作流</b>","description":"原始 AI 内容","steps":[]}';
+  const resultJson = '{"name":"<b>raw workflow</b>","description":"raw AI content","steps":[]}';
   let created: unknown;
   let confirmed: unknown;
   server.use(
@@ -43,13 +43,13 @@ it('preserves the AI prompt, scene, raw result and confirmation navigation acros
   );
   const router = createMemoryRouter([{ path: '/sdlcs/generate', element: <SdlcGeneratePage /> }, { path: '/sdlcs', element: <div>Workflow destination</div> }], { initialEntries: ['/sdlcs/generate'] });
   render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: '原始 <i>prompt</i>' } });
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'raw <i>prompt</i>' } });
   await act(async () => { await i18n.changeLanguage('en-US'); });
-  expect(screen.getByRole('textbox')).toHaveValue('原始 <i>prompt</i>');
+  expect(screen.getByRole('textbox')).toHaveValue('raw <i>prompt</i>');
   await userEvent.click(screen.getByRole('button', { name: /Send$/ }));
-  expect(await screen.findByDisplayValue('<b>原工作流</b>')).toBeInTheDocument();
-  expect(screen.getByDisplayValue('原始 AI 内容')).toBeInTheDocument();
-  expect(created).toEqual({ scene: 'SDLC_GEN', bizRefType: 'ORG', bizRefId: 0, input: '原始 <i>prompt</i>' });
+  expect(await screen.findByDisplayValue('<b>raw workflow</b>')).toBeInTheDocument();
+  expect(screen.getByDisplayValue('raw AI content')).toBeInTheDocument();
+  expect(created).toEqual({ scene: 'SDLC_GEN', bizRefType: 'ORG', bizRefId: 0, input: 'raw <i>prompt</i>' });
   await userEvent.click(screen.getByRole('button', { name: 'Save results' }));
   await waitFor(() => expect(router.state.location.pathname).toBe('/sdlcs'));
   expect(confirmed).toEqual({ resultJson });

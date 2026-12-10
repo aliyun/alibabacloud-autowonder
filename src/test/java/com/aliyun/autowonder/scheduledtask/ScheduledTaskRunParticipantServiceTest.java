@@ -262,11 +262,11 @@ class ScheduledTaskRunParticipantServiceTest {
         assertNull(frozenCandidate.getMentionDisabledReason());
         ScheduledRunMentionCandidateVO lateCandidate = findCandidate(result, "AGENT", 60L);
         assertFalse(lateCandidate.isMentionable());
-        assertEquals("不在本次运行的冻结快照中，无法 @ 触发执行", lateCandidate.getMentionDisabledReason());
+        assertEquals("Not in this run’s frozen snapshot; cannot trigger execution with @", lateCandidate.getMentionDisabledReason());
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         assertEquals("NOT_FROZEN", mapper.valueToTree(lateCandidate).path("mentionDisabledReasonCode").asText());
         assertTrue(mapper.valueToTree(frozenCandidate).path("mentionDisabledReasonCode").isNull());
-        var legacy = mapper.readValue("{\"mentionable\":false,\"mentionDisabledReason\":\"不在本次运行的冻结快照中，无法 @ 触发执行\"}", ScheduledRunMentionCandidateVO.class);
+        var legacy = mapper.readValue("{\"mentionable\":false,\"mentionDisabledReason\":\"Not in this run’s frozen snapshot; cannot trigger execution with @\"}", ScheduledRunMentionCandidateVO.class);
         assertEquals(lateCandidate.getMentionDisabledReason(), legacy.getMentionDisabledReason());
         assertTrue(mapper.valueToTree(legacy).path("mentionDisabledReasonCode").isNull());
     }
@@ -674,13 +674,13 @@ class ScheduledTaskRunParticipantServiceTest {
 
         AgentDO inSquad = new AgentDO();
         inSquad.setId(50L);
-        inSquad.setName("交付小队助手");
+        inSquad.setName("Delivery squad assistant");
         AgentDO otherSquad = new AgentDO();
         otherSquad.setId(60L);
-        otherSquad.setName("其他小队助手");
+        otherSquad.setName("Other squad assistant");
         AgentDO frozenOnly = new AgentDO();
         frozenOnly.setId(70L);
-        frozenOnly.setName("冻结助手");
+        frozenOnly.setName("Frozen assistant");
         when(agentDao.findById(50L)).thenReturn(inSquad);
         when(agentDao.findById(60L)).thenReturn(otherSquad);
         when(agentDao.findById(70L)).thenReturn(frozenOnly);
@@ -694,21 +694,21 @@ class ScheduledTaskRunParticipantServiceTest {
                 squadMember(901L, 900L, 50L),
                 squadMember(902L, 902L, 60L)));
         when(squadDao.listByIds(any())).thenReturn(List.of(
-                squad(900L, "交付一队"), squad(902L, "其他小队")));
+                squad(900L, "Delivery squad 1"), squad(902L, "Other squad")));
 
         List<ScheduledRunMentionCandidateVO> candidates = service.getMentionCandidates(1L, run, null, 50);
 
         assertEquals(List.of(50L, 10L, 60L, 70L),
                 candidates.stream().map(ScheduledRunMentionCandidateVO::getUserId).toList());
-        assertEquals("交付一队", candidates.get(0).getSquadName());
+        assertEquals("Delivery squad 1", candidates.get(0).getSquadName());
         assertTrue(candidates.get(0).isCurrentSquad());
         assertNull(candidates.get(1).getSquadName());
-        assertEquals("其他小队", candidates.get(2).getSquadName());
+        assertEquals("Other squad", candidates.get(2).getSquadName());
         assertFalse(candidates.get(2).isCurrentSquad());
         assertNull(candidates.get(3).getSquadName());
 
         List<ParticipantVO> participants = service.getParticipants(1L, run);
-        assertEquals("交付一队", participants.get(1).getSquadName());
+        assertEquals("Delivery squad 1", participants.get(1).getSquadName());
         assertTrue(participants.get(1).isCurrentSquad());
     }
 

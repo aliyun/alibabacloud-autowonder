@@ -38,14 +38,14 @@ class WorkitemOwningWorkspaceResolverTest {
         when(workspaceDao.countUsable(OWNING_WORKSPACE_ID)).thenReturn(1L);
         when(workspaceMemberDao.findByWorkspaceAndUser(OWNING_WORKSPACE_ID, USER_ID))
                 .thenReturn(member(0, 0));
-        when(workspaceDao.findById(OWNING_WORKSPACE_ID)).thenReturn(workspace("项目B"));
+        when(workspaceDao.findById(OWNING_WORKSPACE_ID)).thenReturn(workspace("Workspace B"));
 
         Optional<WorkitemOwningWorkspaceVO> owning =
                 resolver.resolve(WORKITEM_ID, USER_ID, CURRENT_WORKSPACE_ID);
 
         assertTrue(owning.isPresent());
         assertEquals(OWNING_WORKSPACE_ID, owning.get().getWorkspaceId());
-        assertEquals("项目B", owning.get().getWorkspaceName());
+        assertEquals("Workspace B", owning.get().getWorkspaceName());
     }
 
     @Test
@@ -118,7 +118,7 @@ class WorkitemOwningWorkspaceResolverTest {
         when(workspaceDao.countUsable(OWNING_WORKSPACE_ID)).thenReturn(1L);
         when(workspaceMemberDao.findByWorkspaceAndUser(OWNING_WORKSPACE_ID, USER_ID))
                 .thenReturn(member(0, 0));
-        when(workspaceDao.findById(OWNING_WORKSPACE_ID)).thenReturn(workspace("项目B"));
+        when(workspaceDao.findById(OWNING_WORKSPACE_ID)).thenReturn(workspace("Workspace B"));
 
         WorkitemOwningWorkspaceVO first = resolver.resolve(WORKITEM_ID, USER_ID, CURRENT_WORKSPACE_ID).get();
         WorkitemOwningWorkspaceVO second = resolver.resolve(WORKITEM_ID, USER_ID, CURRENT_WORKSPACE_ID).get();

@@ -100,7 +100,7 @@ public class RepoWorkspacePreparer {
         ProcessBuilder pb = new ProcessBuilder(command);
         pb.directory(tempDir.toFile());
         pb.redirectErrorStream(false);
-        // 复用本机 git 权限，本机无权限时禁止 git 交互式索要账号密码而挂起
+        // Reuse the local machine's git permissions; when it has no permission, stop git from hanging while interactively asking for a username/password
         pb.environment().put("GIT_TERMINAL_PROMPT", "0");
         Process process = pb.start();
 

@@ -14,7 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 重复工单预检。只读预检，不创建工单；同名结果同步返回，同意图异步返回句柄。
+ * Duplicate work item precheck. Read-only precheck that creates no work item; same-title results
+ * are returned synchronously, same-intent results return a handle asynchronously.
  */
 @RestController
 @RequestMapping("/api/workitems/duplicate-checks")
@@ -28,14 +29,14 @@ public class DuplicateCheckController {
 
     @PostMapping
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY,
-            action = "检查重复工单", actionKey = "access.action.check_duplicate_workitem")
+            action = "check duplicate work items", actionKey = "access.action.check_duplicate_workitem")
     public Result<DuplicateCheckVO> precheck(@RequestBody DuplicateCheckRequest request) {
         return Result.ok(duplicateService.precheck(currentWorkspaceId(), currentUserId(), request));
     }
 
     @GetMapping("/{checkId}")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY,
-            action = "检查重复工单", actionKey = "access.action.check_duplicate_workitem")
+            action = "check duplicate work items", actionKey = "access.action.check_duplicate_workitem")
     public Result<DuplicateCheckVO> get(@PathVariable("checkId") Long checkId) {
         return Result.ok(duplicateService.getCheck(currentWorkspaceId(), currentUserId(), checkId));
     }

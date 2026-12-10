@@ -3,7 +3,7 @@ package com.aliyun.autowonder.workitem.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 工单归属项目（供前端提示“该工单属于项目 X”并切换）。 */
+/** The work item's owning workspace (for the frontend hint "this work item belongs to workspace X" and switching). */
 @Getter
 @Setter
 public class WorkitemOwningWorkspaceVO {

@@ -33,15 +33,15 @@ public class RepoConnectionTester {
 
     public RepoConnectionTestResult test(TestRepoConnectionRequest req) {
         if (req == null || req.getUrl() == null || req.getUrl().isBlank()) {
-            return RepoConnectionTestResult.fail(SystemMessages.render("repo.connection.url_required", new Object[]{}, "仓库地址不能为空"));
+            return RepoConnectionTestResult.fail(SystemMessages.render("repo.connection.url_required", new Object[]{}, "The repository address cannot be empty"));
         }
         Path tempDir = null;
         try {
-            // 空目录作为 cwd，避免继承调用方所在仓库的 git 配置
+            // Use an empty directory as cwd to avoid inheriting the git config of the caller's repository
             tempDir = Files.createTempDirectory("autowonder-repo-test-");
             ProcessBuilder pb = new ProcessBuilder(buildLsRemoteCommand(req));
             pb.directory(tempDir.toFile());
-            // 复用本机 git 权限，本机无权限时禁止 git 交互式索要账号密码而挂起
+            // Reuse local git permissions; when the machine lacks access, stop git from hanging on an interactive username/password prompt
             pb.environment().put("GIT_TERMINAL_PROMPT", "0");
             Process process = pb.start();
             CompletableFuture<String> stdout = CompletableFuture.supplyAsync(
@@ -51,16 +51,16 @@ public class RepoConnectionTester {
             boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();
-                return RepoConnectionTestResult.fail(SystemMessages.render("repo.connection.timeout", new Object[]{}, "连接测试超时，请检查仓库地址、网络和本机 git 权限"));
+                return RepoConnectionTestResult.fail(SystemMessages.render("repo.connection.timeout", new Object[]{}, "Connection test timed out. Check the repository address, network and local git permissions"));
             }
             stdout.join();
             String err = stderr.join();
             if (process.exitValue() == 0) {
-                return RepoConnectionTestResult.ok(SystemMessages.render("repo.connection.success", new Object[]{}, "连接成功，已验证读取权限"));
+                return RepoConnectionTestResult.ok(SystemMessages.render("repo.connection.success", new Object[]{}, "Connection succeeded; read access verified"));
             }
             return RepoConnectionTestResult.fail(sanitizeGitError(err));
         } catch (Exception e) {
-            return RepoConnectionTestResult.fail(SystemMessages.render("repo.connection.failed_detail", new Object[]{e.getMessage()}, "连接测试失败：" + e.getMessage()));
+            return RepoConnectionTestResult.fail(SystemMessages.render("repo.connection.failed_detail", new Object[]{e.getMessage()}, "Connection test failed: " + e.getMessage()));
         } finally {
             deleteQuietly(tempDir);
         }
@@ -80,13 +80,13 @@ public class RepoConnectionTester {
 
     private String sanitizeGitError(String err) {
         if (err == null || err.isBlank()) {
-            return SystemMessages.render("repo.connection.failed", new Object[]{}, "连接测试失败，请检查仓库地址、网络和本机 git 权限");
+            return SystemMessages.render("repo.connection.failed", new Object[]{}, "Connection test failed. Check the repository address, network and local git permissions");
         }
         String trimmed = err.replaceAll("(?m)^Warning: Permanently added .*$\\n?", "").trim();
         if (trimmed.length() > 500) {
             trimmed = trimmed.substring(0, 500);
         }
-        return SystemMessages.render("repo.connection.failed_detail", new Object[]{trimmed}, "连接测试失败：" + trimmed);
+        return SystemMessages.render("repo.connection.failed_detail", new Object[]{trimmed}, "Connection test failed: " + trimmed);
     }
 
     private String read(InputStream stream) {

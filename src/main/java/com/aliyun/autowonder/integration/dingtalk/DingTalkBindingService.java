@@ -166,7 +166,7 @@ public class DingTalkBindingService {
         }
         if (isShared(existing)) {
             throw BizException.keyed(ErrorCode.CONFLICT, "integration.binding_mode_immutable",
-                    new Object[0], "共享群聊绑定不能按独立机器人编辑");
+                    new Object[0], "Shared group-chat bindings cannot be edited as independent bots");
         }
         if (identityGuard != null) {
             identityGuard.assertLegacyIdentityAvailable("DINGTALK", appKey, robotCode);
@@ -216,7 +216,7 @@ public class DingTalkBindingService {
         }
         if (!isShared(existing)) {
             throw BizException.keyed(ErrorCode.CONFLICT, "integration.binding_mode_immutable",
-                    new Object[0], "仅共享群聊绑定支持该编辑方式");
+                    new Object[0], "Only shared group-chat bindings support this edit method");
         }
         if (!version.equals(existing.getVersion())) {
             throw versionConflict();
@@ -256,14 +256,14 @@ public class DingTalkBindingService {
     private PlatformImChannelConfigDO requireGroupChatConfig() {
         if (imConfigs == null || identityGuard == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.group_chat_not_configured",
-                    new Object[0], "平台尚未配置可用的共享群聊机器人");
+                    new Object[0], "No shared group-chat bot has been configured for the platform");
         }
         PlatformImChannelConfigDO config = imConfigs.findGroupChat("DINGTALK");
         if (config == null || !Integer.valueOf(1).equals(config.getEnabled())
                 || !hasText(config.getAppKey()) || !hasText(config.getRobotCode())
                 || !hasText(config.getCredentialRef())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.group_chat_not_configured",
-                    new Object[0], "平台尚未配置可用的共享群聊机器人");
+                    new Object[0], "No shared group-chat bot has been configured for the platform");
         }
         return config;
     }
@@ -275,7 +275,7 @@ public class DingTalkBindingService {
     private void requireAvailableAgent(Long tenantId, Long agentId) {
         if (agentId == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.dingtalk_agent_required",
-                    new Object[0], "请选择数字人");
+                    new Object[0], "Select an Agent");
         }
         if (agents == null) {
             return;
@@ -284,7 +284,7 @@ public class DingTalkBindingService {
         if (agent == null || !tenantId.equals(agent.getTenantId())
                 || Integer.valueOf(1).equals(agent.getIsDeleted())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.dingtalk_agent_unavailable",
-                    new Object[0], "数字人不属于当前项目或已删除");
+                    new Object[0], "The Agent does not belong to the current Workspace or has been deleted");
         }
     }
 
@@ -338,7 +338,8 @@ public class DingTalkBindingService {
     }
 
     public void delete(Long tenantId, Long id) {
-        // 硬删除:robot_code 全局唯一,软删除会永久占用该 code 导致无法再次绑定。
+        // Hard delete: robot_code is globally unique; a soft delete would occupy the code forever
+        // and prevent binding it again.
         dao.deleteById(tenantId, id);
     }
 
@@ -365,11 +366,11 @@ public class DingTalkBindingService {
         // The identity may have been replaced in place: the row keeps only its binding snapshot,
         // so credentials always resolve from the current platform configuration.
         if (config == null || !"DINGTALK".equals(config.getProvider())) {
-            throw new IllegalStateException("共享群聊机器人配置已变更，请在平台渠道集成中检查配置");
+            throw new IllegalStateException("Shared group-chat bot configuration has changed; check the configuration in the platform channel integration");
         }
         ImGroupChatCredentials credentials = imConfigs.decryptGroupChatCredentials(config);
         if (credentials == null || credentials.appSecret() == null || credentials.appSecret().isBlank()) {
-            throw new IllegalStateException("共享群聊机器人凭据不可用");
+            throw new IllegalStateException("Shared group-chat bot credentials are unavailable");
         }
         String baseUrl = config.getBaseUrl() == null || config.getBaseUrl().isBlank()
                 ? row.getBaseUrl() : config.getBaseUrl();
@@ -402,12 +403,12 @@ public class DingTalkBindingService {
 
     private static BizException versionConflict() {
         return BizException.keyed(ErrorCode.CONFLICT, "integration.binding_version_conflict",
-                new Object[0], "绑定已被修改，请刷新后重试");
+                new Object[0], "The binding has changed; refresh and try again");
     }
 
     private static BizException groupConflict() {
         return BizException.keyed(ErrorCode.CONFLICT, "integration.group_already_bound",
-                new Object[0], "该群已绑定到数字人，请先解除原绑定");
+                new Object[0], "This group is already bound to an Agent; remove the existing binding first");
     }
 
     private String defaultCallbackToken(String callbackToken) {

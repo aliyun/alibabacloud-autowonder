@@ -57,7 +57,7 @@ export function RequirementDocumentsCard({ workitemId, documents, loading, child
   const deleteMutation = useDeleteRequirementDocument(workitemId);
 
   useEffect(() => {
-    // 页面其他区域默认 drop 会直接打开文件、丢弃当前页面，统一阻止；上传只经卡片区域内完成。
+    // Elsewhere on the page a default drop would open the file directly and discard the current page, so block it globally; uploads happen only inside the card area.
     const blockPageFileDrop = (event: DragEvent) => event.preventDefault();
     window.addEventListener('dragover', blockPageFileDrop);
     window.addEventListener('drop', blockPageFileDrop);
@@ -120,7 +120,7 @@ export function RequirementDocumentsCard({ workitemId, documents, loading, child
 
   const handlePaste = (event: ReactClipboardEvent<HTMLDivElement>) => {
     const clipboardFiles = filesFromClipboard(event.clipboardData);
-    // 纯文本粘贴交还浏览器默认行为，不影响输入框/评论框。
+    // Plain-text paste is handed back to the browser's default behavior, without affecting inputs/comment boxes.
     if (clipboardFiles.length === 0) return;
     event.preventDefault();
     submitFiles(clipboardFiles.map((file) => pastedFileForUpload(file)));

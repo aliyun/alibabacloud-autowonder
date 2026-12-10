@@ -129,7 +129,7 @@ class DingTalkSharedInboundTest {
                 System.currentTimeMillis() + 60_000), DingTalkStreamScope.shared(50L, "ding-app", "ding-robot"));
 
         verify(sender).sendSessionWebhookText("https://hook",
-                "群信息\n群 ID：cid_group\n绑定状态：已绑定\n启用状态：已启用", List.of());
+                "Group info\nGroup ID: cid_group\nBinding status: Bound\nEnabled: Enabled", List.of());
         verifyNoInteractions(conversations);
     }
 
@@ -154,7 +154,7 @@ class DingTalkSharedInboundTest {
         when(imConfigs.findGroupChatById(50L)).thenReturn(config);
         when(admission.allowsManagement("DINGTALK")).thenReturn(true);
         when(dao.findSharedByConfigAndGroup(50L, "cid_group")).thenReturn(sharedRow());
-        String expected = "群确认已取消，请在空间消息渠道集成中管理群绑定。";
+        String expected = "Group confirmation has been removed. Manage group bindings in the workspace message-channel integration.";
 
         service.handle(message("绑定群聊:whatever-code", "text", "2", true, "https://hook",
                 System.currentTimeMillis() + 60_000), DingTalkStreamScope.shared(50L, "ding-app", "ding-robot"));
@@ -181,7 +181,7 @@ class DingTalkSharedInboundTest {
         service.handle(message("确认 anything", "text", "2", true, "https://hook",
                 System.currentTimeMillis() + 60_000), DingTalkStreamScope.shared(50L, "ding-app", "ding-robot"));
         verify(sender).sendSessionWebhookText("https://hook",
-                "群确认已取消，请在空间消息渠道集成中管理群绑定。", List.of());
+                "Group confirmation has been removed. Manage group bindings in the workspace message-channel integration.", List.of());
         verify(conversations, never()).submitTurn(any(), any(), any(), any(), any(), any(), any());
     }
 

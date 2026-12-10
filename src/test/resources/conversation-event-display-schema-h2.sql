@@ -1,5 +1,5 @@
--- H2 版会话执行详情派生表建表语句，镜像 docs/migration/V114 的列与唯一键，
--- 仅用于真实 DAO + 本地数据库的分页/大事件回归测试。
+-- H2 version of the CREATE TABLE statements for the conversation execution-detail derived tables,
+-- mirroring the columns and unique keys from docs/migration/V114, for pagination/large-event regression tests with a real DAO + local database only.
 CREATE TABLE IF NOT EXISTS agent_conversation_turn_event (
     id BIGINT NOT NULL AUTO_INCREMENT,
     tenant_id BIGINT NOT NULL,

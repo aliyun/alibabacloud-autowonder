@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 基于 H2 的 skill 唯一键 uk_type_name 回归测试，
- * 覆盖“软删除后重新上传/创建同名 skill”“多轮删除重建循环”“历史软删除数据占位”场景。
+ * H2-based regression tests for the skill unique key uk_type_name,
+ * covering "re-upload/re-create a same-name skill after soft delete", "multiple delete-recreate cycles" and "legacy soft-deleted data occupying the name slot" scenarios.
  */
 class SkillDaoUniqueKeyTest {
 
@@ -100,12 +100,12 @@ class SkillDaoUniqueKeyTest {
         SkillDO original = insertSkill("SKILL", "team-tool");
 
         assertEquals(1, dao.softDelete(original.getId(), TENANT, 0, USER));
-        // 软删除行必须释放名称占位（置为墓碑值），不再占用 uk_type_name
+        // Soft-deleted rows must release the name slot (set to the tombstone value) and no longer occupy uk_type_name
         assertEquals("#deleted-" + original.getId(), rawName(original.getId()));
-        // 重名检查不应再命中已软删除的行
+        // The duplicate-name check must no longer hit soft-deleted rows
         assertNull(dao.findByTypeAndName(TENANT, "SKILL", "team-tool"));
 
-        // 复现工单场景：删除后重新上传/创建同名 skill，不应唯一键冲突
+        // Reproduce the work item scenario: re-uploading/creating a same-name skill after deletion must not hit a unique-key conflict
         SkillDO recreated = insertSkill("SKILL", "team-tool");
         assertNotNull(recreated.getId());
         assertTrue(recreated.getId() > original.getId());
@@ -120,7 +120,7 @@ class SkillDaoUniqueKeyTest {
         SkillDO second = insertSkill("MCP", "cycle-server");
         assertEquals(1, dao.softDelete(second.getId(), TENANT, 0, USER));
 
-        // 多轮删除-重建循环：每次软删除的墓碑值互不冲突，重建始终成功
+        // Multiple delete-recreate cycles: each soft delete's tombstone value is distinct, and recreation always succeeds
         SkillDO third = insertSkill("MCP", "cycle-server");
         assertNotNull(third.getId());
         assertEquals("cycle-server", rawName(third.getId()));
@@ -128,17 +128,17 @@ class SkillDaoUniqueKeyTest {
 
     @Test
     void legacy_soft_deleted_row_released_by_migration_dml() throws Exception {
-        // 模拟历史数据：软删除行仍以原始名称占位
+        // Simulate legacy data: soft-deleted rows still occupy the slot with their original names
         try (Connection c = DriverManager.getConnection(JDBC_URL, "sa", "");
              Statement st = c.createStatement()) {
             st.execute("INSERT INTO skill (tenant_id, type, name, is_deleted) "
                     + "VALUES (" + TENANT + ", 'SKILL', 'legacy-skill', 1)");
         }
 
-        // 占位存在时，创建同名 skill 会被唯一键拦截
+        // While the slot is occupied, creating a same-name skill is blocked by the unique key
         assertThrows(DataIntegrityViolationException.class, () -> insertSkill("SKILL", "legacy-skill"));
 
-        // 应用迁移 V044 的清理 DML 后，名称被释放，创建成功
+        // After applying migration V044's cleanup DML, the name is released and creation succeeds
         try (Connection c = DriverManager.getConnection(JDBC_URL, "sa", "");
              Statement st = c.createStatement()) {
             st.execute("UPDATE skill SET name = CONCAT('#deleted-', id) WHERE is_deleted = 1");
@@ -158,7 +158,7 @@ class SkillDaoUniqueKeyTest {
     void soft_delete_with_stale_version_is_rejected() throws Exception {
         SkillDO skill = insertSkill("SKILL", "version-guard");
 
-        // 版本不匹配时软删除不生效，名称占位保持不变
+        // On version mismatch the soft delete does not take effect and the name slot stays unchanged
         assertEquals(0, dao.softDelete(skill.getId(), TENANT, 5, USER));
         assertEquals("version-guard", rawName(skill.getId()));
 
@@ -168,7 +168,7 @@ class SkillDaoUniqueKeyTest {
 
     @Test
     void release_soft_deleted_name_frees_legacy_placeholder_so_insert_succeeds() throws Exception {
-        // 模拟历史数据：软删除行仍以原始名称占位，未执行 V044 清理
+        // Simulate legacy data: soft-deleted rows still occupy the slot with their original names; V044 cleanup has not run
         try (Connection c = DriverManager.getConnection(JDBC_URL, "sa", "");
              Statement st = c.createStatement()) {
             st.execute("INSERT INTO skill (tenant_id, type, name, is_deleted) "
@@ -195,9 +195,9 @@ class SkillDaoUniqueKeyTest {
         SkillDO skill = insertSkill("MCP", "scoped");
         assertEquals(1, dao.softDelete(skill.getId(), TENANT, 0, USER));
 
-        // 已墓碑化后再次释放是幂等空操作
+        // Releasing again after tombstoning is an idempotent no-op
         assertEquals(0, dao.releaseSoftDeletedName(TENANT, "MCP", "scoped"));
-        // type 不匹配、tenant 不匹配都不应命中
+        // Neither a type mismatch nor a tenant mismatch should match
         assertEquals(0, dao.releaseSoftDeletedName(TENANT, "SKILL", "scoped"));
         assertEquals(0, dao.releaseSoftDeletedName(999L, "MCP", "scoped"));
         assertEquals("#deleted-" + skill.getId(), rawName(skill.getId()));
@@ -210,16 +210,16 @@ class SkillDaoUniqueKeyTest {
         SkillDO removed = insertSkill("SKILL", "s2");
         assertEquals(1, dao.softDelete(removed.getId(), TENANT, 0, USER));
 
-        // 不区分类型：活跃 2 条（s1 + m1），软删除的 s2 不计入
+        // Without type filtering: 2 active rows (s1 + m1); soft-deleted s2 is not counted
         assertEquals(2L, dao.count(TENANT, null, null, false));
-        // 按类型收敛
+        // Scoped by type
         assertEquals(1L, dao.count(TENANT, "SKILL", null, false));
         assertEquals(1L, dao.count(TENANT, "MCP", null, false));
     }
 
     @Test
     void count_ignores_other_tenant_rows_sharing_type_and_name() {
-        // uk_type_name 以 (tenant_id,type,name) 为键，跨租户可同名；count 必须只数本租户，避免跨租户串数
+        // uk_type_name is keyed by (tenant_id,type,name), so different tenants may share names; count must count only this tenant to avoid cross-tenant leakage
         insertSkill(TENANT, "SKILL", "shared-name");
         insertSkill(999L, "SKILL", "shared-name");
 
@@ -228,47 +228,47 @@ class SkillDaoUniqueKeyTest {
         assertEquals(0L, dao.count(12345L, "SKILL", null, false));
     }
 
-    // ---- QA-1 回归护栏：直接执行生产 SkillDao.xml 的 list 语句（H2 真实 SQL），锁死本次修复的 tenant_id 过滤 ----
+    // ---- QA-1 regression guard: execute the production SkillDao.xml list statement directly (real SQL on H2), locking down the tenant_id filter of this fix ----
 
     @Test
     void list_is_scoped_to_tenant_and_never_leaks_other_tenant_rows() {
         SkillDO mine = insertSkill(TENANT, "SKILL", "mine");
         insertSkill(999L, "SKILL", "other-tenant");
 
-        // 本租户只看到自己的记录；若删掉 list 里的 AND tenant_id，这里会串出 2 条，用例即失败
+        // This tenant sees only its own records; removing AND tenant_id from list would leak 2 rows here and fail the case
         List<SkillDO> result = dao.list(TENANT, null, null, false, 0, 20);
         assertEquals(1, result.size());
         assertEquals("mine", result.get(0).getName());
         assertEquals(mine.getId(), result.get(0).getId());
 
-        // 另一租户同样只看到自己的记录，跨租户互不泄漏
+        // The other tenant likewise sees only its own records; no leakage across tenants
         List<SkillDO> other = dao.list(999L, null, null, false, 0, 20);
         assertEquals(1, other.size());
         assertEquals("other-tenant", other.get(0).getName());
 
-        // 无任何记录的租户返回空列表
+        // A tenant with no records gets an empty list
         assertTrue(dao.list(12345L, null, null, false, 0, 20).isEmpty());
     }
 
     @Test
     void list_pages_by_id_desc_within_tenant_and_is_not_squeezed_out_by_other_tenant_high_ids() {
-        // 本租户 3 条，id 依次递增：page-a(10000) < page-b(10001) < page-c(10002)
+        // This tenant has 3 rows with increasing ids: page-a(10000) < page-b(10001) < page-c(10002)
         SkillDO a = insertSkill(TENANT, "SKILL", "page-a");
         SkillDO b = insertSkill(TENANT, "SKILL", "page-b");
         SkillDO c = insertSkill(TENANT, "SKILL", "page-c");
 
-        // 首页（limit=2）按 id DESC 取最新的 c、b
+        // The first page (limit=2) takes the newest c, b by id DESC
         List<SkillDO> page1 = dao.list(TENANT, null, null, false, 0, 2);
         assertEquals(2, page1.size());
         assertEquals(c.getId(), page1.get(0).getId());
         assertEquals(b.getId(), page1.get(1).getId());
 
-        // 第 2 页能翻到最早那条 a —— 复现并锁死工单原症状「有记录却翻不到」的修复点
+        // Page 2 reaches the oldest row a — reproducing and locking down the fix for the original symptom "records exist but cannot be paged to"
         List<SkillDO> page2 = dao.list(TENANT, null, null, false, 2, 1);
         assertEquals(1, page2.size());
         assertEquals(a.getId(), page2.get(0).getId());
 
-        // 另一租户插入 5 条更大 id 的记录：加了 tenant_id 过滤后，本租户分页结果完全不受挤占
+        // Another tenant inserts 5 rows with larger ids: with the tenant_id filter, this tenant's pagination is not squeezed at all
         for (int i = 0; i < 5; i++) {
             insertSkill(999L, "SKILL", "noise-" + i);
         }
@@ -279,7 +279,7 @@ class SkillDaoUniqueKeyTest {
         List<SkillDO> page2After = dao.list(TENANT, null, null, false, 2, 1);
         assertEquals(1, page2After.size());
         assertEquals(a.getId(), page2After.get(0).getId());
-        // 本租户总数仍为 3，未被其它租户的高 id 记录抬高
+        // This tenant's total stays 3, not inflated by other tenants' high-id records
         assertEquals(3L, dao.count(TENANT, null, null, false));
     }
 
@@ -292,12 +292,12 @@ class SkillDaoUniqueKeyTest {
         insertSkill(999L, "SKILL", "other");
         assertEquals(1, dao.softDelete(removed.getId(), TENANT, 0, USER));
 
-        // 不分类型：list 与 count 必须一致（活跃 s1/s2/m1=3；s3 软删除、other 跨租户都不计）
+        // Without type filtering: list and count must agree (active s1/s2/m1=3; soft-deleted s3 and cross-tenant other are not counted)
         List<SkillDO> all = dao.list(TENANT, null, null, false, 0, 100);
         assertEquals(3, all.size());
         assertEquals(dao.count(TENANT, null, null, false), (long) all.size());
 
-        // 按类型：list 与 count 仍共用同一 where（is_deleted=0 AND tenant_id AND type）
+        // With type filtering: list and count still share the same where (is_deleted=0 AND tenant_id AND type)
         List<SkillDO> skills = dao.list(TENANT, "SKILL", null, false, 0, 100);
         assertEquals(2, skills.size());
         assertEquals(dao.count(TENANT, "SKILL", null, false), (long) skills.size());
@@ -317,7 +317,7 @@ class SkillDaoUniqueKeyTest {
         List<SkillDO> after = dao.list(TENANT, null, null, false, 0, 20);
         assertEquals(1, after.size());
         assertEquals(keep.getId(), after.get(0).getId());
-        // 软删除的记录（已被墓碑化改名）绝不出现在 list 结果里
+        // Soft-deleted records (already tombstone-renamed) must never appear in list results
         assertTrue(after.stream().noneMatch(s -> s.getId().equals(gone.getId())));
     }
 }

@@ -22,7 +22,7 @@ function projectMark(name: string) {
   return Array.from(name.trim())[0]?.toUpperCase() ?? '·';
 }
 
-/** 跨项目工单的交接卡：说明「从哪个项目到哪个项目」后由用户决定；退出路径是返回列表，不渲染成加载失败。 */
+/** Handoff card for cross-project work items: explains "from which project to which project" and lets the user decide; the exit path is back to the list, not rendered as a load failure. */
 export function OtherWorkspacePrompt({ owning }: OtherWorkspacePromptProps) {
   const { t } = useTranslation('workitem');
   const navigate = useNavigate();
@@ -48,7 +48,7 @@ export function OtherWorkspacePrompt({ owning }: OtherWorkspacePromptProps) {
         { id: owning.workspaceId, name: owning.workspaceName, description: '' },
         resp.data.accessLevel,
       );
-      // 不导航：URL 与查询参数原样保留，租户域缓存重置后当前详情原地重新拉取
+      // No navigation: the URL and query params are kept as-is; after tenant-scoped caches are reset, the current detail refetches in place
       await refreshTenantScopedQueries(queryClient);
     } catch (e) {
       setFailure(e instanceof ApiError

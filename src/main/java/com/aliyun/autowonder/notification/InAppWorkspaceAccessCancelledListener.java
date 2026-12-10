@@ -54,9 +54,8 @@ public class InAppWorkspaceAccessCancelledListener {
 
             String cancelTime = LocalDateTime.now().format(CANCEL_TIME_FORMAT);
             String content = WorkspaceAccessNotifyText.safe(event.requesterDisplayName())
-                    + " 于 " + cancelTime
-                    + " 撤销了加入「" + WorkspaceAccessNotifyText.workspaceLabel(event.workspaceName())
-                    + "」的申请，申请记录将删除";
+                    + " canceled the request to join workspace “" + WorkspaceAccessNotifyText.workspaceLabel(event.workspaceName())
+                    + "” at " + cancelTime + ". The request record will be deleted.";
 
             // One notify call per admin, same isolation rationale as the requested-listener:
             // NotifyService.notify has no per-recipient guard and this listener runs AFTER_COMMIT.
@@ -82,7 +81,7 @@ public class InAppWorkspaceAccessCancelledListener {
         NotifyEvent notifyEvent = new NotifyEvent();
         notifyEvent.setTenantId(event.tenantId());
         notifyEvent.setType(REF_TYPE);
-        notifyEvent.setTitle("权限申请已撤销");
+        notifyEvent.setTitle("Workspace access request canceled");
         notifyEvent.setContent(content);
         notifyEvent.setTitleKey("notification.access.cancelled.title");
         notifyEvent.setContentKey("notification.access.cancelled.content");

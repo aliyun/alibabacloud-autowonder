@@ -85,7 +85,7 @@ export function MemberAccessModal({
         form={form}
         layout="vertical"
         preserve={false}
-        // 弹窗关闭会销毁表单，store 里的草稿必须一起清掉，否则会给下一位成员回填上一位的值。
+        // Closing the modal destroys the form, so the draft in the store must be cleared too; otherwise the next member would be prefilled with the previous member's values.
         clearOnDestroy
         initialValues={member ? { roleId: member.roleId, identityTags: member.identityTags } : undefined}
         onValuesChange={() => setDirty(true)}

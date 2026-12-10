@@ -69,16 +69,16 @@ describe('GroupChatConfigPanel', () => {
     }));
     renderPanel();
 
-    expect(await screen.findByText('群聊机器人')).toBeInTheDocument();
-    expect(await screen.findByText('平台群聊接入: 运行中')).toBeInTheDocument();
-    expect(screen.getByText('收尾中 2')).toBeInTheDocument();
-    expect(screen.getByText('投递失败 1')).toBeInTheDocument();
-    expect(screen.getByText('投递未知 3')).toBeInTheDocument();
-    expect(screen.getAllByText('已配置后仍可修改应用身份。')).toHaveLength(2);
-    expect(screen.queryByText(/群确认/)).not.toBeInTheDocument();
+    expect(await screen.findByText('Group-chat bot')).toBeInTheDocument();
+    expect(await screen.findByText('Platform group-chat access: Active')).toBeInTheDocument();
+    expect(screen.getByText('Draining 2')).toBeInTheDocument();
+    expect(screen.getByText('Delivery failed 1')).toBeInTheDocument();
+    expect(screen.getByText('Delivery unknown 3')).toBeInTheDocument();
+    expect(screen.getAllByText('Configured; the application identity can still be changed.')).toHaveLength(2);
+    expect(screen.queryByText(/Group confirmation/)).not.toBeInTheDocument();
 
-    const appKey = screen.getByLabelText('群聊 AppKey');
-    const robotCode = screen.getByLabelText('群聊 RobotCode');
+    const appKey = screen.getByLabelText('Group-chat AppKey');
+    const robotCode = screen.getByLabelText('Group-chat RobotCode');
     expect(appKey).toHaveAttribute('id', 'groupChatConfig_appKey');
     expect(appKey).toHaveValue('ding-shared');
     // The stored identity stays editable; only the save-in-flight state disables the form.
@@ -86,8 +86,8 @@ describe('GroupChatConfigPanel', () => {
     expect(robotCode).toHaveValue('robot_shared');
     expect(robotCode).toBeEnabled();
 
-    await userEvent.type(screen.getByLabelText('群聊 AppSecret'), 'new-secret');
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    await userEvent.type(screen.getByLabelText('Group-chat AppSecret'), 'new-secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
 
     await waitFor(() => expect(saved).toEqual({
       enabled: true,
@@ -96,8 +96,8 @@ describe('GroupChatConfigPanel', () => {
       robotCode: 'robot_shared',
       appSecret: 'new-secret',
     }));
-    expect(message.success).toHaveBeenCalledWith('群聊机器人配置已保存');
-    expect(screen.getByLabelText('群聊 AppSecret')).toHaveValue('');
+    expect(message.success).toHaveBeenCalledWith('Group-chat bot configuration saved');
+    expect(screen.getByLabelText('Group-chat AppSecret')).toHaveValue('');
   });
 
   it('sends Feishu tokens, app id and the clear-encryption flag without DingTalk fields', async () => {
@@ -117,17 +117,17 @@ describe('GroupChatConfigPanel', () => {
     }));
     renderPanel('FEISHU');
 
-    expect(await screen.findByText('群聊机器人')).toBeInTheDocument();
-    expect(await screen.findByText('平台群聊接入: 已暂停（非当前渠道）')).toBeInTheDocument();
-    expect(screen.queryByLabelText('群聊 RobotCode')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('群聊 App ID')).toHaveValue('cli_shared');
-    expect(screen.getByText('Verification Token 已配置，留空保留；更换飞书应用需新 Token。')).toBeInTheDocument();
-    expect(screen.getByText('Encrypt Key 已配置，留空保留；与飞书加密策略保持一致。')).toBeInTheDocument();
+    expect(await screen.findByText('Group-chat bot')).toBeInTheDocument();
+    expect(await screen.findByText('Platform group-chat access: Paused (not the current channel)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Group-chat RobotCode')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Group-chat App ID')).toHaveValue('cli_shared');
+    expect(screen.getByText('Verification Token configured; leave blank to keep it. A new Feishu application requires a new Token.')).toBeInTheDocument();
+    expect(screen.getByText('Encrypt Key configured; leave blank to keep it. Keep it consistent with the Feishu encryption policy.')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('群聊 Verification Token'), 'verify-token');
-    await userEvent.type(screen.getByLabelText('群聊 Encrypt Key（可选）'), 'encrypt-key');
-    await userEvent.click(screen.getByRole('switch', { name: '清除 Encrypt Key（需同时关闭飞书端加密）' }));
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    await userEvent.type(screen.getByLabelText('Group-chat Verification Token'), 'verify-token');
+    await userEvent.type(screen.getByLabelText('Group-chat Encrypt Key (optional)'), 'encrypt-key');
+    await userEvent.click(screen.getByRole('switch', { name: 'Clear Encrypt Key (also disable encryption in Feishu)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
 
     await waitFor(() => expect(saved).toEqual({
       enabled: true,
@@ -157,12 +157,12 @@ describe('GroupChatConfigPanel', () => {
     }));
     renderPanel('FEISHU');
 
-    await waitFor(() => expect(screen.getByLabelText('飞书 API 地址'))
+    await waitFor(() => expect(screen.getByLabelText('Feishu API base URL'))
       .toHaveValue('https://feishu.sanyi.example.com/open-apis'));
-    const baseUrl = screen.getByLabelText('飞书 API 地址');
+    const baseUrl = screen.getByLabelText('Feishu API base URL');
     await userEvent.clear(baseUrl);
     await userEvent.type(baseUrl, 'https://gw.sanyi.example.com/feishu/open-apis');
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
 
     await waitFor(() => expect(saved).toEqual({
       enabled: true,
@@ -181,19 +181,19 @@ describe('GroupChatConfigPanel', () => {
     }));
     renderPanel();
 
-    expect(await screen.findByText('平台群聊接入: 运行中')).toBeInTheDocument();
-    const appKey = await screen.findByLabelText('群聊 AppKey');
+    expect(await screen.findByText('Platform group-chat access: Active')).toBeInTheDocument();
+    const appKey = await screen.findByLabelText('Group-chat AppKey');
     await userEvent.clear(appKey);
     await userEvent.type(appKey, 'ding-new');
 
-    expect(await screen.findByText('即将更换群聊机器人应用身份')).toBeInTheDocument();
-    expect(screen.getByText('更换应用后必须填写新应用的 AppSecret')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
-    expect(await screen.findByText('请输入 AppSecret')).toBeInTheDocument();
+    expect(await screen.findByText('The group-chat bot application identity will change')).toBeInTheDocument();
+    expect(screen.getByText('Changing the application requires the new application\'s App Secret')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
+    expect(await screen.findByText('Enter AppSecret')).toBeInTheDocument();
     expect(saved).toBeNull();
 
-    await userEvent.type(screen.getByLabelText('群聊 AppSecret'), 'new-app-secret');
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    await userEvent.type(screen.getByLabelText('Group-chat AppSecret'), 'new-app-secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
 
     await waitFor(() => expect(saved).toEqual({
       enabled: true,
@@ -213,14 +213,14 @@ describe('GroupChatConfigPanel', () => {
     }));
     renderPanel();
 
-    expect(await screen.findByText('平台群聊接入: 运行中')).toBeInTheDocument();
-    const robotCode = await screen.findByLabelText('群聊 RobotCode');
+    expect(await screen.findByText('Platform group-chat access: Active')).toBeInTheDocument();
+    const robotCode = await screen.findByLabelText('Group-chat RobotCode');
     await userEvent.clear(robotCode);
     await userEvent.type(robotCode, 'robot_new');
-    expect(await screen.findByText('即将更换群聊机器人应用身份')).toBeInTheDocument();
+    expect(await screen.findByText('The group-chat bot application identity will change')).toBeInTheDocument();
     // The application is unchanged, so the existing Secret must remain reusable.
-    expect(screen.queryByText('AppSecret 未配置，启用时必填；更换应用需新 Secret。')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    expect(screen.queryByText('AppSecret not configured; required when enabled. A new application requires a new Secret.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
 
     await waitFor(() => expect(saved).toEqual({
       enabled: true,
@@ -251,13 +251,13 @@ describe('GroupChatConfigPanel', () => {
     }));
     renderPanel('FEISHU');
 
-    expect(await screen.findByText('未配置')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('switch', { name: '启用飞书共享群聊机器人' }));
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    expect(await screen.findByText('Not configured')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Enable the Feishu shared group-chat bot' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
 
-    expect(await screen.findByText('请输入 AppKey')).toBeInTheDocument();
-    expect(screen.getByText('请输入 AppSecret')).toBeInTheDocument();
-    expect(screen.getByText('请输入 Verification Token')).toBeInTheDocument();
+    expect(await screen.findByText('Enter AppKey')).toBeInTheDocument();
+    expect(screen.getByText('Enter AppSecret')).toBeInTheDocument();
+    expect(screen.getByText('Enter Verification Token')).toBeInTheDocument();
     expect(put).not.toHaveBeenCalled();
   });
 
@@ -265,18 +265,18 @@ describe('GroupChatConfigPanel', () => {
     mockConfig('DINGTALK', config());
     renderPanel();
 
-    const tag = await screen.findByText('平台群聊接入: 运行中');
+    const tag = await screen.findByText('Platform group-chat access: Active');
     expect(tag).toHaveAttribute('tabindex', '0');
     fireEvent.focus(tag);
-    expect(await screen.findByText('这是平台配置允许接入的状态，不代表每条消息都已绑定可用的群，也不保证每条消息处理或投递成功。')).toBeInTheDocument();
+    expect(await screen.findByText('This is the state the platform configuration permits. It does not mean every group is bound and usable, nor that every message is processed or delivered successfully.')).toBeInTheDocument();
   });
 
   it('shows load failures and keeps saving disabled', async () => {
     server.use(http.get('/api/platform/im-channels/DINGTALK/group-chat', () => HttpResponse.error()));
     renderPanel();
 
-    expect(await screen.findByText('群聊机器人配置加载失败')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '保存群聊机器人' })).toBeDisabled();
+    expect(await screen.findByText('Failed to load group-chat bot configuration')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save group-chat bot' })).toBeDisabled();
   });
 
   it('reports save failures without writing a fake success state', async () => {
@@ -284,15 +284,15 @@ describe('GroupChatConfigPanel', () => {
     server.use(http.put('/api/platform/im-channels/DINGTALK/group-chat', () => HttpResponse.json({
       success: false,
       code: '10500',
-      message: '群聊机器人保存失败',
+      message: 'Failed to save group-chat bot',
       data: null,
     })));
     renderPanel();
 
-    expect(await screen.findByText('平台群聊接入: 运行中')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    expect(await screen.findByText('Platform group-chat access: Active')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
 
-    await waitFor(() => expect(message.error).toHaveBeenCalledWith('群聊机器人保存失败'));
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith('Failed to save group-chat bot'));
     expect(message.success).not.toHaveBeenCalled();
   });
 
@@ -301,20 +301,20 @@ describe('GroupChatConfigPanel', () => {
     server.use(http.put('/api/platform/im-channels/DINGTALK/group-chat', () => HttpResponse.json({
       success: false,
       code: '10409',
-      message: '此机器人配置已经在项目空间中配置，请先删除原来的项目中的群聊机器人配置',
+      message: 'This bot configuration already exists in a Workspace. Delete the group-chat bot configuration in that original Workspace first.',
       data: {
         reason: 'LEGACY_BINDING_OCCUPIED',
-        workspaces: [{ workspaceId: 7, workspaceName: '项目A' }],
+        workspaces: [{ workspaceId: 7, workspaceName: 'Workspace A' }],
         restricted: false,
       },
     })));
     renderPanel();
 
-    expect(await screen.findByText('平台群聊接入: 运行中')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    expect(await screen.findByText('Platform group-chat access: Active')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
 
-    expect(await screen.findByText('此机器人配置已经在项目空间中配置，请先删除原来的项目中的群聊机器人配置')).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: /项目A/ });
+    expect(await screen.findByText('This bot configuration already exists in a Workspace. Delete the group-chat bot configuration in that original Workspace first.')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /Workspace A/ });
     expect(link).toHaveAttribute('href', '/workspaces?targetWorkspaceId=7&returnTo=%2Fintegrations%3Ftab%3Dchannels');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -324,7 +324,7 @@ describe('GroupChatConfigPanel', () => {
     mockConfig('DINGTALK', config({ status: 'QUARANTINED' }));
     renderPanel();
 
-    expect(await screen.findByText('平台群聊接入: 未知')).toBeInTheDocument();
+    expect(await screen.findByText('Platform group-chat access: Unknown')).toBeInTheDocument();
   });
 
   it('notifies the parent before validation and locks same-frame submission through callbacks', async () => {
@@ -339,15 +339,15 @@ describe('GroupChatConfigPanel', () => {
       return HttpResponse.json(ok(config({ version: 5 })));
     }));
     renderPanel('DINGTALK', { onPendingChange });
-    const save = screen.getByRole('button', { name: '保存群聊机器人' });
+    const save = screen.getByRole('button', { name: 'Save group-chat bot' });
     await waitFor(() => expect(save).toBeEnabled());
     try {
       act(() => { fireEvent.click(save); fireEvent.click(save); });
       expect(onPendingChange.mock.calls).toEqual([[true]]);
       expect(save).toBeDisabled();
       await waitFor(() => expect(writes).toBe(1));
-      expect(screen.getByLabelText('群聊 AppKey')).toBeDisabled();
-      expect(screen.getByRole('button', { name: '显示群聊密钥' })).toBeDisabled();
+      expect(screen.getByLabelText('Group-chat AppKey')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Show group-chat secret' })).toBeDisabled();
       expect(onPendingChange).not.toHaveBeenCalledWith(false);
     } finally {
       release();
@@ -372,17 +372,17 @@ describe('GroupChatConfigPanel', () => {
       }),
     );
     const { queryClient } = renderPanel();
-    await waitFor(() => expect(screen.getByLabelText('群聊 AppKey')).toHaveValue('ding-shared'));
-    const appKey = screen.getByLabelText('群聊 AppKey');
+    await waitFor(() => expect(screen.getByLabelText('Group-chat AppKey')).toHaveValue('ding-shared'));
+    const appKey = screen.getByLabelText('Group-chat AppKey');
     await userEvent.clear(appKey);
     await userEvent.type(appKey, 'draft-app');
-    await userEvent.type(screen.getByLabelText('群聊 AppSecret'), 'draft-secret');
+    await userEvent.type(screen.getByLabelText('Group-chat AppSecret'), 'draft-secret');
     await act(async () => { await queryClient.invalidateQueries({ queryKey: ['platform-im-group-chat', 'DINGTALK'] }); });
     expect(reads).toBe(2);
     expect(appKey).toHaveValue('draft-app');
-    expect(screen.getByLabelText('群聊 AppSecret')).toHaveValue('draft-secret');
-    expect(screen.getByText('即将更换群聊机器人应用身份')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '保存群聊机器人' }));
+    expect(screen.getByLabelText('Group-chat AppSecret')).toHaveValue('draft-secret');
+    expect(screen.getByText('The group-chat bot application identity will change')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save group-chat bot' }));
     await waitFor(() => expect(saved).toEqual({
       enabled: true, version: 4, appKey: 'draft-app', robotCode: 'robot_shared', appSecret: 'draft-secret',
     }));
@@ -396,7 +396,7 @@ describe('GroupChatConfigPanel', () => {
       return HttpResponse.json(ok(config()));
     }));
     renderPanel('DINGTALK', { onBeforeSubmit: () => false });
-    const save = screen.getByRole('button', { name: '保存群聊机器人' });
+    const save = screen.getByRole('button', { name: 'Save group-chat bot' });
     await waitFor(() => expect(save).toBeEnabled());
     await userEvent.click(save);
     expect(writes).not.toHaveBeenCalled();
@@ -405,8 +405,8 @@ describe('GroupChatConfigPanel', () => {
   it('keeps fields read-only when the parent is saving another section', async () => {
     mockConfig('DINGTALK', config());
     renderPanel('DINGTALK', { disabled: true });
-    await screen.findByText('平台群聊接入: 运行中');
-    expect(screen.getByLabelText('群聊 AppKey')).toBeDisabled();
-    expect(screen.getByRole('button', { name: '保存群聊机器人' })).toBeDisabled();
+    await screen.findByText('Platform group-chat access: Active');
+    expect(screen.getByLabelText('Group-chat AppKey')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save group-chat bot' })).toBeDisabled();
   });
 });

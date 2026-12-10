@@ -612,6 +612,18 @@ checksum is skipped; a different checksum or a previous failed record is fatal
 and requires reviewed repair rather than automatic retry. Stop on the first
 failure and do not activate the target release.
 
+Exception — reviewed comment-only translation: the repository-wide English
+translation changed migration comments and COMMENT metadata without changing
+executable statements. `scripts/migration_translation_checksums.json` pins the
+exact pre-translation -> post-translation SHA-256 pair for each affected file
+(verified comment-only by normalization). The planner accepts only these pinned
+pairs instead of blocking "published migration changed", and the runners
+(`upgrade_remote.py`, both `operations.sh`) rewrite an already-applied ledger row
+(`success=1`) from the pinned old checksum to the pinned new checksum without
+re-executing the migration. Any other checksum difference, a failed record, or an
+unpinned pair still fails closed. Embedded copies of the map are contract-tested
+against the canonical JSON.
+
 ## Phase 5: Build And Stage
 
 Build the exact target worktree with `-DskipFrontend=false` and

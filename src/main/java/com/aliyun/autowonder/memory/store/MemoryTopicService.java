@@ -102,7 +102,7 @@ public class MemoryTopicService {
     }
 
     String ownerName(long tenantId, String scope, long ownerRef) {
-        if ("ORG".equals(scope)) return "组织共享记忆";
+        if ("ORG".equals(scope)) return "Organization shared memory";
         if ("AGENT".equals(scope)) {
             var agent = agents.findById(ownerRef);
             if (agent != null && Objects.equals(agent.getTenantId(), tenantId)

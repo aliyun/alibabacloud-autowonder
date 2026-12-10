@@ -7,16 +7,16 @@ describe('MarkdownComposer', () => {
     const onChange = vi.fn();
     render(
       <MarkdownComposer
-        value="初始内容"
+        value="Initial content"
         onChange={onChange}
         onSendKey={() => {}}
         sendMode="shift-enter"
-        placeholder="输入消息..."
+        placeholder="Enter a message..."
         height={null}
       />,
     );
-    expect(await screen.findByPlaceholderText('输入消息...')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('输入消息...')).toHaveValue('初始内容');
+    expect(await screen.findByPlaceholderText('Enter a message...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Enter a message...')).toHaveValue('Initial content');
     expect(document.querySelector('.ProseMirror')).not.toBeNull();
   });
 
@@ -51,7 +51,7 @@ describe('MarkdownComposer', () => {
         onChange={onChange}
         onSendKey={() => {}}
         sendMode="shift-enter"
-        placeholder="输入消息..."
+        placeholder="Enter a message..."
         height={null}
       />,
     );
@@ -60,7 +60,7 @@ describe('MarkdownComposer', () => {
     };
     const editor = editorEl.__composerEditor;
     expect(editor).toBeTruthy();
-    // 模拟逐字输入走 ProseMirror 的 handleTextInput，命中 markdown 输入规则
+    // Simulate character-by-character typing through ProseMirror's handleTextInput to hit the markdown input rules
     const view = editor!.view;
     const type = (text: string) => {
       const { from, to } = view.state.selection;
@@ -70,10 +70,10 @@ describe('MarkdownComposer', () => {
       });
       view.dispatch(view.state.tr.insertText(text, from, to));
     };
-    '* 项目一'.split('').forEach(type);
+    '* Item one'.split('').forEach(type);
     expect(document.querySelector('ul li')).not.toBeNull();
     const last = onChange.mock.calls.at(-1)?.[0] as string;
-    expect(last.replace(/\s+/g, '')).toBe('-项目一');
+    expect(last.replace(/\s+/g, '')).toBe('-Itemone');
   });
 
   it('writing markdown renders document structure and reports markdown', () => {
@@ -84,7 +84,7 @@ describe('MarkdownComposer', () => {
         onChange={onChange}
         onSendKey={() => {}}
         sendMode="shift-enter"
-        placeholder="输入消息..."
+        placeholder="Enter a message..."
         height={null}
       />,
     );
@@ -93,11 +93,11 @@ describe('MarkdownComposer', () => {
     };
     const editor = editorEl.__composerEditor;
     expect(editor).toBeTruthy();
-    editor!.commands.setContent('# 标题\n\n- 列表项', true);
+    editor!.commands.setContent('# Heading\n\n- List item', true);
     expect(onChange).toHaveBeenCalled();
     const last = onChange.mock.calls.at(-1)?.[0] as string;
-    expect(last).toContain('标题');
-    expect(last).toContain('列表项');
+    expect(last).toContain('Heading');
+    expect(last).toContain('List item');
     expect(document.querySelector('h1')).not.toBeNull();
     expect(document.querySelector('ul li')).not.toBeNull();
   });
@@ -108,12 +108,12 @@ describe('MarkdownComposer', () => {
       __composerEditor?: import('@tiptap/core').Editor;
     };
     const editor = root.__composerEditor!;
-    editor.commands.setContent('[文档](https://example.com) 和 ~~删除~~\n\n- [x] 完成\n- [ ] 待办\n\n| A | B |\n| --- | --- |\n| x | y |', true);
+    editor.commands.setContent('[Document](https://example.com) and ~~strikethrough~~\n\n- [x] Done\n- [ ] To do\n\n| A | B |\n| --- | --- |\n| x | y |', true);
     const markdown = editor.storage.markdown.getMarkdown();
-    expect(markdown).toContain('[文档](https://example.com)');
-    expect(markdown).toContain('~~删除~~');
-    expect(markdown).toContain('[x] 完成');
-    expect(markdown).toContain('[ ] 待办');
+    expect(markdown).toContain('[Document](https://example.com)');
+    expect(markdown).toContain('~~strikethrough~~');
+    expect(markdown).toContain('[x] Done');
+    expect(markdown).toContain('[ ] To do');
     expect(markdown).toContain('| A | B |');
   });
 
@@ -124,21 +124,21 @@ describe('MarkdownComposer', () => {
     };
     const editor = root.__composerEditor!;
     const view = editor.view;
-    for (const text of '[文档](https://example.com)') {
+    for (const text of '[Document](https://example.com)') {
       const { from, to } = view.state.selection;
       const handled = view.someProp('handleTextInput', (handler) =>
         handler(view, from, to, text, () => view.state.tr));
       if (!handled) view.dispatch(view.state.tr.insertText(text, from, to));
     }
-    expect(editor.storage.markdown.getMarkdown()).toContain('[文档](https://example.com)');
+    expect(editor.storage.markdown.getMarkdown()).toContain('[Document](https://example.com)');
     editor.commands.clearContent();
-    for (const text of '[x] 完成') {
+    for (const text of '[x] Done') {
       const { from, to } = view.state.selection;
       const handled = view.someProp('handleTextInput', (handler) =>
         handler(view, from, to, text, () => view.state.tr));
       if (!handled) view.dispatch(view.state.tr.insertText(text, from, to));
     }
-    expect(editor.storage.markdown.getMarkdown()).toContain('[x] 完成');
+    expect(editor.storage.markdown.getMarkdown()).toContain('[x] Done');
   });
 
   it('clears the editor when an externally prefilled value is later cleared', async () => {
@@ -147,18 +147,18 @@ describe('MarkdownComposer', () => {
       onChange,
       onSendKey: () => {},
       sendMode: 'shift-enter' as const,
-      placeholder: '输入消息...',
+      placeholder: 'Enter a message...',
       height: null,
     };
     const view = render(<MarkdownComposer value="" {...props} />);
-    const prompt = '请通过平台 MCP 读取工单 #100，与我进行需求澄清。';
+    const prompt = 'Read work item #100 through the platform MCP and clarify the requirement with me.';
 
-    // 外部预填（未经 onUpdate）→ 编辑器出现提示语
+    // External prefill (without onUpdate) → the prompt appears in the editor
     view.rerender(<MarkdownComposer value={prompt} {...props} />);
     const mirror = await screen.findByTestId('clarification-composer-mirror') as HTMLTextAreaElement;
     await waitFor(() => expect(mirror).toHaveValue(prompt));
 
-    // 发送后外部清空 → 编辑器必须跟着清空，提示语不能残留
+    // External clear after sending → the editor must clear too; the prompt must not linger
     view.rerender(<MarkdownComposer value="" {...props} />);
     await waitFor(() => expect(mirror).toHaveValue(''));
     const editorEl = screen.getByTestId('clarification-composer-input') as HTMLElement & {
@@ -231,7 +231,7 @@ describe('MarkdownComposer', () => {
 
     const handled = invokePaste(root.__composerEditor!, clipboardWith([
       new File(['doc'], 'notes.pdf', { type: 'application/pdf' }),
-    ], '同时粘贴的文本'));
+    ], 'Text pasted alongside'));
 
     expect(handled).toBe(false);
     expect(onFiles).toHaveBeenCalledTimes(1);

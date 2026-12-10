@@ -4,27 +4,27 @@ import { Button, Checkbox, Modal } from 'antd';
 
 interface ClarifyReminderModalProps {
   open: boolean;
-  /** 「确认，去澄清」：跳转到本工单的 AI 需求澄清。rememberChoice 是「下次不再提醒」的勾选态。 */
+  /** "Continue to clarification": navigate to this work item's AI requirement clarification. rememberChoice is the checked state of "Remember my choice and do not remind me again". */
   onConfirm: (rememberChoice: boolean) => void;
-  /** 「跳过」：关闭提醒并继续原有的启动交付流程。rememberChoice 是「下次不再提醒」的勾选态。 */
+  /** "Skip": close the reminder and continue the original start-delivery flow. rememberChoice is the checked state of "Remember my choice and do not remind me again". */
   onSkip: (rememberChoice: boolean) => void;
-  /** 关闭图标 / 遮罩 / Esc：只关提醒，不进入启动交付流程。 */
+  /** Close icon / mask / Esc: only closes the reminder, does not enter the start-delivery flow. */
   onClose: () => void;
 }
 
 /**
- * 「启动交付」前的需求澄清引导（工单 53315），带「下次不再提醒」降噪选项（工单 54819）。
+ * Requirement clarification prompt before "Start delivery" (work item 53315), with a "do not remind me again" noise-reduction option (work item 54819).
  *
- * 跳过与关闭是两条不同的路径：关闭图标只表达「我先不决定」，
- * 不该顺手把启动交付弹窗打开，所以 footer 用自定义按钮而不是 okText/cancelText。
- * 同理，勾选态只在跳过或去澄清时交给上层落盘，关闭图标不带走它。
+ * Skip and close are two different paths: the close icon only means "I'm not deciding yet",
+ * and should not incidentally open the start-delivery modal, so the footer uses custom buttons instead of okText/cancelText.
+ * Likewise, the checked state is handed to the parent for persistence only on skip or continue-to-clarification; the close icon does not carry it away.
  */
 export function ClarifyReminderModal({ open, onConfirm, onSkip, onClose }: ClarifyReminderModalProps) {
   const { t } = useTranslation('workitem');
   const [rememberChoice, setRememberChoice] = useState(false);
 
-  // 每次重新弹出都回到未勾选：上一次用关闭图标退出时偏好并没有落盘，
-  // 留着勾选态会让用户以为已经记住了。
+  // Reset to unchecked every time it pops up again: when the user last exited via the close icon the preference was not persisted,
+  // and keeping the checked state would make the user think it had been remembered.
   useEffect(() => {
     if (open) setRememberChoice(false);
   }, [open]);

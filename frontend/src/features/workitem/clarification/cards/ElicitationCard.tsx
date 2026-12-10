@@ -5,7 +5,7 @@ import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import type { AcpElicitationAction } from '../types';
 import { elicitationMessage, parseElicitationSchema, type ElicitationField } from './schemaForm';
 import { unansweredFields } from './elicitationAnswer';
-// 首席助理的问题历史也复用本卡片，不能依赖澄清面板先加载样式。
+// The Chief of Staff question history also reuses this card, so it must not rely on the clarification panel loading the styles first.
 import '../clarification.css';
 
 export interface ElicitationReply {
@@ -21,7 +21,7 @@ interface ElicitationCardProps {
   expired?: boolean;
   action?: AcpElicitationAction;
   answers?: Record<string, unknown>;
-  /** 卡片底部附加内容（原始答案、送达提示、继续回答），由问题历史传入。 */
+  /** Extra content at the bottom of the card (raw answers, delivery hints, continue answering), passed in by the question history. */
   children?: ReactNode;
 }
 
@@ -32,15 +32,15 @@ const RESOLVED_LABEL = {
 } as const satisfies Record<AcpElicitationAction, string>;
 
 /**
- * 已回答问题的内联历史展示。进行中的问题由 ElicitationWizard 停靠卡片承担，
- * 这里把题干与最终回传值一并回显，保证执行详情里的历史问答可读。
+ * Inline history display for answered questions. In-progress questions are handled by the ElicitationWizard docked card;
+ * here the question text and the final returned values are echoed together so historical Q&A stays readable in execution details.
  */
 export function ElicitationCard({
   requestId, message, schema, resolved = false, action, answers, expired = false, children,
 }: ElicitationCardProps) {
   const { t } = useTranslation('workitem');
   const form = parseElicitationSchema(schema);
-  // 只答了一部分就提交是历史事故：已答卡片必须把漏答题目数标出来。
+  // Submitting with only part of the questions answered was a past incident: answered cards must flag the number of missed questions.
   const unanswered = resolved && action === 'accept'
     ? unansweredFields(form.fields, answers ?? {}, {}).length
     : 0;
@@ -82,9 +82,9 @@ function ResolvedAnswers({
     <dl>
       {entries.map(([key, value]) => {
         const field = fields.find((f) => f.name === key);
-        // 问题正文在 description（qodercli 把题目塞在首行），label 只是短话题。
-        // 实时向导两者都渲染；已答卡片若只回显 label，执行详情里就只剩答案、
-        // 读不出当初到底问了什么，所以这里把题干一并回显。
+        // The question body lives in description (qodercli puts the question on the first line); label is only a short topic.
+        // The live wizard renders both; if an answered card echoed only the label, execution details would show just the answer
+        // with no way to tell what was originally asked, so the question text is echoed here as well.
         const question = field?.description;
         return (
           <Fragment key={key}>

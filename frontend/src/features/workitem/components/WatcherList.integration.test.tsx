@@ -5,9 +5,9 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/test/mocks/server';
 import { WatcherList } from './WatcherList';
 
-// WatcherList.test.tsx 用 vi.mock 打桩了 useWatchers，只验证渲染分支；
-// 这里不打桩，跑真实的 useWatchers 查询，验证它确实按 workitemId 发 GET /watchers、
-// 用正确的 queryKey 写缓存，且 workitemId 为空时 enabled=false 不发请求。
+// WatcherList.test.tsx stubs useWatchers with vi.mock and only verifies render branches;
+// here nothing is stubbed: the real useWatchers query runs, verifying it really issues GET /watchers by workitemId,
+// writes the cache with the correct queryKey, and sends no request (enabled=false) when workitemId is empty.
 function renderList(workitemId: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const utils = render(
@@ -18,12 +18,12 @@ function renderList(workitemId: string) {
   return { queryClient, ...utils };
 }
 
-describe('WatcherList（真实 useWatchers 查询）', () => {
+describe('WatcherList (real useWatchers query)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('按 workitemId 请求关注人列表、渲染并写入缓存', async () => {
+  it('requests the watcher list by workitemId, renders it and writes the cache', async () => {
     const requested: string[] = [];
     server.use(
       http.get('/api/workitems/:workitemId/watchers', ({ params }) => {
@@ -31,7 +31,7 @@ describe('WatcherList（真实 useWatchers 查询）', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: [
-            { userId: 100, name: '蔡何', displayId: '10000', role: 'HUMAN', roleName: '关注人', isAgent: false, online: false, status: '0' },
+            { userId: 100, name: 'Cai He', displayId: '10000', role: 'HUMAN', roleName: 'Watcher', isAgent: false, online: false, status: '0' },
           ],
         });
       }),
@@ -39,14 +39,14 @@ describe('WatcherList（真实 useWatchers 查询）', () => {
 
     const { queryClient } = renderList('42');
 
-    expect(await screen.findByText('蔡何')).toBeInTheDocument();
-    expect(screen.getByText('关注人 (1)')).toBeInTheDocument();
+    expect(await screen.findByText('Cai He')).toBeInTheDocument();
+    expect(screen.getByText('Watchers (1)')).toBeInTheDocument();
     expect(screen.getByText('ID 10000')).toBeInTheDocument();
     await waitFor(() => expect(requested).toContain('42'));
     expect(queryClient.getQueryData(['workitem', '42', 'watchers'])).toBeDefined();
   });
 
-  it('workitemId 为空时不发请求并展示空态', async () => {
+  it('sends no request and shows the empty state when workitemId is empty', async () => {
     const requested: string[] = [];
     server.use(
       http.get('/api/workitems/:workitemId/watchers', ({ params }) => {
@@ -57,7 +57,7 @@ describe('WatcherList（真实 useWatchers 查询）', () => {
 
     renderList('');
 
-    expect(await screen.findByText('暂无关注人')).toBeInTheDocument();
+    expect(await screen.findByText('No watchers')).toBeInTheDocument();
     expect(requested).toHaveLength(0);
   });
 });

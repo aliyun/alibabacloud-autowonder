@@ -238,7 +238,7 @@ class WorkitemCliUploadControllerTest {
     @Test
     void newlySupportedFormatsUploadSuccessfully() throws Exception {
         String token = mintToken();
-        byte[] docx = TestArchives.docx("验收标准");
+        byte[] docx = TestArchives.docx("Acceptance criteria");
         byte[] doc = TestArchives.doc();
         byte[] zip = TestArchives.zipOf("notes/readme.txt", "read me".getBytes(StandardCharsets.UTF_8));
 
@@ -345,7 +345,7 @@ class WorkitemCliUploadControllerTest {
     @Test
     void issuedTokenStopsWorkingOnceOperatorForbiddenFromArtifactDomain() throws Exception {
         String token = mintToken();
-        // 令牌签发后被禁用 ARTIFACT：按次检查实时禁域，30 分钟 TTL 不构成授权窗口。
+        // ARTIFACT disabled after token issuance: the live disabled-domain check runs per request; the 30-minute TTL does not constitute an authorization window.
         WorkspaceMemberDO forbidden = member(TENANT_ID, "READ_WRITE", 0, 0);
         forbidden.setReadOnlyDomains("[\"ARTIFACT\"]");
         when(workspaceMemberDao.findByWorkspaceAndUser(TENANT_ID, USER_ID)).thenReturn(forbidden);

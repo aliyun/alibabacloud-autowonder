@@ -813,7 +813,7 @@ public class DispatchService {
                 && current.getError().startsWith(DispatchFailureReason.PAUSE_CONFIRMATION_MISSING + ":")
                 ? current.getError()
                 : DispatchFailureReason.PAUSE_CONFIRMATION_MISSING
-                    + ": 执行器权威清单已释放该任务，但平台未收到有效暂停检查点";
+                    + ": the executor's authoritative inventory released this task, but the platform received no valid pause checkpoint";
         return recoveryService != null
                 ? recoveryService.fencePauseFailed(current, reason)
                 : transition(current, DispatchStatus.CANCELED, null, null, null, null, reason);
@@ -863,7 +863,7 @@ public class DispatchService {
         String lockKey = "dispatch:continue:" + workspaceId + ":" + workitemId;
         String lockOwner = UUID.randomUUID().toString();
         if (!redisManager.tryAcquireLock(lockKey, lockOwner, LOCK_TTL_MS)) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.busy", new Object[0], "恢复请求正在处理中");
+            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.busy", new Object[0], "A recovery request is already being processed.");
         }
         try {
             ContinueResult result;
@@ -921,10 +921,10 @@ public class DispatchService {
         DispatchDO existing = dispatchDao.findByIdempotencyKey(workspaceId, idem);
         if (existing != null) return new ContinueResult(existing, false);
         if (recoveryService != null && !DispatchStatus.isTerminal(target.getStatus()) && !DispatchStatus.PAUSED.equals(target.getStatus())) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.end_previous", new Object[0], "请先取消或强制结束旧执行，再重试");
+            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.end_previous", new Object[0], "Cancel or force-end the previous execution before retrying.");
         }
         if (!canContinue(target, System.currentTimeMillis())) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.online", new Object[0], "当前执行仍在线或已成功，不能继续");
+            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.online", new Object[0], "The current execution is still online or has succeeded and cannot be continued.");
         }
         // Entry rejection happens before the source is cancelled, so a PAUSED source keeps
         // its checkpoint and remains explicitly resumable after the state is restored.
@@ -935,7 +935,7 @@ public class DispatchService {
         if (!DispatchStatus.isTerminal(target.getStatus())
                 && !transition(target, DispatchStatus.CANCELED, null, null, null, null,
                         DispatchFailureReason.MANUAL_CONTINUE)) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.state_changed", new Object[0], "执行状态已变化，请刷新后重试");
+            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.state_changed", new Object[0], "The execution state changed. Refresh and retry.");
         }
         Integer maxAttempt = dispatchDao.findMaxAttempt(workspaceId, workitemId,
                 target.getSdlcStepId());
@@ -990,19 +990,19 @@ public class DispatchService {
                                                          boolean runtimeFailed, boolean executorOnline) {
         if (target == null) {
             return PauseResolution.deny("delivery.controlReason.notResumable", "dispatch.pause.invalid_state",
-                    "执行不存在");
+                    "The execution does not exist");
         }
         if (closed) {
             return PauseResolution.deny("delivery.controlReason.closed", "dispatch.recovery.closed",
-                    "交付已关闭，请先重新开启交付");
+                    "This work item is closed. Reopen delivery first.");
         }
         if (isInteractionDispatchValue(target)) {
             return PauseResolution.deny("delivery.controlReason.interactionNoPause", "dispatch.pause.interaction",
-                    "评论交互执行不支持暂停");
+                    "Comment interaction executions cannot be paused.");
         }
         if (cancelRequested) {
             return PauseResolution.deny("delivery.controlReason.cancelling", "dispatch.pause.invalid_state",
-                    "正在结束本次执行");
+                    "The execution is being ended and cannot be paused");
         }
         List<DispatchDO> worker = (workitemDispatches == null ? List.<DispatchDO>of() : workitemDispatches).stream()
                 .filter(item -> Objects.equals(item.getAgentId(), target.getAgentId()))
@@ -1016,27 +1016,27 @@ public class DispatchService {
                 && ("waitForDispatchId=" + target.getId()).equals(latestFormal.getResultSummary());
         if (!pauseBarrier && (latestFormal == null || !Objects.equals(latestFormal.getId(), target.getId()))) {
             return PauseResolution.deny("delivery.controlReason.notLatest", "dispatch.pause.not_latest",
-                    "只能暂停该数字员工最新的执行");
+                    "Only the latest execution of this agent can be paused.");
         }
         if (runtimeFailed) {
             return PauseResolution.deny("delivery.controlReason.runtimeFailed", "dispatch.pause.invalid_state",
-                    "执行已失败，不能暂停");
+                    "The execution has failed and cannot be paused.");
         }
         if (DispatchStatus.PAUSING.equals(target.getStatus())) {
             return PauseResolution.deny("delivery.controlReason.pausing", "dispatch.pause.invalid_state",
-                    "正在暂停");
+                    "A pause is already in progress");
         }
         if (DispatchStatus.isTerminal(target.getStatus())) {
             return PauseResolution.deny("delivery.controlReason.terminal", "dispatch.pause.invalid_state",
-                    "执行已结束");
+                    "The execution has ended");
         }
         if (!DispatchStatus.isPauseable(target.getStatus()) && !DispatchStatus.PAUSE_FAILED.equals(target.getStatus())) {
             return PauseResolution.deny("delivery.controlReason.notPauseable", "dispatch.pause.invalid_state",
-                    "当前执行状态不能暂停");
+                    "The current execution cannot be paused in this state.");
         }
         if (!executorOnline) {
             return PauseResolution.deny("delivery.controlReason.executorOffline", "dispatch.pause.executor_offline",
-                    "执行器离线，不能暂停");
+                    "The executor is offline and cannot pause.");
         }
         return PauseResolution.allow();
     }
@@ -1061,14 +1061,14 @@ public class DispatchService {
         if (isInteractionDispatchValue(source)) {
             if (latestAny == null || !latestAny.getId().equals(source.getId())) {
                 return ContinueResolution.error("dispatch.recovery.latest", new Object[0],
-                        "只能继续该 Worker 的最新一次执行");
+                        "Only the latest execution of this Worker can be continued.");
             }
             target = source;
         } else {
             if (latestAny != null && isInteractionDispatchValue(latestAny)
                     && !DispatchStatus.isTerminal(latestAny.getStatus())) {
                 return ContinueResolution.error("dispatch.recovery.interaction", new Object[0],
-                        "该 Worker 正在处理评论交互，请稍后再试");
+                        "This Worker is processing a comment interaction. Try again later.");
             }
             target = workerDispatches.stream()
                     .filter(item -> !isInteractionDispatchValue(item))
@@ -1076,14 +1076,14 @@ public class DispatchService {
                     .orElse(null);
             if (target == null) {
                 return ContinueResolution.error("dispatch.recovery.latest", new Object[0],
-                        "只能继续该 Worker 的最新一次执行");
+                        "Only the latest execution of this Worker can be continued.");
             }
             if (!target.getId().equals(source.getId())
                     && !java.util.Objects.equals(target.getSdlcStepId(), source.getSdlcStepId())) {
                 return ContinueResolution.error("dispatch.recovery.newer",
                         new Object[]{target.getId(), target.getSdlcStepId()},
-                        "该 Worker 有更新的执行（dispatchId=" + target.getId()
-                                + ", stepId=" + target.getSdlcStepId() + "），请刷新后对最新执行操作");
+                        "This Worker has a newer execution (dispatchId=" + target.getId()
+                                + ", stepId=" + target.getSdlcStepId() + "). Refresh and operate on the latest execution.");
             }
         }
         return new ContinueResolution(target, null, null, null);
@@ -1396,8 +1396,8 @@ public class DispatchService {
                     log.warn("SDLC snapshot capture failed dispatchId={}", d.getId(), snapshotFailure);
                 }
             }
-            // 派发开始执行：工单仍处于 INIT 类别时自动推进到模板首个 IN_PROGRESS 节点（规格 3.3）。
-            // 定时任务派发的 workitemId 列存的是 run ID，不是工单 ID，绝不能参与自动推进。
+            // Dispatch starts execution: while the work item is still in the INIT category, advance it automatically to the template's first IN_PROGRESS node (spec 3.3).
+            // For scheduled-task dispatches the workitemId column stores the run ID, not a work item ID, and must never take part in the automatic advance.
             if (d.executionSourceType() == ExecutionSourceType.WORKITEM) {
                 sdlcDriver.onDeliveryStart(d.getTenantId(), d.getWorkitemId());
             }
@@ -1437,12 +1437,14 @@ public class DispatchService {
     }
 
     /**
-     * 打包时把小队 debug 开关冻结到 dispatch 行（设计文档 §4.1：判定发生在派发打包时，
-     * 下一轮生效）。best-effort：判定或写入失败只记 warn，绝不阻断核心派发链路。
+     * Freeze the squad debug switch onto the dispatch row at packaging time (design doc §4.1: the decision happens
+     * during dispatch packaging and takes effect on the next round). Best-effort: a failed decision or write only logs
+     * a warning and never blocks the core dispatch chain.
      *
-     * <p>写入受 {@code status = 'PACKAGING'} 守卫；rows==0 表示守卫拒绝（补偿重排队/终态竞态），
-     * 此时内存 flag 必须保持不置位——组帧只看内存对象，若与 DB 不一致会对 debug_log_enabled=0
-     * 的行下发 enabled=true，runtime 直传签发会被服务端 422 拒。
+     * <p>The write is guarded by {@code status = 'PACKAGING'}; rows==0 means the guard rejected it (compensating
+     * requeue / terminal-state race). The in-memory flag must then stay unset — framing only looks at the in-memory
+     * object, and a mismatch with the DB would send enabled=true for a row with debug_log_enabled=0, which the
+     * server rejects with 422 on runtime direct-pass issuance.
      */
     private void freezeDebugLogFlag(DispatchDO d, long workspaceId) {
         if (debugLogService == null) {
@@ -1558,13 +1560,13 @@ public class DispatchService {
     public void onUnacknowledgedTimeout(DispatchDO d) {
         if (!DispatchStatus.DISPATCHED.equals(d.getStatus())) return;
         if (transition(d, DispatchStatus.TIMEOUT, null, null, null, null,
-                "DISPATCH_ACK_TIMEOUT: 接单确认超时，旧执行已隔离，请确认外部操作后重试")
+                "DISPATCH_ACK_TIMEOUT: dispatch acknowledgement timed out; the old execution is fenced. Confirm external operations, then retry")
                 && !isInteractionDispatch(d) && d.executionSourceType() == ExecutionSourceType.SCHEDULED_TASK_RUN)
             completeScheduledRun(d, false, null, "DISPATCH_ACK_TIMEOUT");
     }
 
     public void failPackagingDeadline(DispatchDO d) {
-        failAndDrive(d, "TASK_PACKAGE_RETRIES_EXHAUSTED: 打包重试次数已耗尽");
+        failAndDrive(d, "TASK_PACKAGE_RETRIES_EXHAUSTED: packaging retries are exhausted");
     }
 
     private void failAndDrive(DispatchDO d, String reason) {
@@ -1646,12 +1648,12 @@ public class DispatchService {
 
     private static String managementRejectionMessage(String reason) {
         if (DispatchFailureReason.SDLC_DISABLED.equals(reason)) {
-            return "SDLC 流程已禁用，无法启动新的执行";
+            return "This SDLC flow is disabled and cannot start a new execution.";
         }
         if (DispatchFailureReason.WORKSPACE_DELETED.equals(reason)) {
-            return "工作空间已删除，无法启动新的执行";
+            return "The workspace has been deleted and cannot start a new execution.";
         }
-        return "数字员工已下线，无法启动新的执行";
+        return "This digital worker is offline and cannot start a new execution.";
     }
 
     private void completeScheduledRun(DispatchDO dispatch, boolean success, String summary, String error) {
@@ -2045,8 +2047,8 @@ public class DispatchService {
         recordAgentAudit(d, success ? "COMPLETE_DISPATCH" : "FAIL_DISPATCH",
                 success ? "dispatch.succeeded" : "dispatch.failed", "runtime.result", resultDetail);
         recordEvolutionTelemetryEvidence(d, success, resultSummary, error);
-        // 产物上传在 runtime 轮结束时已完成，成功终态后发布事件让监听者
-        //（如对外分享 DispatchShareListener）在数据就绪的前提下执行
+        // Artifact uploads already finished at the end of the runtime turn; after the successful terminal state, publish the event so listeners
+        // (such as the external-share DispatchShareListener) run with the data ready.
         if (success && eventPublisher != null) {
             Runnable publish = () -> eventPublisher.publishEvent(new DispatchSucceededEvent(
                     d.getTenantId(), d.getWorkitemId(), d.getId(), d.getAgentId()));
@@ -2260,7 +2262,7 @@ public class DispatchService {
         event.setEventId("dispatch:" + dispatch.getId() + ":executor-failover:" + dispatch.getVersion());
         event.setEventType("dispatch.executor_failover");
         event.setStepId(dispatch.getSdlcStepId());
-        event.setMessage("Runtime " + executorId + " 执行失败，正在切换其他在线 Runtime");
+        event.setMessage("Runtime " + executorId + " failed; switching to another online Runtime");
         event.setError(truncateCodePoints(detailError, MAX_PROGRESS_TEXT_CHARS));
         event.setDetailJson(detail.toJSONString());
         event.setEventTime(new java.util.Date());

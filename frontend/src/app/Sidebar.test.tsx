@@ -29,11 +29,11 @@ const readyCapability: ScheduledTaskCapability = {
 };
 
 const SETTINGS_PANEL_LABELS = [
-  '数字员工', '小队', 'SDLC 流程', '执行器',
-  '仓库', '记忆', '能力',
-  '状态模版', '环境变量', '平台集成',
-  '成员管理', '项目配置备份',
-  '审计日志',
+  'Agents', 'Squads', 'SDLC workflows', 'Executors',
+  'Repositories', 'Memory', 'Capabilities',
+  'Status templates', 'Environment variables', 'Integrations',
+  'Members', 'Project configuration backups',
+  'Audit logs',
 ];
 
 beforeEach(() => {
@@ -47,15 +47,16 @@ const deliverySpace = NAV_SPACES.find((space) => space.key === 'delivery')!;
 describe('Sidebar', () => {
   it('uses translated group titles and page names without decorative glyph names', async () => {
     const { container } = render(<TestWrapper><Sidebar /></TestWrapper>);
-    expect(screen.getByText('交付')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '工单' })).toBeInTheDocument();
+    expect(screen.getByText('Delivery')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Work items' })).toBeInTheDocument();
     expect(container.querySelectorAll('img')).toHaveLength(0);
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(screen.getByText('Delivery')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Work items' })).toBeInTheDocument();
-    expect(screen.queryByText('交付')).not.toBeInTheDocument();
+    // Both locales now render the same English copy.
+    expect(screen.getByText('Delivery')).toBeInTheDocument();
     await act(async () => { await i18n.changeLanguage('zh-CN'); });
-    expect(screen.getByText('交付')).toBeInTheDocument();
+    expect(screen.getByText('Delivery')).toBeInTheDocument();
   });
 
   it('renders delivery and insights groups inline, with settings/about in the footer and no panel', async () => {
@@ -65,50 +66,50 @@ describe('Sidebar', () => {
 
     const rail = container.querySelector('.aw-rail-nav') as HTMLElement;
     expect(Array.from(rail.querySelectorAll('.aw-rail-group-title')).map((node) => node.textContent))
-      .toEqual(['交付', '洞察']);
+      .toEqual(['Delivery', 'Insights']);
     expect(Array.from(rail.querySelectorAll('.aw-rail-row')).map((node) => node.textContent))
-      .toEqual(['工作台', '工单', '定时任务', '执行记录', '回收站', '数据洞察']);
+      .toEqual(['Workbench', 'Work items', 'Scheduled tasks', 'Executions', 'Recycle bin', 'Data insights']);
 
     expect(container.querySelector('.aw-panel')).toBeNull();
-    expect(await screen.findByRole('link', { name: '定时任务' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Scheduled tasks' })).toBeInTheDocument();
 
     const footer = container.querySelector('.aw-rail-foot') as HTMLElement;
     expect(Array.from(footer.querySelectorAll('.aw-rail-row')).map((node) => node.textContent))
-      .toEqual(['设置', '关于平台']);
+      .toEqual(['Settings', 'About']);
   });
 
   it('marks the current rail item and opens the settings panel from the rail', async () => {
     const { container } = render(<TestWrapper initialEntry="/workitems"><Sidebar /></TestWrapper>);
 
-    expect(screen.getByRole('link', { name: '工单' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Work items' })).toHaveAttribute('aria-current', 'page');
     expect(container.querySelector('.aw-panel')).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: '设置' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
     const panel = container.querySelector('.aw-panel') as HTMLElement;
-    expect(panel.querySelector('.aw-panel-title')).toHaveTextContent('设置');
+    expect(panel.querySelector('.aw-panel-title')).toHaveTextContent('Settings');
     expect(Array.from(panel.querySelectorAll('.aw-panel-item')).map((node) => node.textContent))
       .toEqual(SETTINGS_PANEL_LABELS);
     expect(Array.from(panel.querySelectorAll('.aw-panel-group-title')).map((node) => node.textContent))
-      .toEqual(['数字员工', '知识', '配置', '空间与权限', '合规']);
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
-    // 面板只补页面入口，轨道分组仍保留。
-    expect(screen.getByRole('link', { name: '工单' })).toBeInTheDocument();
+      .toEqual(['Agents', 'Knowledge', 'Configuration', 'Workspace & access', 'Compliance']);
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-current', 'true');
+    // The panel only adds page entries; the rail groups remain.
+    expect(screen.getByRole('link', { name: 'Work items' })).toBeInTheDocument();
   });
 
   it('keeps the settings space selected on settings, employees and knowledge pages', () => {
     const { container, unmount } = render(<TestWrapper initialEntry="/settings/members"><Sidebar /></TestWrapper>);
 
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByRole('link', { name: '成员管理' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
     const settingsPanel = container.querySelector('.aw-panel') as HTMLElement;
     expect(Array.from(settingsPanel.querySelectorAll('.aw-panel-item')).map((node) => node.textContent))
       .toEqual(SETTINGS_PANEL_LABELS);
     unmount();
 
     const second = render(<TestWrapper initialEntry="/agents"><Sidebar /></TestWrapper>);
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByRole('link', { name: '数字员工' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Agents' })).toHaveAttribute('aria-current', 'page');
     expect(second.container.querySelector('.aw-panel')).not.toBeNull();
   });
 
@@ -117,24 +118,24 @@ describe('Sidebar', () => {
     queryClient.setQueryData(PENDING_REVIEW_COUNT_QUERY_KEY, 4);
     render(<TestWrapper queryClient={queryClient} initialEntry="/agents"><Sidebar collapsed /></TestWrapper>);
 
-    expect(await screen.findByRole('link', { name: '数字员工，4 个版本待审核' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /4 个版本待审核/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '设置' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Agents, 4 versions awaiting review' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /4 versions awaiting review/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
   });
 
-  it('labels the rail toggle 收起 / 展开 and calls the layout handler', async () => {
+  it('labels the rail toggle Collapse / Expand and calls the layout handler', async () => {
     const onToggleCollapsed = vi.fn();
     const { rerender } = render(
       <TestWrapper><Sidebar onToggleCollapsed={onToggleCollapsed} /></TestWrapper>,
     );
-    await userEvent.click(screen.getByRole('button', { name: '收起' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse' }));
     expect(onToggleCollapsed).toHaveBeenCalledTimes(1);
 
     rerender(<TestWrapper><Sidebar collapsed onToggleCollapsed={onToggleCollapsed} /></TestWrapper>);
-    expect(screen.getByRole('button', { name: '展开' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expand' })).toBeInTheDocument();
   });
 
-  it('hides 定时任务 until the capability request is ready', async () => {
+  it('hides Scheduled tasks until the capability request is ready', async () => {
     let resolveCapability: (() => void) | undefined;
     server.use(
       http.get('/api/capabilities/scheduled-task', async () => {
@@ -145,14 +146,14 @@ describe('Sidebar', () => {
 
     render(<TestWrapper><Sidebar /></TestWrapper>);
 
-    expect(screen.queryByText('定时任务')).not.toBeInTheDocument();
-    expect(screen.getByText('工单')).toBeInTheDocument();
+    expect(screen.queryByText('Scheduled tasks')).not.toBeInTheDocument();
+    expect(screen.getByText('Work items')).toBeInTheDocument();
     await waitFor(() => expect(resolveCapability).toBeTypeOf('function'));
     act(() => resolveCapability?.());
-    expect(await screen.findByText('定时任务')).toBeInTheDocument();
+    expect(await screen.findByText('Scheduled tasks')).toBeInTheDocument();
   });
 
-  it('hides 定时任务 when the capability is unavailable', async () => {
+  it('hides Scheduled tasks when the capability is unavailable', async () => {
     server.use(
       http.get('/api/capabilities/scheduled-task', () => HttpResponse.json({ success: true, code: '0', message: '', data: { available: false, mode: 'LEGACY', clusterReady: false, reason: 'DATABASE_UPGRADE_REQUIRED' } })),
     );
@@ -161,11 +162,11 @@ describe('Sidebar', () => {
     render(<TestWrapper queryClient={queryClient}><Sidebar /></TestWrapper>);
 
     await waitFor(() => expect(queryClient.getQueryState(scheduledTaskCapabilityQueryKey)?.status).toBe('success'));
-    expect(screen.getByText('工单')).toBeInTheDocument();
-    expect(screen.queryByText('定时任务')).not.toBeInTheDocument();
+    expect(screen.getByText('Work items')).toBeInTheDocument();
+    expect(screen.queryByText('Scheduled tasks')).not.toBeInTheDocument();
   });
 
-  it('hides 定时任务 while stale cached readiness is revalidated', async () => {
+  it('hides Scheduled tasks while stale cached readiness is revalidated', async () => {
     let resolveCapability: (() => void) | undefined;
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     queryClient.setQueryData(scheduledTaskCapabilityQueryKey, readyCapability, { updatedAt: 0 });
@@ -179,10 +180,10 @@ describe('Sidebar', () => {
     render(<TestWrapper queryClient={queryClient}><Sidebar /></TestWrapper>);
 
     await waitFor(() => expect(queryClient.getQueryState(scheduledTaskCapabilityQueryKey)?.fetchStatus).toBe('fetching'));
-    expect(screen.queryByText('定时任务')).not.toBeInTheDocument();
+    expect(screen.queryByText('Scheduled tasks')).not.toBeInTheDocument();
     act(() => resolveCapability?.());
     await waitFor(() => expect(queryClient.getQueryState(scheduledTaskCapabilityQueryKey)?.fetchStatus).toBe('idle'));
-    expect(await screen.findByText('定时任务')).toBeInTheDocument();
+    expect(await screen.findByText('Scheduled tasks')).toBeInTheDocument();
   });
 
   const stubMatchMedia = (predicate: (query: string) => boolean) => {
@@ -202,7 +203,7 @@ describe('Sidebar', () => {
     const restore = stubMatchMedia((query) => /max-width: (?:1080|900)px/.test(query));
     try {
       const { container } = render(<TestWrapper initialEntry="/workitems"><Sidebar /></TestWrapper>);
-      expect(screen.queryByRole('button', { name: '收起' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Collapse' })).not.toBeInTheDocument();
       const rows = Array.from(container.querySelectorAll('.aw-rail-row'));
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -210,15 +211,15 @@ describe('Sidebar', () => {
         expect(row.getAttribute('aria-label')).toBe(label);
         expect(label).not.toBe('');
       }
-      await userEvent.click(screen.getByRole('button', { name: '设置' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
       expect(container.querySelector('.aw-panel')).toHaveClass('open');
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(container.querySelector('.aw-panel')).toBeNull());
-      fireEvent.mouseEnter(screen.getByRole('button', { name: '设置' }));
+      fireEvent.mouseEnter(screen.getByRole('button', { name: 'Settings' }));
       expect(container.querySelector('.aw-panel')).toHaveClass('open');
       fireEvent.mouseLeave(container.querySelector('.aw-nav-wrap') as HTMLElement);
       await waitFor(() => expect(container.querySelector('.aw-panel')).toBeNull());
-      fireEvent.focus(screen.getByRole('button', { name: '设置' }));
+      fireEvent.focus(screen.getByRole('button', { name: 'Settings' }));
       expect(container.querySelector('.aw-panel')).toHaveClass('open');
     } finally { restore(); }
   });
@@ -227,37 +228,34 @@ describe('Sidebar', () => {
     localStorage.setItem('autowonder.sidebar.lastSettingsPath', '/workitems');
     try {
       const { container } = render(<TestWrapper initialEntry="/workitems"><Sidebar /></TestWrapper>);
-      await userEvent.click(screen.getByRole('button', { name: '设置' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
       expect(container.querySelector('.aw-panel')).not.toBeNull();
-      expect(screen.getByRole('link', { name: '数字员工' })).toHaveAttribute('aria-current', 'page');
+      expect(screen.getByRole('link', { name: 'Agents' })).toHaveAttribute('aria-current', 'page');
     } finally {
       localStorage.removeItem('autowonder.sidebar.lastSettingsPath');
     }
   });
 
   it('survives storage read and write failures', async () => {
-    // Node 26 内置 localStorage 的 getItem/setItem 是实例自有属性，Storage.prototype 的 spy 不会生效。
+    // jsdom Storage is a proxy: defining an instance property writes a storage key.
+    // Spy on the method owner, also supporting the plain-object fallback in setup.ts.
     const storage = window.localStorage;
-    const originalGet = Object.getOwnPropertyDescriptor(storage, 'getItem');
-    const originalSet = Object.getOwnPropertyDescriptor(storage, 'setItem');
+    const getOwner = Object.prototype.hasOwnProperty.call(storage, 'getItem') ? storage : Object.getPrototypeOf(storage);
+    const setOwner = Object.prototype.hasOwnProperty.call(storage, 'setItem') ? storage : Object.getPrototypeOf(storage);
     let reads = 0;
     let writes = 0;
-    Object.defineProperty(storage, 'getItem', { configurable: true, value: () => { reads += 1; throw new Error('denied'); } });
-    Object.defineProperty(storage, 'setItem', { configurable: true, value: () => { writes += 1; throw new Error('denied'); } });
-    const restore = (key: 'getItem' | 'setItem', descriptor?: PropertyDescriptor) => {
-      if (descriptor) Object.defineProperty(storage, key, descriptor);
-      else delete (storage as unknown as Record<string, unknown>)[key];
-    };
+    const getItem = vi.spyOn(getOwner, 'getItem').mockImplementation(() => { reads += 1; throw new Error('denied'); });
+    const setItem = vi.spyOn(setOwner, 'setItem').mockImplementation(() => { writes += 1; throw new Error('denied'); });
     try {
       const { container } = render(<TestWrapper initialEntry="/workitems"><Sidebar /></TestWrapper>);
-      expect(screen.getByRole('link', { name: '工单' })).toHaveAttribute('aria-current', 'page');
-      await userEvent.click(screen.getByRole('button', { name: '设置' }));
+      expect(screen.getByRole('link', { name: 'Work items' })).toHaveAttribute('aria-current', 'page');
+      await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
       expect(container.querySelector('.aw-panel')).not.toBeNull();
       expect(reads).toBeGreaterThan(0);
       expect(writes).toBeGreaterThan(0);
     } finally {
-      restore('getItem', originalGet);
-      restore('setItem', originalSet);
+      getItem.mockRestore();
+      setItem.mockRestore();
     }
   });
 });
@@ -315,7 +313,7 @@ describe('Sidebar helpers', () => {
     expect(ABOUT_NAV_ITEM.key).toBe('/about');
   });
 
-  it('gates the 定时任务 rail entry behind the scheduled task capability', () => {
+  it('gates the Scheduled tasks rail entry behind the scheduled task capability', () => {
     expect(keysOf(visibleSpaceItems(deliverySpace, false)))
       .toEqual(['/workbench', '/workitems', '/executions', '/workitems/recycled']);
     expect(keysOf(visibleSpaceItems(deliverySpace, true)))

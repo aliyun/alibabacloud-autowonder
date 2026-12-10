@@ -145,7 +145,7 @@ export function AgentReviewPage() {
         )}
       />
 
-      {/* 原型 06 版本审核 Tab：表格直接挂在内容框内（flush），加载态居中 Spin、空态 Empty。 */}
+      {/* Prototype 06 version review tab: the table sits flush inside the content box; loading state is a centered Spin, empty state is Empty. */}
       <TableCard flush>
         {isLoading ? (
           <div style={{ padding: 24, textAlign: 'center' }}><Spin /></div>
@@ -188,7 +188,7 @@ export function AgentReviewPage() {
   );
 }
 
-// 待审核版本的创建时间即提交时间（与变更弹窗头部一致），agent.gmtCreate 是员工创建时间。
+// A pending-review version's creation time is its submission time (matching the change modal header); agent.gmtCreate is the agent's creation time.
 function ReviewSubmittedAt({ agent }: { agent: Agent }) {
   useTranslation('agent');
   const { data: versions } = useAgentVersions(agent.id);

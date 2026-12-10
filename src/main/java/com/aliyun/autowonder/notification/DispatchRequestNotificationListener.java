@@ -21,11 +21,11 @@ public class DispatchRequestNotificationListener {
         NotifyEvent event = new NotifyEvent();
         event.setTenantId(request.workspaceId());
         event.setType(approval ? "WORKITEM_APPROVAL_REQUIRED" : "WORKITEM_INPUT_REQUIRED");
-        event.setTitle((approval ? "待审批：" : "待回答：") + request.stepName());
+        event.setTitle((approval ? "Approval required: " : "Answer required: ") + request.stepName());
         event.setTitleKey(approval ? "notification.dispatch_approval.title" : "notification.dispatch_input.title");
         event.setTitleArgs(new Object[]{request.stepName()});
-        event.setContent("工单「" + request.workitemTitle() + "」\n步骤「" + request.stepName() + "」\n"
-                + (approval ? "本步骤已完成，请检查产物后批准继续，或填写意见要求修改。" : request.message()));
+        event.setContent("Work item: " + request.workitemTitle() + "\nStep: " + request.stepName() + "\n"
+                + (approval ? "This step is complete. Review the artifacts, then approve to continue or request changes with a note." : request.message()));
         event.setContentKey(approval ? "notification.dispatch_approval.content" : "notification.dispatch_input.content");
         if (approval) {
             event.setContentArgs(new Object[]{request.workitemTitle(), request.stepName()});

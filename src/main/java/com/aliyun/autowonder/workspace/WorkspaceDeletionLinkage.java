@@ -29,7 +29,7 @@ public class WorkspaceDeletionLinkage {
     private static final Logger log = LoggerFactory.getLogger(WorkspaceDeletionLinkage.class);
 
     /** Shown to operators and written to dispatch.error, per the delete-confirm copy (F2). */
-    public static final String DELETION_REASON = "工作空间已删除";
+    public static final String DELETION_REASON = "Workspace deleted";
 
     private static final int DISPATCH_LINKAGE_LIMIT = 500;
 

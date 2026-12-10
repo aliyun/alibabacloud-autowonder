@@ -61,12 +61,12 @@ describe('clarification api', () => {
     });
     vi.mocked(apiClient.post).mockResolvedValue({ data: null } as never);
 
-    await submitClarificationTurn(10011, 10010, '请澄清需求');
+    await submitClarificationTurn(10011, 10010, 'Please clarify the requirement');
 
     expect(apiClient.post).toHaveBeenCalledWith(
       '/api/workitems/10011/clarification-conversations/10010/turns',
       {
-        content: '请澄清需求',
+        content: 'Please clarify the requirement',
         clientMessageId: '00010203-0405-4607-8809-0a0b0c0d0e0f',
         attachmentIds: [],
       },
@@ -102,7 +102,7 @@ describe('clarification api', () => {
       data: { id: 5, name: 'a.png', contentType: 'image/png', size: 3, previewable: true },
     } as never);
     const file = new File(['abc'], 'a.png', { type: 'image/png' });
-    // undici 的 FormData 不把 jsdom File 当 Blob，读回内容会变成 "[object File]"；断言 append 边界。
+    // undici's FormData does not treat a jsdom File as a Blob, so reading the content back yields "[object File]"; assert the append boundary instead.
     const appendSpy = vi.spyOn(FormData.prototype, 'append');
 
     await expect(uploadClarificationAttachment(10011, 10010, file)).resolves.toMatchObject({ id: 5 });
@@ -154,11 +154,11 @@ describe('clarification api', () => {
   it('surfaces the server text when a preview request fails', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
-      text: () => Promise.resolve('附件不存在'),
+      text: () => Promise.resolve('Attachment not found or already deleted'),
     }) as unknown as typeof fetch;
 
     await expect(fetchClarificationAttachmentPreview(10011, 10010, 5))
-      .rejects.toThrow('附件不存在');
+      .rejects.toThrow('Attachment not found or already deleted');
   });
 
   it('downloads with an object URL and releases it asynchronously', async () => {
@@ -203,7 +203,7 @@ describe('clarification api', () => {
     );
   });
 
-  /** 服务端没有会话时 data 为 null：归一成 null 让调用方走本地记忆/选人页。 */
+  /** When the server has no conversation, data is null: normalise to null so callers fall back to local memory / the agent picker. */
   it('normalises an empty latest-conversation payload to null', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: undefined } as never);
 
@@ -221,11 +221,11 @@ describe('clarification acp api', () => {
   it('replies to a card on the per-request reply endpoint with a serialised answer', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: null } as never);
 
-    await replyClarificationElicitation(10011, 10010, 'a1b2c3', 'accept', { q0: '方案A' });
+    await replyClarificationElicitation(10011, 10010, 'a1b2c3', 'accept', { q0: 'Option A' });
 
     expect(apiClient.post).toHaveBeenCalledWith(
       '/api/workitems/10011/clarification-conversations/10010/elicitations/a1b2c3/reply',
-      { action: 'accept', content: '{"q0":"方案A"}' },
+      { action: 'accept', content: '{"q0":"Option A"}' },
     );
   });
 

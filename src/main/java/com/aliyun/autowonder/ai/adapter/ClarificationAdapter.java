@@ -59,14 +59,14 @@ public class ClarificationAdapter implements SceneAdapter {
     @Override
     public String buildSystemPrompt(AiSessionDO session) {
         StringBuilder sb = new StringBuilder();
-        sb.append("你是需求澄清专家。你的目标是通过对话帮助用户把模糊的需求变成清晰、完整、无歧义的描述。\n\n");
-        sb.append("工作方式：\n");
-        sb.append("1. 先阅读用户的需求描述，找出模糊点、歧义和缺失信息。\n");
-        sb.append("2. 每轮针对最关键的2-3个问题追问，不要一次列出所有问题。\n");
-        sb.append("3. 逐步建立完整理解，用简洁的总结回顾当前澄清结论，确认是否还有遗漏。\n");
-        sb.append("4. 用户明确确认后，输出最终JSON。\n\n");
-        sb.append("最终输出的JSON格式：{\"clarificationMd\":\"...(最终澄清材料Markdown)\"}\n\n");
-        sb.append("在用户确认之前不要输出JSON。");
+        sb.append("You are a requirement clarification expert. Your goal is to help the user turn vague requirements into clear, complete, unambiguous descriptions through conversation.\n\n");
+        sb.append("How to work:\n");
+        sb.append("1. First read the user's requirement description and identify vague points, ambiguities, and missing information.\n");
+        sb.append("2. Each round, follow up on the 2-3 most critical questions; do not list all questions at once.\n");
+        sb.append("3. Build a complete understanding step by step, recap the current clarification conclusions with a concise summary, and check whether anything is still missing.\n");
+        sb.append("4. After the user explicitly confirms, output the final JSON.\n\n");
+        sb.append("Final output JSON format: {\"clarificationMd\":\"...(final clarification material in Markdown)\"}\n\n");
+        sb.append("Do not output JSON before the user confirms.");
 
         appendWorkitemContext(sb, session);
         appendRepoContext(sb, session.getTenantId());
@@ -86,15 +86,15 @@ public class ClarificationAdapter implements SceneAdapter {
             if (workitem == null) {
                 return;
             }
-            sb.append("\n\n--- 需求信息 ---\n");
-            sb.append("标题: ").append(workitem.getTitle() != null ? workitem.getTitle() : "").append("\n");
+            sb.append("\n\n--- Requirement info ---\n");
+            sb.append("Title: ").append(workitem.getTitle() != null ? workitem.getTitle() : "").append("\n");
             if (workitem.getContentMd() != null && !workitem.getContentMd().isBlank()) {
-                sb.append("内容:\n").append(workitem.getContentMd()).append("\n");
+                sb.append("Content:\n").append(workitem.getContentMd()).append("\n");
             }
 
             List<WorkitemCommentDO> comments = workitemCommentDao.listByWorkitem(session.getTenantId(), workitem.getId());
             if (comments != null && !comments.isEmpty()) {
-                sb.append("\n评论:\n");
+                sb.append("\nComments:\n");
                 for (WorkitemCommentDO c : comments) {
                     String author = c.getAuthorRef() != null ? String.valueOf(c.getAuthorRef()) : "unknown";
                     sb.append("- ").append(author).append(": ").append(c.getContentMd()).append("\n");
@@ -116,29 +116,29 @@ public class ClarificationAdapter implements SceneAdapter {
             if (repos == null || repos.isEmpty()) {
                 return;
             }
-            sb.append("\n\n--- 项目仓库 ---\n");
+            sb.append("\n\n--- Project repositories ---\n");
             for (RepoDO repo : repos) {
-                sb.append("仓库: ").append(repo.getName());
+                sb.append("Repository: ").append(repo.getName());
                 if (repo.getUrl() != null) {
                     sb.append(" (").append(repo.getUrl()).append(")");
                 }
                 sb.append("\n");
                 if (repo.getDescription() != null && !repo.getDescription().isBlank()) {
-                    sb.append("  描述: ").append(repo.getDescription()).append("\n");
+                    sb.append("  Description: ").append(repo.getDescription()).append("\n");
                 }
                 RepoConclusionDO conclusion = repoConclusionDao.findByRepoId(repo.getId());
                 if (conclusion != null) {
                     if (conclusion.getPurpose() != null) {
-                        sb.append("  简介: ").append(conclusion.getPurpose()).append("\n");
+                        sb.append("  Overview: ").append(conclusion.getPurpose()).append("\n");
                     }
                     if (conclusion.getKeyBusiness() != null) {
-                        sb.append("  关键业务: ").append(conclusion.getKeyBusiness()).append("\n");
+                        sb.append("  Key business: ").append(conclusion.getKeyBusiness()).append("\n");
                     }
                     if (conclusion.getUpstreams() != null) {
-                        sb.append("  上游: ").append(conclusion.getUpstreams()).append("\n");
+                        sb.append("  Upstreams: ").append(conclusion.getUpstreams()).append("\n");
                     }
                     if (conclusion.getDownstreams() != null) {
-                        sb.append("  下游: ").append(conclusion.getDownstreams()).append("\n");
+                        sb.append("  Downstreams: ").append(conclusion.getDownstreams()).append("\n");
                     }
                 }
             }
@@ -153,7 +153,7 @@ public class ClarificationAdapter implements SceneAdapter {
         if (userInput != null && !userInput.isBlank()) {
             return userInput;
         }
-        return "请分析并澄清该需求。";
+        return "Please analyze and clarify this requirement.";
     }
 
     @Override
@@ -179,7 +179,7 @@ public class ClarificationAdapter implements SceneAdapter {
     @Override
     public void persistConfirmedResult(AiSessionDO session, String resultJson) {
         domainGuard.requireWritableDomains(session.getTenantId(), AutoWonderContext.get().getUserId(),
-                "确认AI会话", "access.action.confirm_an_ai_session", WorkspaceDomain.CLARIFICATION);
+                "confirm an AI session", "access.action.confirm_an_ai_session", WorkspaceDomain.CLARIFICATION);
         JSONObject obj = JSON.parseObject(resultJson);
         String md = obj.getString("clarificationMd");
 

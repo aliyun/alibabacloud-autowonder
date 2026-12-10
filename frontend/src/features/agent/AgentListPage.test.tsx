@@ -18,7 +18,7 @@ function renderPage() {
       <MemoryRouter initialEntries={['/agents']}>
         <Routes>
           <Route path="/agents" element={<AgentListPage />} />
-          <Route path="/agents/:id" element={<div>数字员工详情路由</div>} />
+          <Route path="/agents/:id" element={<div>Agent detail route</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -61,15 +61,15 @@ describe('AgentListPage', () => {
     );
     renderPage();
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
-    expect(screen.getAllByText('使用中').length).toBeGreaterThan(0);
-    expect(screen.getByText('前端开发工程师')).toBeInTheDocument();
-    expect(screen.getByText('1/2 在线')).toBeInTheDocument();
+    expect(screen.getAllByText('In use').length).toBeGreaterThan(0);
+    expect(screen.getByText('Frontend developer')).toBeInTheDocument();
+    expect(screen.getByText('1/2 online')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('技能')).toBeInTheDocument();
+    expect(screen.getByText('Skills')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
-    expect(screen.getByText('记忆')).toBeInTheDocument();
+    expect(screen.getByText('Memories')).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
-    expect(screen.getByText('仓库')).toBeInTheDocument();
+    expect(screen.getByText('Repository')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -83,28 +83,28 @@ describe('AgentListPage', () => {
         success: true, code: '0', message: '', traceId: null, data: [],
       })),
     );
-    // 新建按钮在数字员工 Tab 工具栏右侧（原型 06），只读态点击只报权限错误不跳转。
+    // The create button sits at the right of the Agents tab toolbar (prototype 06); in read-only mode clicking it only reports a permission error without navigating.
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={['/agents']}>
           <Routes>
             <Route path="/agents" element={<AgentsHubPage />} />
-            <Route path="/agents/new" element={<div>新建数字员工路由</div>} />
+            <Route path="/agents/new" element={<div>Create agent route</div>} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     );
 
-    await screen.findByText('暂无数字员工');
-    expect(screen.getAllByRole('button', { name: /新建/ })).toHaveLength(1);
-    const create = screen.getByRole('button', { name: /新建数字员工/ });
+    await screen.findByText('No agents');
+    expect(screen.getAllByRole('button', { name: /Create/ })).toHaveLength(1);
+    const create = screen.getByRole('button', { name: /Create an agent/ });
     expect(create.closest('.aw-toolbar')).not.toBeNull();
     await userEvent.click(create);
 
-    expect(error).toHaveBeenCalledWith('当前为只读权限，新建数字员工需要读写权限');
-    expect(screen.queryByText('新建数字员工路由')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '配置说明' })).not.toBeInTheDocument();
+    expect(error).toHaveBeenCalledWith('Current access: Read-only access. Create an agent requires Read and write access.');
+    expect(screen.queryByText('Create agent route')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Configuration guide' })).not.toBeInTheDocument();
   });
 
   it('shows the bound SDLC and one accessible detail link per card', async () => {
@@ -136,9 +136,9 @@ describe('AgentListPage', () => {
     renderPage();
     await screen.findByText('Alpha');
 
-    expect(document.querySelector('.agent-card-sdlc')).toHaveTextContent('未绑定');
+    expect(document.querySelector('.agent-card-sdlc')).toHaveTextContent('Not bound');
 
-    const detailLink = screen.getByRole('link', { name: '查看 Alpha 的详情与配置' });
+    const detailLink = screen.getByRole('link', { name: 'View details and configuration for Alpha' });
     expect(detailLink).toHaveAttribute('href', '/agents/1');
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
@@ -172,9 +172,9 @@ describe('AgentListPage', () => {
     );
     renderPage();
 
-    await user.click(await screen.findByRole('link', { name: '查看 Alpha 的详情与配置' }));
+    await user.click(await screen.findByRole('link', { name: 'View details and configuration for Alpha' }));
 
-    expect(await screen.findByText('数字员工详情路由')).toBeInTheDocument();
+    expect(await screen.findByText('Agent detail route')).toBeInTheDocument();
   });
 
   it('defaults to the standard tab and requests kind=STANDARD', async () => {
@@ -190,9 +190,9 @@ describe('AgentListPage', () => {
       }),
     );
     renderPage();
-    expect(await screen.findByRole('radio', { name: '标准数字员工' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '系统平台智能体' })).toBeInTheDocument();
-    await screen.findByText('暂无数字员工');
+    expect(await screen.findByRole('radio', { name: 'Standard agents' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Platform agents' })).toBeInTheDocument();
+    await screen.findByText('No agents');
     expect(kinds).toContain('STANDARD');
   });
 
@@ -219,7 +219,7 @@ describe('AgentListPage', () => {
               latestVersionNo: 1,
               version: 1,
               gmtCreate: '2026-09-04',
-              roleName: '平台管家',
+              roleName: 'Platform assistant',
               roleCode: 'chief_of_staff',
               executorOnlineCount: 0,
               executorTotalCount: 0,
@@ -232,11 +232,11 @@ describe('AgentListPage', () => {
       }),
     );
     renderPage();
-    await user.click(await screen.findByText('系统平台智能体'));
+    await user.click(await screen.findByText('Platform agents'));
     expect(await screen.findByText('Chief of Staff')).toBeInTheDocument();
-    expect(screen.getByText('平台')).toBeInTheDocument();
+    expect(screen.getByText('Platform')).toBeInTheDocument();
     expect(kinds).toContain('PLATFORM');
-    expect(screen.queryByRole('button', { name: /新 建|新建/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Create/ })).not.toBeInTheDocument();
   });
 
   function useSquadsAndAgents(agents: unknown[]) {
@@ -270,7 +270,7 @@ describe('AgentListPage', () => {
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Squad A' })).toHaveAttribute('href', '/squads?squadId=7');
     expect(screen.getByRole('link', { name: 'Squad B' })).toHaveAttribute('href', '/squads?squadId=8');
-    expect(screen.getByText('未分组')).toBeInTheDocument();
+    expect(screen.getByText('Ungrouped')).toBeInTheDocument();
   });
 
   it('re-requests the list with the selected squad ids comma joined', async () => {
@@ -293,7 +293,7 @@ describe('AgentListPage', () => {
     renderPage();
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('combobox', { name: '按小队筛选' }));
+    await user.click(screen.getByRole('combobox', { name: 'Filter by squad' }));
     await user.click(await screen.findByText('Squad A', { selector: '.ant-select-item-option-content' }));
 
     await waitFor(() => expect(seen.some((query) => query.includes('squadIds=7'))).toBe(true));
@@ -316,8 +316,8 @@ describe('AgentListPage', () => {
       .map((header) => header.textContent ?? '');
     expect(headers[0]).toContain('Squad A');
     expect(headers[1]).toContain('Squad B');
-    expect(headers[2]).toContain('未分组');
-    expect(headers[2]).toContain('1 个');
+    expect(headers[2]).toContain('Ungrouped');
+    expect(headers[2]).toContain('1 agent');
     // An agent in two squads shows up under both, so no group looks empty and none is dropped.
     expect(screen.getByText('Gamma')).toBeInTheDocument();
   });
@@ -329,7 +329,7 @@ describe('AgentListPage', () => {
     renderPage();
     await screen.findByText('Alpha');
 
-    const toggle = screen.getByRole('button', { name: '收起分组' });
+    const toggle = screen.getByRole('button', { name: 'Collapse group' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(toggle).toHaveAttribute('aria-controls', 'agent-group-body-squad-7');
 
@@ -337,11 +337,12 @@ describe('AgentListPage', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: '展开分组' }));
+    await user.click(screen.getByRole('button', { name: 'Expand group' }));
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
 
     // The header row itself is clickable too, not only the toggle button.
-    await user.click(screen.getByText('1 个'));
+    // zh-CN plural rules always select the "_other" form, so count=1 renders "1 agents".
+    await user.click(screen.getByText('1 agents'));
     await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument());
   });
 
@@ -357,17 +358,17 @@ describe('AgentListPage', () => {
     const { container } = renderPage();
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
     expect(container.querySelectorAll('.agent-squad-group-header')).toHaveLength(0);
-    // 列表视图现在是表格，且不再渲染分页。
+    // The list view is now a table and no longer renders pagination.
     expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.queryByText('共 3 条')).not.toBeInTheDocument();
+    expect(screen.queryByText('3 records')).not.toBeInTheDocument();
 
-    await user.click(screen.getByText('分组'));
+    await user.click(screen.getByText('Grouped'));
 
     await waitFor(() => expect(container.querySelectorAll('.agent-squad-group-header')).toHaveLength(3));
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('autowonder.agents.view')).toBe('grouped');
 
-    await user.click(screen.getByText('列表'));
+    await user.click(screen.getByText('List'));
 
     await waitFor(() => expect(container.querySelectorAll('.agent-squad-group-header')).toHaveLength(0));
     expect(window.localStorage.getItem('autowonder.agents.view')).toBe('list');
@@ -382,20 +383,20 @@ describe('AgentListPage', () => {
 
     const headerCells = [...screen.getAllByRole('columnheader')].map((cell) => cell.textContent ?? '');
     expect(headerCells[0]).toBe('ID');
-    expect(headerCells[1]).toBe('名称 / 角色');
-    expect(headerCells).not.toContain('角色');
-    expect(headerCells).not.toContain('创建时间');
-    expect(headerCells[headerCells.length - 1]).toBe('操作');
+    expect(headerCells[1]).toBe('Name / Role');
+    expect(headerCells).not.toContain('Role');
+    expect(headerCells).not.toContain('Created at');
+    expect(headerCells[headerCells.length - 1]).toBe('Actions');
     expect(screen.getByText('Alpha').closest('td')).toContainElement(screen.getByText('前端开发工程师'));
 
-    // 表格执行器列省略「执行器」前缀；卡片视图的完整文案不受影响。
-    expect(screen.getByText('离线')).toBeInTheDocument();
-    expect(screen.queryByText('执行器离线')).not.toBeInTheDocument();
-    const detail = screen.getByRole('button', { name: '查看 Alpha 的详情与配置' });
+    // The table executor column omits the "Executor" prefix; the card view's full copy is unaffected.
+    expect(screen.getByText('Offline')).toBeInTheDocument();
+    expect(screen.queryByText('Executor offline')).not.toBeInTheDocument();
+    const detail = screen.getByRole('button', { name: 'View details and configuration for Alpha' });
     expect(detail.querySelector('[data-glyph="eye"]')).not.toBeNull();
     expect(detail).toHaveTextContent('');
     await userEvent.click(detail);
-    expect(await screen.findByText('数字员工详情路由')).toBeInTheDocument();
+    expect(await screen.findByText('Agent detail route')).toBeInTheDocument();
   });
 
   it('filters the table server-side by the selected status', async () => {
@@ -420,13 +421,13 @@ describe('AgentListPage', () => {
     renderPage();
     expect(await screen.findByRole('table')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('combobox', { name: '按状态筛选' }));
-    await user.click(await screen.findByText('使用中', { selector: '.ant-select-item-option-content' }));
+    await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
+    await user.click(await screen.findByText('In use', { selector: '.ant-select-item-option-content' }));
 
     await waitFor(() => expect(seen.some((entry) => entry === 'status=ONLINE')).toBe(true));
-    // 分组视图共用同一套筛选：切到分组后状态筛选仍在，且保留已选值。
-    await user.click(screen.getByText('分组'));
-    expect(screen.getByRole('combobox', { name: '按状态筛选' })).toBeInTheDocument();
+    // The grouped view shares the same filters: after switching to grouped the status filter remains and keeps its selected value.
+    await user.click(screen.getByText('Grouped'));
+    expect(screen.getByRole('combobox', { name: 'Filter by status' })).toBeInTheDocument();
     expect(seen[seen.length - 1]).toBe('status=ONLINE');
   });
 
@@ -445,14 +446,14 @@ describe('AgentListPage', () => {
     await screen.findByText('Beyond First Page');
     expect(requests.map(params => params.get('page'))).toEqual(['1', '2']);
     expect(requests.every(params => params.get('size') === '100')).toBe(true);
-    const input = screen.getByRole('textbox', { name: '搜索名称或 ID' });
+    const input = screen.getByRole('textbox', { name: 'Search by name or ID' });
     fireEvent.change(input, { target: { value: '  bEyOnD  ' } });
     expect(screen.getByText('Beyond First Page')).toBeInTheDocument();
     expect(screen.queryByText('Worker 1')).not.toBeInTheDocument();
     fireEvent.change(input, { target: { value: '101' } });
     expect(screen.getByText('Beyond First Page')).toBeInTheDocument();
     fireEvent.change(input, { target: { value: 'missing' } });
-    expect(screen.getByText('没有匹配的数字员工')).toBeInTheDocument();
+    expect(screen.getByText('No matching agents')).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
     fireEvent.change(input, { target: { value: '' } });
     expect(screen.getByText('Worker 1')).toBeInTheDocument();
@@ -469,23 +470,23 @@ describe('AgentListPage', () => {
     ]);
     renderPage();
     await screen.findByText('Alpha Frontend');
-    await userEvent.type(screen.getByRole('textbox', { name: '搜索名称或 ID' }), 'Alpha');
-    await userEvent.click(screen.getByRole('combobox', { name: '按角色筛选' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search by name or ID' }), 'Alpha');
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by role' }));
     expect(document.querySelectorAll('.ant-select-item-option-content')).toHaveLength(14);
-    await userEvent.click(screen.getByText('前端开发工程师', { selector: '.ant-select-item-option-content' }));
+    await userEvent.click(screen.getByText('Frontend developer', { selector: '.ant-select-item-option-content' }));
     expect(screen.getByText('Alpha Frontend')).toBeInTheDocument();
     expect(screen.queryByText('Alpha Backend')).not.toBeInTheDocument();
     expect(screen.queryByText('Beta Frontend')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByText('分组'));
+    await userEvent.click(screen.getByText('Grouped'));
     expect(screen.getByText('Alpha Frontend')).toBeInTheDocument();
     expect(screen.queryByText('Alpha Backend')).not.toBeInTheDocument();
     expect(screen.queryByText('Beta Frontend')).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: '搜索名称或 ID' })).toHaveValue('Alpha');
-    expect(screen.getByRole('combobox', { name: '按角色筛选' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '刷新' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Search by name or ID' })).toHaveValue('Alpha');
+    expect(screen.getByRole('combobox', { name: 'Filter by role' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
     expect(localStorage.getItem('autowonder.agents.view')).toBe('grouped');
-    await userEvent.click(screen.getByText('列表'));
-    expect(screen.getByRole('textbox', { name: '搜索名称或 ID' })).toHaveValue('Alpha');
+    await userEvent.click(screen.getByText('List'));
+    expect(screen.getByRole('textbox', { name: 'Search by name or ID' })).toHaveValue('Alpha');
     expect(screen.queryByText('Alpha Backend')).not.toBeInTheDocument();
   });
 
@@ -508,47 +509,47 @@ describe('AgentListPage', () => {
         <MemoryRouter initialEntries={['/agents']}>
           <Routes>
             <Route path="/agents" element={<AgentListPage />} />
-            <Route path="/agents/:id/edit" element={<div>编辑数字员工路由</div>} />
+            <Route path="/agents/:id/edit" element={<div>Edit agent route</div>} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     );
 
     expect(await screen.findByText('Draft')).toBeInTheDocument();
-    expect(screen.getByText('共 3 个数字员工 · 1 个使用中 · 1 个待审核')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '编辑 Alpha' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '删除 Alpha' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '删除 Pending' })).toBeInTheDocument();
+    expect(screen.getByText('3 agents · 1 in use · 1 pending review')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit Alpha' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Alpha' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete Pending' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '删除 Draft' }));
-    await user.click(await screen.findByRole('button', { name: '确定删除' }));
+    await user.click(screen.getByRole('button', { name: 'Delete Draft' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm deletion' }));
     await waitFor(() => expect(deleted).toEqual(['2']));
 
-    await user.click(screen.getByRole('button', { name: '编辑 Alpha' }));
-    expect(await screen.findByText('编辑数字员工路由')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit Alpha' }));
+    expect(await screen.findByText('Edit agent route')).toBeInTheDocument();
   });
 
   it('filters authored custom roles by code or missing-code name without conflating them', async () => {
     window.localStorage.setItem('autowonder.agents.view', 'list');
     useSquadsAndAgents([
-      { ...agentRow(1, 'Coded'), roleCode: 'CUSTOM', roleName: '<b>自定义角色</b>' },
+      { ...agentRow(1, 'Coded'), roleCode: 'CUSTOM', roleName: '<b>Custom role</b>' },
       { ...agentRow(2, 'Uncoded'), roleCode: null, roleName: 'CUSTOM' },
       { ...agentRow(3, 'No role'), roleCode: null, roleName: null },
     ]);
     renderPage();
     await screen.findByText('Coded');
-    await userEvent.click(screen.getByRole('combobox', { name: '按角色筛选' }));
-    await userEvent.click(screen.getByText('<b>自定义角色</b>', { selector: '.ant-select-item-option-content' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by role' }));
+    await userEvent.click(screen.getByText('<b>Custom role</b>', { selector: '.ant-select-item-option-content' }));
     expect(screen.getByText('Coded')).toBeInTheDocument();
     expect(screen.queryByText('Uncoded')).not.toBeInTheDocument();
     expect(screen.queryByText('No role')).not.toBeInTheDocument();
-    expect(screen.queryByText('自定义角色')).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: '按角色筛选' }).closest('.ant-select')).toHaveStyle({ width: '140px' });
-    await userEvent.click(screen.getByRole('combobox', { name: '按角色筛选' }));
+    expect(screen.queryByText('Custom role')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Filter by role' }).closest('.ant-select')).toHaveStyle({ width: '140px' });
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by role' }));
     await userEvent.click(screen.getByText('CUSTOM', { selector: '.ant-select-item-option-content' }));
     expect(screen.getByText('Uncoded')).toBeInTheDocument();
     expect(screen.queryByText('Coded')).not.toBeInTheDocument();
-    const clear = screen.getByRole('combobox', { name: '按角色筛选' })
+    const clear = screen.getByRole('combobox', { name: 'Filter by role' })
       .closest('.ant-select')?.querySelector('.ant-select-clear') as HTMLElement;
     await userEvent.click(clear);
     expect(screen.getByText('Coded')).toBeInTheDocument();
@@ -572,11 +573,11 @@ describe('AgentListPage', () => {
     }));
     renderPage();
     await screen.findByText('Alpha Before');
-    const input = screen.getByRole('textbox', { name: '搜索名称或 ID' });
+    const input = screen.getByRole('textbox', { name: 'Search by name or ID' });
     await userEvent.type(input, 'Alpha');
-    await userEvent.click(screen.getByRole('combobox', { name: '按角色筛选' }));
-    await userEvent.click(screen.getByText('测试工程师', { selector: '.ant-select-item-option-content' }));
-    const refresh = screen.getByRole('button', { name: '刷新' });
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filter by role' }));
+    await userEvent.click(screen.getByText('QA engineer', { selector: '.ant-select-item-option-content' }));
+    const refresh = screen.getByRole('button', { name: 'Refresh' });
     await userEvent.click(refresh);
     await waitFor(() => expect(calls).toBe(2));
     expect(refresh).toHaveClass('ant-btn-loading');
@@ -608,23 +609,23 @@ describe('routed squad grouping localization', () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     localStorage.removeItem('autowonder.agents.view');
     server.use(
-      http.get('/api/squads', () => HttpResponse.json({ success: true, data: [{ id: 7, name: '<b>自定义小队</b>', memberAgentIds: [] }] })),
-      http.get('/api/squads/7', () => HttpResponse.json({ success: true, data: { id: 7, name: '<b>自定义小队</b>', memberAgentIds: [] } })),
-      http.get('/api/agents', () => HttpResponse.json({ success: true, data: [{ id: 1, name: '<b>自定义资源</b>', status: 'ONLINE', roleCode: 'CUSTOM', roleName: '自定义角色', squadIds: [], squadNames: [] }, { id: 2, name: 'Known', status: 'ONLINE', squadIds: [7], squadNames: ['<b>自定义小队</b>'] }, { id: 3, name: 'Missing', status: 'ONLINE', squadIds: [42] }] })),
+      http.get('/api/squads', () => HttpResponse.json({ success: true, data: [{ id: 7, name: '<b>Custom squad</b>', memberAgentIds: [] }] })),
+      http.get('/api/squads/7', () => HttpResponse.json({ success: true, data: { id: 7, name: '<b>Custom squad</b>', memberAgentIds: [] } })),
+      http.get('/api/agents', () => HttpResponse.json({ success: true, data: [{ id: 1, name: '<b>Custom resource</b>', status: 'ONLINE', roleCode: 'CUSTOM', roleName: 'Custom role', squadIds: [], squadNames: [] }, { id: 2, name: 'Known', status: 'ONLINE', squadIds: [7], squadNames: ['<b>Custom squad</b>'] }, { id: 3, name: 'Missing', status: 'ONLINE', squadIds: [42] }] })),
     );
     const router = createMemoryRouter([{ path: '/', element: <AgentListPage /> }]);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
-    await screen.findByRole('combobox', { name: '按小队筛选' });
+    await screen.findByRole('combobox', { name: 'Filter by squad' });
 
-    await screen.findAllByText('未分组');
-    const groupHeader = screen.getAllByText('未分组')[0];
+    await screen.findAllByText('Ungrouped');
+    const groupHeader = screen.getAllByText('Ungrouped')[0];
     await act(async () => { await i18n.changeLanguage('en-US'); });
     await screen.findAllByText('Ungrouped');
     expect(screen.getAllByText('Ungrouped')[0]).toBe(groupHeader);
     expect(screen.getAllByText('Squad #42').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('<b>自定义小队</b>').length).toBeGreaterThan(0);
-    expect(screen.getByText('<b>自定义资源</b>')).toBeInTheDocument();
+    expect(screen.getAllByText('<b>Custom squad</b>').length).toBeGreaterThan(0);
+    expect(screen.getByText('<b>Custom resource</b>')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Filter by squad' })).toBeInTheDocument();
     await act(async () => { await i18n.changeLanguage('zh-CN'); });
   });
@@ -656,7 +657,7 @@ describe('AgentListPage tags', () => {
 
   it('renders the tags column between name and status with an inline edit entry', async () => {
     server.use(http.get('/api/agents', () => tagOk([
-      tagAgent(1, 'Alpha', { systemTags: ['REQ_CLARIFY'], customTags: ['报表', 'React'] }),
+      tagAgent(1, 'Alpha', { systemTags: ['REQ_CLARIFY'], customTags: ['Reports', 'React'] }),
       tagAgent(2, 'Beta'),
     ])));
 
@@ -664,27 +665,27 @@ describe('AgentListPage tags', () => {
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
 
     const headers = [...screen.getAllByRole('columnheader')].map((cell) => cell.textContent ?? '');
-    expect(headers[1]).toBe('名称 / 角色');
-    expect(headers[2]).toBe('标签');
-    expect(headers[3]).toBe('状态');
+    expect(headers[1]).toBe('Name / Role');
+    expect(headers[2]).toBe('Tags');
+    expect(headers[3]).toBe('Status');
 
     const alphaCell = screen.getByTestId('agent-tags-cell-1');
-    expect(within(alphaCell).getByText('需求澄清')).toBeInTheDocument();
-    expect(within(alphaCell).getByText('报表')).toBeInTheDocument();
+    expect(within(alphaCell).getByText('Requirement Clarification')).toBeInTheDocument();
+    expect(within(alphaCell).getByText('Reports')).toBeInTheDocument();
     expect(within(alphaCell).getByText('+1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '编辑 Alpha 的标签' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit tags for Alpha' })).toBeInTheDocument();
     expect(screen.getByTestId('agent-tags-cell-2')).toHaveTextContent('—');
   });
 
   it('keeps read-only members without any tag edit entry', async () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_ONLY');
-    server.use(http.get('/api/agents', () => tagOk([tagAgent(1, 'Alpha', { customTags: ['报表'] })])));
+    server.use(http.get('/api/agents', () => tagOk([tagAgent(1, 'Alpha', { customTags: ['Reports'] })])));
 
     renderPage();
     await screen.findByText('Alpha');
 
-    expect(screen.getByText('报表')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '编辑 Alpha 的标签' })).not.toBeInTheDocument();
+    expect(screen.getByText('Reports')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit tags for Alpha' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByTestId('agent-tags-cell-1'));
     expect(screen.queryByTestId('agent-tags-editor')).not.toBeInTheDocument();
   });
@@ -697,9 +698,9 @@ describe('AgentListPage tags', () => {
     renderPage();
     await screen.findByText('Chief');
 
-    expect(screen.queryByRole('button', { name: '编辑 Chief 的标签' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit tags for Chief' })).not.toBeInTheDocument();
     await userEvent.hover(screen.getByTestId('agent-tags-cell-9'));
-    expect(await screen.findByText('平台数字人标签只读')).toBeInTheDocument();
+    expect(await screen.findByText('Platform workers have read-only tags')).toBeInTheDocument();
     await userEvent.click(screen.getByTestId('agent-tags-cell-9'));
     expect(screen.queryByTestId('agent-tags-editor')).not.toBeInTheDocument();
   });
@@ -709,7 +710,7 @@ describe('AgentListPage tags', () => {
     const puts: unknown[] = [];
     server.use(
       http.get('/api/agents', () => tagOk([tagAgent(1, 'Alpha', tags)])),
-      http.get('/api/agents/tag-options', () => tagOk(['报表'])),
+      http.get('/api/agents/tag-options', () => tagOk(['Reports'])),
       http.put('/api/agents/1/tags', async ({ request }) => {
         const body = await request.json() as { systemTags: string[]; customTags: string[] };
         puts.push(body);
@@ -722,22 +723,22 @@ describe('AgentListPage tags', () => {
     await screen.findByText('Alpha');
     expect(screen.getByTestId('agent-tags-cell-1')).toHaveTextContent('—');
 
-    await userEvent.click(screen.getByRole('button', { name: '编辑 Alpha 的标签' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit tags for Alpha' }));
     expect(await screen.findByTestId('agent-tags-editor')).toBeInTheDocument();
 
-    await userEvent.click(await screen.findByText('需求澄清', { selector: '.ant-select-item-option-content' }));
-    await userEvent.click(screen.getByRole('button', { name: /保\s*存/ }));
+    await userEvent.click(await screen.findByText('Requirement Clarification', { selector: '.ant-select-item-option-content' }));
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => expect(puts).toEqual([{ systemTags: ['REQ_CLARIFY'], customTags: [] }]));
     await waitFor(() => expect(screen.queryByTestId('agent-tags-editor')).not.toBeInTheDocument());
-    expect(await within(screen.getByTestId('agent-tags-cell-1')).findByText('需求澄清')).toBeInTheDocument();
+    expect(await within(screen.getByTestId('agent-tags-cell-1')).findByText('Requirement Clarification')).toBeInTheDocument();
   });
 
   it('shows read-only tags on grouped cards and folds the overflow', async () => {
     window.localStorage.removeItem('autowonder.agents.view');
     server.use(http.get('/api/agents', () => tagOk([
       tagAgent(1, 'Alpha', {
-        systemTags: ['REQ_CLARIFY', 'PROTOTYPE_DESIGN'], customTags: ['报表', 'React'],
+        systemTags: ['REQ_CLARIFY', 'PROTOTYPE_DESIGN'], customTags: ['Reports', 'React'],
       }),
       tagAgent(2, 'Beta'),
     ])));
@@ -746,9 +747,9 @@ describe('AgentListPage tags', () => {
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
 
     const cardTags = await screen.findByTestId('agent-card-tags');
-    expect(within(cardTags).getByText('需求澄清')).toBeInTheDocument();
-    expect(within(cardTags).getByText('原型设计')).toBeInTheDocument();
-    expect(within(cardTags).getByText('报表')).toBeInTheDocument();
+    expect(within(cardTags).getByText('Requirement Clarification')).toBeInTheDocument();
+    expect(within(cardTags).getByText('Prototype Design')).toBeInTheDocument();
+    expect(within(cardTags).getByText('Reports')).toBeInTheDocument();
     expect(within(cardTags).getByText('+1')).toBeInTheDocument();
     await userEvent.hover(within(cardTags).getByText('+1'));
     expect(await screen.findByText('React')).toBeInTheDocument();

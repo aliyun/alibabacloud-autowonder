@@ -27,8 +27,8 @@ class AgentConfigGenAdapterTest {
     void promptRequiresJsonAndMissingFieldDisclosure() {
         String prompt = adapter.buildSystemPrompt(new AiSessionDO());
 
-        assertTrue(prompt.contains("不要直接创建数字员工"));
-        assertTrue(prompt.contains("只输出一个 JSON 对象"));
+        assertTrue(prompt.contains("do not create the agent directly"));
+        assertTrue(prompt.contains("Output only one JSON object"));
         assertTrue(prompt.contains("missingFields"));
         assertTrue(prompt.contains("clarifyingQuestions"));
         assertTrue(prompt.contains("roleCode"));
@@ -37,18 +37,18 @@ class AgentConfigGenAdapterTest {
     @Test
     void validateAcceptsCompleteDraft() {
         String json = JSON.toJSONString(Map.of(
-                "name", "Terraform 工单分诊助手",
-                "roleName", "Terraform 工单分诊专员",
+                "name", "Terraform Ticket Triage Assistant",
+                "roleName", "Terraform Ticket Triage Specialist",
                 "roleCode", "TERRAFORM_TRIAGE",
-                "businessBackground", "负责基础设施变更工单分诊。",
-                "responsibilities", "分析需求、识别负责人并输出处理建议。",
+                "businessBackground", "Responsible for triaging infrastructure change tickets.",
+                "responsibilities", "Analyze requirements, identify owners, and produce handling suggestions.",
                 "missingFields", List.of(),
                 "clarifyingQuestions", List.of(),
                 "recommendations", Map.of(
-                        "executors", List.of("代码仓库分析执行器"),
+                        "executors", List.of("code repository analysis executor"),
                         "skills", List.of("Terraform"),
-                        "memories", List.of("基础设施规范"),
-                        "workflows", List.of("工单分诊流程"))));
+                        "memories", List.of("infrastructure standards"),
+                        "workflows", List.of("ticket triage workflow"))));
 
         assertNull(adapter.validateResult(json));
     }
@@ -79,24 +79,24 @@ class AgentConfigGenAdapterTest {
                 "missingFields", List.of(),
                 "clarifyingQuestions", List.of(),
                 "recommendations", Map.of(
-                        "executors", List.of("通用执行器"),
+                        "executors", List.of("general-purpose executor"),
                         "skills", List.of(roleName),
-                        "memories", List.of("业务知识库"),
-                        "workflows", List.of("标准处理流程"))));
+                        "memories", List.of("business knowledge base"),
+                        "workflows", List.of("standard handling workflow"))));
     }
 
     private void assertDraftMatchesDescription(String description, String json) {
         Map<?, ?> draft = JSON.parseObject(json, Map.class);
         String responsibilities = (String) draft.get("responsibilities");
-        if (description.contains("研发")) {
-            assertTrue(responsibilities.contains("研发需求"));
-            assertTrue(responsibilities.contains("实现建议"));
-        } else if (description.contains("运营")) {
-            assertTrue(responsibilities.contains("活动目标"));
-            assertTrue(responsibilities.contains("复盘指标"));
-        } else if (description.contains("客服")) {
-            assertTrue(responsibilities.contains("客户问题"));
-            assertTrue(responsibilities.contains("处理话术"));
+        if (description.contains("R&D")) {
+            assertTrue(responsibilities.contains("R&D requirements"));
+            assertTrue(responsibilities.contains("implementation suggestions"));
+        } else if (description.contains("Operations")) {
+            assertTrue(responsibilities.contains("campaign goals"));
+            assertTrue(responsibilities.contains("retrospective metrics"));
+        } else if (description.contains("Customer Support")) {
+            assertTrue(responsibilities.contains("customer issues"));
+            assertTrue(responsibilities.contains("response scripts"));
         } else {
             fail("uncovered description category: " + description);
         }
@@ -104,26 +104,26 @@ class AgentConfigGenAdapterTest {
 
     private static Stream<Arguments> threeAcceptanceDrafts() {
         return Stream.of(
-                Arguments.of("帮我创建一个负责研发需求分析的数字员工，能拆解改动范围并输出实现建议",
-                        "研发需求分析助手", "研发需求分析专员", "RD_REQUIREMENT_ANALYST",
-                        "负责研发需求澄清、技术影响分析和任务拆解。",
-                        "分析研发需求、识别改动范围并输出实现建议。"),
-                Arguments.of("帮我创建一个负责运营活动策划的数字员工，能拆解目标、生成执行清单并复盘指标",
-                        "运营活动策划助手", "运营活动专员", "OPS_CAMPAIGN_SPECIALIST",
-                        "负责运营活动方案生成、数据跟踪和复盘建议。",
-                        "拆解活动目标、生成执行清单并输出复盘指标建议。"),
-                Arguments.of("帮我创建一个负责客服问题分诊的数字员工，能识别问题类型并推荐处理话术",
-                        "客服问题分诊助手", "客服分诊专员", "CUSTOMER_SUPPORT_TRIAGE",
-                        "负责客户咨询和工单问题分诊。",
-                        "识别客户问题类型、推荐处理话术并标记升级路径。")
+                Arguments.of("Create an agent for R&D requirement analysis that can break down the change scope and produce implementation suggestions",
+                        "R&D Requirement Analysis Assistant", "R&D Requirement Analysis Specialist", "RD_REQUIREMENT_ANALYST",
+                        "Responsible for R&D requirement clarification, technical impact analysis, and task breakdown.",
+                        "Analyze R&D requirements, identify the change scope, and produce implementation suggestions."),
+                Arguments.of("Create an agent for Operations campaign planning that can break down goals, generate execution checklists, and review metrics",
+                        "Operations Campaign Planning Assistant", "Operations Campaign Specialist", "OPS_CAMPAIGN_SPECIALIST",
+                        "Responsible for Operations campaign plan generation, data tracking, and retrospective suggestions.",
+                        "Break down campaign goals, generate execution checklists, and produce retrospective metrics suggestions."),
+                Arguments.of("Create an agent for Customer Support issue triage that can identify issue types and recommend response scripts",
+                        "Customer Support Triage Assistant", "Customer Support Triage Specialist", "CUSTOMER_SUPPORT_TRIAGE",
+                        "Responsible for triaging customer inquiries and ticket issues.",
+                        "Identify customer issues by type, recommend response scripts, and flag escalation paths.")
         );
     }
 
     @Test
     void validateAcceptsJsonEmbeddedInWeakModelText() {
         String json = """
-                结果如下：
-                {"name":"","roleName":"","roleCode":"","businessBackground":"","responsibilities":"","missingFields":["roleName"],"clarifyingQuestions":["希望它负责哪类业务？"]}
+                Here is the result:
+                {"name":"","roleName":"","roleCode":"","businessBackground":"","responsibilities":"","missingFields":["roleName"],"clarifyingQuestions":["What kind of business should it handle?"]}
                 """;
 
         assertNull(adapter.validateResult(json));

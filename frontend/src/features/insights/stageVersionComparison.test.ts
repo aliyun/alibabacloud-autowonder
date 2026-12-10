@@ -8,9 +8,9 @@ it('uses a translated fallback for labels outside the stage dictionary', () => {
 });
 
 const sample = (version: number | null, durationMs: number | null, complete = true): StageDurationVersionSample => ({
-  dispatchId: version ?? 0, workitemId: 1, title: '用户内容', agentId: 7, agentName: '员工', agentVersionId: version,
+  dispatchId: version ?? 0, workitemId: 1, title: 'User content', agentId: 7, agentName: 'Agent', agentVersionId: version,
   agentVersionNo: version, currentAgentVersion: version === 2, status: complete ? 'SUCCEEDED' : 'RUNNING',
-  createdAt: '2026-10-22T00:00:00Z', durationMs, complete, sdlcId: 5, sdlcName: '流程', snapshotId: 40, snapshotSource: 'CAPTURED', stages: [],
+  createdAt: '2026-10-22T00:00:00Z', durationMs, complete, sdlcId: 5, sdlcName: 'Workflow', snapshotId: 40, snapshotSource: 'CAPTURED', stages: [],
 });
 const snapshot = (id: number): StageDurationFlowSnapshot => ({ id, sdlcId: 5, contentHash: String(id), capturedAt: '2026-10-22T00:00:00Z', configuration: { steps: [] } });
 
@@ -154,8 +154,8 @@ describe('stage version trends', () => {
 
   it('shows added, removed, renamed, reordered and policy changes without matching by display name', () => {
     const before = snapshot(40), after = snapshot(41);
-    before.configuration.steps = [{ id: '10', name: '旧名', instruction: '原始指令' }, { id: '11', name: '复核' }];
-    after.configuration.steps = [{ id: '12', name: '复核' }, { id: '10', name: '新名', instruction: '原始指令', retryBudget: 2 }];
+    before.configuration.steps = [{ id: '10', name: 'Old name', instruction: 'Original instruction' }, { id: '11', name: 'Review' }];
+    after.configuration.steps = [{ id: '12', name: 'Review' }, { id: '10', name: 'New name', instruction: 'Original instruction', retryBudget: 2 }];
     after.configuration.outputContract = { reviewerHandoffRequired: true };
     Object.assign(after.configuration, { policyVersion: 2 });
     Object.assign(after.configuration.steps[1], { capabilities: ['document-search'] });

@@ -34,7 +34,7 @@ function DetailCell({ text }: { text: string }) {
 
 export function AuditLogTable({ rows, total, loading, page, size, onPageChange, onSelect }: AuditLogTableProps) {
   const { t } = useTranslation('audit');
-  // 03b ④：首屏加载表头常驻、正文区居中「加载」+ 旋转图标；非首屏刷新走表格加载遮罩保留旧行。
+  // 03b ④: on first load the header stays and the body area centers "Loading" + a spinning icon; later refreshes use the table loading mask and keep the old rows.
   const firstLoadPending = loading && rows.length === 0;
   const emptyText = firstLoadPending ? (
     <div className="audit-loading-note" role="status" aria-label={t('loading')}>

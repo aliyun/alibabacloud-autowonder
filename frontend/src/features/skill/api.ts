@@ -29,7 +29,7 @@ export interface Category {
   parentId: number | null;
   name: string;
   description: string | null;
-  /** 完整路径（如「编码 → 前端 → Vue」），仅用于展示，打标始终使用稳定 ID。 */
+  /** Full path (e.g. "Coding → Frontend → Vue"), for display only; categorization always uses the stable ID. */
   path: string;
   version: number;
   gmtCreate: string;
@@ -95,8 +95,8 @@ export async function getSkillPackageFile(id: number, path: string): Promise<Ski
   return resp.data;
 }
 
-// 下载端点返回裸字节而非 Result 信封，走 apiClient 会被响应拦截器判为失败；
-// 也不能用 window.open —— 工作空间权限校验依赖 Authorization 头。
+// The download endpoint returns raw bytes instead of a Result envelope, so apiClient's response interceptor would treat it as a failure;
+// window.open is not an option either — workspace permission checks rely on the Authorization header.
 export async function downloadSkillPackage(id: number, fileName?: string): Promise<void> {
   const token = useAuthStore.getState().accessToken;
   const response = await fetch(`/api/skills/${id}/package/download`, {
@@ -114,7 +114,7 @@ export async function downloadSkillPackage(id: number, fileName?: string): Promi
   document.body.appendChild(link);
   link.click();
   link.remove();
-  // 同步 revoke 会让 Safari/Firefox 在浏览器接管 blob 之前就失效 URL，从而中断下载。
+  // Revoking synchronously would invalidate the URL in Safari/Firefox before the browser takes over the blob, aborting the download.
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
@@ -125,7 +125,7 @@ async function downloadErrorMessage(response: Response): Promise<string> {
       return body.message;
     }
   } catch {
-    // 错误体不是 JSON 时回落到状态码文案
+    // Fall back to the status-code copy when the error body is not JSON
   }
   return i18n.t('skill:package.downloadFailed', { status: response.status });
 }
@@ -142,8 +142,8 @@ export async function listSkills(params: {
   return resp.data;
 }
 
-// 分组视图需要按完整筛选结果统计每个分类的数量，不能只取当前页；
-// 服务端单页上限 100，这里翻页取全量（上限 5000 条防御异常数据）。
+// The grouped view must count each category over the full filtered result, not just the current page;
+// the server caps a page at 100, so page through everything here (capped at 5000 rows to guard against anomalous data).
 export async function listAllSkills(type?: string): Promise<Skill[]> {
   const size = 100;
   const first = await listSkills({ page: 1, size, type });
@@ -188,7 +188,7 @@ export async function deleteCategory(id: number): Promise<void> {
   await apiClient.delete(`/api/categories/${id}`);
 }
 
-// 打标请求必须显式携带 categoryId：null 表示取消打标（后端把缺字段视为参数错误）。
+// A categorization request must carry categoryId explicitly: null means uncategorize (the backend treats a missing field as a parameter error).
 export async function setSkillCategory(id: number, categoryId: number | null): Promise<void> {
   await apiClient.put(`/api/skills/${id}/category`, { categoryId });
 }

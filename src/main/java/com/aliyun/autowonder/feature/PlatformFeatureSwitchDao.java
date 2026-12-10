@@ -7,7 +7,7 @@ import org.apache.ibatis.annotations.Param;
 public interface PlatformFeatureSwitchDao {
     PlatformFeatureSwitchDO findByKey(@Param("switchKey") String switchKey);
 
-    /** 带版本的条件更新；版本不一致或行不存在时返回 0。 */
+    /** Versioned conditional update; returns 0 when the version mismatches or the row does not exist. */
     int updateEnabled(@Param("switchKey") String switchKey, @Param("enabled") int enabled,
             @Param("version") int version, @Param("modifierId") Long modifierId);
 

@@ -81,7 +81,7 @@ class EvolutionProposalServiceTest {
                 () -> service.propose(memoryProposal(), 1L, 2L));
 
         assertEquals(ErrorCode.CONFLICT.getCode(), error.getCode());
-        assertEvolutionBoundary(error, "记忆提案已停用，请使用规范记忆存储");
+        assertEvolutionBoundary(error, "Memory proposals are retired; use the canonical memory store");
         verifyNoInteractions(proposalDao, memoryService, repoService, skillService);
     }
 
@@ -170,7 +170,7 @@ class EvolutionProposalServiceTest {
         when(proposalDao.markReleased(eq(101L), eq(1L), anyString(), eq(0), eq(2L))).thenReturn(1);
         var error = assertThrows(com.aliyun.autowonder.common.error.BizException.class,
                 () -> service.release(101L, 1L, 2L));
-        assertEvolutionBoundary(error, "记忆提案已停用，请使用规范记忆存储");
+        assertEvolutionBoundary(error, "Memory proposals are retired; use the canonical memory store");
         verify(memoryService, never()).createFromEvolutionProposal(any(), anyLong(), anyLong(), anyLong());
     }
 
@@ -182,7 +182,7 @@ class EvolutionProposalServiceTest {
         when(proposalDao.markReleased(eq(101L), eq(1L), anyString(), eq(0), eq(2L))).thenReturn(1);
         var error = assertThrows(com.aliyun.autowonder.common.error.BizException.class,
                 () -> service.release(101L, 1L, 2L));
-        assertEvolutionBoundary(error, "记忆提案已停用，请使用规范记忆存储");
+        assertEvolutionBoundary(error, "Memory proposals are retired; use the canonical memory store");
         verify(memoryService, never()).createFromEvolutionProposal(any(), anyLong(), anyLong(), anyLong());
     }
 
@@ -249,7 +249,7 @@ class EvolutionProposalServiceTest {
 		BizException error = assertThrows(BizException.class, () -> service.release(101L, 1L, 2L));
 
 		assertEquals(ErrorCode.CONFLICT.getCode(), error.getCode());
-        assertEvolutionBoundary(error, "RETIRE 需要明确的数字员工版本解绑或发布决策");
+        assertEvolutionBoundary(error, "RETIRE requires an explicit agent-version unbind/release decision");
 		verifyNoInteractions(skillService);
 	}
 
@@ -289,12 +289,12 @@ class EvolutionProposalServiceTest {
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({"before,true","after,true","before,false","after,false"})
     void skillSnapshotsKeepOriginalBytesWithoutResponseOnlyOriginAndWithoutMutatingVo(String path, boolean marker) {
-        var skill=new com.aliyun.autowonder.skill.dto.SkillVO();skill.setId(7L);skill.setName("<b>raw</b>用户 #7");
-        skill.setInstallSpec("{\"command\":\"raw\"}");skill.setModifierId(9007199254740993L);skill.setModifierName("用户 #9007199254740993");
+        var skill=new com.aliyun.autowonder.skill.dto.SkillVO();skill.setId(7L);skill.setName("<b>raw</b>User #7");
+        skill.setInstallSpec("{\"command\":\"raw\"}");skill.setModifierId(9007199254740993L);skill.setModifierName("User #9007199254740993");
         if(marker)skill.setModifierNameKind("USER_ID_FALLBACK");
         when(skillService.get(7L)).thenReturn(skill);var capture=new EvolutionReleaseStateCaptureService(skillService);
         var proposal=new EvolutionProposalDO();proposal.setAssetType("SKILL");proposal.setAssetId(7L);
-        String expected="{\"id\":7,\"name\":\"<b>raw</b>用户 #7\",\"installSpec\":\"{\\\"command\\\":\\\"raw\\\"}\",\"modifierId\":9007199254740993,\"modifierName\":\"用户 #9007199254740993\"}";
+        String expected="{\"id\":7,\"name\":\"<b>raw</b>User #7\",\"installSpec\":\"{\\\"command\\\":\\\"raw\\\"}\",\"modifierId\":9007199254740993,\"modifierName\":\"User #9007199254740993\"}";
         String snapshot=path.equals("before") ? capture.captureBefore(proposal,1L) : capture.skillAfterJson(skill);
         assertEquals(marker ? "USER_ID_FALLBACK" : null,skill.getModifierNameKind());
         assertEquals(expected,snapshot);assertFalse(snapshot.contains("modifierNameKind"));

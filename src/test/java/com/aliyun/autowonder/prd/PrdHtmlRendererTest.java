@@ -19,15 +19,15 @@ class PrdHtmlRendererTest {
     void rendersEveryRequiredPrdSection() {
         String html = PrdHtmlRenderer.render(sample());
 
-        for (String heading : List.of("背景", "目标", "用户角色", "功能范围",
-                "功能入口及信息架构", "核心用户流程", "页面布局及交互原型", "数据字段与校验规则",
-                "接口依赖", "需求与验收标准", "待确认问题", "风险", "变更说明")) {
+        for (String heading : List.of("Background", "Goals", "User roles", "Scope",
+                "Entry points and information architecture", "Core user flows", "Page layout and interaction prototypes", "Data fields and validation",
+                "API dependencies", "Requirements and acceptance criteria", "Open questions", "Risks", "Changes")) {
             assertTrue(html.contains("<h2>" + heading + "</h2>"), "missing section: " + heading);
         }
-        // Scope is split into two sub-sections under the "功能范围" heading.
-        assertTrue(html.contains("<h3>本次范围</h3>"), "missing in-scope sub-section");
-        assertTrue(html.contains("<h3>非目标</h3>"), "missing non-goal sub-section");
-        for (String state : List.of("正常", "加载", "空", "错误", "权限不足")) {
+        // Scope is split into two sub-sections under the "Scope" heading.
+        assertTrue(html.contains("<h3>In scope</h3>"), "missing in-scope sub-section");
+        assertTrue(html.contains("<h3>Non-goals</h3>"), "missing non-goal sub-section");
+        for (String state : List.of("Normal", "Loading", "Empty", "Error", "Access denied")) {
             assertTrue(html.contains(">" + state + "</th>"), "missing page state: " + state);
         }
     }
@@ -57,7 +57,7 @@ class PrdHtmlRendererTest {
             }
         }
         // An excluded requirement stays visible but is marked, never silently dropped.
-        assertTrue(html.contains("本次排除"));
+        assertTrue(html.contains("Excluded this round"));
     }
 
     @Test
@@ -84,7 +84,7 @@ class PrdHtmlRendererTest {
     @Test
     void prototypeIsSandboxedWithoutSameOriginAndExternalNetworkIsBlocked() {
         PrdDesignData data = sample();
-        data.getPages().get(0).setMockHtml("<button onclick=\"alert(1)\">点我</button>");
+        data.getPages().get(0).setMockHtml("<button onclick=\"alert(1)\">Click me</button>");
 
         String html = PrdHtmlRenderer.render(data);
 
@@ -104,23 +104,23 @@ class PrdHtmlRendererTest {
     void interfaceStatusDistinguishesExistingFromPlanned() {
         PrdDesignData data = new PrdDesignData();
         PrdDesignData.InterfaceDependency existing = new PrdDesignData.InterfaceDependency();
-        existing.setName("查询工单");
+        existing.setName("Query work items");
         existing.setStatus("EXISTING");
         PrdDesignData.InterfaceDependency planned = new PrdDesignData.InterfaceDependency();
-        planned.setName("保存 PRD 版本");
+        planned.setName("Save PRD version");
         planned.setStatus("PLANNED");
         PrdDesignData.InterfaceDependency unknown = new PrdDesignData.InterfaceDependency();
-        unknown.setName("生成预览");
+        unknown.setName("Generate preview");
         unknown.setStatus("TO_BE_CONFIRMED");
         data.setInterfaces(List.of(existing, planned, unknown));
 
         String html = PrdHtmlRenderer.render(data);
 
-        assertTrue(html.contains(">已有</span>"));
-        assertTrue(html.contains(">拟新增</span>"));
-        assertTrue(html.contains(">待确认</span>"));
+        assertTrue(html.contains(">Existing</span>"));
+        assertTrue(html.contains(">Planned</span>"));
+        assertTrue(html.contains(">Unconfirmed</span>"));
         // The document states outright that planned interfaces are not existing capabilities.
-        assertTrue(html.contains("尚未实现"));
+        assertTrue(html.contains("not existing capabilities"));
     }
 
     @Test
@@ -128,20 +128,20 @@ class PrdHtmlRendererTest {
         PrdDesignData data = new PrdDesignData();
         PrdDesignData.OpenQuestion blocking = new PrdDesignData.OpenQuestion();
         blocking.setKey("Q-1");
-        blocking.setQuestion("权限模型如何定义？");
+        blocking.setQuestion("How is the permission model defined?");
         blocking.setBlocking(true);
         PrdDesignData.OpenQuestion resolved = new PrdDesignData.OpenQuestion();
         resolved.setKey("Q-2");
-        resolved.setQuestion("文案语言？");
+        resolved.setQuestion("Copy language?");
         resolved.setResolved(true);
-        resolved.setResolution("跟随用户选择");
+        resolved.setResolution("Follow the choice of the user");
         data.setOpenQuestions(List.of(blocking, resolved));
 
         String html = PrdHtmlRenderer.render(data);
 
-        assertTrue(html.contains(">阻塞</span>"));
-        assertTrue(html.contains(">已解决</span>"));
-        assertTrue(html.contains("跟随用户选择"));
+        assertTrue(html.contains(">Blocking</span>"));
+        assertTrue(html.contains(">Resolved</span>"));
+        assertTrue(html.contains("Follow the choice of the user"));
         assertEquals(List.of(blocking), data.unresolvedBlockingQuestions());
     }
 
@@ -150,74 +150,73 @@ class PrdHtmlRendererTest {
         String html = PrdHtmlRenderer.render(new PrdDesignData());
 
         assertTrue(html.startsWith("<!DOCTYPE html>"));
-        assertTrue(html.contains("<h2>需求与验收标准</h2>"));
-        assertTrue(html.contains("本版未定义需求项"));
+        assertTrue(html.contains("<h2>Requirements and acceptance criteria</h2>"));
+        assertTrue(html.contains("No requirements are defined in this version."));
         // Optional sections are simply absent rather than rendered as empty shells.
-        assertFalse(html.contains("接口依赖"));
-        assertFalse(html.contains("交互原型"));
+        assertFalse(html.contains("API dependencies"));
+        assertFalse(html.contains("interaction prototypes"));
     }
 
     @Test
     void englishDocumentLabelsDoNotTranslateUserContent() {
         PrdDesignData data = sample();
         data.setLanguage("en-US");
-        data.setTitle("用户自定义标题");
+        data.setTitle("User-authored title");
         String html = PrdHtmlRenderer.render(data);
         assertTrue(html.contains("lang=\"en-US\""));
         assertTrue(html.contains("Requirements and acceptance criteria"));
-        assertTrue(html.contains("用户自定义标题"));
-        assertFalse(html.contains("<h2>需求与验收标准</h2>"));
+        assertTrue(html.contains("User-authored title"));
     }
 
     static PrdDesignData sample() {
         PrdDesignData data = new PrdDesignData();
-        data.setTitle("工单批量导入");
-        data.setBackground("运营需要批量导入历史工单。");
-        data.setGoals("支持 CSV 批量导入并给出逐行校验结果。");
-        data.setUserRoles(List.of("运营", "空间管理员"));
-        data.setInScope(List.of("CSV 上传", "逐行校验"));
-        data.setNonGoals(List.of("不做定时导入"));
-        data.setTargetProjectAdaptation("复用 frontend 应用的 antd Upload 与 ThemedTable。");
+        data.setTitle("Bulk work item import");
+        data.setBackground("Operations needs to bulk-import historical work items.");
+        data.setGoals("Support CSV bulk import with per-row validation results.");
+        data.setUserRoles(List.of("Operations", "Workspace admin"));
+        data.setInScope(List.of("CSV upload", "Per-row validation"));
+        data.setNonGoals(List.of("No scheduled import"));
+        data.setTargetProjectAdaptation("Reuse the frontend app's antd Upload and ThemedTable.");
 
         PrdDesignData.FeatureEntry entry = new PrdDesignData.FeatureEntry();
-        entry.setLocation("工单列表页操作区");
-        entry.setCapability("批量导入");
+        entry.setLocation("Work item list page action area");
+        entry.setCapability("Bulk import");
         data.setFeatureEntries(List.of(entry));
 
         PrdDesignData.FlowStep step = new PrdDesignData.FlowStep();
         step.setOrder(1);
-        step.setActor("运营");
-        step.setAction("上传 CSV 并确认导入结果");
+        step.setActor("Operations");
+        step.setAction("Upload the CSV and confirm the import results");
         data.setUserFlows(List.of(step));
 
         PrdDesignData.PageDesign page = new PrdDesignData.PageDesign();
         page.setPageKey("import");
-        page.setName("批量导入弹窗");
+        page.setName("Bulk import dialog");
         page.setRoute("/workitems?import=1");
-        page.setLayout("居中弹窗，上部上传区，下部结果表");
-        page.setInteractions(List.of("选择文件后展示前 10 行预览"));
-        page.setNormalState("展示导入结果表");
-        page.setLoadingState("上传中显示进度");
-        page.setEmptyState("未选择文件时提示");
-        page.setErrorState("解析失败时展示行号与原因");
-        page.setForbiddenState("只读成员不显示入口");
+        page.setLayout("Centered dialog with an upload area on top and a results table below");
+        page.setInteractions(List.of("Show a preview of the first 10 rows after a file is selected"));
+        page.setNormalState("Show the import results table");
+        page.setLoadingState("Show progress during upload");
+        page.setEmptyState("Prompt when no file is selected");
+        page.setErrorState("Show the row number and reason when parsing fails");
+        page.setForbiddenState("Read-only members do not see the entry point");
         data.setPages(List.of(page));
 
         PrdDesignData.DataField field = new PrdDesignData.DataField();
         field.setName("title");
         field.setType("string");
         field.setRequired(true);
-        field.setValidation("1-200 字符");
-        field.setDescription("工单标题");
+        field.setValidation("1-200 characters");
+        field.setDescription("Work item title");
         data.setDataFields(List.of(field));
 
         PrdDesignData.InterfaceDependency existing = new PrdDesignData.InterfaceDependency();
-        existing.setName("创建工单");
+        existing.setName("Create work item");
         existing.setMethod("POST");
         existing.setPath("/api/workitems");
         existing.setStatus("EXISTING");
         PrdDesignData.InterfaceDependency planned = new PrdDesignData.InterfaceDependency();
-        planned.setName("批量导入");
+        planned.setName("Bulk import");
         planned.setMethod("POST");
         planned.setPath("/api/workitems/batch-import");
         planned.setStatus("PLANNED");
@@ -225,26 +224,26 @@ class PrdHtmlRendererTest {
 
         PrdDesignData.Requirement first = new PrdDesignData.Requirement();
         first.setKey("REQ-001");
-        first.setTitle("上传 CSV");
-        first.setDescription("支持 UTF-8 编码的 CSV 文件。");
+        first.setTitle("Upload CSV");
+        first.setDescription("Support UTF-8 encoded CSV files.");
         first.setPriority("P0");
-        first.setAcceptanceCriteria(List.of("超过 10MB 时拒绝并说明原因"));
+        first.setAcceptanceCriteria(List.of("Reject files over 10MB and explain why"));
 
         PrdDesignData.Requirement second = new PrdDesignData.Requirement();
         second.setKey("REQ-002");
-        second.setTitle("定时导入");
+        second.setTitle("Scheduled import");
         second.setExcluded(true);
-        second.setAcceptanceCriteria(List.of("本版不实现"));
+        second.setAcceptanceCriteria(List.of("Not implemented in this version"));
         data.setRequirements(List.of(first, second));
 
         PrdDesignData.OpenQuestion question = new PrdDesignData.OpenQuestion();
         question.setKey("Q-001");
-        question.setQuestion("重复标题是否允许？");
+        question.setQuestion("Are duplicate titles allowed?");
         question.setBlocking(true);
         data.setOpenQuestions(List.of(question));
 
-        data.setRisks(List.of("大文件解析可能超时"));
-        data.setChangeLog("首版。");
+        data.setRisks(List.of("Parsing large files may time out"));
+        data.setChangeLog("First version.");
         return data;
     }
 }

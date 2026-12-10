@@ -19,8 +19,8 @@ public class ExecutorDO {
     private String clientKind;
     private String lastConnectIp;
     private String lastConnectHostname;
-    private String launchConfig;   // 启动配置 JSON: {model, reasoningEffort, contextWindow, memoryMode}
-    private Integer configVersion; // 启动配置乐观锁版本号
+    private String launchConfig;   // Startup config JSON: {model, reasoningEffort, contextWindow, memoryMode}
+    private Integer configVersion; // Optimistic-lock version number of the startup config
     private Date gmtCreate;
     private Date gmtModified;
     private Long creatorId;

@@ -12,8 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 建表语句的契约测试。migration 与 autowonder-schema.sql 必须一致，
- * 否则新环境初始化出来的表结构和存量环境迁移出来的不一样。
+ * Contract test for the CREATE TABLE statements. The migration and autowonder-schema.sql must stay
+ * consistent, otherwise a freshly initialized environment would get a different table structure than
+ * an existing environment migrated in place.
  */
 class ConversationElicitationSchemaContractTest {
 
@@ -29,26 +30,26 @@ class ConversationElicitationSchemaContractTest {
     void migrationCreatesElicitationTableWithIdempotencyKey() throws Exception {
         String definition = normalize(tableDefinition(read(MIGRATION)));
         assertTrue(definition.contains("CREATE TABLE IF NOT EXISTS `" + TABLE + "`"),
-                "migration 必须建 " + TABLE + " 表");
+                "the migration must create the " + TABLE + " table");
         assertTrue(definition.contains(
                         "UNIQUE KEY `uk_conv_request` (`tenant_id`, `conversation_id`, `request_id`)"),
-                "requestId 唯一键是事件重投幂等的基础");
+                "the requestId unique key is the basis of event-redelivery idempotency");
         assertTrue(definition.contains("`schema_json` MEDIUMTEXT"),
-                "requestedSchema 原样存储，长度不可控");
+                "requestedSchema is stored verbatim with uncontrolled length");
         assertTrue(definition.contains("`answer_json` MEDIUMTEXT"),
-                "回答同样是任意 JSON，长度不可控");
+                "the answer is likewise arbitrary JSON with uncontrolled length");
         assertTrue(definition.contains("`status` VARCHAR(16)"),
-                "status 需容纳 PENDING/ANSWERED/DECLINED/EXPIRED/CANCELED");
+                "status must hold PENDING/ANSWERED/DECLINED/EXPIRED/CANCELED");
         assertTrue(definition.contains("`request_id` VARCHAR(64) NOT NULL"),
-                "requestId 是执行器生成的 32 位十六进制，64 足够且留余量");
+                "requestId is executor-generated 32-character hex; 64 is enough with headroom");
         assertTrue(definition.contains("`turn_id` BIGINT NOT NULL"),
-                "卡片必须归属到具体轮次，回答帧要带 turnId 给执行器定位");
+                "cards must belong to a specific turn; the reply frame carries turnId for executor-side correlation");
         assertTrue(definition.contains("KEY `idx_turn` (`tenant_id`, `turn_id`)"),
-                "取消联动按轮次查挂起卡片，需要索引");
+                "cancellation linkage queries pending cards by turn and needs an index");
         assertTrue(definition.contains("KEY `idx_pending_expiry` (`status`, `gmt_create`)"),
-                "过期扫描需要索引，否则定时任务会全表扫");
+                "the expiry scan needs an index, otherwise the scheduled task would full-scan the table");
         assertTrue(definition.contains("AUTO_INCREMENT=10000"),
-                "仓库统一约定自增从 10000 起，避免小 ID 与业务编号混淆");
+                "repository-wide convention: auto-increment starts at 10000 so small IDs are not confused with business numbers");
     }
 
     @Test
@@ -65,7 +66,7 @@ class ConversationElicitationSchemaContractTest {
         current = current.replace(",\n  KEY `idx_answer_delivery_due` (`delivery_status`, `next_delivery_at`, `id`)", "");
         current = current.replace(",\n  KEY `idx_answer_conversation_recent` (`tenant_id`, `conversation_id`, `id`)", "");
         assertEquals(tableDefinition(read(MIGRATION)), current,
-                "autowonder-schema.sql 的建表语句必须与 migration 逐字一致");
+                "the CREATE TABLE statement in autowonder-schema.sql must match the migration verbatim");
     }
 
     private String tableDefinition(String sql) {

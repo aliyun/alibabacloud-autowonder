@@ -27,14 +27,14 @@ describe('tagConditionFilter', () => {
 
   it('serializes conditions without the row id and keeps their order', () => {
     const serialized = serializeTagConditions([
-      draft(1, 'AND', ['前端', 'P1']),
-      draft(2, 'NOT', ['历史']),
+      draft(1, 'AND', ['frontend', 'P1']),
+      draft(2, 'NOT', ['legacy']),
     ]);
 
-    expect(serialized).toBe('[{"op":"AND","tags":["前端","P1"]},{"op":"NOT","tags":["历史"]}]');
+    expect(serialized).toBe('[{"op":"AND","tags":["frontend","P1"]},{"op":"NOT","tags":["legacy"]}]');
     expect(JSON.parse(serialized!)).toEqual([
-      { op: 'AND', tags: ['前端', 'P1'] },
-      { op: 'NOT', tags: ['历史'] },
+      { op: 'AND', tags: ['frontend', 'P1'] },
+      { op: 'NOT', tags: ['legacy'] },
     ]);
   });
 
@@ -44,15 +44,15 @@ describe('tagConditionFilter', () => {
 
   it('reports a condition without tags as incomplete', () => {
     expect(hasIncompleteTagCondition([])).toBe(false);
-    expect(hasIncompleteTagCondition([draft(1, 'AND', ['前端'])])).toBe(false);
-    expect(hasIncompleteTagCondition([draft(1, 'AND', ['前端']), draft(2, 'OR', [])])).toBe(true);
+    expect(hasIncompleteTagCondition([draft(1, 'AND', ['frontend'])])).toBe(false);
+    expect(hasIncompleteTagCondition([draft(1, 'AND', ['frontend']), draft(2, 'OR', [])])).toBe(true);
   });
 
   it('detects serialized payloads past the GET url budget', () => {
     expect(isTagConditionsTooLong([])).toBe(false);
 
-    const fits = serializeTagConditions([draft(1, 'AND', ['前端'])])!.length;
-    expect(isTagConditionsTooLong([draft(1, 'AND', ['前端']), draft(2, 'AND', [])])).toBe(false);
+    const fits = serializeTagConditions([draft(1, 'AND', ['frontend'])])!.length;
+    expect(isTagConditionsTooLong([draft(1, 'AND', ['frontend']), draft(2, 'AND', [])])).toBe(false);
     expect(fits).toBeLessThan(TAG_CONDITIONS_MAX_LENGTH);
 
     const oversizedTag = 'x'.repeat(TAG_CONDITIONS_MAX_LENGTH);

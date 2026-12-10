@@ -21,8 +21,8 @@ interface StripRow {
 }
 
 /**
- * 单面板讲解条：固定在 Chief 面板顶部，承担三段进度、一句指令与退出入口。
- * 只有接入与初始化两个阶段会渲染——发送受理即完成，收尾用一次性提示代替。
+ * Single-panel explainer strip: pinned to the top of the Chief panel, carrying the three-step progress, a one-line instruction and the exit entry.
+ * Only the connect and initialize phases render it — acceptance of the send completes the guide, and a one-time toast replaces the wrap-up.
  */
 export function GuideStrip() {
   const { t } = useTranslation('workspaceGuide');

@@ -15,7 +15,7 @@ export interface ChannelDescriptor {
   Panel: ComponentType<ChannelPanelProps> | null;
 }
 
-// 多渠道扩展缝:新增渠道 = 这里加一项 + 实现对应 Panel。导航与页面壳不变。
+// Multi-channel extension seam: adding a channel = one entry here + the matching Panel. Navigation and the page shell stay unchanged.
 export const CHANNEL_REGISTRY: ChannelDescriptor[] = [
   {
     key: 'DINGTALK',

@@ -21,6 +21,7 @@ class QualityTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix='quality portable ')
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
+        # Intentional Unicode path fixture: keep the Chinese characters.
         self.repo = self.root / 'different repo 名称'
         self.evidence = self.root / 'detached evidence'
         self.repo.mkdir()

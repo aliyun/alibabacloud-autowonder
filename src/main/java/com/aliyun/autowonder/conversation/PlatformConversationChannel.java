@@ -1,9 +1,9 @@
 package com.aliyun.autowonder.conversation;
 
 /**
- * Chief Of Staff 平台管家对话的渠道标识。
- * agent_conversation 的 owner_user_id / title / archived_at / deleted_at 只在该渠道下有语义，
- * 其余渠道保持原行为，字段留空。
+ * Channel identifier for Chief Of Staff platform assistant conversations.
+ * agent_conversation's owner_user_id / title / archived_at / deleted_at are meaningful only on this
+ * channel; other channels keep their original behavior with the fields left empty.
  */
 public final class PlatformConversationChannel {
 

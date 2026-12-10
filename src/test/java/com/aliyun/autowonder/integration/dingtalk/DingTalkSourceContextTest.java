@@ -10,10 +10,10 @@ class DingTalkSourceContextTest {
     private InboundBotMessage sampleMessage() {
         return new InboundBotMessage(
                 "cid-1",
-                "需求群",
+                "Requirement group",
                 "2",
                 "sender-lwcp",
-                "张三",
+                "Zhang San",
                 "123456",
                 "ding-corp",
                 List.of(new InboundBotMessage.AtUser("dt-1", "123456")),
@@ -21,7 +21,7 @@ class DingTalkSourceContextTest {
                 "ding-corp",
                 "bot-user",
                 "ding-robot",
-                "请基于上面的需求设计",
+                "Please design based on the requirement above",
                 "msg-1",
                 "text",
                 "https://oapi.dingtalk.com/robot/sendBySession?session=s1",
@@ -36,7 +36,7 @@ class DingTalkSourceContextTest {
         DingTalkSourceContext parsed = DingTalkSourceContext.parse(context.toJson());
 
         assertNotNull(parsed);
-        assertEquals("张三", parsed.getSenderNick());
+        assertEquals("Zhang San", parsed.getSenderNick());
         assertEquals("123456", parsed.getSenderStaffId());
         assertEquals("https://oapi.dingtalk.com/robot/sendBySession?session=s1",
                 parsed.getSessionWebhook());

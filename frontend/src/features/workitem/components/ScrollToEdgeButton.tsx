@@ -22,7 +22,7 @@ const CONTROL_STYLE: CSSProperties = {
   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.12)',
 };
 
-/** 按钮中线压在内容卡右边框上：边框距容器外沿 = 滚动条宽（叠加滚动条为 0）+ 右内边距，可为负值外溢。 */
+/** The button's centerline sits on the content card's right border: border distance from the container's outer edge = scrollbar width (0 for overlay scrollbars) + right padding; may overflow with a negative value. */
 function computeCenteredRight(el: HTMLElement): number {
   const scrollbarWidth = Math.max(0, el.offsetWidth - el.clientWidth);
   const gutter = parseFloat(getComputedStyle(el).paddingRight) || 0;

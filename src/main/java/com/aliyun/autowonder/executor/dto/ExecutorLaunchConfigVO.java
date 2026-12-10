@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * The launch config shared by the page's 启动命令 dialog and the MCP build_executor_launch_command tool.
+ * The launch config shared by the page's Startup command dialog and the MCP build_executor_launch_command tool.
  * A never-configured executor reports every field null at version 1, so the first write can carry version=1.
  */
 @Getter

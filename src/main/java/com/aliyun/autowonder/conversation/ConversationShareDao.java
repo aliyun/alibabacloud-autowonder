@@ -10,10 +10,11 @@ import java.util.List;
 public interface ConversationShareDao {
 
     /**
-     * uk_conversation_grantee 保证同一被分享人只有一行，重复分享走更新而不是插入，
-     * 这样「撤销后再分享」不会撞上唯一键。
+     * uk_conversation_grantee guarantees one row per grantee; repeated shares update instead of insert,
+     * so "revoke then share again" does not hit the unique key.
      *
-     * <p>返回值不要拿去和 1 比：复活一条已撤销的分享走的是更新，MySQL 会报 2 行受影响。
+     * <p>Do not compare the return value with 1: reviving a revoked share goes through an update, and
+     * MySQL reports 2 affected rows.
      */
     int upsertReadShare(@Param("tenantId") Long tenantId,
             @Param("conversationId") Long conversationId,

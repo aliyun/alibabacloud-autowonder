@@ -39,7 +39,7 @@ class InboundFrameRouterCommandsTest {
                 + "\"status\":\"OK\",\"commands\":\"{\\\"availableCommands\\\":[]}\",\"error\":\"\"}";
         router.route(es, msg);
 
-        // executorId 取自回连会话（es.getExecutorId()），不是帧内容：服务端据此校验归属
+        // executorId comes from the connected session (es.getExecutorId()), not the frame content: the server validates ownership with it
         verify(commandsService).onResult(1L, 9L, 42L, "OK", "{\"availableCommands\":[]}", "");
     }
 }

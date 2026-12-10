@@ -53,21 +53,21 @@ class AuthLocaleIntegrationTest {
 
     static Stream<Arguments> headers() {
         return Stream.of(
-            Arguments.of(null, "未登录或登录已失效"), Arguments.of("", "未登录或登录已失效"),
-            Arguments.of("  ", "未登录或登录已失效"), Arguments.of("zh-CN", "未登录或登录已失效"),
-            Arguments.of("zh-TW", "未登录或登录已失效"), Arguments.of("zh-Hans", "未登录或登录已失效"),
+            Arguments.of(null, "Not signed in or session expired"), Arguments.of("", "Not signed in or session expired"),
+            Arguments.of("  ", "Not signed in or session expired"), Arguments.of("zh-CN", "Not signed in or session expired"),
+            Arguments.of("zh-TW", "Not signed in or session expired"), Arguments.of("zh-Hans", "Not signed in or session expired"),
             Arguments.of("en-GB", "Not signed in or session expired"),
             Arguments.of("zh-CN;q=.2,en-US;q=.8", "Not signed in or session expired"),
             Arguments.of("fr-FR;q=1,en;q=.8", "Not signed in or session expired"),
             Arguments.of("en;q=.8,zh;q=.8", "Not signed in or session expired"),
-            Arguments.of("zh;q=.8,en;q=.8", "未登录或登录已失效"),
-            Arguments.of("en;q=0,zh;q=.2", "未登录或登录已失效"),
+            Arguments.of("zh;q=.8,en;q=.8", "Not signed in or session expired"),
+            Arguments.of("en;q=0,zh;q=.2", "Not signed in or session expired"),
             Arguments.of("zh;q=0,en;q=.2", "Not signed in or session expired"),
             Arguments.of("*;q=1,en;q=.2", "Not signed in or session expired"),
-            Arguments.of("*", "未登录或登录已失效"), Arguments.of("fr", "未登录或登录已失效"),
-            Arguments.of("en;q=0", "未登录或登录已失效"), Arguments.of("zh;q=0,*", "未登录或登录已失效"),
-            Arguments.of("en;q=bad", "未登录或登录已失效"), Arguments.of("en;q=1.1", "未登录或登录已失效"),
-            Arguments.of("en_US", "未登录或登录已失效"));
+            Arguments.of("*", "Not signed in or session expired"), Arguments.of("fr", "Not signed in or session expired"),
+            Arguments.of("en;q=0", "Not signed in or session expired"), Arguments.of("zh;q=0,*", "Not signed in or session expired"),
+            Arguments.of("en;q=bad", "Not signed in or session expired"), Arguments.of("en;q=1.1", "Not signed in or session expired"),
+            Arguments.of("en_US", "Not signed in or session expired"));
     }
 
     @ParameterizedTest @MethodSource("headers")
@@ -110,7 +110,7 @@ class AuthLocaleIntegrationTest {
             assertEquals("request-mvc", english.getHeader("x-acs-request-id"));
             assertNull(LocaleContextHolder.getLocaleContext());
             var chinese = mvc.perform(get("/api/auth/failure")).andReturn().getResponse();
-            assertEquals("无权限", new ObjectMapper().readTree(chinese.getContentAsByteArray()).get("message").asText());
+            assertEquals("Permission denied", new ObjectMapper().readTree(chinese.getContentAsByteArray()).get("message").asText());
             assertNull(LocaleContextHolder.getLocaleContext());
             when(jwt.parse("token")).thenReturn(new TokenPayload(42L, null, "mvc-auth"));
             var active = new UserDO(); active.setStatus(0); active.setIsAdmin(0);
@@ -169,7 +169,7 @@ class AuthLocaleIntegrationTest {
             assertEquals("denial-rid", body.get("request_id").asText());
             assertEquals(java.util.Set.of("unusable","member","level").contains(entry[0]), body.has("traceId"));
             assertEquals(entry[2], log.getErrorCode());
-            assertTrue(log.getErrorMsg().matches(".*[\\p{IsHan}].*"));
+            assertEquals(entry[3], log.getErrorMsg());
             assertNull(LocaleContextHolder.getLocaleContext());
             AutoWonderContext.destroy();
         }
@@ -191,7 +191,7 @@ class AuthLocaleIntegrationTest {
             var thread = new Thread(() -> background.set(Result.fail(ErrorCode.NO_PERMISSION).getMessage()));
             thread.start(); try { thread.join(); } catch (InterruptedException e) { throw new RuntimeException(e); }
         });
-        assertEquals("无权限", background.get());
+        assertEquals("Permission denied", background.get());
         assertSame(previous, LocaleContextHolder.getLocaleContext());
     }
 

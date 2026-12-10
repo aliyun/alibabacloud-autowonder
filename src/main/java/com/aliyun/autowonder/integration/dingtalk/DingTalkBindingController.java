@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/integrations/dingtalk/bindings")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "管理钉钉绑定", actionKey = "access.action.manage_dingtalk_bindings")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "manage DingTalk bindings", actionKey = "access.action.manage_dingtalk_bindings")
 public class DingTalkBindingController {
 
     private static final Logger log = LoggerFactory.getLogger(DingTalkBindingController.class);
@@ -142,7 +142,7 @@ public class DingTalkBindingController {
     private void rejectLegacyPayload(BindingUpsertRequest req) {
         if (req == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.shared_fields_forbidden",
-                    new Object[0], "共享群聊绑定不接受独立机器人凭据或旧模式参数");
+                    new Object[0], "Shared group-chat bindings do not accept independent bot credentials or legacy parameters");
         }
         boolean legacyMode = req.getBindingMode() != null
                 && !req.getBindingMode().isBlank()
@@ -153,14 +153,14 @@ public class DingTalkBindingController {
                 || hasText(req.getStreamEnv()) || hasText(req.getCallbackToken())
                 || hasText(req.getBaseUrl()) || hasText(req.getRegionId())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.shared_fields_forbidden",
-                    new Object[0], "共享群聊绑定不接受独立机器人凭据或旧模式参数");
+                    new Object[0], "Shared group-chat bindings do not accept independent bot credentials or legacy parameters");
         }
     }
 
     private void rejectSharedMode(BindingUpsertRequest req) {
         if (req != null && hasText(req.getBindingMode()) && !"LEGACY".equalsIgnoreCase(req.getBindingMode().trim())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.binding_mode_immutable",
-                    new Object[0], "不允许通过编辑转换绑定模式");
+                    new Object[0], "Binding mode cannot be changed through editing");
         }
     }
 

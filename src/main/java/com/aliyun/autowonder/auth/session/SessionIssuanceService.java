@@ -18,9 +18,10 @@ import java.util.Date;
 import java.util.UUID;
 
 /**
- * 共享会话签发：密码登录与联合登录都在身份校验通过后走这里，
- * 保证两种入口签发的 AW 会话（access/refresh 及用户视图）完全一致。
- * 需要邮箱验证时改为签发 15 分钟受限凭证，不签发可用的普通会话。
+ * Shared session issuance: both password login and federation login come here after identity verification,
+ * guaranteeing that the AW sessions issued by both entries (access/refresh and the user view) are identical.
+ * When email verification is required, a 15-minute restricted credential is issued instead of a usable
+ * regular session.
  */
 @Service
 public class SessionIssuanceService {
@@ -32,7 +33,8 @@ public class SessionIssuanceService {
     private final JwtProperties jwtProperties;
 
     /**
-     * 可选门禁依赖：保留三参构造供既有调用与测试使用；应用运行时由 Spring 注入。
+     * Optional gate dependencies: the three-arg constructor is kept for existing callers and tests;
+     * Spring injects them at application runtime.
      */
     @Autowired(required = false)
     private EmailVerificationPolicyService emailVerificationPolicyService;
@@ -47,7 +49,7 @@ public class SessionIssuanceService {
     }
 
     public LoginResponse issue(UserDO user) {
-        // 所有签发路径（密码登录、联合登录、绑定后登录）共用同一守卫：待审或已注销账号不签发会话。
+        // All issuance paths (password login, federation login, post-binding login) share the same guard: no session is issued for pending-review or deactivated accounts.
         if (UserAccountStates.isPendingReview(user)) {
             throw new BizException(ErrorCode.USER_REGISTRATION_PENDING_REVIEW);
         }

@@ -5,8 +5,8 @@ import { message } from 'antd';
 import { COPY_FEEDBACK_MS, CopyMessageButton } from './CopyMessageButton';
 import { copyTextToClipboard } from '@/shared/lib/clipboard';
 
-// follow 仓库既有模式（shared/ui/CopyContentMenu.test.tsx）：拦库函数而不是 stub
-// navigator.clipboard——降级分支已由 shared/lib/clipboard.test.ts 覆盖。
+// Follow the repo's existing pattern (shared/ui/CopyContentMenu.test.tsx): mock the library function
+// instead of stubbing navigator.clipboard — the fallback branch is already covered by shared/lib/clipboard.test.ts.
 vi.mock('@/shared/lib/clipboard', () => ({
   copyTextToClipboard: vi.fn(),
 }));
@@ -24,10 +24,10 @@ describe('CopyMessageButton', () => {
   });
 
   it('copies the given text verbatim, including markdown fences and newlines', async () => {
-    const text = '方案如下：\n\n```ts\nconst a = 1;\n```\n';
+    const text = 'The plan is as follows:\n\n```ts\nconst a = 1;\n```\n';
     render(<CopyMessageButton text={text} />);
 
-    await userEvent.click(screen.getByRole('button', { name: '复制' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
 
     expect(copyMock).toHaveBeenCalledWith(text);
   });
@@ -35,105 +35,105 @@ describe('CopyMessageButton', () => {
   it('switches to a copied state and reverts after 1.5s', async () => {
     vi.useFakeTimers();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const { container } = render(<CopyMessageButton text="内容" />);
+    const { container } = render(<CopyMessageButton text="Content" />);
 
     expect(screen.queryAllByRole('img')).toHaveLength(0);
-    // 图标本身也要钉住，不能只看无障碍名称：✓ 是唯一的成功反馈（刻意不弹
-    // message），而把 icon 写死成 <CopyOutlined /> 时全套用例仍会绿。
+    // Pin down the icon itself too, not just the accessible name: ✓ is the only success feedback (deliberately no
+    // message toast), and hardcoding the icon to <CopyOutlined /> would still leave the whole suite green.
     expect(container.querySelector('[data-glyph="copy"]')).not.toBeNull();
     expect(container.querySelector('[data-glyph="check"]')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: '复制' }));
-    // findBy* 在假时钟下会挂死（testing-library 只在存在 jest 全局时才自动推进
-    // 计时器），所以显式冲一次微任务队列把 await 的剪贴板 Promise 落地。
+    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    // findBy* hangs under fake clocks (testing-library only auto-advances timers when a jest global exists),
+    // so explicitly flush the microtask queue once to land the awaited clipboard Promise.
     await act(async () => {});
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
     expect(screen.queryAllByRole('img')).toHaveLength(0);
     expect(container.querySelector('[data-glyph="check"]')).not.toBeNull();
     expect(container.querySelector('[data-glyph="copy"]')).toBeNull();
 
-    // 卡住 1.5s 这个边界：早于它不复原、到点才复原
+    // Pin the 1.5s boundary: no revert before it, revert exactly at it
     act(() => { vi.advanceTimersByTime(1499); });
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
     expect(container.querySelector('[data-glyph="check"]')).not.toBeNull();
 
     act(() => { vi.advanceTimersByTime(1); });
-    expect(screen.getByRole('button', { name: '复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
     expect(container.querySelector('[data-glyph="copy"]')).not.toBeNull();
     expect(container.querySelector('[data-glyph="check"]')).toBeNull();
   });
 
   it('resets the 1.5s window on re-click instead of letting the first timer cut ✓ short', async () => {
     vi.useFakeTimers();
-    // fireEvent 而非 userEvent：后者会先 hover，把 antd Tooltip 的内部计时器牵进来。
-    // 同上：假时钟下 findBy* 会挂死，用 act 冲微任务 + 同步 getBy*。
-    render(<CopyMessageButton text="内容" />);
+    // fireEvent instead of userEvent: the latter hovers first, dragging in antd Tooltip's internal timers.
+    // Same as above: findBy* hangs under fake clocks, so use act to flush microtasks + synchronous getBy*.
+    render(<CopyMessageButton text="Content" />);
 
-    fireEvent.click(screen.getByRole('button', { name: '复制' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     await act(async () => {});
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
 
-    // 距首次点击 1000ms，首个计时器还剩 500ms
+    // 1000ms since the first click; the first timer has 500ms left
     act(() => { vi.advanceTimersByTime(1000); });
-    fireEvent.click(screen.getByRole('button', { name: '已复制' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copied' }));
     await act(async () => {});
     expect(copyMock).toHaveBeenCalledTimes(2);
 
-    // 距首次点击已 2000ms（> 1500ms）：若第二次点击没清掉旧计时器，
-    // 旧计时器会在 1500ms 处提前把 ✓ 收回，这里就会挂。
+    // 2000ms since the first click (> 1500ms): if the second click had not cleared the old timer,
+    // the old timer would retract the ✓ early at 1500ms and this would fail.
     act(() => { vi.advanceTimersByTime(1000); });
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
 
-    // 从第二次点击起满 1.5s 才复原
+    // Revert only after a full 1.5s from the second click
     act(() => { vi.advanceTimersByTime(500); });
-    expect(screen.getByRole('button', { name: '复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
   });
 
   it('reports failure and stays in the idle state when the clipboard write fails', async () => {
     copyMock.mockResolvedValue(false);
     const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never);
-    render(<CopyMessageButton text="内容" />);
+    render(<CopyMessageButton text="Content" />);
 
-    await userEvent.click(screen.getByRole('button', { name: '复制' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
 
     expect(errorSpy).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: '复制' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '已复制' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull();
     errorSpy.mockRestore();
   });
 
   it('does not report success through antd message (the check icon is the feedback)', async () => {
     const successSpy = vi.spyOn(message, 'success').mockImplementation(() => ({}) as never);
-    render(<CopyMessageButton text="内容" />);
+    render(<CopyMessageButton text="Content" />);
 
-    await userEvent.click(screen.getByRole('button', { name: '复制' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy' }));
 
-    // 先正向钉住「复制真的发生了」：只断言没弹 success 的话，点击变成空操作
-    // （比如 onClick 被摘掉）这条也会假绿。
-    expect(copyMock).toHaveBeenCalledWith('内容');
-    expect(await screen.findByRole('button', { name: '已复制' })).toBeInTheDocument();
+    // First pin down positively that "the copy really happened": asserting only that no success toast appeared
+    // would leave this case falsely green if the click became a no-op (e.g. onClick removed).
+    expect(copyMock).toHaveBeenCalledWith('Content');
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
     expect(successSpy).not.toHaveBeenCalled();
     successSpy.mockRestore();
   });
 
   it('uses a custom idle label when provided', () => {
-    render(<CopyMessageButton text="内容" label="复制这条消息" />);
+    render(<CopyMessageButton text="Content" label="Copy this message" />);
 
-    expect(screen.getByRole('button', { name: '复制这条消息' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy this message' })).toBeInTheDocument();
   });
 
   it('clears its timer on unmount so it never sets state afterwards', async () => {
     vi.useFakeTimers();
-    // 用 fireEvent 而非 userEvent：后者会先 hover，牵进 antd Tooltip 的内部计时器。
-    // 即便如此 antd Button 的 Wave 动效仍会在点击时自挂一个计时器，所以不能断言
-    // 「卸载后一个计时器都不剩」，只能按 COPY_FEEDBACK_MS 认出自己那一个。
+    // Use fireEvent instead of userEvent: the latter hovers first, dragging in antd Tooltip's internal timers.
+    // Even so, antd Button's Wave effect still schedules its own timer on click, so we cannot assert
+    // "no timers remain after unmount"; we can only recognize our own one by COPY_FEEDBACK_MS.
     const setSpy = vi.spyOn(globalThis, 'setTimeout');
-    const view = render(<CopyMessageButton text="内容" />);
+    const view = render(<CopyMessageButton text="Content" />);
 
-    fireEvent.click(screen.getByRole('button', { name: '复制' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     await act(async () => {});
-    // 先证明反馈计时器真的挂上了，否则下面的「已清理」断言是空洞的
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    // First prove the feedback timer was really scheduled, otherwise the "cleared" assertion below is vacuous
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
     const feedbackTimerIndex = setSpy.mock.calls.findIndex(
       (args) => args[1] === COPY_FEEDBACK_MS,
     );
@@ -143,8 +143,8 @@ describe('CopyMessageButton', () => {
     const clearSpy = vi.spyOn(globalThis, 'clearTimeout');
     view.unmount();
 
-    // 卸载必须清掉它；留着就会在 1.5s 后对已卸载组件 setState
-    // （React 18 已不再为此打警告，靠 console.error 断言抓不到）
+    // Unmount must clear it; otherwise it would setState on an unmounted component after 1.5s
+    // (React 18 no longer warns about this, so a console.error assertion cannot catch it)
     expect(clearSpy).toHaveBeenCalledWith(feedbackTimerId);
     clearSpy.mockRestore();
     setSpy.mockRestore();
@@ -152,17 +152,17 @@ describe('CopyMessageButton', () => {
 
   it('schedules no timer at all when unmounted while the clipboard write is still pending', async () => {
     vi.useFakeTimers();
-    // 卸载发生在 await 期间：清理函数早已跑完，此后挂上的 1.5s 计时器再也没人清，
-    // 上一条用例的 clearTimeout 断言抓不到它。可达路径是终止后的幽灵气泡（合成
-    // id: -1）被落库的 turn 顶掉。
+    // Unmount happens during the await: the cleanup function has already run, so the 1.5s timer scheduled
+    // afterwards can never be cleared, and the previous case's clearTimeout assertion cannot catch it. The reachable
+    // path is a post-termination ghost bubble (synthetic id: -1) being replaced by a persisted turn.
     let settleCopy: (ok: boolean) => void = () => {};
     copyMock.mockReturnValue(new Promise<boolean>((resolve) => { settleCopy = resolve; }));
     const setSpy = vi.spyOn(globalThis, 'setTimeout');
-    const view = render(<CopyMessageButton text="内容" />);
+    const view = render(<CopyMessageButton text="Content" />);
 
-    fireEvent.click(screen.getByRole('button', { name: '复制' }));
-    // 先证明点击真的打到了剪贴板、只是还没落地，否则下面的断言是空洞的
-    expect(copyMock).toHaveBeenCalledWith('内容');
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    // First prove the click really reached the clipboard and just has not landed yet, otherwise the assertions below are vacuous
+    expect(copyMock).toHaveBeenCalledWith('Content');
     const hasFeedbackTimer = () =>
       setSpy.mock.calls.some((args) => args[1] === COPY_FEEDBACK_MS);
     expect(hasFeedbackTimer()).toBe(false);
@@ -172,7 +172,7 @@ describe('CopyMessageButton', () => {
     await act(async () => {});
 
     expect(hasFeedbackTimer()).toBe(false);
-    // 就算真漏了一个，也在这里烧掉它，免得污染后续用例
+    // Even if one really leaked, burn it here so it does not pollute later cases
     act(() => { vi.advanceTimersByTime(COPY_FEEDBACK_MS * 2); });
     setSpy.mockRestore();
   });

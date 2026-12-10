@@ -114,16 +114,16 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
   const queryClient = useQueryClient();
   const admin = useAuthStore(s => s.hasAccess('ADMIN'));
   const canWrite = useAuthStore(s => s.hasAccess('READ_WRITE'));
-  // 浮标与面板头部共用执行器状态：未就绪时角标变琥珀色并写明原因。
+  // The floating puck and panel header share executor status: when not ready, the badge turns amber and states the reason.
   const statusIssue = platformAgentIssue(usePlatformAgentStatus().data?.state);
   const preferenceKey = `chief-of-staff:${userId}:${workspaceId}`;
   const [prefs, setPrefs] = useState(() => preference(preferenceKey));
-  // 入口策略 B：顶栏入口与右下浮标双入口常驻（原型 35 五节已选定）。
+  // Entry strategy B: both the top-bar entry and the bottom-right floating puck stay resident (chosen in prototype 35, section five).
   const [narrow, setNarrow] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 600px)').matches);
   const [images, setImages] = useState<api.ConversationImage[]>([]);
   const filePicker = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
-  // 顶栏入口的主色弱底只在面板打开时出现（原型 35 一节）。
+  // The top-bar entry's soft primary background appears only while the panel is open (prototype 35, section one).
   useEffect(() => { publishChiefPanelOpen(open); return () => publishChiefPanelOpen(false); }, [open]);
   const [history, setHistory] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -136,9 +136,9 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
   const [os, setOs] = useState<'posix' | 'windows'>('posix');
   const pendingMessage = useRef<{ content: string; id: string; path: string | null; imageIds: string[] } | null>(null);
   const scenarioSending = useRef(false);
-  // 引导发送前预留的去重标识；同一次发送的重试必须复用它，成功后清空。
+  // Deduplication id reserved before a guide send; retries of the same send must reuse it, and it is cleared after success.
   const reservedClientMessageId = useRef<string | null>(null);
-  // 引导已创建的会话：重复准备发送时复用，不新建第二个初始化对话。
+  // Conversation already created by the guide: reuse it when preparing to send again instead of creating a second initialization conversation.
   const reservedConversationId = useRef<number | null>(null);
   const draftRef = useRef('');
   const imagesRef = useRef<api.ConversationImage[]>([]);
@@ -223,15 +223,15 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
   useEffect(() => { imagesRef.current = images; }, [images]);
   useEffect(() => { setupRef.current = setup.data; }, [setup.data]);
 
-  // 引导打开 Chief：同一实例，按请求切换 expanded、复用引导会话并按需预填提示词。
+  // Guide opens Chief: same instance; toggle expanded per request, reuse the guide conversation, and prefill the prompt as needed.
   useEffect(() => subscribeChiefOpenPanel(request => {
-    // 引导期间忽略用户入口：顶栏/浮标打开的是同一个 Chief，但会与引导阶段面板抢表面。
+    // Ignore user entries during the guide: the top bar/puck open the same Chief, but would compete with the guide-stage panel for the surface.
     if (request.source === 'user' && guidedRef.current) return;
     setOpen(true);
     setHistory(false);
-    // 引导不接管展开态：沿用用户自己的窗口位置与尺寸，需要全屏由用户自行切换。
+    // The guide does not take over the expanded state: keep the user's own window position and size; the user switches to fullscreen themselves if needed.
     if (request.source !== 'guide' && request.expanded) setPrefs(current => ({ ...current, expanded: true }));
-    // 引导阶段 1 不带会话：清掉上次残留的会话，避免打开时请求已删除的会话报「会话不存在或无权访问」。
+    // Guide stage 1 carries no conversation: clear any leftover conversation so opening does not request a deleted conversation and report "conversation does not exist or you do not have access".
     if (request.conversationId !== null) setPrefs(current => ({ ...current, conversationId: request.conversationId }));
     else if (request.prefill !== null || request.source === 'guide') setPrefs(current => ({ ...current, conversationId: null }));
     if (request.clientMessageId !== null) reservedClientMessageId.current = request.clientMessageId;
@@ -250,7 +250,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
     setPrefs(current => ({ ...current, expanded: false }));
   }), []);
 
-  // 切换语言只替换尚未编辑的默认提示词；用户编辑过的草稿保持原样。
+  // Switching locale only replaces the default prompt that has not been edited yet; a draft the user edited stays as is.
   useEffect(() => {
     const prefill = prefillRef.current;
     if (!prefill || draftRef.current !== prefill.defaultText) return;
@@ -263,7 +263,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
 
   useEffect(() => {
     registerGuideSendPreparation(async existingConversationId => {
-      // 刷新后直接恢复阶段 3 时 setup 查询可能尚未加载，按需现取一次再创建会话。
+      // When stage 3 is restored directly after a refresh, the setup query may not have loaded yet; fetch it once on demand before creating the conversation.
       const setupData = setupRef.current ?? await api.setupStatus();
       const agentId = setupData?.agentId;
       if (!agentId) throw new Error('Chief is not configured');
@@ -290,14 +290,14 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
     return () => registerGuideSendPreparation(null);
   }, [userId, workspaceId]);
 
-  // 阶段 1 只在真实 setup.ready 后通知引导进入初始化阶段；点击“我已启动”本身不推进。
+  // Stage 1 notifies the guide to enter the initialization stage only after setup.ready is truly set; clicking "I have started it" does not advance by itself.
   useEffect(() => {
     if (guided && guideRuntime.stage === 1 && setup.data?.ready) {
       emitGuideEvent({ type: 'setup-ready' });
     }
   }, [guided, guideRuntime.stage, setup.data?.ready]);
 
-  // 等待在线：5 秒刷新由 setup 查询负责，2 分钟后停止自动刷新并提示手动重试。
+  // Waiting for online: the 5-second refresh is handled by the setup query; after 2 minutes, stop auto-refreshing and prompt a manual retry.
   useEffect(() => {
     if (!guidedWaiting) {
       waitStartedAt.current = null;
@@ -348,7 +348,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
         if (!wideBaseline.current) wideBaseline.current = { width: Math.round(rect.width), height: Math.round(rect.height) };
         return;
       }
-      // 拖拽期间的尺寸每帧都在变，等指针抬起后再按最终几何退出宽屏
+      // During dragging the size changes every frame; wait until the pointer is released, then exit wide view based on the final geometry
       pendingResize.current = true;
     });
     observer.observe(panel.current); return () => observer.disconnect();
@@ -379,7 +379,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
     if (!open || !prefs.expanded) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-      // 引导进行中时 Escape 由引导层处理，不能顺手退出 Chief 全屏。
+      // While the guide is in progress, Escape is handled by the guide layer; it must not also exit Chief fullscreen.
       if (guidedRef.current) return;
       const inside = event.target instanceof Node && !!panel.current?.contains(event.target);
       if (!inside && document.activeElement !== document.body) return;
@@ -388,7 +388,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, prefs.expanded]);
-  // 引导面板是唯一表面：Tab 循环留在面板内，避免焦点跑到蒙版下的页面。
+  // The guide panel is the only surface: keep the Tab cycle inside the panel so focus does not escape to the page under the mask.
   useEffect(() => {
     if (!guided || !open) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -466,7 +466,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
     if (suppressClick.current) { suppressClick.current = false; return; }
     const docking = !prefs.docked;
     setPrefs(previous => ({ ...previous, docked: !previous.docked, x: previous.docked ? previous.x : 0 }));
-    // 收起后释放按钮焦点，否则 :focus-within 探出规则会钉住收起态（Chrome 点击/触屏激活保留焦点）
+    // Release button focus after docking, otherwise the :focus-within peek-out rule pins the docked state (Chrome keeps focus on click/touch activation)
     if (docking) event.currentTarget.blur();
   }
   function togglePuck() {
@@ -519,7 +519,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
     conversationNotice(turn.display?.content, 'content', workitemT),
     conversationNotice(turn.display?.error, 'error', workitemT),
   ]]));
-  // 计划归属于产生它的入站轮次；渲染锚点取该轮次之后、下一个入站轮次之前的最后一条回复轮次。
+  // A plan belongs to the inbound turn that produced it; the render anchor is the last reply turn after that turn and before the next inbound turn.
   const planLayout = useMemo(() => {
     const turns = conversation.data?.turns ?? [];
     const directionOf = new Map<number, string>();
@@ -546,9 +546,9 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
     return { anchoredPlans, orphanPlans };
   }, [conversation.data?.turns, plans.data]);
   const pendingPlans = useMemo(() => (plans.data ?? []).filter(plan => plan.status === PENDING).sort(planOrder), [plans.data]);
-  // 收尾阶段只多一条成功讲解；对话本身还在跑，输入区必须保留（处理中即正常禁用/停止态）。
+  // The wrap-up stage only adds one success explanation; the conversation itself is still running, so the composer must stay (processing means the normal disabled/stop state).
   const composerVisible = !history && !guideConfiguring;
-  // 轮询重取会短暂清空 error，导致输入区闪回可输入；按会话 id 锁存失败态，直到取到数据或换会话。
+  // Polling refetches briefly clear error, making the composer flash back to editable; latch the failed state per conversation id until data arrives or the conversation changes.
   const [failedConversation, setFailedConversation] = useState<{ id: number | null; failed: boolean }>({ id: null, failed: false });
   if (conversation.error && (!failedConversation.failed || failedConversation.id !== prefs.conversationId)) {
     setFailedConversation({ id: prefs.conversationId, failed: true });
@@ -556,7 +556,7 @@ function Assistant({ userId, workspaceId, hideLauncher }: { userId: number; work
     setFailedConversation({ id: prefs.conversationId, failed: false });
   }
   const conversationFailed = !!conversation.error || (failedConversation.failed && failedConversation.id === prefs.conversationId);
-  // 输入区两态（原型 35 ⑧）：不可输入时下沉底色并给出原因，不能只靠 antd 的 disabled 文字色区分。
+  // Two composer states (prototype 35 ⑧): when not editable, sink the background and give the reason; do not rely only on antd's disabled text color to distinguish them.
   const inputDisabledReason = conversationFailed
     ? t('composerDisabledError')
     : conversation.data?.archivedAt

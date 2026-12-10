@@ -14,7 +14,7 @@ public interface WorkitemEventDao {
     WorkitemEventDO findById(@Param("tenantId") Long tenantId, @Param("id") Long id);
     List<WorkitemEventDO> listByWorkitem(@Param("workitemId") Long workitemId);
 
-    /** 批量读取指派事件，供工作台列表计算真人本轮等待起点；按 id 升序便于在内存取最新。 */
+    /** Batch-reads assignment events so the workbench list can compute each person's current-round wait start; id ascending makes it easy to pick the latest in memory. */
     List<WorkitemEventDO> listAssignEventsByWorkitemIds(@Param("tenantId") Long tenantId,
                                                         @Param("workitemIds") List<Long> workitemIds);
 }

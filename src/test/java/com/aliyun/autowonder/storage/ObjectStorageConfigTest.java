@@ -60,7 +60,7 @@ class ObjectStorageConfigTest {
         TaskPackageResult first = packager.build(baseCtx());
         assertEquals("https://wonder.example.com/api/mcp", mcpUrlOf(storage.get(first.getOssRef())));
 
-        // 品牌设置里清空域名后，之后打出的包立即回到部署地址，无需重启
+        // After the domain is cleared in branding settings, subsequently built packages immediately fall back to the deployment address without a restart
         when(brandingService.effectiveMcpBaseUrl()).thenReturn("https://daily.auto-wonder.example.com/api/mcp");
         TaskPackageResult second = packager.build(baseCtx());
         assertEquals("https://daily.auto-wonder.example.com/api/mcp", mcpUrlOf(storage.get(second.getOssRef())));
@@ -74,8 +74,8 @@ class ObjectStorageConfigTest {
                 properties("autowonder-task-pkg-daily-tmp-new", "autowonder-artifacts-daily-tmp-new"),
                 brandingService);
 
-        // 部署属性本身在 PlatformBrandingService 启动时校验（含 query/fragment），
-        // 解析结果为空时必须在打包时 fail-closed，而不是写出一个不可用的 MCP 地址
+        // The deployment property itself is validated at PlatformBrandingService startup (including query/fragment);
+        // when the resolved result is blank, packaging must fail closed instead of writing an unusable MCP address
         BizException ex = assertThrows(BizException.class, () -> packager.build(baseCtx()));
 
         assertEquals("17020", ex.getCode());

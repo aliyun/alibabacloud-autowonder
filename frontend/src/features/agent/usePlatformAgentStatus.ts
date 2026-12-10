@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/shared/auth/store';
 import { getPlatformAgentStatus, platformAgentStatusQueryKey } from './platformAgentStatusApi';
 
-// 常驻状态按此间隔复查，执行器上线后无需手动刷新即可消失。
+// The persistent status is rechecked at this interval, so it disappears without a manual refresh once an executor comes online.
 export const PLATFORM_AGENT_STATUS_POLL_MS = 30_000;
 
 export type PlatformAgentIssue = 'NOT_CONFIGURED' | 'OFFLINE';

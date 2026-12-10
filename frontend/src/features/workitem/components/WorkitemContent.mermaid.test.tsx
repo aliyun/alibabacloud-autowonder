@@ -28,10 +28,10 @@ describe('WorkitemContent mermaid entry', () => {
   });
 
   it('renders mermaid fences in the workitem body', async () => {
-    render(<WorkitemContent title="Mermaid 工单" contentMd={'## 图形\n\n```mermaid\nflowchart TD\n  A-->B\n```'} />);
+    render(<WorkitemContent title="Mermaid work item" contentMd={'## Diagram\n\n```mermaid\nflowchart TD\n  A-->B\n```'} />);
 
     await waitFor(() => expect(screen.getByTestId('mermaid-diagram')).toHaveAttribute('data-status', 'rendered'));
     expect(mermaidMock.render).toHaveBeenCalledWith(expect.any(String), 'flowchart TD\n  A-->B');
-    expect(screen.getByRole('heading', { name: '图形' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Diagram' })).toBeInTheDocument();
   });
 });

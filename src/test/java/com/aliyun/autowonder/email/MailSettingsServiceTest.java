@@ -156,7 +156,7 @@ class MailSettingsServiceTest {
         when(dao.updateDraft(any(), anyLong())).thenReturn(1);
 
         UpdateMailSettingsRequest request = request(MailConfig.SECURITY_STARTTLS, MailConfig.AUTH_PASSWORD, null);
-        // 配置字段变化但未测试：只保存草稿，生效配置保持原样。
+        // Config fields changed but untested: only the draft is saved; the active config stays as it was.
         request.setHost("smtp2.example.com");
         service.saveDraft(OPERATOR, request);
 
@@ -232,7 +232,7 @@ class MailSettingsServiceTest {
         assertEquals("enc:new", captor.getValue().getDraftSecretRef());
         assertEquals(2L, captor.getValue().getDraftSecretVersion());
 
-        // 免认证模式不得残留凭据。
+        // No-auth mode must not leave credentials behind.
         service.saveDraft(OPERATOR, request(MailConfig.SECURITY_NONE, MailConfig.AUTH_NONE, null));
         verify(dao, org.mockito.Mockito.times(2)).updateDraft(captor.capture(), anyLong());
         assertNull(captor.getValue().getDraftSecretRef());

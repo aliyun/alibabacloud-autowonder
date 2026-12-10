@@ -366,7 +366,7 @@ class WsDispatchTransportTest {
 
     @Test
     void debugLogCapabilityProbeFailureDoesNotBlockDispatch() throws IOException {
-        // best-effort 不变量：debugLog 组装任何异常不得影响 TASK_DISPATCH 帧下发
+        // Best-effort invariant: no exception during debugLog assembly may affect TASK_DISPATCH frame delivery
         PresenceManager presence = mock(PresenceManager.class);
         transport = new WsDispatchTransport(
                 sessionRegistry, redisManager, nodeIdentity, null, null, presence);

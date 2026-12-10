@@ -28,9 +28,11 @@ public class AgentSdlcResolver {
 
     /**
      * Returns the SDLC id of the agent's current effective version (agent.online_version_id), or null.
-     * 一旦存在生效版本，严格以该版本的 SDLC 为准：即使其 sdlcId 为空(已解除引用)也不回退历史版本，
-     * 避免历史引用被隐式恢复，与 SDLC 删除占用校验(AgentVersionDao.listAgentIdsBySdlcId)口径一致。
-     * 仅当数字人从未发布(无生效版本)时，才回退到其任一版本的 SDLC 绑定。
+     * Once an effective version exists, strictly use that version's SDLC: even if its sdlcId is empty
+     * (reference already removed), do not fall back to historical versions, so historical references are
+     * not implicitly restored. This matches the basis of the SDLC deletion occupancy check
+     * (AgentVersionDao.listAgentIdsBySdlcId). Only when the agent has never been published (no effective
+     * version) do we fall back to the SDLC binding of any of its versions.
      */
     public Long resolveSdlcId(long tenantId, long agentId) {
         AgentDO agent = agentDao.findById(agentId);
@@ -43,7 +45,8 @@ public class AgentSdlcResolver {
                     && Long.valueOf(agentId).equals(online.getAgentId())) {
                 return online.getSdlcId();
             }
-            // 生效版本指针指向的记录不可用(缺失/跨租户/非本数字人)时不回退历史版本，视为无 SDLC 绑定。
+            // When the record pointed to by the effective-version pointer is unavailable
+            // (missing / cross-tenant / not this agent), do not fall back to historical versions; treat as no SDLC binding.
             return null;
         }
         List<AgentVersionDO> versions = agentVersionDao.listByAgent(agentId);

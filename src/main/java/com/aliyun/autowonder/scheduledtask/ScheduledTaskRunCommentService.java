@@ -296,7 +296,7 @@ public class ScheduledTaskRunCommentService {
                 }
             }
             boolean missingTitle = task == null || task.getName() == null || task.getName().isBlank();
-            String title = missingTitle ? "定时任务运行 #" + runId : task.getName();
+            String title = missingTitle ? "Scheduled task run #" + runId : task.getName();
             eventPublisher.publishEvent(new WorkitemCommentMentionedEvent(workspaceId, runId,
                     title, comment.getId(), user.getId(),
                     comment.getAuthorType(), comment.getAuthorRef() == null ? 0L : comment.getAuthorRef(),

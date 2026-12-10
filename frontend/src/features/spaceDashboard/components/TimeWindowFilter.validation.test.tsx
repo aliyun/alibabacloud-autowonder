@@ -36,7 +36,7 @@ describe('TimeWindowFilter range callback validation', () => {
     ['182 calendar days with different times', [end.subtract(180, 'day').endOf('day'), dayjs().startOf('day')]],
   ] as const)('does not publish %s selections or trigger the consumer query', (_name, dates) => {
     const onChange = vi.fn();
-    render(<TimeWindowFilter value={[end.subtract(29, 'day'), end]} onChange={onChange} ariaLabel="范围" />);
+    render(<TimeWindowFilter value={[end.subtract(29, 'day'), end]} onChange={onChange} ariaLabel="Range" />);
     const selection: Parameters<NonNullable<PickerProps['onChange']>>[0] = dates === null ? null : [dates[0], dates[1]];
     act(() => { picker.props!.onChange!(selection, ['', '']); });
     expect(onChange).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ describe('TimeWindowFilter range callback validation', () => {
   it.each([1, 181])('publishes a valid %i-day range exactly once including the boundary', (days) => {
     const onChange = vi.fn();
     const range: [dayjs.Dayjs, dayjs.Dayjs] = [end.subtract(days - 1, 'day'), end];
-    render(<TimeWindowFilter value={[end.subtract(29, 'day'), end]} onChange={onChange} ariaLabel="范围" />);
+    render(<TimeWindowFilter value={[end.subtract(29, 'day'), end]} onChange={onChange} ariaLabel="Range" />);
     act(() => { picker.props!.onChange!(range, ['', '']); });
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(range);

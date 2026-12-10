@@ -1,6 +1,7 @@
 /**
- * 过程节点的展开状态按稳定节点身份保存：渲染窗口只决定挂载哪些 DOM，
- * 节点滚出再滚回时仍保持用户展开的思考/输入/输出。
+ * Expansion state of process nodes is stored by stable node identity: the render window only
+ * decides which DOM is mounted, so a node scrolled out and back again keeps the user-expanded
+ * thinking/input/output sections.
  */
 const MAX_FOLDS = 5000;
 const folded = new Map<string, true>();

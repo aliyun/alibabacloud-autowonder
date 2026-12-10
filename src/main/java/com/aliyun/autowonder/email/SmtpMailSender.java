@@ -8,8 +8,8 @@ import javax.mail.internet.MimeMessage;
 import java.util.Properties;
 
 /**
- * 受限的 SMTP 发信适配：有限连接/读写超时，TLS 校验证书与主机名，
- * STARTTLS 强制升级不允许静默降级，免认证模式不发送残留凭据。
+ * Hardened SMTP delivery adapter: bounded connect/read/write timeouts, TLS verifies the certificate and hostname,
+ * STARTTLS forces the upgrade with no silent downgrade, and no-auth mode sends no leftover credentials.
  */
 @Component
 public class SmtpMailSender {
@@ -29,7 +29,7 @@ public class SmtpMailSender {
         properties.put("mail.smtp.timeout", String.valueOf(TIMEOUT_MILLIS));
         properties.put("mail.smtp.writetimeout", String.valueOf(TIMEOUT_MILLIS));
         properties.put("mail.smtp.auth", String.valueOf(authenticating));
-        // 证书与主机名校验保持默认开启；不提供跳过校验的开关。
+        // Certificate and hostname verification stay on by default; there is no switch to skip verification.
         properties.put("mail.smtp.ssl.checkserveridentity", "true");
         if (MailConfig.SECURITY_STARTTLS.equals(config.getSecurity())) {
             properties.put("mail.smtp.starttls.enable", "true");
@@ -59,7 +59,7 @@ public class SmtpMailSender {
         }
     }
 
-    /** 发信失败统一包装，调用方只读取脱敏分类，不向上暴露 SMTP 原始错误。 */
+    /** Delivery failures are wrapped uniformly; callers only read the sanitized classification, never exposing raw SMTP errors upward. */
     public static class MailDeliveryException extends RuntimeException {
         public MailDeliveryException(Throwable cause) {
             super("mail delivery failed", cause);

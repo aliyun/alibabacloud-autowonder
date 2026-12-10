@@ -60,7 +60,7 @@ class CliExecutorTest {
     @Test
     void parseStreamJsonExtractsFirstJsonObjectFromSurroundingText() {
         String streamOutput = """
-                {"type":"assistant","message":{"content":[{"type":"text","text":"好的，下面是 JSON：\\n{\\\"name\\\":\\\"Autowonder 研发工作流\\\",\\\"steps\\\":[{\\\"order\\\":1,\\\"name\\\":\\\"需求满足性分析\\\",\\\"instructionMd\\\":\\\"判断上下文是否足够。\\\"}]}\\n不要写文件。"}]}}
+                {"type":"assistant","message":{"content":[{"type":"text","text":"OK, here is the JSON:\\n{\\\"name\\\":\\\"Autowonder R&D workflow\\\",\\\"steps\\\":[{\\\"order\\\":1,\\\"name\\\":\\\"Requirement sufficiency analysis\\\",\\\"instructionMd\\\":\\\"Determine whether the context is sufficient.\\\"}]}\\nDo not write files."}]}}
                 {"type":"result","result":"done","session_id":"sess-json-text"}
                 """;
         ByteArrayInputStream in = new ByteArrayInputStream(
@@ -70,7 +70,7 @@ class CliExecutorTest {
 
         assertNotNull(parsed.getExtractedJson());
         assertTrue(parsed.getExtractedJson().startsWith("{\"name\""));
-        assertTrue(parsed.getExtractedJson().contains("需求满足性分析"));
+        assertTrue(parsed.getExtractedJson().contains("Requirement sufficiency analysis"));
     }
 
     @Test
@@ -92,13 +92,13 @@ class CliExecutorTest {
     @Test
     void shellLaunchModeStillEscapesArguments(@TempDir Path workDir) {
         CliExecutor executor = new CliExecutor("claude", 300, "shell", "/bin/bash");
-        List<String> cmd = executor.buildCommand("用户说 'hello'", null, workDir.toString(),
-                null, "只输出 'JSON'");
+        List<String> cmd = executor.buildCommand("User says 'hello'", null, workDir.toString(),
+                null, "Output only 'JSON'");
 
         assertEquals("/bin/bash", cmd.get(0));
         assertEquals("-c", cmd.get(1));
-        assertTrue(cmd.get(2).contains("'用户说 '\\''hello'\\'''"));
-        assertTrue(cmd.get(2).contains("'只输出 '\\''JSON'\\'''"));
+        assertTrue(cmd.get(2).contains("'User says '\\''hello'\\'''"));
+        assertTrue(cmd.get(2).contains("'Output only '\\''JSON'\\'''"));
     }
 
     @Test
@@ -114,11 +114,11 @@ class CliExecutorTest {
     @Test
     void directLaunchModePassesArgumentsWithoutShellQuoting(@TempDir Path workDir) {
         CliExecutor executor = new CliExecutor("claude", 300);
-        List<String> cmd = executor.buildCommand("用户说 'hello'", null, workDir.toString(),
-                null, "只输出 'JSON'");
+        List<String> cmd = executor.buildCommand("User says 'hello'", null, workDir.toString(),
+                null, "Output only 'JSON'");
 
         assertEquals("claude", cmd.get(0));
-        assertTrue(cmd.contains("用户说 'hello'"));
-        assertTrue(cmd.contains("只输出 'JSON'"));
+        assertTrue(cmd.contains("User says 'hello'"));
+        assertTrue(cmd.contains("Output only 'JSON'"));
     }
 }

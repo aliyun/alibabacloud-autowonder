@@ -29,7 +29,7 @@ class ConversationTurnDisplayTest {
             "DISPATCH_FAILED", "EXECUTOR_COMPATIBILITY_FAILED", "DELIVERY_ATTEMPTS_EXHAUSTED"})
     void allSevenFiniteEntriesRoundtripWithExactRawArguments(String code) {
         boolean content = java.util.Set.of("CANCELED", "EMPTY_OUTPUT", "REPLY_FAILED", "DISPATCH_REPLY_FAILED").contains(code);
-        String raw = "\n<b>响应已终止</b> **raw** {{detail}} ' &\r";
+        String raw = "\n<b>Response stopped.</b> **raw** {{detail}} ' &\r";
         Map<String, Object> args = "DELIVERY_ATTEMPTS_EXHAUSTED".equals(code) ? Map.of("attempts", 3)
                 : java.util.Set.of("CANCELED", "EMPTY_OUTPUT").contains(code) ? Map.of() : Map.of("detail", raw);
         String source = ConversationTurnDisplay.source("WORKITEM_CLARIFICATION", content ? "content" : "error", code, args);
@@ -101,22 +101,22 @@ class ConversationTurnDisplayTest {
         ObjectMapper mapper = new ObjectMapper();
         var display = ConversationTurnDisplay.project("PLATFORM_ASSISTANT",
                 ConversationTurnDisplay.source("PLATFORM_ASSISTANT", "content", "REPLY_FAILED",
-                        Map.of("detail", "<b>原始响应</b>")));
-        var image = new PlatformConversationImageService.Image("image-1", "<b>截图</b>.png",
+                        Map.of("detail", "<b>raw response</b>")));
+        var image = new PlatformConversationImageService.Image("image-1", "<b>screenshot</b>.png",
                 "image/png", 42L, "/api/platform/images/image-1");
         var platform = mapper.valueToTree(PlatformTurnVO.builder()
                 .images(java.util.List.of(image)).display(display).build());
         assertEquals(mapper.readTree("""
                 {"id":null,"direction":null,"content":null,"contentHasMore":false,"status":null,"error":null,"gmtCreate":null,
-                 "images":[{"id":"image-1","name":"<b>截图</b>.png","contentType":"image/png",
+                 "images":[{"id":"image-1","name":"<b>screenshot</b>.png","contentType":"image/png",
                             "size":42,"url":"/api/platform/images/image-1"}],
-                 "display":{"content":{"code":"REPLY_FAILED","args":{"detail":"<b>原始响应</b>"}}}}
+                 "display":{"content":{"code":"REPLY_FAILED","args":{"detail":"<b>raw response</b>"}}}}
                 """), mapper.readTree(mapper.writeValueAsString(platform)));
         var clarification = mapper.valueToTree(ClarificationTurnVO.builder().display(display).build());
         assertEquals(mapper.readTree("""
                 {"id":null,"direction":null,"content":null,"contentHasMore":false,"status":null,"error":null,"gmtCreate":null,
                  "attachments":null,
-                 "display":{"content":{"code":"REPLY_FAILED","args":{"detail":"<b>原始响应</b>"}}}}
+                 "display":{"content":{"code":"REPLY_FAILED","args":{"detail":"<b>raw response</b>"}}}}
                 """), mapper.readTree(mapper.writeValueAsString(clarification)));
     }
 

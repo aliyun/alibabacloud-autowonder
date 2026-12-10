@@ -48,7 +48,7 @@ public class TaskDispatchFrame extends OutboundFrame {
     private String memoryMutationPath;
     private String memoryRecallPath;
     private Map<Long, Long> memoryStartingRevisions;
-    /** 仅对声明 DEBUG_LOG_V1 且 dispatch 冻结开关为 true 的执行器下发；否则整段缺省（老 runtime 无感）。 */
+    /** Sent only to executors that declare DEBUG_LOG_V1 and whose dispatch freeze flag is true; otherwise the whole section is absent (older runtimes are unaffected). */
     private DebugLogDirective debugLog;
     private String resumeMode;
     private String resumeSessionBehavior;

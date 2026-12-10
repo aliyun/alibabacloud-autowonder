@@ -21,7 +21,7 @@ public class FeishuChannelSink implements ConversationChannelSink {
     private static final String STATUS_ENABLED = "ENABLED";
     private static final String MODE_SHARED = "SHARED";
     static final String DELIVERY_FAILED =
-            "飞书回复失败，请检查应用权限、网络及原消息是否仍可回复";
+            "Feishu reply failed; check the application permissions, network, and whether the original message can still be replied to";
     private static final Set<Integer> AUTH_BUSINESS_CODES =
             Set.of(-1, 10003, 10014, 99991661, 99991663, 99991668);
 
@@ -97,17 +97,17 @@ public class FeishuChannelSink implements ConversationChannelSink {
             String sourceExternalMsgId, boolean fenced, FeishuBinding[] target) {
         var turn = turns.findByExternalMsgId(conv.getTenantId(), sourceExternalMsgId);
         if (turn == null || !conv.getId().equals(turn.getConversationId())) {
-            throw new ImDeliveryTargetChangedException("飞书回复缺少原消息上下文");
+            throw new ImDeliveryTargetChangedException("Feishu reply is missing the original message context");
         }
         final FeishuSourceContext source;
         try {
             source = json.readValue(turn.getSourceContext(), FeishuSourceContext.class);
         } catch (Exception e) {
-            throw new ImDeliveryTargetChangedException("飞书消息上下文无效");
+            throw new ImDeliveryTargetChangedException("Invalid Feishu message context");
         }
         if (source == null || !source.externalId().equals(sourceExternalMsgId)
                 || !source.conversationId().equals(conv.getChannelConversationId())) {
-            throw new ImDeliveryTargetChangedException("飞书消息上下文不匹配");
+            throw new ImDeliveryTargetChangedException("Feishu message context does not match");
         }
         var binding = fenced
                 ? bindings.findForUpdate(conv.getTenantId(), source.bindingId())
@@ -138,57 +138,57 @@ public class FeishuChannelSink implements ConversationChannelSink {
     private String targetInvalid(AgentConversationDO conv, FeishuSourceContext source,
             FeishuBinding binding, PlatformImChannelConfigDO config) {
         if (binding == null) {
-            return "飞书绑定已删除";
+            return "Feishu binding has been deleted";
         }
         if (!Objects.equals(binding.getTenantId(), conv.getTenantId())) {
-            return "飞书绑定空间已变更";
+            return "Feishu binding workspace has changed";
         }
         if (!STATUS_ENABLED.equals(binding.getStatus())) {
-            return "飞书绑定已停用";
+            return "Feishu binding has been disabled";
         }
         if (!Objects.equals(binding.getAgentId(), conv.getAgentId())) {
-            return "飞书绑定数字人已变更";
+            return "Feishu binding agent has changed";
         }
         ImRouteSnapshot snapshot = source.route();
         if (snapshot == null) {
             // Upgrade-era rows have no snapshot and keep the historical binding rule.
             if (isShared(binding)) {
-                return "共享群聊绑定缺少路由快照，未投递";
+                return "Shared group-chat binding is missing a route snapshot; not delivered";
             }
             if (!Objects.equals(binding.getAppId(), source.appId())) {
-                return "飞书应用已变更";
+                return "Feishu application has changed";
             }
             return null;
         }
         if (!Objects.equals(binding.getId(), snapshot.bindingId())
                 || !Objects.equals(binding.getTenantId(), snapshot.tenantId())
                 || !Objects.equals(binding.getAgentId(), snapshot.agentId())) {
-            return "飞书绑定已变更";
+            return "Feishu binding has changed";
         }
         if (routeVersion(binding) != snapshot.bindingRouteVersion()) {
-            return "飞书绑定路由已变更";
+            return "Feishu binding route has changed";
         }
         if (snapshot.shared()) {
             if (!isShared(binding)) {
-                return "飞书绑定模式已变更";
+                return "Feishu binding mode has changed";
             }
             if (!Objects.equals(binding.getPlatformConfigId(), snapshot.platformConfigId())) {
-                return "共享群聊配置已变更";
+                return "Shared group-chat configuration has changed";
             }
             if (!Objects.equals(binding.getGroupId(), snapshot.groupId())
                     || !Objects.equals(source.chatId(), snapshot.groupId())) {
-                return "共享群聊目标群已变更";
+                return "Shared group-chat target group has changed";
             }
             if (!Objects.equals(binding.getAppId(), source.appId())) {
-                return "飞书应用已变更";
+                return "Feishu application has changed";
             }
             return configInvalid(binding, snapshot, config);
         }
         if (isShared(binding)) {
-            return "飞书绑定模式已变更";
+            return "Feishu binding mode has changed";
         }
         if (!Objects.equals(binding.getAppId(), source.appId())) {
-            return "飞书应用已变更";
+            return "Feishu application has changed";
         }
         return null;
     }
@@ -196,19 +196,19 @@ public class FeishuChannelSink implements ConversationChannelSink {
     private String configInvalid(FeishuBinding binding, ImRouteSnapshot snapshot,
             PlatformImChannelConfigDO config) {
         if (config == null) {
-            return "共享群聊飞书机器人配置已删除";
+            return "Shared group-chat Feishu bot configuration has been deleted";
         }
         if (!Objects.equals(config.getId(), snapshot.platformConfigId())) {
-            return "共享群聊配置已变更";
+            return "Shared group-chat configuration has changed";
         }
         if (!"FEISHU".equals(config.getProvider())) {
-            return "共享群聊渠道已变更";
+            return "Shared group-chat channel has changed";
         }
         if (!Integer.valueOf(1).equals(config.getEnabled())) {
-            return "共享群聊飞书机器人已停用";
+            return "Shared group-chat Feishu bot has been disabled";
         }
         if (routeVersion(config) != snapshot.configRouteVersion()) {
-            return "共享群聊飞书机器人路由已变更";
+            return "Shared group-chat Feishu bot route has changed";
         }
         return null;
     }
@@ -250,13 +250,13 @@ public class FeishuChannelSink implements ConversationChannelSink {
             return new ImDeliveryUnknownException(messageOf(failure), failure);
         }
         String message = messageOf(failure);
-        if (message.contains("共享群聊飞书机器人配置已变更")) {
+        if (message.contains("Shared group-chat Feishu bot configuration has changed")) {
             return new ImDeliveryTargetChangedException(message, failure);
         }
-        if (message.contains("飞书返回无效访问凭证")
-                || message.contains("飞书机器人未启用或无法读取机器人信息")
-                || message.contains("无法读取飞书凭据")
-                || message.contains("凭据不可用")) {
+        if (message.contains("Feishu returned an invalid access credential")
+                || message.contains("The Feishu bot is not enabled or its information cannot be read")
+                || message.contains("Unable to read Feishu credentials")
+                || message.contains("credentials are unavailable")) {
             return new ImDeliveryFailedException(message, failure);
         }
         return new ImDeliveryUnknownException(message, failure);

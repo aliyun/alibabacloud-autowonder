@@ -60,7 +60,7 @@ class WorkspaceAccessLevelTest {
         assertEquals(WorkspaceAccessLevel.READ_ONLY,
                 RequireWorkspaceAccess.class.getDeclaredMethod("value").getDefaultValue());
         assertEquals("", RequireWorkspaceAccess.class.getDeclaredMethod("actionKey").getDefaultValue());
-        assertEquals("访问工作空间资源",
+        assertEquals("access Workspace resources",
                 RequireWorkspaceAccess.class.getDeclaredMethod("action").getDefaultValue());
     }
 

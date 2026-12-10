@@ -174,7 +174,7 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!-- 平台邮件验证码发信：SMTP 密码/授权码与免认证内部中继（工单 #59313）。 -->
+        <!-- Platform email verification-code delivery: SMTP password/authorization code and auth-free internal relay (ticket #59313). -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
@@ -340,13 +340,13 @@
             <version>0.11.5</version>
             <scope>runtime</scope>
         </dependency>
-        <!-- BCrypt(仅取 crypto 模块,不引入完整 Spring Security) -->
+        <!-- BCrypt (crypto module only, without pulling in full Spring Security) -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
             <version>5.7.11</version>
         </dependency>
-        <!-- SQL 解析(租户拦截器) -->
+        <!-- SQL parsing (tenant interceptor) -->
         <dependency>
             <groupId>com.github.jsqlparser</groupId>
             <artifactId>jsqlparser</artifactId>
@@ -393,9 +393,9 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
             <!--
-              覆盖率报告。刻意不配 check 规则的全局阈值：存量覆盖率未知，
-              加全局门槛会让构建直接红掉。增量覆盖率靠 target/site/jacoco
-              的报告逐类核对。
+              Coverage reporting. Global check-rule thresholds are deliberately not configured:
+              legacy coverage is unknown, and a global gate would turn the build red immediately.
+              Incremental coverage is verified class by class against the target/site/jacoco report.
             -->
             <plugin>
                 <groupId>org.jacoco</groupId>

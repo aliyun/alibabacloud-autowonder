@@ -16,7 +16,7 @@ public interface UserDao {
 
     UserDO findById(@Param("id") Long id);
 
-    /** 行锁目标账号：SSO 同名自动绑定在建立身份绑定前串行化并发首次登录。 */
+    /** Row-locks the target account: SSO same-name auto-binding serializes concurrent first logins before establishing the identity binding. */
     UserDO lockById(@Param("id") Long id);
 
     List<UserDO> listByIds(@Param("ids") Collection<Long> ids);
@@ -54,15 +54,16 @@ public interface UserDao {
                       @Param("email") String email,
                       @Param("phone") String phone);
 
-    /** SSO 资料同步：只覆盖昵称，不清空其他列。 */
+    /** SSO profile sync: overwrites only the nickname; does not clear other columns. */
     int updateNickname(@Param("id") Long id, @Param("nickname") String nickname);
 
-    /** SSO 资料同步：只覆盖邮箱；uk_email 冲突由调用方捕获并跳过。 */
+    /** SSO profile sync: overwrites only the email; uk_email conflicts are caught and skipped by the caller. */
     int updateEmail(@Param("id") Long id, @Param("email") String email);
 
     /**
-     * 邮箱变更与验证证据在同一条 UPDATE 内落库：验证成功写入 verified_email/verified_at，
-     * 未验证或验证关闭期间改邮箱则清空证据并置失效标记。
+     * The email change and its verification evidence are persisted in a single UPDATE: successful verification
+     * writes verified_email/verified_at; changing the email while unverified or while verification is off clears
+     * the evidence and sets the invalidated flag.
      */
     int updateProfileWithEmail(@Param("id") Long id,
                                @Param("nickname") String nickname,
@@ -73,30 +74,30 @@ public interface UserDao {
                                @Param("firstVerifiedAt") java.util.Date firstVerifiedAt,
                                @Param("verificationInvalidated") int verificationInvalidated);
 
-    /** 受限验证页的显式完成动作：原子更新邮箱与验证状态。 */
+    /** Explicit completion action on the restricted verification page: atomically updates the email and verification state. */
     int updateEmailWithVerification(@Param("id") Long id,
                                     @Param("email") String email,
                                     @Param("verifiedEmail") String verifiedEmail,
                                     @Param("verifiedAt") java.util.Date verifiedAt,
                                     @Param("firstVerifiedAt") java.util.Date firstVerifiedAt);
 
-    /** 后缀策略变更：撤销验证有效性，保留快照供审计。 */
+    /** Suffix policy change: revokes verification validity but keeps the snapshot for auditing. */
     int invalidateEmailVerification(@Param("id") Long id);
 
-    /** 后缀策略重算范围：全部未删除账号。 */
+    /** Suffix policy recomputation scope: all non-deleted accounts. */
     List<UserDO> listUsersForVerificationPolicy();
 
-    /** 强制验证通知范围：正常状态且邮箱未验证的账号。 */
+    /** Forced-verification notification scope: accounts in normal state whose email is unverified. */
     List<UserDO> listUnverifiedActiveUsers();
 
     UserDO findActiveByEmail(@Param("email") String email);
 
-    // ---- 平台用户管理（平台管理员域；含已删除用户） ----
+    // ---- Platform user management (platform-admin domain; includes deleted users) ----
 
-    /** 全部用户总数（含已删除），列表页固定展示，不随筛选变化。 */
+    /** Total number of all users (including deleted); shown fixed on the list page, unaffected by filters. */
     long countAllUsers();
 
-    /** 管理列表分页查询：全量含已删除；keyword 模糊匹配用户名/昵称/邮箱/手机号及删除前原名快照。 */
+    /** Admin list paginated query: full set including deleted; keyword fuzzy-matches username/nickname/email/phone and the pre-deletion original-name snapshot. */
     List<UserDO> searchUsersForAdmin(@Param("keyword") String keyword,
                                      @Param("status") String status,
                                      @Param("type") String type,
@@ -111,38 +112,39 @@ public interface UserDao {
                             @Param("canCreateWorkspace") Boolean canCreateWorkspace,
                             @Param("workspaceCreationDefaultAllowed") boolean workspaceCreationDefaultAllowed);
 
-    /** 展示专用：可查到已删除用户，供历史数据名称解析使用；鉴权/校验路径继续用 findById。 */
+    /** Display-only: can find deleted users for name resolution of legacy data; authorization/validation paths keep using findById. */
     UserDO findByIdIncludingDeleted(@Param("id") Long id);
 
     List<UserDO> listByIdsIncludingDeleted(@Param("ids") Collection<Long> ids);
 
     /**
-     * 逻辑删除：原用户名/邮箱存入 deleted_* 快照并释放唯一键占用（username 改写、email 置 NULL），
-     * 全部字段在同一条原子 UPDATE 内完成；昵称/头像/手机号/密码/status 保留不动。
+     * Logical deletion: the original username/email go into the deleted_* snapshots and the unique keys are freed
+     * (username rewritten, email set to NULL); all fields are written in one atomic UPDATE. Nickname/avatar/phone/
+     * password/status are left untouched.
      */
     int logicalDeleteUser(@Param("id") Long id,
                           @Param("deletedAt") java.util.Date deletedAt,
                           @Param("deletedBy") Long deletedBy);
 
-    /** 恢复：由快照还原用户名/邮箱并清空删除标记；is_deleted = 1 守卫保证仅已删除用户可被恢复。 */
+    /** Restore: recovers username/email from the snapshots and clears the deletion markers; the is_deleted = 1 guard ensures only deleted users can be restored. */
     int restoreUser(@Param("id") Long id);
 
-    // ---- 自助注册审核与平台级空间创建权限 ----
+    // ---- Self-service registration review and platform-level workspace-creation permission ----
 
-    /** 可用平台管理员：未删除、正常、具有平台管理员标记（通知与联系人列表的唯一口径）。 */
+    /** Available platform administrators: not deleted, normal, carrying the platform-admin flag (the single definition for notifications and the contact list). */
     List<UserDO> listAvailablePlatformAdmins();
 
-    /** 通过审核：仅未删除且待审核的记录可转换，0 行表示已被并发处理。 */
+    /** Approve review: only non-deleted pending-review records can transition; 0 rows means it was already handled concurrently. */
     int approvePendingReview(@Param("id") Long id);
 
     /**
-     * 拒绝审核：复用逻辑删除，但增加 status = 2 守卫，
-     * 使并发通过/拒绝/常规删除中只有先成功的一笔生效。
+     * Reject review: reuses logical deletion but adds a status = 2 guard, so among concurrent
+     * approve/reject/regular-delete operations only the first successful one takes effect.
      */
     int logicalDeletePendingReview(@Param("id") Long id,
                                    @Param("deletedAt") java.util.Date deletedAt,
                                    @Param("deletedBy") Long deletedBy);
 
-    /** 个人空间创建授权位；仅正常账号可改，0 行表示账号已不可编辑。 */
+    /** Personal workspace-creation grant bit; only normal accounts can be changed, 0 rows means the account is no longer editable. */
     int updateWorkspaceCreationGranted(@Param("id") Long id, @Param("granted") int granted);
 }

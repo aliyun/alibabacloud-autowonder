@@ -15,38 +15,38 @@ const node = (kind: TimelineNodeKind | string, over: Partial<TimelineNode> = {})
 
 describe('renderTimelineNode', () => {
   it('renders text nodes as markdown', () => {
-    render(<>{renderTimelineNode(node('text', { text: '**方案**：A' }))}</>);
-    expect(screen.getByText('方案').tagName).toBe('STRONG');
+    render(<>{renderTimelineNode(node('text', { text: '**Option**: A' }))}</>);
+    expect(screen.getByText('Option').tagName).toBe('STRONG');
   });
 
   it('renders thinking nodes inside a collapsed disclosure', () => {
-    const view = render(<>{renderTimelineNode(node('thinking', { text: '让我想想' }))}</>);
-    expect(screen.getByText('思考过程')).toBeInTheDocument();
-    expect(screen.getByText('让我想想')).toBeInTheDocument();
+    const view = render(<>{renderTimelineNode(node('thinking', { text: 'Let me think' }))}</>);
+    expect(screen.getByText('Thinking process')).toBeInTheDocument();
+    expect(screen.getByText('Let me think')).toBeInTheDocument();
     expect(view.container.querySelector('details')?.open).toBe(false);
   });
 
   it('renders tool nodes through the tool call renderer', () => {
     render(<>{renderTimelineNode(node('tool', {
-      tool: { callId: 'c1', tool: 'Bash', status: 'completed', toolKind: 'execute', title: '跑测试' },
+      tool: { callId: 'c1', tool: 'Bash', status: 'completed', toolKind: 'execute', title: 'Run tests' },
     }))}</>);
-    expect(screen.getByText('跑测试')).toBeInTheDocument();
+    expect(screen.getByText('Run tests')).toBeInTheDocument();
   });
 
   it('renders plan nodes as the checklist card', () => {
     render(<>{renderTimelineNode(node('plan', {
-      plan: { entries: [{ content: '写测试', priority: 'high', status: 'pending' }] },
+      plan: { entries: [{ content: 'Write tests', priority: 'high', status: 'pending' }] },
     }))}</>);
     expect(screen.getByTestId('plan-entry-pending-0')).toBeInTheDocument();
   });
 
   it('renders error nodes as danger text and log nodes as a collapsed block', () => {
-    const err = render(<>{renderTimelineNode(node('error', { text: 'provider 挂了' }))}</>);
-    expect(screen.getByText('provider 挂了')).toBeInTheDocument();
+    const err = render(<>{renderTimelineNode(node('error', { text: 'provider is down' }))}</>);
+    expect(screen.getByText('provider is down')).toBeInTheDocument();
     err.unmount();
 
     render(<>{renderTimelineNode(node('log', { text: 'debug line' }))}</>);
-    expect(screen.getByText('日志')).toBeInTheDocument();
+    expect(screen.getByText('Logs')).toBeInTheDocument();
     expect(screen.getByText('debug line')).toBeInTheDocument();
   });
 
@@ -66,42 +66,42 @@ describe('renderTimelineNode', () => {
     expect(view.container.textContent).toBe('');
   });
 
-  // F5：未注册的 eventType 必须留痕。静默丢弃会让新增的 Agent 能力在
-  // 前端凭空消失，且没人知道发生过。
+  // F5: unregistered eventTypes must leave a trace. Silently dropping them would make new agent capabilities
+  // vanish from the frontend without anyone knowing it happened.
   it('falls back to a collapsible raw JSON dump for unknown event types', () => {
     const view = render(<>{renderTimelineNode(node('unknown', {
-      raw: { eventType: 'acp_brand_new', payload: { type: 'acp_brand_new', content: '未来能力' } },
+      raw: { eventType: 'acp_brand_new', payload: { type: 'acp_brand_new', content: 'Future capability' } },
     }))}</>);
 
-    expect(screen.getByText('未识别事件：acp_brand_new')).toBeInTheDocument();
+    expect(screen.getByText('Unrecognized event: acp_brand_new')).toBeInTheDocument();
     const details = view.container.querySelector('details');
     expect(details?.open).toBe(false);
     const dump = screen.getByTestId('timeline-unknown-raw');
     expect(dump.textContent).toContain('acp_brand_new');
-    expect(dump.textContent).toContain('未来能力');
+    expect(dump.textContent).toContain('Future capability');
 
-    fireEvent.click(screen.getByText('未识别事件：acp_brand_new'));
-    expect(dump.textContent).toContain('未来能力');
+    fireEvent.click(screen.getByText('Unrecognized event: acp_brand_new'));
+    expect(dump.textContent).toContain('Future capability');
   });
 
   it('does not throw on an unknown node without any raw payload', () => {
     expect(() => render(<>{renderTimelineNode(node('unknown'))}</>)).not.toThrow();
-    expect(screen.getByText('未识别事件：unknown')).toBeInTheDocument();
+    expect(screen.getByText('Unrecognized event: unknown')).toBeInTheDocument();
   });
 
   it('falls back for a node kind that has no registered renderer at all', () => {
     render(<>{renderTimelineNode(node('acp_future_kind'))}</>);
-    expect(screen.getByText('未识别事件：acp_future_kind')).toBeInTheDocument();
+    expect(screen.getByText('Unrecognized event: acp_future_kind')).toBeInTheDocument();
   });
 
-  // 进行中的问题改由面板的 ElicitationWizard 浮层承担，时间线不再内联交互卡片。
+  // In-progress questions are now handled by the panel's ElicitationWizard overlay; the timeline no longer inlines interactive cards.
   it('renders nothing for a pending elicitation node', () => {
     const view = render(<>{renderTimelineNode(
       node('elicitation', {
         elicitation: {
           requestId: 'req-1',
-          message: '请选择方案',
-          requestedSchema: { type: 'object', properties: { q0: { type: 'string', title: '方案' } } },
+          message: 'Choose an option',
+          requestedSchema: { type: 'object', properties: { q0: { type: 'string', title: 'Option' } } },
           resolved: false,
         },
       }),
@@ -114,19 +114,19 @@ describe('renderTimelineNode', () => {
       node('elicitation', {
         elicitation: {
           requestId: 'req-1',
-          message: '请选择方案',
-          requestedSchema: { type: 'object', properties: { q0: { type: 'string', title: '方案' } } },
+          message: 'Choose an option',
+          requestedSchema: { type: 'object', properties: { q0: { type: 'string', title: 'Option' } } },
           resolved: true, action: 'accept', content: { q0: 'A' },
         },
       }),
     )}</>);
-    expect(screen.getByText('已回答')).toBeInTheDocument();
+    expect(screen.getByText('Answered')).toBeInTheDocument();
     expect(screen.getByTestId('elicitation-answer-q0')).toHaveTextContent('A');
   });
 
-  // 执行详情回放：已答卡片要能看到当初的问题正文，而不只是答案。
-  // qodercli 把问题放在 description 首行，归并后的 resolved 节点带着 requestedSchema，
-  // 渲染层必须把 description 也回显出来。
+  // Execution detail replay: answered cards must show the original question body, not just the answer.
+  // qodercli puts the question on the first line of description; the merged resolved node carries requestedSchema,
+  // and the rendering layer must echo the description as well.
   it('renders the question body of a resolved elicitation node, not just the answer', () => {
     render(<>{renderTimelineNode(
       node('elicitation', {
@@ -138,18 +138,18 @@ describe('renderTimelineNode', () => {
             properties: {
               q0: {
                 type: 'string',
-                title: '技术栈',
-                description: '项目采用什么技术栈?\nNext.js 全栈: 推荐',
-                oneOf: [{ const: 'Next.js 全栈', title: 'Next.js 全栈' }],
+                title: 'Tech stack',
+                description: 'What tech stack does the project use?\nNext.js full-stack: recommended',
+                oneOf: [{ const: 'Next.js full-stack', title: 'Next.js full-stack' }],
               },
             },
           },
-          resolved: true, action: 'accept', content: { q0: 'Next.js 全栈' },
+          resolved: true, action: 'accept', content: { q0: 'Next.js full-stack' },
         },
       }),
     )}</>);
-    expect(screen.getByText('项目采用什么技术栈?')).toBeInTheDocument();
-    expect(screen.getByTestId('elicitation-answer-q0')).toHaveTextContent('Next.js 全栈');
+    expect(screen.getByText('What tech stack does the project use?')).toBeInTheDocument();
+    expect(screen.getByTestId('elicitation-answer-q0')).toHaveTextContent('Next.js full-stack');
   });
 
   it('renders nothing for an elicitation node stripped of its payload', () => {
@@ -178,7 +178,7 @@ it('updates independently rendered timeline labels while preserving raw provider
   expect(screen.getByText('原始思路')).toBeInTheDocument();
   expect(screen.getByTestId('timeline-unknown-raw')).toHaveTextContent('<b>外部内容</b>');
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
-  expect(screen.getByText('思考过程')).toBeInTheDocument();
+  expect(screen.getByText('Thinking process')).toBeInTheDocument();
 });
 
 

@@ -28,10 +28,10 @@ describe('ProjectBackupsPage', () => {
       http.post('/api/workspaces/current/backups', () => { created = true; return ok(backup); }),
     );
     renderPage();
-    await userEvent.click(screen.getByRole('button', { name: /立即备份到云端/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Back up to cloud now/ }));
     expect(await screen.findByText(backup.ossRef)).toBeInTheDocument();
     expect(created).toBe(true);
-    expect(screen.getByRole('button', { name: /下载/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Download/ })).toBeEnabled();
   });
 
   it('does not fetch backup history for non-admin members', async () => {
@@ -39,27 +39,27 @@ describe('ProjectBackupsPage', () => {
     server.use(http.get('/api/workspaces/current/backups', fetch));
     useAuthStore.getState().setAccessLevel('READ_ONLY');
     renderPage();
-    expect(screen.getByText('仅项目管理员可以创建、查看和下载备份。')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /立即备份/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Only project administrators can create, view and download backups.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Back up to cloud/ })).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it('shows failed backups and prevents downloading them', async () => {
     server.use(http.get('/api/workspaces/current/backups', () => ok([
-      { ...backup, status: 'FAILED', ossRef: null, errorMessage: '技能包文件缺失' },
+      { ...backup, status: 'FAILED', ossRef: null, errorMessage: 'The Skill package file is missing' },
     ])));
     renderPage();
-    expect(await screen.findByText('技能包文件缺失')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /下载/ })).toBeDisabled();
+    expect(await screen.findByText('The Skill package file is missing')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download/ })).toBeDisabled();
   });
 
   it('shows the page description, archive hint and empty state before any backup exists', async () => {
     server.use(http.get('/api/workspaces/current/backups', () => ok([])));
     renderPage();
-    expect(screen.getByRole('heading', { name: '项目配置备份' })).toBeInTheDocument();
-    expect(screen.getByText('备份当前项目的配置与知识，下载 ZIP 归档留档或迁移；列表每 5 秒自动轮询运行中任务')).toBeInTheDocument();
-    expect(screen.getByText('ZIP 包包含配置 JSON、技能包和校验清单。备份原始数据上限 64 MiB；下载链接有效期 5 分钟。')).toBeInTheDocument();
-    expect(await screen.findByText('暂无备份记录，点击右上角「立即备份到云端」创建第一份归档')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Project configuration backups' })).toBeInTheDocument();
+    expect(screen.getByText("Back up this project's configuration and knowledge and download a ZIP archive for safekeeping or migration. The list polls running tasks every 5 seconds.")).toBeInTheDocument();
+    expect(screen.getByText('The ZIP contains configuration JSON, Skill packages and checksums. The uncompressed limit is 64 MiB; download links expire in 5 minutes.')).toBeInTheDocument();
+    expect(await screen.findByText('No backups yet. Click "Back up to cloud now" in the top right to create the first archive.')).toBeInTheDocument();
     expect(document.querySelector('[data-glyph="backup"]')).not.toBeNull();
   });
 
@@ -68,8 +68,8 @@ describe('ProjectBackupsPage', () => {
       { ...backup, id: 'running-1', status: 'RUNNING', ossRef: undefined, sizeBytes: undefined },
     ])));
     renderPage();
-    expect(await screen.findByText('备份中')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /下载/ })).toBeDisabled();
+    expect(await screen.findByText('Backing up')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download/ })).toBeDisabled();
   });
 
   it('requests a fresh signed link only when downloading', async () => {
@@ -82,7 +82,7 @@ describe('ProjectBackupsPage', () => {
     renderPage();
     await screen.findByText(backup.ossRef);
     expect(sign).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: /下载/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Download/ }));
     await waitFor(() => expect(click).toHaveBeenCalledOnce());
     expect(sign).toHaveBeenCalledOnce();
     click.mockRestore();

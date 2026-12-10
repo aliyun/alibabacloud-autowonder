@@ -1,17 +1,17 @@
-# 提示词注入核查
+# Prompt Injection Check
 
-验证平台侧的事实注入是否到位(从 turn.started 的 prompt 字段或 runtime-contract.md 检查):
+Verify that the platform-side fact injection is in place (check from the `prompt` field of `turn.started` or from `runtime-contract.md`):
 
-| 检查项 | 标记 | 说明 |
+| Check item | Marker | Description |
 |---|---|---|
-| `## Artifact Lifecycle` | P1 | 步骤边界产出去向 |
-| `## Available Capabilities` | P6 | 实际可用能力清单 |
-| `## Already Accepted Output` | P7 | 前步已接受产出清单(非首步才有) |
-| `## Upstream Delivery` | P7 | 上游交付物清单(非首 dispatch 才有) |
-| `## Step Budget` 或 `【预算约束】` | budget | 规模引导 |
-| `## Checklist` | checklist | 交付检查项 |
-| `is a symlink to` | P3 | 仓库路径是 symlink |
-| `Copy this for the active step` | N4 | step-event 范例 |
-| `evidenceRefs, spelled exactly` | P2 | 字段名警告 |
+| `## Artifact Lifecycle` | P1 | where step-boundary outputs go |
+| `## Available Capabilities` | P6 | list of actually available capabilities |
+| `## Already Accepted Output` | P7 | list of previously accepted outputs (only present after the first step) |
+| `## Upstream Delivery` | P7 | list of upstream deliverables (only present after the first dispatch) |
+| `## Step Budget` or `【Budget Constraint】` | budget | scale guidance |
+| `## Checklist` | checklist | delivery check items |
+| `is a symlink to` | P3 | repository path is a symlink |
+| `Copy this for the active step` | N4 | step-event example |
+| `evidenceRefs, spelled exactly` | P2 | field-name warning |
 
-**如果缺失 → 报告为平台侧问题(用户应升级执行器版本)。**
+**If missing → report as a platform-side issue (the user should upgrade the executor version).**

@@ -38,7 +38,7 @@ public class AuthFilterConfig {
                 emailVerificationPolicyService.getIfAvailable(), emailVerificationTokenService.getIfAvailable());
     }
 
-    /** 兼容既有调用（测试与历史装配）：未提供邮箱验证依赖时保持旧行为。 */
+    /** Compatible with existing calls (tests and legacy wiring): keep the old behavior when email verification dependencies are not provided. */
     FilterRegistrationBean<AuthFilter> authFilterRegistration(
             JwtService jwtService, SessionService sessionService,
             WorkspaceMemberDao workspaceMemberDao, WorkspaceDao workspaceDao, UserDao userDao) {

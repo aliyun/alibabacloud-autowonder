@@ -1,10 +1,10 @@
 import { apiClient } from '@/shared/api/client';
 
 /**
- * 用户级偏好配置（后端 `user_setting` 表）。
+ * User-level preference settings (backend `user_setting` table).
  *
- * key 是开放命名空间，任何用户级偏好都复用这一组接口，不再为单个偏好加专用端点。
- * 值统一是 JSON 文本：标量写 `"shift-enter"`，复杂结构写对象，后端只校验可解析与长度。
+ * key is an open namespace; every user-level preference reuses this set of APIs instead of adding a dedicated endpoint per preference.
+ * Values are always JSON text: scalars are written as `"shift-enter"`, complex structures as objects; the backend only validates parseability and length.
  */
 export interface UserSetting {
   key: string;
@@ -22,7 +22,7 @@ export async function listMySettings(): Promise<UserSetting[]> {
   return resp.data;
 }
 
-/** 未设置过时后端返回 `{ key, valueJson: null }`，不是 404，调用方不需要处理缺失分支。 */
+/** When never set, the backend returns `{ key, valueJson: null }` rather than 404, so callers need no missing-value branch. */
 export async function getMySetting(key: string): Promise<UserSetting> {
   const resp = await apiClient.get<UserSetting>(
     `/api/users/me/settings/${encodeURIComponent(key)}`,

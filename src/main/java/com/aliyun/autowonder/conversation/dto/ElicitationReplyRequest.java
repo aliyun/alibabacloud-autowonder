@@ -3,16 +3,16 @@ package com.aliyun.autowonder.conversation.dto;
 import lombok.Data;
 
 /**
- * 问答卡片的回答入参。
+ * Answer input for a question card.
  *
- * <p>{@code content} 用字符串承载而不是 Map：ACP 的 requestedSchema 是任意
- * JSON Schema，答案结构完全由 Agent 决定，服务端不解释也不重排，原样透传
- * 回执行器最安全。
+ * <p>{@code content} is carried as a String rather than a Map: ACP's requestedSchema is arbitrary
+ * JSON Schema, the answer structure is entirely up to the Agent, and the server neither interprets
+ * nor reorders it — passing it through verbatim to the executor is safest.
  */
 @Data
 public class ElicitationReplyRequest {
-    /** accept 或 decline（用户点「跳过」）。 */
+    /** accept or decline (the user clicked "skip"). */
     private String action;
-    /** accept 时必填的答案 JSON 对象字符串；decline 时忽略。 */
+    /** The answer JSON object string, required on accept; ignored on decline. */
     private String content;
 }

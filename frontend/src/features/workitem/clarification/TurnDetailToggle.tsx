@@ -10,19 +10,19 @@ import { EventSyncStatus } from './EventSyncStatus';
 interface TurnDetailToggleProps {
   workitemId: number | string;
   conversationId: number;
-  /** OUT 气泡自身的轮次 id，只用于标识这个入口。 */
+  /** The OUT bubble's own turn id; used only to identify this entry. */
   turnId: number;
-  /** 事件按 IN 轮次落库，按需加载必须用配对的 IN 轮次 id 去查。 */
+  /** Events are persisted per IN turn; on-demand loading must query with the paired IN turn id. */
   eventTurnId: number;
   coveredQuestionIds?: ReadonlySet<string>;
 }
 
 /**
- * 详情回放只放「过程」，不放「结论」。
+ * Detail replay shows only the "process", not the "conclusion".
  *
- * text 事件累加起来就是这一轮落库的 turn.content（见 hooks.ts 的 streamedText），
- * 而它已经由 OUT 气泡渲染。一起放进详情就会让同一段回复在屏幕上出现两遍。
- * 例外是分窗历史文本（contentWindow），它不在气泡里，必须保留。
+ * The accumulated text events equal the turn.content persisted for this turn (see streamedText in hooks.ts),
+ * and it is already rendered by the OUT bubble. Including it in the details would show the same reply twice
+ * on screen. The exception is windowed history text (contentWindow), which is not in the bubble and must be kept.
  */
 export function processNodesOf(timeline: readonly TimelineNode[]): TimelineNode[] {
   return timeline.filter(node => node.kind !== 'text' || !!node.contentWindow);

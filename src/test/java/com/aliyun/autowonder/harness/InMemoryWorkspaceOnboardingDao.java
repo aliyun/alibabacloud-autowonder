@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** 内存版 DAO：只为单元测试提供与 SQL 语义一致的版本锁、幂等键与快照过期判定。 */
+/** In-memory DAO: provides unit tests only with version locks, idempotency keys and snapshot expiry decisions consistent with SQL semantics. */
 public class InMemoryWorkspaceOnboardingDao implements WorkspaceOnboardingDao {
 
     private final Map<Long, WorkspaceOnboardingDO> onboardings = new LinkedHashMap<>();

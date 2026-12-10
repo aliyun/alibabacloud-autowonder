@@ -16,10 +16,10 @@ import { ArtifactPreviewModal } from './ArtifactPreviewModal';
 import { CommentInteractionCard } from './CommentInteractionCard';
 
 const TIMELINE_PAGE_SIZE = 50;
-// 超过限高的评论正文默认折叠，渲染高度高于该值 + 渐隐余量才提供展开/收起。
+// Comment bodies taller than the clamp are collapsed by default; expand/collapse is offered only when the rendered height exceeds this value + the fade guard.
 const COMMENT_CLAMP_MAX = 220;
 const COMMENT_CLAMP_GUARD = 24;
-// 过滤值是技术值：模块级常量避免 JSX 内裸字符串被 AST 文案检查器误拦。
+// Filter values are technical values: module-level constants keep bare strings in JSX from being flagged by the AST copy checker.
 const FILTER_ALL = 'all' as const;
 const FILTER_COMMENTS = 'comments' as const;
 const FILTER_EVENTS = 'events' as const;
@@ -77,20 +77,20 @@ const CommentCard = memo(function CommentCard({
 }) {
   const { t } = useTranslation('workitem');
   const authorName = externalPrincipalName(item.authorName, item.authorNameFallback);
-  // Lombok 把 boolean isAgent 序列化为 agent，前端 isAgent 恒缺失，以 authorType 为准
+  // Lombok serializes boolean isAgent as agent, so the frontend's isAgent is always missing; authorType is authoritative
   const isAgent = item.authorType === 'AGENT';
-  // 整条评论折叠：头部常驻折叠钮，把正文、展开切换与数字人回复一并收起，只留作者行。
+  // Whole-comment folding: the header keeps a persistent fold button that collapses the body, the expand toggle and agent replies together, leaving only the author row.
   const [folded, setFolded] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [collapsible, setCollapsible] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const bodyOverflows = (element: HTMLDivElement | null) =>
     element != null && element.isConnected && element.scrollHeight > COMMENT_CLAMP_MAX + COMMENT_CLAMP_GUARD;
-  // MarkdownView 同步渲染，挂载即可测高；折叠态 overflow:hidden 不影响 scrollHeight。展开折叠钮会卸载正文，重挂时需重测。
+  // MarkdownView renders synchronously, so height can be measured on mount; overflow:hidden in the collapsed state does not affect scrollHeight. The expand toggle unmounts the body, so re-measure on remount.
   useLayoutEffect(() => {
     setCollapsible(bodyOverflows(bodyRef.current));
   }, [item.content, mentionNames, artifacts, folded]);
-  // 列宽变化后重测，避免挂载瞬间的宽度污染折叠判定。
+  // Re-measure after column width changes so the width at mount time does not pollute the collapse decision.
   useEffect(() => {
     const element = bodyRef.current;
     if (element == null || typeof ResizeObserver === 'undefined') return;
@@ -192,7 +192,7 @@ function eventIconName(eventType?: string | null) {
 }
 
 const SystemCard = memo(function SystemCard({ item, participants }: { item: TimelineItem; participants?: Participant[] }) {
-  // renderSystemItem 走 i18n 单例，需订阅语言变化才能让 memo 卡片随切换重渲染
+  // renderSystemItem uses the i18n singleton; subscribe to language changes so memoized cards re-render on switch
   const { t } = useTranslation('workitem');
   const note = item.eventType === 'STATUS_CHANGE' ? item.note?.trim() : '';
   return (
@@ -226,7 +226,7 @@ export const UnifiedTimeline = memo(function UnifiedTimeline({
   const sectionRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<TimelineFilter>(FILTER_ALL);
-  // 只在 participants 引用变化时重建，避免每次时间线渲染都给所有评论换一个新的 mentionNames 引用。
+  // Rebuild only when the participants reference changes, so every timeline render does not hand all comments a new mentionNames reference.
   const mentionNames = useMemo(
     () => participants
       .map((participant) => participant.name)
@@ -238,13 +238,13 @@ export const UnifiedTimeline = memo(function UnifiedTimeline({
 
   const commentCount = useMemo(() => items.filter((item) => item.type === 'comment').length, [items]);
   const eventCount = items.length - commentCount;
-  // API 按最新在前返回，窗口取数组头部即最近 N 条；展开时在下方追加更旧条目，当前视口不移动。
+  // The API returns newest first; the window takes the array head, i.e. the latest N items. Expanding appends older entries below without moving the current viewport.
   const filteredItems = filter === FILTER_COMMENTS
     ? items.filter((item) => item.type === 'comment')
     : filter === FILTER_EVENTS
       ? items.filter((item) => item.type !== 'comment')
       : items;
-  // 服务端无限加载模式下由父级追加窗口；本地模式在观察器触发时扩大可见条数。
+  // In server-side infinite loading the parent appends the window; in local mode the observer trigger grows the visible count.
   const hiddenCount = Math.max(0, filteredItems.length - visibleCount);
   const more = onLoadMore ? hasMore : hiddenCount > 0;
   const loadRef = useRef({ loading, loadingMore, more, onLoadMore, count: filteredItems.length });
@@ -315,7 +315,7 @@ export const UnifiedTimeline = memo(function UnifiedTimeline({
         ) : (
           <div className="aw-tl-feed">
             {visibleItems.map((item) => (
-              // 评论与系统事件的 ID 序列重叠，key 需带类型限定，否则切换过滤器会错位复用节点。
+              // Comment and system-event ID sequences overlap; keys need a type qualifier, otherwise switching filters reuses nodes in the wrong places.
               <div key={`${item.type}-${item.id}`} data-testid="timeline-item" className="aw-tl-entry">
                 {item.type === 'comment'
                   ? (

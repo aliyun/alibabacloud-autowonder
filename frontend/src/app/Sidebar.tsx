@@ -43,9 +43,9 @@ export interface NavEntry {
   labelKey: NavLabelKey;
   icon: string;
   aliases?: string[];
-  /** 面板分组标题；同组连续项只渲染一次标题，未设置的面板保持扁平列表。 */
+  /** Panel group title; consecutive items in the same group render the title only once, and panels without groups stay a flat list. */
   groupLabelKey?: NavLabelKey;
-  /** 定时任务相关页面随空间能力门控，未就绪时不显示。 */
+  /** Scheduled-task-related pages are gated by the workspace capability and hidden until ready. */
   requiresScheduledTasks?: boolean;
 }
 
@@ -60,7 +60,7 @@ export interface NavSpace {
 
 const AGENTS_ITEM_KEY = '/agents';
 
-/** 34j：轨道只留交付 / 洞察两个内容空间，分组标题与页面项直接在轨道上；两者都没有面板。 */
+/** 34j: the rail keeps only the Delivery / Insights content spaces, with group titles and page items directly on the rail; neither has a panel. */
 export const NAV_SPACES: NavSpace[] = [
   {
     key: 'delivery',
@@ -84,7 +84,7 @@ export const NAV_SPACES: NavSpace[] = [
   },
 ];
 
-/** 设置是唯一带面板的空间：数字员工与知识作为分组并入，其余为原设置中心页面。 */
+/** Settings is the only space with a panel: Agents and Knowledge are merged in as groups, the rest are the original settings center pages. */
 export const SETTINGS_SPACE: NavSpace = {
   key: 'settings',
   labelKey: 'nav.settingsHub',
@@ -134,7 +134,7 @@ export function resolveSelectedNavKey(pathname: string) {
     .sort((a, b) => b.key.length - a.key.length)[0]?.key ?? '';
 }
 
-/** ≤1080 轨道自动收起为 56；≤900 再让设置面板变浮层。测试环境无 matchMedia 时按桌面处理。 */
+/** ≤1080 auto-collapses the rail to 56; ≤900 turns the settings panel into an overlay. Without matchMedia in the test environment, treat as desktop. */
 const COMPACT_QUERY = '(max-width: 1080px)';
 const OVERLAY_QUERY = '(max-width: 900px)';
 
@@ -246,7 +246,7 @@ export function Sidebar({
 
   const onSettingsItem = SETTINGS_SPACE.items.some((item) => navItemMatchesPath(item, location.pathname));
 
-  // 窄屏浮层只负责打开；不在设置页时点设置直接落到上次访问的设置页（没有则第一项）。
+  // The narrow-screen overlay only handles opening; when not on a settings page, clicking Settings lands on the last visited settings page (or the first item if none).
   const openSettings = () => {
     setSelectedSpaceKey('settings');
     if (overlay) {
@@ -267,7 +267,7 @@ export function Sidebar({
     navigate(key);
   };
 
-  // 轨道只留图标时用 Tooltip 即时显示名称；展开态不需要。
+  // When the rail shows icons only, use Tooltip to show names immediately; not needed in the expanded state.
   const railTooltipVisible = iconOnly;
 
   const renderRailItem = (space: NavSpace, item: NavEntry) => {

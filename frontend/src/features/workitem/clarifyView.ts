@@ -1,16 +1,18 @@
 /**
- * 需求澄清视图状态的 URL 编解码。
+ * URL encoding/decoding of the requirement clarification view state.
  *
- * 澄清视图（进度/澄清、全屏、当前数字人、当前会话）此前只活在 React 内存态里，
- * 浏览器一刷新就全部丢失，用户被弹回工单进度上下文。把这几个值挂到
- * `/workitems/:id` 的查询参数上之后，刷新与分享链接都能落回同一屏。
+ * The clarification view (progress/clarify, fullscreen, current agent, current conversation) previously
+ * lived only in React in-memory state and was lost on every browser refresh, bouncing the user back to
+ * the work item progress context. Putting these values into the query parameters of `/workitems/:id`
+ * lets both refreshes and shared links land on the same screen.
  *
- * 这里是纯函数、不碰 router，方便把畸形参数（负数、非数字、超范围）挡在组件外。
+ * These are pure functions that never touch the router, so malformed parameters (negative, non-numeric,
+ * out of range) can be kept outside the components.
  */
 
 export type ClarifyPanelMode = 'progress' | 'clarify';
 
-/** 数字人与会话是澄清面板内部的上下文，恢复时成对下发。 */
+/** Agent and conversation are context internal to the clarification panel; they are delivered as a pair on restore. */
 export interface ClarifyContext {
   agentId: number | null;
   conversationId: number | null;
@@ -42,8 +44,8 @@ function readPositiveInt(raw: string | null): number | null {
 }
 
 export function readClarifyView(search: URLSearchParams): ClarifyView {
-  // 非澄清态下全屏/数字人/会话都没有意义，直接归零：
-  // 手改 URL 或旧链接残留参数都不该让页面进入自相矛盾的状态。
+  // Outside clarify mode, fullscreen/agent/conversation are meaningless, so zero them out directly:
+  // hand-edited URLs or leftover parameters from old links must not put the page into a self-contradictory state.
   if (search.get(CLARIFY_PANEL_PARAM) !== CLARIFY_PANEL_VALUE) {
     return { ...PROGRESS_VIEW };
   }
@@ -55,9 +57,10 @@ export function readClarifyView(search: URLSearchParams): ClarifyView {
   };
 }
 
-/** URLSearchParams.toString() 对键顺序敏感（delete 后再 set 会把键挪到末尾），
- *  用它去重会把语义等价、只是换了顺序的写入当成变化，多触发一次 replace 导航。
- *  写回前按澄清视图的四个字段逐项比较才是语义去重。 */
+/** URLSearchParams.toString() is sensitive to key order (delete then set moves the key to the end);
+ *  deduping with it would treat semantically equivalent writes that merely reordered keys as changes,
+ *  triggering one extra replace navigation. Comparing the four clarification-view fields one by one
+ *  before writing back is the semantic dedup. */
 export function isSameClarifyView(left: ClarifyView, right: ClarifyView): boolean {
   return (
     left.mode === right.mode
@@ -81,8 +84,9 @@ export function writeClarifyView(
       ? patch.conversationId
       : current.conversationId,
   };
-  // 返回进度就没有「澄清视图」可言：全屏与会话上下文一并清掉，
-  // 否则下一次进入澄清会被上一轮的旧参数绑架。
+  // Returning to progress means there is no "clarification view" to speak of: clear fullscreen and the
+  // conversation context together, otherwise the next entry into clarification would be hijacked by the
+  // previous round's stale parameters.
   if (merged.mode === 'progress') {
     merged.fullscreen = false;
     merged.agentId = null;

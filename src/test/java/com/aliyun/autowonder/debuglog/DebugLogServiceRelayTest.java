@@ -181,12 +181,12 @@ class DebugLogServiceRelayTest {
 
         ArgumentCaptor<DebugLogDO> cap = ArgumentCaptor.forClass(DebugLogDO.class);
         verify(debugLogDao).insert(cap.capture());
-        // 设计文档 §4.6：中转先行登记，dispatch_status/truncated 以 TASK_RESULT 回报收尾
+        // Design doc §4.6: the relay registers first; dispatch_status/truncated are finalized by the TASK_RESULT report
         assertEquals("RUNNING", cap.getValue().getDispatchStatus());
         assertNull(cap.getValue().getSha256());
     }
 
-    // 补插竞态（S10 适配，S9 Issue 1 同款）：竞态分支必须留 reason token 痕迹，不得静默。
+    // Backfill-insert race (S10 adaptation, same as S9 Issue 1): the race branch must leave a reason token trace, never silent.
 
     @Test
     void relayInsertRaceFallsBackToUpdateOnWinnerRow() {
@@ -195,7 +195,7 @@ class DebugLogServiceRelayTest {
         DebugLogDO winner = new DebugLogDO();
         winner.setId(13L);
         winner.setStatus(DebugLogStatus.PENDING);
-        // 首次 findByDispatchId 返回 null（触发补插），竞态后重读返回 winner。
+        // The first findByDispatchId returns null (triggering the backfill insert); the re-read after the race returns the winner.
         when(debugLogDao.findByDispatchId(900L)).thenReturn(null, winner);
         doThrow(new DuplicateKeyException("uk_dispatch")).when(debugLogDao).insert(any(DebugLogDO.class));
 
@@ -203,7 +203,7 @@ class DebugLogServiceRelayTest {
                 () -> service().recordRelayUpload(100L, 900L, "debug/200/DevAgent-run-1.log.gz",
                         1, 7L, null));
 
-        // 与结果路径同款收敛：winner 行改走 updateOnResult（dispatchStatus 传 null 保留既有值）。
+        // Same convergence as the result path: the winner row goes through updateOnResult (dispatchStatus passed as null keeps the existing value).
         verify(debugLogDao).updateOnResult(13L, DebugLogStatus.UPLOADED, "RELAY", 7L, null,
                 null, null, null);
         assertEquals(1, warns.size());
@@ -218,8 +218,9 @@ class DebugLogServiceRelayTest {
         when(debugLogDao.findByDispatchId(900L)).thenReturn(null);
         doThrow(new DuplicateKeyException("uk_dispatch")).when(debugLogDao).insert(any(DebugLogDO.class));
 
-        // best-effort 中转登记路径：读不到 winner 也不 rethrow（controller 侧另有 catch-all，
-        // rethrow 只会变成一条泛化 warn），留 INSERT_RACE_UNREADABLE 痕迹后正常返回。
+        // best-effort relay registration path: even when the winner is unreadable, do not rethrow
+        // (the controller side has its own catch-all; a rethrow would only become a generic warn);
+        // leave an INSERT_RACE_UNREADABLE trace and return normally.
         List<String> warns = captureAt(Level.WARN,
                 () -> service().recordRelayUpload(100L, 900L, "debug/200/DevAgent-run-1.log.gz",
                         1, 7L, null));
@@ -231,7 +232,7 @@ class DebugLogServiceRelayTest {
                 "reason=DEBUG_LOG_INSERT_RACE_UNREADABLE");
     }
 
-    // S10 Important#1：中转 filesMetadata 的 sha256 是第二个消费点，同一套消毒规则。
+    // S10 Important#1: the sha256 in relay filesMetadata is the second consumption point, with the same sanitization rules.
 
     @ParameterizedTest(name = "[{index}] reported={0}")
     @MethodSource("com.aliyun.autowonder.debuglog.DebugLogServiceResultReportTest#sha256Vectors")
@@ -252,7 +253,7 @@ class DebugLogServiceRelayTest {
         assertEquals(expected, sha.getValue());
         assertTrue(sha.getValue() == null
                         || sha.getValue().codePointCount(0, sha.getValue().length()) <= 80,
-                "入库 sha256 不得超过列宽 80：" + sha.getValue());
+                "persisted sha256 must not exceed the column width of 80: " + sha.getValue());
     }
 
     @Test
@@ -271,11 +272,11 @@ class DebugLogServiceRelayTest {
 
     private static void assertTokens(String message, String... tokens) {
         for (String token : tokens) {
-            assertTrue(message.contains(token), () -> "日志缺少 " + token + "：" + message);
+            assertTrue(message.contains(token), () -> "log missing " + token + ": " + message);
         }
     }
 
-    /** 仿 {@code DebugLogServiceResultReportTest} 的 log4j2 捕获器：收 DebugLogService 指定级别的格式化消息。 */
+    /** Modeled on the log4j2 capturer in {@code DebugLogServiceResultReportTest}: collects DebugLogService formatted messages at the given level. */
     private static List<String> captureAt(Level level, Runnable action) {
         Logger logger = (Logger) LogManager.getLogger(DebugLogService.class);
         Level previousLevel = logger.getLevel();

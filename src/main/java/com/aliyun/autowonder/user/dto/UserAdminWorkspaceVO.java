@@ -5,14 +5,14 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 用户详情内的单条有效空间成员关系（空间名称、权限级别、加入时间）。 */
+/** A single active workspace membership inside the user detail (workspace name, access level, join time). */
 @Getter
 @Setter
 public class UserAdminWorkspaceVO {
     private Long workspaceId;
     private String name;
     private String accessLevel;
-    /** 该空间是否以该用户为所有者；owner 不可被移除、不可被降级。 */
+    /** Whether this user owns the workspace; the owner cannot be removed or demoted. */
     private Boolean isOwner;
     private Date joinedAt;
 }

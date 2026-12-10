@@ -539,14 +539,14 @@ public class ProviderModelCatalogService implements DisposableBean {
 
     private void requireSupportedProvider(String provider) {
         if (!isSupportedProvider(provider)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.catalog.provider_invalid", null, "仅支持 qoder 或 qodercn provider");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.catalog.provider_invalid", null, "Only qoder or qodercn providers are supported.");
         }
     }
 
     private void requireTenant(long tenantId) {
         if (tenantId <= 0) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.catalog.workspace_required", null,
-                    "缺少有效工作空间，无法读取模型目录");
+                    "A valid workspace is required to read the model catalog.");
         }
     }
 

@@ -14,10 +14,10 @@ const mockMembers = [
     userId: 1,
     username: 'admin',
     email: 'admin@co.com',
-    nickname: '管理员',
+    nickname: 'Administrator',
     accessLevel: 'ADMIN',
     roleId: 13, roleCode: 'ADMIN', roleName: null, readOnlyDomains: [],
-    identityTags: ['需求管理员'],
+    identityTags: ['Requirement administrator'],
     joinedAt: '2026-07-01',
     owner: true,
   },
@@ -25,10 +25,10 @@ const mockMembers = [
     userId: 2,
     username: 'dev1',
     email: 'dev1@co.com',
-    nickname: '开发者',
+    nickname: 'Developer',
     accessLevel: 'READ_WRITE',
     roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [],
-    identityTags: ['澄清员', '开发'],
+    identityTags: ['Clarifier', 'Development'],
     joinedAt: '2026-07-05',
     owner: false,
   },
@@ -43,10 +43,10 @@ beforeEach(() => {
     id: 1,
     username: 'admin',
     email: 'admin@co.com',
-    nickname: '管理员',
+    nickname: 'Administrator',
   });
   useAuthStore.getState().setCurrentWorkspace(
-    { id: 7, name: '测试工作空间', description: '' },
+    { id: 7, name: 'Test workspace', description: '' },
     'ADMIN',
   );
   server.use(
@@ -109,7 +109,7 @@ function stubAccessRequests(data: unknown[] = []) {
 
 async function waitForAdminControls() {
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: '移交 Owner' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Transfer Owner' })).toBeEnabled();
   });
 }
 
@@ -120,12 +120,12 @@ describe('MembersPage', () => {
 
     expect(await screen.findByText('dev1@co.com')).toBeInTheDocument();
 
-    await selectRole(user, '按角色筛选', '读写者');
+    await selectRole(user, 'Filter by role', 'Collaborator');
 
     expect(screen.getByText('dev1@co.com')).toBeInTheDocument();
     expect(screen.queryByText('admin@co.com')).not.toBeInTheDocument();
 
-    await selectRole(user, '按角色筛选', '管理员');
+    await selectRole(user, 'Filter by role', 'Administrator');
 
     expect(screen.getByText('admin@co.com')).toBeInTheDocument();
     expect(screen.queryByText('dev1@co.com')).not.toBeInTheDocument();
@@ -148,18 +148,18 @@ describe('MembersPage', () => {
 
     const row = (await screen.findByText('newbie')).closest('tr');
     expect(within(row!).getAllByText('-').length).toBeGreaterThanOrEqual(2);
-    expect(within(row!).getByText('只读者')).toBeInTheDocument();
+    expect(within(row!).getByText('Viewer')).toBeInTheDocument();
   });
 
   it('renders owner, role names, and raw identity tags', async () => {
     renderPage();
 
     await screen.findByText('admin@co.com');
-    expect(screen.getByLabelText('工作空间所有者')).toBeInTheDocument();
-    expect(screen.getByText('读写者')).toBeInTheDocument();
-    expect(screen.getByText('需求管理员')).toBeInTheDocument();
-    expect(screen.getByText('澄清员')).toBeInTheDocument();
-    expect(screen.queryByText('分配角色')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Workspace Owner')).toBeInTheDocument();
+    expect(screen.getByText('Collaborator')).toBeInTheDocument();
+    expect(screen.getByText('Requirement administrator')).toBeInTheDocument();
+    expect(screen.getByText('Clarifier')).toBeInTheDocument();
+    expect(screen.queryByText('Assign role')).not.toBeInTheDocument();
   });
 
   it('synchronizes the refreshed current membership into the auth store', async () => {
@@ -199,16 +199,16 @@ describe('MembersPage', () => {
     const devRow = (await screen.findByText('dev1@co.com')).closest('tr');
     expect(devRow).not.toBeNull();
     await waitForAdminControls();
-    await user.click(within(devRow!).getByRole('button', { name: '编辑成员' }));
-    await selectRole(user, '角色', '只读者');
-    const tagsInput = screen.getByRole('combobox', { name: '身份标签' });
-    await user.type(tagsInput, '验收员{enter}');
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
+    await user.click(within(devRow!).getByRole('button', { name: 'Edit member' }));
+    await selectRole(user, 'Role', 'Viewer');
+    const tagsInput = screen.getByRole('combobox', { name: 'Identity tags' });
+    await user.type(tagsInput, 'Acceptance reviewer{enter}');
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => {
       expect(accessHandler).toHaveBeenCalledWith({ roleId: 11 });
       expect(tagsHandler).toHaveBeenCalledWith({
-        identityTags: ['澄清员', '开发', '验收员'],
+        identityTags: ['Clarifier', 'Development', 'Acceptance reviewer'],
       });
     });
   });
@@ -221,12 +221,12 @@ describe('MembersPage', () => {
     renderPage();
     const row = (await screen.findByText('dev1@co.com')).closest('tr');
     await waitForAdminControls();
-    await user.click(within(row!).getByRole('button', { name: '编辑成员' }));
-    expect(screen.queryByText('访问等级')).not.toBeInTheDocument();
+    await user.click(within(row!).getByRole('button', { name: 'Edit member' }));
+    expect(screen.queryByText('Access level')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    // 未改动时保存按钮不可用，避免发出空写请求。
-    expect(screen.getByRole('button', { name: /保\s*存/ })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: /取\s*消/ }));
+    // The save button stays disabled until something changes, to avoid empty write requests.
+    expect(screen.getByRole('button', { name: /Save/ })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /Cancel/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(roleHandler).not.toHaveBeenCalled();
     expect(tagsHandler).not.toHaveBeenCalled();
@@ -236,7 +236,7 @@ describe('MembersPage', () => {
     const user = userEvent.setup();
     const writeHandler = vi.fn();
     useAuthStore.getState().setCurrentWorkspace(
-      { id: 7, name: '测试工作空间', description: '' },
+      { id: 7, name: 'Test workspace', description: '' },
       'READ_ONLY',
     );
     server.use(
@@ -255,26 +255,26 @@ describe('MembersPage', () => {
 
     const devRow = (await screen.findByText('dev1@co.com')).closest('tr');
     expect(devRow).not.toBeNull();
-    const transferButton = screen.getByRole('button', { name: '移交 Owner' });
-    const addButton = screen.getByRole('button', { name: '添加成员' });
-    const editButton = within(devRow!).getByRole('button', { name: '编辑成员' });
-    const removeButton = within(devRow!).getByRole('button', { name: '移除成员' });
+    const transferButton = screen.getByRole('button', { name: 'Transfer Owner' });
+    const addButton = screen.getByRole('button', { name: 'Add member' });
+    const editButton = within(devRow!).getByRole('button', { name: 'Edit member' });
+    const removeButton = within(devRow!).getByRole('button', { name: 'Remove member' });
     expect(transferButton).toBeDisabled();
     expect(addButton).toBeDisabled();
     expect(editButton).toBeDisabled();
     expect(removeButton).toBeDisabled();
 
     await user.hover(transferButton.parentElement!);
-    expect(await screen.findByText('仅管理员可操作')).toBeInTheDocument();
+    expect(await screen.findByText('Administrators only')).toBeInTheDocument();
 
     await user.click(addButton);
-    expect(screen.queryByRole('dialog', { name: '添加成员' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Add member' })).not.toBeInTheDocument();
     await user.click(editButton);
-    expect(screen.queryByRole('dialog', { name: '编辑成员' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Edit member' })).not.toBeInTheDocument();
     await user.click(transferButton);
-    expect(screen.queryByRole('dialog', { name: '移交工作空间 Owner' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Transfer workspace Owner' })).not.toBeInTheDocument();
     await user.click(removeButton);
-    expect(screen.queryByText('确定移除该成员？')).not.toBeInTheDocument();
+    expect(screen.queryByText('Remove this member?')).not.toBeInTheDocument();
     expect(writeHandler).not.toHaveBeenCalled();
   });
 
@@ -287,12 +287,12 @@ describe('MembersPage', () => {
     const ownerRow = (await screen.findByText('admin@co.com')).closest('tr')!;
     await waitFor(() => expect(useAuthStore.getState().accessLevel).toBe(accessLevel));
     if (accessLevel === 'ADMIN') await waitForAdminControls();
-    expect(within(ownerRow).queryByRole('button', { name: '移除成员' })).not.toBeInTheDocument();
+    expect(within(ownerRow).queryByRole('button', { name: 'Remove member' })).not.toBeInTheDocument();
     expect(ownerRow.querySelector('.aw-op-btn--del')).toBeNull();
     expect(within(ownerRow).getAllByRole('button')).toHaveLength(1);
-    expect(within(ownerRow).getByRole('button', { name: '编辑成员' })).toBeInTheDocument();
+    expect(within(ownerRow).getByRole('button', { name: 'Edit member' })).toBeInTheDocument();
     const otherRow = screen.getByText('dev1@co.com').closest('tr')!;
-    const remove = within(otherRow).getByRole('button', { name: '移除成员' });
+    const remove = within(otherRow).getByRole('button', { name: 'Remove member' });
     if (accessLevel === 'ADMIN') expect(remove).toBeEnabled();
     else expect(remove).toBeDisabled();
   });
@@ -311,10 +311,10 @@ describe('MembersPage', () => {
     renderPage();
     const row = (await screen.findByText('dev1@co.com')).closest('tr')!;
     await waitForAdminControls();
-    const remove = within(row).getByRole('button', { name: '移除成员' });
+    const remove = within(row).getByRole('button', { name: 'Remove member' });
     await user.click(remove);
     const firstPopup = await screen.findByRole('tooltip');
-    expect(firstPopup).toHaveTextContent('确定移除该成员？');
+    expect(firstPopup).toHaveTextContent('Remove this member?');
     expect(otherDelete).not.toHaveBeenCalled();
     await user.click(within(firstPopup).getByRole('button', { name: /取\s*消|Cancel/ }));
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
@@ -333,14 +333,14 @@ describe('MembersPage', () => {
     const devRow = (await screen.findByText('dev1@co.com')).closest('tr');
     expect(devRow).not.toBeNull();
     await waitForAdminControls();
-    const addButton = screen.getByRole('button', { name: '添加成员' });
+    const addButton = screen.getByRole('button', { name: 'Add member' });
     expect(addButton).toBeEnabled();
-    expect(within(devRow!).getByRole('button', { name: '编辑成员' })).toBeEnabled();
-    expect(within(devRow!).getByRole('button', { name: '移除成员' })).toBeEnabled();
+    expect(within(devRow!).getByRole('button', { name: 'Edit member' })).toBeEnabled();
+    expect(within(devRow!).getByRole('button', { name: 'Remove member' })).toBeEnabled();
 
     await user.click(addButton);
-    const dialog = screen.getByRole('dialog', { name: '添加成员' });
-    expect(within(dialog).getByRole('combobox', { name: '搜索全局人员' })).toBeEnabled();
+    const dialog = screen.getByRole('dialog', { name: 'Add member' });
+    expect(within(dialog).getByRole('combobox', { name: 'Search people' })).toBeEnabled();
   });
 
   it('rechecks access when an already-open member editor is submitted', async () => {
@@ -353,18 +353,18 @@ describe('MembersPage', () => {
 
     const devRow = (await screen.findByText('dev1@co.com')).closest('tr');
     await waitForAdminControls();
-    await user.click(within(devRow!).getByRole('button', { name: '编辑成员' }));
-    await selectRole(user, '角色', '只读者');
+    await user.click(within(devRow!).getByRole('button', { name: 'Edit member' }));
+    await selectRole(user, 'Role', 'Viewer');
     act(() => {
       useAuthStore.getState().setAccessLevel('READ_ONLY');
     });
     expect(useAuthStore.getState().accessLevel).toBe('READ_ONLY');
     expect(accessHandler).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
     expect(useAuthStore.getState().accessLevel).toBe('READ_ONLY');
     expect(
-      (await screen.findAllByText('当前为只读权限，编辑成员需要管理员权限')).length,
+      (await screen.findAllByText('Current access: Read-only access. Edit member requires Administrator access.')).length,
     ).toBeGreaterThan(0);
     expect(accessHandler).not.toHaveBeenCalled();
   });
@@ -383,13 +383,13 @@ describe('MembersPage', () => {
     await screen.findByText('dev1@co.com');
     await waitForAdminControls();
     const initialMembershipRequests = currentMembershipRequests;
-    await user.click(screen.getByRole('button', { name: '移交 Owner' }));
-    const dialog = screen.getByRole('dialog', { name: '移交工作空间 Owner' });
-    expect(within(dialog).getByRole('button', { name: '确认移交' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Transfer Owner' }));
+    const dialog = screen.getByRole('dialog', { name: 'Transfer workspace Owner' });
+    expect(within(dialog).getByRole('button', { name: 'Confirm transfer' })).toBeDisabled();
 
-    await user.click(within(dialog).getByRole('combobox', { name: '目标成员' }));
-    await user.click(await screen.findByText('开发者 (dev1@co.com)'));
-    await user.click(within(dialog).getByRole('button', { name: '确认移交' }));
+    await user.click(within(dialog).getByRole('combobox', { name: 'Target member' }));
+    await user.click(await screen.findByText('Developer (dev1@co.com)'));
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm transfer' }));
 
     await waitFor(() => {
       expect(transferHandler).toHaveBeenCalledWith({ targetUserId: 2 });
@@ -405,7 +405,7 @@ describe('MembersPage', () => {
         {
           success: false,
           code: '10409',
-          message: 'Owner 访问级别不能直接修改，请先移交 Owner',
+          message: 'The Owner access level cannot be changed directly. Transfer ownership first.',
           data: null,
           traceId: 'trace-1',
         },
@@ -416,11 +416,11 @@ describe('MembersPage', () => {
 
     const devRow = (await screen.findByText('dev1@co.com')).closest('tr');
     await waitForAdminControls();
-    await user.click(within(devRow!).getByRole('button', { name: '编辑成员' }));
-    await selectRole(user, '角色', '只读者');
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
+    await user.click(within(devRow!).getByRole('button', { name: 'Edit member' }));
+    await selectRole(user, 'Role', 'Viewer');
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
-    expect(await screen.findByText('Owner 访问级别不能直接修改，请先移交 Owner')).toBeInTheDocument();
+    expect(await screen.findByText('The Owner access level cannot be changed directly. Transfer ownership first.')).toBeInTheDocument();
   });
 
   it('searches global people after opening the add-member dialog and adds the selected user', async () => {
@@ -433,7 +433,7 @@ describe('MembersPage', () => {
           success: true,
           code: '0',
           message: '',
-          data: [{ userId: 3, username: 'newbie', email: 'newbie@co.com', nickname: '新人' }],
+          data: [{ userId: 3, username: 'newbie', email: 'newbie@co.com', nickname: 'Newcomer' }],
           traceId: null,
         });
       }),
@@ -446,18 +446,18 @@ describe('MembersPage', () => {
 
     await screen.findByText('admin@co.com');
     await waitForAdminControls();
-    await user.click(screen.getByRole('button', { name: '添加成员' }));
-    const dialog = screen.getByRole('dialog', { name: '添加成员' });
-    expect(within(dialog).getByRole('button', { name: '添加成员' })).toBeDisabled();
-    expect(within(dialog).getByRole('combobox', { name: '搜索全局人员' })).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Add member' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add member' });
+    expect(within(dialog).getByRole('button', { name: 'Add member' })).toBeDisabled();
+    expect(within(dialog).getByRole('combobox', { name: 'Search people' })).toHaveValue('');
 
-    await user.type(within(dialog).getByRole('combobox', { name: '搜索全局人员' }), 'new');
-    await user.click(await screen.findByText('新人 (newbie@co.com)'));
-    await user.click(within(dialog).getByRole('button', { name: '添加成员' }));
+    await user.type(within(dialog).getByRole('combobox', { name: 'Search people' }), 'new');
+    await user.click(await screen.findByText('Newcomer (newbie@co.com)'));
+    await user.click(within(dialog).getByRole('button', { name: 'Add member' }));
 
     await waitFor(() => expect(addHandler).toHaveBeenCalledWith({ userId: 3 }));
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: '添加成员' })).not.toBeInTheDocument());
+      expect(screen.queryByRole('dialog', { name: 'Add member' })).not.toBeInTheDocument());
   });
 
   it('adds a member with the role chosen in the dialog and defaults to the read-only role', async () => {
@@ -468,7 +468,7 @@ describe('MembersPage', () => {
         success: true,
         code: '0',
         message: '',
-        data: [{ userId: 3, username: 'newbie', email: 'newbie@co.com', nickname: '新人' }],
+        data: [{ userId: 3, username: 'newbie', email: 'newbie@co.com', nickname: 'Newcomer' }],
         traceId: null,
       })),
       http.post('/api/workspaces/current/members', async ({ request }) => {
@@ -480,17 +480,17 @@ describe('MembersPage', () => {
 
     await screen.findByText('admin@co.com');
     await waitForAdminControls();
-    await user.click(screen.getByRole('button', { name: '添加成员' }));
-    const dialog = screen.getByRole('dialog', { name: '添加成员' });
-    const roleSelect = within(dialog).getByRole('combobox', { name: '角色' });
-    expect(roleSelect.closest('.ant-select')).toHaveTextContent('只读者');
+    await user.click(screen.getByRole('button', { name: 'Add member' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add member' });
+    const roleSelect = within(dialog).getByRole('combobox', { name: 'Role' });
+    expect(roleSelect.closest('.ant-select')).toHaveTextContent('Viewer');
 
-    await user.type(within(dialog).getByRole('combobox', { name: '搜索全局人员' }), 'new');
-    await user.click(await screen.findByText('新人 (newbie@co.com)'));
+    await user.type(within(dialog).getByRole('combobox', { name: 'Search people' }), 'new');
+    await user.click(await screen.findByText('Newcomer (newbie@co.com)'));
     await user.click(roleSelect);
-    await user.click(screen.getAllByText('管理员')
+    await user.click(screen.getAllByText('Administrator')
       .find((element) => element.classList.contains('ant-select-item-option-content'))!);
-    await user.click(within(dialog).getByRole('button', { name: '添加成员' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add member' }));
 
     await waitFor(() => expect(addHandler).toHaveBeenCalledWith({ userId: 3, roleId: 13 }));
   });
@@ -505,7 +505,7 @@ describe('MembersPage', () => {
           success: true,
           code: '0',
           message: '',
-          data: [{ userId: 3, username: 'newbie', email: 'newbie@co.com', nickname: '新人' }],
+          data: [{ userId: 3, username: 'newbie', email: 'newbie@co.com', nickname: 'Newcomer' }],
           traceId: null,
         });
       }),
@@ -514,22 +514,22 @@ describe('MembersPage', () => {
 
     await screen.findByText('admin@co.com');
     await waitForAdminControls();
-    await user.click(screen.getByRole('button', { name: '添加成员' }));
-    let dialog = screen.getByRole('dialog', { name: '添加成员' });
+    await user.click(screen.getByRole('button', { name: 'Add member' }));
+    let dialog = screen.getByRole('dialog', { name: 'Add member' });
     expect(candidateFetches).toBe(0);
-    await user.type(within(dialog).getByRole('combobox', { name: '搜索全局人员' }), 'new');
-    await user.click(await screen.findByText('新人 (newbie@co.com)'));
+    await user.type(within(dialog).getByRole('combobox', { name: 'Search people' }), 'new');
+    await user.click(await screen.findByText('Newcomer (newbie@co.com)'));
     const fetchesAfterSelect = candidateFetches;
     expect(fetchesAfterSelect).toBeGreaterThan(0);
 
-    await user.click(within(dialog).getByRole('button', { name: /取\s*消/ }));
+    await user.click(within(dialog).getByRole('button', { name: /Cancel/ }));
     await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: '添加成员' })).not.toBeInTheDocument());
+      expect(screen.queryByRole('dialog', { name: 'Add member' })).not.toBeInTheDocument());
 
-    await user.click(screen.getByRole('button', { name: '添加成员' }));
-    dialog = screen.getByRole('dialog', { name: '添加成员' });
-    expect(within(dialog).getByRole('button', { name: '添加成员' })).toBeDisabled();
-    expect(within(dialog).getByRole('combobox', { name: '搜索全局人员' })).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Add member' }));
+    dialog = screen.getByRole('dialog', { name: 'Add member' });
+    expect(within(dialog).getByRole('button', { name: 'Add member' })).toBeDisabled();
+    expect(within(dialog).getByRole('combobox', { name: 'Search people' })).toHaveValue('');
     expect(candidateFetches).toBe(fetchesAfterSelect);
   });
 
@@ -553,12 +553,12 @@ describe('MembersPage', () => {
 
     await screen.findByText('admin@co.com');
     await waitForAdminControls();
-    await user.click(screen.getByRole('button', { name: '添加成员' }));
-    const dialog = screen.getByRole('dialog', { name: '添加成员' });
-    const search = within(dialog).getByRole('combobox', { name: '搜索全局人员' });
+    await user.click(screen.getByRole('button', { name: 'Add member' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add member' });
+    const search = within(dialog).getByRole('combobox', { name: 'Search people' });
 
     await user.type(search, 'zzz');
-    expect(await screen.findByText('暂无可添加人员')).toBeInTheDocument();
+    expect(await screen.findByText('No available people')).toBeInTheDocument();
 
     await user.clear(search);
     await user.type(search, 'plain');
@@ -568,7 +568,7 @@ describe('MembersPage', () => {
     fireEvent.mouseDown(clear!);
 
     expect(search).toHaveValue('');
-    expect(within(dialog).getByRole('button', { name: '添加成员' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Add member' })).toBeDisabled();
   });
 
   it('shows the approval tab but does not fetch requests until it is opened', async () => {
@@ -585,12 +585,12 @@ describe('MembersPage', () => {
     renderPage();
 
     await screen.findByText('admin@co.com');
-    expect(screen.getByRole('tab', { name: '访问申请' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Access requests' })).toBeInTheDocument();
     expect(accessRequestsFetches).toBe(0);
 
-    await user.click(screen.getByRole('tab', { name: '访问申请' }));
+    await user.click(screen.getByRole('tab', { name: 'Access requests' }));
 
-    expect(await screen.findByText('暂无待审批的申请')).toBeInTheDocument();
+    expect(await screen.findByText('No pending requests')).toBeInTheDocument();
     expect(accessRequestsFetches).toBe(1);
   });
 
@@ -601,7 +601,7 @@ describe('MembersPage', () => {
       http.get('/api/workspaces/current/access-requests', () => HttpResponse.json({
         success: true, code: '0', message: '', data: [
           {
-            id: 101, tenantId: 7, requesterId: 2, requesterName: '张三',
+            id: 101, tenantId: 7, requesterId: 2, requesterName: 'Zhang San',
             requestedLevel: 'READ_WRITE', status: 'PENDING',
             reviewerId: null, reviewerName: null, rejectReason: null,
             gmtCreate: '2026-08-20T10:30:00',
@@ -615,12 +615,13 @@ describe('MembersPage', () => {
     );
     renderPage();
 
-    await user.click(await screen.findByRole('tab', { name: '访问申请' }));
+    await user.click(await screen.findByRole('tab', { name: 'Access requests' }));
 
-    const row = (await screen.findByText('张三')).closest('tr');
-    await user.click(within(row!).getByRole('button', { name: '通过' }));
-    // 通过申请前要二次确认。
-    await user.click(await screen.findByRole('button', { name: '确认通过' }));
+    const row = (await screen.findByText('Zhang San')).closest('tr');
+    await user.click(within(row!).getByRole('button', { name: 'Approve' }));
+    // Approving a request requires a second confirmation.
+    const approvePopup = await screen.findByRole('tooltip');
+    await user.click(within(approvePopup).getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(approveHandler).toHaveBeenCalledTimes(1));
   });
@@ -632,7 +633,7 @@ describe('MembersPage', () => {
       http.get('/api/workspaces/current/access-requests', () => HttpResponse.json({
         success: true, code: '0', message: '', data: [
           {
-            id: 101, tenantId: 7, requesterId: 2, requesterName: '张三',
+            id: 101, tenantId: 7, requesterId: 2, requesterName: 'Zhang San',
             requestedLevel: 'READ_WRITE', status: 'PENDING',
             reviewerId: null, reviewerName: null, rejectReason: null,
             gmtCreate: '2026-08-20T10:30:00',
@@ -646,22 +647,22 @@ describe('MembersPage', () => {
     );
     renderPage();
 
-    await user.click(await screen.findByRole('tab', { name: '访问申请' }));
+    await user.click(await screen.findByRole('tab', { name: 'Access requests' }));
 
-    const row = (await screen.findByText('张三')).closest('tr');
-    await user.click(within(row!).getByRole('button', { name: '拒绝' }));
+    const row = (await screen.findByText('Zhang San')).closest('tr');
+    await user.click(within(row!).getByRole('button', { name: 'Reject' }));
 
     const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByRole('textbox'), '内部空间');
-    await user.click(within(dialog).getByRole('button', { name: /确认拒绝/ }));
+    await user.type(within(dialog).getByRole('textbox'), 'Internal workspace');
+    await user.click(within(dialog).getByRole('button', { name: /Confirm rejection/ }));
 
-    await waitFor(() => expect(rejectHandler).toHaveBeenCalledWith({ reason: '内部空间' }));
+    await waitFor(() => expect(rejectHandler).toHaveBeenCalledWith({ reason: 'Internal workspace' }));
   });
 
   it('a non-admin cannot mutate requests from the approval tab', async () => {
     const user = userEvent.setup();
     useAuthStore.getState().setCurrentWorkspace(
-      { id: 7, name: '测试工作空间', description: '' },
+      { id: 7, name: 'Test workspace', description: '' },
       'READ_WRITE',
     );
     const mutateHandler = vi.fn();
@@ -673,7 +674,7 @@ describe('MembersPage', () => {
       http.get('/api/workspaces/current/access-requests', () => HttpResponse.json({
         success: true, code: '0', message: '', data: [
           {
-            id: 101, tenantId: 7, requesterId: 2, requesterName: '张三',
+            id: 101, tenantId: 7, requesterId: 2, requesterName: 'Zhang San',
             requestedLevel: 'READ_WRITE', status: 'PENDING',
             reviewerId: null, reviewerName: null, rejectReason: null,
             gmtCreate: '2026-08-20T10:30:00',
@@ -685,13 +686,14 @@ describe('MembersPage', () => {
     );
     renderPage();
 
-    await user.click(await screen.findByRole('tab', { name: '访问申请' }));
+    await user.click(await screen.findByRole('tab', { name: 'Access requests' }));
 
-    const row = (await screen.findByText('张三')).closest('tr');
-    await user.click(within(row!).getByRole('button', { name: '通过' }));
-    await user.click(await screen.findByRole('button', { name: '确认通过' }));
+    const row = (await screen.findByText('Zhang San')).closest('tr');
+    await user.click(within(row!).getByRole('button', { name: 'Approve' }));
+    const approvePopup = await screen.findByRole('tooltip');
+    await user.click(within(approvePopup).getByRole('button', { name: 'Approve' }));
     expect(
-      await screen.findAllByText('当前为读写权限，通过权限申请需要管理员权限'),
+      await screen.findAllByText('Current access: Read and write access. Approve access request requires Administrator access.'),
     ).toHaveLength(1);
     expect(mutateHandler).not.toHaveBeenCalled();
   });
@@ -700,20 +702,20 @@ describe('MembersPage', () => {
     stubAccessRequests();
     renderPage('/settings/members?tab=requests');
 
-    expect(await screen.findByRole('tab', { name: '访问申请' }))
+    expect(await screen.findByRole('tab', { name: 'Access requests' }))
       .toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: '成员' }))
+    expect(screen.getByRole('tab', { name: 'Members' }))
       .toHaveAttribute('aria-selected', 'false');
-    expect(await screen.findByText('暂无待审批的申请')).toBeInTheDocument();
+    expect(await screen.findByText('No pending requests')).toBeInTheDocument();
   });
 
   it('keeps the members tab selected when the entry carries no tab parameter', async () => {
     renderPage();
 
     await screen.findByText('admin@co.com');
-    expect(screen.getByRole('tab', { name: '成员' }))
+    expect(screen.getByRole('tab', { name: 'Members' }))
       .toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: '访问申请' }))
+    expect(screen.getByRole('tab', { name: 'Access requests' }))
       .toHaveAttribute('aria-selected', 'false');
   });
 
@@ -721,7 +723,7 @@ describe('MembersPage', () => {
     renderPage('/settings/members?tab=bogus');
 
     await screen.findByText('admin@co.com');
-    expect(screen.getByRole('tab', { name: '成员' }))
+    expect(screen.getByRole('tab', { name: 'Members' }))
       .toHaveAttribute('aria-selected', 'true');
   });
 
@@ -729,8 +731,8 @@ describe('MembersPage', () => {
     const user = userEvent.setup();
     stubAccessRequests();
     const router = renderPageWithRouter('/settings/members?workspaceId=7');
-    const requestsTab = await screen.findByRole('tab', { name: '访问申请' });
-    const membersTab = screen.getByRole('tab', { name: '成员' });
+    const requestsTab = await screen.findByRole('tab', { name: 'Access requests' });
+    const membersTab = screen.getByRole('tab', { name: 'Members' });
 
     await user.click(requestsTab);
     await waitFor(() => {

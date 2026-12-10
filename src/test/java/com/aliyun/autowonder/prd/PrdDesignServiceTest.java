@@ -52,7 +52,7 @@ class PrdDesignServiceTest {
         f.service.getOrCreate(WS, WORKITEM, USER);
         SelectTargetRequest target = new SelectTargetRequest();
         target.setRepoId(42L);
-        target.setProjectNotes("React + 用户自定义说明");
+        target.setProjectNotes("React + user-authored notes");
         PrdDesignVO saved = f.service.selectTarget(WS, WORKITEM, target, USER);
         assertEquals(".", saved.getTargetAppRoot());
         assertNull(saved.getTargetProfileId());
@@ -135,8 +135,8 @@ class PrdDesignServiceTest {
 
         assertTrue(requirements.contains("REQ-001"));
         assertTrue(html.contains("REQ-001"));
-        assertTrue(requirements.contains("超过 10MB 时拒绝并说明原因"));
-        assertTrue(html.contains("超过 10MB 时拒绝并说明原因"));
+        assertTrue(requirements.contains("Reject files over 10MB and explain why"));
+        assertTrue(html.contains("Reject files over 10MB and explain why"));
         assertEquals(2, version.getRequirementCount());
     }
 
@@ -163,13 +163,13 @@ class PrdDesignServiceTest {
         SaveDesignRequest edit = new SaveDesignRequest();
         edit.setVersionId(draft.getId());
         edit.setExpectedVersion(draft.getVersion());
-        edit.setDesignJson(designJson("另一个标题"));
-        edit.setChangeSummary("调整标题");
+        edit.setDesignJson(designJson("Another title"));
+        edit.setChangeSummary("Adjusted the title");
         PrdDesignVersionVO rewritten = f.service.saveDraft(WS, WORKITEM, edit, USER);
 
         assertEquals(draft.getId(), rewritten.getId(), "a draft is rewritten in place");
         assertEquals(1, rewritten.getVersionNo(), "no new version number for an in-place draft edit");
-        assertEquals("调整标题", rewritten.getChangeSummary());
+        assertEquals("Adjusted the title", rewritten.getChangeSummary());
         assertNotEquals(draft.getDesignSha256(), rewritten.getDesignSha256());
         assertEquals(1, f.service.listVersions(WS, WORKITEM).size());
     }
@@ -181,13 +181,13 @@ class PrdDesignServiceTest {
 
         SaveDesignRequest edit = new SaveDesignRequest();
         edit.setVersionId(confirmed.getId());
-        edit.setDesignJson(designJson("改动已确认版本"));
+        edit.setDesignJson(designJson("Editing a confirmed version"));
         BizException immutable = assertThrows(BizException.class,
                 () -> f.service.saveDraft(WS, WORKITEM, edit, USER));
         assertEquals(ErrorCode.PRD_VERSION_IMMUTABLE.getCode(), immutable.getCode());
 
         // The supported path: derive a new draft, which keeps requirement keys and history link.
-        PrdDesignVersionVO draft = f.service.createDraftFrom(WS, WORKITEM, confirmed.getId(), "评审后调整", USER);
+        PrdDesignVersionVO draft = f.service.createDraftFrom(WS, WORKITEM, confirmed.getId(), "Adjusted after review", USER);
         assertEquals(2, draft.getVersionNo());
         assertEquals(PrdVersionStatus.DRAFT, draft.getStatus());
         assertEquals(confirmed.getId(), draft.getSourceVersionId());
@@ -348,7 +348,7 @@ class PrdDesignServiceTest {
         SaveDesignRequest first = new SaveDesignRequest();
         first.setVersionId(draft.getId());
         first.setExpectedVersion(draft.getVersion());
-        first.setDesignJson(designJson("第一处修改"));
+        first.setDesignJson(designJson("First edit"));
         f.service.saveDraft(WS, WORKITEM, first, USER);
 
         // Second author is still working from the row they loaded before that edit committed, so
@@ -357,7 +357,7 @@ class PrdDesignServiceTest {
         SaveDesignRequest second = new SaveDesignRequest();
         second.setVersionId(draft.getId());
         second.setExpectedVersion(draft.getVersion());
-        second.setDesignJson(designJson("第二处修改"));
+        second.setDesignJson(designJson("Second edit"));
 
         BizException stale = assertThrows(BizException.class,
                 () -> f.service.saveDraft(WS, WORKITEM, second, 8L));
@@ -365,7 +365,7 @@ class PrdDesignServiceTest {
 
         // The first author's content survives; nothing was overwritten by the loser.
         PrdDesignData surviving = PrdDesignCodec.parse(f.versions.raw(draft.getId()).getDesignJson());
-        assertEquals("第一处修改", surviving.getTitle());
+        assertEquals("First edit", surviving.getTitle());
     }
 
     @Test
@@ -505,7 +505,7 @@ class PrdDesignServiceTest {
         assertEquals(2, version.getRequirementCount());
         assertEquals(1, version.getOpenQuestionCount());
         assertEquals(0, version.getBlockingQuestionCount());
-        assertTrue(version.getSummary().contains("需求 1 项"), "excluded requirements are out of scope: "
+        assertTrue(version.getSummary().contains("1 requirements"), "excluded requirements are out of scope: "
                 + version.getSummary());
     }
 
@@ -555,14 +555,14 @@ class PrdDesignServiceTest {
     }
 
     private static String designJson() {
-        return designJson("工单批量导入");
+        return designJson("Bulk work item import");
     }
 
     private static String designJson(String title) {
         PrdDesignData data = PrdHtmlRendererTest.sample();
         data.setTitle(title);
         data.getRequirements().get(0).setAcceptanceCriteria(
-                new ArrayList<>(List.of("超过 10MB 时拒绝并说明原因")));
+                new ArrayList<>(List.of("Reject files over 10MB and explain why")));
         data.getOpenQuestions().get(0).setBlocking(false);
         return PrdDesignCodec.serialize(data);
     }
@@ -579,7 +579,7 @@ class PrdDesignServiceTest {
         data.setTitle("T");
         PrdDesignData.Requirement requirement = new PrdDesignData.Requirement();
         requirement.setKey("REQ-001");
-        requirement.setTitle("没有验收标准");
+        requirement.setTitle("No acceptance criteria");
         data.setRequirements(new ArrayList<>(List.of(requirement)));
         return PrdDesignCodec.serialize(data);
     }
@@ -588,7 +588,7 @@ class PrdDesignServiceTest {
         PrdDesignData data = new PrdDesignData();
         data.setTitle("T");
         data.setRequirements(new ArrayList<>(List.of(
-                requirement("REQ-001", "第一个"), requirement("REQ-001", "重复"))));
+                requirement("REQ-001", "First"), requirement("REQ-001", "Duplicate"))));
         return PrdDesignCodec.serialize(data);
     }
 
@@ -596,7 +596,7 @@ class PrdDesignServiceTest {
         PrdDesignData.Requirement requirement = new PrdDesignData.Requirement();
         requirement.setKey(key);
         requirement.setTitle(title);
-        requirement.setAcceptanceCriteria(new ArrayList<>(List.of("标准")));
+        requirement.setAcceptanceCriteria(new ArrayList<>(List.of("Criterion")));
         return requirement;
     }
 

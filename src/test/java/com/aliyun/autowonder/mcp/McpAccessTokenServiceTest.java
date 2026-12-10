@@ -359,7 +359,7 @@ class McpAccessTokenServiceTest {
         assertEquals(code, exception.getCode());
     }
 
-    // ---- 邮箱验证门禁（个人令牌每次使用都校验） ----
+    // ---- Email verification gate (personal tokens are checked on every use) ----
 
     private void injectGate(Object userDao, Object policy) throws Exception {
         Field userField = McpAccessTokenService.class.getDeclaredField("userDao");

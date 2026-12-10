@@ -115,13 +115,13 @@ class DaemonMemoryControllerTest {
     }
     @Test void daemonSuccessPreservesTheEntireBaselineJsonIncludingExistingNullFields() throws Exception {
         var document = new MemoryDocumentDO(); document.setPath("raw.md");
-        document.setContentMd("<b>原始内容</b>"); document.setVersion(7);
-        var request = MemoryMutationRequest.create("raw.md", "<b>原始内容</b>", "key");
+        document.setContentMd("<b>Original content</b>"); document.setVersion(7);
+        var request = MemoryMutationRequest.create("raw.md", "<b>Original content</b>", "key");
         when(memories.mutateForAgent(principal, 11L, request)).thenReturn(document);
         var response = controller.mutate(99L, 11L, "Bearer awdispatch_token", request);
         assertEquals(200, response.getStatusCode().value()); assertSame(document, response.getBody());
         var json = new com.fasterxml.jackson.databind.ObjectMapper();
-        var expected = json.readTree("{\"id\":null,\"tenantId\":null,\"storeId\":null,\"path\":\"raw.md\",\"contentMd\":\"<b>原始内容</b>\",\"contentSha256\":null,\"byteSize\":null,\"modifiedAt\":null,\"deletedAt\":null,\"creatorType\":null,\"creatorRef\":null,\"sourceDispatchId\":null,\"sourceSessionId\":null,\"creatorId\":null,\"modifierId\":null,\"version\":7,\"gmtCreate\":null,\"gmtModified\":null,\"title\":null,\"memoryType\":null,\"description\":null,\"body\":null}");
+        var expected = json.readTree("{\"id\":null,\"tenantId\":null,\"storeId\":null,\"path\":\"raw.md\",\"contentMd\":\"<b>Original content</b>\",\"contentSha256\":null,\"byteSize\":null,\"modifiedAt\":null,\"deletedAt\":null,\"creatorType\":null,\"creatorRef\":null,\"sourceDispatchId\":null,\"sourceSessionId\":null,\"creatorId\":null,\"modifierId\":null,\"version\":7,\"gmtCreate\":null,\"gmtModified\":null,\"title\":null,\"memoryType\":null,\"description\":null,\"body\":null}");
         assertEquals(expected, json.valueToTree(response.getBody()));
     }
 

@@ -22,22 +22,22 @@ class ExternalPrincipalServiceTest {
     void resolvesStablePrincipalsAndGenericRelationSnapshot() {
         ExternalPrincipalDao principalDao = mock(ExternalPrincipalDao.class);
         when(principalDao.findBySource("AONE", "reporter"))
-                .thenReturn(principal(10001L, "reporter", "需求提出人"));
+                .thenReturn(principal(10001L, "reporter", "Requirement reporter"));
         when(principalDao.findBySource("AONE", "owner"))
-                .thenReturn(principal(10002L, "owner", "业务负责人"));
+                .thenReturn(principal(10002L, "owner", "Business owner"));
         when(principalDao.findBySource("AONE", "collaborator"))
-                .thenReturn(principal(10003L, "collaborator", "协作者"));
+                .thenReturn(principal(10003L, "collaborator", "Collaborator"));
         when(principalDao.upsert(any())).thenReturn(1);
 
         ExternalWorkitemDetail detail = new ExternalWorkitemDetail();
-        detail.setReporter(ExternalPrincipalRef.user("reporter", "需求提出人"));
-        detail.setBusinessOwner(ExternalPrincipalRef.user("owner", "业务负责人"));
+        detail.setReporter(ExternalPrincipalRef.user("reporter", "Requirement reporter"));
+        detail.setBusinessOwner(ExternalPrincipalRef.user("owner", "Business owner"));
         ExternalPrincipalRelation relation = new ExternalPrincipalRelation();
         relation.setSourceKey("collaborators");
-        relation.setDisplayName("协作者");
+        relation.setDisplayName("Collaborator");
         relation.setPrincipals(List.of(
-                ExternalPrincipalRef.user("collaborator", "协作者"),
-                ExternalPrincipalRef.user("collaborator", "重复协作者")));
+                ExternalPrincipalRef.user("collaborator", "Collaborator"),
+                ExternalPrincipalRef.user("collaborator", "Duplicate collaborator")));
         detail.setPrincipalRelations(List.of(relation));
 
         ExternalPrincipalService.IdentitySnapshot result = new ExternalPrincipalService(principalDao)
@@ -49,7 +49,7 @@ class ExternalPrincipalServiceTest {
                 result.principalRelationsJson(), PrincipalRelationSnapshot.class);
         assertEquals(1, snapshots.size());
         assertEquals("collaborators", snapshots.get(0).getSourceKey());
-        assertEquals("协作者", snapshots.get(0).getDisplayName());
+        assertEquals("Collaborator", snapshots.get(0).getDisplayName());
         assertEquals(List.of(10003L), snapshots.get(0).getPrincipalIds());
     }
 

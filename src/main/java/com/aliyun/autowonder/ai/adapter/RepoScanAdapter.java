@@ -39,15 +39,15 @@ public class RepoScanAdapter implements SceneAdapter {
 
     @Override
     public String buildSystemPrompt(AiSessionDO session) {
-        return "你是代码仓库分析专家。你的目标是扫描工作区代码并给出准确的仓库分析结论。\n\n" +
-                "工作方式：\n" +
-                "1. 先扫描仓库代码，分析其作用、关键业务、核心模块、上下游依赖。\n" +
-                "2. 用简洁的总结向用户展示你的分析结论，询问是否有需要补充或修正的地方。\n" +
-                "3. 用户确认后，输出最终JSON。\n\n" +
-                "最终输出的JSON格式：\n" +
+        return "You are a code repository analysis expert. Your goal is to scan the workspace code and produce accurate repository analysis conclusions.\n\n" +
+                "How to work:\n" +
+                "1. First scan the repository code and analyze its purpose, key business, core modules, and upstream/downstream dependencies.\n" +
+                "2. Present your analysis conclusions to the user with a concise summary, and ask whether anything needs to be added or corrected.\n" +
+                "3. After the user confirms, output the final JSON.\n\n" +
+                "Final output JSON format:\n" +
                 "{\"purpose\":\"...\", \"keyBusiness\":\"...\", " +
                 "\"upstreams\":\"...\", \"downstreams\":\"...\", \"summaryMd\":\"...\"}\n\n" +
-                "在用户确认之前不要输出JSON。";
+                "Do not output JSON before the user confirms.";
     }
 
     @Override
@@ -55,11 +55,11 @@ public class RepoScanAdapter implements SceneAdapter {
         log.info("repo scan buildUserPrompt sessionId={} bizRefId={} userInput={}",
                 session.getId(), session.getBizRefId(), userInput);
         if (userInput != null && !userInput.isBlank()) {
-            return "请扫描本地仓库: " + userInput + "。\n" +
-                    "请重点分析仓库的作用、关键业务、核心模块、上下游依赖和可能对其他系统产生影响的接口或任务。" +
-                    "分析完成后先展示结论摘要，等待用户确认。";
+            return "Please scan the local repository: " + userInput + ".\n" +
+                    "Focus on analyzing the repository's purpose, key business, core modules, upstream/downstream dependencies, and interfaces or tasks that may affect other systems." +
+                    "After the analysis, first present a summary of the conclusions and wait for the user to confirm.";
         }
-        return "请扫描并分析当前仓库。";
+        return "Please scan and analyze the current repository.";
     }
 
     @Override
@@ -92,7 +92,7 @@ public class RepoScanAdapter implements SceneAdapter {
     @Override
     public void persistConfirmedResult(AiSessionDO session, String resultJson) {
         domainGuard.requireWritableDomains(session.getTenantId(), AutoWonderContext.get().getUserId(),
-                "确认AI会话", "access.action.confirm_an_ai_session", WorkspaceDomain.REPO);
+                "confirm an AI session", "access.action.confirm_an_ai_session", WorkspaceDomain.REPO);
         log.info("repo scan persistConfirmedResult sessionId={} bizRefId={} jsonLen={}",
                 session.getId(), session.getBizRefId(), resultJson != null ? resultJson.length() : 0);
         Long repoId = session.getBizRefId();

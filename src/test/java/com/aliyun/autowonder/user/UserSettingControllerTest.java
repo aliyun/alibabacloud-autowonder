@@ -93,7 +93,7 @@ class UserSettingControllerTest {
 
     @Test
     void anonymousCallerIsRejectedBeforeAnySettingIsTouched() {
-        // 未登录时 AutoWonderContext 没有 userId；不能退化成 0 或 null 落库。
+        // When not logged in, AutoWonderContext has no userId; it must not degrade to persisting 0 or null.
         BizException getEx = assertThrows(BizException.class, () -> controller.get(KEY));
         BizException listEx = assertThrows(BizException.class, () -> controller.list());
         BizException putEx = assertThrows(BizException.class,
@@ -113,8 +113,8 @@ class UserSettingControllerTest {
     @Test
     void controllerDoesNotRequireAWorkspaceSoThePreferenceSurvivesSwitchingWorkspaces() {
         login();
-        // 只设置 userId、刻意不设置 currentWorkspaceId：偏好与工作空间无关，
-        // 缺工作空间上下文也必须能读写，否则换个工作空间发送方式就变回默认值。
+        // Set only userId, deliberately not currentWorkspaceId: preferences are workspace-independent and must be
+        // readable/writable even without a workspace context, otherwise switching workspaces would reset the send method to the default.
         when(service.get(USER_ID, KEY)).thenReturn(new UserSettingVO());
 
         assertTrue(controller.get(KEY).getData() != null);

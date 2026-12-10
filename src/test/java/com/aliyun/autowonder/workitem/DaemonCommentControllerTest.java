@@ -135,21 +135,21 @@ class DaemonCommentControllerTest {
                         ExecutionSourceType.SCHEDULED_TASK_RUN));
         CommentVO comment = new CommentVO();
         comment.setId(701L);
-        when(runComments.addAgentComment(100L, 200L, 300L, "分析完成 @蔡何", List.of(), List.of(10000L)))
+        when(runComments.addAgentComment(100L, 200L, 300L, "Analysis complete @Cai He", List.of(), List.of(10000L)))
                 .thenReturn(comment);
 
         ResponseEntity<?> response = runController.comment(500L, "tok", Map.<String, Object>of(
-                "contentMd", "分析完成 @蔡何", "targetHumanIds", List.of(10000L)));
+                "contentMd", "Analysis complete @Cai He", "targetHumanIds", List.of(10000L)));
 
         assertEquals(200, response.getStatusCode().value());
-        verify(runComments).addAgentComment(100L, 200L, 300L, "分析完成 @蔡何", List.of(), List.of(10000L));
+        verify(runComments).addAgentComment(100L, 200L, 300L, "Analysis complete @Cai He", List.of(), List.of(10000L));
         verifyNoInteractions(workitemService, guidanceService);
     }
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
     void statusWireOmitsOnlyHumanFallbackMarkerAndPreservesNullableBody(boolean nullBody) throws Exception {
         when(authenticator.authenticate(500L, "tok")).thenReturn(DaemonUploadAuthenticator.AuthResult.success(100L, 200L, 300L));
-        var vo = new com.aliyun.autowonder.workitem.dto.WorkitemVO(); vo.setId(200L); vo.setAssigneeName("Aone 用户（staffId: <b>raw</b>）");
+        var vo = new com.aliyun.autowonder.workitem.dto.WorkitemVO(); vo.setId(200L); vo.setAssigneeName("Aone user (staffId: <b>raw</b>)");
         var json = new com.fasterxml.jackson.databind.ObjectMapper();
         String original = json.writeValueAsString(vo);
         var principal = new com.aliyun.autowonder.workitem.dto.ExternalPrincipalVO(); principal.setProvider("AONE"); principal.setSubjectId("<b>raw</b>");

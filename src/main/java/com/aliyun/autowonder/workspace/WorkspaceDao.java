@@ -78,8 +78,9 @@ public interface WorkspaceDao {
     long countActiveByName(@Param("name") String name, @Param("excludeId") Long excludeId);
 
     /**
-     * 该用户仍是所有者的活跃空间数。owner 转让仅限本人发起，删除 owner 会把空间所有权永久锁死，
-     * 用户删除校验据此阻断。
+     * Count of active workspaces the user still owns. Ownership transfer may only be initiated
+     * by the owner themselves; deleting the owner would lock workspace ownership permanently,
+     * so the user-deletion check blocks on this count.
      */
     long countOwnedByUser(@Param("userId") Long userId);
 
@@ -95,8 +96,9 @@ public interface WorkspaceDao {
     long countAll(@Param("keyword") String keyword);
 
     /**
-     * 跨空间复制小队的目标查询：按名称过滤、按复制权限收敛后分页。
-     * 普通用户需要目标角色的 access_level 为 READ_WRITE/ADMIN；平台管理员不做成员过滤。
+     * Target query for cross-workspace squad copying: filter by name, narrow by copy
+     * permission, then paginate. Regular users need the target role's access_level to be
+     * READ_WRITE/ADMIN; platform admins skip the member filter.
      */
     List<WorkspaceDO> listCopyTargets(@Param("sourceWorkspaceId") Long sourceWorkspaceId,
                                       @Param("userId") Long userId,

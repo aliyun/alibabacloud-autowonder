@@ -28,7 +28,7 @@ public class SquadWorkflowChannelSink implements ConversationChannelSink {
 
     @Override
     public void deliverReply(AgentConversationDO conv, String replyMarkdown, String sourceExternalMsgId) {
-        // 无外部渠道可投递；回复内容只留在会话记录里供排障。
+        // No external channel to deliver to; the reply stays in the conversation record for troubleshooting only.
     }
 
     @Override

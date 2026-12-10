@@ -117,7 +117,7 @@
   text-overflow: ellipsis;
 }
 
-/* 数字员工名单更长、出现频次更高，名字比真人小 1px。 */
+/* The agent roster is longer and appears more often, so agent names are 1px smaller than human names. */
 .aw-mm-item[data-kind="agent"] .aw-mm-name { font-size: 12px; line-height: 17px; }
 
 .aw-mm-mark { color: var(--aw-primary); font-weight: 600; }

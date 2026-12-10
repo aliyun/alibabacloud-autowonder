@@ -12,7 +12,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/workspaces/current/roles")
 @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN,
-        action = "管理工作空间角色", actionKey = "access.action.manage_workspace_roles")
+        action = "manage workspace roles", actionKey = "access.action.manage_workspace_roles")
 public class WorkspaceRoleController {
     private final WorkspaceRoleService roleService;
 
@@ -22,7 +22,7 @@ public class WorkspaceRoleController {
 
     @GetMapping
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY,
-            action = "查看工作空间角色", actionKey = "access.action.view_workspace_roles")
+            action = "view workspace roles", actionKey = "access.action.view_workspace_roles")
     public Result<List<WorkspaceRoleVO>> list() {
         return Result.ok(roleService.list(AutoWonderContext.get().getCurrentWorkspaceId()));
     }

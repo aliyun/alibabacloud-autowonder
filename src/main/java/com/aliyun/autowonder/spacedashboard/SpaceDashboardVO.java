@@ -7,15 +7,16 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * 空间级看板响应体。三个版块共用一次请求；所有指标都只在调用者可统计的空间集合内汇总。
+ * Workspace-level dashboard response body. The three sections share one request; every metric is
+ * aggregated only over the workspaces the caller may measure.
  */
 @Getter
 @Setter
 public class SpaceDashboardVO {
 
-    /** 当前调用者是否为平台管理员，前端据此展示「全平台」范围说明。 */
+    /** Whether the current caller is a platform admin; the frontend shows the "platform-wide" scope note accordingly. */
     private boolean platformAdmin;
-    /** 统计范围内的空间数量（= {@link #workspaces} 的长度）。 */
+    /** Number of workspaces in the statistics scope (= length of {@link #workspaces}). */
     private int workspaceCount;
     private List<WorkspaceItem> workspaces;
     private Agents agents;
@@ -31,11 +32,11 @@ public class SpaceDashboardVO {
     public record DeliveryWindow(String start, String end, List<String> workTypes) {
     }
 
-    /** 已完成工单排行项：数值为窗口内完成数。 */
+    /** Completed-workitem ranking item: the value is the completion count within the window. */
     public record CompletedRankItem(long workspaceId, String workspaceName, long value) {
     }
 
-    /** Credits 排行项：数值为窗口内消耗，保留 4 位精度。 */
+    /** Credits ranking item: the value is the usage within the window, kept at 4-decimal precision. */
     public record CreditsRankItem(long workspaceId, String workspaceName, BigDecimal value) {
     }
 
@@ -43,11 +44,11 @@ public class SpaceDashboardVO {
     @Setter
     public static class Agents {
         private int workspaceCount;
-        /** 普通数字员工（kind = STANDARD），含全部状态，排除平台内置数字人。 */
+        /** Standard digital workers (kind = STANDARD), all statuses included, platform built-in workers excluded. */
         private long agentCount;
-        /** 有效成员中的真人，跨空间去重。 */
+        /** People among active members, deduplicated across workspaces. */
         private long humanCount;
-        /** 未解散的小队。 */
+        /** Squads that are not disbanded. */
         private long squadCount;
     }
 
@@ -55,17 +56,17 @@ public class SpaceDashboardVO {
     @Setter
     public static class Delivery {
         private DeliveryWindow window;
-        /** 窗口内创建的工单数（含已取消、已完成）。 */
+        /** Workitems created within the window (including canceled and completed). */
         private long workitemCount;
-        /** 窗口内完成（最近一次进入 DONE 节点）的工单数。 */
+        /** Workitems completed within the window (latest entry into a DONE node). */
         private long completedCount;
-        /** 窗口内创建且当前未结束的工单数。 */
+        /** Workitems created within the window and currently not finished. */
         private long inProgressCount;
         private List<CompletedRankItem> topCompleted;
-        /** 并列最多的空间总数；{@code topCompleted} 最多返回 10 条。 */
+        /** Total number of workspaces tied for the most; {@code topCompleted} returns at most 10. */
         private int topCompletedTotal;
         private List<CompletedRankItem> bottomCompleted;
-        /** 并列最少的空间总数；包含窗口内 0 完成的空间。 */
+        /** Total number of workspaces tied for the fewest; includes workspaces with 0 completions in the window. */
         private int bottomCompletedTotal;
     }
 
@@ -73,13 +74,13 @@ public class SpaceDashboardVO {
     @Setter
     public static class Cost {
         private Window window;
-        /** 窗口内全部 AI 消耗（派发执行 + 会话），NULL 按 0。 */
+        /** All AI usage within the window (dispatch execution + conversations); NULL counts as 0. */
         private BigDecimal totalCredits;
-        /** 总消耗 / 窗口自然日天数。 */
+        /** Total usage / number of natural days in the window. */
         private BigDecimal dailyAverage;
-        /** 交付窗口内全部类型的已完成工单数，即单任务 Credits 的分母（与交付版块的类型筛选无关）。 */
+        /** Completed workitems of all types within the delivery window, i.e. the denominator of credits per workitem (independent of the delivery section's type filter). */
         private long completedWorkitemCount;
-        /** 总消耗 / {@link #completedWorkitemCount}；分母为 0 时为 null。 */
+        /** Total usage / {@link #completedWorkitemCount}; null when the denominator is 0. */
         private BigDecimal perCompletedWorkitem;
         private List<CreditsRankItem> topCredits;
         private int topCreditsTotal;

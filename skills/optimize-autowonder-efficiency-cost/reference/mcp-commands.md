@@ -1,15 +1,15 @@
-# MCP 调用参考
+# MCP Call Reference
 
-## 更新数字人定义
+## Update an Agent Definition
 
-> **⚠️ `update_agent_config` 是全量替换,不是 partial update。**
-> 没传的字段会被置为 null。**必须每次都传全部字段**,即使只想改其中一个。
-> 清空 `roleCode` 会导致该 agent 在 roster 中丢失角色标识 → handoff 被 runtime 拒绝。
+> **⚠️ `update_agent_config` is a full replacement, not a partial update.**
+> Fields you do not pass are set to null. **You must pass all fields every time**, even if you only want to change one.
+> Clearing `roleCode` causes the agent to lose its role identity in the roster → the handoff is rejected by the runtime.
 
-### 安全的更新流程
+### The safe update flow
 
 ```json
-// Step 1: 先读当前配置
+// Step 1: first read the current configuration
 {
   "method": "tools/call",
   "params": {
@@ -17,9 +17,9 @@
     "arguments": { "workspaceId": <int>, "id": <agentId> }
   }
 }
-// → 从响应中记录: roleCode, roleName, businessBackground(=soulMd), responsibilities(=agentMd)
+// → record from the response: roleCode, roleName, businessBackground(=soulMd), responsibilities(=agentMd)
 
-// Step 2: 全量更新(合并你要改的字段 + 保留原值的字段)
+// Step 2: full update (merge the fields you want to change + the fields whose original values you keep)
 {
   "method": "tools/call",
   "params": {
@@ -27,24 +27,24 @@
     "arguments": {
       "workspaceId": <int>,
       "agentId": <agentId>,
-      "roleCode": "<必传,从 get_agent 保留或新值>",
-      "roleName": "<必传,从 get_agent 保留或新值>",
-      "soulMd": "<必传,Business Background 全文>",
-      "agentMd": "<必传,Scope + Boundaries + Scale 全文>"
+      "roleCode": "<required; keep from get_agent or a new value>",
+      "roleName": "<required; keep from get_agent or a new value>",
+      "soulMd": "<required; the full Business Background text>",
+      "agentMd": "<required; the full Scope + Boundaries + Scale text>"
     }
   }
 }
 
-// Step 3: 提交审核 + 发布
+// Step 3: submit for review + publish
 autowonder.submit_agent_for_review(workspaceId, id)
 autowonder.publish_agent(workspaceId, id)
 
-// Step 4: 验证
+// Step 4: verify
 autowonder.get_agent_version(workspaceId, agentId, versionNo=<latest>)
-// → 确认 roleCode/roleName/businessBackground 非空
+// → confirm roleCode/roleName/businessBackground are non-empty
 ```
 
-## 更新 SDLC 步骤
+## Update an SDLC Step
 ```json
 {
   "method": "tools/call",
@@ -54,7 +54,7 @@ autowonder.get_agent_version(workspaceId, agentId, versionNo=<latest>)
       "workspaceId": <int>,
       "sdlcId": <int>,
       "stepId": <int>,
-      "instructionMd": "<优化后的指令文本>",
+      "instructionMd": "<the optimized instruction text>",
       "checklistJson": "[{\"id\":\"...\",\"text\":\"...\"}]",
       "gatePolicyJson": "{\"evidenceRequired\":true, ...}"
     }
@@ -62,18 +62,18 @@ autowonder.get_agent_version(workspaceId, agentId, versionNo=<latest>)
 }
 ```
 
-## 注意事项
+## Notes
 
-### Agent 更新(危险操作)
-- **`update_agent_config` 是全量替换** —— 省略任何字段 = 置空。这不是 bug,是 API 语义
-- 必传字段:`roleCode`、`roleName`、`soulMd`、`agentMd`。任何一个不传都会导致该字段变 null
-- `roleCode` 被清空的后果:该 agent 在后续 dispatch 的 roster 里没有角色标识,runtime handoff 验证会拒绝以该 roleCode 为 target 的交接请求
-- 更新后**必须验证**:调 `get_agent_version` 确认四个字段非空
-- `update_agent`(不是 `update_agent_config`)行为可能不同,但同样建议全量传入
+### Agent update (dangerous operation)
+- **`update_agent_config` is a full replacement** — omitting any field = clearing it. This is not a bug; it is the API semantics
+- Required fields: `roleCode`, `roleName`, `soulMd`, `agentMd`. Not passing any one makes that field null
+- Consequence of clearing `roleCode`: the agent has no role identity in the roster of subsequent dispatches, and runtime handoff validation rejects handoff requests targeting that roleCode
+- After updating, **you must verify**: call `get_agent_version` to confirm the four fields are non-empty
+- `update_agent` (not `update_agent_config`) may behave differently, but passing all fields in full is likewise recommended
 
-### SDLC 步骤更新(安全操作)
-- `update_sdlc_step` **是 partial update** —— 只传你要改的字段,其余保持不变
-- SDLC 处于 ACTIVE/ENABLED 状态时 `checklistJson`/`gatePolicyJson` 可能无法更新(需先 disable)
-- `instructionMd` 在部分状态下可直接更新(包括 ENABLED 状态)
-- `requiredArtifacts` 使用前缀匹配:尾部带 `/` 表示目录前缀(如 `"evidence/"`)
-- `evidenceRequired: true` = agent 必须在 completion_requested 中声明至少一个 evidenceRef
+### SDLC step update (safe operation)
+- `update_sdlc_step` **is a partial update** — pass only the fields you want to change; the rest stay unchanged
+- When the SDLC is in ACTIVE/ENABLED state, `checklistJson`/`gatePolicyJson` may not be updatable (disable first)
+- `instructionMd` can be updated directly in some states (including ENABLED)
+- `requiredArtifacts` uses prefix matching: a trailing `/` means a directory prefix (e.g., `"evidence/"`)
+- `evidenceRequired: true` = the agent must declare at least one evidenceRef in completion_requested

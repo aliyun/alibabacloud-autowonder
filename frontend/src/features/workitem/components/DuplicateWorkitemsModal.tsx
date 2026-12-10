@@ -4,7 +4,7 @@ import { useSystemLabel } from '@/shared/i18n/systemLabels';
 import type { DuplicateMatch } from '../api';
 
 const { Link, Text } = Typography;
-/** 后端 matchType 的同意图取值；提到模块作用域，避免纯技术常量出现在 JSX 文本检查里。 */
+/** The same-intent value of the backend matchType; hoisted to module scope so a purely technical constant does not appear in the JSX text check. */
 const SAME_INTENT_MATCH = 'SAME_INTENT';
 
 export interface DuplicateWorkitemsModalProps {
@@ -16,7 +16,7 @@ export interface DuplicateWorkitemsModalProps {
 }
 
 /**
- * 重复工单提醒：列出标题、ID、状态与链接；链接在新标签页打开，忽略不清空输入。
+ * Duplicate work item reminder: lists title, ID, status and link; links open in a new tab, and dismissing does not clear the input.
  */
 export function DuplicateWorkitemsModal({
   open,

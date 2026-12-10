@@ -3,7 +3,7 @@
 @container (min-width: 600px) {
   .insight-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-/* 原型 .kpi-item：10/12 内边距、控制级圆角、micro 标签 + 18px 数值。 */
+/* Prototype .kpi-item: 10/12 padding, control-level radius, micro label + 18px value. */
 .insight-kpi { text-align: left; min-width: 0; padding: 10px 12px; border: 1px solid var(--aw-border); border-radius: 6px; background: var(--aw-panel); color: var(--aw-text); }
 .insight-kpi[role="button"]:hover { background: var(--aw-raised); border-color: var(--aw-primary); }
 .insight-kpi[role="button"]:focus-visible { outline: 2px solid var(--aw-accent-text); outline-offset: 2px; }

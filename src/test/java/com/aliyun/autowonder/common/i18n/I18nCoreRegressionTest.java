@@ -46,17 +46,17 @@ class I18nCoreRegressionTest {
         assertEquals("10403", response.getBody().getCode());
         assertEquals("trace-20", response.getBody().getTraceId());
         assertEquals("request-20", response.getBody().getRequestId());
-        assertEquals("无权限", error.getMessage());
-        assertEquals("无权限", error.getLocalizedMessage());
-        assertEquals("无权限", log.getErrorMsg());
+        assertEquals("Permission denied", error.getMessage());
+        assertEquals("Permission denied", error.getLocalizedMessage());
+        assertEquals("Permission denied", log.getErrorMsg());
     }
 
     @Test void explicitRawEqualDefaultAndExternalDetailStayRaw() {
         LocaleContextHolder.setLocale(Locale.US);
         var handler = new GlobalExceptionHandler();
-        assertEquals("无权限", handler.handleBiz(new BizException(ErrorCode.NO_PERMISSION, "无权限"))
+        assertEquals("Permission denied", handler.handleBiz(new BizException(ErrorCode.NO_PERMISSION, "Permission denied"))
                 .getBody().getMessage());
-        String detail = "Provider's <error>{0}: 无权限";
+        String detail = "Provider's <error>{0}: Permission denied";
         assertEquals(detail, handler.handleIllegalArg(new IllegalArgumentException(detail)).getMessage());
         assertEquals(detail, Result.fail("external", detail, "data").getMessage());
         assertEquals("", Result.ok("data").getMessage());
@@ -143,7 +143,7 @@ class I18nCoreRegressionTest {
         assertEquals(500,handler.handleAlreadyLogged(logged).getStatusCodeValue());
         assertEquals("Internal system error",handler.handleThrowable(logged).getMessage());
         assertEquals("10000",handler.handleThrowable(new RuntimeException("raw unknown")).getCode());
-        String action="管理's <raw>{0}";
+        String action="Manage's <raw>{0}";
         var denial=new com.aliyun.autowonder.access.WorkspaceAccessDeniedException(
                 com.aliyun.autowonder.access.WorkspaceAccessLevel.READ_ONLY,
                 com.aliyun.autowonder.access.WorkspaceAccessLevel.ADMIN,action);
@@ -156,7 +156,7 @@ class I18nCoreRegressionTest {
         assertEquals(com.aliyun.autowonder.access.WorkspaceAccessLevel.READ_ONLY,response.getBody().getData().getCurrent());
         assertEquals(com.aliyun.autowonder.access.WorkspaceAccessLevel.ADMIN,response.getBody().getData().getRequired());
         assertEquals("denial-trace",response.getBody().getTraceId()); assertEquals("denial-request",response.getBody().getRequestId());
-        assertEquals("工作空间访问级别不足，无法"+action,log.getErrorMsg());
+        assertEquals("Insufficient workspace access level; cannot "+action,log.getErrorMsg());
     }
 
     @Test void warningDiagnosticDoesNotFollowResponseLocaleAndSafeCauseIsNotRelogged() {
@@ -174,7 +174,7 @@ class I18nCoreRegressionTest {
             var handler = new GlobalExceptionHandler();
             assertEquals("Permission denied",handler.handleBiz(new BizException(ErrorCode.NO_PERMISSION)).getBody().getMessage());
             assertEquals(1,events.size());
-            assertEquals("biz exception: code=10403, msg=无权限",events.get(0).getMessage().getFormattedMessage());
+            assertEquals("biz exception: code=10403, msg=Permission denied",events.get(0).getMessage().getFormattedMessage());
             var safe = com.aliyun.autowonder.common.error.AlreadyLoggedException.from(new RuntimeException("secret"));
             assertEquals("Permission denied",handler.handleBiz(new BizException(ErrorCode.NO_PERMISSION,safe)).getBody().getMessage());
             assertEquals(1,events.size());

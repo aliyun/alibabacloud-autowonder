@@ -9,7 +9,7 @@ import java.util.List;
 public class SquadMemberVO {
     private Long agentId;
     private String agentName;
-    /** STANDARD=普通数字员工 / PLATFORM=平台数字人 */
+    /** STANDARD=regular digital worker / PLATFORM=platform agent */
     private String agentKind;
     private String roleCode;
     private String roleName;
@@ -17,7 +17,7 @@ public class SquadMemberVO {
     private Long sdlcId;
     private String sdlcName;
     private List<SdlcStepSummaryVO> sdlcSteps;
-    /** 该数字员工是否至少有一个在线执行器 */
+    /** Whether this digital worker has at least one online executor */
     private boolean executorOnline;
 
     @Getter

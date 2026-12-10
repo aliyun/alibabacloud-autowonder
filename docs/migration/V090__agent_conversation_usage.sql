@@ -1,15 +1,15 @@
--- 会话级 AI Token 用量明细（所有对话渠道）。纯增量：
--- 1) runtime 在每轮对话结束时上报该轮的 token/credits 消耗，按 (tenant_id, conversation_id, turn_id)
---    唯一，重复上报（ACK 重投）只更新同一行；
--- 2) workitem_id 仅在会话 biz_ref_type = 'WORKITEM'（工单需求澄清）时有值，其他渠道的对话
---    只参与数据洞察统计，不进入工单详情；
--- 3) channel 记录会话渠道原值（WORKITEM_CLARIFICATION / PLATFORM_ASSISTANT / DINGTALK / ...），
---    数据洞察按渠道归并来源，未识别渠道归入 OTHER_CONVERSATION；
--- 4) credits 允许为空：provider 未返回计费信息时仍保留 token 用量。
+-- Conversation-level AI token usage details (all conversation channels). Purely additive:
+-- 1) the runtime reports each turn's token/credits consumption at the end of the turn, unique by (tenant_id, conversation_id, turn_id);
+--    repeated reports (ACK redelivery) only update the same row;
+-- 2) workitem_id has a value only when the conversation's biz_ref_type = 'WORKITEM' (work item requirement clarification); conversations from other channels
+--    only feed insights statistics and do not appear in work item details;
+-- 3) channel records the conversation channel verbatim (WORKITEM_CLARIFICATION / PLATFORM_ASSISTANT / DINGTALK / ...);
+--    insights aggregate sources by channel, and unrecognized channels fall into OTHER_CONVERSATION;
+-- 4) credits may be NULL: token usage is still kept when the provider returns no billing information.
 CREATE TABLE IF NOT EXISTS `agent_conversation_usage` (
   `id`                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `tenant_id`          BIGINT UNSIGNED NOT NULL,
-  `workitem_id`        BIGINT UNSIGNED DEFAULT NULL COMMENT '仅 biz_ref_type=WORKITEM 的会话有值',
+  `workitem_id`        BIGINT UNSIGNED DEFAULT NULL COMMENT 'Only set for conversations with biz_ref_type=WORKITEM',
   `conversation_id`    BIGINT UNSIGNED NOT NULL,
   `turn_id`            BIGINT UNSIGNED NOT NULL,
   `agent_id`           BIGINT UNSIGNED DEFAULT NULL,
@@ -31,4 +31,4 @@ CREATE TABLE IF NOT EXISTS `agent_conversation_usage` (
   KEY `idx_usage_at` (`tenant_id`, `usage_at`),
   KEY `idx_agent_usage_at` (`tenant_id`, `agent_id`, `usage_at`),
   KEY `idx_workitem` (`tenant_id`, `workitem_id`, `channel`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='会话级 AI Token 用量明细（所有对话渠道）';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Conversation-level AI token usage details (all conversation channels)';

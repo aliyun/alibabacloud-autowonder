@@ -1,8 +1,9 @@
 package com.aliyun.autowonder.integration.event;
 
 /**
- * 工单状态变更事件。actorType 区分真人流转与数字员工流转，关注人通知据此判断
- * 是否要把操作者本人从收件人中排除（操作者已经知道自己改了什么）。
+ * Work item status change event. actorType distinguishes human transitions from agent transitions;
+ * watcher notifications use it to decide whether to exclude the operator from the recipients
+ * (the operator already knows what they changed).
  */
 public record WorkitemStatusChangedEvent(String actorType, long tenantId, long workitemId, long toNodeId,
                                          long userId) {

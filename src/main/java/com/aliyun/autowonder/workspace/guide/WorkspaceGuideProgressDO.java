@@ -6,8 +6,9 @@ import lombok.Setter;
 import java.util.Date;
 
 /**
- * 新空间 Chief 初始化引导进度。全局表，按 workspace_id + user_id 定位，
- * 不参与租户拦截器改写，也不随工作空间列表扩散。
+ * New-workspace Chief initialization guide progress. A global table keyed by workspace_id +
+ * user_id; it is not rewritten by the tenant interceptor and does not fan out with the
+ * workspace list.
  */
 @Getter
 @Setter

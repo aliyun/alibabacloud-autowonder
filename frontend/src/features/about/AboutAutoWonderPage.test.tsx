@@ -15,19 +15,19 @@ describe('AboutAutoWonderPage', () => {
   it('shows the independent delivery story and removes the old onboarding content', () => {
     renderWithQueryClient(<AboutAutoWonderPage />);
 
-    expect(screen.getByRole('region', { name: '关于平台' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '软件产品自动交付平台' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'About the platform' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Automated software product delivery platform' })).toBeInTheDocument();
     expect(screen.getByText('AI Native SDLC Platform')).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      '需求澄清', '启动', '开发', '验证', '评审', '部署', '测试', '交付',
+      'Requirement clarification', 'Start', 'Development', 'Verification', 'Review', 'Deployment', 'Testing', 'Delivery',
     ]);
     const accentFlags = screen.getAllByRole('listitem')
       .map((item) => item.querySelector('.about-aw-delivery-label')!.className
         .includes('about-aw-delivery-label--accent'));
     expect(accentFlags).toEqual([false, false, true, true, true, true, true, true]);
-    expect(screen.getByText('持续迭代')).toBeInTheDocument();
-    expect(screen.queryByText('工单系统集成')).not.toBeInTheDocument();
-    expect(screen.queryByText('5 分钟理解工作流')).not.toBeInTheDocument();
+    expect(screen.getByText('Continuous iteration')).toBeInTheDocument();
+    expect(screen.queryByText('Ticket system integration')).not.toBeInTheDocument();
+    expect(screen.queryByText('Understand the workflow in 5 minutes')).not.toBeInTheDocument();
   });
 
   it('shows the default deployment version placeholder', async () => {
@@ -109,7 +109,7 @@ describe('AboutAutoWonderPage', () => {
 
     expect(screen.getByText('x.x.x')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText('软件产品自动交付平台')).toBeInTheDocument();
+      expect(screen.getByText('Automated software product delivery platform')).toBeInTheDocument();
     });
   });
 });

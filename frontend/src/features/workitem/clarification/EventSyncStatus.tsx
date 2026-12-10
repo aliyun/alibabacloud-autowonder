@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { EventDisplayPreparationStatus } from './types';
 
 /**
- * 三入口共用的异常反馈；正常同步不占用消息区。
+ * Exception feedback shared by the three entry points; normal syncing does not occupy the message area.
  *
- * <p>失败时保留已显示的内容，只额外给出重试入口；不可用事件由服务端明确标记。
+ * <p>On failure, keep the already displayed content and only add a retry entry; unavailable events are explicitly marked by the server.
  */
 export function EventSyncStatus({ preparationStatus, error, onRetry }: {
   preparationStatus: EventDisplayPreparationStatus;

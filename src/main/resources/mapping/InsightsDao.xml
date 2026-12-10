@@ -10,7 +10,7 @@
           <if test="agentId != null">AND agent_id = #{agentId}</if>
     </select>
 
-    <!-- Credits 口径：派发 + 全部对话渠道（不限渠道），两者过滤条件必须与分类构成查询保持一致。 -->
+    <!-- Credits scope: dispatches + all conversation channels (no channel restriction); both filters must stay consistent with the category-composition query. -->
     <select id="countTotalCredits" resultType="java.math.BigDecimal">
         SELECT COALESCE(SUM(credits), 0)
         FROM (
@@ -47,7 +47,7 @@
           <if test="agentId != null">AND agent_id = #{agentId}</if>
     </select>
 
-    <!-- Credits 均值分母：产生了派发用量或工单绑定对话用量的工单（并集）。 -->
+    <!-- Denominator of the credits average: workitems that produced dispatch usage or workitem-bound conversation usage (union). -->
     <select id="countCreditUsageWorkitems" resultType="int">
         SELECT COUNT(DISTINCT workitem_id)
         FROM (
@@ -226,7 +226,7 @@
           </if>
           <if test="workerId != null">
             AND a.id = #{workerId}
-            <!-- user 与 agent 的 id 空间重叠，须同时限定 actorType=AGENT，避免同号真人记录被计入。 -->
+            <!-- user and agent id spaces overlap, so actorType=AGENT must also be constrained to avoid counting human records with the same id. -->
             AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(al.detail_json) THEN al.detail_json ELSE '{}' END, '$.actorType')), 'HUMAN') = 'AGENT'
           </if>
         ORDER BY al.gmt_create DESC

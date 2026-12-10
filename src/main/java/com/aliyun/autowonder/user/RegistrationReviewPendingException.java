@@ -7,8 +7,8 @@ import com.aliyun.autowonder.user.dto.AdministratorContactVO;
 import java.util.List;
 
 /**
- * 待审核账号在正确凭据下被拒绝登录：错误载荷附带可用平台管理员的联系方式，
- * 供登录页弹窗展示；错误凭据仍走原有 10401。
+ * A pending-review account is denied login even with correct credentials: the error payload carries the contact
+ * details of available platform administrators for the login-page dialog; wrong credentials still get the original 10401.
  */
 public class RegistrationReviewPendingException extends BizException {
 

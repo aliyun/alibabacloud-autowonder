@@ -25,8 +25,9 @@ export interface ChiefGuidedSetupProps {
 }
 
 /**
- * 引导中的 Chief 准备区：子步 0 一次点击完成「补齐配置 + 生成 + 复制」，子步 1 自动探测上线。
- * 所有完成判断都来自真实接口与 setup 状态，不靠点击次数推进。
+ * Chief preparation area during the guide: substep 0 completes "fill in configuration + generate + copy"
+ * in one click, and substep 1 automatically probes for the executor coming online.
+ * All completion decisions come from real API calls and setup status, not from counting clicks.
  */
 export function ChiefGuidedSetup({
   setup,
@@ -50,7 +51,7 @@ export function ChiefGuidedSetup({
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const autoSkipped = useRef(false);
-  // 只根据进入子步 0 时的执行器状态决定是否跳过；本次点击新建的执行器仍要走完复制流程。
+  // Decide whether to skip based only on the executor status when entering substep 0; an executor created by this click must still go through the full copy flow.
   const configuredAtEntry = useRef<boolean | null>(setup.executorConfigured);
   useEffect(() => {
     if (substep !== 0) {
@@ -58,10 +59,10 @@ export function ChiefGuidedSetup({
     } else if (configuredAtEntry.current === null) {
       configuredAtEntry.current = setup.executorConfigured;
     }
-    // 仅在切换子步时快照，忽略本子步内 completeSetup 带来的状态更新。
+    // Snapshot only when switching substeps; ignore status updates caused by completeSetup within this substep.
   }, [substep]);
 
-  // 已有执行器时子步 0 没有可做的决定，直接进入等待上线。
+  // When an executor already exists, substep 0 has no decision to make; go straight to waiting for it to come online.
   useEffect(() => {
     if (substep !== 0 || configuredAtEntry.current !== true || command) {
       autoSkipped.current = false;

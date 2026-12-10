@@ -135,7 +135,7 @@ class HumanAgentParticipationRefreshServiceTest {
                 json.capture(), eq(97200L));
         assertTrue(json.getValue().contains("\"workitemId\":3"));
         assertTrue(json.getValue().contains("\"workType\":\"TASK\""));
-        // 没有 ASSIGN 事件，仅凭首次完成前创建过 dispatch 即计为 Agent 参与。
+        // No ASSIGN event; a dispatch created before the first completion alone counts as Agent participation.
         assertTrue(json.getValue().contains("\"agentParticipated\":true"));
         assertFalse(json.getValue().contains("executionSeconds"));
         assertFalse(json.getValue().contains("executionStatus"));
@@ -593,7 +593,7 @@ class HumanAgentParticipationRefreshServiceTest {
                 + "\"inferredAssignment\":false,\"exclusionReason\":null,\"chainQuality\":\"OK\"}]}";
         var legacyParsed = store.parse(legacy).orElseThrow();
         assertEquals(7L, legacyParsed.items().get(0).workitemId());
-        assertNull(legacyParsed.items().get(0).workType(), "旧快照缺 workType 时应保持 null");
+        assertNull(legacyParsed.items().get(0).workType(), "Legacy snapshots missing workType should keep it null");
     }
 
 }

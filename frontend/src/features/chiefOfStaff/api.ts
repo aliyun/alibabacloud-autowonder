@@ -26,13 +26,13 @@ export function initializationContinuation(plan: ActionPlan): string | null {
       && ((typeof item.result?.runId === 'number' && Number.isSafeInteger(item.result.runId) && item.result.runId > 0)
         || (typeof item.result?.runId === 'string' && /^[1-9]\d*$/.test(item.result.runId))));
     if (workspace) {
-      return `[AutoWonder 初始化续接 ${plan.id}] 请调用 autowonder.get_workspace_initialization 查询同一批次 runId=${workspace.result.runId}。只有查询结果状态为 SUCCEEDED 时，才能确认初始化完成，并根据该批次记录为本次小队的执行器调用 autowonder.build_executor_launch_command，直接展示工具实际返回的启动命令，不要编造命令。其他状态或查询失败时不得声称初始化完成，请说明当前状态和下一步；不得自动重试或恢复初始化。不要重复初始化、导入模板或创建小队。按此前对话语言回复。`;
+      return `[AutoWonder initialization continuation ${plan.id}] Call autowonder.get_workspace_initialization to query the same batch runId=${workspace.result.runId}. Only when the query result status is SUCCEEDED may you confirm that initialization is complete, and based on that batch record call autowonder.build_executor_launch_command for this squad's executor, displaying the startup command actually returned by the tool; do not fabricate commands. For any other status or a failed query, do not claim initialization is complete; explain the current status and the next step. Do not automatically retry or resume initialization. Do not repeat initialization, import templates, or create squads. Reply in the language used earlier in the conversation.`;
     }
     const outcome = plan.status === 'COMPLETED' && Array.isArray(results) && results.find(item =>
       (item?.tool === 'autowonder.initialize_harness' || item?.tool === 'autowonder.resume_harness_initialization')
       && item.result?.status === 'SUCCEEDED' && /^\d+$/.test(String(item.result.onboardingId)));
     return outcome
-      ? `[AutoWonder 初始化续接 ${plan.id}] 模板已导入。请读取引导记录 ${outcome.result.onboardingId}，继续项目配置并直接展示下一步。不要重复导入模板。按此前对话语言回复。`
+      ? `[AutoWonder initialization continuation ${plan.id}] Templates have been imported. Read guide record ${outcome.result.onboardingId}, continue project configuration, and show the next step directly. Do not import templates again. Reply in the language used earlier in the conversation.`
       : null;
   } catch {
     return null;

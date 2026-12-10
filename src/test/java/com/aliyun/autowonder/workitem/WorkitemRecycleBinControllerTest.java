@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 回收站端点：只做参数透传，租户与操作人一律取自当前工作空间上下文。 */
+/** Recycle bin endpoints: parameter pass-through only; tenant and operator always come from the current workspace context. */
 class WorkitemRecycleBinControllerTest {
 
     @AfterEach

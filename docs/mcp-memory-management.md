@@ -1,6 +1,6 @@
 # MCP Memory Management
 
-> Personal token users: see [个人 MCP 记忆管理](personal-mcp-memory.md) for the current memory-page-aligned contract. The legacy lifecycle examples below do not describe personal MCP memory operations.
+> Personal token users: see [Personal MCP memory management](personal-mcp-memory.md) for the current memory-page-aligned contract. The legacy lifecycle examples below do not describe personal MCP memory operations.
 
 AutoWonder MCP exposes the server memory store directly to agents. An agent can write, retrieve, correct, and retire memories through MCP tool calls while it is thinking or executing, instead of writing a `learning_delta/memory_delta.json` file and relying on artifact upload.
 
@@ -49,22 +49,22 @@ Input:
 
 ```json
 {
-  "title": "MyBatis 动态 keyword 检索",
-  "contentMd": "列表查询加关键词过滤时用 `CONCAT('%', #{keyword}, '%')` 参数化 LIKE，不要拼接 `${}`。",
+  "title": "MyBatis dynamic keyword search",
+  "contentMd": "When adding keyword filtering to list queries, use parameterized LIKE with `CONCAT('%', #{keyword}, '%')`; do not concatenate `${}`.",
   "type": "BEST_PRACTICE",
   "scope": "AGENT",
   "idempotencyKey": "step-400165-mybatis-like"
 }
 ```
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 |---|---|---|---|
-| title | string | 是 | 记忆标题 |
-| contentMd | string | 否 | Markdown 正文，写可复用结论而非本次任务过程 |
-| type | string | 否 | 如 `PITFALL` / `BEST_PRACTICE` / `CONSTRAINT` / `TOOL_USAGE` / `DOMAIN` |
-| scope | string | 否 | dispatch 令牌只能用 `AGENT`（默认值），传 `SQUAD` / `ORG` 报 27003；长效令牌必填，可用 `AGENT` / `SQUAD` / `ORG` |
-| ownerRef | integer | 否 | 归属对象 ID；dispatch 令牌下任何 scope 均被忽略 |
-| idempotencyKey | string | 否 | 幂等键，缺省时按 `title` + `contentMd` 求哈希；记忆已被采纳/驳回后复用同键改内容会被拒绝 |
+| title | string | Yes | Memory title |
+| contentMd | string | No | Markdown body; write reusable conclusions, not this task's process |
+| type | string | No | e.g. `PITFALL` / `BEST_PRACTICE` / `CONSTRAINT` / `TOOL_USAGE` / `DOMAIN` |
+| scope | string | No | Dispatch tokens may only use `AGENT` (the default); passing `SQUAD` / `ORG` returns 27003. Required for long-lived tokens, which may use `AGENT` / `SQUAD` / `ORG` |
+| ownerRef | integer | No | Owner object ID; ignored in every scope under a dispatch token |
+| idempotencyKey | string | No | Idempotency key; when absent, hashed from `title` + `contentMd`. Reusing the same key to change content after the memory has been adopted/rejected is refused |
 
 Output is the stored memory row, so `status` / `version` / `gmtCreate` / `gmtModified` always reflect the database rather than pre-insert defaults. A newly created memory has `status=PENDING`, `source=MCP`, and `sourceRef` carrying provenance:
 
@@ -74,7 +74,7 @@ Output is the stored memory row, so `status` / `version` / `gmtCreate` / `gmtMod
   "scope": "AGENT",
   "ownerRef": 40013,
   "type": "BEST_PRACTICE",
-  "title": "MyBatis 动态 keyword 检索",
+  "title": "MyBatis dynamic keyword search",
   "contentMd": "…",
   "status": "PENDING",
   "source": "MCP",
@@ -93,15 +93,15 @@ Input (all fields optional):
 { "keyword": "MyBatis", "type": "BEST_PRACTICE", "page": 1, "size": 20 }
 ```
 
-| 参数 | 类型 | 默认 | 说明 |
+| Parameter | Type | Default | Description |
 |---|---|---|---|
-| keyword | string | — | 对 `title` 与 `contentMd` 做参数化 LIKE 匹配；`%` / `_` / `\` 会被转义为字面量，不会当作通配符 |
-| scope | string | 全部 | `AGENT` / `SQUAD` / `ORG` |
-| ownerRef | integer | — | 归属对象 ID，作为普通筛选条件；不影响可见性约束 |
-| type | string | 全部 | 记忆类型 |
+| keyword | string | — | Parameterized LIKE match against `title` and `contentMd`; `%` / `_` / `\` are escaped to literals, never treated as wildcards |
+| scope | string | All | `AGENT` / `SQUAD` / `ORG` |
+| ownerRef | integer | — | Owner object ID, as an ordinary filter; does not affect visibility constraints |
+| type | string | All | Memory type |
 | status | string | `ADOPTED` | `PENDING` / `ADOPTED` / `REJECTED` |
-| page | integer | 1 | 页码 |
-| size | integer | 20 | 每页大小，上限 100 |
+| page | integer | 1 | Page number |
+| size | integer | 20 | Page size, max 100 |
 
 Output is `{ "items": [ <memory>, … ] }`.
 
@@ -120,7 +120,7 @@ Returns one memory. Cross-tenant reads report `MEMORY_NOT_FOUND` (21001). Other 
 ### `autowonder.update_memory`
 
 ```json
-{ "id": 10231, "title": "新标题", "contentMd": "修正后的正文", "type": "BEST_PRACTICE" }
+{ "id": 10231, "title": "New title", "contentMd": "Corrected body", "type": "BEST_PRACTICE" }
 ```
 
 Omitted fields keep their current value. Uses the optimistic-lock `version`, so a concurrent edit reports `MEMORY_VERSION_CONFLICT` (21004).
@@ -128,7 +128,7 @@ Omitted fields keep their current value. Uses the optimistic-lock `version`, so 
 ### `autowonder.review_memory`
 
 ```json
-{ "id": 10231, "decision": "ADOPT", "comment": "已逐条核对当前 master，结论仍成立" }
+{ "id": 10231, "decision": "ADOPT", "comment": "Verified item by item against current master; the conclusion still holds" }
 ```
 
 `id` and `decision` are required. Decision must be exactly `ADOPT` or `REJECT`; invalid or missing decisions fail without writing. Optional fields: `comment`, `editedContentMd`, `scope`, `ownerRef`. Scope/content edits apply only to adoption. Specifying `AGENT` or `SQUAD` requires `ownerRef`; `ORG` clears it. Omit scope to keep ownership unchanged.
@@ -148,7 +148,7 @@ For batch review: count, page through `search_memories` with `status=PENDING`, i
 ### `autowonder.deprecate_memory`
 
 ```json
-{ "id": 10231, "comment": "接口已改，结论不再成立" }
+{ "id": 10231, "comment": "The API has changed; the conclusion no longer holds" }
 ```
 
 Marks the memory `REJECTED` so it stops being reused, keeps the row, and appends a `REJECT` record to the memory audit trail. Prefer this over `delete_memory`. Deprecating an already rejected memory reports `MEMORY_ALREADY_REVIEWED` (21006).

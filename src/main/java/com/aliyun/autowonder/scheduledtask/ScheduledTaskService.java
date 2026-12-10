@@ -62,7 +62,7 @@ public class ScheduledTaskService {
     public ScheduledTaskVO create(CreateScheduledTaskRequest request, long workspaceId, long userId) {
         requireMutationContext(workspaceId, userId);
         if (request == null) {
-            throw validation("scheduled_task.validation.request_required", "请求不能为空");
+            throw validation("scheduled_task.validation.request_required", "Request is required");
         }
         ScheduledTaskDO task = fromCreate(request);
         task.setWorkspaceId(workspaceId);
@@ -84,12 +84,12 @@ public class ScheduledTaskService {
                                   long workspaceId, long userId) {
         requireMutationContext(id, workspaceId, userId);
         if (request == null || request.getVersion() == null || request.getVersion() < 0) {
-            throw validation("scheduled_task.validation.version_required", "version 必须提供且不能为负数");
+            throw validation("scheduled_task.validation.version_required", "version is required and must not be negative");
         }
         ScheduledTaskDO existing = requireTask(workspaceId, id);
         requireExpectedVersion(existing, request.getVersion());
         if (ScheduledTaskStatus.ARCHIVED.name().equals(existing.getStatus())) {
-            throw invalidState("scheduled_task.state.archived_immutable", "归档任务不可修改");
+            throw invalidState("scheduled_task.state.archived_immutable", "Archived tasks cannot be modified");
         }
 
         applyUpdate(existing, request);
@@ -116,7 +116,7 @@ public class ScheduledTaskService {
                                       int limit, int offset) {
         if (workspaceId <= 0 || (status != null && !LIST_STATUSES.contains(status))
                 || (creatorId != null && creatorId <= 0)) {
-            throw validation("scheduled_task.validation.query_invalid", "查询条件不合法");
+            throw validation("scheduled_task.validation.query_invalid", "Query criteria are invalid");
         }
         int boundedLimit = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
         int boundedOffset = Math.max(offset, 0);
@@ -145,7 +145,7 @@ public class ScheduledTaskService {
         ScheduledTaskDO task = requireTask(workspaceId, id);
         requireExpectedVersion(task, version);
         if (!ScheduledTaskStatus.PAUSED.name().equals(task.getStatus())) {
-            throw invalidState("scheduled_task.state.enable_requires_paused", "只有暂停任务可以启用");
+            throw invalidState("scheduled_task.state.enable_requires_paused", "Only paused tasks can be enabled");
         }
 
         validator.validate(task, workspaceId, schedule);
@@ -180,7 +180,7 @@ public class ScheduledTaskService {
         requireExpectedVersion(task, version);
         ScheduledTaskStatus source = statusOf(task.getStatus());
         if (source != ScheduledTaskStatus.PAUSED && source != ScheduledTaskStatus.EXHAUSTED) {
-            throw invalidState("scheduled_task.state.archive_requires_inactive", "只有暂停或已耗尽任务可以归档");
+            throw invalidState("scheduled_task.state.archive_requires_inactive", "Only paused or exhausted tasks can be archived");
         }
         return transition(task, version, workspaceId, userId,
                 source, ScheduledTaskStatus.ARCHIVED, "ARCHIVE");
@@ -195,7 +195,7 @@ public class ScheduledTaskService {
         // QUEUED run would still be dispatched after the task row disappears.
         List<ScheduledTaskRunDO> active = runDao.findActiveByTask(workspaceId, id);
         if (active != null && !active.isEmpty()) {
-            throw invalidState("scheduled_task.state.delete_requires_finished_runs", "存在未结束的运行实例，请先取消后再删除");
+            throw invalidState("scheduled_task.state.delete_requires_finished_runs", "Cancel unfinished runs before deleting this task");
         }
         String previousStatus = task.getStatus();
         if (taskDao.softDelete(workspaceId, id, version, userId) != 1) {
@@ -215,7 +215,7 @@ public class ScheduledTaskService {
         ScheduledTaskDO task = requireTask(workspaceId, id);
         requireExpectedVersion(task, version);
         if (!source.name().equals(task.getStatus())) {
-            throw invalidState("scheduled_task.state.source_status_invalid", "任务来源状态不允许该操作");
+            throw invalidState("scheduled_task.state.source_status_invalid", "The task source status does not allow this operation");
         }
         return transition(task, version, workspaceId, userId, source, target, action);
     }
@@ -275,7 +275,7 @@ public class ScheduledTaskService {
         String status = defaulted(requested, ScheduledTaskStatus.ACTIVE.name());
         if (!ScheduledTaskStatus.ACTIVE.name().equals(status)
                 && !ScheduledTaskStatus.PAUSED.name().equals(status)) {
-            throw validation("scheduled_task.validation.initial_status_invalid", "initialStatus 仅支持 ACTIVE/PAUSED");
+            throw validation("scheduled_task.validation.initial_status_invalid", "initialStatus supports only ACTIVE/PAUSED");
         }
         return status;
     }
@@ -312,7 +312,7 @@ public class ScheduledTaskService {
         try {
             return ScheduledTaskStatus.valueOf(status);
         } catch (IllegalArgumentException | NullPointerException exception) {
-            throw invalidState("scheduled_task.state.status_invalid", "任务状态不合法");
+            throw invalidState("scheduled_task.state.status_invalid", "Task status is invalid");
         }
     }
 
@@ -378,14 +378,14 @@ public class ScheduledTaskService {
 
     private void requireMutationContext(long workspaceId, long userId) {
         if (workspaceId <= 0 || userId <= 0) {
-            throw validation("scheduled_task.validation.mutation_context_positive", "workspaceId 和 userId 必须为正数");
+            throw validation("scheduled_task.validation.mutation_context_positive", "workspaceId and userId must be positive");
         }
     }
 
     private void requireMutationContext(long id, long workspaceId, long userId) {
         requireMutationContext(workspaceId, userId);
         if (id <= 0) {
-            throw validation("scheduled_task.validation.task_id_positive", "任务 ID 必须为正数");
+            throw validation("scheduled_task.validation.task_id_positive", "Task ID must be positive");
         }
     }
 

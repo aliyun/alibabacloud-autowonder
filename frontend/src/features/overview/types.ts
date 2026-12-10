@@ -1,4 +1,4 @@
-/** 交付总览近期统计与当前用户待处理工单（后端 /api/insights/delivery-overview）。 */
+/** Delivery overview recent stats and the current user's pending work items (backend /api/insights/delivery-overview). */
 
 export interface DeliveryOverviewDailyCount {
   date: string;
@@ -18,11 +18,11 @@ export interface DeliveryOverviewCreated {
 
 export interface DeliveryOverviewDelivered {
   count: number;
-  /** 后端按 Asia/Shanghai 自然日零填充的完成数，与 count 同源且求和一致。 */
+  /** Completion counts zero-filled by the backend per Asia/Shanghai calendar day; same source as count and sums match. */
   daily: DeliveryOverviewDailyCount[];
   dailyAverage: number;
   previous: DeliveryOverviewPeriod;
-  /** 上期为 0 时无可比基数，为 null。 */
+  /** Null when the previous period is 0 and there is no comparable base. */
   changePercent: number | null;
 }
 
@@ -40,7 +40,7 @@ export interface PendingWorkitem {
   id: number;
   title: string;
   statusName: string | null;
-  /** 系统播种状态节点的展示键；用户自建/改名节点为 null。 */
+  /** Display key for system-seeded status nodes; null for user-created/renamed nodes. */
   statusLabelKey?: string | null;
   statusCategory: string;
   priority: number;
@@ -60,9 +60,9 @@ export interface CreatedWorkitem {
   id: number;
   title: string;
   statusName: string | null;
-  /** 系统播种状态节点的展示键；用户自建/改名节点为 null。 */
+  /** Display key for system-seeded status nodes; null for user-created/renamed nodes. */
   statusLabelKey?: string | null;
-  /** 当前状态节点分类：INIT / IN_PROGRESS / DONE / CANCELED，用于状态标签着色。 */
+  /** Current status node category: INIT / IN_PROGRESS / DONE / CANCELED, used for status tag coloring. */
   statusCategory: string | null;
   priority: number;
   createdAt: string;

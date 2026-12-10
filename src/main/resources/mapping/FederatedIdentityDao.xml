@@ -34,7 +34,7 @@
         WHERE user_id = #{userId}
     </select>
 
-    <!-- 加锁读绕过事务快照，能看到并发事务刚提交的绑定，作为自动绑定的冲突判定。 -->
+    <!-- The locking read bypasses the transaction snapshot and sees bindings just committed by concurrent transactions, serving as the conflict check for auto-binding. -->
     <select id="findBindingForUpdate" resultType="com.aliyun.autowonder.auth.federation.FederatedIdentityDO">
         SELECT * FROM federated_identity
         WHERE user_id = #{userId}
@@ -47,7 +47,7 @@
         WHERE provider_id = #{providerId}
     </select>
 
-    <!-- 登录成功后刷新展示信息与最近登录时间；不作为绑定键，email/UPN 变更不会迁移账号。 -->
+    <!-- Refresh display information and last login time after successful login; not part of the binding key, so email/UPN changes do not migrate the account. -->
     <update id="updateLastLogin">
         UPDATE federated_identity
         SET last_login_at = NOW(),

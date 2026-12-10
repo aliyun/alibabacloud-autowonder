@@ -30,7 +30,7 @@ public class McpAccessTokenService {
     private final DispatchMcpTokenService dispatchTokenService;
     private final ConversationMcpTokenService conversationTokenService;
 
-    /** 个人令牌每次使用都要检查邮箱验证门禁；系统/执行器身份令牌不走这里。 */
+    /** Every use of a personal token re-checks the email verification gate; system/executor identity tokens do not go through here. */
     @Autowired(required = false)
     private com.aliyun.autowonder.user.UserDao userDao;
     @Autowired(required = false)
@@ -138,7 +138,7 @@ public class McpAccessTokenService {
         return Principal.personal(row.getUserId(), row.getId());
     }
 
-    /** 个人令牌的每次使用都读取当前策略与账号状态；受限时不得以工具调用绕过。 */
+    /** Every use of a personal token reads the current policy and account state; restrictions must not be bypassed via tool calls. */
     private void requireEmailVerified(Long userId) {
         if (emailVerificationPolicyService == null || userDao == null) {
             return;

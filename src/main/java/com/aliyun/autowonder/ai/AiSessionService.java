@@ -104,10 +104,10 @@ public class AiSessionService {
                 || req.getBizRefId() == null) {
             return;
         }
-        // 创建阶段即写入仓库扫描状态：REPO 域校验先于一切资源写入，
-        // 会话插入与队列投递随同一事务回滚。
+        // Write the repo scan status at creation time: the REPO domain check runs before any resource write,
+        // and the session insert and queue delivery roll back with the same transaction.
         domainGuard.requireWritableDomains(tenantId, userId,
-                "创建AI会话", "access.action.create_an_ai_session", WorkspaceDomain.REPO);
+                "create an AI session", "access.action.create_an_ai_session", WorkspaceDomain.REPO);
         RepoDO repo = repoDao.findById(req.getBizRefId());
         if (repo == null || repo.getTenantId() != tenantId) {
             throw new BizException(ErrorCode.REPO_NOT_FOUND);

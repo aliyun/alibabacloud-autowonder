@@ -6,14 +6,14 @@ import { formatNumber } from '@/shared/i18n/format';
 import { formatDuration, formatDurationCompact } from '@/shared/lib/duration';
 import type { DurationSummary, TrendEntry } from '../types';
 
-// 图表按容器实测宽度渲染 viewBox：宽度怎么变，9px 轴文字与线宽都保持原尺寸。
+// Charts render the viewBox at the measured container width: however the width changes, 9px axis text and stroke widths keep their original size.
 const DAILY_CHART_HEIGHT = 170;
 const RATIO_CHART_HEIGHT = 210;
 const CHART_LEFT = 38;
 const CHART_FALLBACK_WIDTH = 380;
 const DONUT = { center: 100, radius: 52, stroke: 16 };
 
-/** 轴刻度候选（秒），保证 4 等分后的刻度值稳定。 */
+/** Axis tick candidates (seconds), keeping tick values stable after dividing into 4 equal parts. */
 const AXIS_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 5400, 7200, 10800,
   18000, 21600, 36000, 43200, 54000, 64800, 86400, 108000, 129600, 172800, 259200, 345600, 432000,
   604800, 1209600, 2592000];

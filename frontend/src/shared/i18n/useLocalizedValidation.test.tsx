@@ -37,12 +37,12 @@ it('refreshes retained errors when a real modal reopens after a hidden language 
     </>;
   }
   render(<RetainedModal />);
-  const username = screen.getByLabelText('用户名');
+  const username = screen.getByLabelText('Username');
   const draft = screen.getByLabelText('raw draft');
-  fireEvent.change(draft, { target: { value: '用户 {{raw}} <link>' } });
+  fireEvent.change(draft, { target: { value: 'User {{raw}} <link>' } });
   fireEvent.change(username, { target: { value: 'x' } });
   fireEvent.change(username, { target: { value: '' } });
-  expect(await screen.findByText('请输入用户名')).toBeInTheDocument();
+  expect(await screen.findByText('Enter your username')).toBeInTheDocument();
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'OK' }));
   reads.mockClear();
   await act(async () => { await i18n.changeLanguage('en-US'); });
@@ -52,5 +52,5 @@ it('refreshes retained errors when a real modal reopens after a hidden language 
   expect(screen.queryByText('Enter your password')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Username')).toBe(username);
   expect(screen.getByLabelText('raw draft')).toBe(draft);
-  expect(draft).toHaveValue('用户 {{raw}} <link>');
+  expect(draft).toHaveValue('User {{raw}} <link>');
 });

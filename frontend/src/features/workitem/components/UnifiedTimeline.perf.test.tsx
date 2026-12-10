@@ -4,20 +4,20 @@ import { useState } from 'react';
 import { UnifiedTimeline } from './UnifiedTimeline';
 import type { TimelineItem } from '@/shared/types/workitem';
 
-// 性能对照开关：默认不跑，交付自测时用 VITE_AW_TIMELINE_PERF=1 单独执行，
-// 同一文件可复制到基线 worktree 运行以获得 before/after 数据。
+// Performance comparison switch: off by default; run it alone with VITE_AW_TIMELINE_PERF=1 during delivery self-testing.
+// The same file can be copied into a baseline worktree to obtain before/after data.
 const perfEnabled = import.meta.env.VITE_AW_TIMELINE_PERF === '1';
 
 function makeItems(count: number): TimelineItem[] {
-  // 与后端一致：最新在前。
+  // Consistent with the backend: newest first.
   return Array.from({ length: count }, (_, index) => ({
     id: count - index,
     type: 'comment',
     authorId: 10,
-    authorName: '蔡何',
+    authorName: 'Cai He',
     authorType: 'HUMAN',
     isAgent: false,
-    content: `第 ${count - index} 条评论：**重点** 与 [链接](https://example.com/${count - index})`,
+    content: `Comment ${count - index}: **Key point** and [link](https://example.com/${count - index})`,
     gmtCreate: '2026-08-07T07:00:00Z',
   }));
 }

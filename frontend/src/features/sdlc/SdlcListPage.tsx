@@ -39,7 +39,7 @@ const statusMeta: Record<string, { colorKey: StatusColorKey; key: 'status.draft'
   DISABLED: { colorKey: 'amber', key: 'status.disabled' as const },
 };
 
-// 原型 24 模版列表工单类型列：需求/任务蓝、Bug 红、未绑定通用为 outline 中性。
+// Prototype 24 template list work item type column: requirement/task blue, Bug red, unbound general as outline neutral.
 const workTypeColors: Record<string, StatusColorKey> = {
   REQUIREMENT: 'blue',
   REQ: 'blue',

@@ -125,20 +125,20 @@ public class FeishuCallbackController {
             if (GroupInfoCommand.isGroupInfoCommand(text)) {
                 FeishuBinding binding = bindings.findShared(config.getId(), chatId);
                 String bound = binding == null
-                        ? SystemMessages.render("im.group_info_unbound", null, "未绑定", java.util.Locale.CHINA)
-                        : SystemMessages.render("im.group_info_bound", null, "已绑定", java.util.Locale.CHINA);
+                        ? SystemMessages.render("im.group_info_unbound", null, "Not bound", java.util.Locale.CHINA)
+                        : SystemMessages.render("im.group_info_bound", null, "Bound", java.util.Locale.CHINA);
                 boolean enabled = binding != null && "ENABLED".equals(binding.getStatus());
                 String enabledText = SystemMessages.render(enabled
                         ? "im.group_info_enabled" : "im.group_info_disabled", null,
-                        enabled ? "已启用" : "已停用", java.util.Locale.CHINA);
+                        enabled ? "Enabled" : "Disabled", java.util.Locale.CHINA);
                 reply = SystemMessages.render("im.group_info_reply",
                         new Object[]{chatId, bound, enabledText},
-                        "群信息\n群 ID：" + chatId + "\n绑定状态：" + bound + "\n启用状态：" + enabledText,
+                        "Group info\nGroup ID: " + chatId + "\nBinding status: " + bound + "\nEnabled: " + enabledText,
                         java.util.Locale.CHINA);
             } else {
                 // Historical binding command: group confirmation no longer exists.
                 reply = SystemMessages.render("im.group_confirmation_removed", null,
-                        "群确认已取消，请在空间消息渠道集成中管理群绑定", java.util.Locale.CHINA);
+                        "Group confirmation has been removed. Manage group bindings in the workspace message-channel integration.", java.util.Locale.CHINA);
                 LOG.info("Feishu group binding command rejected configId={}", config.getId());
             }
             api.replyForConfig(config, messageId, reply, messageId);

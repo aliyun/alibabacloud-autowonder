@@ -21,7 +21,7 @@ function avatarText(name: string) {
   return Array.from(name || '?')[0];
 }
 
-/** 工位墙：卡片尺寸固定，点击任意员工在墙下方详情区展示执行中任务。 */
+/** Workstation wall: fixed card size; clicking any agent shows its running tasks in the detail area below the wall. */
 export default function WorkstationWall({ workstations }: Props) {
   const { t } = useTranslation('insights');
   const [selectedId, setSelectedId] = useState<number | null>(null);

@@ -64,8 +64,9 @@ describe('MailSettingsPanel', () => {
   });
 
   afterEach(() => {
-    // antd message 的容器由 rc-notification 持有，直接清空 body 会让它在下次移除时
-    // 找不到节点；统一用各库提供的销毁入口，避免卸载后残留异步 DOM 操作。
+    // The antd message container is owned by rc-notification; clearing the body directly would make it
+    // unable to find its node on the next removal. Use each library's destroy entry point consistently
+    // to avoid leftover async DOM operations after unmount.
     cleanup();
     message.destroy();
   });
@@ -77,10 +78,10 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
 
-    await waitFor(() => expect(screen.getByLabelText('SMTP 服务器')).toHaveValue('smtp.example.com'));
-    expect(screen.getByLabelText('端口')).toHaveValue(587);
-    expect(screen.getByLabelText('发件地址')).toHaveValue('noreply@example.com');
-    expect(screen.getByText('生效配置已测试')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('SMTP server')).toHaveValue('smtp.example.com'));
+    expect(screen.getByLabelText('Port')).toHaveValue(587);
+    expect(screen.getByLabelText('Sender address')).toHaveValue('noreply@example.com');
+    expect(screen.getByText('Active settings tested')).toBeInTheDocument();
   });
 
   it('hides credential fields when the relay needs no authentication', async () => {
@@ -91,10 +92,10 @@ describe('MailSettingsPanel', () => {
     renderPanel();
     await screen.findByDisplayValue('smtp.example.com');
 
-    await userEvent.click(screen.getByText('无需认证（内部中继）'));
+    await userEvent.click(screen.getByText('No authentication (internal relay)'));
 
-    await waitFor(() => expect(screen.queryByLabelText('认证账号')).not.toBeInTheDocument());
-    expect(screen.getByText('密码／SMTP 授权码')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByLabelText('Authentication account')).not.toBeInTheDocument());
+    expect(screen.getByText('Password / SMTP app password')).toBeInTheDocument();
   });
 
   it('warns about unencrypted relays', async () => {
@@ -105,9 +106,9 @@ describe('MailSettingsPanel', () => {
     renderPanel();
     await screen.findByDisplayValue('smtp.example.com');
 
-    await userEvent.click(screen.getByText('不加密'));
+    await userEvent.click(screen.getByText('None'));
 
-    expect(await screen.findByText(/仅适用于可信内部网络/)).toBeInTheDocument();
+    expect(await screen.findByText(/trusted internal relays/)).toBeInTheDocument();
   });
 
   it('saves the draft with the expected version', async () => {
@@ -122,10 +123,10 @@ describe('MailSettingsPanel', () => {
     renderPanel();
     const host = await screen.findByDisplayValue('smtp.example.com');
     await userEvent.clear(host);
-    const saveButton = screen.getByRole('button', { name: '保存配置' });
+    const saveButton = screen.getByRole('button', { name: 'Save settings' });
     await userEvent.click(saveButton);
 
-    await waitFor(() => expect(screen.getByRole('button', { name: '保存配置' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled());
   });
 
   it('asks for confirmation before disabling verification', async () => {
@@ -140,13 +141,13 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
 
-    const verificationSwitch = await screen.findByRole('switch', { name: '邮箱验证码' });
+    const verificationSwitch = await screen.findByRole('switch', { name: 'Email verification codes' });
     await waitFor(() => expect(verificationSwitch).toBeChecked());
     await userEvent.click(verificationSwitch);
 
-    expect(await screen.findByText('关闭邮箱验证？')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '确认关闭' })).toHaveClass('ant-btn-dangerous');
-    await userEvent.click(screen.getByRole('button', { name: '确认关闭' }));
+    expect(await screen.findByText('Disable email verification?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Disable' })).toHaveClass('ant-btn-dangerous');
+    await userEvent.click(screen.getByRole('button', { name: 'Disable' }));
 
     await waitFor(() => expect(putBody).not.toBeNull());
     expect(putBody).toMatchObject({
@@ -165,7 +166,7 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
 
-    const forceSwitch = await screen.findByRole('switch', { name: '强制存量用户验证邮箱' });
+    const forceSwitch = await screen.findByRole('switch', { name: 'Require verification for existing users' });
     expect(forceSwitch).toBeDisabled();
   });
 
@@ -181,13 +182,13 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
 
-    const forceSwitch = await screen.findByRole('switch', { name: '强制存量用户验证邮箱' });
+    const forceSwitch = await screen.findByRole('switch', { name: 'Require verification for existing users' });
     await waitFor(() => expect(forceSwitch).toBeEnabled());
     await userEvent.click(forceSwitch);
 
-    expect(await screen.findByText('确认立即限制所有未验证用户？')).toBeInTheDocument();
-    expect(screen.getByText('此操作影响全部存量账号，请确认已通知相关用户并确认邮件通道可用。')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '确认开启，立即生效' }));
+    expect(await screen.findByText('Restrict all unverified users immediately?')).toBeInTheDocument();
+    expect(screen.getByText('This affects every existing account. Confirm that affected users have been notified and the mail channel is working.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Enable immediately' }));
 
     await waitFor(() => expect(putBody).not.toBeNull());
     expect(putBody).toMatchObject({ forceExistingEnabled: true, expectedVersion: 4 });
@@ -208,9 +209,9 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
 
-    await waitFor(() => expect(screen.getByLabelText('端口')).toHaveValue(587));
-    expect(screen.getByLabelText('SMTP 服务器')).toHaveValue('');
-    expect(screen.getByLabelText('认证账号')).toHaveValue('');
+    await waitFor(() => expect(screen.getByLabelText('Port')).toHaveValue(587));
+    expect(screen.getByLabelText('SMTP server')).toHaveValue('');
+    expect(screen.getByLabelText('Authentication account')).toHaveValue('');
     expect(screen.getByText('STARTTLS')).toBeInTheDocument();
   });
 
@@ -222,7 +223,7 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
 
-    expect(await screen.findByText('保存失败，请检查配置')).toBeInTheDocument();
+    expect(await screen.findByText('Could not save the settings')).toBeInTheDocument();
   });
 
   it('sends a test email and shows the result', async () => {
@@ -238,12 +239,12 @@ describe('MailSettingsPanel', () => {
       }))),
     );
     renderPanel();
-    await waitFor(() => expect(screen.getByLabelText('SMTP 服务器')).toHaveValue('smtp.example.com'));
+    await waitFor(() => expect(screen.getByLabelText('SMTP server')).toHaveValue('smtp.example.com'));
 
-    await userEvent.type(screen.getByLabelText('测试收件邮箱'), 'tester@example.com');
-    await userEvent.click(screen.getByRole('button', { name: '发送测试邮件' }));
+    await userEvent.type(screen.getByLabelText('Test recipient'), 'tester@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send test email' }));
 
-    expect(await screen.findByText('测试通过')).toBeInTheDocument();
+    expect(await screen.findByText('Test passed')).toBeInTheDocument();
   });
 
   it('activates a tested draft without resubmitting its already stored password', async () => {
@@ -266,14 +267,14 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
     await screen.findByDisplayValue('smtp.example.com');
-    await userEvent.type(screen.getByLabelText('密码／SMTP 授权码', { selector: 'input[type="password"]' }), 'smtp-test-secret');
-    await userEvent.type(screen.getByLabelText('测试收件邮箱'), 'tester@example.com');
-    await userEvent.click(screen.getByRole('button', { name: '发送测试邮件' }));
-    await screen.findByText('测试通过');
-    await waitFor(() => expect(screen.getByRole('button', { name: '保存配置' })).toBeEnabled());
-    expect(screen.getByLabelText('密码／SMTP 授权码', { selector: 'input[type="password"]' })).toHaveValue('');
-    await userEvent.click(screen.getByRole('button', { name: '保存配置' }));
-    await screen.findByText('生效配置已测试');
+    await userEvent.type(screen.getByLabelText('Password / SMTP app password', { selector: 'input[type="password"]' }), 'smtp-test-secret');
+    await userEvent.type(screen.getByLabelText('Test recipient'), 'tester@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send test email' }));
+    await screen.findByText('Test passed');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled());
+    expect(screen.getByLabelText('Password / SMTP app password', { selector: 'input[type="password"]' })).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await screen.findByText('Active settings tested');
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ expectedVersion: 3 });
     expect(requests[0]).not.toHaveProperty('password');
@@ -291,16 +292,16 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
     await screen.findByDisplayValue('smtp.example.com');
-    const password = screen.getByLabelText('密码／SMTP 授权码', { selector: 'input[type="password"]' });
+    const password = screen.getByLabelText('Password / SMTP app password', { selector: 'input[type="password"]' });
     await userEvent.type(password, 'submitted-secret');
-    await userEvent.type(screen.getByLabelText('测试收件邮箱'), 'tester@example.com');
-    await userEvent.click(screen.getByRole('button', { name: operation === 'save' ? '保存配置' : '发送测试邮件' }));
+    await userEvent.type(screen.getByLabelText('Test recipient'), 'tester@example.com');
+    await userEvent.click(screen.getByRole('button', { name: operation === 'save' ? 'Save settings' : 'Send test email' }));
     await waitFor(() => expect(started).toBe(true));
-    expect(screen.getByRole('button', { name: operation === 'save' ? '发送测试邮件' : '保存配置' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: operation === 'save' ? 'Send test email' : 'Save settings' })).toBeDisabled();
     await userEvent.clear(password);
     await userEvent.type(password, 'new-unsent-secret');
     finish();
-    await waitFor(() => expect(screen.getByRole('button', { name: '保存配置' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled());
     expect(password).toHaveValue('new-unsent-secret');
   });
 
@@ -317,12 +318,12 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
     await screen.findByDisplayValue('smtp.example.com');
-    await userEvent.type(screen.getByLabelText('密码／SMTP 授权码', { selector: 'input[type="password"]' }), 'saved-secret');
-    await userEvent.click(screen.getByRole('button', { name: '保存配置' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: '保存配置' })).toBeEnabled());
-    expect(screen.getByLabelText('密码／SMTP 授权码', { selector: 'input[type="password"]' })).toHaveValue('');
-    await userEvent.type(screen.getByLabelText('测试收件邮箱'), 'tester@example.com');
-    await userEvent.click(screen.getByRole('button', { name: '发送测试邮件' }));
+    await userEvent.type(screen.getByLabelText('Password / SMTP app password', { selector: 'input[type="password"]' }), 'saved-secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled());
+    expect(screen.getByLabelText('Password / SMTP app password', { selector: 'input[type="password"]' })).toHaveValue('');
+    await userEvent.type(screen.getByLabelText('Test recipient'), 'tester@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send test email' }));
     await waitFor(() => expect(testBody).toBeDefined());
     expect(testBody).not.toHaveProperty('password');
   });
@@ -337,10 +338,10 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
 
-    const forceSwitch = await screen.findByRole('switch', { name: '强制存量用户验证邮箱' });
+    const forceSwitch = await screen.findByRole('switch', { name: 'Require verification for existing users' });
     await waitFor(() => expect(forceSwitch).toBeEnabled());
     expect(forceSwitch).toBeChecked();
-    expect(screen.getAllByText('已开启').length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText('On').length).toBeGreaterThanOrEqual(3);
   });
 
   it('adds suffix tags with Enter and removes them without restoring a cleared list', async () => {
@@ -355,7 +356,7 @@ describe('MailSettingsPanel', () => {
     );
     renderPanel();
     await screen.findByDisplayValue('smtp.example.com');
-    const input = screen.getByRole('combobox', { name: '允许的邮箱后缀' });
+    const input = screen.getByRole('combobox', { name: 'Allowed domains' });
     await userEvent.type(input, ' Gmail.COM');
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 13, which: 13 });
     expect(screen.getByTitle('@gmail.com')).toBeInTheDocument();
@@ -366,9 +367,9 @@ describe('MailSettingsPanel', () => {
     expect(screen.queryByTitle('@example.com')).toBeNull();
     expect(screen.getByTitle('@gmail.com')).toBeInTheDocument();
     await userEvent.click(within(screen.getByTitle('@gmail.com')).getByLabelText('close'));
-    await userEvent.click(screen.getByRole('button', { name: '保存后缀' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save domains' }));
     await waitFor(() => expect(saved).toMatchObject({ allowedSuffixes: [] }));
-    await waitFor(() => expect(screen.getByRole('button', { name: '保存后缀' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save domains' })).toBeEnabled());
     expect(screen.queryByTitle('@example.com')).toBeNull();
     expect(screen.queryByTitle('@gmail.com')).toBeNull();
   });
@@ -379,11 +380,11 @@ describe('MailSettingsPanel', () => {
       http.get('/api/platform/email-verification/policy', () => HttpResponse.json(ok(policy()))),
     );
     const { container } = renderPanel();
-    await waitFor(() => expect(screen.getByLabelText('SMTP 服务器')).toHaveValue('smtp.example.com'));
+    await waitFor(() => expect(screen.getByLabelText('SMTP server')).toHaveValue('smtp.example.com'));
 
     expect(container.querySelector('.mail-choice-group')).not.toBeNull();
     expect(screen.getByRole('radio', { name: /STARTTLS/ })).toBeChecked();
-    expect(screen.getByText(/常用端口 587/)).toBeInTheDocument();
+    expect(screen.getByText(/commonly port 587/)).toBeInTheDocument();
   });
 
   it('switches authentication to none when the relay is unencrypted', async () => {
@@ -397,15 +398,15 @@ describe('MailSettingsPanel', () => {
       }),
     );
     renderPanel();
-    await waitFor(() => expect(screen.getByLabelText('SMTP 服务器')).toHaveValue('smtp.example.com'));
+    await waitFor(() => expect(screen.getByLabelText('SMTP server')).toHaveValue('smtp.example.com'));
 
-    await userEvent.click(screen.getByRole('radio', { name: /不加密/ }));
+    await userEvent.click(screen.getByRole('radio', { name: /None/ }));
 
-    // 不加密与密码认证互斥：认证方式自动切为免认证。
-    expect(screen.getByRole('radio', { name: /无需认证/ })).toBeChecked();
-    expect(screen.queryByLabelText('认证账号')).not.toBeInTheDocument();
+    // No encryption and password authentication are mutually exclusive: the auth mode switches to no authentication automatically.
+    expect(screen.getByRole('radio', { name: /No authentication/ })).toBeChecked();
+    expect(screen.queryByLabelText('Authentication account')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '保存配置' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     await waitFor(() => expect(putBody).not.toBeNull());
     expect(putBody).toMatchObject({ security: 'NONE', authMode: 'NONE' });
   });
@@ -416,14 +417,14 @@ describe('MailSettingsPanel', () => {
       http.get('/api/platform/email-verification/policy', () => HttpResponse.json(ok(policy()))),
     );
     renderPanel();
-    await waitFor(() => expect(screen.getByLabelText('SMTP 服务器')).toHaveValue('smtp.example.com'));
+    await waitFor(() => expect(screen.getByLabelText('SMTP server')).toHaveValue('smtp.example.com'));
 
-    await userEvent.click(screen.getByRole('radio', { name: /不加密/ }));
-    expect(screen.getByText(/仅适用于可信内部网络/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /None/ }));
+    expect(screen.getByText(/trusted internal relays/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('radio', { name: '密码／SMTP 授权码' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Password / SMTP app password' }));
 
     expect(screen.getByRole('radio', { name: /STARTTLS/ })).toBeChecked();
-    await waitFor(() => expect(screen.queryByText(/仅适用于可信内部网络/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/trusted internal relays/)).not.toBeInTheDocument());
   });
 });

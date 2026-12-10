@@ -12,7 +12,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/workspaces/current/backups")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "管理项目配置备份", actionKey = "access.action.manage_project_configuration_backups")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "manage Workspace configuration backups", actionKey = "access.action.manage_project_configuration_backups")
 public class ProjectBackupController {
     private final ProjectBackupService service;
     public ProjectBackupController(ProjectBackupService service) { this.service = service; }

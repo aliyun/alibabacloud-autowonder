@@ -33,7 +33,7 @@ class InAppWorkitemAssignedListenerTest {
         NotifyEvent sent = captor.getValue();
         assertEquals(1L, sent.getTenantId());
         assertEquals("WORKITEM_ASSIGNED", sent.getType());
-        assertEquals("有新工单指派给你", sent.getTitle());
+        assertEquals("A work item was assigned to you", sent.getTitle());
         assertEquals("Fix login bug", sent.getContent());
         assertEquals("/workitems/42", sent.getLink());
         assertEquals("WORKITEM", sent.getRefType());

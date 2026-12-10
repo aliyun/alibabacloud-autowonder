@@ -9,8 +9,8 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * 保存成功后的可选意图检测：在事务提交后尽力触发。
- * 独立故障边界——入队失败只记 ERROR，不回滚已提交的工单。
+ * Optional intent check after a successful save: best-effort trigger after the transaction commits.
+ * Independent failure boundary — an enqueue failure only logs ERROR and never rolls back the committed work item.
  */
 @Component
 public class WorkitemDuplicateAfterSaveListener {
@@ -30,7 +30,7 @@ public class WorkitemDuplicateAfterSaveListener {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onContentUpdated(WorkitemContentUpdatedEvent event) {
-        // 只改正文（标题未变）不重复调用模型，也不产生二次通知。
+        // Content-only edits (title unchanged) do not call the model again or produce a second notification.
         if (!event.titleChanged()) {
             return;
         }

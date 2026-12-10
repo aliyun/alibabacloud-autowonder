@@ -5,44 +5,44 @@ import { RepoScanRenderer } from './RepoScanRenderer';
 import type { RepoScanResult } from '@/shared/types/ai';
 
 const base: RepoScanResult = {
-  purpose: '订单服务',
-  keyBusiness: ['下单'],
+  purpose: 'Order service',
+  keyBusiness: ['Place order'],
   upstreams: [],
   downstreams: [],
-  summaryMd: '# 结论',
+  summaryMd: '# Conclusion',
 };
 
 describe('RepoScanRenderer', () => {
   it('renders purpose and summary values', () => {
     render(<RepoScanRenderer value={base} onChange={() => {}} />);
-    expect(screen.getByDisplayValue('订单服务')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('# 结论')).toBeInTheDocument();
-    expect(screen.getByText('下单')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Order service')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('# Conclusion')).toBeInTheDocument();
+    expect(screen.getByText('Place order')).toBeInTheDocument();
   });
 
   it('emits updated purpose on edit', async () => {
     const onChange = vi.fn();
     render(<RepoScanRenderer value={base} onChange={onChange} />);
-    const input = screen.getByDisplayValue('订单服务');
+    const input = screen.getByDisplayValue('Order service');
     await userEvent.type(input, 'X');
     expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ purpose: '订单服务X' }),
+      expect.objectContaining({ purpose: 'Order serviceX' }),
     );
   });
 
   it('adds a keyBusiness tag', async () => {
     const onChange = vi.fn();
     render(<RepoScanRenderer value={base} onChange={onChange} />);
-    await userEvent.click(screen.getByText('+ 关键业务'));
-    const tagInput = screen.getByRole('textbox', { name: /新增关键业务/ });
-    await userEvent.type(tagInput, '支付{enter}');
+    await userEvent.click(screen.getByText('+ Key business areas'));
+    const tagInput = screen.getByRole('textbox', { name: /Add Key business areas/ });
+    await userEvent.type(tagInput, 'Payment{enter}');
     expect(onChange).toHaveBeenLastCalledWith(
-      expect.objectContaining({ keyBusiness: ['下单', '支付'] }),
+      expect.objectContaining({ keyBusiness: ['Place order', 'Payment'] }),
     );
   });
 
   it('disables inputs when disabled', () => {
     render(<RepoScanRenderer value={base} onChange={() => {}} disabled />);
-    expect(screen.getByDisplayValue('订单服务')).toBeDisabled();
+    expect(screen.getByDisplayValue('Order service')).toBeDisabled();
   });
 });

@@ -1,162 +1,162 @@
 {
-  "title": "工作台",
-  "description": "今天需要你处理的事，和数字员工的进展。",
-  "newWorkitem": "新建工单",
-  "totalRows": "共 {{total}} 条",
+  "title": "Workbench",
+  "description": "What needs you today, and how your digital workers are doing.",
+  "newWorkitem": "New work item",
+  "totalRows": "{{total}} total",
   "overview": {
-    "decision": "待我决策",
-    "assigned": "指派给我",
-    "review": "待审核",
-    "unread": "未读通知",
-    "refresh": "刷新"
+    "decision": "Awaiting my decision",
+    "assigned": "Assigned to me",
+    "review": "Pending review",
+    "unread": "Unread notifications",
+    "refresh": "Refresh"
   },
   "queue": {
-    "title": "需要你处理",
-    "sortedHint": "按最近更新排序",
-    "filterAria": "待处理事项类型",
+    "title": "Needs your action",
+    "sortedHint": "Sorted by last update",
+    "filterAria": "Pending item types",
     "filter": {
-      "all": "全部",
-      "decision": "待决策",
-      "assigned": "指派给我",
-      "review": "待审核",
-      "alert": "异常"
+      "all": "All",
+      "decision": "Decision",
+      "assigned": "Assigned",
+      "review": "Review",
+      "alert": "Alerts"
     },
     "kind": {
-      "decision": "待决策",
-      "assigned": "指派给我",
-      "review": "待审核",
-      "alert": "异常"
+      "decision": "Decision",
+      "assigned": "Assigned",
+      "review": "Review",
+      "alert": "Alert"
     },
     "action": {
-      "decision": "去决策",
-      "assigned": "去处理",
-      "review": "去审核",
-      "alert": "去查看"
+      "decision": "Decide",
+      "assigned": "Handle",
+      "review": "Review",
+      "alert": "View"
     },
     "reason": {
-      "decision": "数字员工等待你的决定",
-      "assigned": "当前负责人是本人",
-      "review": "版本变更等待评审",
-      "alert": "需要关注最近一次运行"
+      "decision": "A digital worker is waiting for your decision",
+      "assigned": "You are the current assignee",
+      "review": "A version change is waiting for review",
+      "alert": "The latest run needs attention"
     },
     "source": {
-      "agent": "数字员工",
-      "scheduledTask": "定时任务"
+      "agent": "Digital worker",
+      "scheduledTask": "Scheduled task"
     },
-    "reviewTitle": "数字员工「{{name}}」版本待审核",
-    "reviewTitleVersioned": "数字员工「{{name}}」v{{version}} 版本待审核",
-    "alertTitle": "定时任务「{{name}}」需要关注",
-    "filterEmpty": "该分类暂无可展示的条目",
+    "reviewTitle": "Digital worker “{{name}}” has a version pending review",
+    "reviewTitleVersioned": "Digital worker “{{name}}” v{{version}} is pending review",
+    "alertTitle": "Scheduled task “{{name}}” needs attention",
+    "filterEmpty": "No items to show in this category",
     "empty": {
-      "title": "今天没有需要你处理的事",
-      "description": "可以看看「我在跟进」，或新建一张工单。",
-      "viewFollowing": "查看我在跟进"
+      "title": "Nothing needs your action today",
+      "description": "Check “Following”, or create a new work item.",
+      "viewFollowing": "View following"
     }
   },
   "following": {
-    "title": "我在跟进",
-    "viewAll": "查看全部",
-    "tabsAria": "我在跟进的工单范围",
+    "title": "Following",
+    "viewAll": "View all",
+    "tabsAria": "Followed workitem scope",
     "tabs": {
-      "all": "全部",
-      "created": "我创建的",
-      "watched": "我关注的",
-      "commented": "我参与的"
+      "all": "All",
+      "created": "Created by me",
+      "watched": "Watched",
+      "commented": "Commented"
     },
-    "searchPlaceholder": "搜索标题、外部或平台工单号",
+    "searchPlaceholder": "Search title, external or platform ID",
     "status": {
-      "all": "全部状态",
-      "unfinished": "未结束",
-      "new": "待处理",
-      "inProgress": "执行中",
-      "pendingDecision": "待决策",
-      "done": "已完成",
-      "canceled": "已取消"
+      "all": "All statuses",
+      "unfinished": "Unfinished",
+      "new": "New",
+      "inProgress": "In progress",
+      "pendingDecision": "Pending decision",
+      "done": "Done",
+      "canceled": "Canceled"
     },
     "assignee": {
-      "all": "全部负责人",
-      "unassigned": "未指派"
+      "all": "All assignees",
+      "unassigned": "Unassigned"
     },
     "columns": {
-      "workitem": "工单",
-      "status": "状态",
-      "assignee": "当前负责人",
-      "duration": "耗时",
-      "updated": "最近更新"
+      "workitem": "Work item",
+      "status": "Status",
+      "assignee": "Assignee",
+      "duration": "Duration",
+      "updated": "Last updated"
     },
     "changeStatus": {
-      "action": "改状态",
-      "title": "改状态",
-      "current": "当前",
-      "target": "目标",
-      "targetPlaceholder": "选择目标状态",
-      "recommended": "推荐流转",
-      "others": "其他状态",
-      "transitionEdge": "流转「{{name}}」",
-      "outOfTemplateHint": "不在模板推荐范围",
-      "contextMeta": "#{{id}} · {{type}} · 负责人 {{owner}}",
-      "reasonLabel": "流转备注（选填）",
-      "reasonPlaceholder": "说明原因，将写入时间线…",
-      "cancel": "取消",
-      "confirm": "确认流转",
-      "close": "关闭",
-      "stale": "工单已被更新，请重试",
-      "staleHint": "加载后按最新状态重新给出可流转目标。",
-      "staleReload": "重新加载",
-      "noWorkflow": "该工单未配置状态流程，无法直接改状态",
-      "noTarget": "当前模板没有其他可流转的状态节点",
-      "loadFailed": "读取可变更状态失败，请重试"
+      "action": "Change status",
+      "title": "Change status",
+      "current": "Current",
+      "target": "Target",
+      "targetPlaceholder": "Select a target status",
+      "recommended": "Recommended",
+      "others": "Other statuses",
+      "transitionEdge": "Transition “{{name}}”",
+      "outOfTemplateHint": "Not in template recommendations",
+      "contextMeta": "#{{id}} · {{type}} · Owner {{owner}}",
+      "reasonLabel": "Note (optional)",
+      "reasonPlaceholder": "Explain why; this will be added to the timeline…",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "close": "Close",
+      "stale": "This work item was updated. Please try again.",
+      "staleHint": "Reload to get the targets for the latest status.",
+      "staleReload": "Reload",
+      "noWorkflow": "This work item has no status workflow, so its status cannot be changed here.",
+      "noTarget": "This template has no other status node to transition to.",
+      "loadFailed": "Could not load available statuses. Please try again."
     },
-    "empty": "没有符合条件的工单",
-    "loadFailed": "加载失败，请重试",
-    "retry": "重试"
+    "empty": "No work items match these filters",
+    "loadFailed": "Failed to load, please retry",
+    "retry": "Retry"
   },
   "running": {
-    "title": "运行中的交付",
-    "viewExecutions": "执行记录",
-    "empty": "当前没有运行中的交付",
-    "previewHint": "仅显示前 {{limit}} 条，共 {{total}} 条运行中的交付",
-    "minutes_other": "已运行 {{count}} 分钟",
-    "hours_other": "已运行 {{count}} 小时",
-    "hoursMinutes_other": "已运行 {{count}} 小时 {{minutes}} 分"
+    "title": "Running deliveries",
+    "viewExecutions": "Execution history",
+    "empty": "No deliveries are running right now",
+    "previewHint": "Showing the first {{limit}} of {{total}} running deliveries",
+    "minutes_other": "Running for {{count}} minutes",
+    "hours_other": "Running for {{count}} hours",
+    "hoursMinutes_other": "Running for {{count}} hours {{minutes}} min"
   },
   "activity": {
-    "title": "最近动态",
-    "empty": "暂无最近动态",
-    "viewAll": "全部通知",
-    "unread": "未读",
-    "previewHint": "仅显示前 {{limit}} 条，共 {{total}} 条通知"
+    "title": "Recent activity",
+    "empty": "No recent activity",
+    "viewAll": "All notifications",
+    "unread": "Unread",
+    "previewHint": "Showing the first {{limit}} of {{total}} notifications"
   },
   "duration": {
     "none": "—",
-    "lessThanMinute": "不足 1 分钟",
-    "minutes": "{{value}} 分钟",
-    "hours": "{{value}} 小时",
-    "days": "{{value}} 天"
+    "lessThanMinute": "Less than 1 minute",
+    "minutes": "{{value}} min",
+    "hours": "{{value}} h",
+    "days": "{{value}} d"
   },
   "create": {
-    "title": "新建工单",
+    "title": "New work item",
     "delivery": {
-      "mode": "交付安排",
-      "later": "暂不指派",
-      "now": "立即启动",
-      "scheduled": "定时启动",
-      "timeRequired": "请选择未来的启动时间",
-      "timezone": "时间按北京时间（Asia/Shanghai）"
+      "mode": "Delivery",
+      "later": "Do not assign",
+      "now": "Start now",
+      "scheduled": "Schedule",
+      "timeRequired": "Choose a future start time",
+      "timezone": "Times use Asia/Shanghai"
     },
-    "submitCreate": "创建工单",
-    "submitStart": "创建并启动",
-    "submitSchedule": "创建并定时启动",
-    "success": "工单已创建",
-    "successStarted": "工单已创建并启动"
+    "submitCreate": "Create",
+    "submitStart": "Create and start",
+    "submitSchedule": "Create and schedule",
+    "success": "Work item created",
+    "successStarted": "Work item created and started"
   },
   "fields": {
     "externalSource": "{{provider}} {{id}}",
-    "externalIdMissing": "外部工单号缺失",
+    "externalIdMissing": "External ID missing",
     "externalSeparator": " · ",
     "externalWithSeparator": " · {{provider}} {{id}}",
     "idWithHash": "#{{id}}",
     "emptyValue": "-",
-    "unassigned": "未指派"
+    "unassigned": "Unassigned"
   }
 }

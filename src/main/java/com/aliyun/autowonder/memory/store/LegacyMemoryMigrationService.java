@@ -35,7 +35,7 @@ public class LegacyMemoryMigrationService {
         metadata.put("legacy_type", source.getType());
         metadata.put("legacy_source", source.getSource());
         if (source.getSourceRef() != null) metadata.put("legacy_source_ref", source.getSourceRef());
-        String title = source.getTitle() == null || source.getTitle().isBlank() ? "历史记忆 " + memoryId : source.getTitle();
+        String title = source.getTitle() == null || source.getTitle().isBlank() ? "Legacy memory " + memoryId : source.getTitle();
         var request = new MemoryTopicRequest(null, type, title, title,
                 source.getContentMd(), null, "legacy-adopted:" + memoryId);
         topics.writeTopic(tenantId, store.getId(), creator, "legacy_" + memoryId + ".md", request,

@@ -25,7 +25,7 @@ describe('TokenUsageBadge', () => {
     fireEvent.mouseEnter(screen.getByText('82.61 credits'));
     expect(await screen.findByText(/Credits:/)).toBeInTheDocument();
     expect(screen.getByText('82.61')).toBeInTheDocument();
-    expect(screen.getByText(/模型:/)).toBeInTheDocument();
+    expect(screen.getByText(/Model:/)).toBeInTheDocument();
     expect(screen.queryByText(/Total tokens:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Input tokens:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Output tokens:/)).not.toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('TokenUsageBadge', () => {
     render(<TokenUsageBadge usage={usage} showModel={false} />);
     fireEvent.mouseEnter(screen.getByText('82.61 credits'));
     expect(await screen.findByText(/Credits:/)).toBeInTheDocument();
-    expect(screen.queryByText(/模型:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Model:/)).not.toBeInTheDocument();
     expect(screen.queryByText('auto')).not.toBeInTheDocument();
   });
 
@@ -48,7 +48,7 @@ describe('TokenUsageBadge', () => {
     render(<TokenUsageBadge usage={{ credits: 1.5 }} />);
     fireEvent.mouseEnter(screen.getByText('1.5 credits'));
     expect(await screen.findByText(/Credits:/)).toBeInTheDocument();
-    expect(screen.queryByText(/模型:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Model:/)).not.toBeInTheDocument();
   });
 
   it('renders a readable label for sub-cent credits', () => {
@@ -84,7 +84,7 @@ describe('StepTokenBadge', () => {
     expect(label).toHaveStyle({ color: 'rgba(255, 255, 255, 0.85)' });
     expect(screen.getByText('4.3')).toBeInTheDocument();
     expect(screen.queryByText(/Input tokens:/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/模型:/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Model:/)).not.toBeInTheDocument();
   });
 
   it('renders nothing when credits are missing even if tokens exist', () => {

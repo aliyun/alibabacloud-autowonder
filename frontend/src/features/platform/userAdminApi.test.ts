@@ -32,7 +32,7 @@ function ok<T>(data: T) {
 const user = {
   id: 7,
   username: 'alice',
-  nickname: '爱丽丝',
+  nickname: 'Alice',
   email: 'alice@example.com',
   phone: '13800000000',
   status: 'NORMAL' as const,
@@ -165,7 +165,7 @@ describe('userAdminApi', () => {
       return ok(user);
     }));
 
-    const payload = { nickname: '爱丽丝', email: 'alice@example.com', phone: '13800000000' };
+    const payload = { nickname: 'Alice', email: 'alice@example.com', phone: '13800000000' };
     await expect(updateUserAdminProfile(7, payload)).resolves.toEqual(user);
     expect(method).toBe('PUT');
     expect(path).toBe('/api/platform/users/7/profile');
@@ -209,7 +209,7 @@ describe('userAdminApi', () => {
     server.use(http.post('/api/platform/users/:id/delete', () => HttpResponse.json({
       success: false,
       code: '36001',
-      message: '不能删除当前登录用户自己',
+      message: 'You cannot delete your own account here. Use the personal center instead',
       traceId: 'trace-self-delete',
       data: null,
     })));
@@ -217,7 +217,7 @@ describe('userAdminApi', () => {
     // The drawer shows this message verbatim, so it must survive the response interceptor
     // rather than being replaced by a generic HTTP error.
     await expect(deleteUserAdmin(7, 'alice')).rejects.toMatchObject({
-      message: '不能删除当前登录用户自己',
+      message: 'You cannot delete your own account here. Use the personal center instead',
     });
     await expect(deleteUserAdmin(7, 'alice')).rejects.toBeInstanceOf(ApiError);
   });
@@ -241,19 +241,19 @@ describe('userAdminApi', () => {
     server.use(http.post('/api/platform/users/:id/restore', () => HttpResponse.json({
       success: false,
       code: '36006',
-      message: '用户名或邮箱已被占用，无法恢复',
+      message: 'The username or email is already in use, so the user cannot be restored',
       traceId: 'trace-restore-conflict',
       data: null,
     })));
 
     await expect(restoreUserAdmin(7)).rejects.toMatchObject({
-      message: '用户名或邮箱已被占用，无法恢复',
+      message: 'The username or email is already in use, so the user cannot be restored',
     });
   });
 
   it('lists the user workspaces by path', async () => {
     const workspaces = [
-      { workspaceId: 1, name: '自迭代', accessLevel: 'READ_WRITE' as const, isOwner: false, joinedAt: '2026-01-02T00:00:00Z' },
+      { workspaceId: 1, name: 'Self-Iteration', accessLevel: 'READ_WRITE' as const, isOwner: false, joinedAt: '2026-01-02T00:00:00Z' },
     ];
     let method = '';
     let path = '';

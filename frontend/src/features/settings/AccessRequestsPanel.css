@@ -136,7 +136,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  /* showCount 的计数绝对定位在输入框下方 21px，预留空间避免压住 footer 按钮 */
+  /* The showCount counter is absolutely positioned 21px below the input; reserved space keeps it from covering the footer buttons */
   padding-bottom: 22px;
 }
 

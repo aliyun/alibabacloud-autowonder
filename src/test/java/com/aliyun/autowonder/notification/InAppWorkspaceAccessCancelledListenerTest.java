@@ -70,11 +70,12 @@ class InAppWorkspaceAccessCancelledListenerTest {
         assertEquals("WORKSPACE_ACCESS_REQUEST", sent.getRefType());
         assertEquals(555L, sent.getRefId());
         assertEquals("/settings/members?tab=requests&workspaceId=100", sent.getLink());
-        assertEquals("权限申请已撤销", sent.getTitle());
+        assertEquals("Workspace access request canceled", sent.getTitle());
         // FR-6: who, when, and that the record will be deleted. The timestamp is clock-derived,
         // so the invariant parts before and after it are pinned instead of the whole sentence.
-        assertTrue(sent.getContent().startsWith("李四 于 "), "got: " + sent.getContent());
-        assertTrue(sent.getContent().endsWith(" 撤销了加入「研发效能部」的申请，申请记录将删除"),
+        assertTrue(sent.getContent().startsWith("Li Si canceled the request to join workspace “R&D Efficiency Department” at "),
+                "got: " + sent.getContent());
+        assertTrue(sent.getContent().endsWith(". The request record will be deleted."),
                 "got: " + sent.getContent());
     }
 
@@ -105,11 +106,11 @@ class InAppWorkspaceAccessCancelledListenerTest {
         when(memberDao.listByTenant(100L)).thenReturn(List.of(member(11L, "ADMIN")));
 
         assertDoesNotThrow(() -> listener.onWorkspaceAccessCancelled(
-                new WorkspaceAccessCancelledEvent(100L, 555L, 9L, "李四", "READ_WRITE", null)));
+                new WorkspaceAccessCancelledEvent(100L, 555L, 9L, "Li Si", "READ_WRITE", null)));
 
         ArgumentCaptor<NotifyEvent> captor = ArgumentCaptor.forClass(NotifyEvent.class);
         verify(notifyService).notify(captor.capture());
-        assertTrue(captor.getValue().getContent().contains("撤销了加入「未命名工作空间」的申请"),
+        assertTrue(captor.getValue().getContent().contains("canceled the request to join workspace “Unnamed workspace”"),
                 "got: " + captor.getValue().getContent());
     }
 
@@ -138,7 +139,7 @@ class InAppWorkspaceAccessCancelledListenerTest {
     }
 
     private static WorkspaceAccessCancelledEvent event() {
-        return new WorkspaceAccessCancelledEvent(100L, 555L, 9L, "李四", "READ_WRITE", "研发效能部");
+        return new WorkspaceAccessCancelledEvent(100L, 555L, 9L, "Li Si", "READ_WRITE", "R&D Efficiency Department");
     }
 
     private static WorkspaceMemberDO member(long userId, String accessLevel) {

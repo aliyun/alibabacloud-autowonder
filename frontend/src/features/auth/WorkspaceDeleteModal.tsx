@@ -33,7 +33,7 @@ export function WorkspaceDeleteModal({ workspace, onDeleted, onClose }: Workspac
 
   return (
     <Modal
-      // 原型用原生 dialog，关闭后不把焦点还给「删除」触发按钮；antd 默认还原会留下 :focus-visible 主题色描边。
+      // The prototype uses a native dialog and does not return focus to the "Delete" trigger button after closing; antd's default focus restoration leaves a :focus-visible themed outline.
       focusTriggerAfterClose={false}
       title={workspace ? t('workspace.deleteTitle', { name: workspace.name }) : ''}
       open={workspace !== null}

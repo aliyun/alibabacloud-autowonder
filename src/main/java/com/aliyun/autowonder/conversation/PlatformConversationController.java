@@ -27,15 +27,15 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * 平台管家对话入口。
+ * Platform assistant conversation entry point.
  *
- * <p>工作空间成员身份由 {@link RequireWorkspaceAccess} 逐请求校验，会话归属再由
- * {@link PlatformConversationAccessService} 校验：读取和写入都只放行给 Owner，
- * 写入只放行给 Owner 本人，工作空间管理员也不例外。
+ * <p>Workspace membership is checked per request by {@link RequireWorkspaceAccess}, and conversation
+ * ownership is then checked by {@link PlatformConversationAccessService}: reads and writes are admitted
+ * only for the Owner, writes only for the Owner personally — workspace admins are no exception.
  */
 @RestController
 @RequestMapping("/api/platform/conversations")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看平台管家对话", actionKey = "access.action.view_platform_assistant_conversations")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view Platform assistant conversations", actionKey = "access.action.view_platform_assistant_conversations")
 public class PlatformConversationController {
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -64,13 +64,13 @@ public class PlatformConversationController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer pageSize,
             @RequestParam(required = false) Integer page) {
-        // 列表只能看到自己的会话，归属条件下沉到 SQL，不依赖调用方自觉。
+        // The list shows only your own conversations; the ownership condition is pushed down into SQL, not left to caller discipline.
         return Result.ok(service.list(currentWorkspaceId(), currentUserId(),
                 archived, keyword, pageSize, page));
     }
 
     @PostMapping
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "新建平台管家对话", actionKey = "access.action.create_a_platform_assistant_conversation")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "create a Platform assistant conversation", actionKey = "access.action.create_a_platform_assistant_conversation")
     public Result<PlatformConversationVO> create(@RequestBody PlatformConversationRequest request) {
         return Result.ok(service.create(currentWorkspaceId(), currentUserId(),
                 request.getAgentId(), request.getTitle()));
@@ -87,14 +87,16 @@ public class PlatformConversationController {
     }
 
     /**
-     * 改名与归档必须在同一个事务里生效：拆成两次 service 调用时，前一个已提交、
-     * 后一个抛异常，会话会停在半截状态，而客户端拿到的是失败响应。
+     * Renaming and archiving must take effect in the same transaction: split into two service calls,
+     * the first commits and the second throws, leaving the conversation half-updated while the client
+     * receives a failure response.
      *
-     * <p>顺带把响应形状统一成会话元信息 —— 原先只有「两个字段都不传」这一种情况
-     * 会走 get() 返回带轮次和挂起卡片的完整正文，与只改名、只归档的返回并不一致。
+     * <p>Also unifies the response shape to conversation metadata — previously only the "neither field
+     * supplied" case went through get() and returned the full body with turns and pending cards, which
+     * was inconsistent with the rename-only and archive-only responses.
      */
     @PatchMapping("/{conversationId}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "修改平台管家对话", actionKey = "access.action.update_a_platform_assistant_conversation")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "update a Platform assistant conversation", actionKey = "access.action.update_a_platform_assistant_conversation")
     public Result<PlatformConversationVO> patch(@PathVariable Long conversationId,
             @RequestBody PlatformConversationPatchRequest request) {
         return Result.ok(service.patch(currentWorkspaceId(), conversationId, currentUserId(),
@@ -102,7 +104,7 @@ public class PlatformConversationController {
     }
 
     @DeleteMapping("/{conversationId}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "删除平台管家对话", actionKey = "access.action.delete_a_platform_assistant_conversation")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "delete a Platform assistant conversation", actionKey = "access.action.delete_a_platform_assistant_conversation")
     public Result<Void> delete(@PathVariable Long conversationId) {
         service.delete(currentWorkspaceId(), conversationId, currentUserId());
         return Result.ok(null);
@@ -151,7 +153,7 @@ public class PlatformConversationController {
                 turnEventService.listEventsAfterBounded(tenantId, conversationId, afterId, 200)));
     }
 
-    /** 按轮次取全事件，供历史轮次「查看执行详情」按需加载。 */
+    /** Fetch all events of a turn for on-demand loading of "view execution details" on historical turns. */
     @GetMapping("/{conversationId}/turns/{turnId}/events")
     public void turnEvents(
             @PathVariable Long conversationId,
@@ -174,7 +176,7 @@ public class PlatformConversationController {
                 turnEventService.listPlatformEventsByTurnPage(tenantId, conversationId, turnId, afterId, limit)));
     }
 
-    /** 有界摘要列表：只读派生结果，不触原始大 payload。 */
+    /** Bounded summary list: reads derived results only, never touching the large raw payloads. */
     @GetMapping("/{conversationId}/turns/{turnId}/event-summaries")
     public void eventSummaries(@PathVariable Long conversationId, @PathVariable Long turnId,
             @RequestParam(required = false) String cursor,
@@ -187,7 +189,7 @@ public class PlatformConversationController {
         boundedResponse.write(request, response, Result.ok(page));
     }
 
-    /** 分段全文：每次重新校验租户/会话/轮次/事件归属。 */
+    /** Segmented full content: re-validates tenant/conversation/turn/event ownership on every call. */
     @GetMapping("/{conversationId}/turns/{turnId}/event-summaries/{eventId}/content")
     public void eventContent(@PathVariable Long conversationId, @PathVariable Long turnId,
             @PathVariable Long eventId,
@@ -210,7 +212,7 @@ public class PlatformConversationController {
     }
 
     @PostMapping("/{conversationId}/turns")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "发送平台管家消息", actionKey = "access.action.send_a_platform_assistant_message")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "send a Platform assistant message", actionKey = "access.action.send_a_platform_assistant_message")
     public Result<Void> submitTurn(@PathVariable Long conversationId,
             @RequestBody PlatformTurnRequest request) {
         service.verifyReadable(currentWorkspaceId(), conversationId, currentUserId());
@@ -224,15 +226,15 @@ public class PlatformConversationController {
     }
 
     @PostMapping("/{conversationId}/turns/{turnId}/cancel")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "终止平台管家回复", actionKey = "access.action.stop_a_platform_assistant_reply")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "stop a Platform assistant reply", actionKey = "access.action.stop_a_platform_assistant_reply")
     public Result<Void> cancelTurn(@PathVariable Long conversationId, @PathVariable Long turnId) {
         service.cancelTurn(currentWorkspaceId(), conversationId, currentUserId(), turnId);
         return Result.ok(null);
     }
 
-    /** 回答会驱动挂起的 Agent 继续本轮，属于写操作。 */
+    /** Answering drives the pending Agent to continue this turn, so it is a write operation. */
     @PostMapping("/{conversationId}/elicitations/{requestId}/reply")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "回答平台管家问题卡片", actionKey = "access.action.answer_a_platform_assistant_question_card")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "answer a Platform assistant question card", actionKey = "access.action.answer_a_platform_assistant_question_card")
     public Result<Void> replyElicitation(@PathVariable Long conversationId,
             @PathVariable String requestId,
             @RequestBody ElicitationReplyRequest request) {
@@ -241,7 +243,7 @@ public class PlatformConversationController {
         return Result.ok(null);
     }
 
-    /** 打开会话时触发命令探针；幂等去重在 service 内。只读能力、不改会话状态。 */
+    /** Trigger the commands probe when a conversation is opened; idempotent dedup lives in the service. Read-only capability; does not change conversation state. */
     @PostMapping("/{conversationId}/commands/refresh")
     public Result<Void> refreshCommands(@PathVariable Long conversationId) {
         long tenantId = currentWorkspaceId();

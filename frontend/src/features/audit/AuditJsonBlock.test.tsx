@@ -14,10 +14,10 @@ describe('AuditJsonBlock', () => {
     let finish!: (value: boolean) => void;
     vi.mocked(copyTextToClipboard).mockImplementation(() => new Promise<boolean>(resolve => { finish = resolve; }));
     const success = vi.spyOn(message, 'success');
-    const value = { text: '原始<img src=x>' };
+    const value = { text: 'raw<img src=x>' };
     const { container } = render(<AuditJsonBlock titleKey="eventDetail" value={value} />);
-    const section = screen.getByRole('region', { name: '事件详情' });
-    await userEvent.click(screen.getByRole('button', { name: '复制事件详情' }));
+    const section = screen.getByRole('region', { name: 'Event details' });
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Event details' }));
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(screen.getByRole('region', { name: 'Event details' })).toBe(section);
     expect(screen.getByRole('button', { name: 'Copy Event details' })).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe('AuditJsonBlock', () => {
     expect(spans.find(span => span.textContent === 'true')).toBeDefined();
     expect(spans.find(span => span.textContent?.startsWith('"<img'))).toBeDefined();
     expect(spans.find(span => span.textContent === JSON.stringify(value.number))).toBeDefined();
-    await userEvent.click(screen.getByRole('button', { name: '复制事件详情' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Event details' }));
     expect(copyTextToClipboard).toHaveBeenCalledWith(JSON.stringify(value, null, 2));
   });
 
@@ -46,8 +46,8 @@ describe('AuditJsonBlock', () => {
     let finish!: (value: boolean) => void;
     vi.mocked(copyTextToClipboard).mockImplementation(() => new Promise<boolean>(resolve => { finish = resolve; }));
     const error = vi.spyOn(message, 'error');
-    render(<AuditJsonBlock titleKey="fullRecord" value={{ raw: '原始' }} />);
-    await userEvent.click(screen.getByRole('button', { name: '复制完整记录' }));
+    render(<AuditJsonBlock titleKey="fullRecord" value={{ raw: 'raw' }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Full record' }));
     await act(async () => { await i18n.changeLanguage('en-US'); finish(false); });
     expect(error).toHaveBeenCalledWith('Copy failed. Check browser clipboard permissions');
     await act(async () => { await i18n.changeLanguage('zh-CN'); }); error.mockRestore();
@@ -56,8 +56,8 @@ describe('AuditJsonBlock', () => {
     vi.mocked(copyTextToClipboard).mockResolvedValue(false);
     const error = vi.spyOn(message, 'error');
     render(<AuditJsonBlock titleKey="fullRecord" value={{}} />);
-    await userEvent.click(screen.getByRole('button', { name: '复制完整记录' }));
-    await waitFor(() => expect(error).toHaveBeenCalledWith('复制失败，请检查浏览器剪贴板权限'));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy Full record' }));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Copy failed. Check browser clipboard permissions'));
     error.mockRestore();
   });
 });

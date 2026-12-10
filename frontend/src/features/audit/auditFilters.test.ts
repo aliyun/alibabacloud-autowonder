@@ -40,7 +40,7 @@ describe('readInitialFilters', () => {
   it('reads every deep-link parameter and converts shanghai instants to calendar dates', () => {
     const filters = readInitialFilters(params(
       'actorType=AGENT&module=WORKITEM&action=DELETE&riskLevel=high&targetType=workitem'
-      + '&actorId=42&targetId=7&keyword=%E5%8F%91%E5%B8%83'
+      + '&actorId=42&targetId=7&keyword=release'
       + '&startTime=2026-06-30T16:00:00.000Z&endTime=2026-07-02T15:59:59.999Z',
     ));
 
@@ -51,7 +51,7 @@ describe('readInitialFilters', () => {
     expect(filters.targetType).toBe('workitem');
     expect(filters.actorId).toBe(42);
     expect(filters.targetId).toBe(7);
-    expect(filters.keyword).toBe('发布');
+    expect(filters.keyword).toBe('release');
     expect(filters.range?.[0].format('YYYY-MM-DD')).toBe('2026-07-01');
     expect(filters.range?.[1].format('YYYY-MM-DD')).toBe('2026-07-02');
   });
@@ -116,7 +116,7 @@ describe('toQueryFilters', () => {
       actorId: 7,
       targetId: 42,
       range: [dayjs('2026-07-01'), dayjs('2026-07-01')],
-    }, '  发布  ');
+    }, '  release  ');
 
     expect(filters).toEqual({
       actorType: 'AGENT',
@@ -126,7 +126,7 @@ describe('toQueryFilters', () => {
       targetType: 'workitem',
       actorId: 7,
       targetId: 42,
-      keyword: '发布',
+      keyword: 'release',
       startTime: '2026-06-30T16:00:00.000Z',
       endTime: '2026-07-01T15:59:59.999Z',
     });

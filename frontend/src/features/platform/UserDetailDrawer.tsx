@@ -122,7 +122,7 @@ export function UserDetailDrawer({ userId, open, initialAction, onClose, onChang
     retry: false,
   });
 
-  // 详情与列表共用同一授权接口；成功后同步刷新详情，失败由列表刷新恢复旧值。
+  // The detail drawer and the list share the same authorization endpoint; on success the detail is refreshed in sync, on failure the list refresh restores the old value.
   const permissionMutation = useMutation({
     mutationFn: ({ targetId, allowed }: { targetId: number; allowed: boolean }) =>
       updateUserWorkspaceCreationPermission(targetId, allowed),

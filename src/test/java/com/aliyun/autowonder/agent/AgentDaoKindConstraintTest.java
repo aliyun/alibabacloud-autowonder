@@ -20,12 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * 基于 H2(MODE=MySQL) 的 agent.kind 真实 NOT NULL 约束回归测试。
+ * Regression test for the real NOT NULL constraint on agent.kind, based on H2 (MODE=MySQL).
  *
- * <p>工单根因：{@code SquadTemplateService.createAgentFromTemplate} 漏设 kind，
- * 而 {@code AgentDao.xml} 的 INSERT 显式绑定 #{kind}，SQL NULL 不会走列 DEFAULT，
- * 在真实 schema（agent.kind VARCHAR(20) NOT NULL DEFAULT 'STANDARD'，V055）上触发约束错误并整体回滚。
- * Mockito 单测无法暴露该问题，本测试直接执行真实 SQL 验证约束与修复后的取值。
+ * <p>Root cause from the work item: {@code SquadTemplateService.createAgentFromTemplate} forgot to set kind,
+ * while the INSERT in {@code AgentDao.xml} explicitly binds #{kind}; SQL NULL does not fall back to the column DEFAULT,
+ * so the real schema (agent.kind VARCHAR(20) NOT NULL DEFAULT 'STANDARD', V055) raises a constraint error and rolls everything back.
+ * Mockito unit tests cannot expose this problem; this test executes real SQL to verify the constraint and the value after the fix.
  */
 class AgentDaoKindConstraintTest {
 
@@ -48,7 +48,7 @@ class AgentDaoKindConstraintTest {
         exec("DELETE FROM agent");
     }
 
-    /** 修复前路径：kind=null 显式入 SQL → 真实 NOT NULL 约束拒绝，即模板应用失败的根因。 */
+    /** Pre-fix path: kind=null goes into the SQL explicitly → rejected by the real NOT NULL constraint; this is the root cause of template application failures. */
     @Test
     void insert_without_kind_violates_not_null_constraint() {
         AgentDO agent = new AgentDO();
@@ -62,7 +62,7 @@ class AgentDaoKindConstraintTest {
         assertThrows(DataIntegrityViolationException.class, () -> dao.insert(agent));
     }
 
-    /** 修复后路径：模板创建显式 kind=STANDARD（与 AgentService.create 一致），插入并读回成功。 */
+    /** Post-fix path: template creation sets kind=STANDARD explicitly (consistent with AgentService.create); insert and read-back succeed. */
     @Test
     void insert_with_standard_kind_succeeds() {
         AgentDO agent = new AgentDO();

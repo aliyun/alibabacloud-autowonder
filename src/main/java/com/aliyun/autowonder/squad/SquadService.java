@@ -169,7 +169,7 @@ public class SquadService {
                 throw BizException.keyed(ErrorCode.SQUAD_MEMBER_AGENT_INVALID,
                         ErrorCode.SQUAD_MEMBER_AGENT_INVALID.getMessageKey(),
                         new Object[] { agentId },
-                        "数字员工不存在或已删除，无法加入小队：#" + agentId);
+                        "The digital worker does not exist or was deleted and cannot join the Squad: #" + agentId);
             }
         }
     }

@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-/** 独立提交器必须在 REQUIRES_NEW 事务里插入，方法返回时该行已提交。 */
+/** The independent committer must insert inside a REQUIRES_NEW transaction; the row is committed by the time the method returns. */
 class NotificationCommittedWriterTest {
 
     private final NotificationDao dao = mock(NotificationDao.class);

@@ -35,7 +35,7 @@ class TenantInterceptorTest {
 
     private static final long TENANT_ID = 42L;
 
-    /** 空间级看板的语句按 scope 跨空间聚合，必须逐条登记豁免。 */
+    /** Workspace-level dashboard statements aggregate across workspaces by scope; each must be registered for exemption individually. */
     private static final List<String> SPACE_DASHBOARD_STATEMENTS = List.of(
             SpaceDashboardDao.class.getName() + ".listScopedWorkspaces",
             SpaceDashboardDao.class.getName() + ".countAgents",
@@ -47,8 +47,9 @@ class TenantInterceptorTest {
             SpaceDashboardDao.class.getName() + ".sumCredits");
 
     /**
-     * 平台级通知以 tenant_id = 0 持久化；读取语句自身按 recipient_id + scope 限定归属，
-     * 若再被租户改写追加当前空间条件，管理员绑定或切换空间后就看不到本人平台通知。
+     * Platform-level notifications are persisted with tenant_id = 0; the read statements themselves restrict
+     * ownership by recipient_id + scope. If tenant rewriting appended the current workspace condition, admins
+     * would no longer see their own platform notifications after binding or switching workspaces.
      */
     private static final List<String> NOTIFICATION_READ_STATEMENTS = List.of(
             NotificationDao.class.getName() + ".listByRecipient",
@@ -237,7 +238,7 @@ class TenantInterceptorTest {
         assertEquals(sql, handler.getBoundSql().getSql());
     }
 
-    /** 真实 plugin 路径：delegate.mappedStatement / delegate.boundSql 由 MetaObject 解析，与生产一致。 */
+    /** Real plugin path: delegate.mappedStatement / delegate.boundSql are resolved via MetaObject, same as production. */
     private static StatementHandler statementHandler(String statementId, String sql,
                                                      SqlCommandType commandType) {
         Configuration configuration = new Configuration();
@@ -266,7 +267,7 @@ class TenantInterceptorTest {
             new TenantInterceptor().intercept(invocationOn(wrapped));
 
             assertTrue(handler.getBoundSql().getSql().contains("tenant_id = 42"),
-                    "另一个插件在外层时仍然必须完成租户改写");
+                    "tenant rewriting must still happen when another plugin wraps the outside");
         } finally {
             AutoWonderContext.destroy();
         }

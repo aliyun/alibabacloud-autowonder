@@ -22,7 +22,7 @@ describe('workitem API', () => {
         eventTime: '2026-09-02T10:00:00Z',
         eventType: 'agent.message',
         level: 'INFO' as const,
-        content: '正在分析工单评论。',
+        content: 'Analyzing the work item comment.',
       }],
     };
     vi.mocked(apiClient.get).mockResolvedValue({ data: timeline } as never);
@@ -70,9 +70,9 @@ describe('workitem API', () => {
   });
 
   it('loads the workspace tag options as a plain string array', async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: ['发布', '线上', '后端'] } as never);
+    vi.mocked(apiClient.get).mockResolvedValue({ data: ['release', 'online', 'backend'] } as never);
 
-    await expect(listWorkitemTagOptions()).resolves.toEqual(['发布', '线上', '后端']);
+    await expect(listWorkitemTagOptions()).resolves.toEqual(['release', 'online', 'backend']);
 
     expect(apiClient.get).toHaveBeenCalledWith('/api/workitems/tag-options');
   });

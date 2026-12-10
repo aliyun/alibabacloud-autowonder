@@ -62,7 +62,7 @@ class PrdBrowserServiceTest {
     @Test void explicitCodeOnlyNeedsNoBrowserAndStatesLimit() {
         var selected = service.validate(new PrdBrowserService.Selection(9L, "bad", true), 1);
         assertNull(selected.skillId()); assertNull(selected.url());
-        assertTrue(service.prompt(selected).contains("未浏览现有界面")); verifyNoInteractions(dao);
+        assertTrue(service.prompt(selected).contains("existing interfaces were not browsed")); verifyNoInteractions(dao);
     }
 
     @Test void injectsOnlySelectedBrowserWithSecretReferenceAndKeepsOtherCapabilities() {

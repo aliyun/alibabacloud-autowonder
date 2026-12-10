@@ -58,7 +58,7 @@ export function UserManagementPanel() {
   const [drawer, setDrawer] = useState<{ userId: number; initialAction?: UserDetailInitialAction } | null>(null);
   const [reviewTarget, setReviewTarget] = useState<UserAdminUser | null>(null);
 
-  // 通知深链：合法查询参数优先于标签页记忆；清空旧搜索与页码，默认筛选待审核。
+  // Notification deep link: valid query parameters take precedence over the tab memory; clear the old search and page number, and default the filter to pending review.
   useEffect(() => {
     const status = searchParams.get('status');
     const userId = Number(searchParams.get('userId'));

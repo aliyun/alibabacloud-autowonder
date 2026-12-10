@@ -7,9 +7,9 @@ import { LocaleProvider } from '../src/shared/i18n/LocaleProvider';
 import { apiClient } from '../src/shared/api/client';
 import { ChiefOfStaff } from '../src/features/chiefOfStaff/ChiefOfStaff';
 
-// 真实 ChiefOfStaff + 内存 stub 平台接口（真实 Chrome）。
-// 计划卡片的轮次归属、完成态折叠与待确认提醒条全部走产品实现；
-// stub 只记录请求并返回确定性数据，不模拟 React 组件行为。
+// Real ChiefOfStaff + in-memory stub platform API (real Chrome).
+// Plan-card turn attribution, completed-state collapsing and the pending-confirmation reminder bar all go through the product implementation;
+// the stub only records requests and returns deterministic data; it does not simulate React component behavior.
 const CONVERSATION_ID = 101;
 const MODES = ['inline', 'pending', 'processing', 'same-turn', 'orphan', 'failed'] as const;
 type Mode = typeof MODES[number];
@@ -44,18 +44,18 @@ const turn = (id: number, direction: 'IN' | 'OUT', content: string): E2eTurn =>
   ({ id, direction, content, status: 'SUCCESS', error: null, gmtCreate: '' });
 
 const baseTurns: E2eTurn[] = [
-  turn(200, 'IN', '第一轮问题'),
-  turn(201, 'OUT', '第一轮回答'),
-  turn(202, 'IN', '第二轮问题'),
-  turn(203, 'OUT', '第二轮回答'),
+  turn(200, 'IN', 'First-round question'),
+  turn(201, 'OUT', 'First-round answer'),
+  turn(202, 'IN', 'Second-round question'),
+  turn(203, 'OUT', 'Second-round answer'),
 ];
 const turns = (): E2eTurn[] => {
   if (mode === 'processing') {
-    return replyDelivered ? [turn(210, 'IN', '处理中问题'), turn(211, 'OUT', '处理中回答')] : [turn(210, 'IN', '处理中问题')];
+    return replyDelivered ? [turn(210, 'IN', 'Processing question'), turn(211, 'OUT', 'Processing answer')] : [turn(210, 'IN', 'Processing question')];
   }
   const rows = baseTurns.slice();
-  // 每次发送追加一条新的入站消息，用于验证新消息始终位于既有轮次与计划卡片之后。
-  for (let index = 0; index < sentMessages; index += 1) rows.push(turn(204 + index, 'IN', '第三条问题'));
+  // Each send appends a new inbound message, used to verify that new messages always come after existing turns and plan cards.
+  for (let index = 0; index < sentMessages; index += 1) rows.push(turn(204 + index, 'IN', 'Third question'));
   return rows;
 };
 
@@ -79,7 +79,7 @@ const conversation = () => ({
   processingTurnId: null, lastTurnAt: null, gmtCreate: '', turns: turns(), pendingElicitations: [],
 });
 
-// 必须是不可变更新：原地改对象会让 React Query 认为新数据与旧缓存相等，派生状态不会重算。
+// Must be an immutable update: mutating the object in place makes React Query consider the new data equal to the old cache, so derived state is never recomputed.
 const settle = (id: string) => {
   const index = e2e.plans.findIndex(item => item.id === id);
   const updated = { ...e2e.plans[index], status: 'COMPLETED', resultJson: outcome('confirmed') };
@@ -133,9 +133,9 @@ apiClient.defaults.adapter = async config => {
 useAuthStore.getState().setUser({ id: 7, username: 'owner', nickname: 'Owner', email: '' });
 useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'Project', description: '' }, 'ADMIN');
 useAuthStore.setState({ accessLevel: 'ADMIN' });
-// 固定打开内置会话，避免依赖历史列表交互。
+// Pin the built-in conversation open so the test does not depend on history-list interaction.
 try { localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ conversationId: CONVERSATION_ID })); } catch { /* storage may be blocked */ }
-// 内存 WebSocket fixture 需要已认证身份，避免真实网络出口。
+// The in-memory WebSocket fixture needs an authenticated identity to avoid real network egress.
 const claims = btoa(JSON.stringify({ uid: 7, workspace: 1, exp: Math.floor(Date.now() / 1000) + 3600 }));
 useAuthStore.getState().setTokens(`fixture.${claims}.test-only`, 'fixture-refresh');
 

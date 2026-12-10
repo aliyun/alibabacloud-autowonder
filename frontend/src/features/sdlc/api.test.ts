@@ -4,8 +4,8 @@ import { server } from '@/test/mocks/server';
 import { listAllSdlcTemplates, listAllSdlcTemplatesFlat, updateStep, type UpdateStepParams } from './api';
 
 const stepBody = {
-  id: '10', sdlcId: '1', stepOrder: 1, name: '需求分析', kind: 'analysis',
-  instructionMd: '理解需求', checklistJson: null, gatePolicyJson: null,
+  id: '10', sdlcId: '1', stepOrder: 1, name: 'Requirement analysis', kind: 'analysis',
+  instructionMd: 'Understand the requirement', checklistJson: null, gatePolicyJson: null,
   required: true, timeoutSeconds: null, retryBudget: null,
 };
 
@@ -27,7 +27,7 @@ describe('updateStep', () => {
     mockPut((body, path) => { capturedBody = body; capturedPath = path; });
 
     const params: UpdateStepParams = {
-      name: '需求分析',
+      name: 'Requirement analysis',
       code: 'STEP_1',
       handlerType: 'AGENT',
       handlerRoleRef: 'AW_CR',
@@ -39,7 +39,7 @@ describe('updateStep', () => {
 
     expect(capturedPath).toBe('/api/sdlcs/1/steps/10');
     expect(capturedBody).toEqual(params);
-    expect(result.name).toBe('需求分析');
+    expect(result.name).toBe('Requirement analysis');
   });
 
   it('omits untouched fields so the backend keeps their current values', async () => {

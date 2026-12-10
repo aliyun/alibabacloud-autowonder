@@ -4,7 +4,7 @@
 .aw-workflow-toolbar .ant-btn { margin-left: auto; }
 .aw-workflow-hint { font-size: 11px; color: var(--aw-text-3); margin: -6px 0 10px; }
 
-/* 原型 24：未生成（虚线卡）与生成中（描边卡） */
+/* Prototype 24: not generated yet (dashed card) vs generating (outlined card) */
 .aw-workflow-empty { border: 1px dashed var(--aw-border); border-radius: 8px; padding: 32px; text-align: center; }
 .aw-workflow-empty-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
 .aw-workflow-empty-hint { font-size: 12px; color: var(--aw-text-3); margin: 0 auto 14px; max-width: 560px; }
@@ -15,7 +15,7 @@
 @keyframes aw-workflow-spin { to { transform: rotate(360deg); } }
 .aw-workflow-alert-actions { display: flex; align-items: center; gap: 8px; }
 
-/* 协作图画布：头（标题 + 分段 + 适应画布）+ 画布 + 图例 */
+/* Collaboration graph canvas: head (title + segmented + fit to canvas) + canvas + legend */
 .aw-workflow-canvas-wrap { border: 1px solid var(--aw-border); border-radius: 8px; overflow: hidden; }
 .aw-workflow-canvas-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--aw-header-bg); border-bottom: 1px solid var(--aw-border); flex-wrap: wrap; }
 .aw-workflow-canvas-title { font-size: 14px; font-weight: 600; letter-spacing: .04em; }
@@ -46,7 +46,7 @@
 .aw-workflow-note { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--aw-text-3); margin: 8px 0 0; }
 .aw-workflow-note-time { margin-left: auto; }
 
-/* 节点卡：原型 24 的 118px 三行卡（角色/步骤 · 名称 · 类型标签） */
+/* Node card: prototype 24's 118px three-line card (role/step · name · kind tag) */
 .aw-workflow-node { position: absolute; box-sizing: border-box; padding: 8px 10px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: var(--aw-panel); color: var(--aw-text); border: 1px solid var(--aw-border); border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-family: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .aw-workflow-node:hover { border-color: var(--aw-primary); }
 .aw-workflow-node[aria-pressed="true"] { border-color: var(--aw-primary); box-shadow: 0 0 0 2px var(--aw-primary-weak); }
@@ -59,7 +59,7 @@
 .aw-workflow-node-kind[data-kind="EXTERNAL"] { background: transparent; border: 1px solid var(--aw-border); }
 .aw-workflow-node-kind[data-kind="UNRESOLVED"] { background: var(--aw-error-bg); color: var(--aw-error-deep); }
 
-/* 图与详情并排：详情列与画布等高，面板内部滚动 */
+/* Graph and details side by side: the details column matches the canvas height; the panel scrolls internally */
 .aw-workflow-stage { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; align-items: stretch; }
 .aw-workflow-details { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; }
 .aw-workflow-detail-panel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; border: 1px solid var(--aw-border); border-radius: 8px; overflow: hidden; min-width: 0; }
@@ -67,7 +67,7 @@
 html .aw-workflow-detail-back.ant-btn { height: 26px; padding: 0 6px; font-size: 11px; color: var(--aw-text-3); flex-shrink: 0; }
 .aw-workflow-detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 14px 16px; overflow-wrap: anywhere; }
 
-/* 详情标题块：头像 + 名称 + 类型（节点）/ 起点与终点（交接） */
+/* Detail title block: avatar + name + kind (node) / source and target (handoff) */
 .aw-workflow-node-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 12px; }
 .aw-workflow-node-identity { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .aw-workflow-node-avatar { flex: none; margin-top: 1px; background: var(--aw-primary); font-size: 11px; font-weight: 600; }
@@ -78,7 +78,7 @@ html .aw-workflow-detail-back.ant-btn { height: 26px; padding: 0 6px; font-size:
 html .aw-workflow-edge-head .ant-btn { height: auto; min-height: 22px; max-width: 100%; padding: 0; font-size: 13px; font-weight: 600; line-height: 22px; white-space: normal; text-align: left; }
 .aw-workflow-edge-head .aw-stroke-icon { flex-shrink: 0; color: var(--aw-text-3); }
 
-/* 堆叠字段：小标签在上，值在下 */
+/* Stacked fields: small label on top, value below */
 .aw-workflow-fields { display: flex; flex-direction: column; gap: 12px; }
 .aw-workflow-field-k { font-size: 11px; line-height: 16px; color: var(--aw-text-3); }
 .aw-workflow-field-v { margin-top: 1px; font-size: 12.5px; line-height: 1.7; color: var(--aw-text); }
@@ -86,14 +86,14 @@ html .aw-workflow-edge-head .ant-btn { height: auto; min-height: 22px; max-width
 .aw-workflow-detail-section-title { margin: 16px 0 6px; font-size: 12px; font-weight: 600; color: var(--aw-text); }
 .aw-workflow-kind-tag.ant-tag { font-size: 11px; line-height: 16px; height: 18px; padding: 0 6px; margin: 0; border: 0; border-radius: 3px; }
 
-/* 步骤：序号圆点 + 名称/描述 */
+/* Steps: numbered dot + name/description */
 .aw-workflow-steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .aw-workflow-steps li { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.65; color: var(--aw-text-2); }
 .aw-workflow-step-idx { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; background: var(--aw-gray-bg); color: var(--aw-text-3); font-size: 10px; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 .aw-workflow-step-body { display: flex; flex-direction: column; min-width: 0; }
 .aw-workflow-step-body strong { color: var(--aw-text); font-weight: 600; }
 
-/* 出边：类型标签按连线颜色区分 + 目标名，悬停浅灰底，不加卡片框 */
+/* Outgoing edges: kind tag colored by edge color + target name; light gray hover background, no card border */
 .aw-workflow-routes { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; }
 .aw-workflow-route { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; white-space: normal; padding: 7px 8px; border: 0; border-radius: 6px; color: var(--aw-text); background: transparent; font: inherit; cursor: pointer; }
 .aw-workflow-route:hover { background: var(--aw-gray-bg); }
@@ -107,7 +107,7 @@ html .aw-workflow-edge-head .ant-btn { height: auto; min-height: 22px; max-width
 .aw-workflow-route:hover .aw-workflow-route-target { color: var(--aw-primary); }
 .aw-workflow-route small { padding-left: 2px; font-size: 11px; line-height: 1.6; color: var(--aw-text-3); }
 
-/* 证据：来源与字段各一枚 mono 标签，原文用左侧竖线引用 */
+/* Evidence: one mono tag each for source and field; the verbatim text is quoted with a left vertical bar */
 .aw-workflow-evi { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
 .aw-workflow-evi + .aw-workflow-evi { border-top: 1px dashed var(--aw-border); }
 .aw-workflow-evi-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
@@ -115,7 +115,7 @@ html .aw-workflow-edge-head .ant-btn { height: auto; min-height: 22px; max-width
 .aw-workflow-evi-field { max-width: 100%; height: 16px; padding: 0 5px; border: 1px solid var(--aw-border); border-radius: 3px; color: var(--aw-text-3); font-family: var(--aw-font-mono); font-size: 10px; line-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aw-workflow-evi-quote { margin: 0; padding-left: 8px; border-left: 2px solid var(--aw-text-3); font-size: 12.5px; line-height: 1.7; color: var(--aw-text); white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* 原型 24：分析发现独立表卡 */
+/* Prototype 24: analysis findings as a standalone table card */
 .aw-workflow-findings { background: var(--aw-panel); border: 1px solid var(--aw-border); border-radius: 8px; overflow: hidden; margin-top: 12px; }
 .aw-workflow-findings-head { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--aw-border); }
 .aw-workflow-findings-icon { display: inline-flex; color: var(--aw-ai); }

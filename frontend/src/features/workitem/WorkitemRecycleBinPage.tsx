@@ -20,7 +20,7 @@ import './WorkitemRecycleBinPage.css';
 
 const PAGE_SIZE = 20;
 
-/** 工单回收站：只展示软删除工单；恢复仅还原可见性，不自动恢复执行。 */
+/** Work item recycle bin: shows only soft-deleted work items; restore only brings back visibility and does not automatically resume execution. */
 export function WorkitemRecycleBinPage() {
   const { t } = useTranslation('workitem');
   const systemLabel = useSystemLabel();

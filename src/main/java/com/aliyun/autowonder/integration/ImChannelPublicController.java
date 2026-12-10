@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** Workspace-visible shared group-chat information; never returns secrets. */
 @RestController
 @RequestMapping("/api/integrations/channels")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看共享群聊配置",
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view shared group-chat configuration",
         actionKey = "access.action.view_shared_group_chat_config")
 public class ImChannelPublicController {
     private final PlatformImChannelConfigService configService;

@@ -160,7 +160,7 @@ public class HumanAgentParticipationCalculator {
             } else if ("STATUS_CHANGE".equals(e.getEventType()) && e.isTerminal()) {
                 if (foundTerminal) continue;
                 Instant eventAt = e.getEventAt().toInstant();
-                // 快照 cutoff 左闭右开：恰在 cutoff 的完成事件归今日实时尾（P2 边界）。
+                // The snapshot cutoff is left-closed, right-open: a completion event exactly at the cutoff belongs to today's realtime tail (P2 boundary).
                 if (!eventAt.isBefore(cutoff)) return null;
                 if (eventAt.isBefore(cursor)) return null;
                 long intervalSeconds = Duration.between(cursor, eventAt).getSeconds();

@@ -67,7 +67,7 @@ class DebugLogServiceIssueTest {
         agentVersionDao = mock(AgentVersionDao.class);
         scheduledTaskRunDao = mock(ScheduledTaskRunDao.class);
         storage = mock(ObjectStorage.class);
-        // 默认走「刷新命中一行」的正常路径；rows==0 的场景由专门用例覆写为 0。
+        // Default to the normal "refresh hits one row" path; the rows==0 scenario is overridden to 0 by a dedicated case.
         when(debugLogDao.updateOnIssue(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(1);
     }
@@ -222,7 +222,7 @@ class DebugLogServiceIssueTest {
         org.mockito.Mockito.doThrow(new DuplicateKeyException("uk_dispatch"))
                 .when(debugLogDao).insert(any(DebugLogDO.class));
 
-        // 竞态兜底读不到 winner 行时不得静默吞掉：签发失败要让调用方（Task 7 端点）看得见。
+        // When the race fallback cannot read the winner row, it must not swallow silently: the issuance failure must be visible to the caller (Task 7 endpoint).
         assertThrows(DuplicateKeyException.class,
                 () -> service().issueUpload(self, 1L, null, false, "SUCCEEDED"));
         verifyNoInteractions(storage);
@@ -288,19 +288,25 @@ class DebugLogServiceIssueTest {
     }
 
     /**
-     * roleCode 归一化向量（规则现由 {@link DebugLogObjectNamer#sanitizeRoleCode} 承载，S10 抽出，
-     * 语义与向量逐字未变）。服务端 objectKey 侧的对照实现是 runtime 的
-     * {@code runtime/roundlog/naming.go}（SanitizeRoleCode + sanitizeSegment）：两侧共享
-     * 字符集 {@code [A-Za-z0-9_-]} 与 64 rune 上限，其余为设计文档 §5.3 记录的已知分歧：
+     * roleCode normalization vectors (the rules are now carried by
+     * {@link DebugLogObjectNamer#sanitizeRoleCode}, extracted in S10; semantics and vectors unchanged
+     * word for word). The counterpart implementation for the server-side objectKey is runtime's
+     * {@code runtime/roundlog/naming.go} (SanitizeRoleCode + sanitizeSegment): both sides share the
+     * character set {@code [A-Za-z0-9_-]} and the 64-rune cap; the rest are known divergences
+     * recorded in design doc §5.3:
      *
      * <ol>
-     *   <li>空白判定——Java 用 {@code String.strip()}/{@code isBlank()}（{@code Character.isWhitespace}），
-     *       NBSP(U+00A0) 不算空白，故被替换成 '-'；Go 用 {@code strings.TrimSpace}
-     *       （{@code unicode.IsSpace}），NBSP 被修剪掉。U+3000 两侧一致视为空白。</li>
-     *   <li>astral 粒度——Java 保留既有 UTF-16 语义，emoji 产出两个 '-'（objectKey 只要求字符集归一，
-     *       双 dash 无害，且改动会扰动已登记 key 的稳定性）；Go 按 rune 产出一个 '-'。</li>
-     *   <li>空回退——服务端 {@code agent-{agentId}}（objectKey 权威且需自解释），runtime 本地文件名
-     *       {@code agent}（agentId 由 LogFileName 另起一段，避免 agent-77-77 重复）。</li>
+     *   <li>Whitespace detection — Java uses {@code String.strip()}/{@code isBlank()}
+     *       ({@code Character.isWhitespace}); NBSP(U+00A0) is not whitespace, so it is replaced with
+     *       '-'; Go uses {@code strings.TrimSpace} ({@code unicode.IsSpace}), so NBSP is trimmed.
+     *       U+3000 is treated as whitespace on both sides.</li>
+     *   <li>Astral granularity — Java keeps the existing UTF-16 semantics; emoji produce two '-'
+     *       (objectKey only requires character-set normalization, double dashes are harmless, and
+     *       changing it would disturb the stability of registered keys); Go produces one '-' per
+     *       rune.</li>
+     *   <li>Empty fallback — server {@code agent-{agentId}} (objectKey is authoritative and must be
+     *       self-explanatory), runtime local file name {@code agent} (agentId goes in a separate
+     *       segment via LogFileName, avoiding agent-77-77 duplication).</li>
      * </ol>
      */
     static Stream<Arguments> roleCodeVectors() {
@@ -332,7 +338,7 @@ class DebugLogServiceIssueTest {
         when(debugLogDao.findByDispatchId(900L)).thenReturn(pending);
         when(dispatchDao.listBySource(100L, "WORKITEM", 200L)).thenReturn(List.of(self));
         stubRoleCode("DevAgent");
-        // status <> 'UPLOADED' 守卫落空：并发窗口里另一条链路已把行标成 UPLOADED。
+        // The status <> 'UPLOADED' guard missed: within the concurrency window another path already marked the row UPLOADED.
         when(debugLogDao.updateOnIssue(any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(0);
         when(storage.presignPut(anyString(), anyString(), any())).thenReturn("https://oss/put?sig=6");
@@ -350,7 +356,7 @@ class DebugLogServiceIssueTest {
     @Test
     void runNoFallsBackToSiblingCountAndWarnsWhenSelfIsNotListed() {
         DispatchDO self = self();
-        // 含 null 元素：computeRunNo 必须跳过（mapper 返回稀疏列表时不得 NPE）。
+        // Contains a null element: computeRunNo must skip it (no NPE when the mapper returns a sparse list).
         when(dispatchDao.listBySource(100L, "WORKITEM", 200L)).thenReturn(Arrays.asList(
                 workitemDispatch(800L, 400L, new Date(900L)),
                 null,
@@ -474,15 +480,16 @@ class DebugLogServiceIssueTest {
 
     private static void assertWarn(String message, String... tokens) {
         for (String token : tokens) {
-            assertTrue(message.contains(token), () -> "warn 缺少 " + token + "：" + message);
+            assertTrue(message.contains(token), () -> "warn missing " + token + ": " + message);
         }
     }
 
     /**
-     * 仿 {@code ImServiceErrorLoggingTest} 的 log4j2 捕获器：收 debug 日志链路的 WARN。
-     * naming/key 集群抽到 {@link DebugLogObjectNamer} 后，run_no/objectKey/roleCode 的回退告警由
-     * Namer 自己的 logger 发出，故同一个 appender 挂到两个 logger 上——否则「恰 1 条 warn」的断言
-     * 会退化成静默通过。
+     * Modeled on the log4j2 capturer in {@code ImServiceErrorLoggingTest}: collects WARN lines from
+     * the debug log path. After the naming/key cluster was extracted to {@link DebugLogObjectNamer},
+     * the run_no/objectKey/roleCode fallback warnings are emitted by the Namer's own logger, so the
+     * same appender is attached to both loggers — otherwise the "exactly 1 warn" assertion would
+     * degrade into a silent pass.
      */
     private static List<String> captureWarns(Runnable action) {
         List<Logger> loggers = List.of((Logger) LogManager.getLogger(DebugLogService.class),

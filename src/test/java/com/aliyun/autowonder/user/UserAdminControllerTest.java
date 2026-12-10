@@ -32,7 +32,7 @@ class UserAdminControllerTest {
     private static final long ADMIN_ID = 10000L;
     private static final long TARGET_ID = 42L;
     private static final long WORKSPACE_ID = 100L;
-    private static final String ADMIN_ACTION = "管理用户";
+    private static final String ADMIN_ACTION = "manage users";
     private static final String ADMIN_DENIED_KEY = "access.user_admin.denied";
 
     private final UserAdminService userAdminService = mock(UserAdminService.class);

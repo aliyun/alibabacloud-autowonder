@@ -1,10 +1,10 @@
-/** 后端受控路径下发的可用平台管理员联系方式；缺字段时保持 null。 */
+/** Available platform administrator contacts delivered by controlled backend paths; stays null when the field is missing. */
 export interface AdministratorContact {
   nickname: string | null;
   email: string | null;
 }
 
-/** 从业务失败的 Result.data 中安全提取联系人列表。 */
+/** Safely extracts the contact list from a business-failure Result.data. */
 export function readAdministratorContacts(data: unknown): AdministratorContact[] {
   if (!data || typeof data !== 'object') {
     return [];

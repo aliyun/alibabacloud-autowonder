@@ -16,7 +16,7 @@ class WorkspaceGuideRegistrationListenerTest {
 
     @Test
     void registersEligibilityForTheWorkspaceCreator() {
-        listener.onWorkspaceCreated(new WorkspaceCreatedEvent(10L, "新空间", 7L));
+        listener.onWorkspaceCreated(new WorkspaceCreatedEvent(10L, "New workspace", 7L));
 
         verify(guideService).registerEligibility(10L, 7L);
     }
@@ -25,6 +25,6 @@ class WorkspaceGuideRegistrationListenerTest {
     void swallowsRegistrationFailuresSoWorkspaceCreationIsNotReportedAsFailed() {
         doThrow(new IllegalStateException("db down")).when(guideService).registerEligibility(10L, 7L);
 
-        assertDoesNotThrow(() -> listener.onWorkspaceCreated(new WorkspaceCreatedEvent(10L, "新空间", 7L)));
+        assertDoesNotThrow(() -> listener.onWorkspaceCreated(new WorkspaceCreatedEvent(10L, "New workspace", 7L)));
     }
 }

@@ -76,12 +76,12 @@ class AiWorkerPoolTest {
         when(sceneRegistry.get(AiConstants.Scene.CLARIFICATION)).thenReturn(adapter);
         when(adapter.buildSystemPrompt(session)).thenThrow(
                 new com.aliyun.autowonder.access.WorkspaceDomainReadOnlyException(
-                        com.aliyun.autowonder.access.WorkspaceDomain.REPO, "创建AI会话", null));
+                        com.aliyun.autowonder.access.WorkspaceDomain.REPO, "create an AI session", null));
 
         workerPool.executeSession(session, null);
 
-        // 终态失败而不是卡在 QUEUED；不准备仓库、不执行 CLI。
-        verify(sessionDao).updateFailed(eq(1L), eq(100L), contains("创建AI会话"), eq(0));
+        // Terminal failure instead of staying stuck in QUEUED; no repo preparation, no CLI execution.
+        verify(sessionDao).updateFailed(eq(1L), eq(100L), contains("create an AI session"), eq(0));
         verify(streamPublisher).publishStatus(1L, 100L, AiConstants.Status.FAILED);
         verifyNoInteractions(repoWorkspacePreparer);
         verifyNoInteractions(cliExecutor);
@@ -143,7 +143,7 @@ class AiWorkerPoolTest {
 
         CliResult cliResult = new CliResult();
         cliResult.setExitCode(0);
-        cliResult.setFullText("请告诉我你的项目类型");
+        cliResult.setFullText("Please tell me your project type");
 
         when(cliExecutor.execute(anyString(), any(), anyString(), any(), anyString(), any()))
                 .thenReturn(cliResult);
@@ -161,7 +161,7 @@ class AiWorkerPoolTest {
                 msg.getSessionId() == 4L
                         && msg.getSeq() == 2
                         && AiConstants.Role.AI.equals(msg.getRole())
-                        && "请告诉我你的项目类型".equals(msg.getContent())));
+                        && "Please tell me your project type".equals(msg.getContent())));
     }
 
     @Test
@@ -205,7 +205,7 @@ class AiWorkerPoolTest {
         AgentConfigGenAdapter adapter = new AgentConfigGenAdapter();
         when(sceneRegistry.get(AiConstants.Scene.AGENT_CONFIG_GEN)).thenReturn(adapter);
         when(cliExecutor.execute(anyString(), any(), eq("/tmp/aiw/80"), eq(""),
-                contains("数字员工配置草稿生成器"), any()))
+                contains("agent configuration draft generator"), any()))
                 .thenAnswer(invocation -> {
                     String prompt = invocation.getArgument(0);
                     assertTrue(prompt.contains(description));
@@ -236,20 +236,20 @@ class AiWorkerPoolTest {
     }
 
     private static String generatedAgentDraft(String prompt) {
-        if (prompt.contains("研发需求分析")) {
-            return agentDraftJson("研发需求分析助手", "研发需求分析专员", "RD_REQUIREMENT_ANALYST",
-                    "负责研发需求澄清、技术影响分析和任务拆解。",
-                    "分析研发需求、识别改动范围并输出实现建议。");
+        if (prompt.contains("R&D requirement analysis")) {
+            return agentDraftJson("R&D Requirement Analysis Assistant", "R&D Requirement Analysis Specialist", "RD_REQUIREMENT_ANALYST",
+                    "Responsible for R&D requirement clarification, technical impact analysis, and task breakdown.",
+                    "Analyze R&D requirements, identify the change scope, and produce implementation suggestions.");
         }
-        if (prompt.contains("运营活动策划")) {
-            return agentDraftJson("运营活动策划助手", "运营活动专员", "OPS_CAMPAIGN_SPECIALIST",
-                    "负责运营活动方案生成、数据跟踪和复盘建议。",
-                    "拆解活动目标、生成执行清单并输出复盘指标建议。");
+        if (prompt.contains("Operations campaign planning")) {
+            return agentDraftJson("Operations Campaign Planning Assistant", "Operations Campaign Specialist", "OPS_CAMPAIGN_SPECIALIST",
+                    "Responsible for Operations campaign plan generation, data tracking, and retrospective suggestions.",
+                    "Break down campaign goals, generate execution checklists, and produce retrospective metrics suggestions.");
         }
-        if (prompt.contains("客服问题分诊")) {
-            return agentDraftJson("客服问题分诊助手", "客服分诊专员", "CUSTOMER_SUPPORT_TRIAGE",
-                    "负责客户咨询和工单问题分诊。",
-                    "识别客户问题类型、推荐处理话术并标记升级路径。");
+        if (prompt.contains("Customer Support issue triage")) {
+            return agentDraftJson("Customer Support Triage Assistant", "Customer Support Triage Specialist", "CUSTOMER_SUPPORT_TRIAGE",
+                    "Responsible for triaging customer inquiries and ticket issues.",
+                    "Identify customer issues by type, recommend response scripts, and flag escalation paths.");
         }
         throw new AssertionError("description was not propagated into the generation prompt: " + prompt);
     }
@@ -266,20 +266,20 @@ class AiWorkerPoolTest {
                 "missingFields", List.of(),
                 "clarifyingQuestions", List.of(),
                 "recommendations", Map.of(
-                        "executors", List.of("通用执行器"),
+                        "executors", List.of("general-purpose executor"),
                         "skills", List.of(roleName),
-                        "memories", List.of("业务知识库"),
-                        "workflows", List.of("标准处理流程"))));
+                        "memories", List.of("business knowledge base"),
+                        "workflows", List.of("standard handling workflow"))));
     }
 
     private static Stream<Arguments> agentConfigDescriptions() {
         return Stream.of(
-                Arguments.of("帮我创建一个负责研发需求分析的数字员工，能拆解改动范围并输出实现建议",
-                        "研发需求分析助手", "RD_REQUIREMENT_ANALYST", "研发需求", "实现建议"),
-                Arguments.of("帮我创建一个负责运营活动策划的数字员工，能拆解目标、生成执行清单并复盘指标",
-                        "运营活动策划助手", "OPS_CAMPAIGN_SPECIALIST", "活动目标", "复盘指标"),
-                Arguments.of("帮我创建一个负责客服问题分诊的数字员工，能识别问题类型并推荐处理话术",
-                        "客服问题分诊助手", "CUSTOMER_SUPPORT_TRIAGE", "客户问题", "处理话术")
+                Arguments.of("Create an agent for R&D requirement analysis that can break down the change scope and produce implementation suggestions",
+                        "R&D Requirement Analysis Assistant", "RD_REQUIREMENT_ANALYST", "R&D requirements", "implementation suggestions"),
+                Arguments.of("Create an agent for Operations campaign planning that can break down goals, generate execution checklists, and review metrics",
+                        "Operations Campaign Planning Assistant", "OPS_CAMPAIGN_SPECIALIST", "campaign goals", "retrospective metrics"),
+                Arguments.of("Create an agent for Customer Support issue triage that can identify issue types and recommend response scripts",
+                        "Customer Support Triage Assistant", "CUSTOMER_SUPPORT_TRIAGE", "customer issues", "response scripts")
         );
     }
 
@@ -357,12 +357,12 @@ class AiWorkerPoolTest {
         SceneAdapter adapter = mock(SceneAdapter.class);
         when(sceneRegistry.get(AiConstants.Scene.CLARIFICATION)).thenReturn(adapter);
         when(adapter.buildSystemPrompt(session)).thenReturn("clarification sys");
-        when(adapter.buildUserPrompt(eq(session), eq("请帮我澄清这个需求"))).thenReturn("请帮我澄清这个需求");
+        when(adapter.buildUserPrompt(eq(session), eq("Please help me clarify this requirement"))).thenReturn("Please help me clarify this requirement");
         when(repoWorkspacePreparer.prepareMultiRepo(eq(100L), any())).thenReturn(Path.of("/tmp/aiw/7/repos"));
 
         CliResult cliResult = new CliResult();
         cliResult.setExitCode(0);
-        cliResult.setFullText("我来帮你澄清需求");
+        cliResult.setFullText("I'll help you clarify the requirement");
 
         when(cliExecutor.execute(anyString(), any(), anyString(), any(), anyString(), any()))
                 .thenReturn(cliResult);
@@ -370,10 +370,10 @@ class AiWorkerPoolTest {
                 .thenReturn(1);
         when(messageDao.maxSeq(7L)).thenReturn(0);
 
-        workerPool.executeSession(session, "请帮我澄清这个需求");
+        workerPool.executeSession(session, "Please help me clarify this requirement");
 
         verify(repoWorkspacePreparer).prepareMultiRepo(eq(100L), any());
-        verify(cliExecutor).execute(eq("请帮我澄清这个需求"), any(), eq("/tmp/aiw/7/repos"),
+        verify(cliExecutor).execute(eq("Please help me clarify this requirement"), any(), eq("/tmp/aiw/7/repos"),
                 any(), startsWith("clarification sys"), any());
     }
 
@@ -392,15 +392,15 @@ class AiWorkerPoolTest {
 
         AiMessageDO userMsg = new AiMessageDO();
         userMsg.setRole(AiConstants.Role.USER);
-        userMsg.setContent("Web应用，5人团队");
+        userMsg.setContent("Web app, 5-person team");
         AiMessageDO aiMsg = new AiMessageDO();
         aiMsg.setRole(AiConstants.Role.AI);
-        aiMsg.setContent("之前的回复");
+        aiMsg.setContent("Previous reply");
         when(messageDao.listBySession(5L)).thenReturn(List.of(aiMsg, userMsg));
 
         CliResult cliResult = new CliResult();
         cliResult.setExitCode(0);
-        cliResult.setFullText("好的，5人Web团队");
+        cliResult.setFullText("OK, a 5-person web team");
         cliResult.setCliSessionId("cli-sess-prev");
 
         when(cliExecutor.execute(anyString(), any(), anyString(), any(), any(), any()))
@@ -415,7 +415,7 @@ class AiWorkerPoolTest {
 
         verify(adapter, never()).buildUserPrompt(any(), any());
         verify(cliExecutor).execute(
-                eq("Web应用，5人团队"),
+                eq("Web app, 5-person team"),
                 eq("cli-sess-prev"),
                 anyString(),
                 any(),
@@ -423,6 +423,6 @@ class AiWorkerPoolTest {
                 any());
         verify(messageDao).insert(argThat(msg ->
                 msg.getSessionId() == 5L && AiConstants.Role.AI.equals(msg.getRole())
-                        && "好的，5人Web团队".equals(msg.getContent())));
+                        && "OK, a 5-person web team".equals(msg.getContent())));
     }
 }

@@ -33,7 +33,7 @@ public class AiWorkerPool {
 
     private static final Logger log = LoggerFactory.getLogger(AiWorkerPool.class);
     private static final String API_MODE_SUFFIX =
-            "\n\n重要：你在API模式下运行，不能使用AskUserQuestion等交互工具。直接用文字提问和回复。";
+            "\n\nImportant: you are running in API mode and cannot use interactive tools such as AskUserQuestion. Ask questions and reply directly in text.";
 
     private final AiSessionDao sessionDao;
     private final AiMessageDao messageDao;
@@ -141,7 +141,7 @@ public class AiWorkerPool {
         try {
             base = adapter.buildSystemPrompt(session);
         } catch (com.aliyun.autowonder.access.WorkspaceDomainReadOnlyException e) {
-            // 读取边界拒绝是终态：标记失败而不是让会话卡在 QUEUED。
+            // A read-boundary denial is terminal: mark the session failed instead of leaving it stuck in QUEUED.
             log.info("ai session exec denied sessionId={} scene={} domain={}",
                     session.getId(), session.getScene(), e.getDomain());
             sessionDao.updateFailed(session.getId(), session.getTenantId(),

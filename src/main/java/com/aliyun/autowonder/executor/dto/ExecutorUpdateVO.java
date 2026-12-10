@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** Latest upgrade task of one executor, rendered as 待更新/排空中/升级中/成功/失败 in the panel. */
+/** Latest upgrade task of one executor, rendered as Pending update/Draining/Updating/Succeeded/Failed in the panel. */
 @Getter
 @Setter
 public class ExecutorUpdateVO {

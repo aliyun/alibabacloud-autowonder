@@ -12,7 +12,7 @@ export const AGENT_ROLE_PRESETS: AgentRolePreset[] = [
   { roleName: '后端开发工程师', roleCode: 'BACKEND_DEV', aliases: ['后端', '后端开发'] },
   { roleName: '全栈开发工程师', roleCode: 'FULLSTACK_DEV', aliases: ['全栈', '全栈开发'] },
   { roleName: '移动端开发工程师', roleCode: 'MOBILE_DEV', aliases: ['移动开发', '移动端开发'] },
-  { roleName: '测试工程师', roleCode: 'QA', aliases: ['测试'] },
+  { roleName: '测试工程师', roleCode: 'QA', aliases: ['测试', 'QA engineer'] },
   { roleName: '产品经理', roleCode: 'PM_PRODUCT', aliases: ['产品'] },
   { roleName: '项目经理', roleCode: 'PM_PROJECT', aliases: ['项目管理', 'PM'] },
   { roleName: '技术负责人', roleCode: 'TECH_LEAD', aliases: ['Tech Lead', 'TL', '技术 Lead'] },

@@ -39,9 +39,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 单个目标工作空间内的小队复制：整个目标在同一个 REQUIRES_NEW 事务内完成，
- * 失败由编排层按台账补偿事务外资源。调用前编排层必须已把上下文切到目标空间，
- * 因为租户改写只覆盖带当前空间条件的查询，sdlc 默认流程查询依赖该上下文。
+ * Squad copy within a single target workspace: the whole target completes in one REQUIRES_NEW transaction,
+ * and on failure the orchestration layer compensates resources outside the transaction according to the ledger.
+ * Before the call, the orchestration layer must already have switched the context to the target workspace,
+ * because tenant rewriting only covers queries with the current-workspace condition, and the sdlc default-flow
+ * query relies on that context.
  */
 @Service
 public class SquadCopyTargetService {
@@ -90,8 +92,8 @@ public class SquadCopyTargetService {
     }
 
     /**
-     * 在目标空间完成一份独立副本；成功记录与业务写入同事务提交。
-     * 返回新建小队 id。
+     * Completes an independent copy in the target workspace; the success record commits in the same transaction
+     * as the business writes. Returns the new squad id.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Long copyToTarget(CopySourceSnapshot snapshot, long targetTenantId, long userId,
@@ -116,10 +118,10 @@ public class SquadCopyTargetService {
         if (missing == null || missing.isEmpty()) {
             return;
         }
-        String detail = String.join("、", missing);
+        String detail = String.join(", ", missing);
         throw BizException.keyed(ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED,
                 "squad.copy.dependency_missing", new Object[]{detail},
-                "复制依赖无法解析：" + detail);
+                "A copy dependency cannot be resolved: " + detail);
     }
 
     private Map<Long, Long> copyCapabilities(CopySourceSnapshot snapshot, long targetTenantId,
@@ -186,12 +188,13 @@ public class SquadCopyTargetService {
         String label = capabilityLabel(capability);
         return BizException.keyed(ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED,
                 "squad.copy.package_unavailable", new Object[]{label},
-                "能力安装包内容无法读取：" + label);
+                "The stored capability package cannot be read: " + label);
     }
 
     /**
-     * MCP 安装配置里 headers/env 的私密值换成本目标独立的凭证引用；
-     * 其余能力类型与不含私密值的配置原样复制。明文只在本方法内流转，不落日志与返回值。
+     * Replaces secret values in the MCP install configuration's headers/env with credential references
+     * independent to this target; other capability types and configurations without secrets are copied as-is.
+     * Plaintext flows only within this method and never reaches logs or return values.
      */
     private String rewriteCapabilityInstallSpec(CopySourceSnapshot.CapabilitySnapshot capability,
                                                 SquadCopyResourceLedger ledger) {
@@ -270,8 +273,8 @@ public class SquadCopyTargetService {
     }
 
     /**
-     * 解密源引用再以目标空间独立引用重新加密；源引用为空时保留空值。
-     * 失败只暴露标签，不携带引用或明文。
+     * Decrypts the source reference and re-encrypts it as an independent reference in the target workspace;
+     * an empty source reference stays empty. Failures expose only the label, never the reference or plaintext.
      */
     private String reencrypt(String sourceRef, String key, String label) {
         if (secretCrypto == null) {
@@ -296,8 +299,8 @@ public class SquadCopyTargetService {
 
     private BizException unresolved(String key, String label) {
         String diagnostic = "squad.copy.env_value_unresolvable".equals(key)
-                ? "环境变量私密值无法重新加密：" + label
-                : "私密配置无法重新加密：" + label;
+                ? "The environment variable secret cannot be re-encrypted: " + label
+                : "The secret configuration cannot be re-encrypted: " + label;
         return BizException.keyed(ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED, key,
                 new Object[]{label}, diagnostic);
     }
@@ -328,7 +331,8 @@ public class SquadCopyTargetService {
     }
 
     /**
-     * 源默认流程只在目标空间尚无同类型默认流程时保留默认标记，不替换目标已有默认流程。
+     * The source default flow keeps its default flag only when the target workspace has no default flow of the
+     * same type yet; it never replaces an existing target default flow.
      */
     private int resolveDefaultFlag(CopySourceSnapshot.SdlcSnapshot sdlc) {
         if (!Integer.valueOf(1).equals(sdlc.isDefault())) {
@@ -337,7 +341,7 @@ public class SquadCopyTargetService {
         if (sdlc.workType() == null || sdlc.workType().isBlank()) {
             return 1;
         }
-        // 默认流程查询不带租户参数，依赖调用方已切到目标空间上下文。
+        // The default-flow query takes no tenant parameter and relies on the caller having switched to the target workspace context.
         return sdlcDao.findDefault(sdlc.workType()) == null ? 1 : 0;
     }
 
@@ -388,7 +392,7 @@ public class SquadCopyTargetService {
         String label = "sdlc#" + sdlc.name();
         return BizException.keyed(ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED,
                 "squad.copy.sdlc_entry_unresolved", new Object[]{label},
-                "流程入口步骤无法映射：" + label);
+                "The flow entry step cannot be mapped: " + label);
     }
 
     private Map<Long, Long> copyAgents(CopySourceSnapshot snapshot, long targetTenantId, long userId,
@@ -472,7 +476,7 @@ public class SquadCopyTargetService {
     private BizException dependencyMissing(String label) {
         return BizException.keyed(ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED,
                 "squad.copy.dependency_missing", new Object[]{label},
-                "复制依赖无法解析：" + label);
+                "A copy dependency cannot be resolved: " + label);
     }
 
     private String copiedIdentityJson(CopySourceSnapshot.AgentSnapshot agent, String newName) {
@@ -516,7 +520,7 @@ public class SquadCopyTargetService {
             created.setLaunchConfig(executor.launchConfig());
             created.setCreatorId(userId);
             executorDao.insert(created);
-            // 新执行器签发全新凭证；明文只经手一次，不写入日志与结果。
+            // Issue brand-new credentials for the new executor; the plaintext is handled only once and never written to logs or results.
             TokenService.IssuedToken token = tokenService.issue(created.getId());
             executorDao.updateTokenRef(created.getId(), token.getTokenRef());
         }
@@ -528,7 +532,7 @@ public class SquadCopyTargetService {
         SquadDO squad = new SquadDO();
         squad.setTenantId(targetTenantId);
         squad.setDescription(source.description());
-        // 不复制源空间用户成员与管理授权，副本不设置负责人。
+        // Do not copy source-workspace user members or admin grants; the copy has no owner.
         squad.setOwnerId(null);
         squad.setCreatorId(userId);
         squad.setVersion(0);
@@ -559,13 +563,13 @@ public class SquadCopyTargetService {
         for (int attempt = 0; attempt < MAX_NAME_ATTEMPTS; attempt++) {
             String name = suffixedName(capability.name(), suffixOf(attempt, "-copy-", "-copy"));
             skill.setName(name);
-            // 软删除行可能仍占用名称槽位，写入同名前先释放；活动同名会落在 DuplicateKey 重试。
+            // Soft-deleted rows may still occupy the name slot; release it before writing the same name. An active duplicate lands in the DuplicateKey retry.
             skillDao.releaseSoftDeletedName(targetTenantId, capability.type(), name);
             try {
                 skillDao.insert(skill);
                 return;
             } catch (DuplicateKeyException ignored) {
-                // 名称被并发写入占用，换下一个后缀
+                // The name was taken by a concurrent write; try the next suffix
             }
         }
         throw nameConflict(capabilityLabel(capability));
@@ -574,7 +578,7 @@ public class SquadCopyTargetService {
     private void insertEnvironmentVariableWithSuffix(CopySourceSnapshot.EnvVarSnapshot envVar,
                                                      EnvironmentVariableDO variable, long targetTenantId) {
         for (int attempt = 0; attempt < MAX_NAME_ATTEMPTS; attempt++) {
-            // 环境变量名受运行期标识符约束，后缀使用下划线形式。
+            // Environment variable names are constrained to runtime identifiers, so the suffix uses the underscore form.
             String name = suffixedName(envVar.name(), suffixOf(attempt, "_copy_", "_copy"));
             if (environmentVariableDao.findActiveByNameIgnoreCase(targetTenantId, name) != null) {
                 continue;
@@ -584,7 +588,7 @@ public class SquadCopyTargetService {
                 environmentVariableDao.insert(variable);
                 return;
             } catch (DuplicateKeyException ignored) {
-                // 名称被并发写入占用，换下一个后缀
+                // The name was taken by a concurrent write; try the next suffix
             }
         }
         throw nameConflict("environment_variable#" + envVar.name());
@@ -653,7 +657,7 @@ public class SquadCopyTargetService {
 
     private BizException nameConflict(String label) {
         return BizException.keyed(ErrorCode.CONFLICT, "error.conflict", new Object[]{},
-                "目标空间同名资源过多，复制无法生成唯一名称: " + label);
+                "Too many resources with the same name in the target workspace; the copy cannot generate a unique name: " + label);
     }
 
     private static String capabilityLabel(CopySourceSnapshot.CapabilitySnapshot capability) {

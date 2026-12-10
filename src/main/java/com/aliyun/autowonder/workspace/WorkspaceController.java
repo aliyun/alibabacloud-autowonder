@@ -59,7 +59,7 @@ public class WorkspaceController {
         return Result.ok(workspaceService.create(req, currentUserId()));
     }
 
-    /** 当前登录用户的空间创建能力与待处理申请状态；按账号隔离，不使用登录时缓存。 */
+    /** The current user's workspace creation capability and pending request status; isolated per account, never served from a login-time cache. */
     @GetMapping("/creation-requests/me")
     public Result<WorkspaceCreationRequestVO> myCreationRequest(
             @RequestParam(value = "includeAdministratorContacts", defaultValue = "false")
@@ -68,7 +68,7 @@ public class WorkspaceController {
                 currentUserId(), includeAdministratorContacts));
     }
 
-    /** 申请空间创建权限：服务端重新核验资格并以当前用户为申请人；重复提交幂等。 */
+    /** Requests workspace creation permission: the server re-verifies eligibility and uses the current user as the requester; repeated submissions are idempotent. */
     @PostMapping("/creation-requests")
     public Result<WorkspaceCreationRequestVO> requestCreationPermission() {
         return Result.ok(workspaceCreationPermissionService.submitRequest(currentUserId()));
@@ -146,32 +146,32 @@ public class WorkspaceController {
     }
 
     @GetMapping("/current")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看当前工作空间", actionKey = "access.action.view_the_current_workspace")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view the current Workspace", actionKey = "access.action.view_the_current_workspace")
     public Result<WorkspaceVO> current() {
         return Result.ok(workspaceService.getCurrent(currentWorkspaceId()));
     }
 
     @GetMapping("/current/membership")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看当前工作空间成员身份", actionKey = "access.action.view_current_workspace_membership")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view current Workspace membership", actionKey = "access.action.view_current_workspace_membership")
     public Result<CurrentMembershipVO> currentMembership() {
         return Result.ok(workspaceService.currentMembership(currentWorkspaceId(), currentUserId()));
     }
 
     @GetMapping("/current/members")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看工作空间成员", actionKey = "access.action.view_workspace_members")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view Workspace members", actionKey = "access.action.view_workspace_members")
     public Result<List<MemberVO>> listMembers() {
         return Result.ok(workspaceService.listMembers(currentWorkspaceId()));
     }
 
     @GetMapping("/current/member-candidates")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "搜索工作空间成员候选人", actionKey = "access.action.search_workspace_member_candidates")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "search Workspace member candidates", actionKey = "access.action.search_workspace_member_candidates")
     public Result<List<MemberCandidateVO>> searchMemberCandidates(
             @RequestParam(value = "keyword", required = false) String keyword) {
         return Result.ok(workspaceService.searchMemberCandidates(currentWorkspaceId(), keyword));
     }
 
     @PostMapping("/current/members")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "添加工作空间成员", actionKey = "access.action.add_a_workspace_member")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "add a Workspace member", actionKey = "access.action.add_a_workspace_member")
     public Result<Void> addMember(@RequestBody AddMemberRequest req) {
         workspaceService.addMember(
                 currentWorkspaceId(), req == null ? null : req.getUserId(),
@@ -180,14 +180,14 @@ public class WorkspaceController {
     }
 
     @DeleteMapping("/current/members/{userId}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "移除工作空间成员", actionKey = "access.action.remove_a_workspace_member")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "remove a Workspace member", actionKey = "access.action.remove_a_workspace_member")
     public Result<Void> removeMember(@PathVariable("userId") Long userId) {
         workspaceService.removeMember(currentWorkspaceId(), userId, currentUserId());
         return Result.ok(null);
     }
 
     @PutMapping("/current/members/{userId}/role")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "修改工作空间成员角色", actionKey = "access.action.change_workspace_member_role")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "change a workspace member role", actionKey = "access.action.change_workspace_member_role")
     public Result<Void> updateMemberRole(
             @PathVariable("userId") Long userId,
             @RequestBody UpdateMemberRoleRequest req) {
@@ -197,7 +197,7 @@ public class WorkspaceController {
     }
 
     @PutMapping("/current/members/{userId}/identity-tags")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "修改工作空间成员身份标签", actionKey = "access.action.change_workspace_member_identity_tags")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "change Workspace member identity tags", actionKey = "access.action.change_workspace_member_identity_tags")
     public Result<Void> updateMemberIdentityTags(
             @PathVariable("userId") Long userId,
             @RequestBody UpdateMemberIdentityTagsRequest req) {
@@ -207,7 +207,7 @@ public class WorkspaceController {
     }
 
     @PostMapping("/current/owner/transfer")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "转让工作空间所有者", actionKey = "access.action.transfer_workspace_ownership")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "transfer Workspace ownership", actionKey = "access.action.transfer_workspace_ownership")
     public Result<Void> transferOwner(@RequestBody TransferOwnerRequest req) {
         if (req == null || req.getTargetUserId() == null) {
             throw new BizException(ErrorCode.WORKSPACE_OWNER_TRANSFER_INVALID);
@@ -217,21 +217,21 @@ public class WorkspaceController {
     }
 
     @GetMapping("/current/access-requests")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "查看工作空间权限申请", actionKey = "access.action.view_workspace_access_requests")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "view Workspace access requests", actionKey = "access.action.view_workspace_access_requests")
     public Result<List<AccessRequestVO>> listAccessRequests(
             @RequestParam(value = "status", defaultValue = "PENDING") String status) {
         return Result.ok(accessRequestService.listForWorkspace(currentWorkspaceId(), status));
     }
 
     @PostMapping("/current/access-requests/{requestId}/approve")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "通过工作空间权限申请", actionKey = "access.action.approve_a_workspace_access_request")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "approve a Workspace access request", actionKey = "access.action.approve_a_workspace_access_request")
     public Result<Void> approveAccessRequest(@PathVariable("requestId") Long requestId) {
         accessRequestService.approve(currentWorkspaceId(), requestId, currentUserId());
         return Result.ok(null);
     }
 
     @PostMapping("/current/access-requests/{requestId}/reject")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "拒绝工作空间权限申请", actionKey = "access.action.reject_a_workspace_access_request")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "reject a Workspace access request", actionKey = "access.action.reject_a_workspace_access_request")
     public Result<Void> rejectAccessRequest(
             @PathVariable("requestId") Long requestId,
             @RequestBody(required = false) RejectAccessRequestBody req) {

@@ -15,8 +15,8 @@ public class UpdateCategoryRequest {
     private boolean descriptionPresent;
 
     /**
-     * 字段是否出现语义不同：缺省保持原值，显式 JSON null 表示清空（parentId 的 null 即移动为顶级分类），
-     * 所以手动解析请求体，而不是依赖数据绑定。
+     * Field presence has distinct semantics: omitted keeps the current value, explicit JSON null clears it
+     * (a null parentId moves the category to the top level), so the body is parsed manually instead of relying on data binding.
      */
     public static UpdateCategoryRequest fromJson(JsonNode body) {
         UpdateCategoryRequest req = new UpdateCategoryRequest();
@@ -43,7 +43,7 @@ public class UpdateCategoryRequest {
         if (!node.isIntegralNumber() || !node.canConvertToLong() || node.asLong() <= 0) {
             throw com.aliyun.autowonder.common.error.BizException.keyed(
                     com.aliyun.autowonder.common.error.ErrorCode.PARAM_INVALID, "category.parent_id_positive",
-                    new Object[0], "parentId 必须是正整数或 null");
+                    new Object[0], "parentId must be a positive integer or null");
         }
         return node.asLong();
     }

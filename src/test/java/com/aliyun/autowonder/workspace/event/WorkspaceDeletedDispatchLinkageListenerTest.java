@@ -26,7 +26,7 @@ class WorkspaceDeletedDispatchLinkageListenerTest {
         WorkspaceDeletedDispatchLinkageListener listener =
                 new WorkspaceDeletedDispatchLinkageListener(deletionLinkage);
 
-        listener.onWorkspaceDeleted(new WorkspaceDeletedEvent(WORKSPACE_ID, "星云工坊", OPERATOR_ID));
+        listener.onWorkspaceDeleted(new WorkspaceDeletedEvent(WORKSPACE_ID, "Nebula Workshop", OPERATOR_ID));
 
         // The event carries the workspace the delete just committed, never the caller's current
         // workspace, which by now may be a different one.
@@ -44,7 +44,7 @@ class WorkspaceDeletedDispatchLinkageListenerTest {
         // Rethrowing here would surface as a failed request for a delete that succeeded, and the
         // workspace cannot be un-deleted. The leftover belongs to the stuck-dispatch compensation.
         assertDoesNotThrow(() -> listener.onWorkspaceDeleted(
-                new WorkspaceDeletedEvent(WORKSPACE_ID, "星云工坊", OPERATOR_ID)));
+                new WorkspaceDeletedEvent(WORKSPACE_ID, "Nebula Workshop", OPERATOR_ID)));
     }
 
     @Test

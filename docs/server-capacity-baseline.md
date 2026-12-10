@@ -1,37 +1,37 @@
-# 单机连接与并发配置基线
+# Single-host connection and concurrency configuration baseline
 
-目标：为百人并发、5000 条连接提供基础容量配置，同时避免小规模部署常驻大量线程和连接。此目标不是压测结论，5000 条空闲 WebSocket 与5000个持续执行任务的执行器负载不同。
+Goal: provide a base capacity configuration for 100 concurrent users and 5000 connections while avoiding large resident thread and connection counts in small deployments. This goal is not a load-test conclusion: 5000 idle WebSockets and 5000 executors continuously executing tasks are different loads.
 
-所有内置环境继承 `application.yml` 的容量配置；环境文件仅保留地址、凭证、端口和原有业务差异。外部部署配置仍可覆盖这些值，发布后应核对最终生效配置。
+All built-in environments inherit the capacity configuration from `application.yml`; environment files keep only addresses, credentials, ports, and existing business differences. External deployment configuration can still override these values; verify the final effective configuration after release.
 
-| 参数 | 默认值 | 环境变量 | 用途 |
+| Parameter | Default | Environment variable | Purpose |
 | --- | ---: | --- | --- |
-| Tomcat 最大连接 | 8192 | AW_HTTP_MAX_CONNECTIONS | 为5000条连接留出HTTP、重连余量；不是线程数 |
-| Tomcat 工作线程最大/最低 | 400 / 10 | AW_HTTP_THREADS_MAX / AW_HTTP_THREADS_MIN | 按需增长，兼顾同步Redis等待和HTTP处理；不预建400个线程 |
-| accept-count | 1000 | AW_HTTP_ACCEPT_COUNT | 连接上限后的OS接入队列；不是业务请求或工作线程队列 |
-| 请求行等待 | 20s | AW_HTTP_CONNECTION_TIMEOUT | 接收连接后等待请求数据；不是业务执行超时 |
-| HTTP keep-alive空闲等待 | 30s | AW_HTTP_KEEP_ALIVE_TIMEOUT | 回收空闲HTTP连接；不设置WebSocket会话超时 |
-| 每条HTTP连接最大请求数 | 1000 | AW_HTTP_MAX_KEEP_ALIVE_REQUESTS | 减少高频请求重新建连，同时保持有限复用 |
-| Redis最大/最大空闲/最低空闲 | 200 / 100 / 8 | AW_REDIS_POOL_MAX / AW_REDIS_POOL_MAX_IDLE / AW_REDIS_POOL_MIN_IDLE | 最大空闲保留一定突发复用能力，最低空闲不随最大容量按比例扩大 |
-| Redis借连接等待 | 1000ms | AW_REDIS_POOL_WAIT_MS | 池耗尽时有限等待；不无限积压 |
-| MySQL最大/最低空闲 | 50 / 5 | AW_DB_POOL_MAX / AW_DB_POOL_MIN_IDLE | 避免跟随HTTP连接数放大数据库连接 |
-| MySQL借连接等待 | 3000ms | AW_DB_POOL_WAIT_MS | 保留原有有限等待 |
+| Tomcat max connections | 8192 | AW_HTTP_MAX_CONNECTIONS | Leaves HTTP and reconnection headroom for 5000 connections; not a thread count |
+| Tomcat worker threads max/min | 400 / 10 | AW_HTTP_THREADS_MAX / AW_HTTP_THREADS_MIN | Grows on demand, balancing synchronous Redis waits and HTTP processing; does not pre-create 400 threads |
+| accept-count | 1000 | AW_HTTP_ACCEPT_COUNT | OS accept queue after the connection limit; not a business-request or worker-thread queue |
+| Request-line wait | 20s | AW_HTTP_CONNECTION_TIMEOUT | Waits for request data after accepting a connection; not a business execution timeout |
+| HTTP keep-alive idle wait | 30s | AW_HTTP_KEEP_ALIVE_TIMEOUT | Reclaims idle HTTP connections; does not set a WebSocket session timeout |
+| Max requests per HTTP connection | 1000 | AW_HTTP_MAX_KEEP_ALIVE_REQUESTS | Reduces reconnection for high-frequency requests while keeping reuse bounded |
+| Redis max/max-idle/min-idle | 200 / 100 / 8 | AW_REDIS_POOL_MAX / AW_REDIS_POOL_MAX_IDLE / AW_REDIS_POOL_MIN_IDLE | Max idle retains some burst reuse capacity; min idle does not scale proportionally with max capacity |
+| Redis borrow wait | 1000ms | AW_REDIS_POOL_WAIT_MS | Bounded wait when the pool is exhausted; no unbounded backlog |
+| MySQL max/min-idle | 50 / 5 | AW_DB_POOL_MAX / AW_DB_POOL_MIN_IDLE | Avoids scaling database connections with the HTTP connection count |
+| MySQL borrow wait | 3000ms | AW_DB_POOL_WAIT_MS | Keeps the original bounded wait |
 
-Redis保留借出校验和空闲校验，取消归还校验，减少每次操作的一个同步PING；连接/读超时保留各环境已有的1000ms。MySQL空闲回收由10秒改为10分钟，减少低谷后的重复建连。协议、心跳频率、会话路由、认证和业务执行机制不变。
+Redis keeps borrow and idle validation but drops return validation, removing one synchronous PING per operation; connect/read timeouts keep each environment's existing 1000ms. MySQL idle eviction changes from 10 seconds to 10 minutes, reducing repeated reconnection after troughs. Protocol, heartbeat frequency, session routing, authentication, and business execution mechanisms are unchanged.
 
-## 适用边界
+## Applicability boundaries
 
-- 5000个执行器若每15秒发送心跳，仅心跳就约333次/秒，每次还包含多次Redis往返；任务进度和HTTP请求需另计。400线程和200 Redis连接只是有界资源预算，不是吞吐保证。Redis延迟升高仍可能耗尽工作线程。
-- 以8GiB实例为示例；400个平台线程还需要线程栈和本地内存。JVM堆、直接内存、连接缓冲区及其他线程必须共同留有余量，不能把全部内存分配给堆。
-- 每个实例最多新增50个数据库连接和200个Redis连接预算，实例数增长时要核对共享服务总连接上限。不能仅靠扩大客户端池解决慢查询或慢Redis。
-- 应用进程的nofile软限制建议至少32768；Linux `net.core.somaxconn` 至少1000，否则OS可能截断accept-count。应用容量配置不自动修改主机或容器设置。
-- Spring Boot 2.7.18没有Tomcat工作队列容量的直接配置项。本次保留Tomcat原生执行器，不新增自定义排队/拒绝机制。accept-count不能限制已接收请求的工作排队长度。
-- WebSocket连接不会因另一台上线自动均分；容量需要按最忙实例评估，不能只看集群总量。
+- If 5000 executors each send a heartbeat every 15 seconds, heartbeats alone are about 333/second, each involving multiple Redis round trips; task progress and HTTP requests are additional. 400 threads and 200 Redis connections are only a bounded resource budget, not a throughput guarantee. Rising Redis latency can still exhaust worker threads.
+- An 8GiB instance is used as the example; 400 platform threads also need thread stacks and native memory. JVM heap, direct memory, connection buffers, and other threads must all leave headroom together — do not allocate all memory to the heap.
+- Each instance adds at most 50 database connections and a 200-connection Redis budget; as instance count grows, check the shared services' total connection limits. Enlarging client pools alone cannot fix slow queries or slow Redis.
+- The application process's nofile soft limit should be at least 32768; Linux `net.core.somaxconn` at least 1000, otherwise the OS may truncate accept-count. Application capacity configuration does not automatically modify host or container settings.
+- Spring Boot 2.7.18 has no direct configuration for Tomcat worker queue capacity. This change keeps Tomcat's native executor and adds no custom queuing/rejection mechanism. accept-count cannot limit the work queue length of already-accepted requests.
+- WebSocket connections are not automatically rebalanced when another instance comes online; capacity must be evaluated against the busiest instance, not just the cluster total.
 
-## 发布观察与回退
+## Release observation and rollback
 
-观察每台实例的监听Recv-Q、Tomcat当前连接/忙线程、Redis借连接等待、数据库活动/等待连接、GC及HTTP延迟。连接或忙线程持续超过上限70%时开始排查；队列持续积压时不能继续单纯加大队列。主机检查可使用 `ss -lnt '( sport = :7001 )'`、`cat /proc/<java-pid>/limits` 和 `sysctl net.core.somaxconn`。
+Watch each instance's listening Recv-Q, Tomcat current connections/busy threads, Redis borrow waits, database active/waiting connections, GC, and HTTP latency. Start investigating when connections or busy threads persistently exceed 70% of the limit; when queues keep backing up, do not simply keep enlarging them. Host checks can use `ss -lnt '( sport = :7001 )'`, `cat /proc/<java-pid>/limits`, and `sysctl net.core.somaxconn`.
 
-环境变量允许独立缩小配置；整体回退恢复发布前已记录的配置并滚动重启。长连接会重连，应逐台发布并观察。上述默认值不构成5000连接容量承诺；正式容量承诺需要在隔离环境下验证5000连接加代表性HTTP、心跳及任务流量的组合负载。
+Environment variables allow shrinking the configuration independently; a full rollback restores the configuration recorded before release and performs a rolling restart. Long-lived connections will reconnect, so release instance by instance and observe. The defaults above do not constitute a 5000-connection capacity commitment; a formal capacity commitment requires verifying, in an isolated environment, a combined load of 5000 connections plus representative HTTP, heartbeat, and task traffic.
 
-配置依据：[Spring Boot 2.7.18 参数](https://docs.spring.io/spring-boot/docs/2.7.18/reference/html/application-properties.html)、[Tomcat HTTP Connector](https://tomcat.apache.org/tomcat-9.0-doc/config/http.html)。
+Configuration references: [Spring Boot 2.7.18 properties](https://docs.spring.io/spring-boot/docs/2.7.18/reference/html/application-properties.html), [Tomcat HTTP Connector](https://tomcat.apache.org/tomcat-9.0-doc/config/http.html).

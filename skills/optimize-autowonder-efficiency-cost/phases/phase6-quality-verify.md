@@ -1,40 +1,40 @@
-# Phase 6: 交付质量验证(优化前后对比)
+# Phase 6: Delivery Quality Verification (before/after optimization comparison)
 
-## 何时进入
+## When to Enter
 
-Phase 5(应用)完成后,用户提供了重跑的新日志,且希望验证"效率提升是否压缩了交付质量"。
+After Phase 5 (apply) completes, the user provides new rerun logs and wants to verify "whether the efficiency gain compressed delivery quality".
 
-**前置条件:**
-- 有两次相同或高度相似的工单执行:一次是优化前(基线),一次是优化后(验证)
-- 两次执行的 capsule 目录可访问(从日志定位,或用户直接给路径)
-- 优化后的执行确认已 dispatch.completed(不分析失败的 dispatch)
+**Prerequisites:**
+- Two identical or highly similar work item executions: one before optimization (baseline), one after (verification)
+- The capsule directories of both executions are accessible (located from the logs, or the user gives the paths directly)
+- The post-optimization execution is confirmed dispatch.completed (do not analyze failed dispatches)
 
-## 核心原则
+## Core Principle
 
-**省下来的时间,必须全部来自非交付性活动。** 如果某个交付维度回退了,该优化点有问题。
+**All saved time must come from non-delivery activities.** If any delivery dimension regressed, that optimization is flawed.
 
-非交付性活动(可安全消除):
-- 重复编译/验证(下游不消费逐 commit 可编译)
-- 环境搏斗(esbuild/npm 重试循环)
-- 后台轮询/sleep(等已就绪的数据)
-- 补救回合重定向(重建"我做到哪了")
-- STREAM 叙述减少(因为不再做那些动作)
+Non-delivery activities (safe to eliminate):
+- Repeated compile/verification (downstream does not consume per-commit compilability)
+- Fighting the environment (esbuild/npm retry loops)
+- Background polling/sleep (waiting for data already ready)
+- Make-up-turn redirection (rebuilding "where I got to")
+- Reduced STREAM narration (because those actions are no longer done)
 
-交付性活动(不可消除):
-- 代码编辑本身
-- 测试运行(自测步)
-- 评论发布
-- Evidence 写入
-- Push / MR 创建
+Delivery activities (must not be eliminated):
+- The code editing itself
+- Test runs (self-test step)
+- Comment publishing
+- Evidence writing
+- Push / MR creation
 - Handoff
 
 ---
 
-## 三维度对比方法
+## Three-Dimension Comparison Method
 
-### 维度 1: 评论质量
+### Dimension 1: Comment Quality
 
-**数据提取:**
+**Data extraction:**
 ```python
 import json, re
 def extract_comments(capsule_path):
@@ -55,169 +55,169 @@ def extract_comments(capsule_path):
     return comments
 ```
 
-**评估标准:**
+**Evaluation criteria:**
 
-| 维度 | 如何判断 | 回退判定 |
+| Dimension | How to judge | Regression verdict |
 |---|---|---|
-| 信息完整度 | 需求理解、技术方案、影响范围、分支基线是否都覆盖 | 缺少任一核心字段 |
-| 结构化程度 | 有无 Markdown 标题/列表/代码块 | 从结构化退化为散文 |
-| 自测汇报字段数 | 按固定模板计数(如 10 字段) | 字段数减少 |
-| 准确性 | commit hash/分支名/测试结论是否与实际一致 | 出现错误信息 |
+| information completeness | whether requirement understanding, technical approach, impact scope, and branch baseline are all covered | any core field missing |
+| degree of structure | presence of Markdown headings/lists/code blocks | degraded from structured to prose |
+| self-test report field count | count against the fixed template (e.g., 10 fields) | field count decreased |
+| accuracy | whether commit hash/branch name/test conclusion match reality | incorrect information appears |
 
-### 维度 2: Evidence 产物
+### Dimension 2: Evidence Artifacts
 
-**数据提取:**
+**Data extraction:**
 ```bash
-# 基线
+# Baseline
 find $OLD/artifacts/accepted -type f | sed "s|$OLD/artifacts/accepted/||" | sort > /tmp/old_evidence.txt
-# 验证
+# Verification
 find $NEW/artifacts/accepted -type f | sed "s|$NEW/artifacts/accepted/||" | sort > /tmp/new_evidence.txt
 diff /tmp/old_evidence.txt /tmp/new_evidence.txt
 ```
 
-**评估标准:**
+**Evaluation criteria:**
 
-| 维度 | 如何判断 | 回退判定 |
+| Dimension | How to judge | Regression verdict |
 |---|---|---|
-| 文件数 | accepted/evidence/ 下文件数量 | 新版 < 旧版 |
-| 覆盖面 | 后端日志、前端日志、tsc、lint、总结 MD 是否齐全 | 缺少关键类别 |
-| 内容实质 | test-summary.md 是否包含命令/结果/基线对照/结论 | 变成空壳或占位符 |
-| handoff 完整性 | metadata.json + summary.md 是否存在 | 缺失 |
+| file count | number of files under accepted/evidence/ | new < old |
+| coverage | whether backend logs, frontend logs, tsc, lint, and summary MD are all present | a key category missing |
+| content substance | whether test-summary.md contains commands/results/baseline comparison/conclusion | becomes an empty shell or placeholder |
+| handoff completeness | whether metadata.json + summary.md exist | missing |
 
-### 维度 3: 代码变更等价性(最关键)
+### Dimension 3: Code-Change Equivalence (the most critical)
 
-**数据提取:**
+**Data extraction:**
 ```bash
-# 对比 diff stat
+# Compare diff stat
 cd $OLD/repos/<repo> && git diff --stat <base>..HEAD > /tmp/old_stat.txt
 cd $NEW/workspace/repos/<repo> && git diff --stat <base>..HEAD > /tmp/new_stat.txt
 
-# 文件集是否一致
+# Whether the file sets match
 diff <(cd $OLD/repos/<repo> && git diff --name-only <base>..HEAD | sort) \
      <(cd $NEW/workspace/repos/<repo> && git diff --name-only <base>..HEAD | sort)
 
-# 逐文件行数对比
-for f in <文件列表>; do
+# Per-file line-count comparison
+for f in <file list>; do
   a=$(cd $OLD/repos/<repo> && git show HEAD:"$f" | wc -l)
   b=$(cd $NEW/workspace/repos/<repo> && git show HEAD:"$f" | wc -l)
   printf "%-60s %6d %6d\n" "$f" "$a" "$b"
 done
 
-# 测试用例数
+# Test case count
 grep -c '@Test' / grep -c 'it(' / grep -c 'func Test'
 ```
 
-**评估标准:**
+**Evaluation criteria:**
 
-| 维度 | 如何判断 | 回退判定 |
+| Dimension | How to judge | Regression verdict |
 |---|---|---|
-| 改动文件集 | git diff --name-only 是否完全一致 | 新版缺少文件 |
-| 代码规模 | 各文件行数差异 ≤10% | 核心实现文件行数显著减少 |
-| 测试用例数 | @Test / it() / func Test 计数一致 | 新版测试更少 |
-| 核心方法存在性 | grep 关键方法签名 | 核心方法缺失 |
-| 验收标准覆盖 | 逐条检查工单验收标准 | 任一条不满足 |
-| 功能点完整性 | 对照工单描述的所有功能点 | 功能缺失或被简化 |
+| changed file set | whether git diff --name-only is exactly identical | new version missing files |
+| code size | per-file line-count difference ≤10% | core implementation files' line count significantly reduced |
+| test case count | @Test / it() / func Test counts match | new version has fewer tests |
+| core method presence | grep key method signatures | a core method is missing |
+| acceptance criteria coverage | check each work item acceptance criterion | any one not satisfied |
+| feature completeness | against all feature points in the work item description | a feature missing or simplified |
 
-**注意:** 代码风格差异(如 JSX inline vs 提取变量、方法排列顺序不同)不算回退。判断依据是**功能等价性**,不是文本一致性。
+**Note:** code-style differences (e.g., JSX inline vs extracted variables, different method ordering) do not count as regression. The basis is **functional equivalence**, not textual identity.
 
 ---
 
-## 输出模板
+## Output Template
 
-创建 `~/aw-diagnosis-{date}/quality-comparison.md`:
+Create `~/aw-diagnosis-{date}/quality-comparison.md`:
 
 ```markdown
-# 交付质量前后对比 · {workitem_old} vs {workitem_new}
+# Delivery Quality Before/After Comparison · {workitem_old} vs {workitem_new}
 
-## 执行概况
+## Execution Overview
 
-| | 基线({workitem_old}) | 验证({workitem_new}) | 变化 |
+| | Baseline ({workitem_old}) | Verification ({workitem_new}) | Change |
 |---|---|---|---|
-| DEV 墙钟 | {old_time} | {new_time} | {change}% |
-| 全链路墙钟 | {old_chain} | {new_chain} | {change}% |
-| dispatch 结果 | completed | completed | — |
+| DEV wall clock | {old_time} | {new_time} | {change}% |
+| Full-chain wall clock | {old_chain} | {new_chain} | {change}% |
+| dispatch result | completed | completed | — |
 
-## 维度 1: 评论质量
+## Dimension 1: Comment Quality
 
-| 评论类型 | 基线 | 验证 | 判定 |
+| Comment type | Baseline | Verification | Verdict |
 |---|---|---|---|
-| 需求分析评论 | {描述} | {描述} | 持平 / 更好 / 回退 |
-| 自测/交付评论 | {描述} | {描述} | 持平 / 更好 / 回退 |
-| 完成汇报(硬模板) | {N}/10 字段 | {N}/10 字段 | 持平 / 更好 / 回退 |
+| requirement analysis comment | {description} | {description} | on par / better / regressed |
+| self-test/delivery comment | {description} | {description} | on par / better / regressed |
+| completion report (hard template) | {N}/10 fields | {N}/10 fields | on par / better / regressed |
 
-## 维度 2: Evidence 产物
+## Dimension 2: Evidence Artifacts
 
-| | 基线 | 验证 | 判定 |
+| | Baseline | Verification | Verdict |
 |---|---|---|---|
-| evidence/ 文件数 | {N} | {N} | 持平 / 更好 / 回退 |
-| 关键类别覆盖 | {列举} | {列举} | 持平 / 更好 / 回退 |
-| test-summary.md | {有/无,长度} | {有/无,长度} | 持平 / 更好 / 回退 |
-| handoff/ | {有/无} | {有/无} | 持平 / 更好 / 回退 |
+| evidence/ file count | {N} | {N} | on par / better / regressed |
+| key category coverage | {list} | {list} | on par / better / regressed |
+| test-summary.md | {present/absent, length} | {present/absent, length} | on par / better / regressed |
+| handoff/ | {present/absent} | {present/absent} | on par / better / regressed |
 
-## 维度 3: 代码变更
+## Dimension 3: Code Changes
 
-| 指标 | 基线 | 验证 | 判定 |
+| Metric | Baseline | Verification | Verdict |
 |---|---|---|---|
-| 改动文件数 | {N} | {N} | |
+| changed file count | {N} | {N} | |
 | insertions / deletions | +{N} / -{N} | +{N} / -{N} | |
-| 核心实现文件行数 | {列表} | {列表} | |
-| 测试用例数 | {N} | {N} | |
-| 验收标准满足 | {N}/{total} | {N}/{total} | |
-| 功能点覆盖 | {列举} | {列举} | |
+| core implementation file line counts | {list} | {list} | |
+| test case count | {N} | {N} | |
+| acceptance criteria met | {N}/{total} | {N}/{total} | |
+| feature coverage | {list} | {list} | |
 
-### 验收标准逐条核对
+### Acceptance Criteria Item-by-Item Check
 
-| # | 验收标准 | 基线 | 验证 |
+| # | Acceptance criterion | Baseline | Verification |
 |---|---|---|---|
-| 1 | {标准描述} | ✅/❌ | ✅/❌ |
+| 1 | {criterion description} | ✅/❌ | ✅/❌ |
 | ... | ... | ... | ... |
 
-## 总判定
+## Overall Verdict
 
-**效率变化:** {old_time} → {new_time} ({change}%)
+**Efficiency change:** {old_time} → {new_time} ({change}%)
 
-**质量变化:** {总判定:未压缩 / 部分回退(列出) / 显著回退}
+**Quality change:** {overall verdict: not compromised / partial regression (list) / significant regression}
 
-**省下来的时间来源分解:**
+**Breakdown of where the saved time came from:**
 
-| 来源 | 节省 | 是否交付性活动 |
+| Source | Saved | Delivery activity? |
 |---|---|---|
-| {编译消除} | {Xs} | 否 |
-| {环境搏斗消除} | {Xs} | 否 |
-| {后台轮询消除} | {Xs} | 否 |
-| {STREAM 间接压缩} | {Xs} | 否 |
-| {其他} | {Xs} | {是/否} |
+| {compile eliminated} | {Xs} | no |
+| {environment fighting eliminated} | {Xs} | no |
+| {background polling eliminated} | {Xs} | no |
+| {indirect STREAM compression} | {Xs} | no |
+| {other} | {Xs} | {yes/no} |
 
-**结论:** {一句话}
+**Conclusion:** {one sentence}
 ```
 
 ---
 
-## 判定规则
+## Verdict Rules
 
-### 优化成功(可宣布)
-三个维度全部"持平"或"更好",且省下的时间全部来自非交付性活动。
+### Optimization successful (can be announced)
+All three dimensions are "on par" or "better", and all saved time comes from non-delivery activities.
 
-### 优化有瑕疵(需记录但不回退)
-某个维度有微小差异(如代码风格不同、方法排列顺序变了),但功能完全等价、测试数一致、验收标准全满足。在报告中标注差异但判定为"等价"。
+### Optimization has minor flaws (record but do not roll back)
+A dimension has a tiny difference (e.g., different code style, changed method ordering), but functionality is fully equivalent, test counts match, and all acceptance criteria are met. Note the difference in the report but judge it "equivalent".
 
-### 优化需回退(质量回退)
-出现以下任一情况:
-- 核心方法缺失或功能被简化
-- 测试用例数减少
-- 验收标准有不满足项
-- 评论中出现错误信息(如 commit hash 错误)
-- Evidence 从有到无
+### Optimization must be rolled back (quality regression)
+Any of the following occurs:
+- A core method is missing or a feature is simplified
+- Test case count decreased
+- An acceptance criterion is not met
+- Incorrect information appears in a comment (e.g., wrong commit hash)
+- Evidence goes from present to absent
 
-→ 定位是哪条优化导致的(通常是约束写过紧),精确回退那一条,不全盘回退。
+→ Identify which optimization caused it (usually an over-tight constraint), roll back precisely that one, not everything.
 
 ---
 
-## 与 Phase 2/3 的关系
+## Relationship to Phase 2/3
 
-Phase 6 的发现可以反哺检测器:
-- 如果发现某个优化导致 commit 粒度过大(agent 一次性提交所有文件)→ 调整 B9 约束的措辞
-- 如果发现禁编译导致最终代码有编译错误 → 说明禁得太死,应改为"编码步不**主动**编译;测试步会统一验证"
-- 如果 evidence 文件数下降 → 检查是否 gate 配置被意外改了
+Phase 6 findings can feed back into the detectors:
+- If an optimization causes overly coarse commit granularity (the agent commits all files at once) → adjust the wording of the B9 constraint
+- If banning compilation causes compile errors in the final code → the ban is too rigid; change it to "the coding step does not compile **proactively**; the test step verifies uniformly"
+- If the evidence file count drops → check whether the gate configuration was accidentally changed
 
-**Phase 6 不是每次都做** — 只在用户提供了前后两份日志(或两个工单的 capsule)且主动要求质量对比时才进入。
+**Phase 6 is not run every time** — enter it only when the user provides both before/after logs (or the capsules of two work items) and explicitly requests a quality comparison.

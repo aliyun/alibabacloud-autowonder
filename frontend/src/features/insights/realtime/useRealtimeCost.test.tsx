@@ -17,7 +17,7 @@ function compositionFor(range: number): CostComposition {
     scope: 'ALL_AGENTS',
     total: 100 + range,
     sources: [
-      { key: 'WORKITEM_EXECUTION', name: '工单执行', credits: 100 + range, share: 1 },
+      { key: 'WORKITEM_EXECUTION', name: 'Task execution', credits: 100 + range, share: 1 },
     ],
   };
 }
@@ -65,7 +65,7 @@ function stubCost(compositionForAgent: (range: number, agentId: string) => CostC
       const agentId = url.searchParams.get('agentId') ?? 'all';
       return ok(dashboard(range, agentId, compositionForAgent(range, agentId)));
     }),
-    http.get('/api/insights/workers', () => ok([{ id: 12, name: '验收数字员工' }])),
+    http.get('/api/insights/workers', () => ok([{ id: 12, name: 'Acceptance agent' }])),
   );
 }
 
@@ -87,7 +87,7 @@ describe('useRealtimeCost', () => {
     expect(requests).toEqual(['?range=7&agentId=all']);
     expect(result.current.cost).toEqual({ range: 7, agentId: 'all', total: 107, perTask: 1, perDay: 2 });
     expect(result.current.composition?.scope).toBe('ALL_AGENTS');
-    expect(result.current.workers).toEqual([{ id: 12, name: '验收数字员工' }]);
+    expect(result.current.workers).toEqual([{ id: 12, name: 'Acceptance agent' }]);
     expect(result.current.isLoading).toBe(false);
   });
 
@@ -106,8 +106,8 @@ describe('useRealtimeCost', () => {
   it('refreshes only the scoped cost when the agent changes and keeps the composition snapshot', async () => {
     stubCost((range, agentId) => agentId === 'all'
       ? compositionFor(range)
-      // 服务端契约保证全员口径；这里故意返回不同数据，验证前端状态层不会覆盖已有构成。
-      : { ...compositionFor(range), total: 9999, sources: [{ key: 'WORKITEM_EXECUTION', name: '工单执行', credits: 9999, share: 1 }] });
+      // The server contract guarantees the all-agents scope; here we deliberately return different data to verify the frontend state layer does not overwrite the existing composition.
+      : { ...compositionFor(range), total: 9999, sources: [{ key: 'WORKITEM_EXECUTION', name: 'Task execution', credits: 9999, share: 1 }] });
     const { result } = renderCostHook();
     await waitFor(() => expect(result.current.composition?.total).toBe(107));
 
@@ -135,7 +135,7 @@ describe('useRealtimeCost', () => {
 
     await waitFor(() => expect(result.current.composition?.range).toBe(90));
     expect(requests.at(-1)).toBe('?range=90&agentId=12');
-    // 日期变化会覆盖构成快照：桩数据刻意与全员合计不同，以 range 判断已换成新响应。
+    // A date change replaces the composition snapshot: the stub data deliberately differs from the all-agents total, so the range shows the new response has been applied.
     expect(result.current.composition?.total).toBe(9999);
     expect(result.current.cost?.agentId).toBe('12');
   });
@@ -172,7 +172,7 @@ describe('useRealtimeCost', () => {
   it('surfaces the query error while keeping the block state local', async () => {
     server.use(
       http.get('/api/dashboard/realtime', () => HttpResponse.json(
-        { success: false, code: '50000', message: 'realtime 失败', data: null, traceId: null },
+        { success: false, code: '50000', message: 'realtime failed', data: null, traceId: null },
         { status: 500 },
       )),
       http.get('/api/insights/workers', () => ok([])),
@@ -181,7 +181,7 @@ describe('useRealtimeCost', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
 
-    expect(result.current.error?.message).toBe('realtime 失败');
+    expect(result.current.error?.message).toBe('realtime failed');
     expect(result.current.cost).toBeUndefined();
     expect(result.current.composition).toBeNull();
   });

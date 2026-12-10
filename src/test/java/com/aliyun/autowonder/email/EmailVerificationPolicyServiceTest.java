@@ -92,7 +92,7 @@ class EmailVerificationPolicyServiceTest {
 
         assertTrue(service.requiresVerification(
                 user(new Date(2_000_000L), "new@example.com", null, null, 0)));
-        // 首次验证成功后按存量强制开关处理，未开启则不限制。
+        // After first-time verification succeeds, the force-existing switch applies; with it off there is no restriction.
         assertFalse(service.requiresVerification(
                 user(new Date(2_000_000L), "new@example.com", "new@example.com", new Date(), 0)));
     }
@@ -118,7 +118,7 @@ class EmailVerificationPolicyServiceTest {
         assertTrue(service.isEmailVerified(verified));
         assertFalse(service.requiresVerification(verified));
 
-        // 大小写不同仍视为同一邮箱（沿用工程现有邮箱比较规则）。
+        // Different casing still counts as the same email (following the project's existing email comparison rules).
         UserDO caseDiff = user(new Date(2L), "User@Example.COM", "user@example.com", new Date(3L), 0);
         assertTrue(service.isEmailVerified(caseDiff));
     }
@@ -240,7 +240,7 @@ class EmailVerificationPolicyServiceTest {
                 .thenReturn(List.of(compliant, nonCompliant, alreadyInvalid));
 
         UpdateEmailVerificationPolicyRequest request = new UpdateEmailVerificationPolicyRequest();
-        // 允许列表从 example.org 改为 example.com：b/c 不再合规，a 仍合规。
+        // Allowlist changes from example.org to example.com: b/c are no longer compliant, a still is.
         request.setAllowedSuffixes(List.of("example.com"));
 
         service.update(OPERATOR, request);

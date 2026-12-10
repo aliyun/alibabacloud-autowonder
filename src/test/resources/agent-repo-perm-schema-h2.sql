@@ -1,6 +1,6 @@
--- H2 版 agent / agent_version / agent_repo_perm 建表语句，
--- 按 docs/autowonder-schema.sql 裁剪出仓库有效引用查询所需的列与唯一键，
--- 仅用于 AgentRepoPermDao.listActiveRefsByRepoId 的 DAO 层回归测试。
+-- H2 version of the agent / agent_version / agent_repo_perm CREATE TABLE statements,
+-- trimmed from docs/autowonder-schema.sql to the columns and unique keys needed by the repository active-reference query,
+-- used only for the DAO-level regression test of AgentRepoPermDao.listActiveRefsByRepoId.
 CREATE TABLE IF NOT EXISTS agent (
     id                 BIGINT       NOT NULL AUTO_INCREMENT,
     tenant_id          BIGINT       NOT NULL,

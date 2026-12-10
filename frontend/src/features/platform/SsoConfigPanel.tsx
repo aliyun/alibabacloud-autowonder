@@ -94,7 +94,7 @@ function toCreateParams(values: ConnectionFormValues): CreateConnectionParams {
     name: values.name.trim(),
     enabled: values.enabled ? 1 : 0,
     issuer: text(values.issuer),
-    // 可选字段发送裁剪后的字符串：编辑时清空即发送空串，后端按“清空”处理。
+    // Optional fields send trimmed strings: clearing one while editing sends an empty string, which the backend treats as "clear".
     subjectClaim: text(values.subjectClaim),
     nameClaim: text(values.nameClaim),
     emailClaim: text(values.emailClaim),
@@ -117,7 +117,7 @@ function toCreateParams(values: ConnectionFormValues): CreateConnectionParams {
     oidcTokenUrl: text(values.oidcTokenUrl),
     oidcJwksUrl: text(values.oidcJwksUrl),
     clientId: text(values.clientId),
-    // 编辑时留空表示沿用已存密钥；undefined 让字段不出现在请求体里。
+    // Leaving it blank while editing keeps the stored secret; undefined keeps the field out of the request body.
     clientSecret: trimmed(values.clientSecret) ?? undefined,
     scopes: text(values.scopes),
     allowedTenants: text(values.allowedTenants),
@@ -160,7 +160,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
 export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | null }) {
   const { t } = useTranslation('platform');
   const queryClient = useQueryClient();
-  // 后端以 effectivePublicBaseUrl 生成 ACS/Redirect URI，这里必须用同一基准。
+  // The backend generates ACS/Redirect URIs from effectivePublicBaseUrl, so the same base must be used here.
   const platformBaseUrl = resolvePlatformBaseUrl(branding);
   const idpsQuery = useQuery({
     queryKey: FEDERATION_IDPS_QUERY_KEY,
@@ -194,7 +194,7 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
   const [savingIdp, setSavingIdp] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
-  // 保存成功必须以服务端回读为准：写后重新拉取两个列表与认证配置，任一失败都不提示成功。
+  // A successful save must be confirmed by a server read-back: after writing, refetch both lists and the auth config; if any of them fails, do not report success.
   const readback = async () => {
     const [nextIdps, nextConnections, nextAuthConfig] = await Promise.all([
       fetchFederationIdps(),
@@ -335,7 +335,7 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
   }
 
   const enabledIdpIds = new Set(idps.filter((idp) => idp.enabled === 1).map((idp) => idp.id));
-  // 列表顺序即后端按 sort_order/id 返回的添加顺序；这里不提供排序字段或拖拽入口。
+  // The list order is the insertion order returned by the backend via sort_order/id; no sort field or drag-and-drop entry is offered here.
   const loginEntries = connections.filter(
     (connection) => connection.enabled === 1 && enabledIdpIds.has(connection.idpId),
   );
@@ -377,7 +377,7 @@ export function SsoConfigPanel({ branding }: { branding?: PlatformBranding | nul
             aria-label={t('ssoToggleIdpAria', { name: idp.name })}
             checked={switchingOff}
             disabled={busyKey === `idp-${idp.id}`}
-            // 需要二次确认时，点击只负责打开确认气泡，真正的停用由 onConfirm 执行。
+            // When a second confirmation is required, the click only opens the confirmation popconfirm; the actual disable happens in onConfirm.
             onChange={() => {
               if (!requiresConfirm) void toggleIdp(idp);
             }}
@@ -813,7 +813,7 @@ function SsoConnectionModal({
         oidcTokenUrl: connection.oidcTokenUrl ?? '',
         oidcJwksUrl: connection.oidcJwksUrl ?? '',
         clientId: connection.clientId ?? '',
-        // 永不回显明文密钥：编辑态只看到“已配置”提示。
+        // Never echo the plaintext secret back: in edit mode only the "configured" hint is shown.
         clientSecret: '',
         scopes: connection.scopes ?? '',
         subjectClaim: connection.subjectClaim ?? '',
@@ -1070,7 +1070,7 @@ function SsoConnectionModal({
                 <Switch
                   size="small"
                   aria-label={t('ssoBindExistingLabel')}
-                  // 新建连接默认跟随用户标识声明，未手填也可启用；既有连接没有声明时必须先显式配置。
+                  // New connections follow the username claim by default and can be enabled without typing it manually; existing connections without a claim must be configured explicitly first.
                   disabled={editing && !text(getFieldValue('usernameClaim'))}
                 />
               </Form.Item>

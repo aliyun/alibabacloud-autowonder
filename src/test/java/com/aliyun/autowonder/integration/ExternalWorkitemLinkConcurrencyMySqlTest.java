@@ -29,8 +29,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 用真实 MySQL 证明：REPEATABLE READ 下普通 SELECT 看不到并发事务已提交的赢家，
- * 冲突恢复必须使用 FOR UPDATE 当前读；takeover CAS 失败后的回读同理。
+ * Proves with real MySQL: under REPEATABLE READ a plain SELECT cannot see the winner committed by a
+ * concurrent transaction; conflict recovery must use a FOR UPDATE current read, and so must the
+ * re-read after a failed takeover CAS.
  */
 @Testcontainers(disabledWithoutDocker = true)
 class ExternalWorkitemLinkConcurrencyMySqlTest {
@@ -51,12 +52,12 @@ class ExternalWorkitemLinkConcurrencyMySqlTest {
         createTable("status_node");
         createTable("external_workitem_link");
         jdbc.update("INSERT INTO status_node (id, tenant_id, template_id, code, name, category) "
-                + "VALUES (3001, 100, 1000, 'doing', '开发中', 'IN_PROGRESS')");
+                + "VALUES (3001, 100, 1000, 'doing', 'In Development', 'IN_PROGRESS')");
         jdbc.update("INSERT INTO workitem (id, tenant_id, work_type, title, template_id, status_node_id) "
-                + "VALUES (500, 100, 'REQ', '需求', 1000, 3001)");
-        jdbc.update("INSERT INTO workitem (id, tenant_id, work_type, title) VALUES (501, 100, 'REQ', '需求2')");
-        jdbc.update("INSERT INTO workitem (id, tenant_id, work_type, title) VALUES (502, 100, 'REQ', '需求3')");
-        jdbc.update("INSERT INTO workitem (id, tenant_id, work_type, title) VALUES (503, 100, 'REQ', '需求4')");
+                + "VALUES (500, 100, 'REQ', 'Requirement', 1000, 3001)");
+        jdbc.update("INSERT INTO workitem (id, tenant_id, work_type, title) VALUES (501, 100, 'REQ', 'Requirement 2')");
+        jdbc.update("INSERT INTO workitem (id, tenant_id, work_type, title) VALUES (502, 100, 'REQ', 'Requirement 3')");
+        jdbc.update("INSERT INTO workitem (id, tenant_id, work_type, title) VALUES (503, 100, 'REQ', 'Requirement 4')");
 
         org.apache.ibatis.session.Configuration configuration = new org.apache.ibatis.session.Configuration();
         configuration.setMapUnderscoreToCamelCase(true);
@@ -141,7 +142,7 @@ class ExternalWorkitemLinkConcurrencyMySqlTest {
             loser.rollback();
         }
 
-        // 接管后按正式 binding 查询能找到该映射，回写也能从 workitem 反查到正式绑定。
+        // After takeover, querying by the formal binding finds the mapping, and writeback can also resolve the formal binding from the workitem.
         try (SqlSession verify = factory.openSession(true)) {
             ExternalWorkitemLinkDao dao = verify.getMapper(ExternalWorkitemLinkDao.class);
             assertTrue(java.util.Optional.ofNullable(dao.findByExternalScope(100L, 2L, "EXT-TAKEOVER")).stream().toList().isEmpty());

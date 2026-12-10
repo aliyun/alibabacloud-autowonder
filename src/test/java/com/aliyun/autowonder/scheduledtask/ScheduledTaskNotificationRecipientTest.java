@@ -23,7 +23,7 @@ class ScheduledTaskNotificationRecipientTest {
             service.status(run,null);service.status(run,"OWNER_INACTIVE");service.status(run,"SOURCE_EXECUTOR_TIMEOUT");
             service.statusSystemReason(run,"OWNER_INACTIVE");service.statusSystemReason(run,"SOURCE_EXECUTOR_TIMEOUT");service.statusSystemReason(run,"UNKNOWN");
             assertEquals(12,f.rows.size());assertEquals(List.of(2L,3L),f.rows.subList(0,2).stream().map(r->r.getRecipientId()).toList());
-            assertEquals("已失败",f.rows.get(0).getContent());assertEquals("Failed",f.rows.get(1).getContent());
+            assertEquals("Failed",f.rows.get(0).getContent());assertEquals("Failed",f.rows.get(1).getContent());
             assertEquals("OWNER_INACTIVE",f.rows.get(3).getContent());assertEquals("SOURCE_EXECUTOR_TIMEOUT",f.rows.get(5).getContent());
             assertEquals("Task owner is unavailable",f.rows.get(7).getContent());assertEquals("Source Executor wait timed out",f.rows.get(9).getContent());assertEquals("UNKNOWN",f.rows.get(11).getContent());
             assertEquals("SOURCE_EXECUTOR_TIMEOUT",run.getError());assertEquals("FAILED",run.getStatus());

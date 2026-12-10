@@ -69,9 +69,9 @@ class ImNotificationWorkerTest {
         verify(fixture.provider).send(command.capture());
         assertEquals("DINGTALK", command.getValue().provider());
         assertEquals("staff-001", command.getValue().externalUserId());
-        assertTrue(command.getValue().markdown().contains("**工作空间**：真实研发工作空间"));
-        assertTrue(command.getValue().markdown().contains("**状态**：待决策"));
-        assertTrue(command.getValue().markdown().contains("[查看工单](https://auto.example.com/workitems/42?workspaceId=7)"));
+        assertTrue(command.getValue().markdown().contains("**Workspace**: Real R&D workspace"));
+        assertTrue(command.getValue().markdown().contains("**Status**: Pending decision"));
+        assertTrue(command.getValue().markdown().contains("[View Work item](https://auto.example.com/workitems/42?workspaceId=7)"));
         verify(fixture.queue).markDelivered("notification-key-1");
         verify(fixture.queue).ack("1-0");
     }
@@ -87,9 +87,9 @@ class ImNotificationWorkerTest {
 
         ArgumentCaptor<ImSendCommand> command = ArgumentCaptor.forClass(ImSendCommand.class);
         verify(fixture.provider).send(command.capture());
-        assertEquals("工单评论提醒", command.getValue().title());
-        assertTrue(command.getValue().markdown().contains("### 评论中提到了你"));
-        assertTrue(command.getValue().markdown().contains("**提及内容**：\n> @李四 请确认"));
+        assertEquals("Work item comment reminder", command.getValue().title());
+        assertTrue(command.getValue().markdown().contains("### You were mentioned in a comment"));
+        assertTrue(command.getValue().markdown().contains("**Mentioned content**:\n> @Li Si please confirm"));
     }
 
     @Test
@@ -102,15 +102,15 @@ class ImNotificationWorkerTest {
 
         ArgumentCaptor<ImSendCommand> command = ArgumentCaptor.forClass(ImSendCommand.class);
         verify(fixture.provider).send(command.capture());
-        assertEquals("有新用户注册，请审核", command.getValue().title());
-        assertTrue(command.getValue().markdown().contains("用户 A 提交了注册申请"));
+        assertEquals("A new user registered. Please review.", command.getValue().title());
+        assertTrue(command.getValue().markdown().contains("User A submitted a registration request"));
         assertTrue(command.getValue().markdown()
-                .contains("[查看详情](https://auto.example.com/workitems/42?workspaceId=7)"));
+                .contains("[Open details](https://auto.example.com/workitems/42?workspaceId=7)"));
         verify(fixture.queue).markDelivered("system-notification:88:DINGTALK:9");
         verify(fixture.queue).ack("2-0");
-        // 旧个人/空间开关不参与新系统通知；快照渲染也不带工作空间/状态等工单上下文。
+        // Legacy personal/workspace switches do not participate in new system notifications; snapshot rendering also carries no work-item context such as workspace/status.
         verifyNoInteractions(fixture.preferenceService);
-        assertFalse(command.getValue().markdown().contains("**工作空间**"));
+        assertFalse(command.getValue().markdown().contains("**Workspace**"));
     }
 
     @Test
@@ -138,15 +138,15 @@ class ImNotificationWorkerTest {
 
     /**
      * The DingTalk card title is chosen separately from the markdown body, so a new notification type
-     * that forgets to add a case here silently ships a correct body under "工单指派通知". Pin every title.
+     * that forgets to add a case here silently ships a correct body under "Work item assignment notification". Pin every title.
      */
     @Test
     void eachNotificationTypeGetsItsOwnPushTitle() {
-        assertEquals("工单指派通知", titleFor(task()));
-        assertEquals("工单评论提醒", titleFor(commentMentionTask()));
-        assertEquals("权限申请通知", titleFor(workspaceAccessTask(
+        assertEquals("Work item assignment notification", titleFor(task()));
+        assertEquals("Work item comment reminder", titleFor(commentMentionTask()));
+        assertEquals("Access request notification", titleFor(workspaceAccessTask(
                 ImNotificationTask.TYPE_WORKSPACE_ACCESS_REQUEST, "READ_WRITE", null)));
-        assertEquals("权限申请审批结果", titleFor(workspaceAccessTask(
+        assertEquals("Access request review result", titleFor(workspaceAccessTask(
                 ImNotificationTask.TYPE_WORKSPACE_ACCESS_REVIEWED, "READ_WRITE", "APPROVED")));
     }
 
@@ -180,7 +180,7 @@ class ImNotificationWorkerTest {
 
     private static ImNotificationTask systemTask() {
         return ImNotificationTask.systemNotification("system-notification:88:DINGTALK:9", 88L, 7L, 9L,
-                "USER_REGISTRATION_REVIEW", null, "有新用户注册，请审核", "用户 A 提交了注册申请",
+                "USER_REGISTRATION_REVIEW", null, "A new user registered. Please review.", "User A submitted a registration request",
                 "https://auto.example.com/workitems/42?workspaceId=7", null);
     }
 
@@ -195,7 +195,7 @@ class ImNotificationWorkerTest {
                 9L,
                 "USER",
                 7L,
-                "王五",
+                "Wang Wu",
                 "rid-1",
                 null,
                 notificationType,
@@ -212,11 +212,11 @@ class ImNotificationWorkerTest {
                 9L,
                 "AGENT",
                 40013L,
-                "AW项目管理员",
+                "AW Project Administrator",
                 "rid-1",
-                "生产环境发布审批",
+                "Production release approval",
                 ImNotificationTask.TYPE_COMMENT_MENTION,
-                "@李四 请确认");
+                "@Li Si please confirm");
     }
 
     @Test
@@ -537,9 +537,9 @@ class ImNotificationWorkerTest {
                 9L,
                 "USER",
                 3L,
-                "张三",
+                "Zhang San",
                 "rid-1",
-                "生产环境发布审批");
+                "Production release approval");
     }
 
     private static String payload(ImNotificationTask task) {
@@ -620,7 +620,7 @@ class ImNotificationWorkerTest {
             properties.setMaxAttempts(3);
             when(contextResolver.resolve(org.mockito.ArgumentMatchers.any()))
                     .thenReturn(new ImNotificationMessageContext(
-                            "真实研发工作空间", "待决策", "https://auto.example.com", 7L));
+                            "Real R&D workspace", "Pending decision", "https://auto.example.com", 7L));
             when(provider.provider()).thenReturn("DINGTALK");
             worker = new ImNotificationWorker(
                     queue,
@@ -648,7 +648,7 @@ class ImNotificationWorkerTest {
             properties.setConsumer("worker-1");
             when(contextResolver.resolve(org.mockito.ArgumentMatchers.any()))
                     .thenReturn(new ImNotificationMessageContext(
-                            "真实研发工作空间", "待决策", "https://auto.example.com", 7L));
+                            "Real R&D workspace", "Pending decision", "https://auto.example.com", 7L));
             when(provider.provider()).thenReturn("DINGTALK");
             worker = new ImNotificationWorker(
                     queue,

@@ -1,56 +1,56 @@
-# 执行器启动时间与远程重启
+# Executor start time and remote restart
 
-部署前执行 `docs/migration/V061__executor_last_started_at.sql`。`lastStartedAt` 来自 runtime 进程启动时固定的 UTC 时间，断线重连不会变成新的启动；旧客户端返回空值，界面显示“未上报”，离线后保留最近启动时间。
+Run `docs/migration/V061__executor_last_started_at.sql` before deploying. `lastStartedAt` is the UTC time fixed when the runtime process starts; reconnecting after a disconnect does not count as a new start. Old clients return an empty value and the UI shows "Not reported"; the last start time is retained after going offline.
 
-执行器列表压缩为名称、归属、客户端版本、状态、最近启动和操作。详情抽屉承载 IP、心跳、创建时间、凭据与客户端维护操作；Token 只在管理员主动查看时读取，关闭详情后从页面状态移除。
+The executor list is condensed to name, owner, client version, status, last started, and actions. The detail drawer carries IP, heartbeat, creation time, credentials, and client maintenance operations; the token is read only when an administrator explicitly views it and is removed from page state when the details close.
 
-管理员使用 `POST /api/executors/{id}/restart`，请求体 `{ "update": false }` 重启当前程序；`update: true` 检查并应用最新发布版后重启。必须在当前空间、在线、已上报启动时间且声明对应协议能力。请求通过已有 WebSocket / 跨节点 mailbox 下发，不接受路径、命令或下载地址。
+Administrators use `POST /api/executors/{id}/restart`; the request body `{ "update": false }` restarts the current program, while `update: true` checks for and applies the latest release before restarting. The executor must be in the current workspace, online, have reported a start time, and declare the corresponding protocol capability. Requests are delivered over the existing WebSocket / cross-node mailbox; paths, commands, and download URLs are not accepted.
 
-请求有唯一 ID，平台阻止重复点击；客户端拒绝过期、错误 executorId 和重复 ID。任务或会话忙碌时返回失败，空闲再操作，不强制取消任务。页面区分 REQUESTED、UPDATING、RESTARTING、COMPLETED、FAILED、TIMED_OUT。只有关联请求 ID 且启动时间更新的新心跳才确认重启成功；发送命令成功不代表客户端已重启。结果保留 24 小时，10 分钟没有确认显示超时。
+Each request has a unique ID and the platform blocks duplicate clicks; the client rejects expired requests, wrong executorIds, and duplicate IDs. When a task or conversation is busy it returns failure — retry when idle; tasks are never force-canceled. The page distinguishes REQUESTED, UPDATING, RESTARTING, COMPLETED, FAILED, and TIMED_OUT. Only a new heartbeat carrying the associated request ID and an updated start time confirms a successful restart; successfully sending the command does not mean the client has restarted. Results are retained for 24 hours; no confirmation within 10 minutes shows a timeout.
 
-兼容性：
-- macOS/Linux 新版客户端支持重启当前程序。
-- 标准安装的稳定发布版支持更新并重启，复用下载验证、空闲检查、原子替换和失败回滚。
-- 本地 dev/源码版不会下载发布版覆盖本地程序；先在本地编译，平台可重启已编译程序。
-- Windows 当前不声明远程重启能力（现有自动更新安装器同样不支持 Windows）；界面禁用相应操作。
-- 旧客户端需要先本地升级一次。
+Compatibility:
+- New macOS/Linux clients support restarting the current program.
+- Stable releases from standard installations support update-and-restart, reusing download verification, idle checks, atomic replacement, and failure rollback.
+- Local dev/source builds never download a release to overwrite the local program; compile locally first, and the platform can restart the compiled program.
+- Windows currently does not declare the remote restart capability (the existing auto-update installer likewise does not support Windows); the UI disables the corresponding actions.
+- Old clients need a one-time local upgrade first.
 
-## 编辑并在线应用完整启动命令
+## Edit and apply the full launch command online
 
-启动命令弹窗中的“编辑完整命令”根据已保存的启动配置生成 POSIX 命令。管理员可以修改 Runtime 版本、`--workspace-root`、`--name`、`--debug` 以及已有的模型、推理强度、上下文、记忆模式和最大并发参数。平台为 `0.3.33` 及更高版本生成 `npx -y @alicloud/autowonder@X.Y.Z connect`，更早的 Runtime 版本使用 `npx -y autowonder@X.Y.Z connect`。`X.Y.Z` 表示确切的 Runtime 版本。
+"Edit full command" in the launch command dialog generates a POSIX command from the saved launch configuration. Administrators can modify the Runtime version, `--workspace-root`, `--name`, `--debug`, and the existing model, reasoning effort, context, memory mode, and maximum concurrency parameters. The platform generates `npx -y @alicloud/autowonder@X.Y.Z connect` for `0.3.33` and later; earlier Runtime versions use `npx -y autowonder@X.Y.Z connect`. `X.Y.Z` denotes the exact Runtime version.
 
-点击“保存命令”成功后返回外层参数页，同步参数并刷新命令预览。“在线应用（重启）”位于外层“复制 debug 模式命令”右侧，先选择“空闲时重启”或“强制重启”，再保存当前参数并按返回的配置版本下发；等待响应、重启完成或失败状态也在外层展示。仅保存命令不会触发重启。选择 Windows 命令格式时，“在线应用（重启）”禁用并说明仅支持 macOS / Linux；仍可保存或复制命令，在本机手动启动。切回 macOS / Linux 后，仍需满足在线状态和客户端能力等条件。
+After "Save command" succeeds, the dialog returns to the outer parameter page, syncs the parameters, and refreshes the command preview. "Apply online (restart)" sits to the right of the outer "Copy debug command"; first choose "Restart when idle" or "Force restart", then save the current parameters and dispatch with the returned configuration version. Waiting-for-response, restart-completed, and failed states are also shown on the outer page. Saving the command alone never triggers a restart. When the Windows command format is selected, "Apply online (restart)" is disabled with a note that only macOS / Linux are supported; the command can still be saved or copied and started manually on the machine. After switching back to macOS / Linux, conditions such as online status and client capability must still be met.
 
-外层修改模型、推理强度、上下文、记忆模式和并发数时，通过只读预览接口即时更新命令，并标记“未保存”。预览复用保存时的参数校验和命令转义，不写入配置或下发执行器；取消会丢弃草稿。切换模型保留当前支持的推理强度和上下文窗口，仅对缺失或不支持的值补默认值；新建执行器和启动配置弹窗使用同一规则。进入“编辑完整命令”时保留当前表单草稿，复制、保存配置和在线应用仍先保存正式配置。
+When the model, reasoning effort, context, memory mode, or concurrency is changed on the outer page, the command updates immediately through the read-only preview API and is marked "Unsaved". The preview reuses the parameter validation and command escaping used at save time; it writes no configuration and dispatches nothing to the executor. Canceling discards the draft. Switching models preserves the currently supported reasoning effort and context window, filling defaults only for missing or unsupported values; the new-executor and launch configuration dialogs use the same rule. Entering "Edit full command" preserves the current form draft; copying, saving configuration, and applying online still save the official configuration first.
 
-`PUT /api/executors/{id}/launch-command` 接收 `{command, version}`，校验命令后将参数写回现有 `launch_config` JSON，并返回更新后的乐观锁版本。明确修改命令中的 Runtime 版本时保存固定版本，预览、复制和在线应用都会使用该版本。仅修改其他启动参数时，保留原有版本选择方式。未固定版本时，预览和复制采用平台部署配置的推荐版本。历史残留的版本值没有固定标记时也按此规则处理。通过配置 API 显式写入空版本可清除固定版本。
+`PUT /api/executors/{id}/launch-command` accepts `{command, version}`, validates the command, writes the parameters back into the existing `launch_config` JSON, and returns the updated optimistic-lock version. Explicitly changing the Runtime version in the command saves a pinned version, and preview, copy, and apply online all use it. When only other launch parameters change, the original version selection mode is preserved. With no pinned version, preview and copy use the recommended version from the platform deployment configuration; legacy leftover version values without a pinned flag follow the same rule. Explicitly writing an empty version through the configuration API clears the pinned version.
 
-版本、目录、进程名称和 debug 扩展项会被旧表单写入保留，MCP 查询和各系统的命令生成使用同一份保存值。原始命令及其明文 Token 不持久化。保存接口兼容上述两种 npm 包名，要求版本为 `X.Y.Z` 格式的稳定版本，并校验受支持的参数。连接地址、Token、执行器 ID、provider 和 Token 代理参数不可修改，重复参数、Shell 扩展、管道与重定向会被拒绝。
+Version, directory, process name, and debug extension fields written by the old form are preserved; MCP queries and command generation across systems use the same saved values. The raw command and its plaintext token are not persisted. The save API accepts both npm package names above, requires a stable version in `X.Y.Z` format, and validates the supported parameters. Connection address, token, executor ID, provider, and token proxy parameters cannot be modified; duplicate parameters, shell expansions, pipes, and redirects are rejected.
 
-`POST /api/executors/{id}/launch-command/apply` 接收保存后的配置版本 `version`，拒绝过期版本，并通过现有重启通道下发结构化启动参数。未固定 Runtime 版本时，在线应用优先沿用客户端当前上报的版本，缺少上报版本时使用平台推荐版本。客户端必须声明 `EXECUTOR_LAUNCH_COMMAND_V1`。平台只在收到关联请求 ID、更新的启动时间和准确目标版本的新心跳后标记完成。保存、投递和完成是不同阶段。
+`POST /api/executors/{id}/launch-command/apply` accepts the saved configuration `version`, rejects stale versions, and dispatches structured launch parameters over the existing restart channel. When no Runtime version is pinned, apply online prefers the version the client currently reports, falling back to the platform-recommended version when no reported version exists. The client must declare `EXECUTOR_LAUNCH_COMMAND_V1`. The platform marks completion only after receiving a new heartbeat with the associated request ID, an updated start time, and the exact target version. Saving, delivery, and completion are distinct stages.
 
-同版本直接按新环境参数 exec；更高稳定版本复用精确 npm 版本解析、完整性检查、候选自检、原子替换和失败回滚。版本切换支持实际文件名为 `autowonder-daemon` 的稳定版，可位于标准或自定义目录（例如 `~/workspace/<release>/bin/`），其安装目录及上一级的 `updates/` 缓存目录需可写；符号链接按实际目标升级，不支持在线降级。本地源码版可在不切换版本时应用参数。该能力独立于后台自动更新开关，不会开启 npm latest 轮询。命令里显式固定的版本不会被服务端自动升级覆盖，手动版本升级仍是独立的操作。
+The same version simply execs with the new environment parameters; a higher stable version reuses exact npm version resolution, integrity checks, candidate self-checks, atomic replacement, and failure rollback. Version switching supports stable releases whose actual file name is `autowonder-daemon`, in standard or custom directories (for example `~/workspace/<release>/bin/`); the installation directory and the `updates/` cache directory one level up must be writable. Symbolic links are upgraded at their actual target; online downgrades are not supported. Local source builds can apply parameters without switching versions. This capability is independent of the background auto-update switch and does not enable npm latest polling. A version explicitly pinned in the command is never overwritten by server-side auto-upgrade; manual version upgrade remains a separate operation.
 
-变更工作目录前检查空闲、待确认结果及默认本地队列中的待执行任务，检查目标目录可写；原目录和历史任务文件不迁移、不删除。没有指定目录或进程名称时在线应用沿用当前值，仅更新其他参数不会移动本地队列。工作目录切换后，原目录中的历史本地任务文件仍需从原目录访问。Windows 和旧客户端可保存命令并手工启动，尚不能在线应用。
+Before changing the working directory, the client checks idle state, results awaiting confirmation, and pending tasks in the default local queue, and verifies the target directory is writable; the original directory and historical task files are neither migrated nor deleted. When no directory or process name is specified, apply online keeps the current values; updating only other parameters does not move the local queue. After a working directory switch, historical local task files in the original directory must still be accessed from the original directory. Windows and old clients can save the command and start manually but cannot yet apply online.
 
-验证入口：后端启动配置、命令解析、重启与升级测试；前端执行器页面测试和生产构建；Runtime daemon/updater/config/workgate 测试。标准 E2E 的 `executors.configuration-and-query` 覆盖完整命令保存、版本冲突与 Shell 拒绝，`executor.launch-command` 使用当前 Linux 源码产物验证同版本参数应用、关联心跳和目录切换。公网 npm 跨版本切换需对发布候选单独验收。
+Verification entry points: backend launch configuration, command parsing, restart and upgrade tests; frontend executor page tests and production build; Runtime daemon/updater/config/workgate tests. The standard E2E `executors.configuration-and-query` covers full command saving, version conflicts, and shell rejection; `executor.launch-command` uses the current Linux source artifact to verify same-version parameter application, associated heartbeats, and directory switching. Cross-version switching over public npm requires separate acceptance against the release candidate.
 
-## 在线应用的失败条件
+## Failure conditions for apply online
 
-- 保存前：无管理员权限、参数不完整或不合法、模型已下线、配置被其他操作修改，会阻止保存和下发。
-- 下发前：执行器离线、不支持在线应用、尚未上报启动时间，或已有重启请求，服务端拒绝；传输异常显示发送失败。
-- 客户端处理：请求超过一分钟或时钟偏差过大、运行中的任务/会话占用工作门、已有更新操作，都会拒绝本次重启，不自动排队等待。
-- 切换目录：仍有等待服务端确认的结果、默认本地队列仍有任务、无法读取队列/结果，或目标目录不能创建/写入，会拒绝切换；这些限制保护原目录任务和未确认结果。
-- 切换版本：不支持降级；dev/预发布版、实际二进制文件名不符、目录不可写或升级状态无法恢复时不能在线切换版本；旧客户端需要先手动安装一次支持自定义目录的版本。目标版本不可用、已安装二进制与指定版本不一致、网络下载、完整性/自检、文件替换或进程重启失败，也会使在线应用失败。同版本应用参数不要求下载新包。
-- 完成确认：只有收到关联请求 ID、更新的启动时间以及正确目标版本的新心跳才算成功；十分钟未满足会显示超时。下发成功不等于重启成功。
+- Before saving: no administrator permission, incomplete or invalid parameters, an offline model, or configuration modified by another operation blocks saving and dispatch.
+- Before dispatch: the executor is offline, does not support apply online, has not reported a start time yet, or already has a restart request — the server rejects; transport errors show send failure.
+- Client handling: a request older than one minute or excessive clock skew, a running task/conversation occupying the work gate, or an update already in progress all reject this restart; it is not automatically queued.
+- Directory switching: results still awaiting server confirmation, tasks remaining in the default local queue, inability to read the queue/results, or a target directory that cannot be created/written rejects the switch; these restrictions protect tasks and unconfirmed results in the original directory.
+- Version switching: downgrades are not supported; dev/pre-release builds, a mismatched actual binary file name, an unwritable directory, or an unrecoverable upgrade state prevent online version switching. Old clients must first manually install a version that supports custom directories once. An unavailable target version, an installed binary that differs from the specified version, or failures in network download, integrity/self-check, file replacement, or process restart also fail apply online. Same-version parameter application does not require downloading a new package.
+- Completion confirmation: only a new heartbeat with the associated request ID, an updated start time, and the correct target version counts as success; ten minutes without it shows a timeout. Successful delivery does not equal a successful restart.
 
-在线应用会先保存配置。保存成功后再发生下发、客户端执行失败或超时，已保存的配置会保留；可以排除原因后重试，或复制命令在本机启动。
+Apply online saves the configuration first. If dispatch, client execution failure, or timeout happens after a successful save, the saved configuration is retained; retry after eliminating the cause, or copy the command and start locally.
 
-## 在线应用的重启方式
+## Restart modes for apply online
 
-新版 macOS/Linux Runtime 心跳声明 `EXECUTOR_RESTART_POLICY_V1`，列表返回 `restartPolicySupported`。在线应用请求 `{version, restartMode}` 接受 `WHEN_IDLE` 和 `FORCE`；服务端只下发已保存的结构化参数，未知值或不具备新能力的客户端会被拒绝。旧调用省略 `restartMode` 时保留原有“忙碌即失败”的行为；详情中的普通远程重启不变。应先发布 Runtime，再部署服务端和前端；旧客户端可保存、复制命令，并在本机升级后使用新选项。
+New macOS/Linux Runtime heartbeats declare `EXECUTOR_RESTART_POLICY_V1`, and the list returns `restartPolicySupported`. Apply online requests `{version, restartMode}` accept `WHEN_IDLE` and `FORCE`; the server dispatches only saved structured parameters, and unknown values or clients without the new capability are rejected. Old calls omitting `restartMode` keep the original "fail when busy" behavior; the ordinary remote restart in the details is unchanged. Release the Runtime first, then deploy the server and frontend; old clients can save and copy commands and use the new options after upgrading locally.
 
-- **空闲时重启**：关闭新任务和对话入口，保持当前执行继续，等待任务、对话及恢复工作结束后重启。客户端报告 `WAITING_IDLE`，每 30 秒续报进度并续期请求锁；等待本身没有十分钟总上限。连接断开会取消本次等待并重新开放入口；平台连续十分钟未收到进度显示超时。进入重启阶段后重新计算十分钟确认期限，只有新的关联启动心跳确认完成。
-- **强制重启**：允许中断当前任务和对话，原地重执行进程，沿用既有本地恢复、服务端领取和旧进程回收流程。不会把任务标记为主动取消或暂停。进度只能从已有恢复材料或最近可用 checkpoint 恢复，可能重新准备或重复部分工作，对话不保证恢复；不能宣称无损或外部副作用只发生一次。
+- **Restart when idle**: closes the new task and conversation entry points, lets the current execution continue, and restarts after tasks, conversations, and recovery work finish. The client reports `WAITING_IDLE`, renewing progress and the request lock every 30 seconds; the wait itself has no ten-minute overall cap. A dropped connection cancels this wait and reopens the entry points; ten consecutive minutes without progress shows a timeout on the platform. Once the restart phase begins, the ten-minute confirmation deadline is recalculated, and only a new associated start heartbeat confirms completion.
+- **Force restart**: allows interrupting current tasks and conversations, re-executes the process in place, and reuses the existing local recovery, server claiming, and old-process reclamation flows. Tasks are not marked as actively canceled or paused. Progress can only resume from existing recovery material or the latest available checkpoint; some work may be re-prepared or repeated, and conversation recovery is not guaranteed. Losslessness or exactly-once external side effects cannot be claimed.
 
-两种方式都不能抢占其他更新/GC 的维护锁，仍检查稳定版本、下载完整性、原子安装和失败回滚。强制模式保留结果 outbox 可读性检查；有活动工作或尚在恢复扫描时不能切换工作目录，待确认结果和旧默认队列也仍阻止目录切换。重启失败会还原环境并重新开放入口。Windows 不声明新能力，前端选择 Windows 格式时禁用在线应用。
+Neither mode can preempt another update/GC's maintenance lock; stable version, download integrity, atomic installation, and failure rollback are still checked. Force mode retains the result outbox readability check; the working directory cannot be switched while there is active work or a recovery scan in progress, and results awaiting confirmation and the old default queue still block directory switching. A failed restart restores the environment and reopens the entry points. Windows does not declare the new capability; the frontend disables apply online when the Windows format is selected.

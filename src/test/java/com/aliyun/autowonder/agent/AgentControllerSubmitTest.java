@@ -43,13 +43,13 @@ class AgentControllerSubmitTest {
     void submitForwardsTheOptionalNoteFromTheRequestBody() {
         AgentService agentService = mock(AgentService.class);
         SubmitReviewRequest request = new SubmitReviewRequest();
-        request.setNote("补充性能预算");
-        when(agentService.submit(10L, 100L, 7L, "补充性能预算")).thenReturn(null);
+        request.setNote("Add performance budget");
+        when(agentService.submit(10L, 100L, 7L, "Add performance budget")).thenReturn(null);
 
         Result<?> result = controller(agentService).submit(10L, request);
 
         assertNotNull(result);
-        verify(agentService).submit(10L, 100L, 7L, "补充性能预算");
+        verify(agentService).submit(10L, 100L, 7L, "Add performance budget");
         verifyNoMoreInteractions(agentService);
     }
 }

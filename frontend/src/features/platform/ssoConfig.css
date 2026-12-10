@@ -1,4 +1,4 @@
-/* 企业 SSO（原型 42）：平台配置面板体系内的表格、开关行与登录页预览。 */
+/* Enterprise SSO (prototype 42): tables, switch rows and login-page preview within the platform config panel system. */
 .aw-sso-panel {
   min-width: 0;
 }
@@ -25,7 +25,7 @@
   flex-shrink: 0;
 }
 
-/* 原型 42 卡片头与空态使用 .btn.sm：26px 高、0 8px、12px 字、4px 圆角。 */
+/* Prototype 42 card headers and empty states use .btn.sm: 26px height, 0 8px padding, 12px text, 4px radius. */
 html .aw-sso-panel .sso-head-action.ant-btn,
 html .aw-sso-panel .sso-empty .ant-btn {
   height: 26px;
@@ -102,7 +102,7 @@ html .aw-sso-panel .sso-table.ant-table-wrapper .ant-table .ant-table-placeholde
   white-space: nowrap;
 }
 
-/* 原型表格 .btn.link 为 auto 高、0 4px；收紧 antd 小链接按钮，避免撑高 45px 行。 */
+/* Prototype table .btn.link uses auto height and 0 4px padding; tighten antd small link buttons so they don't stretch the 45px rows. */
 html .aw-sso-panel .sso-actions .ant-btn.ant-btn-link {
   height: 24px;
   padding: 0 4px;
@@ -252,7 +252,7 @@ html .aw-sso-panel .sso-actions .ant-btn.ant-btn-link {
   opacity: .5;
 }
 
-/* 弹窗：基本信息 → 协议配置 → 身份字段映射 → 连接状态四段。 */
+/* Modal: four sections — basic info → protocol config → identity field mapping → connection status. */
 .sso-modal .ant-form-item {
   margin-bottom: 14px;
 }

@@ -26,7 +26,7 @@ it('uses the current language for all four deferred mutation completions and ret
   act(() => {
     result.current.run.mutate({ id: 9, version: 3, requestId: 'canonical-request-id' });
     result.current.remove.mutate({ id: 9, version: 3 });
-    result.current.upload.mutate({ id: 9, files: [new File(['raw'], '原始.md', { type: 'text/markdown' })] });
+    result.current.upload.mutate({ id: 9, files: [new File(['raw'], 'raw.md', { type: 'text/markdown' })] });
     result.current.document.mutate({ id: 9, artifactId: 77 });
   });
   await waitFor(() => expect(requests).toHaveLength(4));

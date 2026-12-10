@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.List;
 
-/** 字段名 items/total 对齐需求规格第 5 节的通知列表分页契约。 */
+/** Field names items/total follow the notification-list pagination contract in section 5 of the requirements spec. */
 @Getter
 @Setter
 public class NotificationPageVO {

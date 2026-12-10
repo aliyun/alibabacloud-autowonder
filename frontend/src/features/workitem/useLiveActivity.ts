@@ -146,7 +146,7 @@ export function useLiveActivity(dispatchId: number | null | undefined, enabled =
   // Heartbeat health can change without a runtime event or a browser reconnect.
   useEffect(() => {
     if (!dispatchId || !enabled || loading) return;
-    // 心跳轮询属于后台流量：允许换发访问令牌，但不得顺延会话。
+    // Heartbeat polling is background traffic: allow refreshing the access token, but must not extend the session.
     const timer = setInterval(() => { void fetchActivity(seqRef.current, true); }, HEALTH_POLL_MS);
     return () => clearInterval(timer);
   }, [dispatchId, enabled, loading, fetchActivity]);
@@ -170,7 +170,7 @@ export function useLiveActivity(dispatchId: number | null | undefined, enabled =
 
   const handleReconnect = useCallback(() => {
     if (loading) return;
-    // 自动重连后的补偿拉取同样是后台流量。
+    // The catch-up fetch after auto-reconnect is also background traffic.
     fetchActivity(seqRef.current, true);
   }, [fetchActivity, loading]);
 

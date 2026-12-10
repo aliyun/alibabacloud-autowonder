@@ -394,7 +394,7 @@ class HandoffServiceTest {
         when(workitemDao.updateAssignee(500L, 100L, "HUMAN", 42L, 3, 0L)).thenReturn(1);
 
         HandoffService svc = new HandoffService(workitemDao, dispatchService, roleResolver, sdlcResolver, workspaceDao, workspaceMemberDao, userDao, eventDao);
-        HandoffResult result = svc.handle(100L, 500L, 300L, "需求决策人", "HUMAN");
+        HandoffResult result = svc.handle(100L, 500L, 300L, "Requirement decision maker", "HUMAN");
 
         assertEquals(HandoffResult.Status.HUMAN_ASSIGNED, result.status());
         verify(workitemDao).updateAssignee(500L, 100L, "HUMAN", 42L, 3, 0L);
@@ -501,7 +501,7 @@ class HandoffServiceTest {
         when(dispatchDao.findById(300L)).thenReturn(source);
         AgentDO agent = new AgentDO();
         agent.setId(40014L);
-        agent.setName("AW开发数字人");
+        agent.setName("AW Development Agent");
         when(agentDao.findById(40014L)).thenReturn(agent);
 
         HandoffService svc = new HandoffService(workitemDao, dispatchService, roleResolver, sdlcResolver,
@@ -553,7 +553,7 @@ class HandoffServiceTest {
         AgentDao agentDao = mock(AgentDao.class);
         ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
         WorkitemDO w = workitem(500L, 100L, 3);
-        w.setTitle("需要人工决策");
+        w.setTitle("Human decision needed");
         w.setAssigneeType("AGENT");
         w.setAssigneeRef(40014L);
         when(workitemDao.findByIdForUpdate(500L, 100L)).thenReturn(w);
@@ -567,7 +567,7 @@ class HandoffServiceTest {
         when(dispatchDao.findById(300L)).thenReturn(source);
         AgentDO agent = new AgentDO();
         agent.setId(40014L);
-        agent.setName("AW开发数字人");
+        agent.setName("AW Development Agent");
         when(agentDao.findById(40014L)).thenReturn(agent);
         doAnswer(inv -> {
             inv.<com.aliyun.autowonder.workitem.WorkitemEventDO>getArgument(0).setId(8001L);
@@ -588,8 +588,8 @@ class HandoffServiceTest {
         assertEquals(77L, published.getValue().recipientUserId());
         assertEquals("AGENT", published.getValue().actorType());
         assertEquals(40014L, published.getValue().actorRef());
-        assertEquals("AW开发数字人", published.getValue().actorDisplayName());
-        assertEquals("需要人工决策", published.getValue().workitemTitle());
+        assertEquals("AW Development Agent", published.getValue().actorDisplayName());
+        assertEquals("Human decision needed", published.getValue().workitemTitle());
         assertEquals("rid-handoff", published.getValue().requestId());
     }
 
@@ -632,7 +632,7 @@ class HandoffServiceTest {
         AgentDao agentDao = mock(AgentDao.class);
         ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
         WorkitemDO w = workitem(500L, 100L, 3);
-        w.setTitle("需要兜底");
+        w.setTitle("Fallback needed");
         when(workitemDao.findByIdForUpdate(500L, 100L)).thenReturn(w);
         when(roleResolver.resolveOnlineAgentId(100L, "77")).thenReturn(null);
         when(workitemDao.updateAssignee(500L, 100L, "HUMAN", 77L, 3, 0L)).thenReturn(1);
@@ -651,10 +651,10 @@ class HandoffServiceTest {
         verify(publisher).publishEvent(published.capture());
         assertEquals("SYSTEM", published.getValue().actorType());
         assertEquals(0L, published.getValue().actorRef());
-        assertEquals("系统", published.getValue().actorDisplayName());
+        assertEquals("System", published.getValue().actorDisplayName());
         assertEquals(77L, published.getValue().recipientUserId());
         assertEquals("SYSTEM_NAME_FALLBACK", new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(published.getValue()).path("actorNameKind").asText());
-        assertEquals("System assigned work item “需要兜底” to raw recipient.",
+        assertEquals("System assigned work item “Fallback needed” to raw recipient.",
                 com.aliyun.autowonder.notification.RecipientNotificationTestSupport.watchedAssignment(published.getValue(), "\"en-US\"").getContent());
     }
 

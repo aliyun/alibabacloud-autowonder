@@ -78,7 +78,7 @@ class WorkspaceAccessRequestedListenerTest {
             // A non-zero workitemId would make the context resolver load an unrelated workitem: its
             // findById has no tenant predicate and access-request ids collide with workitem ids.
             assertEquals(0L, task.workitemId());
-            assertEquals("李四", task.actorDisplayName());
+            assertEquals("Li Si", task.actorDisplayName());
             assertEquals("READ_WRITE", task.commentContentMd());
             assertFalse(task.isScheduledTaskRun());
             org.junit.jupiter.api.Assertions.assertTrue(task.bypassesLegacyImPreference());
@@ -156,12 +156,12 @@ class WorkspaceAccessRequestedListenerTest {
         when(fixture.identityService.find(11L, PROVIDER)).thenReturn(identity(11L, "staff-11"));
 
         assertDoesNotThrow(() -> fixture.listener.onWorkspaceAccessRequested(
-                new WorkspaceAccessRequestedEvent(100L, 555L, 9L, "李四", "READ_WRITE", null)));
+                new WorkspaceAccessRequestedEvent(100L, 555L, 9L, "Li Si", "READ_WRITE", null)));
         verify(fixture.queue).enqueue(any());
     }
 
     private static WorkspaceAccessRequestedEvent event() {
-        return new WorkspaceAccessRequestedEvent(100L, 555L, 9L, "李四", "READ_WRITE", "研发效能部");
+        return new WorkspaceAccessRequestedEvent(100L, 555L, 9L, "Li Si", "READ_WRITE", "R&D Efficiency Department");
     }
 
     private static WorkspaceMemberDO member(long userId, String accessLevel) {

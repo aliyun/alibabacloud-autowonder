@@ -23,8 +23,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 实时新通知事件只带 ID、只发给该收件人；写入要么因此随事务提交，要么已由独立事务提交，
- * 所以发布路径只看事务同步状态，不再做不可靠的可见性探测。
+ * The realtime new-notification event carries only the ID and goes only to that recipient; the write either commits
+ * with the transaction or was already committed by an independent transaction, so the publish path only checks
+ * transaction synchronization state and no longer does unreliable visibility probing.
  */
 class NotificationRealtimePublisherTest {
 
@@ -68,7 +69,7 @@ class NotificationRealtimePublisherTest {
         assertEquals(WORKSPACE_ID, payload.getLongValue("workspaceId"));
         assertEquals(RECIPIENT_ID, payload.getLongValue("recipientId"));
         assertEquals(9L, payload.getLongValue("notificationId"));
-        // 正文留在鉴权详情接口后面，公共广播里不能出现标题/内容。
+        // The body stays behind the authorized detail endpoint; title/content must not appear in the public broadcast.
         assertEquals(3, payload.keySet().size());
     }
 

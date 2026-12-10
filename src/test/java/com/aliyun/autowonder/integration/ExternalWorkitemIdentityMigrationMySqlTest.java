@@ -22,8 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 用真实 MySQL 旧状态验证 V089：存在未处理的重复/孤儿映射时迁移必须阻断且不删数据；
- * 人工处理并移走旧备份后重跑才加唯一键。
+ * Verifies V089 against real MySQL legacy state: with unhandled duplicate/orphan mappings the migration
+ * must block without deleting data; the unique key is added only after manual resolution and removal
+ * of the old backup, on a rerun.
  */
 @Testcontainers(disabledWithoutDocker = true)
 class ExternalWorkitemIdentityMigrationMySqlTest {
@@ -46,17 +47,17 @@ class ExternalWorkitemIdentityMigrationMySqlTest {
         createTable("dispatch");
         createTable("external_comment_link");
         createTable("external_workitem_link");
-        // 模拟 V089 之前的旧库：还没有租户级唯一身份键。
+        // Simulate the legacy database before V089: no tenant-level unique identity key yet.
         jdbc.execute("ALTER TABLE external_workitem_link DROP INDEX uk_external_workitem_identity");
 
         jdbc.update("INSERT INTO status_node (id, tenant_id, template_id, code, name, category) VALUES "
-                + "(3001, 100, 1000, 'doing', '开发中', 'IN_PROGRESS'),"
-                + "(3002, 100, 1000, 'new', '新建', 'INIT')");
+                + "(3001, 100, 1000, 'doing', 'In Development', 'IN_PROGRESS'),"
+                + "(3002, 100, 1000, 'new', 'New', 'INIT')");
         jdbc.update("INSERT INTO workitem (id, tenant_id, work_type, title, template_id, status_node_id) VALUES "
-                + "(2001, 100, 'REQ', '旧单A', 1000, 3001),"
-                + "(2002, 100, 'REQ', '旧单B', 1000, 3002)");
+                + "(2001, 100, 'REQ', 'Legacy item A', 1000, 3001),"
+                + "(2002, 100, 'REQ', 'Legacy item B', 1000, 3002)");
         jdbc.update("INSERT INTO workitem_comment (id, tenant_id, workitem_id, author_type, author_ref, content_md) "
-                + "VALUES (4001, 100, 2002, 'HUMAN', 9, '历史评论')");
+                + "VALUES (4001, 100, 2002, 'HUMAN', 9, 'Historical comment')");
         jdbc.update("INSERT INTO external_comment_link (tenant_id, provider, binding_id, external_workitem_id, "
                 + "external_comment_id, workitem_comment_id, direction) VALUES "
                 + "(100, 'AONE', 2, 'EXT-DUP', 'C-1', 4001, 'INBOUND')");

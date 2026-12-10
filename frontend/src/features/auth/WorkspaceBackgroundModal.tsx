@@ -12,7 +12,7 @@ export function WorkspaceBackgroundModal({ workspace, onClose, onEdit }: Workspa
   const { t } = useTranslation('auth');
   return <Modal
     className="ws-modal ws-background-modal" width={520} centered styles={{ mask: { backgroundColor: 'rgba(0,0,0,.45)' } }}
-    // 原型用原生 dialog，关闭后不把焦点还给「背景」触发按钮；antd 默认还原会留下 :focus-visible 蓝框。
+    // The prototype uses a native dialog and does not return focus to the "Background" trigger button after closing; antd's default focus restoration leaves a :focus-visible blue outline.
     focusTriggerAfterClose={false}
     title={workspace?.name ?? ''}
     open={workspace !== null} onCancel={onClose} destroyOnHidden

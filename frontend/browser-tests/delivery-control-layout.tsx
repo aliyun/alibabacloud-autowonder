@@ -8,10 +8,10 @@ import { WorkitemActionBar } from '../src/features/workitem/components/WorkitemA
 import { apiClient } from '../src/shared/api/client';
 import { useAuthStore } from '../src/shared/auth/store';
 
-// 工单详情交付开关真实浏览器 fixture：真实 RecoveryControls/WorkitemActionBar + 真实主题 CSS。
-// 接口用内存 mock（无后端/DB/凭据）：GET /api/workitems/<id>/recovery 直接返回下面的状态，
-// POST 挂起直到 runner 调 __deliveryFixture.releasePosts()，用于观察提交中布局与重复提交。
-// 901=开启，902=已关闭可重开，903=已关闭但等待停止（不可重开）。
+// Real-browser fixture for the work item detail delivery switch: real RecoveryControls/WorkitemActionBar + real theme CSS.
+// The API is an in-memory mock (no backend/DB/credentials): GET /api/workitems/<id>/recovery returns the states below directly,
+// POST hangs until the runner calls __deliveryFixture.releasePosts(), to observe the submitting layout and duplicate submissions.
+// 901=open, 902=closed and reopenable, 903=closed but stop pending (not reopenable).
 // Run: node e2e-tests/delivery-control-layout/run.cjs
 
 type Recovery = { closed: boolean; canReopen?: boolean; executions: unknown[] };
@@ -56,7 +56,7 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } },
 });
 
-// 写操作受 useAccessCommand 的读写权限约束：fixture 以可写成员身份运行。
+// Write operations are gated by useAccessCommand's read/write permission: the fixture runs as a writable member.
 useAuthStore.setState({ accessLevel: 'READ_WRITE' });
 
 function Panel({ id, title }: { id: string; title: string }) {
@@ -89,9 +89,9 @@ createRoot(document.getElementById('root')!).render(
     <AppearanceProvider accent="#f97316">
       <QueryClientProvider client={client}>
         <div data-testid="delivery-control-fixture" style={{ padding: 24 }}>
-          <Panel id="901" title="交付开启" />
-          <Panel id="902" title="交付关闭可重开" />
-          <Panel id="903" title="交付关闭等待停止" />
+          <Panel id="901" title="Delivery open" />
+          <Panel id="902" title="Delivery closed, reopenable" />
+          <Panel id="903" title="Delivery closed, stop pending" />
         </div>
       </QueryClientProvider>
     </AppearanceProvider>

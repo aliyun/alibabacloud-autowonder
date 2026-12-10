@@ -51,7 +51,7 @@ describe('PendingAttachments', () => {
     expect(screen.getByRole('img', { name: 'shot.png' })).toHaveAttribute('src', 'blob:shot.png');
     expect(screen.getByText('3 B')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '移除附件 shot.png' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove attachment shot.png' }));
     expect(onRemove).toHaveBeenCalledWith('key-1');
   });
 
@@ -68,7 +68,7 @@ describe('PendingAttachments', () => {
             key: 'failed',
             file: new File(['abc'], 'broken.txt', { type: 'text/plain' }),
             previewUrl: null,
-            error: '上传失败',
+            error: 'Upload failed',
           }),
         ]}
         disabled
@@ -77,11 +77,11 @@ describe('PendingAttachments', () => {
     );
 
     expect(screen.getByText('report.pdf')).toBeInTheDocument();
-    expect(screen.getByText('上传中')).toBeInTheDocument();
+    expect(screen.getByText('Uploading')).toBeInTheDocument();
     expect(screen.getByText('broken.txt')).toBeInTheDocument();
-    expect(screen.getByText('上传失败')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '移除附件 report.pdf' })).toBeDisabled();
-    // 上传状态的 LoadingOutlined 也是 role=img，这里只断言没有缩略图 <img>。
+    expect(screen.getByText('Upload failed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove attachment report.pdf' })).toBeDisabled();
+    // The upload-state LoadingOutlined is also role=img; here we only assert there is no thumbnail <img>.
     expect(container.querySelector('img')).toBeNull();
   });
 
@@ -107,7 +107,7 @@ describe('SentAttachments', () => {
   });
 
   afterEach(() => {
-    // 先卸载：卸载会释放 object URL，必须赶在还原/删除 URL 方法之前执行。
+    // Unmount first: unmounting releases the object URL, so it must run before the URL methods are restored/deleted.
     cleanup();
     vi.restoreAllMocks();
     globalThis.fetch = originalFetch;
@@ -134,7 +134,7 @@ describe('SentAttachments', () => {
     expect(image).toHaveAttribute('src', 'blob:preview');
     expect(api.fetchClarificationAttachmentPreview).toHaveBeenCalledWith('100', 1, 5);
 
-    fireEvent.click(screen.getByRole('button', { name: '下载附件 shot.png' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download attachment shot.png' }));
     await waitFor(() => expect(api.downloadClarificationAttachment).toHaveBeenCalledTimes(1));
 
     view.unmount();
@@ -179,7 +179,7 @@ describe('SentAttachments', () => {
     );
     fireEvent.click(screen.getByTestId('clarification-sent-file'));
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('附件下载失败，请重试'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Could not download the attachment. Please try again.'));
   });
 
   it('renders nothing when there are no attachments', () => {

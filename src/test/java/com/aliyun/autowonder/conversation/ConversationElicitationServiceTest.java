@@ -119,7 +119,7 @@ class ConversationElicitationServiceTest {
         assertEquals(70L, active.getSubmittedUserId());
     }
 
-    /** 多题卡片只回传已答字段时，前端已挡不住，服务端必须在落终态前拒收。 */
+    /** When a multi-question card returns only the answered fields, the frontend can no longer block it; the server must reject before settling to a terminal state. */
     @Test
     void partialAcceptIsRejectedBeforeDurableAnswer() {
         when(dao.findByRequestId(1L, 10L, "schema-card")).thenReturn(negotiated("schema-card", MULTI_SCHEMA));
@@ -177,7 +177,7 @@ class ConversationElicitationServiceTest {
         verify(delivery, never()).submit(anyLong(), anyLong(), anyString(), anyString(), any());
     }
 
-    /** 历史卡片没有 properties：只保留「是 JSON 对象」这一层校验，不能因缺 schema 拒答。 */
+    /** Legacy cards have no properties: keep only the "is a JSON object" check; a missing schema must not reject the answer. */
     @Test
     void schemaWithoutPropertiesKeepsObjectOnlyCheck() {
         when(dao.findByRequestId(1L, 10L, "legacy-card"))
@@ -190,7 +190,7 @@ class ConversationElicitationServiceTest {
         verify(delivery).submit(1L, 10L, "legacy-card", "accept", "{\"anything\":1}");
     }
 
-    /** 前端把无法表达的字段降级成 JSON 文本框展开回传，不能按未知字段拒收。 */
+    /** The frontend degrades inexpressible fields to a JSON text box and returns them expanded; they must not be rejected as unknown fields. */
     @Test
     void degradedJsonFieldKeepsObjectOnlyCheck() {
         when(dao.findByRequestId(1L, 10L, "degraded-card")).thenReturn(negotiated("degraded-card",
@@ -203,7 +203,7 @@ class ConversationElicitationServiceTest {
         verify(delivery).submit(1L, 10L, "degraded-card", "accept", "{\"inner\":\"v\"}");
     }
 
-    /** 落库的 schema 不是合法 JSON 时没有可依据的约束，不能因此拒答。 */
+    /** When the persisted schema is not valid JSON there is no constraint to rely on; that must not reject the answer. */
     @Test
     void unparsableSchemaKeepsObjectOnlyCheck() {
         when(dao.findByRequestId(1L, 10L, "broken-card")).thenReturn(negotiated("broken-card", "not-json"));
@@ -215,7 +215,7 @@ class ConversationElicitationServiceTest {
         verify(delivery).submit(1L, 10L, "broken-card", "accept", "{\"a\":1}");
     }
 
-    /** 没有可枚举选项的数组会降级成 JSON 文本框，回传内容与声明字段不再一一对应。 */
+    /** Arrays without enumerable options degrade to a JSON text box; the returned content no longer maps one-to-one to the declared fields. */
     @Test
     void arrayWithoutOptionsKeepsObjectOnlyCheck() {
         when(dao.findByRequestId(1L, 10L, "free-array"))
@@ -265,7 +265,7 @@ class ConversationElicitationServiceTest {
         verify(delivery, never()).submit(anyLong(), anyLong(), anyString(), anyString(), any());
     }
 
-    /** 空白 schema 与空 properties 都落在「没有可依据约束」的分支上。 */
+    /** A blank schema and empty properties both land in the "no constraint to rely on" branch. */
     @Test
     void blankSchemaAndEmptyPropertiesKeepObjectOnlyCheck() {
         var delivery = mock(ConversationAnswerDeliveryService.class);
@@ -281,7 +281,7 @@ class ConversationElicitationServiceTest {
         verify(delivery).submit(1L, 10L, "empty-props", "accept", "{\"x\":1}");
     }
 
-    /** 声明项不是 JSON Schema 对象时同样无法严格校验（回传内容与声明字段无法对应）。 */
+    /** When a declared item is not a JSON Schema object, strict validation is likewise impossible (returned content cannot be matched to declared fields). */
     @Test
     void nonObjectPropertyDeclarationKeepsObjectOnlyCheck() {
         when(dao.findByRequestId(1L, 10L, "odd-card"))
@@ -294,7 +294,7 @@ class ConversationElicitationServiceTest {
         verify(delivery).submit(1L, 10L, "odd-card", "accept", "{\"x\":1}");
     }
 
-    /** 多选题把选项放在 items.oneOf 的历史载荷同样要参与严格校验。 */
+    /** Legacy multi-choice payloads that put options in items.oneOf must also participate in strict validation. */
     @Test
     void arrayWithOneOfOptionsIsValidated() {
         when(dao.findByRequestId(1L, 10L, "oneof-card")).thenReturn(negotiated("oneof-card",
@@ -392,31 +392,33 @@ class ConversationElicitationServiceTest {
     }
 
     /**
-     * 一次提问携带多个问题的载荷形状：题目整体放在 requestedSchema.properties 这个
-     * JSON 对象里，键序就是用户应当看到的题目顺序（表上没有 order/seq 列）。
+     * Payload shape of one elicitation carrying multiple questions: the questions live together in the
+     * requestedSchema.properties JSON object, and key order is the question order the user should see
+     * (the table has no order/seq column).
      */
     private String multiQuestionPayload(String requestId) {
         return "{\"type\":\"acp_elicitation\",\"data\":{\"requestId\":\"" + requestId
-                + "\",\"mode\":\"form\",\"message\":\"请确认以下问题\","
-                + "\"requestedSchema\":{\"type\":\"object\",\"title\":\"需求澄清\","
+                + "\",\"mode\":\"form\",\"message\":\"Please confirm the following questions\","
+                + "\"requestedSchema\":{\"type\":\"object\",\"title\":\"Requirement clarification\","
                 + "\"properties\":{"
-                + "\"verify\":{\"type\":\"string\",\"title\":\"验证方式\"},"
-                + "\"collab\":{\"type\":\"string\",\"title\":\"协同模式\"},"
-                + "\"deploy\":{\"type\":\"string\",\"title\":\"部署环境\"},"
-                + "\"scope\":{\"type\":\"string\",\"title\":\"影响范围\"},"
-                + "\"owner\":{\"type\":\"string\",\"title\":\"负责人\"}},"
+                + "\"verify\":{\"type\":\"string\",\"title\":\"Verification method\"},"
+                + "\"collab\":{\"type\":\"string\",\"title\":\"Collaboration mode\"},"
+                + "\"deploy\":{\"type\":\"string\",\"title\":\"Deployment environment\"},"
+                + "\"scope\":{\"type\":\"string\",\"title\":\"Impact scope\"},"
+                + "\"owner\":{\"type\":\"string\",\"title\":\"Owner\"}},"
                 + "\"required\":[\"verify\"]}}}";
     }
 
     /**
-     * 断言落库原文里的题目键序。刻意不用解析器读回来比对：解析器自身的重排会把问题
-     * 掩盖掉，而库里这段文本才是刷新 / 恢复路径唯一能拿到的顺序信息。
+     * Assert question key order in the persisted raw text. Deliberately not parsing it back for
+     * comparison: the parser's own reordering would mask the problem, and this text in the database is
+     * the only order information the refresh / recovery path can get.
      */
     private static void assertQuestionOrder(String schemaJson, String... expected) {
         int previous = -1;
         for (String key : expected) {
             int at = schemaJson.indexOf("\"" + key + "\":");
-            assertTrue(at > previous, "题目 " + key + " 的顺序不对: " + schemaJson);
+            assertTrue(at > previous, "Wrong order for question " + key + ": " + schemaJson);
             previous = at;
         }
     }
@@ -428,7 +430,7 @@ class ConversationElicitationServiceTest {
         return captor.getValue().getSchemaJson();
     }
 
-    /** 调用方的两步契约：事务内落状态，提交之后才发副作用。 */
+    /** The caller's two-step contract: persist state inside the transaction, emit side effects only after commit. */
     private void cancelTurn(ConversationElicitationService target) {
         target.notifyCanceled(target.settlePendingForTurn(1L, 10L, 100L));
     }
@@ -445,7 +447,7 @@ class ConversationElicitationServiceTest {
         return record;
     }
 
-    /** S1：上行事件应落一条 PENDING 记录，schema 原样存储。 */
+    /** S1: an uplink event should persist one PENDING record with the schema stored verbatim. */
     @Test
     void opensPendingRecordFromEvent() {
         service.onEvent(1L, 10L, 100L, "acp_elicitation", openedPayload("req-1"));
@@ -465,9 +467,10 @@ class ConversationElicitationServiceTest {
     }
 
     /**
-     * 工单 53308：一次提问的多个题目必须按数字员工发出的顺序落库。表上没有
-     * order/seq 列，schema_json 的键序是刷新 / 恢复路径唯一的顺序来源，键序一乱
-     * 用户看到的题目就是乱的。
+     * Work item 53308: the multiple questions of one elicitation must be persisted in the order the
+     * agent sent them. The table has no order/seq column; the key order of schema_json is the only
+     * order source for the refresh / recovery path, and once it is scrambled the user sees scrambled
+     * questions.
      */
     @Test
     void persistsMultiQuestionSchemaInSentOrder() {
@@ -478,8 +481,9 @@ class ConversationElicitationServiceTest {
     }
 
     /**
-     * 键序还必须稳定：哈希桶序会随键集合与插入历史变化，同一份载荷在不同时刻落库
-     * 可能得到不同顺序，用户每次刷新看到的题目顺序也就不一样。
+     * Key order must also be stable: hash-bucket order varies with the key set and insertion history,
+     * so the same payload persisted at different times could get different orders, and the question
+     * order the user sees would differ on every refresh.
      */
     @Test
     void persistsSameQuestionOrderOnEveryDelivery() {
@@ -496,21 +500,21 @@ class ConversationElicitationServiceTest {
         }
     }
 
-    /** 单问题卡片是既有主路径，保序改动不能让它的 schema 落库变形。 */
+    /** Single-question cards are the existing main path; the order-preserving change must not deform their persisted schema. */
     @Test
     void persistsSingleQuestionSchemaUnchanged() {
         service.onEvent(1L, 10L, 100L, "acp_elicitation",
                 "{\"type\":\"acp_elicitation\",\"data\":{\"requestId\":\"req-1\",\"mode\":\"form\","
                         + "\"message\":\"pick\",\"requestedSchema\":{\"type\":\"object\","
-                        + "\"properties\":{\"only\":{\"type\":\"string\",\"title\":\"验证方式\"}}}}}");
+                        + "\"properties\":{\"only\":{\"type\":\"string\",\"title\":\"Verification method\"}}}}}");
 
         String schemaJson = captureOpenedSchemaJson();
         assertQuestionOrder(schemaJson, "only");
         assertTrue(schemaJson.contains("\"type\":\"object\""), schemaJson);
-        assertTrue(schemaJson.contains("\"title\":\"验证方式\""), schemaJson);
+        assertTrue(schemaJson.contains("\"title\":\"Verification method\""), schemaJson);
     }
 
-    /** mode 缺失或为空白时兜底为 form：库里的列 NOT NULL，插空值会直接报错。 */
+    /** Fall back to form when mode is missing or blank: the column is NOT NULL, and inserting an empty value would error outright. */
     @Test
     void opensWithDefaultModeWhenRuntimeOmitsIt() {
         service.onEvent(1L, 10L, 100L, "acp_elicitation",
@@ -525,7 +529,7 @@ class ConversationElicitationServiceTest {
         assertEquals("form", captor.getAllValues().get(1).getMode());
     }
 
-    /** message 列是 VARCHAR(1024)，Agent 的提问正文长度不可控，必须截断否则插入直接失败。 */
+    /** The message column is VARCHAR(1024) and the Agent's question text length is uncontrolled; it must be truncated or the insert fails outright. */
     @Test
     void truncatesOverlongMessageToFitColumn() {
         service.onEvent(1L, 10L, 100L, "acp_elicitation",
@@ -537,27 +541,28 @@ class ConversationElicitationServiceTest {
         assertEquals(1024, captor.getValue().getMessage().length());
     }
 
-    /** S2：分片重投导致同一事件重复到达时必须幂等。 */
+    /** S2: duplicate arrivals of the same event from shard redelivery must be idempotent. */
     @Test
     void openIsIdempotentAcrossRedelivery() {
         service.onEvent(1L, 10L, 100L, "acp_elicitation", openedPayload("req-1"));
         service.onEvent(1L, 10L, 100L, "acp_elicitation", openedPayload("req-1"));
 
-        // 幂等由 DAO 的 INSERT IGNORE + 唯一键保证，service 不做额外查询，
-        // 避免在事件热路径上多一次 DB 往返。
+        // Idempotency is guaranteed by the DAO's INSERT IGNORE + unique key; the service does no extra
+        // query, avoiding one more DB round trip on the event hot path.
         verify(dao, times(2)).insertIfAbsent(any());
         verify(dao, never()).findByRequestId(anyLong(), anyLong(), anyString());
     }
 
-    /** S3：执行器回传的 resolved 事件应把记录推到终态。 */
+    /** S3: the resolved event returned by the executor should push the record to a terminal state. */
     @Test
     void resolvedEventSettlesRecord() {
         service.onEvent(1L, 10L, 100L, "acp_elicitation_resolved",
                 "{\"type\":\"acp_elicitation_resolved\",\"data\":{\"requestId\":\"req-1\","
                         + "\"action\":\"accept\"}}");
 
-        // answerJson 传 null：答案已在 reply() 落库，resolved 只是执行器的确认回声，
-        // 不能反过来把库里的答案抹掉（抢不到 PENDING 转移时天然不会覆盖）。
+        // answerJson passes null: the answer was already persisted by reply(); resolved is only the
+        // executor's confirmation echo and must not wipe the answer in the database (losing the PENDING
+        // transition naturally prevents overwriting).
         verify(dao).settleIfPending(eq(1L), eq(10L), eq("req-1"), eq("ANSWERED"), isNull());
     }
 
@@ -580,7 +585,7 @@ class ConversationElicitationServiceTest {
         verify(dao, never()).settleIfPending(anyLong(), anyLong(), anyString(), anyString(), any());
     }
 
-    /** 事件热路径不能因一条脏数据中断整条事件流，只记 warn。 */
+    /** The event hot path must not break the whole event stream over one dirty record; log a warn only. */
     @Test
     void malformedEventPayloadIsToleratedWithoutThrowing() {
         service.onEvent(1L, 10L, 100L, "acp_elicitation", "not json at all");
@@ -593,7 +598,7 @@ class ConversationElicitationServiceTest {
         verify(dao, never()).settleIfPending(anyLong(), anyLong(), anyString(), anyString(), any());
     }
 
-    /** acp_elicitation 前缀下未来可能出现新事件，不认识就放过，别猜语义。 */
+    /** New event types may appear under the acp_elicitation prefix in the future; let unknown ones pass instead of guessing semantics. */
     @Test
     void unknownElicitationEventTypeIsIgnored() {
         service.onEvent(1L, 10L, 100L, "acp_elicitation_future",
@@ -603,7 +608,7 @@ class ConversationElicitationServiceTest {
         verify(dao, never()).settleIfPending(anyLong(), anyLong(), anyString(), anyString(), any());
     }
 
-    /** S4：回答提交落 answer 并下发 REPLY 帧。 */
+    /** S4: answer submission persists the answer and dispatches the REPLY frame. */
     @Test
     void replyPersistsAnswerAndDispatchesFrame() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
@@ -616,7 +621,7 @@ class ConversationElicitationServiceTest {
                 eq("req-1"), eq("accept"), eq("{\"q0\":\"A\"}"));
     }
 
-    /** S5：非 PENDING 记录拒绝回答，且不下发帧（否则执行器会收到孤儿答案）。 */
+    /** S5: non-PENDING records reject answers and dispatch no frame (otherwise the executor would receive an orphan answer). */
     @Test
     void replyRejectsNonPendingRecord() {
         AgentConversationElicitationDO answered = pending("req-1", 100L);
@@ -627,7 +632,7 @@ class ConversationElicitationServiceTest {
         verifyNoFrameSent();
     }
 
-    /** S6：requestId 不属于该会话时拒绝（findByRequestId 按 conversationId 收口）。 */
+    /** S6: reject when the requestId does not belong to this conversation (findByRequestId is scoped by conversationId). */
     @Test
     void replyRejectsUnknownRequest() {
         when(dao.findByRequestId(1L, 10L, "nope")).thenReturn(null);
@@ -636,7 +641,7 @@ class ConversationElicitationServiceTest {
         verifyNoFrameSent();
     }
 
-    /** S7：执行器离线时先拒绝，避免把卡片改成 ANSWERED 却没人收到答案。 */
+    /** S7: reject first when the executor is offline, so the card is not flipped to ANSWERED with nobody receiving the answer. */
     @Test
     void replyRejectsWhenRuntimeOffline() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
@@ -650,7 +655,7 @@ class ConversationElicitationServiceTest {
         verifyNoFrameSent();
     }
 
-    /** S11 的回答侧对偶：抢不到状态转移说明过期任务先到，不能再下发帧。 */
+    /** The answer-side dual of S11: losing the state transition means the expiry task got there first; no frame may be dispatched. */
     @Test
     void replyRejectsWhenStateTransitionLostToConcurrentSettle() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
@@ -662,8 +667,9 @@ class ConversationElicitationServiceTest {
     }
 
     /**
-     * 投递失败必须把状态补偿回 PENDING 并把异常抛给调用方：否则卡片停在
-     * ANSWERED，用户拿到错误却再也无法重答，答案永久丢失。
+     * A delivery failure must compensate the state back to PENDING and throw to the caller: otherwise
+     * the card stays ANSWERED, the user gets an error but can never answer again, and the answer is
+     * permanently lost.
      */
     @Test
     void replyRestoresPendingWhenDeliveryFails() {
@@ -678,7 +684,7 @@ class ConversationElicitationServiceTest {
         verify(dao).restorePendingIfStatus(1L, 10L, "req-1", "ANSWERED");
     }
 
-    /** 补偿回 PENDING 之后必须真的能再答一次，否则补偿没有意义。 */
+    /** After compensating back to PENDING, answering again must actually work, otherwise the compensation is meaningless. */
     @Test
     void replySucceedsOnRetryAfterDeliveryFailureRestoredPending() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
@@ -698,8 +704,8 @@ class ConversationElicitationServiceTest {
     }
 
     /**
-     * 轮次已结束时执行器侧的挂起 JSON-RPC 请求早已消失，答案会进黑洞，
-     * 必须在落终态前就拒绝。
+     * Once the turn has ended, the executor-side pending JSON-RPC request is long gone and the answer
+     * would fall into a black hole; reject before settling to a terminal state.
      */
     @Test
     void replyRejectsWhenOwningTurnIsNoLongerProcessing() {
@@ -708,7 +714,7 @@ class ConversationElicitationServiceTest {
             when(turnDao.findByConversationTurn(1L, 10L, 100L)).thenReturn(turn("IN", status));
             assertThrows(BizException.class,
                     () -> service.reply(1L, 10L, "req-1", "accept", "{\"q0\":\"A\"}"),
-                    "应拒绝 " + status);
+                    "should reject " + status);
         }
 
         verify(dao, never()).settleIfPending(anyLong(), anyLong(), anyString(), anyString(), any());
@@ -731,13 +737,13 @@ class ConversationElicitationServiceTest {
     void replyRejectsUnsupportedAction() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
 
-        // cancel 是服务端内部的取消联动动作，不接受用户直接提交。
+        // cancel is a server-internal cancellation linkage action; direct user submissions are not accepted.
         assertThrows(BizException.class, () -> service.reply(1L, 10L, "req-1", "cancel", null));
         assertThrows(BizException.class, () -> service.reply(1L, 10L, "req-1", "", null));
         verifyNoFrameSent();
     }
 
-    /** accept 必须带答案，否则执行器会把空表单交回 Agent。 */
+    /** accept must carry an answer, otherwise the executor would hand an empty form back to the Agent. */
     @Test
     void replyRejectsAcceptWithoutContent() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
@@ -751,16 +757,17 @@ class ConversationElicitationServiceTest {
     void replyRejectsNonObjectContent() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
 
-        // content 必须是 JSON 对象：帧构造要把它放进 content 键，数组、裸标量、
-        // 字面量 null 与畸形串都会在投递时炸掉，那时卡片已被改成 ANSWERED。
+        // content must be a JSON object: frame construction puts it under the content key; arrays, bare
+        // scalars, literal null and malformed strings all blow up at delivery time, when the card has
+        // already been flipped to ANSWERED.
         for (String bad : List.of("[1,2]", "\"just a string\"", "42", "null", "{oops")) {
             assertThrows(BizException.class,
-                    () -> service.reply(1L, 10L, "req-1", "accept", bad), "应拒绝 " + bad);
+                    () -> service.reply(1L, 10L, "req-1", "accept", bad), "should reject " + bad);
         }
         verifyNoFrameSent();
     }
 
-    /** 会话已被删或从未绑定执行器时，答案无处可去，按离线处理。 */
+    /** When the conversation is deleted or never bound to an executor, the answer has nowhere to go; treat it as offline. */
     @Test
     void replyRejectsWhenConversationOrExecutorMissing() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
@@ -781,7 +788,7 @@ class ConversationElicitationServiceTest {
         verifyNoFrameSent();
     }
 
-    /** S8：decline 不携带 answer。 */
+    /** S8: decline carries no answer. */
     @Test
     void declineCarriesNoAnswer() {
         when(dao.findByRequestId(1L, 10L, "req-1")).thenReturn(pending("req-1", 100L));
@@ -794,7 +801,7 @@ class ConversationElicitationServiceTest {
                 eq("req-1"), eq("decline"), isNull());
     }
 
-    /** S9：轮次取消时所有 PENDING 卡片都要收到 cancel，ACP 要求挂起请求必须有终态。 */
+    /** S9: on turn cancellation every PENDING card must receive cancel; ACP requires pending requests to reach a terminal state. */
     @Test
     void cancelTurnCancelsEveryPendingCard() {
         when(dao.listPendingByTurn(1L, 100L))
@@ -821,7 +828,7 @@ class ConversationElicitationServiceTest {
         verifyNoFrameSent();
     }
 
-    /** 取消路径不能因为一张卡片投递失败就放弃剩下的：轮次取消随后就会执行。 */
+    /** The cancel path must not abandon the remaining cards because one delivery failed: the turn cancellation proceeds right after. */
     @Test
     void cancelTurnContinuesAfterOneDeliveryFailure() {
         when(dao.listPendingByTurn(1L, 100L))
@@ -847,9 +854,10 @@ class ConversationElicitationServiceTest {
     }
 
     /**
-     * 状态转移必须能单独跑而不发任何不可回滚的副作用 —— 调用方在事务里调它，
-     * 事务回滚后卡片回到 PENDING；若这里已经把 cancel 帧发给了执行器，用户之后
-     * 的回答会被服务端接受却永远投不进去。
+     * The state transition must be runnable on its own without any non-rollbackable side effects —
+     * callers invoke it inside a transaction, and after a rollback the card returns to PENDING; if the
+     * cancel frame had already gone to the executor here, a later user answer would be accepted by the
+     * server but never delivered.
      */
     @Test
     void settlePendingForTurnWritesStateWithoutSideEffects() {
@@ -866,7 +874,7 @@ class ConversationElicitationServiceTest {
                 anyString(), anyString());
     }
 
-    /** 只有抢到状态转移的才进返回值，否则提交后会给已作答的卡片补发一个矛盾动作。 */
+    /** Only winners of the state transition enter the return value; otherwise a contradictory action would be sent after commit for an already-answered card. */
     @Test
     void settlePendingForTurnExcludesCardsLostToConcurrentReply() {
         when(dao.listPendingByTurn(1L, 100L))
@@ -948,7 +956,7 @@ class ConversationElicitationServiceTest {
         assertTrue(payload.getValue().contains("\"action\":\"cancel\""), payload.getValue());
     }
 
-    /** 抢不到状态转移说明别人已经把卡片终结了，不能再推一条矛盾的终态。 */
+    /** Losing the state transition means someone else already settled the card; do not push a contradictory terminal state. */
     @Test
     void noBrowserPushWhenTransitionLostToConcurrentWinner() {
         when(dao.listPendingByTurn(1L, 100L)).thenReturn(List.of(pending("req-1", 100L)));
@@ -960,7 +968,7 @@ class ConversationElicitationServiceTest {
                 anyString(), anyString());
     }
 
-    /** 推浏览器失败不该让剩下的卡片和取消流程停摆。 */
+    /** A browser push failure must not stall the remaining cards or the cancel flow. */
     @Test
     void browserPushFailureDoesNotStopRemainingCards() {
         when(dao.listPendingByTurn(1L, 100L))
@@ -976,7 +984,7 @@ class ConversationElicitationServiceTest {
                 eq("req-2"), eq("cancel"), isNull());
     }
 
-    /** 事件服务是可选注入（打破与 ConversationTurnEventService 的循环依赖）。 */
+    /** The event service is an optional injection (breaking the circular dependency with ConversationTurnEventService). */
     @Test
     void terminalStateSurvivesWithoutAnEventService() {
         ConversationElicitationService bare = new ConversationElicitationService(dao, convDao,
@@ -989,7 +997,7 @@ class ConversationElicitationServiceTest {
         verify(dao).settleIfPending(1L, 10L, "req-1", "CANCELED", null);
     }
 
-    /** 刷新页面后要能恢复未解决卡片（F16 的服务端一侧）。 */
+    /** Unresolved cards must be recoverable after a page refresh (the server side of F16). */
     @Test
     void listPendingDelegatesToDao() {
         when(dao.listPendingByConversation(1L, 10L)).thenReturn(List.of(pending("req-1", 100L)));
@@ -1043,13 +1051,13 @@ class ConversationElicitationServiceTest {
             }, response.getBody().getMessage());
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.SIMPLIFIED_CHINESE);
             assertEquals(switch(branch) {
-                case "missing" -> "此会话中不存在该问题：" + requestId;
-                case "settled" -> "此问题已结算：ANSWERED";
-                case "action" -> "不支持的问题操作：<raw>";
-                case "blank" -> "回答不能为空。";
-                case "object" -> "回答必须是 JSON 对象。";
-                case "turn" -> "问题所属轮次已不再处理中：100";
-                default -> "此问题已被并发结算：" + requestId;
+                case "missing" -> "Question not found in this conversation: " + requestId;
+                case "settled" -> "This question has already been settled: ANSWERED";
+                case "action" -> "Unsupported question action: <raw>";
+                case "blank" -> "An answer is required.";
+                case "object" -> "The answer must be a JSON object.";
+                case "turn" -> "The question's turn is no longer processing: 100";
+                default -> "This question was settled concurrently: " + requestId;
             }, new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleBiz(error).getBody().getMessage());
 
         } finally { org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext(); }

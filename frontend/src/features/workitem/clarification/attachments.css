@@ -1,4 +1,4 @@
-/* 待发送附件：输入框上方的紧凑预览行，图片给缩略图，其余给文件名块。 */
+/* Pending-send attachments: a compact preview row above the input box; thumbnails for images, file-name blocks for the rest. */
 .aw-clarify-pending-attachments {
   display: flex;
   flex-wrap: wrap;
@@ -83,7 +83,7 @@
   color: var(--aw-muted);
 }
 
-/* 历史消息附件：图片缩略图 + 文件名块共用一套间距。 */
+/* History message attachments: image thumbnails and file-name blocks share one set of spacing. */
 .aw-clarify-sent-attachments {
   display: flex;
   flex-wrap: wrap;
@@ -132,7 +132,7 @@
   color: var(--aw-muted);
 }
 
-/* 拖拽悬停提示：盖在输入区上，不拦截指针事件，避免破坏 drop 目标。 */
+/* Drag-hover hint: overlays the input area without intercepting pointer events, so the drop target is not broken. */
 .aw-clarify-drag-overlay {
   position: absolute;
   inset: 0;

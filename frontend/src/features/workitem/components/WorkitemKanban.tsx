@@ -140,24 +140,24 @@ function WorkitemCard({ item, hot, dragging, watchBusy, onToggleWatch, ...dragPr
 interface WorkitemKanbanProps {
   items: Workitem[];
   loading?: boolean;
-  /** 仅展示需要当前登录人决策的待决策工单 */
+  /** Only show pending-decision work items that require a decision from the currently logged-in user */
   onlyMine?: boolean;
-  /** 当前登录人 id，用于 onlyMine 过滤 */
+  /** Currently logged-in user id, used for onlyMine filtering */
   currentUserId?: number | null;
-  /** 需要展示的状态列，默认展示全部四列 */
+  /** Status columns to display; defaults to all four columns */
   columnKeys?: string[];
-  /** 全部筛选下当前用户的待决策汇总，数量来自服务端。 */
+  /** Pending-decision summary for the current user under the All filter; count comes from the server. */
   pendingDecisionSummary?: { name: string; count: number };
-  /** 各列的服务端真实总数，与当前加载条数无关 */
+  /** True server-side totals per column, independent of the currently loaded count */
   columnTotals?: Record<string, number>;
-  /** 各列是否还有未加载的工单 */
+  /** Whether each column still has unloaded work items */
   columnHasMore?: Record<string, boolean>;
   onLoadMore?: (key: string) => void;
   onMove?: (item: Workitem, columnKey: string) => void;
   transitionBusy?: boolean;
-  /** 关注 / 取消关注入口，由页面按权限与当前关注态注入。 */
+  /** Watch / unwatch entry, injected by the page based on permissions and current watch state. */
   onToggleWatch?: (item: Workitem) => void;
-  /** 正在提交关注状态的工单 id，仅该卡片展示 loading。 */
+  /** Id of the work item whose watch state is being submitted; only that card shows loading. */
   watchBusyId?: number | string | null;
 }
 
@@ -210,7 +210,7 @@ export function WorkitemKanban({
     const groups: Record<string, Workitem[]> = {};
     visibleColumns.forEach(col => { groups[col.key] = []; });
     items.forEach(item => {
-      // 未渲染的列（默认看板不含 CANCELED）与未知分类不落列。
+      // Unrendered columns (the default dashboard excludes CANCELED) and unknown categories don't land in any column.
       const key = statusCategoryOf(item);
       if (!groups[key]) return;
       groups[key].push(item);
@@ -226,7 +226,7 @@ export function WorkitemKanban({
         const colItems = isPending && onlyMine
           ? grouped[col.key].filter(i => isMyPendingDecision(i, currentUserId))
           : grouped[col.key];
-        // onlyMine 会在本地二次过滤，此时服务端总数不再代表可见条数
+        // onlyMine applies a second local filter, so the server total no longer represents the visible count
         const serverTotal = isPending && onlyMine ? undefined : columnTotals?.[col.key];
         const badgeCount = serverTotal ?? colItems.length;
         const hot = isPending && !onlyMine && !!pendingDecisionSummary && pendingDecisionSummary.count > 0;
@@ -253,7 +253,7 @@ export function WorkitemKanban({
             style={{
               flex: '1 1 0',
               minWidth: 260,
-              // 多列（默认 4 列）等分铺满整行；状态筛选后仅剩 1 列，保留 360px 上限并靠左
+              // Multiple columns (default 4) split the full row evenly; after status filtering only 1 column remains, keep the 360px cap and align left
               maxWidth: visibleColumns.length > 1 ? undefined : 360,
             }}
           >
@@ -271,7 +271,7 @@ export function WorkitemKanban({
             </div>
             <div className="aw-kb-col-body" style={{ flex: 1 }}>
               {colItems.length > 0 ? (
-                // 待决策列不再按决策人分组（验收返修 8/11），仅保留我的待决策高亮与 onlyMine 专属空态
+                // The pending-decision column no longer groups by decision maker (acceptance rework 8/11); only the my-pending-decision highlight and the onlyMine-specific empty state are kept
                 colItems.map(item => renderCard(item, isPending && !onlyMine && isMyPendingDecision(item, currentUserId)))
               ) : (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={isPending && onlyMine ? t('kanban.emptyDecision') : t('kanban.empty')} />

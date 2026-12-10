@@ -16,7 +16,7 @@ interface Execution {
   control?: { action?: string; phase?: string; origin?: string; requestedById?: number; requestedByName?: string;
     stopPending?: boolean; forced?: boolean } | null;
 }
-/** 一次用户发起的交付重启轮次（统一重新指派语义）。agent_id 是该轮重新指派的目标数字人。 */
+/** One user-initiated delivery restart round (unified reassign semantics). agent_id is the target agent reassigned in that round. */
 export interface RestartRound {
   restart_round: number; restart_token?: string | null; status: string; stop_reason?: string | null;
   dispatch_id?: number | null; scheduled_start_at?: string | null; requested_by?: number;
@@ -32,7 +32,7 @@ export interface RecoveryState {
   reopenReasonKey?: string | null;
 }
 const terminal = new Set(['SUCCEEDED', 'FAILED', 'TIMEOUT', 'CANCELED']);
-// 最新一轮处于进行中的正常态时不透出轮次，避免与数字人执行状态争抢。
+// When the latest round is in an in-progress normal state, don't surface rounds, to avoid competing with the agent's execution status.
 const normalRoundStatuses = new Set(['STARTED', 'STARTING']);
 const restartLabels: Record<string, string> = { get STARTING() { return i18n.t('workitem:recovery.starting'); }, get STOPPING_OLD() { return i18n.t('workitem:recovery.stoppingOld'); }, get STARTED() { return i18n.t('workitem:recovery.started'); }, get FAILED() { return i18n.t('workitem:recovery.startFailed'); }, get SUPERSEDED() { return i18n.t('workitem:recovery.superseded'); } };
 const reasons: Record<string, string> = { get AGENT_NOT_PUBLISHED() { return i18n.t('workitem:recovery.agentNotPublished'); }, get AGENT_VERSION_NOT_FOUND() { return i18n.t('workitem:recovery.versionNotFound'); }, get NO_EXECUTOR_ONLINE() { return i18n.t('workitem:recovery.noExecutor'); }, get NO_EXECUTOR_CAPACITY() { return i18n.t('workitem:recovery.noCapacity'); }, get CAPACITY_LOCK_BUSY() { return i18n.t('workitem:recovery.lockBusy'); }, get EXECUTOR_AT_CAPACITY() { return i18n.t('workitem:recovery.atCapacity'); }, get EXECUTOR_RECOVERING() { return i18n.t('workitem:recovery.executorRecovering'); }, get RUNTIME_INCOMPATIBLE() { return i18n.t('workitem:recovery.incompatible'); }, get SELECTION_INTERNAL_ERROR() { return i18n.t('workitem:recovery.selectionError'); } };
@@ -49,13 +49,14 @@ export function useRecoveryState(workitemId?: string) {
 }
 
 /**
- * 交付启动记录。按持久化的 agent_id 归属到数字人：`section` 在关注块卡身内展示全部轮次，
- * `summary` 在非关注块卡头下只透出最新异常或一个弱化折叠入口。
+ * Delivery start records. Attributed to agents by the persisted agent_id: `section` shows all rounds
+ * inside the watched block's card body; `summary` surfaces only the latest anomaly or a single
+ * de-emphasized fold entry under the unwatched block's card header.
  */
 export function DeliveryStartRecords({ rounds, variant = 'section', currentDispatchId = null }: {
   rounds: RestartRound[];
   variant?: 'section' | 'summary' | 'unattributed';
-  /** 数字人当前执行对应的派发；有值时只有挂在该派发上的轮次才算「当前这轮」，其余视为历史。 */
+  /** The dispatch corresponding to the agent's current execution; when present, only rounds attached to that dispatch count as "the current round", the rest are treated as history. */
   currentDispatchId?: number | null;
 }) {
   const { t } = useTranslation('workitem');
@@ -63,7 +64,7 @@ export function DeliveryStartRecords({ rounds, variant = 'section', currentDispa
   if (rounds.length === 0) return null;
   const ordered = [...rounds].sort((a, b) => b.restart_round - a.restart_round);
   const unattributed = variant === 'unattributed';
-  // 当前这轮：已产出当前派发时按派发归属匹配；从未派发时最新一轮就是当前尝试。
+  // Current round: when a current dispatch has been produced, match by dispatch attribution; when never dispatched, the latest round is the current attempt.
   const currentRound = currentDispatchId != null
     ? ordered.find(round => round.dispatch_id === currentDispatchId) ?? null
     : ordered[0];
@@ -71,7 +72,7 @@ export function DeliveryStartRecords({ rounds, variant = 'section', currentDispa
   const multipleRounds = ordered.length > 1;
   const hasHistoricalFailure = currentRound == null && ordered.some(round => round.status === 'FAILED');
   const canFold = multipleRounds || hasHistoricalFailure;
-  // 历史轮次异常不默认展开，也不占用摘要行。
+  // Historical round anomalies don't expand by default and don't occupy the summary row.
   if (!unattributed && !canFold && currentNormal) return null;
   const expanded = open ?? (unattributed || (variant === 'section' && !currentNormal));
   const roundLabel = (round: RestartRound) => round.restart_round === 1

@@ -128,7 +128,7 @@ class WorkspaceServiceTest {
             return null;
         }).when(workspaceDao).insert(any(WorkspaceDO.class));
         CreateWorkspaceRequest request = new CreateWorkspaceRequest();
-        request.setName("引导空间");
+        request.setName("Guide workspace");
 
         service.create(request, 7L);
 
@@ -136,7 +136,7 @@ class WorkspaceServiceTest {
         verify(eventPublisher).publishEvent(event.capture());
         WorkspaceCreatedEvent created = (WorkspaceCreatedEvent) event.getValue();
         assertEquals(77L, created.workspaceId());
-        assertEquals("引导空间", created.workspaceName());
+        assertEquals("Guide workspace", created.workspaceName());
         assertEquals(7L, created.ownerUserId());
     }
 
@@ -147,7 +147,7 @@ class WorkspaceServiceTest {
             return null;
         }).when(workspaceDao).insert(any(WorkspaceDO.class));
         CreateWorkspaceRequest request = new CreateWorkspaceRequest();
-        request.setName("新工区");
+        request.setName("New workspace");
 
         service.create(request, 7L);
 
@@ -165,7 +165,7 @@ class WorkspaceServiceTest {
         doThrow(new IllegalStateException("platform agent template missing"))
                 .when(platformAgentSeeder).seed(55L, 7L);
         CreateWorkspaceRequest request = new CreateWorkspaceRequest();
-        request.setName("新工区");
+        request.setName("New workspace");
 
         assertThrows(IllegalStateException.class, () -> service.create(request, 7L));
     }
@@ -1068,10 +1068,10 @@ class WorkspaceServiceTest {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
-        "workspaceMissing|10404|工作空间不存在|Workspace does not exist.",
-        "userEmpty|10001|用户不能为空|User is required.",
-        "userMissing|10404|用户不存在|User does not exist.",
-        "userInactive|10001|用户不可添加|User cannot be added."
+        "workspaceMissing|10404|Workspace does not exist.|Workspace does not exist.",
+        "userEmpty|10001|User is required.|User is required.",
+        "userMissing|10404|User does not exist.|User does not exist.",
+        "userInactive|10001|User cannot be added.|User cannot be added."
     })
     void customMembershipGuardRendersEnglishWithoutMutation(
             String branch, String code, String diagnostic, String english) {

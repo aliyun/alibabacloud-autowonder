@@ -42,7 +42,7 @@ public class ExecutorVO {
     /**
      * Whether {@link #version} and {@link #targetVersion} could be compared at all. {@code upgradeAvailable}
      * is false both when the executor already runs the target and when its version is unreadable
-     * ({@code 0.2.155-beta.1}, {@code dev}, never reported); only the first means 无需升级, because the
+     * ({@code 0.2.155-beta.1}, {@code dev}, never reported); only the first means no update is needed, because the
      * second is still accepted by a manual upgrade.
      */
     private boolean versionComparable;

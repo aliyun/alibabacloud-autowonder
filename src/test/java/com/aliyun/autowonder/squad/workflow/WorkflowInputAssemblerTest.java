@@ -30,8 +30,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 输入装配必须只读取线上版本、剔除跨工作空间与已删除配置，并把缺失项写进输入而不是编造内容；
- * 同时 payload 与其 SHA-256 必须始终来自同一份字节，否则缓存键会与 Chief 看到的输入脱节。
+ * Input assembly must read only online versions, drop cross-workspace and deleted configuration, and write missing
+ * items into the input instead of inventing content; the payload and its SHA-256 must always come from the same bytes,
+ * otherwise the cache key would drift from the input the Chief sees.
  */
 class WorkflowInputAssemblerTest {
 
@@ -68,15 +69,15 @@ class WorkflowInputAssemblerTest {
                 member(SQUAD, 12L, WORKSPACE), member(SQUAD, 11L, WORKSPACE),
                 member(SQUAD, 11L, WORKSPACE), member(SQUAD, 13L, WORKSPACE + 1),
                 member(SQUAD, null, WORKSPACE)));
-        AgentDO eleven = agent(11L, WORKSPACE, 88L, "实现者");
-        AgentDO twelve = agent(12L, WORKSPACE, null, "待配置");
+        AgentDO eleven = agent(11L, WORKSPACE, 88L, "Implementer");
+        AgentDO twelve = agent(12L, WORKSPACE, null, "To be configured");
         when(agentDao.listByIds(eq(WORKSPACE), anyCollection())).thenReturn(List.of(twelve, eleven));
-        AgentVersionDO version = version(88L, 11L, "开发", "AW_FS_DEV", 7L,
-                "负责实现需求", "业务背景");
+        AgentVersionDO version = version(88L, 11L, "Development", "AW_FS_DEV", 7L,
+                "Responsible for implementing the requirement", "Business background");
         when(agentVersionDao.listByIds(eq(WORKSPACE), anyCollection())).thenReturn(List.of(version));
-        when(sdlcDao.listByIds(anyCollection())).thenReturn(List.of(sdlc(7L, WORKSPACE, "交付流程")));
-        SdlcStepDO second = step(22L, 7L, 2, "验收", "GATE", false);
-        SdlcStepDO first = step(21L, 7L, 1, "实现", "EXECUTE", true);
+        when(sdlcDao.listByIds(anyCollection())).thenReturn(List.of(sdlc(7L, WORKSPACE, "Delivery flow")));
+        SdlcStepDO second = step(22L, 7L, 2, "Acceptance", "GATE", false);
+        SdlcStepDO first = step(21L, 7L, 1, "Implementation", "EXECUTE", true);
         when(sdlcStepDao.listBySdlcIds(anyCollection())).thenReturn(List.of(second, first));
 
         WorkflowInput input = assembler.assemble(WORKSPACE, SQUAD);
@@ -98,7 +99,7 @@ class WorkflowInputAssemblerTest {
                         "agent:11:sdlc:step:22:name", "agent:11:sdlc:step:22:kind",
                         "agent:11:sdlc:step:22:instructionMd"),
                 input.sources().stream().map(WorkflowInput.Source::sourceId).toList());
-        assertEquals("负责实现需求", input.sources().get(0).content());
+        assertEquals("Responsible for implementing the requirement", input.sources().get(0).content());
         assertEquals(WorkflowInput.ANALYSIS_VERSION, input.analysisVersion());
     }
 
@@ -144,13 +145,13 @@ class WorkflowInputAssemblerTest {
         when(memberDao.listBySquad(SQUAD)).thenReturn(List.of(
                 member(SQUAD, 11L, WORKSPACE), member(SQUAD, 12L, WORKSPACE),
                 member(SQUAD, 13L, WORKSPACE), member(SQUAD, 14L, WORKSPACE)));
-        AgentDO twelve = agent(12L, WORKSPACE, null, "无线上版本");
-        AgentDO thirteen = agent(13L, WORKSPACE, 99L, "版本丢失");
-        AgentDO fourteen = agent(14L, WORKSPACE, 101L, "版本错绑");
+        AgentDO twelve = agent(12L, WORKSPACE, null, "No online version");
+        AgentDO thirteen = agent(13L, WORKSPACE, 99L, "Version missing");
+        AgentDO fourteen = agent(14L, WORKSPACE, 101L, "Version misbound");
         when(agentDao.listByIds(eq(WORKSPACE), anyCollection()))
                 .thenReturn(List.of(twelve, thirteen, fourteen));
         when(agentVersionDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(version(101L, 99L, "别的成员", "X", null, null, null)));
+                .thenReturn(List.of(version(101L, 99L, "Another member", "X", null, null, null)));
 
         WorkflowInput input = assembler.assemble(WORKSPACE, SQUAD);
 
@@ -169,9 +170,9 @@ class WorkflowInputAssemblerTest {
     void disclosesBlankDocumentsAndMissingSdlcBinding() {
         when(memberDao.listBySquad(SQUAD)).thenReturn(List.of(member(SQUAD, 11L, WORKSPACE)));
         when(agentDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(agent(11L, WORKSPACE, 88L, "空配置")));
+                .thenReturn(List.of(agent(11L, WORKSPACE, 88L, "Empty configuration")));
         when(agentVersionDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(version(88L, 11L, "开发", "X", null, null, null)));
+                .thenReturn(List.of(version(88L, 11L, "Development", "X", null, null, null)));
 
         WorkflowInput input = assembler.assemble(WORKSPACE, SQUAD);
 
@@ -186,10 +187,10 @@ class WorkflowInputAssemblerTest {
     void ignoresDeletedOrForeignSdlsAndDeletedSteps() {
         when(memberDao.listBySquad(SQUAD)).thenReturn(List.of(member(SQUAD, 11L, WORKSPACE)));
         when(agentDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(agent(11L, WORKSPACE, 88L, "实现者")));
+                .thenReturn(List.of(agent(11L, WORKSPACE, 88L, "Implementer")));
         when(agentVersionDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(version(88L, 11L, "开发", "X", 7L, "负责实现", "背景")));
-        SdlcDO deleted = sdlc(7L, WORKSPACE, "已删除");
+                .thenReturn(List.of(version(88L, 11L, "Development", "X", 7L, "Responsible for implementation", "Background")));
+        SdlcDO deleted = sdlc(7L, WORKSPACE, "Deleted");
         deleted.setIsDeleted(1);
         when(sdlcDao.listByIds(anyCollection())).thenReturn(List.of(deleted));
 
@@ -198,16 +199,16 @@ class WorkflowInputAssemblerTest {
                 deletedSdlc.members().get(0).missingConfiguration());
 
         when(sdlcDao.listByIds(anyCollection()))
-                .thenReturn(List.of(sdlc(7L, WORKSPACE + 1, "别人的流程")));
+                .thenReturn(List.of(sdlc(7L, WORKSPACE + 1, "Someone else's flow")));
         assertEquals(List.of(WorkflowInputAssembler.MISSING_SDLC),
                 assembler.assemble(WORKSPACE, SQUAD).members().get(0).missingConfiguration());
 
-        when(sdlcDao.listByIds(anyCollection())).thenReturn(List.of(sdlc(7L, WORKSPACE, "交付流程")));
-        SdlcStepDO deletedStep = step(20L, 7L, 0, "已删除步骤", "EXECUTE", true);
+        when(sdlcDao.listByIds(anyCollection())).thenReturn(List.of(sdlc(7L, WORKSPACE, "Delivery flow")));
+        SdlcStepDO deletedStep = step(20L, 7L, 0, "Deleted step", "EXECUTE", true);
         deletedStep.setIsDeleted(1);
         when(sdlcStepDao.listBySdlcIds(anyCollection())).thenReturn(List.of(
-                deletedStep, step(22L, 7L, null, "无序号", "GATE", false),
-                step(21L, 7L, 1, "实现", "EXECUTE", true)));
+                deletedStep, step(22L, 7L, null, "No order", "GATE", false),
+                step(21L, 7L, 1, "Implementation", "EXECUTE", true)));
 
         WorkflowInput steps = assembler.assemble(WORKSPACE, SQUAD);
 
@@ -223,9 +224,9 @@ class WorkflowInputAssemblerTest {
                 agentVersionDao, sdlcDao, sdlcStepDao, 32);
         when(memberDao.listBySquad(SQUAD)).thenReturn(List.of(member(SQUAD, 11L, WORKSPACE)));
         when(agentDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(agent(11L, WORKSPACE, 88L, "实现者")));
+                .thenReturn(List.of(agent(11L, WORKSPACE, 88L, "Implementer")));
         when(agentVersionDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(version(88L, 11L, "开发", "X", null, "负责实现", "背景")));
+                .thenReturn(List.of(version(88L, 11L, "Development", "X", null, "Responsible for implementation", "Background")));
 
         BizException thrown = assertThrows(BizException.class,
                 () -> tiny.assemble(WORKSPACE, SQUAD));
@@ -251,13 +252,13 @@ class WorkflowInputAssemblerTest {
     private void stubSingleCompleteMember() {
         when(memberDao.listBySquad(SQUAD)).thenReturn(List.of(member(SQUAD, 11L, WORKSPACE)));
         when(agentDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(agent(11L, WORKSPACE, 88L, "实现者")));
+                .thenReturn(List.of(agent(11L, WORKSPACE, 88L, "Implementer")));
         when(agentVersionDao.listByIds(eq(WORKSPACE), anyCollection()))
-                .thenReturn(List.of(version(88L, 11L, "开发", "AW_FS_DEV", 7L,
-                        "负责实现需求", "业务背景")));
-        when(sdlcDao.listByIds(anyCollection())).thenReturn(List.of(sdlc(7L, WORKSPACE, "交付流程")));
+                .thenReturn(List.of(version(88L, 11L, "Development", "AW_FS_DEV", 7L,
+                        "Responsible for implementing the requirement", "Business background")));
+        when(sdlcDao.listByIds(anyCollection())).thenReturn(List.of(sdlc(7L, WORKSPACE, "Delivery flow")));
         when(sdlcStepDao.listBySdlcIds(anyCollection()))
-                .thenReturn(List.of(step(21L, 7L, 1, "实现", "EXECUTE", true)));
+                .thenReturn(List.of(step(21L, 7L, 1, "Implementation", "EXECUTE", true)));
     }
 
     private void assertSquadNotFound() {
@@ -270,7 +271,7 @@ class WorkflowInputAssemblerTest {
         SquadDO squad = new SquadDO();
         squad.setId(SQUAD);
         squad.setTenantId(tenantId);
-        squad.setName("交付小队");
+        squad.setName("Delivery squad");
         squad.setIsDeleted(isDeleted);
         return squad;
     }
@@ -325,7 +326,7 @@ class WorkflowInputAssemblerTest {
         step.setName(name);
         step.setKind(kind);
         step.setRequired(required);
-        step.setInstructionMd(name + "说明");
+        step.setInstructionMd(name + " instructions");
         return step;
     }
 }

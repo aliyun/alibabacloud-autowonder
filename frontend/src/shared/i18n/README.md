@@ -12,20 +12,22 @@ User-authored names, prompts, editable templates, logs, AI output and API payloa
 
 Use `useLocale()` for locale selection. Use the singleton-aware `formatDateTime` and `formatNumber` helpers while subscribing with `useLocale` or `useTranslation` during render. Language changes must not change time zones, remount forms, clear drafts or rewrite user content.
 
-| Chinese | English |
-| --- | --- |
-| 工作空间 | Workspace |
-| 工单 | Work item |
-| 数字员工 | Agent |
-| 平台智能体 | Platform agent |
-| 小队 | Squad |
-| 执行器 | Executor |
-| 产物 | Artifact |
-| 技能 | Skill |
-| 澄清 | Clarification |
-| 交付 | Delivery |
-| 定时任务 | Scheduled task |
-| SDLC 流程 | SDLC workflow |
+Canonical UI terms:
+
+| Canonical English |
+| --- |
+| Workspace |
+| Work item |
+| Agent |
+| Platform agent |
+| Squad |
+| Executor |
+| Artifact |
+| Skill |
+| Clarification |
+| Delivery |
+| Scheduled task |
+| SDLC workflow |
 
 From `frontend/`, run:
 

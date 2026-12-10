@@ -18,11 +18,11 @@ class PlatformSkillCatalogWorkbenchCreateTest {
     @Test
     void workbenchCreateSkillShipsBundledInstructions() {
         PlatformSkillVO skill = catalog.get(PlatformSkillCatalog.WORKBENCH_CREATE_SKILL_ID);
-        assertEquals("AutoWonder 工作台智能新建工单", skill.getName());
+        assertEquals("AutoWonder Workbench Smart Workitem Creation", skill.getName());
         String spec = skill.getInstallSpec();
         assertTrue(spec.contains("\"instructions\""));
-        // 正文来自 classpath 资源，而不是仅回落下发描述。
-        assertTrue(spec.contains("工作台智能新建工单"));
+        // The body comes from the classpath resource, not just the fallback description.
+        assertTrue(spec.contains("Workbench Smart Workitem Creation"));
         assertTrue(spec.contains("autowonder.create_workitem"));
     }
 

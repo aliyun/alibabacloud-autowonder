@@ -85,7 +85,7 @@ function convergedSubStepStatus(status: SubStep['status'], terminal: TerminalKin
   return isFailurePoint ? 'failed' : 'done';
 }
 
-// 终态收敛：run/工单已终态但步骤事件流不完整（缺 completed 事件）时，把仍为 active 的步骤映射到与终态一致的展示状态。
+// Terminal convergence: when the run/work item is terminal but the step event stream is incomplete (missing completed events), map steps still active to display states consistent with the terminal state.
 export function convergeStepsForTerminalStatus(steps: DeliveryStep[], terminalStatus?: string | null): ConvergedDeliveryStep[] {
   const terminal = normalizeTerminalStatus(terminalStatus);
   if (!terminal) return steps.map((step) => ({ ...step }));
@@ -412,7 +412,7 @@ function StepCard({ step, index, attempts, renderControlTimeline, collapsible = 
 
 function StepList({ steps, renderControlTimeline, collapsible, feedAttempt }: { steps: ConvergedDeliveryStep[]; collapsible?: boolean; feedAttempt?: DispatchAttempt } & Pick<DeliveryProgressProps, 'renderControlTimeline'>) {
   const attemptsByStep = buildAttemptViews(steps);
-  // 同一 dispatch 的活动流只挂一处：最后一个有执行记录的阶段（默认展开），避免逐阶段重复。
+  // The activity feed for one dispatch is mounted in only one place: the last stage with execution records (expanded by default), avoiding per-stage duplication.
   const lastWithAttempts = steps.map(step => (attemptsByStep.get(step.stepId)?.length ?? 0) > 0).lastIndexOf(true);
   const feedHostIndex = !collapsible ? -1 : lastWithAttempts >= 0 ? lastWithAttempts : steps.length - 1;
 
@@ -475,10 +475,10 @@ export function WorkflowPlanSummary({ plan }: { plan: WorkflowPlan }) {
 }
 
 function statusLabel(status: AgentDeliveryProgress['status'], executionStatus?: string | null, waitingReason?: string | null) {
-  // 超时是独立的终态，不能沿用「失败」；等待/暂停中的状态也要用对应的提示色。
+  // Timeout is a separate terminal state and must not reuse "Failed"; waiting/pausing states also need their corresponding hint colors.
   if (executionStatus === 'TIMEOUT') return { text: i18n.t('workitem:recovery.timeout'), color: 'error' };
   if (status === 'active' && executionStatus) {
-    // 暂停失败是执行器未确认的失败结果，按错误色提示，不能混进「暂停中」的等待态。
+    // Pause failed is a failure result the executor never acknowledged; show it in the error color, not mixed into the "Pausing" waiting state.
     if (executionStatus === 'PAUSE_FAILED') return { text: dispatchExecutionLabel(executionStatus, waitingReason), color: 'error' };
     const waiting = ['PENDING', 'PACKAGING', 'PAUSED', 'PAUSING', 'WAITING_FOR_PAUSE'].includes(executionStatus);
     return { text: dispatchExecutionLabel(executionStatus, waitingReason), color: executionStatus === 'PENDING' ? 'default' : waiting ? 'warning' : 'processing' };
@@ -593,7 +593,7 @@ function AuthoritativeExecutionProcessGraph({ processGraph, entries, onOpenTrace
   const positions = new Map(nodes.map((node, index) => [node.key, { x: 64 + lanes.indexOf(laneKey(node)) * laneSpacing, y: 48 + index * rowSpacing }]));
   const nodesByKey = new Map(nodes.map(node => [node.key, node]));
   const fit = (widthOnly = false) => {
-    // 按内容实际边界适配：固定宽度公式右侧多留了同泳道回环线的余量，会让左右留白不对称
+    // Fit to the content's actual bounds: the fixed-width formula leaves extra room on the right for same-lane loop-back lines, making left/right margins asymmetric
     const box = content.current?.getBBox?.();
     const bounds = box && box.width > 0 ? { x: box.x, width: box.width } : { x: 0, width };
     const inner = size.width - 48;
@@ -952,7 +952,7 @@ function DispatchFailureDetails({ dispatchId, error, status }: { dispatchId: num
   </div>;
 }
 
-/** 关注行的底色与左轨沿用卡头 Tag 的状态语义：完成=成功、失败=错误、等待=警告、执行中=主色、未运行=中性。 */
+/** The attention row's background and left rail reuse the card-head Tag's status semantics: done=success, failed=error, waiting=warning, running=primary, not run=neutral. */
 function agentToneClass(color: string): string {
   return color === 'success' ? 'is-done'
     : color === 'error' ? 'is-error'
@@ -967,7 +967,7 @@ function executionStatusColor(status: string | null): string {
     : status === 'CANCELED' || !status ? 'default' : 'processing';
 }
 
-/** 折叠轨道发起的工作台打开请求：token 每次递增，DeliveryWorkbench 据 token 变化应用并打开模态。 */
+/** Workbench open request raised by the collapsed rail: the token increments each time; DeliveryWorkbench applies it and opens the modal on token change. */
 export interface WorkbenchEntryRequest {
   token: number;
   tab: string;
@@ -991,9 +991,9 @@ function currentExecutionEntry(entries: ExecutionEntry[], agent: ConvergedAgentP
     ?? [...entries].reverse().find(entry => entry.agent.agentId === agent.agentId) ?? null;
 }
 
-// 原型 05 右栏交付轨道：side-kpis（当前阶段/累计 Credits）+ agent-rows（数字人行 + 当前执行原位展开）
-// + 查看交付详情按钮 + rail-note。详情模态由 entry request 打开。
-// 轨道元信息分隔符：模块级常量避免 JSX 内裸标点被 AST 文案检查器误拦。
+// Prototype 05 right-column delivery rail: side-kpis (current stage / cumulative Credits) + agent-rows (agent row + current execution expanded in place)
+// + view delivery details button + rail-note. The details modal opens via the entry request.
+// Rail meta separators: module-level constants keep bare punctuation in JSX from being flagged by the AST copy checker.
 const META_SEPARATOR = ' · ';
 const EMDASH = '—';
 const DOT_MARK = '·';
@@ -1023,7 +1023,7 @@ function railNotice(t: (key: string, options?: Record<string, unknown>) => strin
   return null;
 }
 
-/** 关注块的卡身：执行详情（只看当前/最近一次）+ 动作，数字人身份只在卡头出现一次。 */
+/** Card body of the attention block: execution details (current/latest only) + actions; the agent identity appears only once, in the card head. */
 function AgentExecutionBody({ agent, entry, isLive, stageName, artifacts, onOpen, onAction, pendingAction }: {
   agent: ConvergedAgentProgress;
   entry: ExecutionEntry | null;
@@ -1085,7 +1085,7 @@ function DeliveryRail({ agents, progress, artifacts, restartsByAgent, onOpenWork
   const currentAgent = activeAgent(agents);
   const attentionCandidate = attentionAgentOf(agents);
   const currentEntry = currentExecutionEntry(entries, currentAgent);
-  // 与 DeliveryWorkbench.defaultEntry 同规则：当前执行 → 关注数字人最近一次 → 全局最后一次。
+  // Same rule as DeliveryWorkbench.defaultEntry: current execution → attention agent's latest → global last.
   const defaultEntry = currentEntry
     ?? (attentionCandidate ? [...entries].reverse().find(entry => entry.agent.agentId === attentionCandidate.agentId) ?? null : null)
     ?? entries[entries.length - 1]
@@ -1094,7 +1094,7 @@ function DeliveryRail({ agents, progress, artifacts, restartsByAgent, onOpenWork
   const focusAgent = currentAgent ?? attention;
   const focusEntry = focusAgent ? currentExecutionEntry(entries, focusAgent) : null;
   const isLive = currentAgent != null;
-  // 旧折叠卡 attentionLabel 的取消/暂停意图判定下沉到每个数字人行，保证「正在结束」等状态在轨道上不丢。
+  // The cancel/pause intent detection from the old collapsed card's attentionLabel moves down to each agent row, so states like "Ending" are not lost on the rail.
   const agentLabel = (agent: ConvergedAgentProgress) => {
     if (agent.steps.some(step => step.attempts?.some(attempt => attempt.cancelRequested && attempt.status === 'PAUSING'))) return { text: t('delivery.ending'), color: 'warning' };
     if (agent.steps.some(stepIsPausing)) return { text: t('delivery.pausing'), color: 'warning' };
@@ -1105,7 +1105,7 @@ function DeliveryRail({ agents, progress, artifacts, restartsByAgent, onOpenWork
     ?? (attention ? [...attention.steps].reverse().find(step => step.status !== 'pending') ?? null : null);
   const stageName = stageStep?.name ?? entryStageName(currentEntry);
   const stageLabel = attention ? agentLabel(attention) : null;
-  // PENDING/PACKAGING 的「当前阶段」写的是目标阶段，副标必须是等待态而不是「进行中」。
+  // For PENDING/PACKAGING the "current stage" names the target stage; the subtitle must be a waiting state, not "In progress".
   const stageNote = stageName && stageLabel ? (currentEntry?.attempt.status === 'RUNNING' ? t('delivery.railInProgress') : stageLabel.text) : null;
   const squadIdle = agents.length > 0 && entries.length === 0 && attentionCandidate == null;
   const dispatchCountByAgent = useMemo(() => {
@@ -1114,7 +1114,7 @@ function DeliveryRail({ agents, progress, artifacts, restartsByAgent, onOpenWork
     return map;
   }, [entries]);
   const totalUsage = progress?.totalUsage ?? null;
-  // 轨道只列参与者；有重启轮次但从未派发的目标数字人也补一行，承载启动失败的轮次。
+  // The rail lists participants only; target agents with restart rounds but no dispatch also get a row to carry launch-failed rounds.
   const visibleAgents = agents.filter(agent => (dispatchCountByAgent.get(agent.agentId) ?? 0) > 0
     || agent.status === 'active' || agent.status === 'paused' || agent.status === 'failed'
     || (restartsByAgent.get(agent.agentId)?.length ?? 0) > 0);
@@ -1173,7 +1173,7 @@ function DeliveryRail({ agents, progress, artifacts, restartsByAgent, onOpenWork
         const credits = agent.usage?.credits;
         const dispatchMeta = dispatchCount > 0 ? t('delivery.railDispatchCount', { count: dispatchCount }) : '';
         const agentRounds = restartsByAgent.get(agent.agentId) ?? [];
-        // 轮次是否属于「当前这轮」以当前执行派发为准，历史失败轮次不默认展开。
+        // Whether a round belongs to "the current round" is decided by the current execution's dispatch; historical failed rounds are not expanded by default.
         const agentDispatchId = currentExecutionEntry(entries, agent)?.dispatchId ?? null;
         const tone = agentToneClass(label.color);
         return <section key={agent.agentId}
@@ -1248,7 +1248,7 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
   progress: DeliveryProgressModel | null | undefined;
   artifacts: Artifact[];
   artifactsLoading?: boolean;
-  /** 折叠轨道（DeliveryRail）发起的工作台打开请求：token 递增触发，附带初始 tab 与固定选择。 */
+  /** Workbench open request raised by the collapsed rail (DeliveryRail): triggered by an incrementing token, carrying the initial tab and pinned selection. */
   entry?: WorkbenchEntryRequest | null;
 } & Pick<DeliveryProgressProps, 'onExecutionAction' | 'pendingExecutionAction' | 'renderRecovery' | 'renderControlTimeline'>) {
   const { t } = useTranslation('workitem');
@@ -1273,7 +1273,7 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
   const [showAllExecutions, setShowAllExecutions] = useState(false);
   const [expandedAgents, setExpandedAgents] = useState<number[]>([]);
   const [collapsedAgents, setCollapsedAgents] = useState<number[]>([]);
-  // 数字人行只固定员工、不固定会话，仍跟随该员工最近一次执行；只有选中历史 Dispatch 才退出跟随。
+  // An agent row pins the agent, not the dispatch: it still follows that agent's latest execution; only selecting a historical Dispatch exits the follow.
   const followCurrent = pinnedDispatch === null;
   const selectedEntry = pinnedDispatch !== null ? entries.find(entry => entry.dispatchId === pinnedDispatch) : pinnedAgent !== null ? [...entries].reverse().find(entry => entry.agent.agentId === pinnedAgent) : defaultEntry;
   const selectedAgent = pinnedAgent !== null ? agents.find(agent => agent.agentId === pinnedAgent) : selectedEntry?.agent ?? attentionAgent ?? agents[agents.length - 1];
@@ -1295,7 +1295,7 @@ function DeliveryWorkbench({ agents, progress, artifacts, artifactsLoading, onEx
   useEffect(() => {
     if (!entry) return;
     setTab(entry.tab);
-    // 仅显式传入的固定选择才覆盖：工作台入口按钮沿用当前会话，轨道行/当前执行卡按需固定。
+    // Only explicitly passed pinned selections override: the workbench entry button keeps the current conversation; rail rows / current-execution cards pin as needed.
     if (entry.pinnedAgent !== undefined) setPinnedAgent(entry.pinnedAgent);
     if (entry.pinnedDispatch !== undefined) setPinnedDispatch(entry.pinnedDispatch);
     if (entry.pinnedAgent !== undefined || entry.pinnedDispatch !== undefined) setSelectedStepId(null);
@@ -1506,7 +1506,7 @@ function DeliveryProgressView({ showWorkflowPlan = true, steps = [], progress, a
     if (action === 'pause') onPause?.(attempt.dispatchId);
     if (action === 'resume') onContinue?.(attempt.dispatchId);
   });
-  // 只用持久化的数字人归属展示各自轮次；缺少归属的旧记录在工单层级显示。
+  // Show each agent's rounds using only the persisted agent attribution; old records lacking attribution are shown at the work-item level.
   const restartsByAgent = useMemo(() => {
     const grouped = new Map<number, RestartRound[]>();
     restarts.forEach(round => {
@@ -1550,7 +1550,7 @@ function DeliveryProgressView({ showWorkflowPlan = true, steps = [], progress, a
         status: terminal ? terminal === 'SUCCEEDED' ? 'finished' : terminal === 'FAILED' ? 'failed' : 'cancelled' : status,
         durationMs: execution.durationMs, steps: [] });
     });
-    // 0 派发但被再次交付的目标数字人也要有一行，否则启动失败的轮次无处归属。
+    // Target agents re-delivered with 0 dispatches also need a row, otherwise launch-failed rounds have nowhere to belong.
     restartsByAgent.forEach((rounds, agentId) => {
       if (agents.some(agent => agent.agentId === agentId)) return;
       agents.push({ agentId, agentName: rounds.find(round => round.agent_name)?.agent_name ?? EMDASH,

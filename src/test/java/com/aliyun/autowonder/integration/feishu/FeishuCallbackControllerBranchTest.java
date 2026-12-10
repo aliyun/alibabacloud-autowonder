@@ -129,21 +129,21 @@ class FeishuCallbackControllerBranchTest {
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
         verify(api).replyForConfig(config, "om_group",
-                "群信息\n群 ID：oc_group\n绑定状态：未绑定\n启用状态：已停用", "om_group");
+                "Group info\nGroup ID: oc_group\nBinding status: Not bound\nEnabled: Disabled", "om_group");
 
         var enabled = binding("ENABLED");
         when(bindings.findShared(50L, "oc_group")).thenReturn(enabled);
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
         verify(api).replyForConfig(config, "om_group",
-                "群信息\n群 ID：oc_group\n绑定状态：已绑定\n启用状态：已启用", "om_group");
+                "Group info\nGroup ID: oc_group\nBinding status: Bound\nEnabled: Enabled", "om_group");
 
         var disabled = binding("DISABLED");
         when(bindings.findShared(50L, "oc_group")).thenReturn(disabled);
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());
         verify(api).replyForConfig(config, "om_group",
-                "群信息\n群 ID：oc_group\n绑定状态：已绑定\n启用状态：已停用", "om_group");
+                "Group info\nGroup ID: oc_group\nBinding status: Bound\nEnabled: Disabled", "om_group");
         verifyNoInteractions(inbox);
     }
 
@@ -164,7 +164,7 @@ class FeishuCallbackControllerBranchTest {
         String url = "/api/integrations/feishu/group-callback?configId=50";
         String body = groupEvent("cli_shared", "group", "@_user_1 绑定群聊:whatever-code", null,
                 "user", "@_user_1", "ou_bot", "im.message.receive_v1");
-        String expected = "群确认已取消，请在空间消息渠道集成中管理群绑定。";
+        String expected = "Group confirmation has been removed. Manage group bindings in the workspace message-channel integration.";
 
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isOk());

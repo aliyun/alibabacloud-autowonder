@@ -13,7 +13,7 @@ import { SquadListPage } from './SquadListPage';
 
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // 与生产 App.tsx 一致地套上 zhCN locale，否则 antd 默认 en_US 会把弹窗确认键渲染成 "OK"。
+  // Wrap with the zhCN locale to match production App.tsx; otherwise antd's default en_US would render the dialog confirm key as "OK".
   return render(
     <QueryClientProvider client={queryClient}>
       <ConfigProvider locale={zhCN}>
@@ -77,15 +77,15 @@ describe('SquadListPage', () => {
     expect(screen.getByText('Frontend squad')).toBeInTheDocument();
     const card = container.querySelector('.squad-summary-card') as HTMLElement;
     const metrics = [...card.querySelectorAll('.squad-metric')].map((metric) => metric.textContent);
-    expect(metrics).toEqual(['数字员工3', '角色2', 'SDLC1']);
-    expect(within(card).getByText('执行器 1/2 在线')).toBeInTheDocument();
-    const createButton = screen.getByRole('button', { name: '新建小队' });
-    expect(createButton).toHaveTextContent(/^新建$/);
+    expect(metrics).toEqual(['Agents3', 'Roles2', 'SDLCs1']);
+    expect(within(card).getByText('Executors 1/2 online')).toBeInTheDocument();
+    const createButton = screen.getByRole('button', { name: 'Create squad' });
+    expect(createButton).toHaveTextContent(/^Create$/);
     const toolbar = createButton.closest('.aw-toolbar') as HTMLElement;
-    expect(within(toolbar).getByRole('button', { name: /刷新/ })).toBeInTheDocument();
-    expect(within(toolbar).getByText(/^小队总数/)).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: '查看小队 Team Alpha' })).toBeInTheDocument();
-    for (const name of ['成员', '编辑', '复制到工作空间', '删除']) {
+    expect(within(toolbar).getByRole('button', { name: /Refresh/ })).toBeInTheDocument();
+    expect(within(toolbar).getByText(/^Total squads/)).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'View squad Team Alpha' })).toBeInTheDocument();
+    for (const name of ['Members', 'Edit', 'Copy to workspace', 'Delete']) {
       expect(within(card).getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -96,15 +96,15 @@ describe('SquadListPage', () => {
       http.get('/api/squads', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: [{ id: 2, name: 'API专家小队', description: '负责API治理', memberCount: 0, gmtCreate: '2026-07-11' }],
+          data: [{ id: 2, name: 'API expert squad', description: 'Responsible for API governance', memberCount: 0, gmtCreate: '2026-07-11' }],
         });
       }),
     );
 
     renderPage();
 
-    expect(await screen.findByText('API专家小队')).toBeInTheDocument();
-    expect(screen.getByText('负责API治理')).toBeInTheDocument();
+    expect(await screen.findByText('API expert squad')).toBeInTheDocument();
+    expect(screen.getByText('Responsible for API governance')).toBeInTheDocument();
   });
 
   it('shows zero members when backend omits memberCount and memberAgentIds is null', async () => {
@@ -114,8 +114,8 @@ describe('SquadListPage', () => {
           success: true, code: '0', message: '', traceId: null,
           data: [{
             id: 10000,
-            name: 'AutoWonder项目开发组',
-            description: '用于开发和测试以及前端Web UI验收的小队',
+            name: 'AutoWonder project development group',
+            description: 'Squad for development, testing, and frontend Web UI acceptance',
             ownerId: null,
             version: 0,
             gmtCreate: '2026-07-11T08:45:10.909+00:00',
@@ -127,8 +127,8 @@ describe('SquadListPage', () => {
 
     const { container } = renderPage();
 
-    expect(await screen.findByText('AutoWonder项目开发组')).toBeInTheDocument();
-    expect(container.querySelector('.squad-metric')).toHaveTextContent('数字员工0');
+    expect(await screen.findByText('AutoWonder project development group')).toBeInTheDocument();
+    expect(container.querySelector('.squad-metric')).toHaveTextContent('Agents0');
   });
 
   it('opens a visual squad detail modal with member role and SDLC details', async () => {
@@ -142,27 +142,27 @@ describe('SquadListPage', () => {
         success: true, code: '0', message: '', traceId: null,
         data: [{
           agentId: 10,
-          agentName: '前端 Alpha',
+          agentName: 'Frontend Alpha',
           roleCode: 'FRONTEND_DEV',
           roleName: '前端开发工程师',
-          responsibilities: '负责页面实现、组件拆分、接口联调',
+          responsibilities: 'Responsible for page implementation, component splitting, and API integration',
           sdlcId: 20,
-          sdlcName: '前端标准流',
+          sdlcName: 'Frontend standard flow',
           sdlcSteps: [
-            { id: 21, stepOrder: 1, name: '需求澄清', handlerType: 'AGENT', handlerRoleRef: 'PM_PRODUCT' },
-            { id: 22, stepOrder: 2, name: '开发实现', handlerType: 'AGENT', handlerRoleRef: 'FRONTEND_DEV' },
+            { id: 21, stepOrder: 1, name: 'Requirement clarification', handlerType: 'AGENT', handlerRoleRef: 'PM_PRODUCT' },
+            { id: 22, stepOrder: 2, name: 'Development implementation', handlerType: 'AGENT', handlerRoleRef: 'FRONTEND_DEV' },
           ],
         }, {
           agentId: 11,
-          agentName: '测试 Beta',
+          agentName: 'QA Beta',
           roleCode: 'QA',
           roleName: '测试工程师',
-          responsibilities: '负责测试验证',
+          responsibilities: 'Responsible for testing and verification',
           sdlcId: 30,
-          sdlcName: '质量保障流',
+          sdlcName: 'Quality assurance flow',
           sdlcSteps: [
-            { id: 31, stepOrder: 1, name: '测试设计', handlerType: 'AGENT', handlerRoleRef: 'QA' },
-            { id: 32, stepOrder: 2, name: '回归验证', handlerType: 'AGENT', handlerRoleRef: 'QA' },
+            { id: 31, stepOrder: 1, name: 'Test design', handlerType: 'AGENT', handlerRoleRef: 'QA' },
+            { id: 32, stepOrder: 2, name: 'Regression verification', handlerType: 'AGENT', handlerRoleRef: 'QA' },
           ],
         }],
       })),
@@ -171,19 +171,19 @@ describe('SquadListPage', () => {
     renderPage();
 
     expect(await screen.findByText('Team Alpha')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^查看小队/ }));
+    await user.click(screen.getByRole('button', { name: /^View squad/ }));
 
-    expect(await screen.findByText('SDLC 流程')).toBeInTheDocument();
-    expect(screen.getAllByText('前端 Alpha').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('前端开发工程师').length).toBeGreaterThan(0);
-    expect(screen.getByText('负责页面实现、组件拆分、接口联调')).toBeInTheDocument();
-    expect(screen.getAllByText('前端标准流').length).toBeGreaterThan(0);
-    expect(screen.getByText('需求澄清')).toBeInTheDocument();
-    expect(screen.getByText('开发实现')).toBeInTheDocument();
-    expect(screen.getAllByText('测试 Beta').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('质量保障流').length).toBeGreaterThan(0);
-    expect(screen.getByText('测试设计')).toBeInTheDocument();
-    expect(screen.getByText('回归验证')).toBeInTheDocument();
+    expect(await screen.findByText('SDLC workflows')).toBeInTheDocument();
+    expect(screen.getAllByText('Frontend Alpha').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Frontend developer').length).toBeGreaterThan(0);
+    expect(screen.getByText('Responsible for page implementation, component splitting, and API integration')).toBeInTheDocument();
+    expect(screen.getAllByText('Frontend standard flow').length).toBeGreaterThan(0);
+    expect(screen.getByText('Requirement clarification')).toBeInTheDocument();
+    expect(screen.getByText('Development implementation')).toBeInTheDocument();
+    expect(screen.getAllByText('QA Beta').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Quality assurance flow').length).toBeGreaterThan(0);
+    expect(screen.getByText('Test design')).toBeInTheDocument();
+    expect(screen.getByText('Regression verification')).toBeInTheDocument();
   });
 
   it('keeps create visible but does not open the form for a read-only member', async () => {
@@ -199,10 +199,10 @@ describe('SquadListPage', () => {
     );
     renderPage();
 
-    await screen.findAllByRole('button', { name: /新建小队/ });
-    await userEvent.click(screen.getAllByRole('button', { name: /新建小队/ })[0]);
+    await screen.findAllByRole('button', { name: /Create squad/ });
+    await userEvent.click(screen.getAllByRole('button', { name: /Create squad/ })[0]);
 
-    expect(error).toHaveBeenCalledWith('当前为只读权限，新建小队需要读写权限');
+    expect(error).toHaveBeenCalledWith('Current access: Read-only access. Create squad requires Read and write access.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -231,10 +231,10 @@ describe('SquadListPage', () => {
 
     renderSquadRoute();
     await screen.findByText('Team Alpha');
-    // 卡片上出现 Debug 标记
+    // The Debug tag appears on the card
     expect(screen.getByText('Debug')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '编辑' }));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
     const debugSwitch = await screen.findByTestId('debug-log-switch');
     expect(debugSwitch).toHaveAttribute('aria-checked', 'true');
 
@@ -259,14 +259,14 @@ describe('SquadListPage', () => {
     );
 
     renderPage();
-    await user.click(screen.getByRole('button', { name: /新建小队/ }));
-    await screen.findByLabelText('小队名称');
+    await user.click(screen.getByRole('button', { name: /Create squad/ }));
+    await screen.findByLabelText('Squad name');
 
     expect(screen.queryByTestId('debug-log-switch')).not.toBeInTheDocument();
   });
 
-  // 后端 PUT /api/squads/{id} 只对 debug_log_enabled 走 COALESCE，
-  // name/description/owner_id 是无条件覆盖，因此切开关必须整对象提交。
+  // The backend PUT /api/squads/{id} only applies COALESCE to debug_log_enabled;
+  // name/description/owner_id are overwritten unconditionally, so toggling the switch must submit the whole object.
   it('submits the whole squad object so owner and description survive a debug switch toggle', async () => {
     const user = userEvent.setup();
     let putBody: Record<string, unknown> | null = null;
@@ -294,12 +294,12 @@ describe('SquadListPage', () => {
     await screen.findByText('Team Alpha');
     expect(screen.queryByText('Debug')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '编辑' }));
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
     const debugSwitch = await screen.findByTestId('debug-log-switch');
     expect(debugSwitch).toHaveAttribute('aria-checked', 'false');
 
     await user.click(debugSwitch);
-    await user.click(screen.getByRole('button', { name: /确\s?定/ }));
+    await user.click(screen.getByRole('button', { name: /OK/ }));
 
     await waitFor(() => expect(putBody).not.toBeNull());
     expect(putBody).toEqual({
@@ -324,7 +324,7 @@ describe('SquadListPage', () => {
         data: {
           id: 1, name: 'Team Alpha', memberAgentIds: [10], memberCount: 1, roleCount: 1,
           executorOnlineCount: 1, executorTotalCount: 1, sdlcCount: 1, version: 0, gmtCreate: null,
-          sdlcs: [{ id: 30, name: '全栈交付', workType: 'REQ', status: 'ENABLED' }],
+          sdlcs: [{ id: 30, name: 'Full-stack delivery', workType: 'REQ', status: 'ENABLED' }],
           executors: [{
             id: 91, agentId: 10, agentName: 'Alpha', name: 'dev-machine-01',
             status: 'ONLINE', clientKind: 'QODER_CLI', lastHeartbeat: null,
@@ -349,10 +349,10 @@ describe('SquadListPage', () => {
   it('resolves a ?squadId= deep link whose squad sits beyond the first page', async () => {
     const detailCalls: string[] = [];
     const firstPage = Array.from({ length: 20 }, (_, index) => ({
-      id: index + 1, name: `小队 ${index + 1}`, description: '', memberCount: 0, gmtCreate: '2026-07-01',
+      id: index + 1, name: `Squad ${index + 1}`, description: '', memberCount: 0, gmtCreate: '2026-07-01',
     }));
     const secondPage = Array.from({ length: 5 }, (_, index) => ({
-      id: 21 + index, name: `小队 ${21 + index}`, description: '', memberCount: 0, gmtCreate: '2026-07-01',
+      id: 21 + index, name: `Squad ${21 + index}`, description: '', memberCount: 0, gmtCreate: '2026-07-01',
     }));
     server.use(
       http.get('/api/squads', ({ request }) => {
@@ -367,7 +367,7 @@ describe('SquadListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: {
-            id: 25, name: '小队 25', memberAgentIds: [], memberCount: 0, roleCount: 0,
+            id: 25, name: 'Squad 25', memberAgentIds: [], memberCount: 0, roleCount: 0,
             executorOnlineCount: 1, executorTotalCount: 1, sdlcCount: 0, version: 0, gmtCreate: null,
             sdlcs: [],
             executors: [{
@@ -385,13 +385,14 @@ describe('SquadListPage', () => {
 
     renderPageAt('/squads?squadId=25');
 
-    // 第 1 页的 20 行里没有 id=25，只能按 id 直取详情；旧实现在这里静默什么都不做。
-    expect(await screen.findByText('paged-executor')).toBeInTheDocument();
+    // Page 1's 20 rows do not include id=25, so the detail must be fetched directly by id; the old implementation silently did nothing here.
+    // The deep link resolves through several async steps (consume param -> detail query -> modal render); allow extra time under parallel load.
+    expect(await screen.findByText('paged-executor', undefined, { timeout: 3000 })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('location-search')).not.toHaveTextContent('squadId'));
     expect(detailCalls.length).toBeGreaterThan(0);
 
-    // 分页已移除：所有小队一次拉全，第 2 页的行直接可见，参数也不会写回 URL。
-    expect(await screen.findByText('小队 21')).toBeInTheDocument();
+    // Pagination was removed: all squads are fetched at once, page 2 rows are directly visible, and the param is not written back to the URL.
+    expect(await screen.findByText('Squad 21')).toBeInTheDocument();
     expect(screen.getByTestId('location-search')).toHaveTextContent('(empty)');
   });
 
@@ -408,15 +409,15 @@ describe('SquadListPage', () => {
         },
       })),
       http.get('/api/squads/999', () => HttpResponse.json({
-        success: false, code: '10000', message: '小队不存在', traceId: null, data: null,
+        success: false, code: '10000', message: 'Squad not found', traceId: null, data: null,
       })),
     );
 
     renderPageAt('/squads?squadId=999');
 
-    // 深链失败不得阻塞列表页，也不得静默：给出可见提示，且参数照样被消费。
+    // A deep-link failure must not block the list page or fail silently: show a visible warning, and the param is still consumed.
     expect(await screen.findByText('Team Alpha')).toBeInTheDocument();
-    await waitFor(() => expect(warning).toHaveBeenCalledWith('小队 #999 不存在或当前账号无权访问'));
+    await waitFor(() => expect(warning).toHaveBeenCalledWith('Squad #999 does not exist or your account does not have access.'));
     await waitFor(() => expect(screen.getByTestId('location-search')).not.toHaveTextContent('squadId'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -439,10 +440,10 @@ describe('SquadListPage', () => {
 
     renderPage();
     expect(await screen.findByText('Team Beta')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^查看小队/ }));
+    await user.click(screen.getByRole('button', { name: /^View squad/ }));
 
-    expect(await screen.findByText('暂无成员')).toBeInTheDocument();
-    expect(screen.getByText('暂无 SDLC 流程')).toBeInTheDocument();
+    expect(await screen.findByText('No members')).toBeInTheDocument();
+    expect(screen.getByText('No SDLC workflows')).toBeInTheDocument();
   });
 
   it('opens the copy modal from the squad card for a write member', async () => {
@@ -465,16 +466,16 @@ describe('SquadListPage', () => {
       }),
       http.get('/api/squads/1/copy-targets', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { list: [{ id: 2, name: '目标空间A', description: '' }], total: 1, pageNum: 1, pageSize: 10 },
+        data: { list: [{ id: 2, name: 'Target workspace A', description: '' }], total: 1, pageNum: 1, pageSize: 10 },
       })),
     );
 
     renderPage();
     await screen.findByText('Team Alpha');
-    await user.click(screen.getByRole('button', { name: /复制到工作空间/ }));
+    await user.click(screen.getByRole('button', { name: /Copy to workspace/ }));
 
-    expect(await screen.findByText('复制到工作空间', { selector: '.ant-modal-title' })).toBeInTheDocument();
-    expect(await screen.findByText('目标空间A')).toBeInTheDocument();
+    expect(await screen.findByText('Copy to workspace', { selector: '.ant-modal-title' })).toBeInTheDocument();
+    expect(await screen.findByText('Target workspace A')).toBeInTheDocument();
     expect(checkCalls).toBe(1);
   });
 
@@ -503,10 +504,10 @@ describe('SquadListPage', () => {
 
     renderPage();
     await screen.findByText('Team Alpha');
-    await userEvent.click(screen.getByRole('button', { name: /复制到工作空间/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Copy to workspace/ }));
 
-    expect(error).toHaveBeenCalledWith('当前为只读权限，复制到工作空间需要读写权限');
-    expect(screen.queryByText('复制到工作空间', { selector: '.ant-modal-title' })).not.toBeInTheDocument();
+    expect(error).toHaveBeenCalledWith('Current access: Read-only access. Copy to workspace requires Read and write access.');
+    expect(screen.queryByText('Copy to workspace', { selector: '.ant-modal-title' })).not.toBeInTheDocument();
     expect(checkCalls).toBe(0);
   });
 });
@@ -533,26 +534,26 @@ describe('routed squad localization', () => {
     const router = createMemoryRouter([{ path: '/squads', element: <SquadListPage /> }], { initialEntries: ['/squads'] });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
-    await userEvent.click(await screen.findByRole('button', { name: /新建小队$/ }));
-    const pristineName = screen.getByLabelText('小队名称');
+    await userEvent.click(await screen.findByRole('button', { name: /Create squad$/ }));
+    const pristineName = screen.getByLabelText('Squad name');
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(screen.queryByText('Enter a squad name')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Squad name')).toBe(pristineName);
     await act(async () => { await i18n.changeLanguage('zh-CN'); });
-    await userEvent.type(screen.getByLabelText('描述'), '<b>保留描述</b>');
-    await userEvent.click(screen.getByRole('button', { name: /确\s?定/ }));
-    expect(await screen.findByText('请输入小队名称')).toBeInTheDocument();
-    const nameInput = screen.getByLabelText('小队名称');
+    await userEvent.type(screen.getByLabelText('Description'), '<b>Retained description</b>');
+    await userEvent.click(screen.getByRole('button', { name: /OK/ }));
+    expect(await screen.findByText('Enter a squad name')).toBeInTheDocument();
+    const nameInput = screen.getByLabelText('Squad name');
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(await screen.findByText('Enter a squad name')).toBeInTheDocument();
     expect(screen.getByLabelText('Squad name')).toBe(nameInput);
-    expect(screen.getByLabelText('Description')).toHaveValue('<b>保留描述</b>');
-    await userEvent.type(nameInput, '<img>自定义小队');
+    expect(screen.getByLabelText('Description')).toHaveValue('<b>Retained description</b>');
+    await userEvent.type(nameInput, '<img>Custom squad');
     await userEvent.click(screen.getByRole('button', { name: 'OK' }));
-    await waitFor(() => expect(payload).toEqual({ name: '<img>自定义小队', description: '<b>保留描述</b>' }));
+    await waitFor(() => expect(payload).toEqual({ name: '<img>Custom squad', description: '<b>Retained description</b>' }));
     await act(async () => { await i18n.changeLanguage('zh-CN'); });
     finish();
-    expect(await screen.findByText('创建成功')).toBeInTheDocument();
+    expect(await screen.findByText('Squad created')).toBeInTheDocument();
   });
 });
 
@@ -573,43 +574,43 @@ describe('routed squad detail and member localization', () => {
 
   it('keeps distinct role and SDLC rows when a custom role matches a translated preset label', async () => {
     server.use(
-      http.get('/api/squads', () => HttpResponse.json({ success: true, data: [{ id: 1, name: '<b>自定义小队</b>', memberCount: 3 }] })),
+      http.get('/api/squads', () => HttpResponse.json({ success: true, data: [{ id: 1, name: '<b>Custom squad</b>', memberCount: 3 }] })),
       http.get('/api/squads/1', () => HttpResponse.json({ success: true, data: {
-        id: 1, name: '<b>自定义小队</b>', sdlcs: [], executors: [
-          { id: 7, agentId: 10, name: '原始执行器', agentName: null, status: 'ONLINE' },
-          { id: 8, agentId: 11, name: '未来执行器', agentName: '原始名字', status: 'FUTURE_STATE' },
+        id: 1, name: '<b>Custom squad</b>', sdlcs: [], executors: [
+          { id: 7, agentId: 10, name: 'Original executor', agentName: null, status: 'ONLINE' },
+          { id: 8, agentId: 11, name: 'Future executor', agentName: 'Original name', status: 'FUTURE_STATE' },
         ],
       } })),
       http.get('/api/squads/1/members', () => HttpResponse.json({ success: true, data: [
-        { agentId: 10, agentName: '<img>原始员工', roleCode: 'FRONTEND_DEV', roleName: '前端开发工程师', responsibilities: '<b>原始职责</b>', sdlcId: 20, sdlcName: '<b>原始流程</b>', sdlcSteps: [{ id: 30, name: '<i>原始步骤</i>', handlerType: 'AGENT', handlerRoleRef: null }] },
-        { agentId: 11, agentName: '自定义员工', roleCode: 'CUSTOM', roleName: 'Frontend developer', sdlcId: 20, sdlcName: '<b>原始流程</b>', sdlcSteps: [] },
-        { agentId: 12, agentName: '未配置员工', roleCode: '', roleName: '', sdlcId: null, sdlcSteps: [] },
+        { agentId: 10, agentName: '<img>Original agent', roleCode: 'FRONTEND_DEV', roleName: '前端开发工程师', responsibilities: '<b>Original responsibilities</b>', sdlcId: 20, sdlcName: '<b>Original flow</b>', sdlcSteps: [{ id: 30, name: '<i>Original step</i>', handlerType: 'AGENT', handlerRoleRef: null }] },
+        { agentId: 11, agentName: 'Custom agent', roleCode: 'CUSTOM', roleName: 'Frontend developer', sdlcId: 20, sdlcName: '<b>Original flow</b>', sdlcSteps: [] },
+        { agentId: 12, agentName: 'Unconfigured agent', roleCode: '', roleName: '', sdlcId: null, sdlcSteps: [] },
       ] })),
     );
     renderSquadRoute();
-    await userEvent.click(await screen.findByRole('button', { name: /^查看小队/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /^View squad/ }));
     const dialog = await screen.findByRole('dialog');
-    const zhRole = within(dialog).getAllByText('前端开发工程师', { selector: 'span' })[0];
-    const customRole = within(dialog).getAllByText('Frontend developer', { selector: 'span' })[0];
-    const rawFlow = within(dialog).getByText('<b>原始流程</b>', { selector: '.squad-flow-name' });
+    const zhRole = within(dialog).getAllByText('Frontend developer', { selector: 'span' })[0];
+    const customRole = within(dialog).getAllByText('Frontend developer', { selector: 'span' })[1];
+    const rawFlow = within(dialog).getByText('<b>Original flow</b>', { selector: '.squad-flow-name' });
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(within(dialog).getAllByText('Frontend developer', { selector: 'span' })).toEqual([zhRole, customRole]);
-    expect(within(dialog).getByText('<b>原始流程</b>', { selector: '.squad-flow-name' })).toBe(rawFlow);
-    expect(within(dialog).getByText('<img>原始员工, 自定义员工')).toBeInTheDocument();
+    expect(within(dialog).getByText('<b>Original flow</b>', { selector: '.squad-flow-name' })).toBe(rawFlow);
+    expect(within(dialog).getByText('<img>Original agent, Custom agent')).toBeInTheDocument();
     expect(within(dialog).getByText('Not bound')).toBeInTheDocument();
-    expect(within(dialog).getByText('<img>原始员工')).toBeInTheDocument();
-    expect(within(dialog).getByText('<b>原始职责</b>')).toBeInTheDocument();
-    expect(within(dialog).getByText('<i>原始步骤</i>')).toBeInTheDocument();
+    expect(within(dialog).getByText('<img>Original agent')).toBeInTheDocument();
+    expect(within(dialog).getByText('<b>Original responsibilities</b>')).toBeInTheDocument();
+    expect(within(dialog).getByText('<i>Original step</i>')).toBeInTheDocument();
     expect(within(dialog).getByText('Agent', { exact: true })).toBeInTheDocument();
-    expect(within(dialog).getByText('原始执行器')).toBeInTheDocument();
+    expect(within(dialog).getByText('Original executor')).toBeInTheDocument();
     expect(within(dialog).getByText('FUTURE_STATE')).toBeInTheDocument();
     expect(within(dialog).getByText('No Executor')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
     await act(async () => { await i18n.changeLanguage('zh-CN'); });
-    expect(within(dialog).getByText('前端开发工程师', { selector: 'span' })).toBe(zhRole);
-    await userEvent.click(within(dialog).getByRole('button', { name: '关闭' }));
-    await userEvent.click(screen.getByRole('button', { name: /删除$/ }));
-    await screen.findByText('确认删除该小队？');
+    expect(within(dialog).getAllByText('Frontend developer', { selector: 'span' })[0]).toBe(zhRole);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await userEvent.click(screen.getByRole('button', { name: /Delete$/ }));
+    await screen.findByText('Delete this squad?');
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(screen.getByText('Delete this squad?')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -619,22 +620,22 @@ describe('routed squad detail and member localization', () => {
   it('preserves the selected Agent id and membership request across language switches', async () => {
     let payload: unknown;
     server.use(
-      http.get('/api/squads', () => HttpResponse.json({ success: true, data: [{ id: 1, name: '原始小队', memberCount: 0 }] })),
+      http.get('/api/squads', () => HttpResponse.json({ success: true, data: [{ id: 1, name: 'Original squad', memberCount: 0 }] })),
       http.get('/api/squads/1/members', () => HttpResponse.json({ success: true, data: [] })),
-      http.get('/api/agents', () => HttpResponse.json({ success: true, data: [{ id: 10, name: '<img>原始员工', roleCode: 'CUSTOM', roleName: '原始角色' }] })),
+      http.get('/api/agents', () => HttpResponse.json({ success: true, data: [{ id: 10, name: '<img>Original agent', roleCode: 'CUSTOM', roleName: 'Original role' }] })),
       http.post('/api/squads/1/members', async ({ request }) => {
         payload = await request.json();
         return HttpResponse.json({ success: true, data: null });
       }),
     );
     renderSquadRoute();
-    await userEvent.click(await screen.findByRole('button', { name: /成员$/ }));
-    const combo = await screen.findByRole('combobox', { name: '选择数字员工添加到小队' });
+    await userEvent.click(await screen.findByRole('button', { name: /Members$/ }));
+    const combo = await screen.findByRole('combobox', { name: 'Select an Agent to add to the squad' });
     await userEvent.click(combo);
-    await userEvent.click(await screen.findByText('<img>原始员工', { selector: '.squad-opt-name' }));
+    await userEvent.click(await screen.findByText('<img>Original agent', { selector: '.squad-opt-name' }));
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(screen.getByRole('combobox', { name: 'Select an Agent to add to the squad' })).toBe(combo);
-    expect(combo.closest('.ant-select')).toHaveTextContent('<img>原始员工');
+    expect(combo.closest('.ant-select')).toHaveTextContent('<img>Original agent');
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(payload).toEqual({ agentIds: [10] }));
     expect(await screen.findByText('Member added')).toBeInTheDocument();

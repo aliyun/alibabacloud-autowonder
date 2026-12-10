@@ -20,7 +20,7 @@ import './InsightsPage.css';
 import { useInsightPreference } from './useInsightPreference';
 import { buildAuditLogRedirect } from '@/features/audit/redirect';
 
-// 标签页 id 是技术值，提到模块作用域声明，避免 check:i18n 把它当作 JSX 里的硬编码 UI 文案。
+// Tab ids are technical values; declaring them at module scope keeps check:i18n from treating them as hardcoded UI copy inside JSX.
 const LEGACY_DELIVERY_TAB_ID = 'delivery';
 const ANALYSIS_TAB_ID = 'deliveryAnalysis';
 const STAGES_TAB_ID = 'stages';
@@ -29,7 +29,7 @@ export function InsightsPage() {
   const { t } = useTranslation('insights');
   const { t: dt } = useTranslation('deliveryInsights');
   const [tab, setTab] = useInsightPreference<'deliveryAnalysis' | 'realtime' | 'metrics' | 'audit' | 'participation' | 'members' | 'delivery' | 'stages'>('tab', ANALYSIS_TAB_ID, v => typeof v === 'string' && [ANALYSIS_TAB_ID, 'realtime', 'audit', 'participation', 'members', LEGACY_DELIVERY_TAB_ID, STAGES_TAB_ID].includes(v));
-  // 需求交付 tab 已下线：旧偏好按工单交付渲染，并把偏好一次性纠正为 members。
+  // The requirement delivery tab is offline: legacy preferences render as work item delivery, and the preference is corrected to members once.
   const effectiveTab = tab === LEGACY_DELIVERY_TAB_ID ? 'members' : tab;
   useEffect(() => {
     if (tab === LEGACY_DELIVERY_TAB_ID) setTab('members');
@@ -85,18 +85,18 @@ export function InsightsPage() {
     { label: t('stages.title'), value: STAGES_TAB_ID },
   ];
 
-  // 执行审计 tab 已下线，带 audit 偏好的旧入口按等价筛选重定向到审计日志页。
+  // The execution audit tab is offline; legacy entries with an audit preference redirect to the audit log page with equivalent filters.
   if (tab === 'audit') {
     return <Navigate replace to={buildAuditLogRedirect({ workerId, timeRange, riskLevel: riskFilter })} />;
   }
 
   return (
     <div className="insights-page">
-      {/* 页头与主体同一张白卡（页签下方全宽分割线），与原型 07 的 frame 结构一致。 */}
+      {/* Header and body share one white card (full-width divider below the tabs), matching the frame structure of prototype 07. */}
       <section className="insights-shell">
         <div className="insights-head">
           <PageHead title={t('analytics.title')} description={t('analytics.description')} />
-          {/* Tabs 不挂 children：各 tab 内容仍按条件挂载/卸载，实时看板切走即停轮询。 */}
+          {/* Tabs carry no children: each tab's content still mounts/unmounts conditionally, and the realtime dashboard stops polling as soon as you switch away. */}
           <Tabs
             className="insights-tabs"
             activeKey={effectiveTab}

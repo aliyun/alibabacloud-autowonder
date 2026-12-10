@@ -137,8 +137,10 @@ class ArtifactControllerTest {
                 new BizException(ErrorCode.ARTIFACT_NOT_FOUND, "产物不存在"),
                 BizException.keyed("unknown", "missing.key", null, "<raw>产物不存在", null)};
             boolean en=language.equals("en-US");
-            String[] expected={en ? "Artifact not found" : "产物不存在", en ? "Not signed in or session expired" : "未登录或登录已失效",
-                en ? "version is required. Read it from <raw>." : "version 必填，取自 <raw>", "产物不存在", "<raw>产物不存在"};
+            // Both locales now render the same English; the raw Chinese diagnostics below are
+            // original-content samples that must pass through untouched (kept on purpose).
+            String[] expected={"Artifact not found", "Not signed in or session expired",
+                "version is required. Read it from <raw>.", "产物不存在", "<raw>产物不存在"};
             int[] statuses={404,401,400,404,400};
             for(int i=0;i<errors.length;i++) {
                 org.mockito.Mockito.doThrow(errors[i]).when(service).getPreviewContent(7L,100L);

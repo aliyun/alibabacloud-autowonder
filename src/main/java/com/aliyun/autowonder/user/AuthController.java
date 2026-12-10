@@ -29,8 +29,9 @@ public class AuthController {
     }
 
     /**
-     * 公开注册受平台开关约束：关闭后前端隐藏入口，接口也必须拒绝，
-     * 不能只靠隐藏按钮。SSO 自动建号走独立服务，不受该开关影响。
+     * Public registration is governed by a platform switch: when it is off the frontend hides the entry point,
+     * and the API must reject requests too — hiding the button alone is not enough. SSO auto-provisioning goes
+     * through a separate service and is not affected by this switch.
      */
     @PostMapping("/register")
     public Result<RegisterResponse> register(@RequestBody RegisterRequest req) {

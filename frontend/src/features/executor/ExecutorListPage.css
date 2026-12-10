@@ -1,5 +1,6 @@
-/* 原型 21：工具栏筛选在左、操作靠右同排；分组不套框不加分割线，组间只靠 20px 留白。
- * html 前缀用于压过 crystal.css 的全局 .ant-collapse 规则。 */
+/* Prototype 21: toolbar filters on the left, actions on the right in the same row;
+ * groups have no frame or divider, separated only by 20px spacing.
+ * The html prefix overrides the global .ant-collapse rules in crystal.css. */
 .executor-toolbar-filters {
   display: flex;
   flex: 1 1 0;
@@ -31,8 +32,8 @@
   cursor: help;
 }
 
-/* 原型 .tag.sm：18px 高、11px 字，压过 crystal.css 的 html .ant-tag 22px/12px。
-   归属列小队标签用 outline 样式（透明底、灰边框、灰字），与原型 .tag.sm.outline 一致。 */
+/* Prototype .tag.sm: 18px tall, 11px text, overriding crystal.css's html .ant-tag 22px/12px.
+   The squad tag in the owner column uses the outline style (transparent background, gray border, gray text), matching prototype .tag.sm.outline. */
 html .ant-tag.executor-tag-sm,
 html .executor-owner-cell .ant-tag {
   height: 18px;
@@ -57,7 +58,7 @@ html .executor-owner-cell .ant-tag a:hover {
   font-size: 12px;
 }
 
-/* 表格单元：名称常规字重 13px，次要行 11px 灰。 */
+/* Table cells: name at regular weight 13px, secondary line 11px gray. */
 html .ant-table-tbody .ant-btn.ant-btn-link.executor-name-link {
   height: auto;
   max-width: 100%;
@@ -243,7 +244,7 @@ html .aw-executor-groups .ant-table-tbody > tr:last-child > td {
   color: var(--aw-warning-deep);
 }
 
-/* 弹窗表单：按行并排压缩纵向长度，每格等分。 */
+/* Modal form: rows laid out side by side to compress vertical length, each cell equal width. */
 .executor-form-row {
   display: flex;
   gap: 12px;
@@ -260,7 +261,7 @@ html .aw-executor-groups .ant-table-tbody > tr:last-child > td {
   gap: 8px;
 }
 
-/* 「编辑完整命令」与系统切换同一排、靠右；页脚只保留命令动作。 */
+/* "Edit full command" sits in the same row as the OS switch, right-aligned; the footer keeps only command actions. */
 .executor-os-row {
   display: flex;
   align-items: center;
@@ -272,7 +273,7 @@ html .aw-executor-groups .ant-table-tbody > tr:last-child > td {
   color: var(--aw-text-2);
 }
 
-/* 原型 .modal-head / .modal-foot：头尾各一条分割线，标题 13/600；正文说明 12px。 */
+/* Prototype .modal-head / .modal-foot: one divider each at head and foot, title 13/600; body description 12px. */
 html .executor-modal .ant-modal-content {
   padding: 0;
 }
@@ -316,7 +317,7 @@ html .executor-modal .ant-modal-footer .ant-btn {
   margin-inline-start: 0;
 }
 
-/* 启动命令页脚：左右分组，左侧退出/保存，右侧只放命令动作与唯一主动作。 */
+/* Launch command footer: left/right groups; exit/save on the left, only command actions and the single primary action on the right. */
 .executor-modal-foot {
   display: flex;
   align-items: center;
@@ -332,7 +333,7 @@ html .executor-modal .ant-modal-footer .ant-btn {
   gap: 8px;
 }
 
-/* 复制启动命令拆分按钮：主按钮一键复制，箭头里是 debug 模式命令，两段共享边框。 */
+/* Copy launch command split button: the main button copies in one click, the arrow holds the debug-mode command; both segments share a border. */
 .executor-copy-split {
   display: inline-flex;
 }
@@ -342,8 +343,8 @@ html .executor-modal .ant-modal-footer .ant-btn {
   border-bottom-right-radius: 0;
 }
 
-/* 箭头按钮被 Tooltip 的 span 包了一层，半径与重叠边框要落到 span 内的按钮上。
- * 带上 html .executor-modal 前缀，压过页脚通用的 margin-inline-start: 0。 */
+/* The arrow button is wrapped in a Tooltip span, so the radius and overlapping border must target the button inside the span.
+ * The html .executor-modal prefix overrides the footer's generic margin-inline-start: 0. */
 html .executor-modal .executor-copy-split > :last-child .ant-btn {
   margin-inline-start: -1px;
   padding-inline: 6px;
@@ -401,7 +402,7 @@ html .executor-os-segmented.ant-segmented .ant-segmented-item-label {
   margin-top: 12px;
 }
 
-/* 详情抽屉：头 14/20 内边距带分割线，体 16/20；段标题 14/600，键值 12px 不加冒号、标签定宽灰字。 */
+/* Detail drawer: header 14/20 padding with divider, body 16/20; section titles 14/600, key-values 12px without colons, fixed-width gray labels. */
 html .executor-drawer .ant-drawer-header {
   padding: 14px 20px;
   border-bottom: 1px solid var(--aw-border);
@@ -455,7 +456,7 @@ html .executor-detail div.ant-typography.ant-typography-secondary {
   font-family: var(--aw-font-mono);
 }
 
-/* 凭据分两行：灰底独占整行、长 Token 省略，按钮另起一行左对齐。 */
+/* Credentials split into two rows: gray background occupies the full row with long tokens ellipsized; buttons on a separate row, left-aligned. */
 .executor-cred-code {
   display: block;
   box-sizing: border-box;
@@ -478,7 +479,7 @@ html .executor-detail div.ant-typography.ant-typography-secondary {
   margin-top: 8px;
 }
 
-/* 任务模型自动升级：标签与小开关同排，删除等级为图标钮并与输入框底对齐。 */
+/* Task model auto-upgrade: label and small switch in the same row; remove-level is an icon button aligned to the bottom of the input. */
 html .executor-detail .executor-policy-default {
   margin: 0 0 10px;
   font-size: 12px;

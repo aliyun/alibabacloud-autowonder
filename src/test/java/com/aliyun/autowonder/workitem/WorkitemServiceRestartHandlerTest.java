@@ -52,7 +52,7 @@ class WorkitemServiceRestartHandlerTest {
         when(restartStore.allocateRound(100L, 500L, 7L, "HUMAN", "token-1", null, 300031L, 40013L)).thenReturn(2);
 
         handler.restartAgentDelivery(500L, 100L, 40013L, 300031L, "token-1", null, 7L,
-                AssignmentActor.human(7L, "张三"));
+                AssignmentActor.human(7L, "Zhang San"));
 
         verify(restartStore).recordClosedReopen(100L, 500L, 7L, "HUMAN");
         ArgumentCaptor<WorkitemDeliveryRestartedEvent> captor =
@@ -85,7 +85,7 @@ class WorkitemServiceRestartHandlerTest {
         when(restartStore.allocateRound(100L, 500L, 7L, "HUMAN", null, future, 300031L, 40013L)).thenReturn(1);
 
         handler.restartAgentDelivery(500L, 100L, 40013L, 300031L, null, future, 7L,
-                AssignmentActor.human(7L, "张三"));
+                AssignmentActor.human(7L, "Zhang San"));
 
         verify(restartStore).recordClosedReopen(100L, 500L, 7L, "HUMAN");
         verify(eventPublisher, never()).publishEvent(any());

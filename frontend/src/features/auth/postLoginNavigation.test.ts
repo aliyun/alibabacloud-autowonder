@@ -56,7 +56,7 @@ describe('resolvePostLoginNavigation', () => {
     server.use(http.post('/api/workspaces/7/switch', () => HttpResponse.json({
       success: false,
       code: '11005',
-      message: '工作空间已删除或已停用',
+      message: 'Workspace deleted or disabled',
       data: null,
       traceId: null,
     }, { status: 403 })));

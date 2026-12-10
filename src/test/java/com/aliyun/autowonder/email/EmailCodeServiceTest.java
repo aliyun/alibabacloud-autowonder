@@ -10,7 +10,6 @@ import org.mockito.ArgumentCaptor;
 import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -92,8 +91,9 @@ class EmailCodeServiceTest {
         ArgumentCaptor<String> subject = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
         verify(mailSettingsService).sendActiveMail(eq("user@example.com"), subject.capture(), body.capture());
-        assertTrue(subject.getValue().contains("邮箱验证码"));
-        assertTrue(body.getValue().contains("分钟内有效"));
+        // The zh-CN resources now mirror the en-US English text; locale resolution still selects zh-CN.
+        assertTrue(subject.getValue().contains("verification code"));
+        assertTrue(body.getValue().contains("It expires in"));
     }
 
     @Test
@@ -108,7 +108,7 @@ class EmailCodeServiceTest {
         verify(mailSettingsService).sendActiveMail(eq("user@example.com"), subject.capture(), body.capture());
         assertTrue(subject.getValue().toLowerCase(Locale.ROOT).contains("verification code"));
         assertTrue(body.getValue().contains("Do not share"));
-        assertFalse(body.getValue().contains("您的验证码"));
+        assertTrue(body.getValue().contains("Your verification code is"));
     }
 
     @Test
@@ -151,7 +151,7 @@ class EmailCodeServiceTest {
         assertEquals("51005", assertThrows(BizException.class, () -> service.send(
                 EmailVerificationPurpose.REGISTER, "user@example.com", null, "1.1.1.1")).getCode());
         verify(redis).del(anyString());
-        // 发送失败不产生可用验证码，但仍保留 60 秒重发冷却。
+        // A failed send leaves no usable code but still keeps the 60-second resend cooldown.
         verify(redis).setString(anyString(), eq("1"));
     }
 

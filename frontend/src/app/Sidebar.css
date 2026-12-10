@@ -1,4 +1,4 @@
-/* 34j 导航：品牌行 + 轨道（交付 / 洞察分组直出）+ 仅设置带 200 面板 */
+/* 34j navigation: brand row + rail (Delivery / Insights groups rendered directly) + only Settings has a 200 panel */
 .aw-sider {
   flex-shrink: 0;
   position: relative;
@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
 }
-/* 品牌行满宽，不随轨道收窄；48 与主区 PageHeader 对齐分割线 */
+/* Brand row spans full width and does not shrink with the rail; 48 aligns its divider with the main area PageHeader */
 .aw-brand {
   height: 48px;
   display: flex;
@@ -32,7 +32,7 @@
   overflow-y: auto;
 }
 
-/* 空间切换在轨道第一项 */
+/* Workspace switcher is the first rail item */
 .aw-rail-ws { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--aw-border); }
 .aw-ws-switch {
   width: 100%;
@@ -66,7 +66,7 @@
 .aw-ws-name { flex: 1; min-width: 0; display: block; }
 .aw-ws-caret { color: var(--aw-text-3); flex: none; }
 
-/* 轨道按内容空间分组：组标题 + 页面行；交付 / 洞察都没有二级面板 */
+/* Rail grouped by content space: group title + page rows; neither Delivery nor Insights has a secondary panel */
 .aw-rail-nav { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
 .aw-rail-group { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; }
 .aw-rail-group + .aw-rail-group { margin-top: 10px; }
@@ -116,7 +116,7 @@
 .aw-rail-toggle:hover { background: var(--aw-gray-bg); color: var(--aw-text); }
 .aw-rail-toggle .aw-stroke-icon { flex: none; }
 
-/* 收起：只缩轨道，品牌行与设置面板不变 */
+/* Collapsed: only the rail shrinks; brand row and settings panel unchanged */
 .aw-sider.collapsed .aw-rail { width: 56px; padding: 8px 0; align-items: center; background: var(--aw-sidebar); }
 .aw-sider.collapsed .aw-rail-ws { width: 40px; border-bottom: 1px solid var(--aw-border); padding-bottom: 6px; }
 .aw-sider.collapsed .aw-ws-switch { width: 40px; height: 32px; padding: 0; justify-content: center; gap: 0; }
@@ -127,7 +127,7 @@
 .aw-sider.collapsed .aw-rail-foot { align-items: center; }
 .aw-sider.collapsed .aw-rail-group { align-items: center; }
 .aw-sider.collapsed .aw-rail-group-title { display: none; }
-/* 组语义收起后由 32px 分隔线表示 */
+/* When collapsed, group semantics are represented by a 32px divider */
 .aw-sider.collapsed .aw-rail-group + .aw-rail-group {
   margin-top: 8px;
   padding-top: 8px;
@@ -138,7 +138,7 @@
 .aw-sider.collapsed .aw-rail-label { display: none; }
 .aw-sider.collapsed .aw-rail-toggle { width: 32px; justify-content: center; padding: 0; gap: 0; }
 
-/* 面板：只有设置空间有，列出设置页 */
+/* Panel: only the Settings space has one, listing settings pages */
 .aw-panel {
   width: 200px;
   flex: none;
@@ -156,7 +156,7 @@
   align-items: center;
   padding: 0 12px;
 }
-/* 与轨道空间块分割线一致：两侧各留 8px，不贯通 */
+/* Matches the rail space-block divider: 8px inset on each side, not full-bleed */
 .aw-panel-head::after {
   content: '';
   position: absolute;
@@ -206,7 +206,7 @@
 }
 .aw-panel-item.active .aw-panel-badge { background: var(--aw-panel); color: var(--aw-accent-text); }
 
-/* 窄屏优先收起轨道：≤1080 轨道变 56，设置面板仍内联；≤900 面板再改为浮层 */
+/* Narrow screens collapse the rail first: ≤1080 the rail becomes 56 and the settings panel stays inline; ≤900 the panel becomes an overlay */
 @media (max-width: 1080px) {
   .aw-rail-toggle { display: none; }
 }

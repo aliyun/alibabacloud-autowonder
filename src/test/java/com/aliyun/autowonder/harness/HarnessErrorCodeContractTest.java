@@ -9,7 +9,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 合并后错误码契约：新空间引导保留 40001–40003、40005，初始化引导占用 40013–40015，全体码唯一。 */
+/** Post-merge error code contract: the workspace guide keeps 40001–40003 and 40005, initialization guidance occupies 40013–40015, and all codes are unique. */
 class HarnessErrorCodeContractTest {
 
     @Test

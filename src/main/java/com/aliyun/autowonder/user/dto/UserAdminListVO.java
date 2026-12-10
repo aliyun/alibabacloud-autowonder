@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 用户管理分页结果。{@code totalAll} 是全部用户总数（含已删除），固定展示、不随筛选变化；
- * {@code total} 是当前筛选条件下的结果总数（分页器口径）。
+ * User-management paginated result. {@code totalAll} is the total number of all users (including deleted), shown
+ * fixed and unaffected by filters; {@code total} is the result count under the current filters (the paginator's basis).
  */
 @Getter
 @Setter

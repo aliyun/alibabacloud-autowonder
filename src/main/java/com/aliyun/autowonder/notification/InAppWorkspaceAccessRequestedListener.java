@@ -48,8 +48,8 @@ public class InAppWorkspaceAccessRequestedListener {
             }
 
             String content = WorkspaceAccessNotifyText.safe(event.requesterDisplayName())
-                    + " 申请加入「" + WorkspaceAccessNotifyText.workspaceLabel(event.workspaceName())
-                    + "」，申请角色：" + WorkspaceAccessNotifyText.accessLevelLabel(event.requestedLevel());
+                    + " requested to join workspace “" + WorkspaceAccessNotifyText.workspaceLabel(event.workspaceName())
+                    + "” with the " + WorkspaceAccessNotifyText.accessLevelLabel(event.requestedLevel()) + " role.";
 
             // One notify call per admin: NotifyService.notify loops recipients with no per-recipient
             // guard around notificationDao.insert, so a single failing admin would drop the bell rows
@@ -78,7 +78,7 @@ public class InAppWorkspaceAccessRequestedListener {
         NotifyEvent notifyEvent = new NotifyEvent();
         notifyEvent.setTenantId(event.tenantId());
         notifyEvent.setType(REF_TYPE);
-        notifyEvent.setTitle("有新的权限申请");
+        notifyEvent.setTitle("New workspace access request");
         notifyEvent.setContent(content);
         notifyEvent.setTitleKey("notification.access.requested.title");
         notifyEvent.setContentKey("notification.access.requested.content");

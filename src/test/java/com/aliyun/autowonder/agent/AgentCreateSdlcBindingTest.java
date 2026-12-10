@@ -17,8 +17,9 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.any;
 
 /**
- * POST /api/agents 的 JSON 契约：新增的可选 sdlcId 必须经真实 Jackson 反序列化进入 DTO，
- * 并由控制层原样透传给服务层；旧客户端不传该字段时保持 null。
+ * JSON contract of POST /api/agents: the new optional sdlcId must enter the DTO through real Jackson
+ * deserialization and be passed through unchanged by the controller to the service; legacy clients
+ * that omit the field keep null.
  */
 class AgentCreateSdlcBindingTest {
 
@@ -43,7 +44,7 @@ class AgentCreateSdlcBindingTest {
         when(service.create(any(CreateAgentRequest.class), eq(100L), eq(7L))).thenReturn(vo);
 
         CreateAgentRequest req = mapper.readValue(
-                "{\"name\":\"绑定流程\",\"roleName\":\"前端开发工程师\",\"roleCode\":\"FRONTEND_DEV\",\"sdlcId\":7}",
+                "{\"name\":\"Bind flow\",\"roleName\":\"frontend developer\",\"roleCode\":\"FRONTEND_DEV\",\"sdlcId\":7}",
                 CreateAgentRequest.class);
 
         controller(service).create(req);
@@ -58,7 +59,7 @@ class AgentCreateSdlcBindingTest {
         when(service.create(any(CreateAgentRequest.class), eq(100L), eq(7L))).thenReturn(new AgentVO());
 
         CreateAgentRequest req = mapper.readValue(
-                "{\"name\":\"旧客户端\",\"roleName\":\"前端开发工程师\",\"roleCode\":\"FRONTEND_DEV\"}",
+                "{\"name\":\"Legacy client\",\"roleName\":\"frontend developer\",\"roleCode\":\"FRONTEND_DEV\"}",
                 CreateAgentRequest.class);
 
         controller(service).create(req);
@@ -73,7 +74,7 @@ class AgentCreateSdlcBindingTest {
         when(service.create(any(CreateAgentRequest.class), eq(100L), eq(7L))).thenReturn(new AgentVO());
 
         CreateAgentRequest req = mapper.readValue(
-                "{\"name\":\"清空流程\",\"roleName\":\"前端开发工程师\",\"roleCode\":\"FRONTEND_DEV\",\"sdlcId\":null}",
+                "{\"name\":\"Clear flow\",\"roleName\":\"frontend developer\",\"roleCode\":\"FRONTEND_DEV\",\"sdlcId\":null}",
                 CreateAgentRequest.class);
 
         assertNull(req.getSdlcId());

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 平台邮件发送配置：仅平台管理员可读写，响应永不返回密钥。 */
+/** Platform mail delivery settings: only platform administrators can read/write; responses never return the secret. */
 @RestController
 @RequestMapping("/api/platform/mail-settings")
 public class MailSettingsController {
@@ -53,7 +53,7 @@ public class MailSettingsController {
         if (userId == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
-        systemAdminService.requireSystemAdmin(userId, "配置邮件发送",
+        systemAdminService.requireSystemAdmin(userId, "configure mail delivery",
                 "access.admin.email_verification_denied");
         return userId;
     }

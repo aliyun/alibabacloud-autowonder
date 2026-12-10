@@ -36,90 +36,90 @@ describe('RegisterPage', () => {
     const header = screen.getByRole('banner');
     expect(header).toHaveClass('login-topbar');
     await waitFor(() => expect(within(header).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/workspaces', '/help']));
-    expect(within(header).getByRole('link', { name: '帮助中心' })).toHaveAttribute('target', '_blank');
-    expect(within(header).getByRole('button', { name: '切换语言' })).toBeInTheDocument();
-    expect(within(header).getByRole('button', { name: '切换外观' })).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Help center' })).toHaveAttribute('target', '_blank');
+    expect(within(header).getByRole('button', { name: 'Switch language' })).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Switch appearance' })).toBeInTheDocument();
     expect(within(header).getAllByRole('button')).toHaveLength(2);
     expect(screen.getByText('AI Native SDLC Platform')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /软件产品\s*自动交付平台/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: '切换外观' })).toHaveLength(1);
-    expect(screen.getByText('创建平台账号')).toBeInTheDocument();
-    expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/昵称/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/邮箱/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/密码/, { selector: 'input' })).toBeInTheDocument();
-    const submit = screen.getByRole('button', { name: /注\s*册/ });
+    expect(screen.getByRole('heading', { name: /Automated software delivery platform/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Switch appearance' })).toHaveLength(1);
+    expect(screen.getByText('Create an account')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Username/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Display name/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Email/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Password/, { selector: 'input' })).toBeInTheDocument();
+    const submit = screen.getByRole('button', { name: 'Sign up' });
     expect(submit).toBeInTheDocument();
     expect(submit.closest('.auth-entry-card')?.parentElement).toHaveClass('login-entry-form');
-    expect(screen.getByRole('link', { name: '去登录' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
   });
 
   it('registers normally and opens the login page when review is disabled', async () => {
     server.use(http.post('/api/auth/register', () => HttpResponse.json(ok({
       id: 13,
       username: 'carol',
-      nickname: '卡罗',
+      nickname: 'Carol',
       email: 'carol@example.com',
       reviewRequired: false,
       administratorContacts: null,
     }))));
     renderRegister();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'carol');
-    await user.type(screen.getByLabelText(/昵称/), '卡罗');
-    await user.type(screen.getByLabelText(/邮箱/), 'carol@example.com');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'secret123');
+    await user.type(screen.getByLabelText(/Username/), 'carol');
+    await user.type(screen.getByLabelText(/Display name/), 'Carol');
+    await user.type(screen.getByLabelText(/Email/), 'carol@example.com');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'secret123');
 
-    await user.click(screen.getByRole('button', { name: /注\s*册/ }));
+    await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
     await waitFor(() => expect(screen.getByTestId('register-target')).toHaveTextContent('/login'));
-    expect(screen.queryByText('注册成功，等待审核')).not.toBeInTheDocument();
+    expect(screen.queryByText('Registration submitted')).not.toBeInTheDocument();
   });
 
   it('falls back to the generic contact hint when a pending response has no contacts', async () => {
     server.use(http.post('/api/auth/register', () => HttpResponse.json(ok({
       id: 14,
       username: 'carol',
-      nickname: '卡罗',
+      nickname: 'Carol',
       email: 'carol@example.com',
       reviewRequired: true,
       administratorContacts: null,
     }))));
     renderRegister();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'carol');
-    await user.type(screen.getByLabelText(/昵称/), '卡罗');
-    await user.type(screen.getByLabelText(/邮箱/), 'carol@example.com');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'secret123');
-    await user.click(screen.getByRole('button', { name: /注\s*册/ }));
+    await user.type(screen.getByLabelText(/Username/), 'carol');
+    await user.type(screen.getByLabelText(/Display name/), 'Carol');
+    await user.type(screen.getByLabelText(/Email/), 'carol@example.com');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'secret123');
+    await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
-    expect(await screen.findByText('注册成功，等待审核')).toBeInTheDocument();
-    expect(screen.getByText('暂无可用平台管理员，请联系平台管理员处理。')).toBeInTheDocument();
+    expect(await screen.findByText('Registration submitted')).toBeInTheDocument();
+    expect(screen.getByText('No platform administrator is available. Please contact a platform administrator.')).toBeInTheDocument();
   });
 
   it('shows administrator contacts for a pending registration and then opens the login page', async () => {
     server.use(http.post('/api/auth/register', () => HttpResponse.json(ok({
       id: 12,
       username: 'carol',
-      nickname: '卡罗',
+      nickname: 'Carol',
       email: 'carol@example.com',
       reviewRequired: true,
-      administratorContacts: [{ nickname: '周宁', email: 'zhou@example.com' }],
+      administratorContacts: [{ nickname: 'Zhou Ning', email: 'zhou@example.com' }],
     }))));
     renderRegister();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'carol');
-    await user.type(screen.getByLabelText(/昵称/), '卡罗');
-    await user.type(screen.getByLabelText(/邮箱/), 'carol@example.com');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'secret123');
+    await user.type(screen.getByLabelText(/Username/), 'carol');
+    await user.type(screen.getByLabelText(/Display name/), 'Carol');
+    await user.type(screen.getByLabelText(/Email/), 'carol@example.com');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'secret123');
 
-    await user.click(screen.getByRole('button', { name: /注\s*册/ }));
+    await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
-    expect(await screen.findByText('注册成功，等待审核')).toBeInTheDocument();
-    expect(screen.getAllByText('新用户注册请联系管理员审核后登录').length).toBeGreaterThan(0);
+    expect(await screen.findByText('Registration submitted')).toBeInTheDocument();
+    expect(screen.getAllByText('Contact an administrator to review your registration before signing in.').length).toBeGreaterThan(0);
     expect(screen.getByText('zhou@example.com')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /确\s*定/ }));
+    await user.click(screen.getByRole('button', { name: 'OK' }));
     await waitFor(() => expect(screen.getByTestId('register-target')).toHaveTextContent('/login'));
   });
 
@@ -131,14 +131,14 @@ describe('RegisterPage', () => {
 
     renderRegister();
 
-    expect(await screen.findByText('平台已关闭自行注册')).toBeInTheDocument();
-    expect(screen.getByText('如需开通账号，请联系平台管理员。')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/用户名/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '返回登录' })).toBeInTheDocument();
+    expect(await screen.findByText('Self-registration is disabled')).toBeInTheDocument();
+    expect(screen.getByText('Contact a platform administrator to request an account.')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Username/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to sign-in' })).toBeInTheDocument();
   });
 
   it.each([
-    ['zh-CN', '已有账号？', '去登录'],
+    ['zh-CN', 'Already have an account? ', 'Sign in'],
     ['en-US', 'Already have an account? ', 'Sign in'],
   ])('separates the registration footer prompt from its short login link in %s', async (locale, prompt, linkText) => {
     await act(async () => { await i18n.changeLanguage(locale); });
@@ -154,7 +154,7 @@ describe('RegisterPage', () => {
 
   it('matches the login footer typography and submit spacing without changing field spacing', () => {
     renderRegister();
-    expect(screen.getByRole('button', { name: /注\s*册/ }).closest('.ant-form-item')).toHaveClass('auth-register-submit');
+    expect(screen.getByRole('button', { name: 'Sign up' }).closest('.ant-form-item')).toHaveClass('auth-register-submit');
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'AuthEntryShell.css'), 'utf8');
     expect(css).toContain('.auth-entry-link { text-align: center; }');
     expect(css).toContain('.auth-entry-link a { color: var(--aw-primary); font-weight: 500; }');
@@ -166,7 +166,7 @@ describe('RegisterPage', () => {
 
   it('scopes natural-flow help and consistent field spacing to the registration form', () => {
     renderRegister();
-    expect(screen.getByRole('button', { name: /注\s*册/ }).closest('form')).toHaveClass('auth-register-form');
+    expect(screen.getByRole('button', { name: 'Sign up' }).closest('form')).toHaveClass('auth-register-form');
     const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'AuthEntryShell.css'), 'utf8');
     expect(css).toContain('.auth-register-form .ant-form-item { margin-bottom: 24px; }');
     expect(css).toContain('.auth-register-form .ant-form-item-label { padding-bottom: 6px; }');
@@ -212,16 +212,16 @@ describe('RegisterPage', () => {
   it.each(['zh-CN', 'en-US'])('keeps the registration password raw with a keyboard toggle from %s', async locale => {
     await act(async () => { await i18n.changeLanguage(locale); });
     renderRegister(); const user = userEvent.setup();
-    const password = screen.getByLabelText(locale === 'zh-CN' ? '密码' : 'Password');
+    const password = screen.getByLabelText('Password');
     await user.type(password, '<raw secret>'); await user.tab();
-    expect(screen.getByRole('button', { name: locale === 'zh-CN' ? '显示密码' : 'Show password' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Show password' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(password).toHaveAttribute('type', 'text');
     expect(password).toHaveFocus();
     await act(async () => { await i18n.changeLanguage(locale === 'zh-CN' ? 'en-US' : 'zh-CN'); });
     expect(password).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('button', { name: locale === 'zh-CN' ? 'Hide password' : '隐藏密码' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(password).toHaveAttribute('type', 'password');
     expect(password).toHaveValue('<raw secret>');

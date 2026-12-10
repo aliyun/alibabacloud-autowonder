@@ -6,9 +6,9 @@ export interface ClarificationConversation {
   status: string;
   executorOnline: boolean;
   streamingSupported: boolean;
-  /** runtime 是否支持 CONVERSATION_TURN_CANCEL 协议（不支持时前端隐藏「终止响应」按钮） */
+  /** Whether the runtime supports the CONVERSATION_TURN_CANCEL protocol (the frontend hides the "Stop response" button when unsupported) */
   cancelSupported: boolean;
-  /** runtime 是否声明 CONVERSATION_ACP_INTERACTION_V1（不支持时前端不给出卡片交互入口） */
+  /** Whether the runtime declares CONVERSATION_ACP_INTERACTION_V1 (the frontend offers no card interaction entry when unsupported) */
   acpInteractionSupported?: boolean;
   cliSessionRef: string | null;
   processingStatus: string | null;
@@ -18,12 +18,12 @@ export interface ClarificationConversation {
   turns: ClarificationTurn[];
   turnsHasMore?: boolean;
   nextBeforeTurnId?: number | null;
-  /** 仅详情接口填充：刷新页面后据此恢复未解决的问答卡片 */
+  /** Populated only by the detail API: used to restore unresolved elicitation cards after a page refresh */
   pendingElicitations?: ClarificationElicitation[] | null;
   questionHistory?: ClarificationElicitation[] | null;
   questionHistoryPaged?: boolean;
   answerDeliveries?: ClarificationElicitation[] | null;
-  /** 上次探针缓存的斜杠命令快照（详情接口返回，可能缺省）。 */
+  /** Snapshot of slash commands cached by the last probe (returned by the detail API; may be absent). */
   availableCommands?: AcpSlashCommand[] | null;
 }
 
@@ -38,7 +38,7 @@ export interface ClarificationElicitation {
   turnId: number;
   mode: string | null;
   message: string | null;
-  /** ACP requestedSchema 的 JSON 字符串，前端自行解析后按 JSON Schema 渲染 */
+  /** JSON string of the ACP requestedSchema; the frontend parses it and renders per JSON Schema */
   requestedSchema: string | null;
   status: string;
   gmtCreate: string;
@@ -57,7 +57,7 @@ export interface ClarificationAttachment {
   name: string;
   contentType: string;
   size: number;
-  /** 服务端按魔数确认可安全内联预览的位图；其余附件只给下载入口。 */
+  /** Bitmaps the server confirmed safe for inline preview by magic number; other attachments only get a download entry. */
   previewable: boolean;
   gmtCreate: string;
 }
@@ -127,8 +127,8 @@ export interface AcpSlashCommand {
 export type AcpElicitationAction = 'accept' | 'decline' | 'cancel';
 
 /**
- * 所有 acp_* 事件与增强后的 tool_use / tool_result 共用一个 data 载荷袋：
- * 各事件类型只填自己那几个字段，前端按 eventType 取用。
+ * All acp_* events and the enriched tool_use / tool_result share one data payload bag:
+ * each event type fills only its own fields; the frontend reads them by eventType.
  */
 export interface AcpEventData {
   entries?: AcpPlanEntry[];
@@ -162,7 +162,7 @@ export interface ProviderEventPayload {
   output?: string;
   durationMs?: number;
   errorCategory?: string;
-  /** 大事件摘要节点：引用展示索引，正文按需分段读取。 */
+  /** Large-event summary node: references the display index; the body is read in segments on demand. */
   eventId?: number;
   summary?: string;
   detailAvailable?: boolean;
@@ -212,7 +212,7 @@ export interface EventSummaryPage {
   pendingCount: number;
   failedCount: number;
   retryAfterMs: number | null;
-  /** 该轮已发布的最大 publicationSeq；即使 hasMore=false 也应保存并作为下次续读依据。 */
+  /** The highest publicationSeq published for this turn; save it even when hasMore=false and use it as the basis for the next continuation read. */
   publicationWatermark?: number | null;
 }
 

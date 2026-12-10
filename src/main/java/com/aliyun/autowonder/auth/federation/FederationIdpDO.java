@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** IdP 实例：一个 AD FS 部署或一个 Entra 租户等身份提供方实体，下挂多条协议连接。 */
+/** IdP instance: an identity provider entity such as one AD FS deployment or one Entra tenant, with multiple protocol connections underneath. */
 @Getter
 @Setter
 public class FederationIdpDO {

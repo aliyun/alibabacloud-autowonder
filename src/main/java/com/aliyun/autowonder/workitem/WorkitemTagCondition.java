@@ -3,8 +3,9 @@ package com.aliyun.autowonder.workitem;
 import java.util.List;
 
 /**
- * 工单列表标签逻辑条件（工单 #56796）：op 为归一后的大写运算符，tags 为 trim、去重后的非空标签。
- * 条件之间恒为 AND；op 语义由 mapper 的 listFilter 片段负责。
+ * Tag logical condition for the work item list (work item #56796): op is the normalized uppercase
+ * operator, tags are trimmed, deduplicated non-empty tags. Conditions are always ANDed together;
+ * op semantics are handled by the mapper's listFilter fragment.
  */
 public final class WorkitemTagCondition {
     private final String op;

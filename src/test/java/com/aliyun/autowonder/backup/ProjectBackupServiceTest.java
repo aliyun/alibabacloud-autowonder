@@ -284,7 +284,7 @@ class ProjectBackupServiceTest {
         var restricted = service.create(1, 9);
         JsonNode rows = json.readTree(unzip(objects.get(restricted.ossRef()))
                 .get("config/org_member.json"));
-        // JSON 列在压缩包中按数据库原样（字符串）保存，恢复时逐字回填。
+        // JSON columns are stored in the archive exactly as in the database (strings) and restored verbatim.
         assertEquals("[\"SDLC\",\"MEMORY\",\"REPO\"]",
                 rows.get(0).get("forbidden_domains").asText());
     }
@@ -292,12 +292,12 @@ class ProjectBackupServiceTest {
     @Test
     void roleAssignmentsAndPermissionsAreIncludedInVersionTwoBackup() throws Exception {
         jdbc.update("UPDATE org_member SET role_id='12' WHERE id=1");
-        jdbc.update("UPDATE workspace_role SET name='交付协作', read_only_domains='[\"SDLC\"]' WHERE id=1");
+        jdbc.update("UPDATE workspace_role SET name='Delivery Collaboration', read_only_domains='[\"SDLC\"]' WHERE id=1");
         var result = service.create(1, 9);
         var archive = unzip(objects.get(result.ossRef()));
         assertEquals("12", json.readTree(archive.get("config/org_member.json")).get(0).get("role_id").asText());
         var role = json.readTree(archive.get("config/workspace_role.json")).get(0);
-        assertEquals("交付协作", role.get("name").asText());
+        assertEquals("Delivery Collaboration", role.get("name").asText());
         assertEquals("[\"SDLC\"]", role.get("read_only_domains").asText());
         assertEquals(2, ProjectBackupRules.FORMAT_VERSION);
         assertNotNull(service.download(1, result.id(), 9L));
@@ -318,20 +318,20 @@ class ProjectBackupServiceTest {
         switch (branch) {
             case "bucket" -> {
                 props.setBackupBucket(null);
-                raw = "请先配置持久化对象存储和 oss.backup-bucket（可回退至 oss.artifact-bucket / oss.bucket）";
+                raw = "Configure persistent object storage and oss.backup-bucket first (falls back to oss.artifact-bucket / oss.bucket).";
                 en = "Configure persistent object storage and oss.backup-bucket first (falls back to oss.artifact-bucket / oss.bucket).";
                 code = "10001"; failure = assertThrows(BizException.class, () -> service.create(1, 9));
                 assertTrue(service.list(1, 1, 20).isEmpty());
             }
             case "pending" -> {
                 jdbc.update("INSERT INTO project_backup(id,tenant_id,status) VALUES('pending',1,'RUNNING')");
-                raw="备份尚未成功，无法下载"; en="The backup has not succeeded and cannot be downloaded."; code="10409";
+                raw="The backup has not succeeded and cannot be downloaded."; en="The backup has not succeeded and cannot be downloaded."; code="10409";
                 failure=assertThrows(BizException.class, () -> service.download(1,"pending",9L));
                 verifyNoInteractions(storage);
             }
             case "deleted" -> {
                 jdbc.update("INSERT INTO project_backup(id,tenant_id,status,oss_ref) VALUES('gone',1,'SUCCEEDED','b/gone')");
-                raw="备份文件已不存在"; en="The backup file no longer exists."; code="10404";
+                raw="The backup file no longer exists."; en="The backup file no longer exists."; code="10404";
                 failure=assertThrows(BizException.class, () -> service.download(1,"gone",9L));
                 verify(storage,never()).presignGet(anyString(),anyInt());
             }
@@ -341,20 +341,20 @@ class ProjectBackupServiceTest {
                     jdbc=spy(jdbc);
                     doReturn(Collections.nCopies(ProjectBackupService.MAX_ROWS+1, Map.of())).when(jdbc).queryForList(anyString(),eq(1L));
                     service=new ProjectBackupService(jdbc,json,storage,props,new DataSourceTransactionManager(jdbc.getDataSource()));
-                    raw="配置数据过多，超过单表 100000 条备份上限"; en="Configuration data exceeds the backup limit of 100000 rows per table.";
+                    raw="Configuration data exceeds the backup limit of 100000 rows per table."; en="Configuration data exceeds the backup limit of 100000 rows per table.";
                 } else if (branch.equals("missing")) {
                     jdbc.update("UPDATE skill SET id=123456789,package_oss_ref='skills/missing.zip' WHERE id=1");
-                    raw="技能包文件缺失，备份未完成（技能 ID：123456789）"; en="The Skill package file is missing; the backup is incomplete (Skill ID: 123456789).";
+                    raw="The Skill package file is missing; the backup is incomplete (Skill ID: 123456789)."; en="The Skill package file is missing; the backup is incomplete (Skill ID: 123456789).";
                 } else if (branch.equals("corrupt")) {
                     objects.put("skills","corrupt.zip",new byte[]{1});
                     jdbc.update("UPDATE skill SET id=123456789,package_oss_ref='skills/corrupt.zip',package_md5='bad' WHERE id=1");
-                    raw="技能包校验失败，备份未完成（技能 ID：123456789）"; en="Skill package verification failed; the backup is incomplete (Skill ID: 123456789).";
+                    raw="Skill package verification failed; the backup is incomplete (Skill ID: 123456789)."; en="Skill package verification failed; the backup is incomplete (Skill ID: 123456789).";
                 } else if (branch.equals("size")) {
                     jdbc.update("UPDATE skill SET package_oss_ref='skills/large.zip',package_size=? WHERE id=1",ProjectBackupService.MAX_BYTES+1);
-                    raw="备份原始数据超过 64 MiB 上限"; en="The raw backup data exceeds the 64 MiB limit.";
+                    raw="The raw backup data exceeds the 64 MiB limit."; en="The raw backup data exceeds the 64 MiB limit.";
                 } else {
                     doThrow(new IllegalStateException("sensitive provider detail")).when(storage).put(anyString(),anyString(),any());
-                    raw="备份失败，请检查数据库、对象存储配置及技能包文件后重试"; en="Backup failed. Check the database, object storage configuration and Skill package files, then retry.";
+                    raw="Backup failed. Check the database, object storage configuration and Skill package files, then retry."; en="Backup failed. Check the database, object storage configuration and Skill package files, then retry.";
                 }
                 failure=assertThrows(BizException.class, () -> service.create(1,9));
                 assertNotNull(failure.getCause());
@@ -369,14 +369,14 @@ class ProjectBackupServiceTest {
         assertEquals(code.equals("10001") ? 400 : code.equals("10409") ? 409 : 200,response.getStatusCodeValue());
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE);
-            assertEquals(raw,com.aliyun.autowonder.common.result.Result.fail(failure).getMessage());
+            assertEquals(en,com.aliyun.autowonder.common.result.Result.fail(failure).getMessage());
             org.springframework.context.i18n.LocaleContextHolder.setLocale(Locale.US);
             assertEquals(en,com.aliyun.autowonder.common.result.Result.fail(failure).getMessage());
         } finally { org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext(); }
     }
 
     @ParameterizedTest
-    @ValueSource(strings={"备份文件已不存在", "<b>provider raw</b>"})
+    @ValueSource(strings={"The backup file no longer exists.", "<b>provider raw</b>"})
     void rawBizCatchKeepsSameLookingMessageCauseAndStoredHistory(String raw) {
         var cause=new BizException("10005",raw,null);
         doThrow(cause).when(storage).put(anyString(),anyString(),any());

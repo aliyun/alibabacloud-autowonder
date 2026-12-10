@@ -47,7 +47,7 @@ function positiveInteger(value: string | null): number | undefined {
 
 const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000;
 
-/** ISO instant 是上海时区的日边界，取日期时必须先换算到 UTC+8，避免浏览器时区偏移一天。 */
+/** The ISO instant is a day boundary in the Shanghai timezone; convert to UTC+8 before taking the date, so the browser timezone cannot shift it by one day. */
 function shanghaiDate(iso: string): Dayjs {
   const instant = new Date(iso);
   if (Number.isNaN(instant.getTime())) {
@@ -62,7 +62,7 @@ function shanghaiRange(start: string | null, end: string | null): [Dayjs, Dayjs]
   return first && last && first.isValid() && last.isValid() ? [first, last] : null;
 }
 
-/** 初始筛选读自深链参数，保留旧页 actorId / targetId 能力。 */
+/** Initial filters are read from deep-link parameters, keeping the legacy page's actorId / targetId support. */
 export function readInitialFilters(params: URLSearchParams): AuditFilterState {
   const actorType = params.get('actorType');
   return {
@@ -78,7 +78,7 @@ export function readInitialFilters(params: URLSearchParams): AuditFilterState {
   };
 }
 
-/** 日期粒度双端含，按 Asia/Shanghai 映射为 ISO instant。 */
+/** Date granularity is inclusive on both ends, mapped to ISO instants in Asia/Shanghai. */
 export function toShanghaiBounds(range: [Dayjs, Dayjs] | null): Pick<AuditLogFilters, 'startTime' | 'endTime'> {
   if (!range) {
     return {};

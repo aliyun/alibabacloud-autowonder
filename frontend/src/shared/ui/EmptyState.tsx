@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 interface EmptyStateProps {
   description?: string;
-  /** 传入 icon/title/subtext/action 任意一个即启用「图标+标题+副文+动作」布局（03b ⑤） */
+  /** Passing any of icon/title/subtext/action enables the "icon + title + subtext + action" layout (03b ⑤) */
   icon?: ReactNode;
   title?: string;
   subtext?: string;

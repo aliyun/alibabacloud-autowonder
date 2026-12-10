@@ -17,7 +17,7 @@ interface PendingAttachmentsProps {
   onRemove: (key: string) => void;
 }
 
-/** 输入框上方的待发送预览：图片显示内容，其他文件显示文件名，均可单个移除。 */
+/** Pending-send preview above the input box: images show their content, other files show the file name; each can be removed individually. */
 export function PendingAttachments({ attachments, disabled, onRemove }: PendingAttachmentsProps) {
   const { t } = useTranslation('workitem');
   if (attachments.length === 0) return null;
@@ -82,7 +82,7 @@ interface SentAttachmentsProps {
   attachments: readonly ClarificationAttachment[];
 }
 
-/** 历史消息附件：图片表内缩略图（点开预览），所有附件均可一键下载。 */
+/** History message attachments: images render as inline thumbnails (click to preview); every attachment can be downloaded with one click. */
 export function SentAttachments({
   workitemId,
   conversationId,
@@ -165,7 +165,7 @@ function SentImageAttachment({ workitemId, conversationId, attachment }: {
   const download = useDownloadAttachment(workitemId, conversationId);
 
   if (!url) {
-    // 加载中或预览失败都退化成文件名块：附件始终可下载，不能卡在空白占位。
+    // While loading or when preview fails, fall back to a file-name block: attachments must always be downloadable and never stuck on a blank placeholder.
     return (
       <SentFileAttachment
         workitemId={workitemId}

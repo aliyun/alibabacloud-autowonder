@@ -6,6 +6,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class UpsertUserSettingRequest {
-    /** 配置值的 JSON 文本，例如 {@code "shift-enter"} 或 {@code {"rows":6}}。 */
+    /** JSON text of the setting value, e.g. {@code "shift-enter"} or {@code {"rows":6}}. */
     private String valueJson;
 }

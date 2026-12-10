@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * The one launch-command generator. The executor page's 启动命令 dialog and the MCP
+ * The one launch-command generator. The executor page's Startup command dialog and the MCP
  * build_executor_launch_command tool both call {@link #buildForExecutor}, so an operator gets byte-identical
  * commands whichever entry they use, including shell quoting and the PowerShell UTF-16LE encoded-command wrapper.
  * The canonical entry uses persisted config; the read-only preview validates an unsaved draft through the same
@@ -72,7 +72,7 @@ public class ExecutorLaunchCommandService {
     public ExecutorLaunchConfigVO saveCommand(long executorId, long tenantId, long userId,
             UpdateExecutorLaunchCommandRequest request) {
         if (request == null || request.getVersion() == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.version_required", null, "缺少启动配置版本号");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.version_required", null, "The startup configuration version is required.");
         }
         String baseline = buildForExecutor(executorId, tenantId, OS_POSIX, false, null).getCommand();
         return launchConfigService.updateConfig(executorId, tenantId,
@@ -105,7 +105,7 @@ public class ExecutorLaunchCommandService {
 
     private static <T> T requireDependency(T dependency) {
         if (dependency == null) {
-            throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "executor.capabilities_unavailable", null, "执行器能力不可用");
+            throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "executor.capabilities_unavailable", null, "Executor capabilities are unavailable.");
         }
         return dependency;
     }
@@ -141,13 +141,13 @@ public class ExecutorLaunchCommandService {
         String reasoningEffort = config.reasoningEffort;
         String contextWindow = config.contextWindow;
         int maxConcurrentDispatches = ExecutorLaunchConfigService.resolveMaxConcurrentDispatches(config.maxConcurrentDispatches);
-        // 缺类型的执行器（历史数据）若放行会被 resolveProvider 静默解释成 claude，宁可明确拒绝。
+        // Executors with a missing client type (legacy data) would be silently interpreted as claude by resolveProvider if allowed through, so reject them explicitly instead.
         if (clientKind == null || clientKind.isBlank()) {
             throw new BizException(ErrorCode.EXECUTOR_CLIENT_KIND_MISSING);
         }
         ExecutorLaunchConfigService.resolveMaxConcurrentDispatches(maxConcurrentDispatches);
         if (token == null || token.isBlank()) {
-            throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.token_required", null, "token 不能为空");
+            throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.token_required", null, "token must not be blank.");
         }
         String resolvedOs = resolveOs(os);
         String resolvedShell = debug ? resolveShell(shell, resolvedOs) : null;
@@ -155,9 +155,9 @@ public class ExecutorLaunchCommandService {
         // the page's ws URL, following a domain saved in the brand settings immediately.
         String publicBaseUrl = brandingService.effectivePublicBaseUrl();
         if (publicBaseUrl == null || publicBaseUrl.isBlank()) {
-            throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "executor.mcp_address_missing", null, "平台 MCP 地址未配置，无法生成执行器启动命令");
+            throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "executor.mcp_address_missing", null, "The platform MCP address is not configured. An Executor startup command cannot be generated.");
         }
-        // 只有明确保存的新固定版本生效；历史残留值继续跟随平台推荐版本。
+        // Only an explicitly saved new pinned version takes effect; leftover legacy values keep following the platform-recommended version.
         String runtimeVersion = Boolean.TRUE.equals(config.runtimeVersionPinned) && config.runtimeVersion != null
                 ? config.runtimeVersion : brandingService.recommendedRuntimeVersion();
         String wsUrl = buildWsUrl(publicBaseUrl);
@@ -224,15 +224,15 @@ public class ExecutorLaunchCommandService {
         try {
             uri = new URI(mcpBaseUrl.trim());
         } catch (URISyntaxException | IllegalArgumentException exception) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.mcp_address_invalid", null, "MCP 地址格式不合法");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.mcp_address_invalid", null, "The MCP address is invalid.");
         }
         String scheme = uri.getScheme() == null ? null : uri.getScheme().toLowerCase(Locale.ROOT);
         String host = uri.getHost() == null ? null : uri.getHost().toLowerCase(Locale.ROOT);
         if (!"http".equals(scheme) && !"https".equals(scheme)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.mcp_address_invalid", null, "MCP 地址格式不合法");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.mcp_address_invalid", null, "The MCP address is invalid.");
         }
         if (host == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.mcp_address_invalid", null, "MCP 地址格式不合法");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.mcp_address_invalid", null, "The MCP address is invalid.");
         }
         boolean secure = "https".equals(scheme);
         int port = uri.getPort();
@@ -252,7 +252,7 @@ public class ExecutorLaunchCommandService {
             return value;
         }
         throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.option.only_supported",
-                new Object[]{"os", OS_POSIX + "/" + OS_WINDOWS}, "os 仅支持 " + OS_POSIX + "/" + OS_WINDOWS);
+                new Object[]{"os", OS_POSIX + "/" + OS_WINDOWS}, "os only supports " + OS_POSIX + "/" + OS_WINDOWS);
     }
 
     private static String resolveShell(String shell, String os) {
@@ -265,7 +265,7 @@ public class ExecutorLaunchCommandService {
         }
         throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.option.only_supported",
                 new Object[]{"shell", SHELL_BASH + "/" + SHELL_POWERSHELL},
-                "shell 仅支持 " + SHELL_BASH + "/" + SHELL_POWERSHELL);
+                "shell only supports " + SHELL_BASH + "/" + SHELL_POWERSHELL);
     }
 
     private static String joinPosix(List<String> argv) {

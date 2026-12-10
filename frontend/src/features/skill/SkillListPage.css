@@ -1,12 +1,12 @@
-/* 23-skills.html 页面级样式：
- * - .aw-skill-toolbar-filters / -actions = 原型 .aw-toolbar 左右栏：左侧视图切换 + 类型筛选，
- *   右侧管理分类/新增能力；与数字员工页一致去掉下边框，避免工具条和表头之间出现双重分割线。
- * - .aw-skill-batch-bar = 原型 .batch-bar（勾选行后出现的批量归类工具条：浅灰底、边框、右侧取消选择）
- * - .aw-skill-ops = 原型 .op-link（文字链接、2px 4px 内边距、单行不换行）
- * - .aw-skill-group = 数字员工分组样式：每组一圈 1px 外框 + 圆角 8，组头白底 40px 无分割线，
- *   组间 20px；子分类在组内缩进，不再套第二层边框。
- * - .aw-category-* = 管理分类弹窗：左侧目录卡 + 右侧编辑区，无分割线，底部操作独立一行。
- * 全局骨架（PageHead/表格密度/op 按钮）由 crystal.css 与 shared/ui 承担。 */
+/* 23-skills.html page-level styles:
+ * - .aw-skill-toolbar-filters / -actions = prototype .aw-toolbar left/right columns: view switch + type filter on the left,
+ *   manage categories / new capability on the right; like the agent page, the bottom border is removed to avoid a double divider between toolbar and table head.
+ * - .aw-skill-batch-bar = prototype .batch-bar (batch categorization toolbar shown after checking rows: light gray background, border, deselect on the right)
+ * - .aw-skill-ops = prototype .op-link (text links, 2px 4px padding, single line without wrapping)
+ * - .aw-skill-group = agent grouping styles: each group gets a 1px outer border + radius 8, white 40px group head without divider,
+ *   20px between groups; subcategories indent inside the group without a second border layer.
+ * - .aw-category-* = manage categories modal: directory card on the left + edit area on the right, no dividers, bottom actions on their own row.
+ * The global skeleton (PageHead/table density/op buttons) is handled by crystal.css and shared/ui. */
 .aw-skill-page .aw-toolbar {
   border-bottom: none;
 }
@@ -89,7 +89,7 @@
   white-space: nowrap;
 }
 
-/* 连接结果跟名称同行：工具数是弱化的小字，计数入口点开工具清单；失败只留红字，完整原因走 title。 */
+/* Connection result shares the name's row: the tool count is de-emphasized small text and its entry opens the tool list; failures show only red text, with the full reason in title. */
 .aw-skill-name-line {
   display: flex;
   align-items: center;
@@ -125,7 +125,7 @@
   cursor: default;
 }
 
-/* 工具名可能非常长：让 Collapse 头部可收缩，名称单行省略、hover 看全文。 */
+/* Tool names can be very long: let the Collapse header shrink, ellipsize the name to one line, and show the full text on hover. */
 .aw-tool-list-modal .ant-collapse-header-text {
   min-width: 0;
 }
@@ -201,7 +201,7 @@
   border-bottom: none;
 }
 
-/* 子分类已在父组卡内，去掉第二层外框，仅靠缩进表达层级。 */
+/* Subcategories already sit inside the parent group card; drop the second border layer and express hierarchy through indentation only. */
 .aw-skill-subgroups {
   padding: 0;
 }

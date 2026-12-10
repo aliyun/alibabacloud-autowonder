@@ -51,7 +51,7 @@ class SsoAccountProvisioningServiceTest {
         when(identityDao.findBinding(PROVIDER_ID, ISSUER, SUBJECT)).thenReturn(null);
 
         SsoAccountProvisioningService.ProvisionOutcome outcome =
-                service.provision(identity("林晓", "lin@corp.example.com", null), null);
+                service.provision(identity("Lin Xiao", "lin@corp.example.com", null), null);
 
         ArgumentCaptor<UserDO> created = ArgumentCaptor.forClass(UserDO.class);
         verify(userDao).insert(created.capture());
@@ -59,7 +59,7 @@ class SsoAccountProvisioningServiceTest {
         assertEquals(0, created.getValue().getStatus());
         assertEquals(0, created.getValue().getVerificationInvalidated());
         assertNull(created.getValue().getPasswordHash());
-        assertEquals("林晓", created.getValue().getNickname());
+        assertEquals("Lin Xiao", created.getValue().getNickname());
         assertEquals("lin@corp.example.com", created.getValue().getEmail());
 
         ArgumentCaptor<FederatedIdentityDO> saved = ArgumentCaptor.forClass(FederatedIdentityDO.class);
@@ -78,7 +78,7 @@ class SsoAccountProvisioningServiceTest {
         when(identityDao.findBinding(PROVIDER_ID, ISSUER, SUBJECT)).thenReturn(existing);
 
         SsoAccountProvisioningService.ProvisionOutcome outcome =
-                service.provision(identity("林晓", null, null), null);
+                service.provision(identity("Lin Xiao", null, null), null);
         assertSame(existing, outcome.binding());
         assertFalse(outcome.created());
         verify(userDao, never()).insert(any());
@@ -109,7 +109,7 @@ class SsoAccountProvisioningServiceTest {
                 .when(userDao).insert(any());
 
         SsoAccountProvisioningService.ProvisionOutcome outcome =
-                service.provision(identity("林晓", null, null), null);
+                service.provision(identity("Lin Xiao", null, null), null);
 
         assertEquals(556L, outcome.binding().getUserId());
         verify(identityDao).insert(any());
@@ -127,7 +127,7 @@ class SsoAccountProvisioningServiceTest {
                 })
                 .when(userDao).insert(any());
 
-        service.provision(identity("林晓", "taken@corp.example.com", null), null);
+        service.provision(identity("Lin Xiao", "taken@corp.example.com", null), null);
 
         ArgumentCaptor<UserDO> created = ArgumentCaptor.forClass(UserDO.class);
         verify(userDao, org.mockito.Mockito.times(2)).insert(created.capture());
@@ -143,7 +143,7 @@ class SsoAccountProvisioningServiceTest {
                 .when(identityDao).insert(any());
 
         assertThrows(SsoAccountProvisioningService.ProvisionRaceException.class,
-                () -> service.provision(identity("林晓", null, null), null));
+                () -> service.provision(identity("Lin Xiao", null, null), null));
     }
 
     @Test
@@ -153,7 +153,7 @@ class SsoAccountProvisioningServiceTest {
         doThrow(new DuplicateKeyException("uk_username")).when(userDao).insert(any());
 
         BizException error = assertThrows(BizException.class,
-                () -> service.provision(identity("林晓", null, null), null));
+                () -> service.provision(identity("Lin Xiao", null, null), null));
         assertEquals("36014", error.getCode());
         verify(identityDao, never()).insert(any());
     }
@@ -163,15 +163,15 @@ class SsoAccountProvisioningServiceTest {
         when(identityDao.findBinding(PROVIDER_ID, ISSUER, SUBJECT)).thenReturn(null);
 
         SsoAccountProvisioningService.ProvisionOutcome outcome = service.provision(
-                identity("测试用户一", "sso-test-001@example.com", "f_test_001"),
+                identity("Test user one", "sso-test-001@example.com", "f_test_001"),
                 connection("NameID", 0));
 
         ArgumentCaptor<UserDO> created = ArgumentCaptor.forClass(UserDO.class);
         verify(userDao).insert(created.capture());
         assertEquals("f_test_001", created.getValue().getUsername());
-        assertEquals("测试用户一", created.getValue().getNickname());
+        assertEquals("Test user one", created.getValue().getNickname());
         assertEquals("sso-test-001@example.com", created.getValue().getEmail());
-        // SSO 绑定仍以 subject 为准，不随用户名映射变化。
+        // SSO binding still keys on the subject; it does not change with the username mapping.
         ArgumentCaptor<FederatedIdentityDO> saved = ArgumentCaptor.forClass(FederatedIdentityDO.class);
         verify(identityDao).insert(saved.capture());
         assertEquals(SUBJECT, saved.getValue().getSubject());
@@ -182,7 +182,7 @@ class SsoAccountProvisioningServiceTest {
     void mappedUsernameIsTrimmedBeforeUse() {
         when(identityDao.findBinding(PROVIDER_ID, ISSUER, SUBJECT)).thenReturn(null);
 
-        service.provision(identity("测试张三", null, "  zhangsan_test  "), connection("login_name", 0));
+        service.provision(identity("Test Zhang San", null, "  zhangsan_test  "), connection("login_name", 0));
 
         ArgumentCaptor<UserDO> created = ArgumentCaptor.forClass(UserDO.class);
         verify(userDao).insert(created.capture());
@@ -198,7 +198,7 @@ class SsoAccountProvisioningServiceTest {
         when(userDao.lockById(9001L)).thenReturn(existing);
 
         SsoAccountProvisioningService.ProvisionOutcome outcome = service.provision(
-                identity("测试张三", "zhangsan-test@example.com", "zhangsan_test"),
+                identity("Test Zhang San", "zhangsan-test@example.com", "zhangsan_test"),
                 connection("login_name", 1));
 
         assertFalse(outcome.created());
@@ -222,7 +222,7 @@ class SsoAccountProvisioningServiceTest {
         when(identityDao.findBindingForUpdate(9010L)).thenReturn(otherBinding);
 
         BizException error = assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", "zhangsan@example.com", "zhangsan_test"),
+                identity("Test Zhang San", "zhangsan@example.com", "zhangsan_test"),
                 connection("login_name", 1)));
 
         assertEquals("36018", error.getCode());
@@ -238,7 +238,7 @@ class SsoAccountProvisioningServiceTest {
         when(userDao.findByUsername("zhangsan_test")).thenReturn(otherCase);
 
         BizException error = assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1)));
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1)));
 
         assertEquals("36016", error.getCode());
         verify(userDao, never()).lockById(any());
@@ -255,7 +255,7 @@ class SsoAccountProvisioningServiceTest {
         when(userDao.lockById(9012L)).thenReturn(null);
 
         BizException error = assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1)));
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1)));
 
         assertEquals("36017", error.getCode());
         verify(identityDao, never()).insert(any());
@@ -266,14 +266,14 @@ class SsoAccountProvisioningServiceTest {
         when(identityDao.findBinding(PROVIDER_ID, ISSUER, SUBJECT)).thenReturn(null);
         UserDO taken = user(9013L, 0);
         taken.setUsername("zhangsan_test");
-        // 首次查找尚无同名账号；写库时被并发创建，回查后按开关进入绑定准入。
+        // The first lookup finds no account with that username; it is created concurrently during the insert, and the re-read enters binding admission according to the switch.
         when(userDao.findByUsername("zhangsan_test")).thenReturn(null, taken);
         doThrow(new DuplicateKeyException("uk_username")).when(userDao).insert(any());
         when(userDao.lockById(9013L)).thenReturn(taken);
         when(identityDao.findBindingForUpdate(9013L)).thenReturn(new FederatedIdentityDO());
 
         BizException error = assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1)));
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1)));
 
         assertEquals("36018", error.getCode());
         verify(identityDao, never()).insert(any());
@@ -286,25 +286,25 @@ class SsoAccountProvisioningServiceTest {
         UserDO disabled = user(9001L, 1);
         when(userDao.findByUsername("zhangsan_test")).thenReturn(disabled);
         assertEquals("36007", assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1))).getCode());
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1))).getCode());
 
         UserDO deleted = user(9002L, 0);
         deleted.setIsDeleted(1);
         when(userDao.findByUsername("zhangsan_test")).thenReturn(deleted);
         assertEquals("36017", assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1))).getCode());
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1))).getCode());
 
         UserDO admin = user(9003L, 0);
         admin.setIsAdmin(1);
         when(userDao.findByUsername("zhangsan_test")).thenReturn(admin);
         assertEquals("36017", assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1))).getCode());
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1))).getCode());
 
         UserDO workspaceCreator = user(9004L, 0);
         workspaceCreator.setWorkspaceCreationGranted(1);
         when(userDao.findByUsername("zhangsan_test")).thenReturn(workspaceCreator);
         assertEquals("36017", assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1))).getCode());
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1))).getCode());
 
         verify(identityDao, never()).insert(any());
     }
@@ -315,7 +315,7 @@ class SsoAccountProvisioningServiceTest {
 
         for (String value : new String[]{null, "   ", "#deleted-10000", "x".repeat(65), "bad\u0000name"}) {
             assertEquals("36015", assertThrows(BizException.class, () -> service.provision(
-                    identity("测试张三", null, value), connection("login_name", 0))).getCode(), value);
+                    identity("Test Zhang San", null, value), connection("login_name", 0))).getCode(), value);
         }
         verify(userDao, never()).insert(any());
         verify(identityDao, never()).insert(any());
@@ -329,7 +329,7 @@ class SsoAccountProvisioningServiceTest {
         when(userDao.findByUsername("zhangsan_test")).thenReturn(user(9005L, 0));
 
         assertEquals("36016", assertThrows(BizException.class, () -> service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 0))).getCode());
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 0))).getCode());
         verify(userDao, org.mockito.Mockito.times(1)).insert(any());
         verify(identityDao, never()).insert(any());
     }
@@ -337,7 +337,7 @@ class SsoAccountProvisioningServiceTest {
     @Test
     void concurrentSameUsernameCreationBindsWhenAutoBindIsEnabled() {
         when(identityDao.findBinding(PROVIDER_ID, ISSUER, SUBJECT)).thenReturn(null);
-        // 首次查找尚无同名账号；写库时被并发创建，回查后按开关绑定该账号。
+        // The first lookup finds no account with that username; it is created concurrently during the insert, and the re-read binds that account according to the switch.
         UserDO taken = user(9006L, 0);
         taken.setUsername("zhangsan_test");
         when(userDao.findByUsername("zhangsan_test")).thenReturn(null, taken);
@@ -345,7 +345,7 @@ class SsoAccountProvisioningServiceTest {
         when(userDao.lockById(9006L)).thenReturn(taken);
 
         SsoAccountProvisioningService.ProvisionOutcome outcome = service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1));
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1));
 
         assertFalse(outcome.created());
         assertEquals(9006L, outcome.binding().getUserId());
@@ -366,7 +366,7 @@ class SsoAccountProvisioningServiceTest {
         }).when(userDao).insert(any());
 
         SsoAccountProvisioningService.ProvisionOutcome outcome = service.provision(
-                identity("测试张三", "taken@corp.example.com", "zhangsan_test"),
+                identity("Test Zhang San", "taken@corp.example.com", "zhangsan_test"),
                 connection("login_name", 0));
 
         ArgumentCaptor<UserDO> created = ArgumentCaptor.forClass(UserDO.class);
@@ -385,7 +385,7 @@ class SsoAccountProvisioningServiceTest {
         when(userDao.findByUsername("zhangsan_test")).thenReturn(null);
 
         SsoAccountProvisioningService.ProvisionOutcome outcome = service.provision(
-                identity("测试张三", null, "zhangsan_test"), connection("login_name", 1, 0));
+                identity("Test Zhang San", null, "zhangsan_test"), connection("login_name", 1, 0));
 
         assertNull(outcome.binding());
         assertFalse(outcome.created());
@@ -398,7 +398,7 @@ class SsoAccountProvisioningServiceTest {
         when(identityDao.findBinding(PROVIDER_ID, ISSUER, SUBJECT)).thenReturn(null);
 
         SsoAccountProvisioningService.ProvisionOutcome outcome = service.provision(
-                identity("林晓", null, "ignored_value"),
+                identity("Lin Xiao", null, "ignored_value"),
                 connection(null, 1, 0));
 
         assertNull(outcome.binding());

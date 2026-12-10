@@ -16,7 +16,7 @@ export function displayRunName(run: WorkitemUsageRun): string {
 }
 
 export function creditRunLabel(run: WorkitemUsageRun, index: number): string {
-  // 需求澄清按数字员工合并成一行，不占用 run-N 编号。
+  // Requirement clarification is merged into one row per agent and does not consume a run-N number.
   if (run.labelKind === 'CLARIFICATION') {
     return i18n.t('workitem:usage.clarificationLabel', { name: displayRunName(run) });
   }

@@ -12,7 +12,7 @@ public class WorkspaceAccessDeniedException extends RuntimeException {
 
     public WorkspaceAccessDeniedException(WorkspaceAccessLevel current, WorkspaceAccessLevel required,
                                           String action, String actionKey) {
-        super("工作空间访问级别不足，无法" + action);
+        super("Insufficient workspace access level; cannot " + action);
         this.current = current;
         this.required = required;
         this.action = action;

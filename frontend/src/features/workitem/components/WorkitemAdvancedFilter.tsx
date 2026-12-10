@@ -30,8 +30,9 @@ import {
   type WorkitemTagConditionOp,
 } from '../tagConditionFilter';
 
-/** 高级筛选的完整条件：创建时间、创建者（本地用户 ID，多选之间为 OR）、标签逻辑条件（条件之间为 AND）
- *  与交付小队（多选之间为 OR；未归属小队与具体小队互斥）。 */
+/** Full conditions of the advanced filter: created time, creator (local user IDs, OR between multiple selections),
+ *  tag logical conditions (AND between conditions) and delivery squad (OR between multiple selections;
+ *  unassigned squad is mutually exclusive with specific squads). */
 export interface WorkitemAdvancedFilterState {
   created: CreatedTimeRangeDraft;
   creatorIds: number[];
@@ -48,13 +49,13 @@ export const EMPTY_ADVANCED_FILTER: WorkitemAdvancedFilterState = {
   unassignedSquad: false,
 };
 
-/** 高级筛选弹窗的完整草稿：类型与状态同属低频条件，在弹窗内与其它条件一并编辑、一并应用。 */
+/** Full draft of the advanced filter modal: type and status are both low-frequency conditions, edited and applied together with the other conditions inside the modal. */
 export interface WorkitemAdvancedFilterDraft extends WorkitemAdvancedFilterState {
   workType?: string;
   statusCategory?: WorkitemStatusCategory;
 }
 
-/** 「未归属小队」选项的哨兵值，提交前转换为 unassignedSquad=true。 */
+/** Sentinel value for the "unassigned squad" option; converted to unassignedSquad=true before submission. */
 export const UNASSIGNED_SQUAD_ID = -1;
 
 const TAG_OP_LABEL_KEYS = {
@@ -68,9 +69,9 @@ const TAG_MORE_SUFFIX = '…';
 
 interface WorkitemAdvancedFilterProps {
   applied: WorkitemAdvancedFilterState;
-  /** 已应用的类型筛选（workType），与状态筛选一起在弹窗内编辑。 */
+  /** Applied type filter (workType), edited together with the status filter inside the modal. */
   workType?: string;
-  /** 已应用的状态分类筛选（statusCategory）。 */
+  /** Applied status category filter (statusCategory). */
   statusCategory?: WorkitemStatusCategory;
   onApply: (next: WorkitemAdvancedFilterDraft) => void;
 }
@@ -79,15 +80,15 @@ function formatBound(value: Dayjs): string {
   return formatDateTime(value.toDate(), { year: 'numeric', month: '2-digit', day: '2-digit' });
 }
 
-/** 状态分类在弹窗下拉与回显标签中统一用看板列文案，未知值原样展示。 */
+/** Status categories use the dashboard column copy uniformly in the modal dropdown and echo tags; unknown values are displayed as-is. */
 function statusFilterTitle(key: WorkitemStatusCategory): string {
   const column = STATUS_FILTER_COLUMNS.find((item) => item.key === key);
   return column ? column.title : key;
 }
 
-/** 类型/状态从主工具栏移入弹窗后，回显标签的关闭入口保持原生按钮语义，键盘可操作。
- *  必须返回宿主元素：antd Tag 通过 cloneElement 在 closeIcon 上挂 onClick 与 className，
- *  自定义组件会吞掉这些 props 导致关闭失效。 */
+/** After type/status moved from the main toolbar into the modal, the echo tag's close entry keeps native button semantics and is keyboard-operable.
+ *  Must return the host element: antd Tag attaches onClick and className to closeIcon via cloneElement;
+ *  a custom component would swallow these props and break closing. */
 function tagCloseIcon(testId: string, ariaLabel: string) {
   return (
     <button
@@ -101,20 +102,23 @@ function tagCloseIcon(testId: string, ariaLabel: string) {
   );
 }
 
-/** 成员姓名缺失时回退到用户名，再回退到用户 ID，保证筛选条件始终可读。 */
+/** When a member's name is missing, fall back to username, then to user ID, so filter conditions are always readable. */
 function creatorName(member: { nickname: string; username: string } | undefined, id: number): string {
   if (!member) return `#${id}`;
   return member.nickname || member.username || `#${id}`;
 }
 
 /**
- * 工单页「高级筛选」入口（原型 03/03c）：按钮不换行，已应用条件以 chips 另起一行回显；
- * Modal 内按行式布局（60px 标签列 + 条件控件），底部重置/取消/应用。
- * 创建时间条件支持两侧独立设置与快捷段；创建者条件从当前工作空间成员中多选；
- * 标签条件逐行编辑运算符与标签，条件之间为 AND。
- * 校验错误为一行红字、左缘与条件内容区对齐；条件未补全不预弹错误，
- * 点「应用」才提示且不提交；时间范围与超长错误随数据即时显示。
- * 各条件的清除互不影响，「重置」同时清空。
+ * Work item page "Advanced filter" entry (prototype 03/03c): the button does not wrap; applied conditions
+ * echo as chips on a separate line. The Modal uses a row layout (60px label column + condition controls),
+ * with reset/cancel/apply at the bottom.
+ * The created-time condition supports independent bounds and quick presets; the creator condition
+ * multi-selects from current workspace members; tag conditions edit operator and tags row by row,
+ * AND between conditions.
+ * Validation errors are a single red line, left edge aligned with the condition content area; incomplete
+ * conditions do not pre-pop errors — only clicking "Apply" shows the hint without submitting; time-range
+ * and over-length errors display immediately with the data.
+ * Clearing each condition is independent; "Reset" clears all at once.
  */
 export function WorkitemAdvancedFilter({ applied, workType, statusCategory, onApply }: WorkitemAdvancedFilterProps) {
   const { t, i18n } = useTranslation('workitem');
@@ -127,7 +131,7 @@ export function WorkitemAdvancedFilter({ applied, workType, statusCategory, onAp
     staleTime: 60_000,
   });
   const [open, setOpen] = useState(false);
-  // 清除回显标签时以已应用条件（含类型与状态）为基准，避免连带清掉其它筛选
+  // When clearing an echo tag, use the applied conditions (including type and status) as the baseline to avoid clearing other filters as a side effect
   const appliedDraft: WorkitemAdvancedFilterDraft = { ...applied, workType, statusCategory };
   const [draft, setDraft] = useState<WorkitemAdvancedFilterDraft>(appliedDraft);
   const [applyAttempted, setApplyAttempted] = useState(false);
@@ -169,7 +173,7 @@ export function WorkitemAdvancedFilter({ applied, workType, statusCategory, onAp
     ? t('list.squadFilterMore', { names: displayedSquadNames, total: squadFilterNames.length })
     : t('list.squadFilterNames', { names: displayedSquadNames });
 
-  // 每次打开都从已应用条件起步，避免上次未提交的草稿残留
+  // Every open starts from the applied conditions to avoid leftovers from the last unsubmitted draft
   const openPanel = () => {
     rowIdRef.current = applied.tagConditions.reduce((max, condition) => Math.max(max, condition.rowId), 0) + 1;
     setDraft(appliedDraft);
@@ -500,7 +504,7 @@ export function WorkitemAdvancedFilter({ applied, workType, statusCategory, onAp
             onChange={(values: number[]) => setDraft((prev) => {
               const hasSentinel = values.includes(UNASSIGNED_SQUAD_ID);
               const selectedSquads = values.filter((value) => value !== UNASSIGNED_SQUAD_ID);
-              // 已选「未归属」时再选具体小队：以具体小队为准，自动取消未归属
+              // When "unassigned" is already selected and a specific squad is then selected: the specific squad wins, unassigned is automatically deselected
               if (hasSentinel && prev.unassignedSquad && selectedSquads.length > 0) {
                 return { ...prev, squadIds: selectedSquads, unassignedSquad: false };
               }

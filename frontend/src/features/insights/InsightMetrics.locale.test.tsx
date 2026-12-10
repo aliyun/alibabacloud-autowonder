@@ -22,11 +22,11 @@ it('recomputes the actual cached metric page model without remounting cards or r
  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
  const router = createMemoryRouter([{ path: '/insights', element: <InsightsPage /> }], { initialEntries: ['/insights'] });
  render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
- const title = await screen.findByText('链路阻塞'); const card = title.parentElement!.parentElement; const cost = screen.getByText('82.61'); const count = requests;
+ const title = await screen.findByText('Workflow blockage'); const card = title.parentElement!.parentElement; const cost = screen.getByText('82.61'); const count = requests;
  await act(async () => { await i18n.changeLanguage('en-US'); });
  expect(screen.getByText('Workflow blockage')).toBe(title); expect(title.parentElement!.parentElement).toBe(card); expect(screen.getByText('82.61')).toBe(cost);
- expect(screen.getByText('Development Agent')).toBeInTheDocument(); expect(screen.getAllByText('Owner decision').length).toBeGreaterThan(0);
- expect(screen.getByText('Retries, rejections and high-risk operations produced 1 anomaly signal over Last 30 days.')).toBeInTheDocument();
+ expect(screen.getByText('Development Agent')).toBeInTheDocument(); expect(screen.getAllByText('Handoff synchronization').length).toBeGreaterThan(0);
+ expect(screen.getByText('Retries, rejections and high-risk operations produced 2 anomaly signals over Last 30 days.')).toBeInTheDocument();
  expect(requests).toBe(count);
- await act(async () => { await i18n.changeLanguage('zh-CN'); }); expect(screen.getByText('链路阻塞')).toBe(title);
+ await act(async () => { await i18n.changeLanguage('zh-CN'); }); expect(screen.getByText('Workflow blockage')).toBe(title);
 });

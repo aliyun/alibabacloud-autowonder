@@ -54,7 +54,7 @@ class WorkspaceServiceLifecycleTest {
     private static final long MEMBER_ID = 9L;
     private static final long OUTSIDER_ID = 11L;
     private static final long PLATFORM_ADMIN_ID = 12L;
-    private static final String NAME = "星云工坊";
+    private static final String NAME = "Nebula Workshop";
     private static final Date DELETED_AT = new Date(1_700_000_000_000L);
 
     private WorkspaceDao workspaceDao;
@@ -110,14 +110,14 @@ class WorkspaceServiceLifecycleTest {
                 anyInt(), anyLong())).thenReturn(1);
 
         WorkspaceVO result = service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("  新名称  ", "  新描述  ", "  新背景  ", 3), OWNER_ID);
+                updateRequest("  New name  ", "  New description  ", "  New background  ", 3), OWNER_ID);
 
         // F3.5: active_name_key has to follow name on every write path, otherwise the renamed
         // workspace silently drops out of the uniqueness index.
-        verify(workspaceDao).updateDetail(WORKSPACE_ID, "新名称", "新名称", "新描述", "新背景", 3, OWNER_ID);
-        assertEquals("新名称", result.getName());
-        assertEquals("新描述", result.getDescription());
-        assertEquals("新背景", result.getBackground());
+        verify(workspaceDao).updateDetail(WORKSPACE_ID, "New name", "New name", "New description", "New background", 3, OWNER_ID);
+        assertEquals("New name", result.getName());
+        assertEquals("New description", result.getDescription());
+        assertEquals("New background", result.getBackground());
         assertEquals(4, result.getVersion());
         assertEquals(Boolean.TRUE, result.getIsOwner());
         assertEquals(Boolean.TRUE, result.getCanManage());
@@ -144,12 +144,12 @@ class WorkspaceServiceLifecycleTest {
         stubMembership(ADMIN_ID, WorkspaceAccessLevel.ADMIN);
 
         WorkspaceVO result = service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("新名称", null, null, 3), ADMIN_ID);
+                updateRequest("New name", null, null, 3), ADMIN_ID);
 
-        assertEquals("新名称", result.getName());
+        assertEquals("New name", result.getName());
         assertEquals(Boolean.FALSE, result.getIsOwner());
         assertEquals(Boolean.TRUE, result.getCanManage());
-        verify(workspaceDao).updateDetail(WORKSPACE_ID, "新名称", "新名称", null, null, 3, ADMIN_ID);
+        verify(workspaceDao).updateDetail(WORKSPACE_ID, "New name", "New name", null, null, 3, ADMIN_ID);
     }
 
     @ParameterizedTest
@@ -161,7 +161,7 @@ class WorkspaceServiceLifecycleTest {
         }
 
         assertCode("11006", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("新名称", null, null, 3), operatorId));
+                updateRequest("New name", null, null, 3), operatorId));
 
         verify(workspaceDao, never()).updateDetail(anyLong(), anyString(), anyString(), any(), any(),
                 anyInt(), anyLong());
@@ -176,13 +176,13 @@ class WorkspaceServiceLifecycleTest {
                 anyInt(), anyLong())).thenReturn(1);
 
         WorkspaceVO result = service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("新名称", null, null, 3), PLATFORM_ADMIN_ID);
+                updateRequest("New name", null, null, 3), PLATFORM_ADMIN_ID);
 
-        // D3 统一平台管理员: is_admin now grants edit rights over every workspace, not just
+        // D3 unified platform admin: is_admin now grants edit rights over every workspace, not just
         // recycle-bin visibility over the ones the admin never joined.
         assertEquals(Boolean.FALSE, result.getIsOwner());
         assertEquals(Boolean.TRUE, result.getCanManage());
-        verify(workspaceDao).updateDetail(WORKSPACE_ID, "新名称", "新名称", null, null, 3,
+        verify(workspaceDao).updateDetail(WORKSPACE_ID, "New name", "New name", null, null, 3,
                 PLATFORM_ADMIN_ID);
     }
 
@@ -207,7 +207,7 @@ class WorkspaceServiceLifecycleTest {
         // The flag was revoked mid-session: isSystemAdmin is re-read from the user row, so the
         // platform-admin branch grants nothing anymore and the operator is a plain non-member.
         assertCode("11006", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("新名称", null, null, 3), PLATFORM_ADMIN_ID));
+                updateRequest("New name", null, null, 3), PLATFORM_ADMIN_ID));
         assertCode("11006", () -> service.deleteWorkspace(WORKSPACE_ID, PLATFORM_ADMIN_ID));
 
         verify(workspaceDao, never()).updateDetail(anyLong(), anyString(), anyString(), any(), any(),
@@ -227,9 +227,9 @@ class WorkspaceServiceLifecycleTest {
         when(workspaceMemberDao.findByWorkspaceAndUser(WORKSPACE_ID, MEMBER_ID)).thenReturn(left);
 
         assertCode("11006", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("新名称", null, null, 3), ADMIN_ID));
+                updateRequest("New name", null, null, 3), ADMIN_ID));
         assertCode("11006", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("新名称", null, null, 3), MEMBER_ID));
+                updateRequest("New name", null, null, 3), MEMBER_ID));
     }
 
     @Test
@@ -241,7 +241,7 @@ class WorkspaceServiceLifecycleTest {
         when(workspaceDao.updateDetail(eq(WORKSPACE_ID), anyString(), anyString(), any(), any(), anyInt(), anyLong())).thenReturn(1);
         when(workspaceDao.softDelete(WORKSPACE_ID, ADMIN_ID)).thenReturn(1);
 
-        assertEquals("新名称", service.updateWorkspace(WORKSPACE_ID, updateRequest("新名称", null, null, 3), ADMIN_ID).getName());
+        assertEquals("New name", service.updateWorkspace(WORKSPACE_ID, updateRequest("New name", null, null, 3), ADMIN_ID).getName());
         service.deleteWorkspace(WORKSPACE_ID, ADMIN_ID);
         verify(workspaceDao).softDelete(WORKSPACE_ID, ADMIN_ID);
     }
@@ -283,17 +283,17 @@ class WorkspaceServiceLifecycleTest {
         when(workspaceDao.findByIdForUpdate(WORKSPACE_ID)).thenReturn(activeWorkspace());
 
         assertCode("10001", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("名".repeat(129), null, null, 3), OWNER_ID));
+                updateRequest("n".repeat(129), null, null, 3), OWNER_ID));
         assertCode("10001", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest(NAME, "述".repeat(513), null, 3), OWNER_ID));
+                updateRequest(NAME, "d".repeat(513), null, 3), OWNER_ID));
 
         // F1.4: 128 and 512 are the maxima, not the first rejected lengths.
         when(workspaceDao.updateDetail(eq(WORKSPACE_ID), anyString(), anyString(), any(), any(),
                 anyInt(), anyLong())).thenReturn(1);
         service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("名".repeat(128), "述".repeat(512), null, 3), OWNER_ID);
-        verify(workspaceDao).updateDetail(WORKSPACE_ID, "名".repeat(128), "名".repeat(128),
-                "述".repeat(512), null, 3, OWNER_ID);
+                updateRequest("n".repeat(128), "d".repeat(512), null, 3), OWNER_ID);
+        verify(workspaceDao).updateDetail(WORKSPACE_ID, "n".repeat(128), "n".repeat(128),
+                "d".repeat(512), null, 3, OWNER_ID);
     }
 
     @Test
@@ -302,7 +302,7 @@ class WorkspaceServiceLifecycleTest {
         when(workspaceDao.updateDetail(eq(WORKSPACE_ID), anyString(), anyString(), any(), any(),
                 anyInt(), anyLong())).thenReturn(1);
 
-        service.updateWorkspace(WORKSPACE_ID, updateRequest(NAME, "只改描述", null, 3), OWNER_ID);
+        service.updateWorkspace(WORKSPACE_ID, updateRequest(NAME, "Description-only change", null, 3), OWNER_ID);
 
         // excludeId is this row: without it, saving any other field while keeping the name would
         // report the workspace as colliding with itself.
@@ -312,10 +312,10 @@ class WorkspaceServiceLifecycleTest {
     @Test
     void updateReportsATakenNameWithTheBusinessCodeNotTheSqlException() {
         when(workspaceDao.findByIdForUpdate(WORKSPACE_ID)).thenReturn(activeWorkspace());
-        when(workspaceDao.countActiveByName("别的空间", WORKSPACE_ID)).thenReturn(1L);
+        when(workspaceDao.countActiveByName("Another workspace", WORKSPACE_ID)).thenReturn(1L);
 
         assertCode("11003", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("别的空间", null, null, 3), OWNER_ID));
+                updateRequest("Another workspace", null, null, 3), OWNER_ID));
 
         verify(workspaceDao, never()).updateDetail(anyLong(), anyString(), anyString(), any(), any(),
                 anyInt(), anyLong());
@@ -331,7 +331,7 @@ class WorkspaceServiceLifecycleTest {
         // F1.5: the row was locked above, so a zero-row update can only mean the client's version
         // went stale. Silently overwriting would lose the other operator's edit.
         assertCode("11004", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("新名称", null, null, 2), OWNER_ID));
+                updateRequest("New name", null, null, 2), OWNER_ID));
 
         verifyNoInteractions(auditLogService);
     }
@@ -343,7 +343,7 @@ class WorkspaceServiceLifecycleTest {
         when(workspaceDao.findByIdForUpdate(WORKSPACE_ID)).thenReturn(null);
 
         assertCode("11006", () -> service.updateWorkspace(WORKSPACE_ID,
-                updateRequest("新名称", null, null, 3), OWNER_ID));
+                updateRequest("New name", null, null, 3), OWNER_ID));
     }
 
     @Test
@@ -355,7 +355,7 @@ class WorkspaceServiceLifecycleTest {
         when(workspaceDao.updateDetail(eq(WORKSPACE_ID), anyString(), anyString(), any(), any(),
                 anyInt(), anyLong())).thenReturn(1);
 
-        service.updateWorkspace(WORKSPACE_ID, updateRequest("新名称", null, null, 3), ADMIN_ID);
+        service.updateWorkspace(WORKSPACE_ID, updateRequest("New name", null, null, 3), ADMIN_ID);
 
         AuditLogRecord audit = capturedAudit();
         assertEquals("ORG_UPDATED", audit.getAction());
@@ -365,7 +365,7 @@ class WorkspaceServiceLifecycleTest {
         assertEquals(ADMIN_ID, audit.getActorId());
         assertEquals("HUMAN", audit.getActorType());
         assertEquals(NAME, audit.getDetail().get("oldName"));
-        assertEquals("新名称", audit.getDetail().get("newName"));
+        assertEquals("New name", audit.getDetail().get("newName"));
         assertEquals(Long.valueOf(ADMIN_ID), audit.getDetail().get("operatorId"));
     }
 
@@ -527,8 +527,8 @@ class WorkspaceServiceLifecycleTest {
                 .thenReturn(List.of(deletedWorkspace()));
         when(workspaceDao.countRecycleBin(OWNER_ID, false, null)).thenReturn(1L);
         when(userDao.listByIdsIncludingDeleted(anyCollection())).thenReturn(List.of(
-                user(OWNER_ID, "owner-login", "空间主人"),
-                user(ADMIN_ID, "admin-login", "管理员")));
+                user(OWNER_ID, "owner-login", "Workspace owner"),
+                user(ADMIN_ID, "admin-login", "Administrator")));
 
         PageResult<RecycleBinItemVO> page = service.pageRecycleBin(null, 1, 20, OWNER_ID);
 
@@ -546,12 +546,12 @@ class WorkspaceServiceLifecycleTest {
         RecycleBinItemVO item = page.getList().get(0);
         assertEquals(WORKSPACE_ID, item.getId());
         assertEquals(NAME, item.getName());
-        assertEquals("旧描述", item.getDescription());
+        assertEquals("Old description", item.getDescription());
         assertEquals(OWNER_ID, item.getOwnerId());
-        assertEquals("空间主人", item.getOwnerName());
+        assertEquals("Workspace owner", item.getOwnerName());
         assertEquals(DELETED_AT, item.getDeletedAt());
         assertEquals(ADMIN_ID, item.getDeletedBy());
-        assertEquals("管理员", item.getDeletedByName());
+        assertEquals("Administrator", item.getDeletedByName());
         assertEquals(Boolean.TRUE, item.getRestorable());
     }
 
@@ -584,9 +584,9 @@ class WorkspaceServiceLifecycleTest {
 
     @Test
     void recycleBinTrimsTheKeywordAndTreatsABlankOneAsNoFilter() {
-        service.pageRecycleBin("  星云  ", 1, 20, OWNER_ID);
-        verify(workspaceDao).pageRecycleBin(OWNER_ID, false, "星云", 0, 20);
-        verify(workspaceDao).countRecycleBin(OWNER_ID, false, "星云");
+        service.pageRecycleBin("  Nebula  ", 1, 20, OWNER_ID);
+        verify(workspaceDao).pageRecycleBin(OWNER_ID, false, "Nebula", 0, 20);
+        verify(workspaceDao).countRecycleBin(OWNER_ID, false, "Nebula");
 
         // D7: search and paging share one filter, and an all-whitespace keyword must mean "no
         // filter" rather than LIKE '%%' built from a string that renders as empty in the input.
@@ -599,11 +599,11 @@ class WorkspaceServiceLifecycleTest {
     void recycleBinMarksARowUnrestorableWhenAnActiveWorkspaceHoldsItsName() {
         WorkspaceDO taken = deletedWorkspace();
         taken.setId(20L);
-        taken.setName("重名空间");
+        taken.setName("Duplicate-name workspace");
         taken.setDeletedBy(OWNER_ID);
         when(workspaceDao.pageRecycleBin(OWNER_ID, false, null, 0, 20))
                 .thenReturn(List.of(deletedWorkspace(), taken));
-        when(workspaceDao.listActiveNames(anyCollection())).thenReturn(List.of("重名空间"));
+        when(workspaceDao.listActiveNames(anyCollection())).thenReturn(List.of("Duplicate-name workspace"));
 
         List<RecycleBinItemVO> items = service.pageRecycleBin(null, 1, 20, OWNER_ID).getList();
 
@@ -612,7 +612,7 @@ class WorkspaceServiceLifecycleTest {
         // of letting the operator submit and read the conflict back.
         assertEquals(Boolean.FALSE, items.get(1).getRestorable());
         verify(workspaceDao).listActiveNames(argThat(names ->
-                Set.copyOf(names).equals(Set.of(NAME, "重名空间"))));
+                Set.copyOf(names).equals(Set.of(NAME, "Duplicate-name workspace"))));
     }
 
     @Test
@@ -763,17 +763,17 @@ class WorkspaceServiceLifecycleTest {
     @Test
     void restoreAcceptsANewNameSoAConflictResolvesInOneRequest() {
         when(workspaceDao.findByIdAnyState(WORKSPACE_ID)).thenReturn(deletedWorkspace());
-        when(workspaceDao.restore(WORKSPACE_ID, "星云工坊 2", "星云工坊 2", OWNER_ID)).thenReturn(1);
+        when(workspaceDao.restore(WORKSPACE_ID, "Nebula Workshop 2", "Nebula Workshop 2", OWNER_ID)).thenReturn(1);
         RestoreWorkspaceRequest request = new RestoreWorkspaceRequest();
-        request.setNewName("  星云工坊 2  ");
+        request.setNewName("  Nebula Workshop 2  ");
 
         WorkspaceVO result = service.restoreWorkspace(WORKSPACE_ID, request, OWNER_ID);
 
         // D4: both the conflict check and the write use the requested name, never the stored one.
-        verify(workspaceDao).countActiveByName("星云工坊 2", null);
+        verify(workspaceDao).countActiveByName("Nebula Workshop 2", null);
         verify(workspaceDao, never()).countActiveByName(NAME, null);
-        verify(workspaceDao).restore(WORKSPACE_ID, "星云工坊 2", "星云工坊 2", OWNER_ID);
-        assertEquals("星云工坊 2", result.getName());
+        verify(workspaceDao).restore(WORKSPACE_ID, "Nebula Workshop 2", "Nebula Workshop 2", OWNER_ID);
+        assertEquals("Nebula Workshop 2", result.getName());
     }
 
     @ParameterizedTest
@@ -805,7 +805,7 @@ class WorkspaceServiceLifecycleTest {
     void restoreEnforcesTheNameLengthLimitOnTheRequestedName() {
         when(workspaceDao.findByIdAnyState(WORKSPACE_ID)).thenReturn(deletedWorkspace());
         RestoreWorkspaceRequest request = new RestoreWorkspaceRequest();
-        request.setNewName("名".repeat(129));
+        request.setNewName("n".repeat(129));
 
         assertCode("10001", () -> service.restoreWorkspace(WORKSPACE_ID, request, OWNER_ID));
     }
@@ -861,14 +861,14 @@ class WorkspaceServiceLifecycleTest {
     @Test
     void restoreRecordsTheOldNameWhenTheRowCameBackUnderANewOne() {
         when(workspaceDao.findByIdAnyState(WORKSPACE_ID)).thenReturn(deletedWorkspace());
-        when(workspaceDao.restore(WORKSPACE_ID, "星云工坊 2", "星云工坊 2", OWNER_ID)).thenReturn(1);
+        when(workspaceDao.restore(WORKSPACE_ID, "Nebula Workshop 2", "Nebula Workshop 2", OWNER_ID)).thenReturn(1);
         RestoreWorkspaceRequest request = new RestoreWorkspaceRequest();
-        request.setNewName("星云工坊 2");
+        request.setNewName("Nebula Workshop 2");
 
         service.restoreWorkspace(WORKSPACE_ID, request, OWNER_ID);
 
         AuditLogRecord audit = capturedAudit();
-        assertEquals("星云工坊 2", audit.getDetail().get("name"));
+        assertEquals("Nebula Workshop 2", audit.getDetail().get("name"));
         assertEquals(NAME, audit.getDetail().get("deletedName"));
     }
 
@@ -889,13 +889,13 @@ class WorkspaceServiceLifecycleTest {
         WorkspaceDO owned = activeWorkspace();
         WorkspaceDO administered = activeWorkspace();
         administered.setId(20L);
-        administered.setName("管理空间");
+        administered.setName("Admin workspace");
         administered.setOwnerId(OUTSIDER_ID);
-        administered.setBackground("背景");
+        administered.setBackground("Background");
         administered.setVersion(9);
         WorkspaceDO readOnly = activeWorkspace();
         readOnly.setId(30L);
-        readOnly.setName("只读空间");
+        readOnly.setName("Read-only workspace");
         readOnly.setOwnerId(OUTSIDER_ID);
 
         when(workspaceDao.listByUser(OWNER_ID)).thenReturn(List.of(owned, administered, readOnly));
@@ -916,7 +916,7 @@ class WorkspaceServiceLifecycleTest {
         assertEquals(Boolean.FALSE, result.get(2).getIsOwner());
         assertEquals(Boolean.FALSE, result.get(2).getCanManage());
         // F1.3: the modal pre-fills all three fields and sends version back as the lock.
-        assertEquals("背景", result.get(1).getBackground());
+        assertEquals("Background", result.get(1).getBackground());
         assertEquals(9, result.get(1).getVersion());
         assertEquals(WorkspaceAccessLevel.READ_ONLY, result.get(2).getAccessLevel());
         // One bulk membership read for the whole list, not one permission round trip per card.
@@ -993,8 +993,8 @@ class WorkspaceServiceLifecycleTest {
         workspace.setId(WORKSPACE_ID);
         workspace.setName(NAME);
         workspace.setActiveNameKey(NAME);
-        workspace.setDescription("旧描述");
-        workspace.setBackground("旧背景");
+        workspace.setDescription("Old description");
+        workspace.setBackground("Old background");
         workspace.setOwnerId(OWNER_ID);
         workspace.setStatus(0);
         workspace.setIsDeleted(0);
@@ -1056,11 +1056,11 @@ class WorkspaceServiceLifecycleTest {
 
     @ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
-        "requestMissing|10001|请求体不能为空|Request body is required.",
-        "versionMissing|10001|version 不能为空|version is required.",
-        "deleteRace|10409|工作空间已被删除|Workspace has already been deleted.",
-        "nameLong|10001|工作空间名称不能超过 128 个字符|Workspace name must not exceed 128 characters.",
-        "descriptionLong|10001|工作空间描述不能超过 512 个字符|Workspace description must not exceed 512 characters."
+        "requestMissing|10001|Request body is required.|Request body is required.",
+        "versionMissing|10001|version is required.|version is required.",
+        "deleteRace|10409|Workspace has already been deleted.|Workspace has already been deleted.",
+        "nameLong|10001|Workspace name must not exceed 128 characters.|Workspace name must not exceed 128 characters.",
+        "descriptionLong|10001|Workspace description must not exceed 512 characters.|Workspace description must not exceed 512 characters."
     })
     void customLifecycleRefusalRendersEnglishBeforeAuditOrEvents(
             String branch, String code, String diagnostic, String english) {
@@ -1070,7 +1070,7 @@ class WorkspaceServiceLifecycleTest {
                 case "requestMissing" -> service.updateWorkspace(WORKSPACE_ID, null, OWNER_ID);
                 case "versionMissing" -> service.updateWorkspace(WORKSPACE_ID, updateRequest(NAME, null, null, null), OWNER_ID);
                 case "deleteRace" -> service.deleteWorkspace(WORKSPACE_ID, OWNER_ID);
-                case "nameLong" -> service.updateWorkspace(WORKSPACE_ID, updateRequest(" 长".repeat(129), null, null, 3), OWNER_ID);
+                case "nameLong" -> service.updateWorkspace(WORKSPACE_ID, updateRequest(" n".repeat(129), null, null, 3), OWNER_ID);
                 case "descriptionLong" -> service.updateWorkspace(WORKSPACE_ID, updateRequest(NAME, "x".repeat(513), null, 3), OWNER_ID);
                 default -> throw new AssertionError(branch);
             }

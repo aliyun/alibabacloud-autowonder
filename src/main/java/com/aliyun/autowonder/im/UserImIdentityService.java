@@ -83,8 +83,8 @@ public class UserImIdentityService {
     }
 
     /**
-     * 管理端（平台用户管理）代改工号时 operatorId 才是操作人，落库的 creator/modifier 必须记录
-     * 实际操作者而不是被改用户。
+     * When an admin (platform user management) changes the employee ID on behalf of a user, operatorId is the actual actor;
+     * the persisted creator/modifier must record the actual operator, not the user being modified.
      */
     @Transactional
     public UserImIdentityVO update(long userId, String provider, String externalUserId, long operatorId) {
@@ -94,7 +94,7 @@ public class UserImIdentityService {
             String normalizedExternalId = trimToNull(externalUserId);
             if (normalizedExternalId != null && normalizedExternalId.length() > 256) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.external_user_id_too_long",
-                        new Object[0], "externalUserId 长度不能超过 256");
+                        new Object[0], "externalUserId must not exceed 256 characters");
             }
             if (normalizedExternalId == null) {
                 identityDao.softDelete(userId, normalizedProvider, operatorId);
@@ -201,13 +201,13 @@ public class UserImIdentityService {
             }
             Locale locale = userSettingService == null ? Locale.CHINA : userSettingService.recipientLocale(userId);
             String title = SystemMessages.render("im.test.success_title", new Object[]{brand},
-                    brand + " 协作通知测试成功", locale);
+                    brand + " collaboration notification test succeeded", locale);
             providerRegistry.require(normalizedProvider).send(new ImSendCommand(
                     normalizedProvider,
                     identity.getExternalUserId(),
                     title,
                     SystemMessages.render("im.test.success_body", new Object[]{title},
-                            "## " + title + "\n\n你的 IM 协作通知配置可正常使用。", locale)));
+                            "## " + title + "\n\nYour IM collaboration notifications are configured correctly.", locale)));
             log.info("IM notification test delivered provider={} userId={} recipientFingerprint={}",
                     normalizedProvider, userId, recipientFingerprint);
         } catch (AlreadyLoggedException e) {

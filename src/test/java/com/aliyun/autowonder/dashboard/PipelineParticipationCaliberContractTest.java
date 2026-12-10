@@ -25,8 +25,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Design §7 跨端点契约：同窗下人机协作平均完成时长与流水线健康平均耗时必须逐字符一致，
- * 包括「今日」纯实时尾与今日 00:00 的快照/尾边界。
+ * Design §7 cross-endpoint contract: within the same window, the human-agent participation average completion duration
+ * and the pipeline health average duration must match character for character,
+ * including the "today" pure realtime tail and the snapshot/tail boundary at today 00:00.
  */
 class PipelineParticipationCaliberContractTest {
 
@@ -72,16 +73,16 @@ class PipelineParticipationCaliberContractTest {
             HumanAgentParticipationVO participation = insightsService.getParticipation(
                     TENANT, window.startDate(), window.endDateInclusive());
 
-            assertEquals(expected.get(range), pipelineAverage, range + " 的流水线健康平均值");
+            assertEquals(expected.get(range), pipelineAverage, range + " pipeline health average");
             assertEquals(pipelineAverage, participation.getAverageTotalMinutes(),
-                    range + " 同窗下两端平均值必须完全一致");
+                    range + ": both endpoints must agree exactly within the same window");
         }
 
         HumanAgentParticipationVO todayParticipation = insightsService.getParticipation(TENANT, today, today);
-        assertTrue(todayParticipation.isRealtimeTail(), "今日窗口必须包含实时尾");
+        assertTrue(todayParticipation.isRealtimeTail(), "The today window must include the realtime tail");
         assertEquals(today.toString(), todayParticipation.getDataThrough());
         assertEquals(2, todayParticipation.getSampleSize(),
-                "今日样本应包含 00:00 边界工单与当日晚些时候完成的工单");
+                "Today's samples should include the 00:00 boundary workitem and one completed later in the day");
 
         HumanAgentParticipationVO weekParticipation = insightsService.getParticipation(
                 TENANT, today.minusDays(7), yesterday);

@@ -13,7 +13,7 @@ function collaboration(overrides: Partial<ExternalCollaboration> = {}): External
     externalWorkitemId: '86623162',
     externalUrl: 'https://project.aone.example/86623162',
     sourceStatusId: '1807',
-    sourceStatusName: '已发布待需求方验收',
+    sourceStatusName: 'Released, pending requester acceptance',
     sourceLifecycle: 'ACTIVE',
     reporter: null,
     businessOwner: null,
@@ -31,24 +31,24 @@ describe('ExternalCollaborationCard existing sync statuses', () => {
     render(<ExternalCollaborationCard collaboration={collaboration({
       syncStatus: 'ACTION_REQUIRED',
       lastErrorCode: 'SOURCE_UNAVAILABLE',
-      lastError: '来源原始诊断',
+      lastError: 'Source raw diagnostic',
     })} />);
-    expect(screen.getByText('需要处理')).toBeInTheDocument();
-    expect(screen.getByText('来源原始诊断')).toBeInTheDocument();
+    expect(screen.getByText('Needs attention')).toBeInTheDocument();
+    expect(screen.getByText('Source raw diagnostic')).toBeInTheDocument();
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(screen.getByText('Needs attention')).toBeInTheDocument();
     expect(screen.getByText('SOURCE_UNAVAILABLE')).toBeInTheDocument();
-    expect(screen.getByText('来源原始诊断')).toBeInTheDocument();
+    expect(screen.getByText('Source raw diagnostic')).toBeInTheDocument();
   });
 
   it('does not render an alert for a healthy sync even when a stale error is still attached', () => {
     const view = render(<ExternalCollaborationCard collaboration={collaboration({
       syncStatus: 'HEALTHY',
       lastErrorCode: null,
-      lastError: '本单执行中，上一次同步暂缓',
+      lastError: 'This item is executing; the previous sync is deferred',
     })} />);
 
-    expect(screen.getByText('同步正常')).toBeInTheDocument();
+    expect(screen.getByText('Sync healthy')).toBeInTheDocument();
     expect(view.container.querySelector('.ant-alert')).toBeNull();
   });
 });

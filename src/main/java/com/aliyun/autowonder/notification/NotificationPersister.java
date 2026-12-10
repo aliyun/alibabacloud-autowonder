@@ -5,11 +5,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * 通知写入的统一入口，按「是否已有 Spring 事务」选择提交边界：
+ * Unified entry point for notification writes; the commit boundary is chosen by "whether a Spring transaction already exists":
  *
  * <ul>
- *   <li>事务同步活跃：随业务事务插入，事务回滚时通知一起回滚（AC08「回滚不推送」）；</li>
- *   <li>无事务同步（含 AFTER_COMMIT 回调）：用独立事务先提交，保证随后的实时发布能读到该行。</li>
+ *   <li>Transaction synchronization active: insert with the business transaction; on rollback the notification rolls back too (AC08 "no push on rollback");</li>
+ *   <li>No transaction synchronization (including AFTER_COMMIT callbacks): commit first in an independent transaction so the subsequent realtime publish can read the row.</li>
  * </ul>
  */
 @Component
@@ -24,7 +24,7 @@ public class NotificationPersister {
         this.committedWriter = committedWriter;
     }
 
-    /** 单测/旧构造入口：没有独立提交器时退回直接插入。 */
+    /** Unit-test/legacy constructor entry: falls back to a direct insert when there is no independent committer. */
     NotificationPersister(NotificationDao notificationDao) {
         this(notificationDao, null);
     }

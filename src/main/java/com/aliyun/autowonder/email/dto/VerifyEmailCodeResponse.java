@@ -5,8 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 校验响应：注册/个人中心返回一次性 proof；受限页返回重新签发的正常会话。
- * 两者互斥，未使用的一侧为 null。
+ * Verification response: registration/profile returns a one-time proof; the restricted page returns a re-issued normal session.
+ * The two are mutually exclusive; the unused side is null.
  */
 @Getter
 @Setter

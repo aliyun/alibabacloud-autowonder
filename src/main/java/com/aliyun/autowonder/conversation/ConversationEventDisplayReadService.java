@@ -27,7 +27,7 @@ public class ConversationEventDisplayReadService {
     public static final String PREPARATION_UNAVAILABLE = "UNAVAILABLE";
 
     private static final long PREPARING_RETRY_MS = 3000L;
-    /** 按需补建一轮没有任何进展时的退避：避免永久失败的逻辑键以 3s 节奏持续打库。 */
+    /** Backoff when an on-demand backfill pass makes no progress: stops permanently failing logical keys from hammering the database every 3s. */
     private static final long PREPARING_NO_PROGRESS_MS = 30_000L;
 
     private final ConversationEventDisplayDao displayDao;
@@ -96,8 +96,9 @@ public class ConversationEventDisplayReadService {
         String preparationStatus = preparationStatus(ready, failed, pending);
         int onDemandCreated = 0;
         if (pending == 0) {
-            // 发现完备性对所有 pending==0 的候选终态生效：该轮仍有原始事件没有 display 行时，
-            // 已发布的 20 行不能代表整轮，必须继续报告 PARTIAL/PREPARING 让客户端继续补偿。
+            // Discovery completeness applies to every candidate terminal state with pending==0: while the
+            // turn still has raw events without display rows, the 20 published rows cannot represent the
+            // whole turn; keep reporting PARTIAL/PREPARING so the client keeps compensating.
             onDemandCreated = resolveUndiscoveredTurn(tenantId, conversationId, turnId);
             if (onDemandCreated >= 0) {
                 preparationStatus = ready + failed > 0
@@ -118,16 +119,20 @@ public class ConversationEventDisplayReadService {
     }
 
     /**
-     * 把「发现完备性」判定从仅 EMPTY 扩展到所有 pending==0 的候选终态。
+     * Extends the "discovery completeness" check from EMPTY only to every candidate terminal state
+     * with pending==0.
      *
-     * <p>该轮仍有原始事件没有 display 行时：已有 ready/failed 行则报 PARTIAL，否则报
-     * PREPARING，并继续做一次有界按需补建（≤WORKER_BATCH 个逻辑键），直到该轮全部
-     * 授权事件都建行并发布后才允许 READY/EMPTY。
+     * <p>While the turn still has raw events without display rows: report PARTIAL if ready/failed rows
+     * exist, otherwise PREPARING, and keep doing bounded on-demand backfills (≤WORKER_BATCH logical
+     * keys) until every authorized event of the turn has a row and is published before allowing
+     * READY/EMPTY.
      *
-     * <p>判定按轮次做唯一键反连接（LIMIT 1），而不是比较全局扫描水位：实时轮次的原始
-     * 主键通常超前于后台扫描，用水位会把正常轮次长期误判为未发现并导致无限补偿。
+     * <p>The check is a per-turn unique-key anti-join (LIMIT 1) rather than a comparison against the
+     * global scan high-water mark: a realtime turn's raw primary key is usually ahead of the background
+     * scan, and the watermark would misjudge normal turns as undiscovered for a long time, causing
+     * endless compensation.
      *
-     * @return 发现完备时返回 -1；否则返回本次按需补建新建的行数（0 表示本轮没有进展）
+     * @return -1 when discovery is complete; otherwise the number of rows created by this on-demand backfill (0 means no progress this pass)
      */
     private int resolveUndiscoveredTurn(long tenantId, long conversationId, long turnId) {
         if (displayDao.findMissingLogicalKey(tenantId, conversationId, turnId) == null) {

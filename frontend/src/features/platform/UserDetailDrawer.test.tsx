@@ -36,7 +36,7 @@ function profile(overrides: Partial<UserAdminUser> = {}): UserAdminUser {
   return {
     id: 8,
     username: 'bob',
-    nickname: '鲍勃',
+    nickname: 'Bob',
     email: 'bob@example.com',
     phone: '13800000000',
     status: 'NORMAL',
@@ -123,16 +123,16 @@ describe('UserDetailDrawer', () => {
     renderDrawer();
 
     const body = await drawerBody();
-    const toggle = await within(body).findByRole('switch', { name: '允许创建空间' });
+    const toggle = await within(body).findByRole('switch', { name: 'Allow workspace creation' });
     await userEvent.click(toggle);
 
     await waitFor(() => expect(update).toHaveBeenCalledWith(8, true));
-    await waitFor(() => expect(successMock).toHaveBeenCalledWith('空间创建权限已更新'));
+    await waitFor(() => expect(successMock).toHaveBeenCalledWith('Workspace creation permission updated'));
   });
 
   it.each([
-    [{ isAdmin: true, workspaceCreationAdminLocked: true }, '平台管理员始终可以创建空间，无需单独设置。'],
-    [{ workspaceCreationGlobalDefaultAllowed: true }, '全局已开启「默认允许用户创建空间」，请先到平台管理 → 开关配置关闭后再单独授权。'],
+    [{ isAdmin: true, workspaceCreationAdminLocked: true }, 'Platform administrators can always create workspaces; no individual setting is needed.'],
+    [{ workspaceCreationGlobalDefaultAllowed: true }, '“Allow workspace creation by default” is on. Turn it off in Platform settings → Feature switches before granting individual access.'],
   ] as const)('explains the locked permission on focus (%j)', async (policy, hint) => {
     vi.spyOn(userAdminApi, 'getUserAdminDetail').mockResolvedValue(profile({
       ...policy,
@@ -144,14 +144,14 @@ describe('UserDetailDrawer', () => {
     renderDrawer();
 
     const body = await drawerBody();
-    const toggle = await within(body).findByRole('switch', { name: '允许创建空间' });
+    const toggle = await within(body).findByRole('switch', { name: 'Allow workspace creation' });
     expect(toggle).toBeDisabled();
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
     const trigger = toggle.parentElement!;
     act(() => trigger.focus());
     expect(trigger).toHaveFocus();
     expect(await screen.findByRole('tooltip')).toHaveTextContent(hint);
-    expect(within(body).getByText('允许创建空间')).toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(within(body).getByText('Allow workspace creation')).toHaveStyle({ whiteSpace: 'nowrap' });
   });
 
   it('renders the profile, the workspace access and the IM binding of an editable user', async () => {
@@ -161,59 +161,59 @@ describe('UserDetailDrawer', () => {
     renderDrawer();
 
     const body = await drawerBody();
-    await within(body).findByText('鲍勃');
+    await within(body).findByText('Bob');
     expect(within(body).getByText('bob@example.com')).toBeInTheDocument();
     expect(within(body).getByText('13800000000')).toBeInTheDocument();
-    expect(within(body).getByText('正常')).toBeInTheDocument();
-    expect(within(body).getByText('普通用户')).toBeInTheDocument();
-    expect(within(body).queryByText('已删除或已注销用户只读，不可编辑、删除或重置密码')).not.toBeInTheDocument();
+    expect(within(body).getByText('Normal')).toBeInTheDocument();
+    expect(within(body).getByText('Regular user')).toBeInTheDocument();
+    expect(within(body).queryByText('Deleted or deactivated users are read-only: they cannot be edited, deleted or have their password reset')).not.toBeInTheDocument();
 
-    expect(within(body).getByRole('button', { name: '编辑资料' })).toBeEnabled();
-    expect(within(body).getByRole('button', { name: '重置密码' })).toBeEnabled();
-    expect(within(body).getByRole('button', { name: /删\s*除/ })).toBeEnabled();
-    expect(within(body).queryByRole('button', { name: /恢\s*复/ })).not.toBeInTheDocument();
+    expect(within(body).getByRole('button', { name: 'Edit profile' })).toBeEnabled();
+    expect(within(body).getByRole('button', { name: 'Reset password' })).toBeEnabled();
+    expect(within(body).getByRole('button', { name: /Delete/ })).toBeEnabled();
+    expect(within(body).queryByRole('button', { name: /Restore/ })).not.toBeInTheDocument();
 
     const ownerRow = (await within(body).findByText('Alpha')).closest('tr')!;
-    expect(within(ownerRow).getByText('所有者')).toBeInTheDocument();
-    expect(within(ownerRow).getByRole('combobox', { name: '权限级别' })).toBeDisabled();
-    expect(within(ownerRow).getByRole('button', { name: '移除' })).toBeDisabled();
+    expect(within(ownerRow).getByText('Owner')).toBeInTheDocument();
+    expect(within(ownerRow).getByRole('combobox', { name: 'Access level' })).toBeDisabled();
+    expect(within(ownerRow).getByRole('button', { name: 'Remove' })).toBeDisabled();
 
     const memberRow = within(body).getByText('Beta').closest('tr')!;
-    expect(within(memberRow).getByRole('combobox', { name: '权限级别' })).toBeEnabled();
+    expect(within(memberRow).getByRole('combobox', { name: 'Access level' })).toBeEnabled();
     expect(within(memberRow).getByText('—')).toBeInTheDocument();
 
-    expect(within(body).getByRole('textbox', { name: '工号（externalUserId）' })).toHaveValue('staff-1');
+    expect(within(body).getByRole('textbox', { name: 'IM user ID (externalUserId)' })).toHaveValue('staff-1');
   });
 
   it('validates the profile form and saves the trimmed values', async () => {
     vi.spyOn(userAdminApi, 'getUserAdminDetail').mockResolvedValue(profile());
     vi.spyOn(userAdminApi, 'listUserAdminWorkspaces').mockResolvedValue([]);
     vi.spyOn(userAdminApi, 'listUserAdminImIdentities').mockResolvedValue([]);
-    const update = vi.spyOn(userAdminApi, 'updateUserAdminProfile').mockResolvedValue(profile({ nickname: '鲍勃二世' }));
+    const update = vi.spyOn(userAdminApi, 'updateUserAdminProfile').mockResolvedValue(profile({ nickname: 'Bob II' }));
     renderDrawer();
 
     const body = await drawerBody();
-    await userEvent.click(await within(body).findByRole('button', { name: '编辑资料' }));
+    await userEvent.click(await within(body).findByRole('button', { name: 'Edit profile' }));
 
-    const dialog = await screen.findByRole('dialog', { name: '编辑用户资料' });
-    const nicknameInput = within(dialog).getByLabelText('昵称');
-    expect(nicknameInput).toHaveValue('鲍勃');
+    const dialog = await screen.findByRole('dialog', { name: 'Edit user profile' });
+    const nicknameInput = within(dialog).getByLabelText('Nickname');
+    expect(nicknameInput).toHaveValue('Bob');
 
     await userEvent.clear(nicknameInput);
-    await userEvent.click(within(dialog).getByRole('button', { name: /保\s*存/ }));
-    expect(await within(dialog).findByText('请输入昵称')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /Save/ }));
+    expect(await within(dialog).findByText('Nickname is required')).toBeInTheDocument();
     expect(update).not.toHaveBeenCalled();
 
-    await userEvent.type(nicknameInput, '  鲍勃二世  ');
-    await userEvent.click(within(dialog).getByRole('button', { name: /保\s*存/ }));
+    await userEvent.type(nicknameInput, '  Bob II  ');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Save/ }));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith(8, {
-      nickname: '鲍勃二世',
+      nickname: 'Bob II',
       email: 'bob@example.com',
       phone: '13800000000',
     }));
-    expect(successMock).toHaveBeenCalledWith('用户资料已更新');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '编辑用户资料' })).not.toBeInTheDocument());
+    expect(successMock).toHaveBeenCalledWith('User profile updated');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit user profile' })).not.toBeInTheDocument());
   });
 
   it('blocks mismatching passwords and resets the password once they match', async () => {
@@ -224,25 +224,25 @@ describe('UserDetailDrawer', () => {
     renderDrawer();
 
     const body = await drawerBody();
-    await userEvent.click(await within(body).findByRole('button', { name: '重置密码' }));
+    await userEvent.click(await within(body).findByRole('button', { name: 'Reset password' }));
 
-    const dialog = await screen.findByRole('dialog', { name: '重置用户密码' });
-    await userEvent.type(within(dialog).getByLabelText('新密码'), 'abcdef');
-    await userEvent.type(within(dialog).getByLabelText('确认新密码'), 'abcdeg');
-    await userEvent.click(within(dialog).getByRole('button', { name: /保\s*存/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reset user password' });
+    await userEvent.type(within(dialog).getByLabelText('New password'), 'abcdef');
+    await userEvent.type(within(dialog).getByLabelText('Confirm new password'), 'abcdeg');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Save/ }));
 
-    expect(await within(dialog).findByText('两次输入的密码不一致')).toBeInTheDocument();
+    expect(await within(dialog).findByText('The two passwords do not match')).toBeInTheDocument();
     expect(reset).not.toHaveBeenCalled();
 
-    await userEvent.clear(within(dialog).getByLabelText('确认新密码'));
-    await userEvent.type(within(dialog).getByLabelText('确认新密码'), 'abcdef');
-    await userEvent.click(within(dialog).getByRole('button', { name: /保\s*存/ }));
+    await userEvent.clear(within(dialog).getByLabelText('Confirm new password'));
+    await userEvent.type(within(dialog).getByLabelText('Confirm new password'), 'abcdef');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Save/ }));
 
     await waitFor(() => expect(reset).toHaveBeenCalledWith(8, {
       newPassword: 'abcdef',
       confirmPassword: 'abcdef',
     }));
-    expect(successMock).toHaveBeenCalledWith('密码已重置，并已通知该用户');
+    expect(successMock).toHaveBeenCalledWith('Password reset and the user has been notified');
   });
 
   it('gates the delete confirmation on the exact username and reports the deletion', async () => {
@@ -253,22 +253,22 @@ describe('UserDetailDrawer', () => {
     const { onChanged } = renderDrawer();
 
     const body = await drawerBody();
-    await userEvent.click(await within(body).findByRole('button', { name: /删\s*除/ }));
+    await userEvent.click(await within(body).findByRole('button', { name: /Delete/ }));
 
-    const dialog = await screen.findByRole('dialog', { name: '删除用户' });
-    expect(within(dialog).getByText('删除后该用户立即无法登录，已签发的登录凭证立即失效。')).toBeInTheDocument();
-    const confirm = within(dialog).getByRole('button', { name: '确认删除' });
+    const dialog = await screen.findByRole('dialog', { name: 'Delete user' });
+    expect(within(dialog).getByText('The user cannot sign in immediately after deletion, and all issued credentials become invalid.')).toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: 'Confirm deletion' });
     expect(confirm).toBeDisabled();
 
-    await userEvent.type(within(dialog).getByRole('textbox', { name: '用户名' }), 'bob!');
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Username' }), 'bob!');
     expect(confirm).toBeDisabled();
-    await userEvent.clear(within(dialog).getByRole('textbox', { name: '用户名' }));
-    await userEvent.type(within(dialog).getByRole('textbox', { name: '用户名' }), 'bob');
+    await userEvent.clear(within(dialog).getByRole('textbox', { name: 'Username' }));
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Username' }), 'bob');
     expect(confirm).toBeEnabled();
 
     await userEvent.click(confirm);
     await waitFor(() => expect(remove).toHaveBeenCalledWith(8, 'bob'));
-    expect(successMock).toHaveBeenCalledWith('用户已删除');
+    expect(successMock).toHaveBeenCalledWith('User deleted');
     expect(onChanged).toHaveBeenCalled();
   });
 
@@ -276,7 +276,7 @@ describe('UserDetailDrawer', () => {
     vi.spyOn(userAdminApi, 'getUserAdminDetail').mockResolvedValue(profile({
       id: 9,
       username: '#deleted-9',
-      nickname: '卡罗',
+      nickname: 'Carol',
       status: 'DELETED',
       editable: false,
       restorable: true,
@@ -286,31 +286,31 @@ describe('UserDetailDrawer', () => {
     const workspaces = vi.spyOn(userAdminApi, 'listUserAdminWorkspaces');
     const identities = vi.spyOn(userAdminApi, 'listUserAdminImIdentities');
     vi.spyOn(userAdminApi, 'restoreUserAdmin')
-      .mockRejectedValueOnce(new ApiError('36005', '该用户未处于删除状态', 'trace-1'))
+      .mockRejectedValueOnce(new ApiError('36005', 'This user is not deleted', 'trace-1'))
       .mockResolvedValueOnce();
     const { onChanged } = renderDrawer('restore');
 
-    const dialog = await screen.findByRole('dialog', { name: '恢复用户' });
-    expect(within(dialog).getByText('确认恢复用户 #deleted-9？')).toBeInTheDocument();
-    expect(within(dialog).getByText('恢复后资料与密码保留，但空间权限与 IM 工号需重新配置。')).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Restore user' });
+    expect(within(dialog).getByText('Restore user #deleted-9?')).toBeInTheDocument();
+    expect(within(dialog).getByText('Profile and password are kept after restore, but workspace access and the IM user ID must be reconfigured.')).toBeInTheDocument();
 
     const body = await drawerBody();
-    await within(body).findByText('已删除或已注销用户只读，不可编辑、删除或重置密码');
-    expect(within(body).getByRole('button', { name: '编辑资料' })).toBeDisabled();
-    expect(within(body).getByRole('button', { name: '重置密码' })).toBeDisabled();
-    expect(within(body).getByRole('button', { name: /删\s*除/ })).toBeDisabled();
-    expect(within(body).getByRole('button', { name: /恢\s*复/ })).toBeEnabled();
-    expect(within(body).getByText('用户已删除，恢复后需重新配置空间权限')).toBeInTheDocument();
-    expect(within(body).getByText('用户已删除，恢复后需重新配置 IM 工号')).toBeInTheDocument();
+    await within(body).findByText('Deleted or deactivated users are read-only: they cannot be edited, deleted or have their password reset');
+    expect(within(body).getByRole('button', { name: 'Edit profile' })).toBeDisabled();
+    expect(within(body).getByRole('button', { name: 'Reset password' })).toBeDisabled();
+    expect(within(body).getByRole('button', { name: /Delete/ })).toBeDisabled();
+    expect(within(body).getByRole('button', { name: /Restore/ })).toBeEnabled();
+    expect(within(body).getByText('This user is deleted; configure workspace access after restore')).toBeInTheDocument();
+    expect(within(body).getByText('This user was deleted; reconfigure the IM user ID after restoring the account')).toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: '确认恢复' }));
-    expect(await within(dialog).findByText('该用户未处于删除状态')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm restore' }));
+    expect(await within(dialog).findByText('This user is not deleted')).toBeInTheDocument();
     // The rejection stays in the dialog (spec 4.7), so no toast is fired.
     expect(errorMock).not.toHaveBeenCalled();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: '确认恢复' }));
-    await waitFor(() => expect(successMock).toHaveBeenCalledWith('用户已恢复，可使用原密码登录'));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '恢复用户' })).not.toBeInTheDocument());
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm restore' }));
+    await waitFor(() => expect(successMock).toHaveBeenCalledWith('User restored and can sign in with the previous password'));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Restore user' })).not.toBeInTheDocument());
     expect(onChanged).toHaveBeenCalled();
 
     // A deleted account has no readable membership, so neither related list may be fetched.
@@ -334,20 +334,23 @@ describe('UserDetailDrawer', () => {
     const { rerender } = render(drawer(true));
 
     const body = await drawerBody();
-    await userEvent.click(await within(body).findByRole('button', { name: /删\s*除/ }));
-    const dialog = await screen.findByRole('dialog', { name: '删除用户' });
-    await userEvent.type(within(dialog).getByRole('textbox', { name: '用户名' }), 'bob');
+    await userEvent.click(await within(body).findByRole('button', { name: /Delete/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete user' });
+    await userEvent.type(within(dialog).getByRole('textbox', { name: 'Username' }), 'bob');
 
-    await userEvent.click(screen.getByRole('button', { name: '关闭' }));
+    // The drawer header X and the delete modal's built-in X are both named "Close" now;
+    // this test closes from the drawer header specifically.
+    const drawerHeader = document.querySelector('.ant-drawer-header') as HTMLElement;
+    await userEvent.click(within(drawerHeader).getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalled();
 
     rerender(drawer(false));
     rerender(drawer(true));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '删除用户' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete user' })).not.toBeInTheDocument());
 
-    await userEvent.click(within(await drawerBody()).getByRole('button', { name: /删\s*除/ }));
-    expect(await screen.findByRole('dialog', { name: '删除用户' })).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: '用户名' })).toHaveValue('');
+    await userEvent.click(within(await drawerBody()).getByRole('button', { name: /Delete/ }));
+    expect(await screen.findByRole('dialog', { name: 'Delete user' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Username' })).toHaveValue('');
   });
 
   it('changes a member access level and removes the membership through the confirmation', async () => {
@@ -363,20 +366,20 @@ describe('UserDetailDrawer', () => {
 
     const body = await drawerBody();
     const memberRow = (await within(body).findByText('Beta')).closest('tr')!;
-    await userEvent.click(within(memberRow).getByRole('combobox', { name: '权限级别' }));
-    await userEvent.click(await screen.findByText('管理', { selector: '.ant-select-item-option-content' }));
+    await userEvent.click(within(memberRow).getByRole('combobox', { name: 'Access level' }));
+    await userEvent.click(await screen.findByText('Admin', { selector: '.ant-select-item-option-content' }));
 
     await waitFor(() => expect(level).toHaveBeenCalledWith(8, 2, 'ADMIN'));
     await waitFor(() => expect(queryClient.getQueryData(userAdminApi.userAdminWorkspacesQueryKey(8))).toEqual(updated));
-    expect(successMock).toHaveBeenCalledWith('权限级别已更新');
+    expect(successMock).toHaveBeenCalledWith('Access level updated');
 
     const refreshedRow = (await within(await drawerBody()).findByText('Beta')).closest('tr')!;
-    await userEvent.click(within(refreshedRow).getByRole('button', { name: '移除' }));
-    expect(await screen.findByText('确认移除该用户在此空间的权限？')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '确认删除' }));
+    await userEvent.click(within(refreshedRow).getByRole('button', { name: 'Remove' }));
+    expect(await screen.findByText("Remove this user's access to the workspace?")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
 
     await waitFor(() => expect(remove).toHaveBeenCalledWith(8, 2));
-    expect(successMock).toHaveBeenCalledWith('已移除空间权限');
+    expect(successMock).toHaveBeenCalledWith('Workspace access removed');
     await waitFor(() => expect(queryClient.getQueryData(userAdminApi.userAdminWorkspacesQueryKey(8))).toEqual(removed));
   });
 
@@ -390,11 +393,11 @@ describe('UserDetailDrawer', () => {
 
     const body = await drawerBody();
     const memberRow = (await within(body).findByText('Beta')).closest('tr')!;
-    await userEvent.click(within(memberRow).getByRole('button', { name: '移除' }));
-    expect(await screen.findByText('确认移除该用户在此空间的权限？')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '确认删除' }));
+    await userEvent.click(within(memberRow).getByRole('button', { name: 'Remove' }));
+    expect(await screen.findByText("Remove this user's access to the workspace?")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
 
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('当前为只读权限，移除用户的空间权限需要管理员权限'));
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('Current access: Read-only access. Remove the user\'s workspace access requires Administrator access.'));
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -422,18 +425,18 @@ describe('UserDetailDrawer', () => {
     const { queryClient } = renderDrawer();
 
     const body = await drawerBody();
-    await userEvent.click(await within(body).findByRole('combobox', { name: '选择空间' }));
+    await userEvent.click(await within(body).findByRole('combobox', { name: 'Select workspace' }));
 
     expect(await screen.findByText('Gamma', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
     expect(screen.queryByText('Beta', { selector: '.ant-select-item-option-content' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByText('Gamma', { selector: '.ant-select-item-option-content' }));
-    const addButton = within(await drawerBody()).getByRole('button', { name: /添\s*加/ });
+    const addButton = within(await drawerBody()).getByRole('button', { name: /Add/ });
     await waitFor(() => expect(addButton).toBeEnabled());
     await userEvent.click(addButton);
 
     await waitFor(() => expect(add).toHaveBeenCalledWith(8, 11, 'READ_ONLY'));
-    expect(successMock).toHaveBeenCalledWith('已添加空间权限');
+    expect(successMock).toHaveBeenCalledWith('Workspace access added');
     await waitFor(() => expect(queryClient.getQueryData(userAdminApi.userAdminWorkspacesQueryKey(8))).toEqual(added));
   });
 
@@ -456,26 +459,26 @@ describe('UserDetailDrawer', () => {
     expect(within(legacyRow).getByText('OWNER_LIKE')).toBeInTheDocument();
     expect(within(legacyRow).getByText('—')).toBeInTheDocument();
 
-    expect(within(body).getByText('保存工号后可测试发送')).toBeInTheDocument();
-    expect(within(body).getByRole('button', { name: /保\s*存/ })).toBeDisabled();
-    expect(within(body).getByRole('button', { name: '测试发送' })).toBeDisabled();
+    expect(within(body).getByText('Save a user ID before sending a test')).toBeInTheDocument();
+    expect(within(body).getByRole('button', { name: /Save/ })).toBeDisabled();
+    expect(within(body).getByRole('button', { name: 'Send test' })).toBeDisabled();
   });
 
   it('offers a retry when the profile fails to load', async () => {
     const detail = vi.spyOn(userAdminApi, 'getUserAdminDetail')
-      .mockRejectedValueOnce(new ApiError('10500', '查询超时', 'trace-1'))
+      .mockRejectedValueOnce(new ApiError('10500', 'Query timeout', 'trace-1'))
       .mockResolvedValueOnce(profile());
     vi.spyOn(userAdminApi, 'listUserAdminWorkspaces').mockResolvedValue([]);
     vi.spyOn(userAdminApi, 'listUserAdminImIdentities').mockResolvedValue([]);
     renderDrawer();
 
     const body = await drawerBody();
-    expect(await within(body).findByText('用户列表加载失败')).toBeInTheDocument();
-    expect(within(body).getByText('查询超时')).toBeInTheDocument();
+    expect(await within(body).findByText('Failed to load users')).toBeInTheDocument();
+    expect(within(body).getByText('Query timeout')).toBeInTheDocument();
 
-    await userEvent.click(within(body).getByRole('button', { name: /重\s*试/ }));
+    await userEvent.click(within(body).getByRole('button', { name: /Retry/ }));
 
-    expect(await within(await drawerBody()).findByText('鲍勃')).toBeInTheDocument();
+    expect(await within(await drawerBody()).findByText('Bob')).toBeInTheDocument();
     expect(detail).toHaveBeenCalledTimes(2);
   });
 });

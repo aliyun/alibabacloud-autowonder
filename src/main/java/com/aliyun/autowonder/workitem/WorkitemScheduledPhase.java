@@ -3,30 +3,31 @@ package com.aliyun.autowonder.workitem;
 import java.util.Set;
 
 /**
- * 定时工单的列表过滤口径与阶段派生取值。
+ * List filter scopes and derived phase values for scheduled work items.
  *
- * 阶段完全由已持久化的字段派生，不引入新存储：待触发看 scheduled_start_at 是否仍在未来，
- * 执行中看最新 dispatch 是否非终态，已完成看状态节点，其余为待处理。
+ * Phases are derived entirely from persisted fields, with no new storage: pending trigger checks
+ * whether scheduled_start_at is still in the future, running checks whether the latest dispatch is
+ * non-terminal, done checks the status node, and everything else is ready.
  */
 public final class WorkitemScheduledPhase {
 
-    /** 过滤值：待触发与已触发的定时工单全部返回。 */
+    /** Filter value: return all scheduled work items, both pending trigger and triggered. */
     public static final String ALL = "ALL";
-    /** 过滤值 / 阶段：已设置定时且未到点。 */
+    /** Filter value / phase: scheduled but not yet due. */
     public static final String PENDING = "PENDING";
-    /** 过滤值：已触发（含执行中与已完成）。 */
+    /** Filter value: triggered (including running and done). */
     public static final String TRIGGERED = "TRIGGERED";
 
-    /** 阶段：已触发但数字员工尚未开工，即没有进行中的 dispatch。 */
+    /** Phase: triggered but the agent has not started yet, i.e. no dispatch in progress. */
     public static final String READY = "READY";
-    /** 阶段：最新 dispatch 仍处于非终态。 */
+    /** Phase: the latest dispatch is still non-terminal. */
     public static final String RUNNING = "RUNNING";
-    /** 阶段：工单已流转到完成态状态节点。 */
+    /** Phase: the work item has transitioned to a completed status node. */
     public static final String DONE = "DONE";
 
     private static final Set<String> FILTERS = Set.of(ALL, PENDING, TRIGGERED);
 
-    /** 过滤值白名单校验，非法值一律视为不过滤。 */
+    /** Filter-value whitelist validation; invalid values are treated as no filtering. */
     public static boolean isFilter(String value) {
         return value != null && FILTERS.contains(value);
     }

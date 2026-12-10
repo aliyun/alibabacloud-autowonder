@@ -74,7 +74,7 @@ class AiSessionServiceTest {
         req.setScene(AiConstants.Scene.CLARIFICATION);
         req.setBizRefType("WORKITEM");
         req.setBizRefId(10L);
-        req.setInput("请帮我澄清需求");
+        req.setInput("Please help me clarify the requirement");
 
         Long id = service.create(req, 100L, 1L);
         flushAfterCommit();
@@ -103,7 +103,7 @@ class AiSessionServiceTest {
         req.setScene(AiConstants.Scene.REPO_SCAN);
         req.setBizRefType("REPO");
         req.setBizRefId(10L);
-        req.setInput("扫描仓库");
+        req.setInput("Scan the repository");
 
         Long id = service.create(req, 100L, 1L);
         flushAfterCommit();
@@ -134,13 +134,13 @@ class AiSessionServiceTest {
         assertThrows(com.aliyun.autowonder.access.WorkspaceDomainReadOnlyException.class,
                 () -> service.create(req, 100L, 1L));
 
-        // 仓库、会话、队列均零写入。
+        // Zero writes to the repo, the session, and the queue.
         verify(repoDao, never()).findById(anyLong());
         verify(repoDao, never()).updateScanStatus(anyLong(), anyLong(), any(), any(), any());
         verify(sessionDao, never()).insert(any(AiSessionDO.class));
         verify(redisManager, never()).lpush(any(), any());
 
-        // 解除限制后同一请求正常创建。
+        // After lifting the restriction, the same request creates normally.
         when(workspaceMemberDao.findByWorkspaceAndUser(100L, 1L)).thenReturn(null);
         doAnswer(inv -> { ((AiSessionDO) inv.getArgument(0)).setId(3L); return null; })
                 .when(sessionDao).insert(any(AiSessionDO.class));
@@ -258,23 +258,23 @@ class AiSessionServiceTest {
         var repo = new com.aliyun.autowonder.ai.adapter.RepoScanAdapter(null, null, null);
         var clarification = new com.aliyun.autowonder.ai.adapter.ClarificationAdapter(null, null, null, null, null, null);
         return java.util.stream.Stream.of(
-            org.junit.jupiter.params.provider.Arguments.of(agent, "null", "null result", "结果为空", "The result is null"),
-            org.junit.jupiter.params.provider.Arguments.of(agent, "{\"name\":7}", "name must be a string", "name 必须是字符串", "name must be a string"),
-            org.junit.jupiter.params.provider.Arguments.of(agent, "{\"recommendations\":{\"skills\":7}}", "recommendations.skills must be an array", "recommendations.skills 必须是数组", "recommendations.skills must be an array"),
-            org.junit.jupiter.params.provider.Arguments.of(memory, "null", "null result", "结果为空", "The result is null"),
-            org.junit.jupiter.params.provider.Arguments.of(memory, "{}", "items array is empty", "items 数组为空", "The items array is empty"),
-            org.junit.jupiter.params.provider.Arguments.of(memory, "{\"items\":[{}]}", "item[0] missing title", "item[0] 缺少 title", "item[0] is missing title"),
-            org.junit.jupiter.params.provider.Arguments.of(sdlc, "null", "null result", "结果为空", "The result is null"),
-            org.junit.jupiter.params.provider.Arguments.of(sdlc, "{}", "steps array is empty", "steps 数组为空", "The steps array is empty"),
-            org.junit.jupiter.params.provider.Arguments.of(sdlc, "{\"steps\":[{}]}", "step 0 missing name or instructionMd", "步骤 0 缺少 name 或 instructionMd", "Step 0 is missing name or instructionMd"),
-            org.junit.jupiter.params.provider.Arguments.of(repo, "{}", "missing or blank purpose field", "purpose 字段缺失或为空", "The purpose field is missing or blank"),
-            org.junit.jupiter.params.provider.Arguments.of(repo, "{\"purpose\":\"<b>raw</b>\"}", "missing summaryMd field", "缺少 summaryMd 字段", "The summaryMd field is missing"),
-            org.junit.jupiter.params.provider.Arguments.of(clarification, "{}", "missing clarificationMd field", "缺少 clarificationMd 字段", "The clarificationMd field is missing"),
-            org.junit.jupiter.params.provider.Arguments.of(agent, "not-json", "invalid JSON: Unable to parse JSON", "JSON 无效：Unable to parse JSON", "Invalid JSON: Unable to parse JSON"),
-            org.junit.jupiter.params.provider.Arguments.of(memory, "not-json", "invalid JSON: Unable to parse JSON", "JSON 无效：Unable to parse JSON", "Invalid JSON: Unable to parse JSON"),
-            org.junit.jupiter.params.provider.Arguments.of(sdlc, "not-json", "invalid JSON: Unable to parse JSON", "JSON 无效：Unable to parse JSON", "Invalid JSON: Unable to parse JSON"),
-            org.junit.jupiter.params.provider.Arguments.of(repo, "not-json", "invalid JSON: Unable to parse JSON", "JSON 无效：Unable to parse JSON", "Invalid JSON: Unable to parse JSON"),
-            org.junit.jupiter.params.provider.Arguments.of(clarification, "not-json", "invalid JSON: Unable to parse JSON", "JSON 无效：Unable to parse JSON", "Invalid JSON: Unable to parse JSON")
+            org.junit.jupiter.params.provider.Arguments.of(agent, "null", "null result", "The result is null", "The result is null"),
+            org.junit.jupiter.params.provider.Arguments.of(agent, "{\"name\":7}", "name must be a string", "name must be a string", "name must be a string"),
+            org.junit.jupiter.params.provider.Arguments.of(agent, "{\"recommendations\":{\"skills\":7}}", "recommendations.skills must be an array", "recommendations.skills must be an array", "recommendations.skills must be an array"),
+            org.junit.jupiter.params.provider.Arguments.of(memory, "null", "null result", "The result is null", "The result is null"),
+            org.junit.jupiter.params.provider.Arguments.of(memory, "{}", "items array is empty", "The items array is empty", "The items array is empty"),
+            org.junit.jupiter.params.provider.Arguments.of(memory, "{\"items\":[{}]}", "item[0] missing title", "item[0] is missing title", "item[0] is missing title"),
+            org.junit.jupiter.params.provider.Arguments.of(sdlc, "null", "null result", "The result is null", "The result is null"),
+            org.junit.jupiter.params.provider.Arguments.of(sdlc, "{}", "steps array is empty", "The steps array is empty", "The steps array is empty"),
+            org.junit.jupiter.params.provider.Arguments.of(sdlc, "{\"steps\":[{}]}", "step 0 missing name or instructionMd", "Step 0 is missing name or instructionMd", "Step 0 is missing name or instructionMd"),
+            org.junit.jupiter.params.provider.Arguments.of(repo, "{}", "missing or blank purpose field", "The purpose field is missing or blank", "The purpose field is missing or blank"),
+            org.junit.jupiter.params.provider.Arguments.of(repo, "{\"purpose\":\"<b>raw</b>\"}", "missing summaryMd field", "The summaryMd field is missing", "The summaryMd field is missing"),
+            org.junit.jupiter.params.provider.Arguments.of(clarification, "{}", "missing clarificationMd field", "The clarificationMd field is missing", "The clarificationMd field is missing"),
+            org.junit.jupiter.params.provider.Arguments.of(agent, "not-json", "invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON"),
+            org.junit.jupiter.params.provider.Arguments.of(memory, "not-json", "invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON"),
+            org.junit.jupiter.params.provider.Arguments.of(sdlc, "not-json", "invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON"),
+            org.junit.jupiter.params.provider.Arguments.of(repo, "not-json", "invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON"),
+            org.junit.jupiter.params.provider.Arguments.of(clarification, "not-json", "invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON", "Invalid JSON: Unable to parse JSON")
         );
     }
 

@@ -44,8 +44,8 @@ class TaskPackagerCapabilityTest {
                 assertTrue(onboarding.contains(new String(input.readAllBytes(), StandardCharsets.UTF_8)), path);
             }
         }
-        assertTrue(onboarding.contains("数据库、部署和合并目标不得生成弹窗"));
-        assertTrue(onboarding.contains("不得询问项目形态、MR/PR、覆盖率或独立冒烟信息"));
+        assertTrue(onboarding.contains("database, deployment, and merge targets must not generate pop-ups"));
+        assertTrue(onboarding.contains("must not ask about project shape, MR/PR, coverage, or standalone smoke information"));
         assertEquals(2, doc.getJSONArray("mcpServers").size());
         var builtin = doc.getJSONArray("mcpServers").stream().map(JSONObject.class::cast)
                 .filter(s -> "autowonder".equals(s.getString("name"))).findFirst().orElseThrow();
@@ -245,9 +245,9 @@ class TaskPackagerCapabilityTest {
     void gives_legacy_display_names_safe_package_names_and_yaml() throws Exception {
         InMemoryObjectStorage storage = new InMemoryObjectStorage();
         PackageContext ctx = baseContext();
-        Map<String, Object> manual = capability(45L, "SKILL", "代码 评审", 1, null, null,
+        Map<String, Object> manual = capability(45L, "SKILL", "Code Review", 1, null, null,
                 Map.of("instructions", "Follow the policy."));
-        manual.put("description", "规则: #1 \"strict\"");
+        manual.put("description", "Rules: #1 \"strict\"");
         ctx.setSkills(List.of(manual));
 
         TaskPackageResult result = new TaskPackager(
@@ -256,7 +256,7 @@ class TaskPackagerCapabilityTest {
 
         String markdown = new String(entries.get("capabilities/skills/capability-45/SKILL.md"), StandardCharsets.UTF_8);
         assertTrue(markdown.contains("name: \"capability-45\""));
-        assertTrue(markdown.contains("description: \"规则: #1 \\\"strict\\\"\""));
+        assertTrue(markdown.contains("description: \"Rules: #1 \\\"strict\\\"\""));
         JSONObject doc = JSON.parseObject(new String(entries.get("skills.json"), StandardCharsets.UTF_8));
         assertEquals("capability-45", doc.getJSONArray("skills").getJSONObject(0).getString("name"));
     }

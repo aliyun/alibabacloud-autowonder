@@ -228,8 +228,8 @@ class SquadWorkflowConcurrencyMySqlTest {
     private static WorkflowInput input(long workspaceId, long squadId) {
         return new WorkflowInput(workspaceId, squadId, WorkflowInput.ANALYSIS_VERSION, INPUT_JSON,
                 WorkflowInputAssembler.sha256Hex(INPUT_JSON),
-                List.of(new WorkflowInput.Member("11", "实现者", "开发", "AW_FS_DEV", "88", "7",
-                        "交付流程", "REQ", List.of(), List.of())),
+                List.of(new WorkflowInput.Member("11", "Implementer", "Development", "AW_FS_DEV", "88", "7",
+                        "Delivery flow", "REQ", List.of(), List.of())),
                 List.of());
     }
 

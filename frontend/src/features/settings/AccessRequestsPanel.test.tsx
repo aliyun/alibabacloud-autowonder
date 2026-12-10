@@ -12,7 +12,7 @@ const mockRequests = [
     id: 101,
     tenantId: 7,
     requesterId: 2,
-    requesterName: '张三',
+    requesterName: 'Zhang San',
     requestedLevel: 'READ_WRITE',
     status: 'PENDING',
     reviewerId: null,
@@ -40,10 +40,10 @@ beforeEach(() => {
   listRequests = 0;
   useAuthStore.getState().clear();
   useAuthStore.getState().setUser({
-    id: 1, username: 'admin', email: 'admin@co.com', nickname: '管理员',
+    id: 1, username: 'admin', email: 'admin@co.com', nickname: 'Administrator',
   });
   useAuthStore.getState().setCurrentWorkspace(
-    { id: 7, name: '测试工作空间', description: '' },
+    { id: 7, name: 'Test workspace', description: '' },
     'ADMIN',
   );
   server.use(
@@ -74,22 +74,22 @@ describe('AccessRequestsPanel', () => {
   it('renders pending requests with requester, level label and submit time', async () => {
     renderPanel();
 
-    expect(await screen.findByText('张三')).toBeInTheDocument();
-    expect(screen.getByText('读写者')).toBeInTheDocument();
-    expect(screen.getByText('管理员')).toBeInTheDocument();
+    expect(await screen.findByText('Zhang San')).toBeInTheDocument();
+    expect(screen.getByText('Collaborator')).toBeInTheDocument();
+    expect(screen.getByText('Administrator')).toBeInTheDocument();
     expect(screen.getByText('2026/8/20')).toBeInTheDocument();
     expect(screen.getByText('10:30')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: '通过' }).length).toBe(2);
-    expect(screen.getAllByRole('button', { name: '拒绝' }).length).toBe(2);
-    expect(screen.getByText('共 2 条申请')).toBeInTheDocument();
-    expect(screen.getByText('按提交时间从新到旧')).toBeInTheDocument();
-    expect(screen.getByText('通过后立即生效；拒绝可说明原因，申请人保留当前角色。')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Approve' }).length).toBe(2);
+    expect(screen.getAllByRole('button', { name: 'Reject' }).length).toBe(2);
+    expect(screen.getByText('2 requests')).toBeInTheDocument();
+    expect(screen.getByText('Newest first')).toBeInTheDocument();
+    expect(screen.getByText('Approvals take effect immediately; rejections can include a reason and the requester keeps their current role.')).toBeInTheDocument();
   });
 
   it('falls back to the numeric id when requesterName is null', async () => {
     renderPanel();
 
-    expect(await screen.findByText('张三')).toBeInTheDocument();
+    expect(await screen.findByText('Zhang San')).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
   });
 
@@ -101,8 +101,8 @@ describe('AccessRequestsPanel', () => {
     );
     renderPanel();
 
-    expect(await screen.findByText('暂无待审批的申请')).toBeInTheDocument();
-    expect(screen.getByText('有新的加入或权限提升申请时会出现在这里。')).toBeInTheDocument();
+    expect(await screen.findByText('No pending requests')).toBeInTheDocument();
+    expect(screen.getByText('New join or access-upgrade requests appear here.')).toBeInTheDocument();
   });
 
   it('approves a request after the admin gate passes', async () => {
@@ -116,12 +116,14 @@ describe('AccessRequestsPanel', () => {
     );
     renderPanel();
 
-    const row = (await screen.findByText('张三')).closest('tr');
-    await user.click(within(row!).getByRole('button', { name: '通过' }));
+    const row = (await screen.findByText('Zhang San')).closest('tr');
+    await user.click(within(row!).getByRole('button', { name: 'Approve' }));
 
-    expect(await screen.findByText('通过 张三 的「读写者」申请？')).toBeInTheDocument();
-    expect(screen.getByText('确认后申请人立即获得该角色。')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '确认通过' }));
+    const confirmTitle = await screen.findByText('Approve Zhang San\'s request for “Collaborator”?');
+    expect(confirmTitle).toBeInTheDocument();
+    expect(screen.getByText('The requester gets this role immediately after approval.')).toBeInTheDocument();
+    const popconfirm = confirmTitle.closest('.ant-popconfirm') as HTMLElement;
+    await user.click(within(popconfirm).getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(approveHandler).toHaveBeenCalledTimes(1));
   });
@@ -138,11 +140,11 @@ describe('AccessRequestsPanel', () => {
     renderPanel();
 
     const row = (await screen.findByText('3')).closest('tr');
-    await user.click(within(row!).getByRole('button', { name: '拒绝' }));
+    await user.click(within(row!).getByRole('button', { name: 'Reject' }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/3 的「管理员」申请/)).toBeInTheDocument();
-    expect(within(dialog).getByText('拒绝原因（选填）', { selector: 'span' })).toBeInTheDocument();
+    expect(within(dialog).getByText(/Reject 3's request for “Administrator”/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Rejection reason (optional)', { selector: 'span' })).toBeInTheDocument();
   });
 
   it('rejects with the typed reason', async () => {
@@ -156,15 +158,15 @@ describe('AccessRequestsPanel', () => {
     );
     renderPanel();
 
-    const row = (await screen.findByText('张三')).closest('tr');
-    await user.click(within(row!).getByRole('button', { name: '拒绝' }));
+    const row = (await screen.findByText('Zhang San')).closest('tr');
+    await user.click(within(row!).getByRole('button', { name: 'Reject' }));
 
     const dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByRole('textbox'), '该空间仅限团队内部成员');
-    await user.click(within(dialog).getByRole('button', { name: /确认拒绝/ }));
+    await user.type(within(dialog).getByRole('textbox'), 'This workspace is limited to internal team members');
+    await user.click(within(dialog).getByRole('button', { name: /Confirm rejection/ }));
 
     await waitFor(() => expect(rejectHandler).toHaveBeenCalledWith({
-      reason: '该空间仅限团队内部成员',
+      reason: 'This workspace is limited to internal team members',
     }));
   });
 
@@ -179,11 +181,11 @@ describe('AccessRequestsPanel', () => {
     );
     renderPanel();
 
-    const row = (await screen.findByText('张三')).closest('tr');
-    await user.click(within(row!).getByRole('button', { name: '拒绝' }));
+    const row = (await screen.findByText('Zhang San')).closest('tr');
+    await user.click(within(row!).getByRole('button', { name: 'Reject' }));
 
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: /确认拒绝/ }));
+    await user.click(within(dialog).getByRole('button', { name: /Confirm rejection/ }));
 
     await waitFor(() => expect(rejectHandler).toHaveBeenCalledWith({}));
   });
@@ -191,7 +193,7 @@ describe('AccessRequestsPanel', () => {
   it('keeps review actions visible and lets the access command gate non-admin clicks', async () => {
     const user = userEvent.setup();
     useAuthStore.getState().setCurrentWorkspace(
-      { id: 7, name: '测试工作空间', description: '' },
+      { id: 7, name: 'Test workspace', description: '' },
       'READ_WRITE',
     );
     const approveHandler = vi.fn();
@@ -201,12 +203,12 @@ describe('AccessRequestsPanel', () => {
     );
     renderPanel();
 
-    expect(await screen.findByText('张三')).toBeInTheDocument();
-    const row = screen.getByText('张三').closest('tr')!;
-    expect(within(row).getByRole('button', { name: '通过' })).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: '拒绝' })).toBeInTheDocument();
+    expect(await screen.findByText('Zhang San')).toBeInTheDocument();
+    const row = screen.getByText('Zhang San').closest('tr')!;
+    expect(within(row).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Reject' })).toBeInTheDocument();
 
-    await user.click(within(row).getByRole('button', { name: '拒绝' }));
+    await user.click(within(row).getByRole('button', { name: 'Reject' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(approveHandler).not.toHaveBeenCalled();
   });
@@ -214,7 +216,7 @@ describe('AccessRequestsPanel', () => {
   it('shows a load-failure empty state and retries the list request', async () => {
     const user = userEvent.setup();
     useAuthStore.getState().setCurrentWorkspace(
-      { id: 7, name: '测试工作空间', description: '' },
+      { id: 7, name: 'Test workspace', description: '' },
       'READ_WRITE',
     );
     server.use(
@@ -224,7 +226,7 @@ describe('AccessRequestsPanel', () => {
           {
             success: false,
             code: '12008',
-            message: '工作空间访问级别不足',
+            message: 'Insufficient workspace access level',
             data: null,
             traceId: null,
           },
@@ -234,10 +236,10 @@ describe('AccessRequestsPanel', () => {
     );
     renderPanel();
 
-    expect(await screen.findByText('权限申请加载失败，请稍后重试')).toBeInTheDocument();
-    expect(screen.getByText('检查网络后重试；持续失败请联系管理员。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load access requests. Try again later.')).toBeInTheDocument();
+    expect(screen.getByText('Check your network and try again; contact an administrator if it keeps failing.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '重试' }));
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(listRequests).toBe(2));
   });
 
@@ -245,10 +247,10 @@ describe('AccessRequestsPanel', () => {
     const user = userEvent.setup();
     renderPanel();
 
-    expect(await screen.findByText('张三')).toBeInTheDocument();
+    expect(await screen.findByText('Zhang San')).toBeInTheDocument();
     expect(listRequests).toBe(1);
 
-    await user.click(screen.getByRole('radio', { name: '已通过' }).closest('label')!);
+    await user.click(screen.getByRole('radio', { name: 'Approved' }).closest('label')!);
 
     await waitFor(() => expect(listRequests).toBe(2));
   });
@@ -260,17 +262,17 @@ describe('AccessRequestsPanel', () => {
         const status = new URL(request.url).searchParams.get('status');
         const base = mockRequests[0];
         const data = status === 'REJECTED'
-          ? [{ ...base, status: 'REJECTED', reviewerId: 1, reviewerName: '管理员', rejectReason: '内部空间' }]
+          ? [{ ...base, status: 'REJECTED', reviewerId: 1, reviewerName: 'Administrator', rejectReason: 'Internal workspace' }]
           : [];
         return HttpResponse.json({ success: true, code: '0', message: '', data, traceId: null });
       }),
     );
     renderPanel();
 
-    expect(await screen.findByText('暂无待审批的申请')).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: '已拒绝' }).closest('label')!);
+    expect(await screen.findByText('No pending requests')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Rejected' }).closest('label')!);
 
-    expect(await screen.findByText('管理员')).toBeInTheDocument();
-    expect(screen.getByText('内部空间')).toBeInTheDocument();
+    expect(await screen.findByText('Administrator')).toBeInTheDocument();
+    expect(screen.getByText('Internal workspace')).toBeInTheDocument();
   });
 });

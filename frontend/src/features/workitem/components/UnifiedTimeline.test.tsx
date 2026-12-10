@@ -39,10 +39,10 @@ function makeComment(overrides: Partial<TimelineItem>): TimelineItem {
     id: 1,
     type: 'comment',
     authorId: 10,
-    authorName: '蔡何',
+    authorName: 'Cai He',
     authorType: 'HUMAN',
     isAgent: false,
-    content: '评论内容',
+    content: 'Comment content',
     gmtCreate: '2026-08-07T07:00:00Z',
     ...overrides,
   };
@@ -58,18 +58,18 @@ describe('UnifiedTimeline copy entries', () => {
     render(
       <UnifiedTimeline
         items={[
-          makeComment({ id: 1, content: '第一条评论正文' }),
-          makeComment({ id: 2, content: '第二条评论正文' }),
+          makeComment({ id: 1, content: 'First comment body' }),
+          makeComment({ id: 2, content: 'Second comment body' }),
         ]}
       />,
     );
 
-    const [firstCopy] = screen.getAllByRole('button', { name: '复制评论' });
+    const [firstCopy] = screen.getAllByRole('button', { name: 'Copy comment' });
     await userEvent.click(firstCopy);
-    await userEvent.click(await screen.findByText('复制原始 Markdown'));
+    await userEvent.click(await screen.findByText('Copy original Markdown'));
 
     expect(copyMock).toHaveBeenCalledTimes(1);
-    expect(copyMock).toHaveBeenCalledWith('第一条评论正文');
+    expect(copyMock).toHaveBeenCalledWith('First comment body');
   });
 
   it('copies only the clicked agent reply, not the parent comment', async () => {
@@ -78,13 +78,13 @@ describe('UnifiedTimeline copy entries', () => {
         items={[
           makeComment({
             id: 1,
-            content: '父评论正文',
+            content: 'Parent comment body',
             interactions: [{
               guidanceId: 9,
               targetAgentId: 40013,
-              targetAgentName: '全栈开发',
+              targetAgentName: 'Full-stack Dev',
               status: 'APPLIED',
-              replyContent: '数字人回复正文',
+              replyContent: 'Agent reply body',
               repliedAt: '2026-08-07T08:00:00Z',
             }],
           }),
@@ -92,11 +92,11 @@ describe('UnifiedTimeline copy entries', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: '复制回复' }));
-    await userEvent.click(await screen.findByText('复制原始 Markdown'));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy reply' }));
+    await userEvent.click(await screen.findByText('Copy original Markdown'));
 
     expect(copyMock).toHaveBeenCalledTimes(1);
-    expect(copyMock).toHaveBeenCalledWith('数字人回复正文');
+    expect(copyMock).toHaveBeenCalledWith('Agent reply body');
   });
 
   it('hides the copy entry for comments with empty content', () => {
@@ -106,7 +106,7 @@ describe('UnifiedTimeline copy entries', () => {
       />,
     );
 
-    expect(screen.queryByRole('button', { name: '复制评论' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy comment' })).not.toBeInTheDocument();
   });
 });
 
@@ -118,8 +118,8 @@ describe('UnifiedTimeline automatic server history', () => {
     expect(loadMore).not.toHaveBeenCalled();
     reachTimelineEnd();
     expect(loadMore).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: '查看更早的记录' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '查看较新的记录' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'View earlier records' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'View newer records' })).toBeNull();
   });
 
   it('retains every loaded row while loading more and after the final page', () => {
@@ -147,10 +147,10 @@ describe('UnifiedTimeline null participant names', () => {
       {
         userId: 10000,
         targetType: 'HUMAN',
-        name: '蔡何',
+        name: 'Cai He',
         displayId: '10000',
         role: 'HUMAN',
-        roleName: '真人',
+        roleName: 'Human',
         isAgent: false,
         online: false,
       },
@@ -160,7 +160,7 @@ describe('UnifiedTimeline null participant names', () => {
         name: null as unknown as string,
         displayId: '40013',
         role: 'AGENT',
-        roleName: '开发小队成员',
+        roleName: 'Development squad member',
         isAgent: true,
         online: false,
       },
@@ -168,13 +168,13 @@ describe('UnifiedTimeline null participant names', () => {
 
     render(
       <UnifiedTimeline
-        items={[makeComment({ content: '请 @蔡何 确认结论' })]}
+        items={[makeComment({ content: 'Please @Cai He confirm the conclusion' })]}
         participants={participants}
       />,
     );
 
-    expect(screen.getByText('@蔡何')).toBeInTheDocument();
-    expect(screen.getByText(/确认结论/)).toBeInTheDocument();
+    expect(screen.getByText('@Cai He')).toBeInTheDocument();
+    expect(screen.getByText(/confirm the conclusion/)).toBeInTheDocument();
   });
 });
 
@@ -195,11 +195,11 @@ describe('UnifiedTimeline batching and accessibility', () => {
     });
     expect(screen.getAllByTestId('timeline-item')).toHaveLength(100);
   });
-  // 后端 unified-timeline 按 gmtCreate DESC, id DESC 返回，数组头是最新评论。
+  // The backend unified-timeline returns gmtCreate DESC, id DESC; the array head is the newest comment.
   function makeManyComments(count: number): TimelineItem[] {
     return Array.from({ length: count }, (_, index) => makeComment({
       id: count - index,
-      content: `评论 ${count - index}`,
+      content: `Comment ${count - index}`,
     }));
   }
 
@@ -208,22 +208,22 @@ describe('UnifiedTimeline batching and accessibility', () => {
 
     const initialEntries = screen.getAllByTestId('timeline-item');
     expect(initialEntries).toHaveLength(50);
-    expect(initialEntries[0]).toHaveTextContent('评论 120');
-    expect(initialEntries[49]).toHaveTextContent('评论 71');
-    expect(screen.queryByText('评论 70')).not.toBeInTheDocument();
-    expect(screen.queryByText('评论 1')).not.toBeInTheDocument();
+    expect(initialEntries[0]).toHaveTextContent('Comment 120');
+    expect(initialEntries[49]).toHaveTextContent('Comment 71');
+    expect(screen.queryByText('Comment 70')).not.toBeInTheDocument();
+    expect(screen.queryByText('Comment 1')).not.toBeInTheDocument();
 
     reachTimelineEnd();
 
     const expandedEntries = screen.getAllByTestId('timeline-item');
     expect(expandedEntries).toHaveLength(100);
-    expect(expandedEntries[0]).toHaveTextContent('评论 120');
-    expect(screen.getByText('评论 21')).toBeInTheDocument();
-    expect(screen.queryByText('评论 20')).not.toBeInTheDocument();
+    expect(expandedEntries[0]).toHaveTextContent('Comment 120');
+    expect(screen.getByText('Comment 21')).toBeInTheDocument();
+    expect(screen.queryByText('Comment 20')).not.toBeInTheDocument();
     reachTimelineEnd();
 
     expect(screen.getAllByTestId('timeline-item')).toHaveLength(120);
-    expect(screen.getByText('评论 1')).toBeInTheDocument();
+    expect(screen.getByText('Comment 1')).toBeInTheDocument();
     expect(screen.queryByTestId('timeline-load-more')).not.toBeInTheDocument();
   });
 
@@ -236,17 +236,17 @@ describe('UnifiedTimeline batching and accessibility', () => {
 
     const entries = screen.getAllByTestId('timeline-item');
     expect(entries).toHaveLength(100);
-    expect(entries[0]).toHaveTextContent('评论 121');
-    expect(screen.getByText('评论 22')).toBeInTheDocument();
-    expect(screen.queryByText('评论 21')).not.toBeInTheDocument();
+    expect(entries[0]).toHaveTextContent('Comment 121');
+    expect(screen.getByText('Comment 22')).toBeInTheDocument();
+    expect(screen.queryByText('Comment 21')).not.toBeInTheDocument();
   });
 
   it('does not offer the load-earlier control for timelines within the first page', () => {
     render(<UnifiedTimeline items={makeManyComments(50)} />);
 
     expect(screen.getAllByTestId('timeline-item')).toHaveLength(50);
-    expect(screen.getByText('评论 50')).toBeInTheDocument();
-    expect(screen.getByText('评论 1')).toBeInTheDocument();
+    expect(screen.getByText('Comment 50')).toBeInTheDocument();
+    expect(screen.getByText('Comment 1')).toBeInTheDocument();
     expect(screen.queryByTestId('timeline-load-more')).not.toBeInTheDocument();
   });
 
@@ -273,72 +273,72 @@ describe('UnifiedTimeline batching and accessibility', () => {
 });
 
 describe('UnifiedTimeline segmented filter', () => {
-  // 评论与系统事件的 ID 来自不同后端序列，真实数据里两段会重叠（同一工单下 id 10011 同时存在两种类型）。
+  // Comment and system-event IDs come from different backend sequences; in real data the two ranges overlap (id 10011 exists as both types under one work item).
   function makeSystemItem(overrides: Partial<TimelineItem>): TimelineItem {
     return {
       id: 100,
       type: 'system',
       authorId: 10000,
-      authorName: '蔡何(10000)',
+      authorName: 'Cai He(10000)',
       authorType: 'HUMAN',
       isAgent: false,
-      content: '工单状态已变更: verifying → closed （操作人：蔡何(10000)）',
+      content: 'Work item status changed: verifying → closed (operator: Cai He(10000))',
       gmtCreate: '2026-08-07T07:00:00Z',
       ...overrides,
     };
   }
 
   const overlappingItems = [
-    makeComment({ id: 3, content: '评论三' }),
+    makeComment({ id: 3, content: 'Comment three' }),
     makeSystemItem({ id: 3 }),
-    makeComment({ id: 2, content: '评论二' }),
+    makeComment({ id: 2, content: 'Comment two' }),
     makeSystemItem({ id: 2 }),
-    makeComment({ id: 1, content: '评论一' }),
+    makeComment({ id: 1, content: 'Comment one' }),
   ];
 
   it('shows comment and event counts in the section head', () => {
     render(<UnifiedTimeline items={overlappingItems} />);
 
-    expect(screen.getByText('3 条评论 · 2 条事件')).toBeInTheDocument();
+    expect(screen.getByText('3 comments · 2 events')).toBeInTheDocument();
     expect(screen.getAllByTestId('timeline-item')).toHaveLength(5);
   });
 
   it('subsets the list when switching between comments-only and events-only', async () => {
     render(<UnifiedTimeline items={overlappingItems} />);
 
-    await userEvent.click(screen.getByText('仅评论'));
+    await userEvent.click(screen.getByText('Comments only'));
     let entries = screen.getAllByTestId('timeline-item');
     expect(entries).toHaveLength(3);
-    expect(entries.every((entry) => entry.textContent?.includes('评论'))).toBe(true);
-    expect(screen.queryByText('工单状态已变更')).not.toBeInTheDocument();
+    expect(entries.every((entry) => entry.textContent?.includes('Comment'))).toBe(true);
+    expect(screen.queryByText('Work item status changed')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('仅时间线'));
+    await userEvent.click(screen.getByText('Timeline only'));
     entries = screen.getAllByTestId('timeline-item');
     expect(entries).toHaveLength(2);
-    expect(screen.queryByText('评论三')).not.toBeInTheDocument();
+    expect(screen.queryByText('Comment three')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('全部'));
+    await userEvent.click(screen.getByText('All'));
     expect(screen.getAllByTestId('timeline-item')).toHaveLength(5);
   });
 });
 
 describe('UnifiedTimeline long comment collapse', () => {
   it('clamps long comment bodies behind an expand toggle and collapses them back', async () => {
-    // jsdom 无布局，scrollHeight 恒为 0；以 getter 桩模拟超限高的正文。
+    // jsdom has no layout and scrollHeight is always 0; stub the getter to simulate an over-height body.
     const heightSpy = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(600);
-    const longContent = Array.from({ length: 120 }, (_, line) => `第 ${line} 行：这是一段很长的评论正文`).join('\n');
+    const longContent = Array.from({ length: 120 }, (_, line) => `Line ${line}: this is a very long comment body`).join('\n');
     const { unmount } = render(<UnifiedTimeline items={[makeComment({ id: 901, content: longContent })]} />);
 
-    const expand = screen.getByRole('button', { name: '展开全文' });
+    const expand = screen.getByRole('button', { name: 'Expand' });
     expect(expand).toHaveAttribute('aria-expanded', 'false');
     expect(document.querySelector('.aw-tlc-body--clamped')).not.toBeNull();
 
     await userEvent.click(expand);
-    expect(screen.getByRole('button', { name: '收起' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Collapse' })).toHaveAttribute('aria-expanded', 'true');
     expect(document.querySelector('.aw-tlc-body--clamped')).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: '收起' }));
-    expect(screen.getByRole('button', { name: '展开全文' })).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse' }));
+    expect(screen.getByRole('button', { name: 'Expand' })).toHaveAttribute('aria-expanded', 'false');
     expect(document.querySelector('.aw-tlc-body--clamped')).not.toBeNull();
 
     unmount();
@@ -346,10 +346,10 @@ describe('UnifiedTimeline long comment collapse', () => {
   });
 
   it('keeps short comments unclamped without a toggle', () => {
-    render(<UnifiedTimeline items={[makeComment({ id: 902, content: '短评论正文' })]} />);
+    render(<UnifiedTimeline items={[makeComment({ id: 902, content: 'Short comment body' })]} />);
 
-    expect(screen.queryByRole('button', { name: '展开全文' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '收起' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Expand' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Collapse' })).not.toBeInTheDocument();
     expect(document.querySelector('.aw-tlc-body--clamped')).toBeNull();
   });
 });
@@ -358,16 +358,16 @@ describe('UnifiedTimeline whole comment collapse', () => {
   const agentComment = makeComment({
     id: 903,
     authorId: 10004,
-    authorName: '验收修复06(10004)',
+    authorName: 'Acceptance fix 06(10004)',
     authorType: 'AGENT',
     isAgent: true,
-    content: '数字人发布影响分析的完整回复正文',
+    content: 'The agent’s full reply body publishing the impact analysis',
     interactions: [{
       guidanceId: 9,
       targetAgentId: 40013,
-      targetAgentName: '全栈开发',
+      targetAgentName: 'Full-stack Dev',
       status: 'APPLIED',
-      replyContent: '数字人回复正文',
+      replyContent: 'Agent reply body',
       repliedAt: '2026-08-07T08:00:00Z',
     }],
   });
@@ -376,28 +376,28 @@ describe('UnifiedTimeline whole comment collapse', () => {
     render(<UnifiedTimeline items={[agentComment]} />);
 
     expect(document.querySelector('.aw-tlc-body')).not.toBeNull();
-    expect(screen.getByText('数字人回复正文')).toBeInTheDocument();
+    expect(screen.getByText('Agent reply body')).toBeInTheDocument();
 
-    const fold = screen.getByRole('button', { name: '收起评论' });
+    const fold = screen.getByRole('button', { name: 'Collapse comment' });
     expect(fold).toHaveAttribute('aria-expanded', 'true');
 
     await userEvent.click(fold);
     expect(document.querySelector('.aw-tlc-body')).toBeNull();
-    expect(screen.queryByText('数字人回复正文')).not.toBeInTheDocument();
-    expect(screen.queryByText('数字人发布影响分析的完整回复正文')).not.toBeInTheDocument();
-    expect(screen.getByText('验收修复06(10004)')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '展开评论' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Agent reply body')).not.toBeInTheDocument();
+    expect(screen.queryByText('The agent’s full reply body publishing the impact analysis')).not.toBeInTheDocument();
+    expect(screen.getByText('Acceptance fix 06(10004)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expand comment' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('restores the body and agent replies after unfolding', async () => {
     render(<UnifiedTimeline items={[agentComment]} />);
 
-    await userEvent.click(screen.getByRole('button', { name: '收起评论' }));
-    await userEvent.click(screen.getByRole('button', { name: '展开评论' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse comment' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Expand comment' }));
 
     expect(document.querySelector('.aw-tlc-body')).not.toBeNull();
-    expect(screen.getByText('数字人回复正文')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '收起评论' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Agent reply body')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse comment' })).toHaveAttribute('aria-expanded', 'true');
   });
 });
 
@@ -407,10 +407,10 @@ describe('UnifiedTimeline operator display', () => {
       id: 100,
       type: 'system',
       authorId: 10000,
-      authorName: '蔡何(10000)',
+      authorName: 'Cai He(10000)',
       authorType: 'HUMAN',
       isAgent: false,
-      content: '工单状态已变更: verifying → closed （操作人：蔡何(10000)）',
+      content: 'Work item status changed: verifying → closed (operator: Cai He(10000))',
       gmtCreate: '2026-08-07T07:00:00Z',
       ...overrides,
     };
@@ -424,44 +424,45 @@ describe('UnifiedTimeline operator display', () => {
           makeSystemItem({
             id: 101,
             authorId: 40015,
-            authorName: 'AW测试工程师(40015)',
+            authorName: 'AW QA engineer(40015)',
             authorType: 'AGENT',
             isAgent: true,
-            content: '交付负责人已变更: AW测试工程师(40015) → 蔡何(10000) （操作人：AW测试工程师(40015)）',
+            content: 'Delivery owner changed: AW QA engineer(40015) → Cai He(10000) (operator: AW QA engineer(40015))',
           }),
         ]}
       />,
     );
 
-    expect(screen.getByText('工单状态已变更: verifying → closed （操作人：蔡何(10000)）')).toBeInTheDocument();
-    expect(screen.getByText('交付负责人已变更: AW测试工程师(40015) → 蔡何(10000) （操作人：AW测试工程师(40015)）')).toBeInTheDocument();
+    expect(screen.getByText('Work item status changed: verifying → closed (operator: Cai He(10000))')).toBeInTheDocument();
+    expect(screen.getByText('Delivery owner changed: AW QA engineer(40015) → Cai He(10000) (operator: AW QA engineer(40015))')).toBeInTheDocument();
   });
 });
 
 it('updates cached finite system events and keeps legacy, unknown and authored same-looking content raw', async () => {
-  const base = { type: 'system' as const, authorId: 10, authorName: '工单已创建', authorType: 'HUMAN', isAgent: false, gmtCreate: '2026-08-07T07:00:00Z' };
+  const base = { type: 'system' as const, authorId: 10, authorName: 'Work item created', authorType: 'HUMAN', isAgent: false, gmtCreate: '2026-08-07T07:00:00Z' };
   const items: TimelineItem[] = [
-    { ...base, id: 1, content: '工单已创建: <b>raw</b>', eventType: 'CREATE', toValDisplay: '<b>raw</b>' },
-    { ...base, id: 2, content: '工单已创建', eventType: 'UNKNOWN' },
-    { ...base, id: 3, content: '工单已创建' },
-    { ...base, id: 4, type: 'comment', content: '工单已创建' },
+    { ...base, id: 1, content: 'Work item created: <b>raw</b>', eventType: 'CREATE', toValDisplay: '<b>raw</b>' },
+    { ...base, id: 2, content: 'Work item created', eventType: 'UNKNOWN' },
+    { ...base, id: 3, content: 'Work item created' },
+    { ...base, id: 4, type: 'comment', content: 'Work item created' },
   ];
   render(<UnifiedTimeline items={items} />);
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByText('Work item created: <b>raw</b>')).toBeInTheDocument();
-  expect(screen.getAllByText('工单已创建').length).toBeGreaterThanOrEqual(3);
+  expect(screen.getAllByText('Work item created').length).toBeGreaterThanOrEqual(3);
   expect(document.querySelector('b')).toBeNull();
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
 });
 
 it('renders fresh Aone source and raw operator parameters safely while legacy same-prefix content remains raw', async () => {
-  const base = { id: 1, type: 'system' as const, authorId: null, authorName: null, authorType: 'SYSTEM', isAgent: false, content: '已从 Aone 工单导入', gmtCreate: '2026-08-07T07:00:00Z', sourceProvider: 'AONE', sourceExternalWorkitemId: '<b>42</b>', sourceExternalUrl: 'https://aone.example/42' };
-  render(<UnifiedTimeline items={[{ ...base, eventType: 'AONE_IMPORT' }, { ...base, id: 2, content: '已从 Aone 工单 raw legacy' }, { ...base, id: 3, eventType: 'STATUS_CHANGE', fromValDisplay: '工单已创建', toValDisplay: '<b>raw</b>', operatorDisplayName: '操作人 <b>raw</b>' }]} />);
+  const base = { id: 1, type: 'system' as const, authorId: null, authorName: null, authorType: 'SYSTEM', isAgent: false, content: 'Imported from Aone work item', gmtCreate: '2026-08-07T07:00:00Z', sourceProvider: 'AONE', sourceExternalWorkitemId: '<b>42</b>', sourceExternalUrl: 'https://aone.example/42' };
+  render(<UnifiedTimeline items={[{ ...base, eventType: 'AONE_IMPORT' }, { ...base, id: 2, content: 'Imported from Aone work item raw legacy' }, { ...base, id: 3, eventType: 'STATUS_CHANGE', fromValDisplay: 'Work item created', toValDisplay: '<b>raw</b>', operatorDisplayName: 'Operator <b>raw</b>' }]} />);
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByRole('link', { name: '<b>42</b>' })).toHaveAttribute('href', 'https://aone.example/42');
-  expect(screen.getByText('Imported from Aone work item', { exact: false })).toBeInTheDocument();
-  expect(screen.getByText('已从 Aone 工单 raw legacy')).toBeInTheDocument();
-  expect(screen.getByText('Work item status changed: 工单已创建 → <b>raw</b> (operator: 操作人 <b>raw</b>)')).toBeInTheDocument();
+  // The localized import and the same-prefix raw legacy content now share English wording; both must render.
+  expect(screen.getAllByText('Imported from Aone work item', { exact: false }).length).toBeGreaterThanOrEqual(2);
+  expect(screen.getByText('Imported from Aone work item raw legacy')).toBeInTheDocument();
+  expect(screen.getByText('Work item status changed: Work item created → <b>raw</b> (operator: Operator <b>raw</b>)')).toBeInTheDocument();
   expect(document.querySelector('b')).toBeNull();
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
 });
@@ -473,7 +474,7 @@ it('switches held external fallback names and values without a new query or losi
   const { http, HttpResponse } = await import('msw');
   let requests = 0;
   const fallback = { provider: 'AONE', subjectId: '<b>123456789012345</b>', displayName: null };
-  const raw = 'Aone 用户（staffId: <b>123456789012345</b>）';
+  const raw = 'Aone user (staffId: <b>123456789012345</b>)';
   const items = [
     makeComment({ id: 601, authorName: raw, authorType: 'EXTERNAL', ...{ authorNameFallback: fallback } }),
     makeComment({ id: 602, authorName: raw, authorType: 'EXTERNAL' }),
@@ -489,9 +490,10 @@ it('switches held external fallback names and values without a new query or losi
   await screen.findAllByText(raw);
   await userEvent.type(screen.getByRole('textbox', { name: 'raw draft' }), ' preserved');
   await act(async () => { await i18n.changeLanguage('en-US'); });
-  expect(screen.getByText('Aone user (staffId: <b>123456789012345</b>)')).toBeInTheDocument();
+  // The localized fallback and the raw authored name now share identical English; both rows render it.
+  expect(screen.getAllByText('Aone user (staffId: <b>123456789012345</b>)')).toHaveLength(2);
   expect(screen.getByText('External business owner changed: Aone user (staffId: <b>123456789012345</b>) → Aone user (staffId: <b>123456789012345</b>)')).toBeInTheDocument();
-  expect(screen.getByText(raw)).toBeInTheDocument();
+  expect(screen.getAllByText(raw)).toHaveLength(2);
   expect(screen.getByText('<b>authored</b>')).toBeInTheDocument();
   expect(view.container.querySelector('b')).toBeNull();
   expect(screen.getByRole('textbox', { name: 'raw draft' })).toHaveValue('draft preserved');
@@ -506,32 +508,32 @@ it('switches held external fallback names and values without a new query or losi
 it('renders interaction actions only when the page supplies the slot', () => {
   const item = makeComment({
     id: 801,
-    content: '请检查兼容性',
+    content: 'Please check compatibility',
     interactions: [{
-      guidanceId: 9, dispatchId: 91, targetAgentId: 40013, targetAgentName: 'AW全栈开发',
-      status: 'APPLIED', replyContent: '已完成',
+      guidanceId: 9, dispatchId: 91, targetAgentId: 40013, targetAgentName: 'AW Full-stack Dev',
+      status: 'APPLIED', replyContent: 'Done',
     }],
   });
 
   const { rerender } = render(<UnifiedTimeline items={[item]} />);
-  expect(screen.queryByRole('button', { name: '结束本次执行' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'End this execution' })).not.toBeInTheDocument();
 
-  rerender(<UnifiedTimeline items={[item]} renderInteractionActions={() => <button type="button">结束本次执行</button>} />);
-  expect(screen.getByRole('button', { name: '结束本次执行' })).toBeInTheDocument();
+  rerender(<UnifiedTimeline items={[item]} renderInteractionActions={() => <button type="button">End this execution</button>} />);
+  expect(screen.getByRole('button', { name: 'End this execution' })).toBeInTheDocument();
 });
 
 it('renders the human transition note only for status changes that carry one', () => {
   const withNote = makeComment({
     id: 901, type: 'system', content: '', eventType: 'STATUS_CHANGE',
-    fromValDisplay: '开发中', toValDisplay: '已上线', operatorDisplayName: '蔡何', note: '与需求方确认后流转',
+    fromValDisplay: 'In Development', toValDisplay: 'Released', operatorDisplayName: 'Cai He', note: 'Transitioned after confirming with the requester',
   });
   const withoutNote = makeComment({
     id: 902, type: 'system', content: '', eventType: 'STATUS_CHANGE',
-    fromValDisplay: '待处理', toValDisplay: '开发中', operatorDisplayName: '蔡何',
+    fromValDisplay: 'New', toValDisplay: 'In Development', operatorDisplayName: 'Cai He',
   });
 
   const { container, rerender } = render(<UnifiedTimeline items={[withNote]} />);
-  expect(screen.getByText('备注：与需求方确认后流转')).toBeInTheDocument();
+  expect(screen.getByText('Note: Transitioned after confirming with the requester')).toBeInTheDocument();
 
   rerender(<UnifiedTimeline items={[withoutNote]} />);
   expect(container.querySelector('.aw-tle-note')).toBeNull();
@@ -539,6 +541,6 @@ it('renders the human transition note only for status changes that carry one', (
   rerender(<UnifiedTimeline items={[makeComment({ ...withNote, id: 903, note: '   ' })]} />);
   expect(container.querySelector('.aw-tle-note')).toBeNull();
 
-  rerender(<UnifiedTimeline items={[makeComment({ id: 904, type: 'system', eventType: 'ASSIGN', content: 'ASSIGN: 1 -> 2', note: '不应展示' })]} />);
+  rerender(<UnifiedTimeline items={[makeComment({ id: 904, type: 'system', eventType: 'ASSIGN', content: 'ASSIGN: 1 -> 2', note: 'Should not be shown' })]} />);
   expect(container.querySelector('.aw-tle-note')).toBeNull();
 });

@@ -10,23 +10,23 @@ import { server } from '@/test/mocks/server';
 import type { WorkspaceInfo } from '@/shared/types/common';
 import { WorkspaceEditModal } from './WorkspaceEditModal';
 
-// antd inserts a thin space between exactly two CJK characters in a Button label (`保存` renders
-// as `保 存`), so every button lookup goes through a whitespace-tolerant matcher.
+// antd inserts a thin space between exactly two CJK characters in a Button label; labels are now
+// English, but every button lookup still goes through the whitespace-tolerant matcher.
 function buttonName(label: string) {
   return new RegExp(label.split('').join('\\s*'));
 }
 
 const WORKSPACE: WorkspaceInfo = {
   id: 31,
-  name: '星云工坊',
-  description: '多 Agent 研发协作空间',
-  background: '云原生研发',
+  name: 'Nebula Workshop',
+  description: 'Multi-agent R&D collaboration workspace',
+  background: 'Cloud-native R&D',
   version: 7,
 };
 
-const NAME_PLACEHOLDER = '输入工作空间名称';
-const DESCRIPTION_PLACEHOLDER = '简要描述工作空间用途';
-const BACKGROUND_PLACEHOLDER = '工作空间的行业背景、技术栈、团队规模等信息';
+const NAME_PLACEHOLDER = 'Enter a workspace name';
+const DESCRIPTION_PLACEHOLDER = "Briefly describe the workspace's purpose";
+const BACKGROUND_PLACEHOLDER = 'Industry background, technology stack, team size, and other context';
 
 function renderModal(initial: WorkspaceInfo | null) {
   const queryClient = new QueryClient({
@@ -98,7 +98,7 @@ describe('WorkspaceEditModal', () => {
     renderModal(null);
 
     expect(screen.queryByPlaceholderText(NAME_PLACEHOLDER)).not.toBeInTheDocument();
-    expect(screen.queryByText(/编辑「/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Edit/)).not.toBeInTheDocument();
   });
 
   it('does not read the disconnected real Form while the workspace editor is closed', async () => {
@@ -125,16 +125,16 @@ describe('WorkspaceEditModal', () => {
   it('echoes the stored name, description and background', async () => {
     renderModal(WORKSPACE);
 
-    expect(await screen.findByText('编辑「星云工坊」')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(NAME_PLACEHOLDER)).toHaveValue('星云工坊');
-    expect(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue('多 Agent 研发协作空间');
+    expect(await screen.findByText('Edit Nebula Workshop')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(NAME_PLACEHOLDER)).toHaveValue('Nebula Workshop');
+    expect(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue('Multi-agent R&D collaboration workspace');
     // The background is never rendered on the card, so the dialog is the only place it can be
     // read back and corrected (F1.3/F1.4).
-    expect(screen.getByPlaceholderText(BACKGROUND_PLACEHOLDER)).toHaveValue('云原生研发');
+    expect(screen.getByPlaceholderText(BACKGROUND_PLACEHOLDER)).toHaveValue('Cloud-native R&D');
   });
 
   it('echoes empty strings rather than "null" for a workspace without description or background', async () => {
-    renderModal({ id: 32, name: '空白空间', description: '', background: null, version: null });
+    renderModal({ id: 32, name: 'Blank workspace', description: '', background: null, version: null });
 
     expect(await screen.findByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue('');
     expect(screen.getByPlaceholderText(BACKGROUND_PLACEHOLDER)).toHaveValue('');
@@ -157,9 +157,9 @@ describe('WorkspaceEditModal', () => {
     const view = render(harness(null));
     view.rerender(harness(WORKSPACE));
 
-    expect(await screen.findByPlaceholderText(NAME_PLACEHOLDER)).toHaveValue('星云工坊');
-    expect(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue('多 Agent 研发协作空间');
-    expect(screen.getByPlaceholderText(BACKGROUND_PLACEHOLDER)).toHaveValue('云原生研发');
+    expect(await screen.findByPlaceholderText(NAME_PLACEHOLDER)).toHaveValue('Nebula Workshop');
+    expect(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue('Multi-agent R&D collaboration workspace');
+    expect(screen.getByPlaceholderText(BACKGROUND_PLACEHOLDER)).toHaveValue('Cloud-native R&D');
   });
 
   it('keeps an in-progress edit when a refetch hands back a new object for the same row', async () => {
@@ -168,20 +168,20 @@ describe('WorkspaceEditModal', () => {
 
     const nameInput = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
     await user.clear(nameInput);
-    await user.type(nameInput, '改名中');
-    expect(nameInput).toHaveValue('改名中');
+    await user.type(nameInput, 'Renaming in progress');
+    expect(nameInput).toHaveValue('Renaming in progress');
 
     // F1.3: the echo effect is keyed on workspace.id, not on object identity. A background list
     // refetch returns a fresh object for the same row; keying on the object would wipe the
     // half-finished edit on every poll.
     setWorkspace({ ...WORKSPACE, version: 8 });
-    expect(nameInput).toHaveValue('改名中');
+    expect(nameInput).toHaveValue('Renaming in progress');
 
     // Opening a genuinely different row does re-echo, so the effect is not simply inert.
-    setWorkspace({ id: 32, name: '另一个空间', description: '另一个描述', background: null, version: 1 });
-    await waitFor(() => expect(nameInput).toHaveValue('另一个空间'));
-    expect(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue('另一个描述');
-    expect(screen.getByText('编辑「另一个空间」')).toBeInTheDocument();
+    setWorkspace({ id: 32, name: 'Another workspace', description: 'Another description', background: null, version: 1 });
+    await waitFor(() => expect(nameInput).toHaveValue('Another workspace'));
+    expect(screen.getByPlaceholderText(DESCRIPTION_PLACEHOLDER)).toHaveValue('Another description');
+    expect(screen.getByText('Edit Another workspace')).toBeInTheDocument();
   });
 
   it('reopens the shared modal with server values instead of a cancelled draft', async () => {
@@ -193,11 +193,11 @@ describe('WorkspaceEditModal', () => {
     expect(screen.getByPlaceholderText(BACKGROUND_PLACEHOLDER)).toHaveAttribute('rows', '4');
     const name = screen.getByPlaceholderText(NAME_PLACEHOLDER);
     await user.clear(name);
-    await user.type(name, '取消的草稿');
+    await user.type(name, 'Cancelled draft');
     setWorkspace(null);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    setWorkspace({ ...WORKSPACE, name: '最新服务端名称', version: 8 });
-    expect(await screen.findByPlaceholderText(NAME_PLACEHOLDER)).toHaveValue('最新服务端名称');
+    setWorkspace({ ...WORKSPACE, name: 'Latest server-side name', version: 8 });
+    expect(await screen.findByPlaceholderText(NAME_PLACEHOLDER)).toHaveValue('Latest server-side name');
     expect(screen.getByPlaceholderText(BACKGROUND_PLACEHOLDER)).toHaveValue(WORKSPACE.background);
   });
 
@@ -213,15 +213,15 @@ describe('WorkspaceEditModal', () => {
     }));
     const { onClose } = renderModal(WORKSPACE);
     await screen.findByPlaceholderText(NAME_PLACEHOLDER);
-    const save = screen.getByRole('button', { name: buttonName('保存') });
+    const save = screen.getByRole('button', { name: buttonName('Save') });
     try {
       await act(async () => { fireEvent.click(save); fireEvent.click(save); });
       await waitFor(() => expect(bodies).toHaveLength(1));
-      const cancel = screen.getByRole('button', { name: buttonName('取消') });
+      const cancel = screen.getByRole('button', { name: buttonName('Cancel') });
       expect(cancel).toBeDisabled();
       fireEvent.click(cancel);
       expect(onClose).not.toHaveBeenCalled();
-      expect(bodies[0]).toMatchObject({ version: 7, background: '云原生研发' });
+      expect(bodies[0]).toMatchObject({ version: 7, background: 'Cloud-native R&D' });
     } finally {
       release();
     }
@@ -232,25 +232,25 @@ describe('WorkspaceEditModal', () => {
   it('sends the stored version so the server can enforce the optimistic lock', async () => {
     const user = userEvent.setup();
     const success = spySuccess();
-    const bodies = mockUpdate(() => ok({ name: '星云工坊 2' }));
+    const bodies = mockUpdate(() => ok({ name: 'Nebula Workshop 2' }));
     const { onClose } = renderModal(WORKSPACE);
 
     const nameInput = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
     await user.clear(nameInput);
-    await user.type(nameInput, '星云工坊 2');
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.type(nameInput, 'Nebula Workshop 2');
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     // F1.5: `version` is the org.version the row was loaded with. Without it the server cannot
     // tell a stale save from a fresh one and would silently overwrite a concurrent edit.
     expect(bodies[0]).toEqual({
       __id: 31,
-      name: '星云工坊 2',
-      description: '多 Agent 研发协作空间',
-      background: '云原生研发',
+      name: 'Nebula Workshop 2',
+      description: 'Multi-agent R&D collaboration workspace',
+      background: 'Cloud-native R&D',
       version: 7,
     });
-    await waitFor(() => expect(success).toHaveBeenCalledWith('工作空间已更新'));
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Workspace updated'));
     expect(onClose).toHaveBeenCalledTimes(1);
     success.mockRestore();
   });
@@ -259,10 +259,10 @@ describe('WorkspaceEditModal', () => {
     const user = userEvent.setup();
     spySuccess();
     const bodies = mockUpdate(() => ok({}));
-    renderModal({ id: 33, name: '无版本号空间', description: '', background: null });
+    renderModal({ id: 33, name: 'Workspace without a version', description: '', background: null });
 
     await screen.findByPlaceholderText(NAME_PLACEHOLDER);
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ __id: 33, version: 0 });
@@ -276,14 +276,14 @@ describe('WorkspaceEditModal', () => {
 
     await user.clear(await screen.findByPlaceholderText(DESCRIPTION_PLACEHOLDER));
     await user.clear(screen.getByPlaceholderText(BACKGROUND_PLACEHOLDER));
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     // antd reports a cleared field as `''`, and `values.description ?? null` only replaces
     // null/undefined, so the wire value is an empty string rather than null. That is safe: every
-    // consumer renders `description || '暂无描述'`, so `''` and null display identically. What
+    // consumer renders `description || 'No description'`, so `''` and null display identically. What
     // actually matters is that the clearing reaches the server at all instead of the echo effect
-    // silently restoring 多 Agent 研发协作空间 / 云原生研发 on save.
+    // silently restoring Multi-agent R&D collaboration workspace / Cloud-native R&D on save.
     expect(bodies[0]).toMatchObject({ description: '', background: '' });
     expect(bodies[0]).not.toMatchObject({
       description: WORKSPACE.description,
@@ -298,9 +298,9 @@ describe('WorkspaceEditModal', () => {
     const { onClose } = renderModal(WORKSPACE);
 
     await user.clear(await screen.findByPlaceholderText(NAME_PLACEHOLDER));
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
-    expect(await screen.findByText('工作空间名称不能为空')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a workspace name')).toBeInTheDocument();
     expect(bodies).toHaveLength(0);
     expect(onClose).not.toHaveBeenCalled();
     // antd already rendered the field-level message, so a toast on top would be noise.
@@ -316,11 +316,11 @@ describe('WorkspaceEditModal', () => {
     const nameInput = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
     await user.clear(nameInput);
     await user.type(nameInput, '    ');
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
     // F1.4: the name must be non-empty after trimming, so `whitespace: true` is what makes a
     // spaces-only rename fail here rather than on the server.
-    expect(await screen.findByText('工作空间名称不能为空')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a workspace name')).toBeInTheDocument();
     expect(bodies).toHaveLength(0);
   });
 
@@ -337,47 +337,47 @@ describe('WorkspaceEditModal', () => {
 
     fireEvent.change(nameInput, { target: { value: 'a'.repeat(129) } });
     fireEvent.change(descriptionInput, { target: { value: 'b'.repeat(513) } });
-    await userEvent.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await userEvent.click(screen.getByRole('button', { name: buttonName('Save') }));
 
-    expect(await screen.findByText('工作空间名称不能超过 128 个字符')).toBeInTheDocument();
-    expect(await screen.findByText('工作空间描述不能超过 512 个字符')).toBeInTheDocument();
+    expect(await screen.findByText('Workspace names cannot exceed 128 characters')).toBeInTheDocument();
+    expect(await screen.findByText('Workspace descriptions cannot exceed 512 characters')).toBeInTheDocument();
     expect(bodies).toHaveLength(0);
   });
 
   it('reports a version conflict with a reload hint and keeps the dialog open', async () => {
     const user = userEvent.setup();
     const error = spyError();
-    const bodies = mockUpdate(() => fail('11004', '工作空间已被其他人修改'));
+    const bodies = mockUpdate(() => fail('11004', 'Workspace has changed. Try again'));
     const { onClose } = renderModal(WORKSPACE);
 
     const nameInput = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
     await user.clear(nameInput);
-    await user.type(nameInput, '并发改名');
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.type(nameInput, 'Concurrent rename');
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
     await waitFor(() => expect(bodies).toHaveLength(1));
     // F1.5: the server must not silently overwrite, and the client must not show the raw
     // conflict text -- the only way forward is to reload the row and edit the fresh version.
-    await waitFor(() => expect(error).toHaveBeenCalledWith('工作空间已被其他人修改，请关闭弹窗后重新编辑'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Someone else changed this workspace. Close this dialog and reopen it to edit the latest version.'));
     expect(onClose).not.toHaveBeenCalled();
-    expect(nameInput).toHaveValue('并发改名');
+    expect(nameInput).toHaveValue('Concurrent rename');
     error.mockRestore();
   });
 
   it('surfaces the backend message for any other business failure', async () => {
     const user = userEvent.setup();
     const error = spyError();
-    mockUpdate(() => fail('11003', '工作空间名称已存在'));
+    mockUpdate(() => fail('11003', 'Workspace name already exists'));
     const { onClose } = renderModal(WORKSPACE);
 
     const nameInput = await screen.findByPlaceholderText(NAME_PLACEHOLDER);
     await user.clear(nameInput);
-    await user.type(nameInput, '重名空间');
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.type(nameInput, 'Duplicate-name workspace');
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
     // F1.5: a duplicate name arrives as a stable business code with a readable message, never as
     // a leaked SQL constraint violation.
-    await waitFor(() => expect(error).toHaveBeenCalledWith('工作空间名称已存在'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Workspace name already exists'));
     expect(onClose).not.toHaveBeenCalled();
     error.mockRestore();
   });
@@ -391,7 +391,7 @@ describe('WorkspaceEditModal', () => {
     const { onClose } = renderModal(WORKSPACE);
 
     await screen.findByPlaceholderText(NAME_PLACEHOLDER);
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
     // apiClient normalises every transport failure into an ApiError that carries axios's own
     // wording, so the component's generic fallback is not reachable from here. What this layer
@@ -407,13 +407,13 @@ describe('WorkspaceEditModal', () => {
   it('invalidates the shared workspaces prefix so the list shows the new name', async () => {
     const user = userEvent.setup();
     spySuccess();
-    mockUpdate(() => ok({ name: '星云工坊 2' }));
+    mockUpdate(() => ok({ name: 'Nebula Workshop 2' }));
     const { queryClient } = renderModal(WORKSPACE);
-    queryClient.setQueryData(['workspaces', 'mine', 1], [{ id: 31, name: '星云工坊' }]);
+    queryClient.setQueryData(['workspaces', 'mine', 1], [{ id: 31, name: 'Nebula Workshop' }]);
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
 
     await screen.findByPlaceholderText(NAME_PLACEHOLDER);
-    await user.click(screen.getByRole('button', { name: buttonName('保存') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Save') }));
 
     // F1.3: the card must show the new name and description as soon as the save succeeds, and the
     // prefix (not one exact key) is what also refreshes the discovery tab and the recycle bin.
@@ -427,7 +427,7 @@ describe('WorkspaceEditModal', () => {
     const { onClose } = renderModal(WORKSPACE);
 
     await screen.findByPlaceholderText(NAME_PLACEHOLDER);
-    await user.click(screen.getByRole('button', { name: buttonName('取消') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Cancel') }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(bodies).toHaveLength(0);

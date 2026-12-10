@@ -13,22 +13,22 @@ describe('RuntimeLogDrawer', () => {
       .mockResolvedValueOnce({ changed: true, lastSeq: 99, events: [{ seq: 1, eventType: 'mcp.result', detail: { outputSummary: 'older-window' } }] } as never)
       .mockResolvedValue(response as never);
     render(<RuntimeLogDrawer dispatchId={12} onClose={() => {}} />);
-    await screen.findByText('共 120 条');
-    fireEvent.click(screen.getByRole('button', { name: '查看更早日志' }));
+    await screen.findByText('120 events');
+    fireEvent.click(screen.getByRole('button', { name: 'View earlier logs' }));
     await screen.findByText('older-window');
     expect(screen.queryByText('result-119')).toBeNull();
     expect(getRuntimeLog).toHaveBeenLastCalledWith(12, null, expect.any(AbortSignal), 100);
-    fireEvent.click(screen.getByRole('button', { name: '回到最新日志' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Return to latest logs' }));
     await screen.findByText('result-119');
     expect(screen.queryByText('older-window')).toBeNull();
   });
   it('loads beyond the recent 100 items, searches older events and refreshes with the cursor', async () => {
     vi.mocked(getRuntimeLog).mockResolvedValue(response as never);
     render(<RuntimeLogDrawer dispatchId={12} onClose={() => {}} />);
-    await screen.findByText('共 120 条');
-    fireEvent.change(screen.getByPlaceholderText('搜索事件、工具、输入或输出'), { target: { value: 'full-0' } });
+    await screen.findByText('120 events');
+    fireEvent.change(screen.getByPlaceholderText('Search events, tools, input or output'), { target: { value: 'full-0' } });
     await screen.findByText('result-0');
-    fireEvent.click(screen.getByRole('button', { name: /刷新/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
     await waitFor(() => expect(getRuntimeLog).toHaveBeenLastCalledWith(12, 120, expect.any(AbortSignal), undefined));
   });
   it('auto refreshes and clears its timer when closed', async () => {
@@ -36,7 +36,7 @@ describe('RuntimeLogDrawer', () => {
     const interval = vi.spyOn(window, 'setInterval');
     const clear = vi.spyOn(window, 'clearInterval');
     const { unmount } = render(<RuntimeLogDrawer dispatchId={13} onClose={() => {}} />);
-    await screen.findByText('共 120 条');
+    await screen.findByText('120 events');
     const index = interval.mock.calls.findIndex(args => args[1] === 3000);
     expect(index).toBeGreaterThanOrEqual(0);
     const tick = interval.mock.calls[index][0] as () => void;
@@ -53,11 +53,11 @@ afterEach(async () => { await act(() => i18n.changeLanguage('zh-CN')); });
 it.each(['zh-CN', 'en-US'])('final widget runtime search and clear keep raw event filtering in %s', async locale => {
  await i18n.changeLanguage(locale); vi.mocked(getRuntimeLog).mockResolvedValue(response as never);
  render(<RuntimeLogDrawer dispatchId={12} onClose={() => {}} />);
- await screen.findByText(locale === 'en-US' ? '120 events' : '共 120 条');
- const input = screen.getByPlaceholderText(locale === 'en-US' ? 'Search events, tools, input or output' : '搜索事件、工具、输入或输出');
+ await screen.findByText('120 events');
+ const input = screen.getByPlaceholderText('Search events, tools, input or output');
  await userEvent.type(input, 'full-0');
  expect(screen.getByText('result-0')).toBeInTheDocument(); expect(screen.queryByText('result-119')).not.toBeInTheDocument();
- const clear = screen.getByRole('button', { name: locale === 'en-US' ? 'Clear runtime log search' : '清空运行日志搜索' });
+ const clear = screen.getByRole('button', { name: 'Clear runtime log search' });
  await userEvent.click(clear); expect(input).toHaveValue(''); expect(screen.getByText('result-119')).toBeInTheDocument();
  expect(getRuntimeLog).toHaveBeenCalledTimes(1);
 });
@@ -66,17 +66,17 @@ it.each(['zh-CN', 'en-US'])('final widget runtime pending refresh has no named d
  let finish!: (value: Awaited<ReturnType<typeof getRuntimeLog>>) => void;
  vi.mocked(getRuntimeLog).mockReturnValue(new Promise(resolve => { finish = resolve; }));
  render(<RuntimeLogDrawer dispatchId={12} onClose={() => {}} />);
- const button = screen.getByText(locale === 'en-US' ? 'Refresh' : '刷新', { selector: 'button span' }).closest('button')!;
+ const button = screen.getByText('Refresh', { selector: 'button span' }).closest('button')!;
  try {
-  expect(button).toHaveClass('ant-btn-loading'); expect(button).toHaveAccessibleName(locale === 'en-US' ? 'Refresh' : '刷新');
+  expect(button).toHaveClass('ant-btn-loading'); expect(button).toHaveAccessibleName('Refresh');
   expect(button.querySelector('.anticon-loading')).toHaveAttribute('aria-hidden', 'true');
  } finally { await act(async () => { finish(response as never); }); }
  expect(button.querySelector('.aw-stroke-icon')).toHaveAttribute('aria-hidden', 'true');
 });
 it.each(['zh-CN', 'en-US'])('final widget runtime alerts retain raw errors and visible decorative glyphs in %s', async locale => {
- await i18n.changeLanguage(locale); vi.mocked(getRuntimeLog).mockRejectedValue(new Error('<raw>错误'));
+ await i18n.changeLanguage(locale); vi.mocked(getRuntimeLog).mockRejectedValue(new Error('<raw>error'));
  render(<RuntimeLogDrawer dispatchId={12} onClose={() => {}} />);
- await screen.findByText('<raw>错误');
+ await screen.findByText('<raw>error');
  expect(screen.queryByRole('img', { name: 'info-circle' })).not.toBeInTheDocument();
  expect(screen.queryByRole('img', { name: 'close-circle' })).not.toBeInTheDocument();
  expect(document.querySelector('.ant-alert-info .anticon-info-circle')).not.toBeNull();

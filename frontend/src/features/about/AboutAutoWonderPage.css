@@ -3,7 +3,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* 介绍区与流程图在标题下方的空间居中 */
+  /* Center the intro section and flow diagram in the space below the heading */
   justify-content: center;
   padding: 0;
   color: var(--aw-text);
@@ -12,8 +12,8 @@
 .about-aw-page > .aw-page-heading { margin-bottom: auto; }
 .about-aw-header {
   flex-shrink: 0;
-  /* 左右两栏等宽、gap 为 0：分割线（右栏 border-left）落在页面正中，
-     两个文本模块各自在所属半区居中，整体关于分割线对称。 */
+  /* Two equal-width columns with gap 0: the divider (right column border-left) sits at the exact
+     page center; each text block is centered within its own half, symmetric about the divider. */
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;

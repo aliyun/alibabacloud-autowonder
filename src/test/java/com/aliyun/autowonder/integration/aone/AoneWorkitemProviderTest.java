@@ -218,17 +218,17 @@ class AoneWorkitemProviderTest {
         comment.put("id", 124709025L);
         comment.put("targetId", 84189105L);
         comment.put("creator", "440501");
-        comment.put("user", "煊童");
-        comment.put("content", "请处理");
+        comment.put("user", "Xuantong");
+        comment.put("content", "Please handle");
         client.comments.add(comment);
         AoneWorkitemProvider provider = new AoneWorkitemProvider(client);
 
         ExternalComment mapped = provider.listComments(config(), List.of("84189105")).get(0);
 
         assertEquals("440501", mapped.getAuthorStaffId());
-        assertEquals("煊童", mapped.getAuthorName());
+        assertEquals("Xuantong", mapped.getAuthorName());
         assertEquals("440501", mapped.getAuthor().getSubjectId());
-        assertEquals("煊童", mapped.getAuthor().getDisplayName());
+        assertEquals("Xuantong", mapped.getAuthor().getDisplayName());
     }
 
     @Test
@@ -238,7 +238,7 @@ class AoneWorkitemProviderTest {
         comment.put("id", 126034247L);
         comment.put("targetId", 85115148L);
         comment.put("userId", 48730503L);
-        comment.put("content", "请处理");
+        comment.put("content", "Please handle");
         client.comments.add(comment);
         JSONObject user = new JSONObject();
         user.put("staffId", "320687");
@@ -275,13 +275,13 @@ class AoneWorkitemProviderTest {
         FakeAoneClient client = new FakeAoneClient();
         AoneWorkitemProvider provider = new AoneWorkitemProvider(client);
 
-        provider.updateContent(config(), "84189105", "WORKER_1782377321313", "新标题", "新正文");
+        provider.updateContent(config(), "84189105", "WORKER_1782377321313", "New title", "New body");
 
         assertEquals("/issue/openapi/IssueTopService/update", client.lastPostPath);
         assertEquals("84189105", client.lastPostQuery.get("issueId"));
         assertEquals("WORKER_1782377321313", client.lastPostQuery.get("modifier"));
-        assertEquals("新标题", client.lastPostQuery.get("subject"));
-        assertEquals("新正文", client.lastPostQuery.get("description"));
+        assertEquals("New title", client.lastPostQuery.get("subject"));
+        assertEquals("New body", client.lastPostQuery.get("description"));
     }
 
     @Test
@@ -291,7 +291,7 @@ class AoneWorkitemProviderTest {
         AoneWorkitemProvider provider = new AoneWorkitemProvider(client);
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-                () -> provider.updateContent(config(), "84189105", "WORKER_1782377321313", "新标题", "新正文"));
+                () -> provider.updateContent(config(), "84189105", "WORKER_1782377321313", "New title", "New body"));
 
         assertEquals("aone update failed", ex.getMessage());
         assertEquals("/issue/openapi/IssueTopService/update", client.lastPostPath);
@@ -451,7 +451,7 @@ class AoneWorkitemProviderTest {
             issue.put("id", 84189105);
             issue.put("subject", "test request");
             issue.put("stamp", "Req");
-            issue.put("status", "待处理");
+            issue.put("status", "Pending");
             JSONArray issues = new JSONArray();
             issues.add(issue);
             JSONObject result = new JSONObject();

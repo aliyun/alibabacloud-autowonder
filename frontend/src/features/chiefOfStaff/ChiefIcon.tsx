@@ -1,7 +1,7 @@
 interface ChiefIconProps {
   size?: number;
   className?: string;
-  /** 顶栏入口与普通图标统一为单色线稿：描边和填充跟随当前文字色。 */
+  /** The top-bar entry and regular icons share a unified monochrome line style: stroke and fill follow the current text color. */
   monochrome?: boolean;
 }
 

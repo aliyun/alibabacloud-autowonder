@@ -158,7 +158,7 @@ export function BrandingConfigPage() {
   });
 
   const [activeTab, setActiveTab] = useState(readPlatformConfigTab);
-  // 通知深链携带的合法查询参数优先于标签页记忆（例如 status=PENDING_REVIEW / userId）。
+  // Valid query params carried by notification deep links take precedence over tab memory (e.g. status=PENDING_REVIEW / userId).
   const [searchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
   useEffect(() => {
@@ -177,7 +177,7 @@ export function BrandingConfigPage() {
   const [switchTarget, setSwitchTarget] = useState('');
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [imConflictError, setImConflictError] = useState<unknown>(null);
-  // 管理员专属页签（消息渠道、邮箱验证、企业 SSO、用户管理）不会对非管理员渲染；历史存储值落回品牌配置，避免空白页。
+  // Admin-only tabs (message channels, email verification, enterprise SSO, user management) are not rendered for non-admins; a stored legacy value falls back to branding to avoid a blank page.
   const resolvedActiveTab = !isPlatformAdmin && ADMIN_ONLY_TAB_KEYS.has(activeTab)
     ? BRANDING_TAB_KEY
     : activeTab;

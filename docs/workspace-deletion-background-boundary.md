@@ -1,49 +1,49 @@
-# 工作空间软删除 = 后台运行边界
+# Workspace soft delete = background execution boundary
 
-工单 #59363。工作空间（`org` 行）逻辑删除后，不再执行该空间的任何后台业务，也不再发送该空间的通知。
-历史数据与审计记录全部保留，其他有效空间不受影响。
+Work item #59363. After a workspace (`org` row) is logically deleted, no background business of that workspace runs anymore, and no notifications of that workspace are sent.
+All historical data and audit records are retained; other valid workspaces are unaffected.
 
-## 1. 覆盖入口清单
+## 1. Covered entry points
 
-| 类别 | 入口 | 边界实现 |
+| Category | Entry point | Boundary implementation |
 | --- | --- | --- |
-| 外部同步（入站） | `AoneCommentPoller`（3s）、`AoneInboundPoller`（3s）、`AoneReconcilePoller`（5min） | `ExternalProjectBindingDao.listEnabled` 内联 `INNER JOIN org ... is_deleted = 0`；每条绑定处理前再查一次空间有效性 |
-| 外部同步（出站） | `AoneOutboxDispatcher`（3s） | 派发每条 outbox 前校验空间，已删除则终态失败，不再外呼 |
-| 业务写入 | `AoneInboundSyncService#syncWorkitems / syncLinkedWorkitem / syncLinkedComments / reconcileLinkedWorkitems` | 入口校验，晚到批次直接返回空结果：不写评论/链接、不触发 guidance、不产生通知 |
-| 通知 | `NotifyService`（站内 + IM 渠道） | `WORKSPACE` 域事件在持久化前校验；`AFTER_COMMIT` 延迟 IM 投递前再校验。`PLATFORM` 域不受影响 |
-| 定时任务 | `ScheduledTaskScheduler`、`ScheduledTaskRunCompensationTask` | 扫描/补偿前校验；命中已删除空间时把 ACTIVE 任务置为 PAUSED 并跳过 |
-| 自动派发 | `DispatchAdmissionService`、`DispatchCompensationTask` | 终态准入返回 `WORKSPACE_DELETED`（不再退化成 `AGENT_OFFLINE`）；补偿不再重驱动 |
-| 删除联动 | `WorkspaceDeletionLinkage` | 新增 `disableExternalBindings`：删除事务内 `enabled=1 -> 0`（`enabled=1` 为乐观条件，可重复执行） |
-| 历史数据 | `WorkspaceBackgroundGovernanceTask` | 每小时治理扫描，收敛删除前遗留的启用绑定 / ACTIVE 任务 / 非终态 dispatch |
+| External sync (inbound) | `AoneCommentPoller` (3s), `AoneInboundPoller` (3s), `AoneReconcilePoller` (5min) | `ExternalProjectBindingDao.listEnabled` inlines `INNER JOIN org ... is_deleted = 0`; each binding's workspace validity is re-checked before processing |
+| External sync (outbound) | `AoneOutboxDispatcher` (3s) | Validates the workspace before dispatching each outbox row; deleted workspaces fail terminally with no further external calls |
+| Business writes | `AoneInboundSyncService#syncWorkitems / syncLinkedWorkitem / syncLinkedComments / reconcileLinkedWorkitems` | Entry validation; late batches return empty results directly: no comments/links written, no guidance triggered, no notifications produced |
+| Notifications | `NotifyService` (in-app + IM channels) | `WORKSPACE`-domain events are validated before persistence; re-validated before `AFTER_COMMIT` deferred IM delivery. The `PLATFORM` domain is unaffected |
+| Scheduled tasks | `ScheduledTaskScheduler`, `ScheduledTaskRunCompensationTask` | Validated before scan/compensation; on hitting a deleted workspace, ACTIVE tasks are set to PAUSED and skipped |
+| Auto dispatch | `DispatchAdmissionService`, `DispatchCompensationTask` | Terminal admission returns `WORKSPACE_DELETED` (no longer degrading to `AGENT_OFFLINE`); compensation no longer re-drives |
+| Deletion linkage | `WorkspaceDeletionLinkage` | Adds `disableExternalBindings`: `enabled=1 -> 0` inside the deletion transaction (`enabled=1` is an optimistic condition; repeatable) |
+| Legacy data | `WorkspaceBackgroundGovernanceTask` | Hourly governance scan converging enabled bindings / ACTIVE tasks / non-terminal dispatches left over from before deletion |
 
-平台共享机器人绑定（feishu/dingtalk `SHARED`）在删除时保持既有行为：事务内禁用。
-`LEGACY` 绑定持有自己的凭证，仍需操作人显式禁用（既有设计边界）。
+Platform-shared bot bindings (feishu/dingtalk `SHARED`) keep their existing behavior on deletion: disabled inside the transaction.
+`LEGACY` bindings hold their own credentials and still require explicit operator disabling (an existing design boundary).
 
-## 2. 竞态处理
+## 2. Race handling
 
-- **调度到执行之间**：`listEnabled` 是权威过滤，删除提交后不会再有新的轮询周期拿到该绑定；
-  轮询器对每条绑定再校验一次，覆盖“已取到绑定、删除在轮询中提交”。
-- **删除到通知之间**：`NotifyService` 在写入前校验，并在 `AFTER_COMMIT` 延迟 IM 投递前再校验；
-  已落库的站内通知属于已提交事务的一部分，不回滚。
-- **删除到派发之间**：`DispatchAdmissionService` 在 `PACKAGING -> DISPATCHED` CAS 之前校验空间，
-  删除先提交则拒绝发送；否则由删除后的联动停止在途 dispatch。
-- **迟到结果**：`AoneInboundSyncService` 四个后台入口校验空间，删除后到达的批次不写业务数据。
+- **Between scheduling and execution**: `listEnabled` is the authoritative filter; after the deletion commits, no new polling cycle picks up the binding.
+  The poller re-validates each binding, covering "binding already fetched, deletion commits mid-poll".
+- **Between deletion and notification**: `NotifyService` validates before writing and re-validates before `AFTER_COMMIT` deferred IM delivery;
+  in-app notifications already persisted are part of the committed transaction and are not rolled back.
+- **Between deletion and dispatch**: `DispatchAdmissionService` validates the workspace before the `PACKAGING -> DISPATCHED` CAS;
+  if the deletion commits first, sending is refused; otherwise the post-deletion linkage stops in-flight dispatches.
+- **Late results**: the four background entry points of `AoneInboundSyncService` validate the workspace; batches arriving after deletion write no business data.
 
-## 3. 历史数据治理（可重复执行）
+## 3. Legacy data governance (repeatable)
 
-`WorkspaceBackgroundGovernanceTask`（默认每小时，Redis 集群锁，批量 100）：
+`WorkspaceBackgroundGovernanceTask` (hourly by default, Redis cluster lock, batch 100):
 
-1. 选出「已逻辑删除且仍有后台残留」的空间：存在 `enabled=1` 的外部绑定、`ACTIVE` 定时任务、
-   或非终态 dispatch。三支 SQL 都与 `org.is_deleted = 1` 内联连接，有效空间不可能入选；
-2. 对每个空间复用删除联动的三件事：禁用外部绑定、暂停 ACTIVE 任务、停止在途 dispatch；
-3. 残留清空后该空间自动退出候选集，因此重复执行是幂等的 no-op，不会影响有效空间。
+1. Selects workspaces "logically deleted but still with background residue": external bindings with `enabled=1`, `ACTIVE` scheduled tasks,
+   or non-terminal dispatches. All three SQL branches inline-join `org.is_deleted = 1`, so valid workspaces can never be selected;
+2. For each workspace, reuses the deletion linkage's three actions: disable external bindings, pause ACTIVE tasks, stop in-flight dispatches;
+3. Once residue is cleared, the workspace automatically leaves the candidate set, so repeated execution is an idempotent no-op and never affects valid workspaces.
 
-工单中的历史空间 10010 由该任务在部署后的下一个周期自动收敛，不删除任何业务数据与审计记录。
+The historical workspace 10010 from the work item is converged automatically by this task in the next cycle after deployment; no business data or audit records are deleted.
 
-验证 SQL（运维核查，只读）：
+Verification SQL (operations check, read-only):
 
 ```sql
--- 该空间是否还有后台残留（三行都应为 0）
+-- Whether the workspace still has background residue (all three rows should be 0)
 SELECT
   (SELECT COUNT(*) FROM external_project_binding
     WHERE tenant_id = 10010 AND enabled = 1 AND is_deleted = 0) AS enabled_bindings,
@@ -54,30 +54,30 @@ SELECT
       AND status IN ('PENDING','PACKAGING','WAITING_FOR_PAUSE','DISPATCHED','ACKED','RUNNING','PAUSING','PAUSE_FAILED')
   ) AS in_flight_dispatches;
 
--- 治理后的绑定行（数据保留，仅 enabled=0）
+-- Binding rows after governance (data retained, only enabled=0)
 SELECT id, tenant_id, provider, external_project_id, enabled, is_deleted, version
 FROM external_project_binding WHERE tenant_id = 10010;
 ```
 
-停止原因可直接从 `org.deleted_at/deleted_by`、删除时的 `ORG_DELETED` 审计（detail 含
-`disabledExternalBindings` 等计数）以及治理任务日志
-（`workspace background governance tenantId=... disabledExternalBindings=... pausedScheduledTasks=... stoppedDispatches=...`）确认。
+The stop reason can be confirmed directly from `org.deleted_at/deleted_by`, the `ORG_DELETED` audit at deletion time (detail includes
+counts such as `disabledExternalBindings`), and the governance task log
+(`workspace background governance tenantId=... disabledExternalBindings=... pausedScheduledTasks=... stoppedDispatches=...`).
 
-## 4. 已知外部副作用（不可撤回）
+## 4. Known external side effects (irreversible)
 
-- 已发出的站内通知、已投递的 IM 消息、已发送到 Aone 的外部请求无法撤回；
-  本次只保证删除提交后不再产生新的投递。
-- 删除与投递之间的极小竞态窗口用「投递前校验 + 下一次幂等收尾」缩小，不做分布式锁。
-- Aone 评论水位在删除期间的跳过窗口不会回放：恢复后从新窗口继续同步。
+- In-app notifications already sent, IM messages already delivered, and external requests already sent to Aone cannot be recalled;
+  this change only guarantees no new deliveries after the deletion commits.
+- The tiny race window between deletion and delivery is narrowed by "validate before delivery + next idempotent cleanup", without distributed locks.
+- The Aone comment watermark's skip window during deletion is not replayed: after restore, sync continues from the new window.
 
-## 5. 恢复策略（需人工确认）
+## 5. Restore policy (requires human confirmation)
 
-`WorkspaceService.restoreWorkspace` 只把 `org` 行恢复为有效，**不自动恢复**：
+`WorkspaceService.restoreWorkspace` only restores the `org` row to valid; it does **not automatically restore**:
 
-- 外部项目绑定保持 `enabled=0`；
-- 定时任务保持 `PAUSED`；
-- 共享/LEGACY 机器人绑定保持禁用/原状态；
-- 已停止的 dispatch 不会自动重启。
+- external project bindings stay `enabled=0`;
+- scheduled tasks stay `PAUSED`;
+- shared/LEGACY bot bindings stay disabled/in their original state;
+- stopped dispatches do not restart automatically.
 
-操作人需在确认后显式重新启用绑定与任务。审计 detail 记录
-`scheduledTasksResumed=false`、`externalBindingsResumed=false`，不会因恢复产生消息洪泛。
+After confirmation, the operator must explicitly re-enable bindings and tasks. The audit detail records
+`scheduledTasksResumed=false` and `externalBindingsResumed=false`; restore causes no message flooding.

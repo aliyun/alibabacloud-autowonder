@@ -34,12 +34,12 @@ describe('MarkdownView mermaid fences', () => {
 
   it('renders all six supported diagram types as diagrams instead of source code', async () => {
     const sources = [
-      'flowchart TD\n  A["提交需求"] --> B["查看图形"]',
-      'sequenceDiagram\n  A->>B: 查看图形',
-      'mindmap\n  root((需求))\n    图形',
-      'stateDiagram-v2\n  [*] --> 待修复',
-      'classDiagram\n  class 工单\n  工单 : 修复()',
-      'erDiagram\n  工单 ||--o{ 文档 : 包含',
+      'flowchart TD\n  A["Submit requirement"] --> B["View diagram"]',
+      'sequenceDiagram\n  A->>B: View diagram',
+      'mindmap\n  root((Requirement))\n    Diagram',
+      'stateDiagram-v2\n  [*] --> Open',
+      'classDiagram\n  class WorkItem\n  WorkItem : fix()',
+      'erDiagram\n  WorkItem ||--o{ Document : contains',
     ];
 
     render(<MarkdownView content={sources.map((source) => fence(source)).join('\n\n')} />);
@@ -64,7 +64,7 @@ describe('MarkdownView mermaid fences', () => {
 
   it('keeps text and other language fences plus inline code unchanged', () => {
     const { container } = render(
-      <MarkdownView content={'```text\nflowchart TD\n  A-->B\n```\n\n```js\nconst a = 1;\n```\n\n行内 `code`'} />,
+      <MarkdownView content={'```text\nflowchart TD\n  A-->B\n```\n\n```js\nconst a = 1;\n```\n\nInline `code`'} />,
     );
 
     expect(screen.queryByTestId('mermaid-diagram')).toBeNull();
@@ -78,9 +78,9 @@ describe('MarkdownView mermaid fences', () => {
   });
 
   it('protects diagram source from mention highlighting and artifact path linking', async () => {
-    const source = 'flowchart TD\n  A["@成员 report.md"] --> B';
+    const source = 'flowchart TD\n  A["@Member report.md"] --> B';
 
-    render(<MarkdownView content={fence(source)} mentionNames={['成员']} artifacts={[artifact]} />);
+    render(<MarkdownView content={fence(source)} mentionNames={['Member']} artifacts={[artifact]} />);
 
     await waitFor(() => expect(mermaidMock.render).toHaveBeenCalledWith(expect.any(String), source));
     expect(document.querySelector('[data-type="mention"]')).toBeNull();
@@ -88,10 +88,10 @@ describe('MarkdownView mermaid fences', () => {
   });
 
   it('keeps mention highlighting outside diagrams', async () => {
-    render(<MarkdownView content={`@成员 查看\n\n${fence('flowchart TD\n  A-->B')}`} mentionNames={['成员']} />);
+    render(<MarkdownView content={`@Member view\n\n${fence('flowchart TD\n  A-->B')}`} mentionNames={['Member']} />);
 
     await waitFor(() => expect(mermaidMock.render).toHaveBeenCalledTimes(1));
-    expect(screen.getByText('@成员')).toBeInTheDocument();
+    expect(screen.getByText('@Member')).toBeInTheDocument();
   });
 
   it('passes untrusted markup inside a fence to mermaid as plain source', async () => {
@@ -112,7 +112,7 @@ describe('MarkdownView mermaid fences', () => {
 
     render(
       <MarkdownView
-        content={`${fence('flowchart TD\n  A-->B')}\n\n${fence('broken mermaid')}\n\nD07 结束`}
+        content={`${fence('flowchart TD\n  A-->B')}\n\n${fence('broken mermaid')}\n\nD07 end`}
       />,
     );
 
@@ -120,24 +120,24 @@ describe('MarkdownView mermaid fences', () => {
       expect(screen.getAllByTestId('mermaid-diagram').map((node) => node.getAttribute('data-status')))
         .toEqual(['rendered', 'error']);
     });
-    expect(screen.getByRole('alert')).toHaveTextContent('Mermaid 图形渲染失败');
+    expect(screen.getByRole('alert')).toHaveTextContent('Mermaid diagram failed to render; showing source');
     expect(screen.getByText('broken mermaid')).toBeInTheDocument();
-    expect(screen.getByText('D07 结束')).toBeInTheDocument();
+    expect(screen.getByText('D07 end')).toBeInTheDocument();
   });
 
   it('keeps headings, tables, task lists and links while a diagram renders', async () => {
     render(
       <MarkdownView
-        content={`# 标题\n\n${fence('flowchart TD\n  A-->B')}\n\n| 列 | 值 |\n| --- | --- |\n| 一 | 二 |\n\n- [ ] 待办\n\n[链接](https://example.com)\n\n结束段落`}
+        content={`# Title\n\n${fence('flowchart TD\n  A-->B')}\n\n| Column | Value |\n| --- | --- |\n| One | Two |\n\n- [ ] To do\n\n[Link](https://example.com)\n\nEnding paragraph`}
       />,
     );
 
     await waitFor(() => expect(screen.getByTestId('mermaid-diagram')).toHaveAttribute('data-status', 'rendered'));
-    expect(screen.getByRole('heading', { name: '标题' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Title' })).toBeInTheDocument();
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getByRole('checkbox')).toBeDisabled();
-    expect(screen.getByRole('link', { name: '链接' })).toHaveAttribute('href', 'https://example.com');
-    expect(screen.getByText('结束段落')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Link' })).toHaveAttribute('href', 'https://example.com');
+    expect(screen.getByText('Ending paragraph')).toBeInTheDocument();
   });
 
   it('renders an updated diagram when the content prop changes', async () => {

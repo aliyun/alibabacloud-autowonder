@@ -28,21 +28,25 @@ import java.util.Set;
 public class TenantInterceptor implements Interceptor {
 
     /**
-     * 显式登记的跨租户语句：语句自身携带权限校验、或只回传归属标识（如工单归属解析），
-     * 需要跨项目读取，因此豁免租户改写；未登记的语句一律保持隔离，禁止按前缀或表名放行。
+     * Explicitly registered cross-tenant statements: the statement itself carries permission checks, or only
+     * returns ownership identifiers (e.g. work item ownership resolution), and must read across projects, so it
+     * is exempt from tenant rewriting; unregistered statements always stay isolated — never allow them by prefix or table name.
      */
     static final Set<String> CROSS_TENANT_STATEMENTS = Set.of(
             "com.aliyun.autowonder.workitem.WorkitemDao.findTenantIdById",
-            // 通知中心按“本人 +（当前空间的通知 或 本人可见的平台级通知）”读取：平台级通知以
-            // tenant_id = 0 持久化，若再追加当前空间租户条件，管理员绑定/切换空间后就看不到注册审核、
-            // 权限申请与开通结果提醒。这四条语句自身带 recipient_id 与 scope 归属条件，逐条登记豁免。
+            // The notification center reads "own notifications + (current-workspace notifications OR platform-level
+            // notifications visible to the user)": platform-level notifications are persisted with tenant_id = 0,
+            // so appending the current workspace's tenant condition would hide registration-review, access-request
+            // and activation-result reminders once an admin binds/switches workspaces. These four statements carry
+            // their own recipient_id and scope ownership conditions; each is registered individually for exemption.
             "com.aliyun.autowonder.notification.NotificationDao.listByRecipient",
             "com.aliyun.autowonder.notification.NotificationDao.findByIdAndRecipient",
             "com.aliyun.autowonder.notification.NotificationDao.countUnread",
             "com.aliyun.autowonder.notification.NotificationDao.countByRecipient",
-            // 空间级看板按调用者可管理的空间集合聚合：scope 由 SpaceDashboardService.resolveScope
-            // 判定并作为 workspaceIds 下传，结果必须跨当前 token 绑定的租户，否则会被改写成仅当前
-            // 空间。逐条精确登记，禁止按前缀或表名放行。
+            // The workspace-level dashboard aggregates over the set of workspaces the caller can manage: the scope
+            // is determined by SpaceDashboardService.resolveScope and passed down as workspaceIds; results must span
+            // the tenant bound to the current token, otherwise they would be rewritten to the current workspace only.
+            // Each statement is registered precisely — never allow them by prefix or table name.
             "com.aliyun.autowonder.spacedashboard.SpaceDashboardDao.listScopedWorkspaces",
             "com.aliyun.autowonder.spacedashboard.SpaceDashboardDao.countAgents",
             "com.aliyun.autowonder.spacedashboard.SpaceDashboardDao.countSquads",
@@ -74,8 +78,9 @@ public class TenantInterceptor implements Interceptor {
     }
 
     /**
-     * 其他 MyBatis 插件可能包在本插件外层，此时 target 是 Plugin 的 JDK 代理而不是真实
-     * StatementHandler；逐层解包后再读取 delegate，否则所有语句都会因缺少 getter 失败。
+     * Other MyBatis plugins may wrap this plugin on the outside; the target is then a Plugin JDK proxy rather
+     * than the real StatementHandler. Unwrap layer by layer before reading delegate, otherwise every statement
+     * would fail because the getters are missing.
      */
     static Object unwrapPlugin(Object target) {
         Object current = target;

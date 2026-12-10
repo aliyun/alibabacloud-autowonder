@@ -20,31 +20,31 @@ html .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):hover{background-co
 html .ant-btn-primary:not(:disabled):not(.ant-btn-dangerous):active{background:var(--aw-primary-active)}
 html .ant-btn:disabled,html .ant-btn.ant-btn-loading{box-shadow:none;background-image:none}
 html .ant-btn-primary:disabled{background:var(--aw-raised);border-color:var(--aw-border);color:var(--aw-muted);opacity:.6}
-/* 原型 .btn.ai：智能建单入口为中性按钮 + AI 紫文字（须排在按钮 hover 规则之后，同权重后置生效） */
+/* Prototype .btn.ai: the smart work-item creation entry is a neutral button + AI purple text (must come after the button hover rules; equal specificity, later wins) */
 html .ant-btn.aw-btn-ai:not(:disabled):not(.ant-btn-dangerous){color:var(--aw-ai)}
 html .ant-btn.aw-btn-ai:not(:disabled):not(.ant-btn-dangerous):hover{color:var(--aw-ai)}
-/* 用户定稿：按钮一律不显示 focus-visible 主题色描边（覆盖 antd Button 内建 genFocusStyle，原生 button 同样适用） */
+/* User-finalized: buttons never show a focus-visible theme-color outline (overrides antd Button's built-in genFocusStyle; applies to native buttons too) */
 html :is(.ant-btn, button):not(:disabled):focus-visible{outline:none}
 html :is(a,input:not(.ant-input),textarea:not(.ant-input),[role=combobox]):focus-visible{outline:2px solid var(--aw-accent-text);outline-offset:3px}
-/* 原型 .menu 契约：弹层实色面板（浅色白底）+ 1px 边框 + 常规投影；Crystal 玻璃拟态已废弃 */
+/* Prototype .menu contract: solid popup panel (white in light mode) + 1px border + regular shadow; the Crystal glassmorphism is deprecated */
 html :is(.ant-select-dropdown,.ant-dropdown-menu,.ant-picker-dropdown .ant-picker-panel-container){background:var(--aw-panel);border:1px solid var(--aw-border);border-radius:8px;box-shadow:var(--aw-shadow-menu)}
-/* 公共 tip 契约：message toast 紧凑宽度，长文案换行而非拉满屏宽（对齐 Multica／阿里云控制台观感） */
+/* Shared tip contract: message toasts use a compact width; long copy wraps instead of stretching to full screen width (matching the Multica / Alibaba Cloud console look) */
 html .ant-message .ant-message-notice-content{max-width:min(420px,calc(100vw - 48px));white-space:normal;word-break:break-word}
-/* 公共 tip 契约：NoticeTip 内联提示条——实心图标对齐首行文字、与内容区同宽、统一双行排版 */
+/* Shared tip contract: NoticeTip inline alert bar — solid icon aligned with the first line of text, same width as the content area, uniform two-line layout */
 html .aw-notice-tip{display:flex;align-items:flex-start;gap:6px;padding:8px 12px;border-radius:6px}
 html .aw-notice-tip .ant-alert-icon{font-size:14px;line-height:20px;height:20px;margin:0;display:inline-flex;align-items:center}
 html .aw-notice-tip .ant-alert-message{font-size:13px;line-height:20px;font-weight:500;margin-bottom:2px;color:var(--aw-text)}
 html .aw-notice-tip .ant-alert-description{font-size:12px;line-height:18px;margin-top:2px;color:var(--aw-text-2)}
-/* 兜底：未走 NoticeTip 的原生 Alert 也收敛到同一紧凑几何（antd 双行默认 20/24 内距、24px 图标、16px 标题）
- * 用 :where() 压低特异性，页面级自定义 Alert 样式仍可覆盖 */
+/* Fallback: native Alerts not using NoticeTip also converge to the same compact geometry (antd two-line defaults: 20/24 padding, 24px icon, 16px title)
+ * :where() keeps specificity low so page-level custom Alert styles can still override */
 html :where(.ant-alert){padding:8px 12px;border-radius:6px}
 html :where(.ant-alert) .ant-alert-icon{font-size:14px;line-height:20px;height:20px;display:inline-flex;align-items:center}
-/* 单行 Alert 文案换行时 antd 默认整块垂直居中，图标会浮在两行之间；改为图标与首行文字对齐（同原型 .aw-alert） */
+/* When a single-line Alert's copy wraps, antd vertically centers the whole block by default, leaving the icon floating between the two lines; align the icon with the first line instead (same as prototype .aw-alert) */
 html .ant-alert{align-items:flex-start}
 html .ant-alert .ant-alert-icon{line-height:20px;height:20px;display:inline-flex;align-items:center}
 html :where(.ant-alert) .ant-alert-message{font-size:13px;line-height:20px;font-weight:500}
 html :where(.ant-alert) .ant-alert-description{font-size:12px;line-height:18px}
-/* antd 双行提示的标题下外边距是 8px，与正文 2px 上外边距折叠后行隔过大；同特异性之下的页面级自定义仍在其后覆盖 */
+/* antd's two-line alert has an 8px bottom margin under the title, which collapses with the body's 2px top margin into an excessive line gap; page-level customizations at equal specificity still override afterwards */
 .ant-alert-with-description .ant-alert-message{margin-bottom:2px}
 html .ant-dropdown-menu-item,html .ant-select-item{border-radius:6px}
 html .ant-dropdown-menu-item-selected,html .ant-select-item-option-selected:not(.ant-select-item-option-disabled){background:rgba(var(--aw-accent-rgb),.14);color:var(--aw-text)}
@@ -52,7 +52,7 @@ html .ant-select-selector{background:var(--aw-field)}
 html .ant-input-prefix{margin-inline-end:4px;color:var(--aw-text-3)}
 html .ant-input-prefix .anticon{font-size:14px}
 html .ant-input-prefix .aw-stroke-icon{width:14px;height:14px}
-/* 原型 02+ 顶栏铃铛：6px error 圆点（不显示数字角标）；36px 命中区下圆点贴铃铛右上角 */
+/* Prototype 02+ top-bar bell: 6px error dot (no numeric badge); within the 36px hit area the dot sits at the bell's top-right corner */
 .aw-bell-btn{position:relative}
 .aw-bell-dot{position:absolute;top:8px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--aw-error)}
 html .ant-segmented{background:var(--aw-gray-bg);padding:2px}
@@ -60,7 +60,7 @@ html .ant-segmented .ant-segmented-item-label{padding:0 12px;line-height:26px;he
 html .ant-segmented :is(.ant-segmented-item-selected,.ant-segmented-thumb){background:var(--aw-panel);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 html .ant-segmented .ant-segmented-item-selected{color:var(--aw-text)}
 html .ant-segmented .ant-segmented-item-selected .ant-segmented-item-label{font-weight:600}
-/* 原型 .segmented button svg：13px；active 项 svg 主色；icon 项的 antd icon 容器 flex 居中（否则 svg 落在基线上偏上 2px） */
+/* Prototype .segmented button svg: 13px; the active item's svg uses the primary color; the antd icon container of icon items is flex-centered (otherwise the svg sits 2px above the baseline) */
 html .ant-segmented .ant-segmented-item-icon{display:flex;align-items:center}
 html .ant-segmented .ant-segmented-item-icon svg{display:block}
 html .ant-segmented .aw-stroke-icon{width:13px;height:13px}
@@ -70,7 +70,7 @@ html[data-appearance=dark] .ant-segmented :is(.ant-segmented-item-selected,.ant-
 html .ant-tag{border-radius:4px;line-height:20px;margin-inline-end:0;padding-inline:8px;font-size:12px}
 html .ant-table-wrapper.ant-table-wrapper .ant-table-thead>tr>th{text-align:left;padding:8px 12px;line-height:18px}
 html .ant-table-tbody>tr>td{vertical-align:middle;line-height:18px}
-/* 表格内文字链接沿用表格字阶（原型 .op-link=--aw-fs-table 12px），不被 antd 按钮 13px 放大。 */
+/* Text links inside tables keep the table type scale (prototype .op-link = --aw-fs-table 12px) and are not enlarged by antd's 13px button size. */
 html .ant-table-tbody .ant-btn.ant-btn-link{font-size:12px}
 html[data-appearance=light] .ant-table-tbody>tr>td{border-bottom-color:#f0f0f0}
 html .ant-pagination{font-size:12px;color:var(--aw-text-2);column-gap:4px}
@@ -84,7 +84,7 @@ html .ant-pagination.ant-pagination .ant-pagination-item-active a,html .ant-pagi
 .aw-offset-pagination{display:flex;justify-content:flex-end;flex-wrap:wrap;row-gap:8px;margin-top:16px}
 html .ant-table-tbody>tr{transition:background .12s}
 html .ant-table-content{scrollbar-width:thin;scrollbar-color:var(--aw-border) transparent}
-/* 外壳骨架（原型 prototype.css Shell 区）：antd Layout/Sider 已被 div.aw-shell/aside.aw-sider 替代 */
+/* Shell skeleton (prototype prototype.css Shell section): antd Layout/Sider has been replaced by div.aw-shell/aside.aw-sider */
 .aw-shell{background:var(--aw-bg);display:flex;height:100vh;min-width:0;overflow:hidden}
 .aw-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .aw-content{flex:1;min-height:0;overflow-y:auto;padding:12px;background:var(--aw-canvas)}
@@ -93,7 +93,7 @@ html .ant-table-content{scrollbar-width:thin;scrollbar-color:var(--aw-border) tr
 .aw-workitems .ant-table-tbody .aw-column-numeric{font-family:"SFMono-Regular",Consolas,monospace;font-size:12px;font-variant-numeric:tabular-nums}
 .aw-workitems .ant-table-tbody .aw-column-title a{color:var(--aw-link)}
 .aw-workitems .ant-table-tbody .aw-column-title a:hover{color:var(--aw-primary-hover)}
-/* 看板（原型 04/04b）：列头独立分区，列体 pad 8 / gap 8，卡与列圆角对齐 r-ctrl/r-card；列等高拉伸，空泳道与有单泳道底部对齐（验收返修 9）；列头去分割线且与列体零间隔，减少无谓线框（验收返修 13） */
+/* Dashboard (prototype 04/04b): column headers are a separate section; column body pad 8 / gap 8; card and column radii align with r-ctrl/r-card; columns stretch to equal height, empty lanes bottom-align with populated lanes (acceptance rework 9); column headers drop the divider and sit flush against the column body to reduce needless wireframes (acceptance rework 13) */
 .aw-kanban .aw-kb-col{background:var(--aw-gray-bg);border:1px solid var(--aw-border);border-radius:8px;transition:background .15s,border-color .15s;display:flex;flex-direction:column}
 .aw-kanban .aw-kb-col-head{padding:10px 12px 4px;display:flex;align-items:center;gap:8px}
 .aw-kanban .aw-kb-col-title{font-size:13px;font-weight:600;color:var(--aw-text);display:flex;align-items:center;gap:6px}
@@ -108,22 +108,22 @@ html .ant-table-content{scrollbar-width:thin;scrollbar-color:var(--aw-border) tr
 .aw-kanban .aw-kb-card.dragging{border-color:var(--aw-primary);box-shadow:var(--aw-shadow-modal);transform:rotate(1.5deg) scale(1.03);opacity:.92;cursor:grabbing;position:relative;z-index:2}
 .aw-kb-count{font-size:11px;color:var(--aw-text-3);background:var(--aw-panel);border:1px solid var(--aw-border);border-radius:8px;padding:0 6px;line-height:16px;flex-shrink:0}
 .aw-kb-mybadge{font-size:11px;font-weight:600;color:var(--aw-warning-deep);background:var(--aw-warning-bg);border-radius:4px;padding:0 6px;line-height:18px;flex-shrink:0}
-/* 看板卡内业务标签收紧（验收返修 10）：行高 16、内距 6、字号 11 */
+/* Tightened business tags inside dashboard cards (acceptance rework 10): line height 16, padding 6, font size 11 */
 .aw-kanban .aw-kb-card .ant-tag{line-height:16px;padding-inline:6px;font-size:11px}
 .aw-kb-more{display:block;width:100%;text-align:center;font-size:12px;color:var(--aw-text-3);padding:6px 0 8px}
 .aw-kb-more:hover{color:var(--aw-primary)!important;background:transparent!important}
-/* 工单列表页纵向填满内容框（验收返修 14）：看板精确占据剩余高度，外层 frame 不再出现纵向滚动条，泳道底部贴内容区 */
+/* The work item list page fills the content frame vertically (acceptance rework 14): the dashboard takes exactly the remaining height, the outer frame no longer shows a vertical scrollbar, and lane bottoms sit flush with the content area */
 .aw-workitems-page{height:100%;min-height:0;display:flex;flex-direction:column}
 .aw-workitems-page>.ant-spin-nested-loading{flex:1;min-height:0;display:flex;flex-direction:column}
 .aw-workitems-page>.ant-spin-nested-loading>.ant-spin-container{flex:1;min-height:0;display:flex;flex-direction:column}
 .aw-workitems-page .aw-kanban{flex:1}
-/* 模式 A 页头汇总徽标（原型 10c） */
+/* Mode A page-head summary badges (prototype 10c) */
 .aw-sum-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--aw-text-2)}
 .aw-sum-badge+.aw-sum-badge{margin-left:14px}
 .aw-sum-badge b{font-weight:600;color:var(--aw-text)}
 .aw-sum-badge.b-ok b{color:var(--aw-success-deep)}
 .aw-sum-badge.b-warn b{color:var(--aw-warning-deep)}
-/* 模式 B 表单页（原型 11） */
+/* Mode B form page (prototype 11) */
 .aw-crumb{font-size:12px;font-weight:400;color:var(--aw-text-3);margin-left:8px}
 .aw-form-steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .aw-form-steps .aw-step-chip{display:inline-flex;align-items:center;font-size:11px;color:var(--aw-text-2);background:var(--aw-gray-bg);border:1px solid var(--aw-border);border-radius:4px;padding:0 6px;line-height:18px}
@@ -143,7 +143,7 @@ html .ant-table-content{scrollbar-width:thin;scrollbar-color:var(--aw-border) tr
 
 .aw-initial-mark{background:var(--aw-primary);color:var(--aw-primary-ink)}
 .aw-watch-active{color:var(--aw-accent-text)}
-/* 列表关注高亮用琥珀（原型 40 .op-icons button.on）；须压过 antd `.ant-btn .ant-btn-icon > svg{color:inherit}` */
+/* List watch highlight uses amber (prototype 40 .op-icons button.on); must beat antd `.ant-btn .ant-btn-icon > svg{color:inherit}` */
 html .aw-op-btn .ant-btn-icon > svg.aw-watch-active{color:var(--aw-warning-deep)}
 
 /* Status colors stay independent of the customer accent. */
@@ -153,7 +153,7 @@ html .ant-tag:is(.ant-tag-red,.ant-tag-error){--aw-tag-ink:var(--aw-error-deep);
 html .ant-tag:is(.ant-tag-orange,.ant-tag-warning){--aw-tag-ink:var(--aw-warning-deep);--aw-tag-bg:var(--aw-warning-bg)}
 html[data-appearance=dark] .ant-tag:is(.ant-tag-blue,.ant-tag-processing){--aw-tag-ink:#9ccbff}
 html .ant-tag:is(.ant-tag-blue,.ant-tag-processing,.ant-tag-green,.ant-tag-success,.ant-tag-red,.ant-tag-error,.ant-tag-orange,.ant-tag-warning){color:var(--aw-tag-ink);background:var(--aw-tag-bg);border-color:transparent}
-/* 原型 .tag.gray：灰底胶囊（--aw-gray-bg + text-2，无边框），页面用 aw-tag-gray 类声明 */
+/* Prototype .tag.gray: gray pill (--aw-gray-bg + text-2, no border); pages declare it with the aw-tag-gray class */
 html .ant-tag.aw-tag-gray{color:var(--aw-text-2);background:var(--aw-gray-bg);border-color:transparent}
 
 /* Common surfaces and density for every route, dialog and nested panel. */
@@ -162,25 +162,25 @@ html .ant-card-head{color:var(--aw-text)}
 html .ant-card-head-title{font-weight:600}
 html .ant-card-hoverable:hover{border-color:color-mix(in srgb,var(--aw-border),var(--aw-accent) 25%);box-shadow:0 4px 14px #0000000a}
 html :is(.ant-modal-content,.ant-drawer-content,.ant-popover-inner){border:1px solid var(--aw-border)}
-/* 全局返回钮：24×24 图标钮 + 12px chevron（2026-11-12 用户定稿由原型 11/13 的 28×28 收小），双类名压过 antd css-in-js */
+/* Global back button: 24×24 icon button + 12px chevron (shrunk from prototype 11/13's 28×28 per the user's 2026-11-12 final decision); double class name beats antd css-in-js */
 html .aw-back-btn.ant-btn.ant-btn{width:24px;height:24px;min-width:24px;padding:0}
 html .aw-back-btn.ant-btn .anticon{font-size:12px}
 html .aw-back-btn.ant-btn .aw-stroke-icon{width:12px;height:12px}
-/* 原型 11 模式 B：标签字重 400、帮助文案 11/text-3（字号/颜色/行距走 appearance.ts Form token） */
+/* Prototype 11 mode B: label weight 400, help copy 11/text-3 (font size/color/line spacing go through appearance.ts Form tokens) */
 html .ant-form-item-label>label{font-weight:400}
 html .ant-form-item .ant-form-item-extra{min-height:0;margin-top:4px;font-size:11px;line-height:18px;color:var(--aw-text-3)}
-/* 用户定稿（2026-11-12）：全站表单校验错误文案字号 12px（antd 默认 13px；行距 20px 对齐 auth/ws 表单先例；选择器需压过 antd `:where()(.ant-form-item)(.ant-form-item-explain)` 的 (0,2,0)） */
+/* User-finalized (2026-11-12): site-wide form validation error copy at 12px (antd defaults to 13px; 20px line spacing follows the auth/ws form precedent; the selector must beat antd's (0,2,0) from `:where()(.ant-form-item)(.ant-form-item-explain)`) */
 html .ant-form-item .ant-form-item-explain{font-size:12px;line-height:20px}
 html .ant-tabs-ink-bar{border-radius:1px}
-/* 原型 aw-tabs：激活项主色 + 600 字重（antd Tabs 无字重 token，走 CSS） */
+/* Prototype aw-tabs: active item uses primary color + weight 600 (antd Tabs has no font-weight token, so CSS handles it) */
 html .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn{font-weight:600}
-/* 原型 15/16 list-tabs：行距 14、tab 内距 8/14、项间距 2；1px 底线由 antd nav::before 提供，不再叠加 border */
+/* Prototype 15/16 list-tabs: line spacing 14, tab padding 8/14, item gap 2; the 1px bottom line comes from antd nav::before, no extra border stacked on top */
 .aw-list-tabs .ant-tabs-nav{margin-bottom:14px}
 html .aw-list-tabs > .ant-tabs-nav::before{border-bottom-color:var(--aw-border)}
 .aw-list-tabs .ant-tabs-nav-list{gap:2px}
 .aw-list-tabs .ant-tabs-tab{padding:8px 14px;margin:0}
 .aw-list-tabs .ant-tabs-tab+.ant-tabs-tab{margin:0}
-/* 原型 03/10/15/16 op-icons：表格行内 24×24 无边框图标钮，图标 14、text-3；del 悬停 error 色系 */
+/* Prototype 03/10/15/16 op-icons: 24×24 borderless icon buttons inside table rows, 14px icons, text-3; del hovers into the error palette */
 html .aw-op-btn.ant-btn.ant-btn{width:24px;height:24px;min-width:24px;padding:0;border-radius:4px;color:var(--aw-text-3)}
 html .aw-op-btn.ant-btn .anticon{font-size:14px}
 html .aw-op-btn.ant-btn .aw-stroke-icon{width:14px;height:14px}
@@ -196,7 +196,7 @@ html input:-webkit-autofill,html input:-webkit-autofill:hover,html input:-webkit
 
 /* Scheduling lists retain readable headers when desktop windows narrow. */
 .aw-scheduled-list .ant-table-thead > tr > th { white-space: nowrap; }
-/* 定时任务两个 tab 的表格直贴筛选行，去掉工具栏下边线。 */
+/* On both scheduled task tabs the table sits flush against the filter row; the toolbar's bottom border is removed. */
 .aw-toolbar:has(+ .aw-scheduled-list) { border-bottom: 0; }
 
 .aw-page-header { height: 48px; box-sizing: border-box; padding: 0 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 4px; border-bottom: 1px solid var(--aw-border); background: var(--aw-panel); color: var(--aw-text); min-width: 0; }
@@ -205,14 +205,14 @@ html input:-webkit-autofill,html input:-webkit-autofill:hover,html input:-webkit
 .aw-page-header-actions { display: flex; align-items: center; gap: 2px; min-width: 0; flex-shrink: 0; }
 html .aw-page-header-actions .ant-btn .aw-stroke-icon, html .aw-page-header-actions .aw-bell-btn { color: var(--aw-text-2); }
 html .aw-page-header-actions .ant-btn:hover .aw-stroke-icon, html .aw-page-header-actions .aw-bell-btn:hover { color: var(--aw-text); }
-/* Chief 入口与普通图标同色：单色图标跟随按钮文字色，hover 同步加深。 */
+/* The Chief entry shares the regular icon color: monochrome icons follow the button text color and darken together on hover. */
 html .aw-page-header-actions .ant-btn .aw-chief-icon { color: var(--aw-text-2); }
 html .aw-page-header-actions .ant-btn:hover .aw-chief-icon { color: var(--aw-text); }
-/* 面板打开时才回到主色弱底 + 主色图标（原型 35 一节）。 */
+/* Only while the panel is open does it return to a faint primary background + primary-colored icon (prototype section 35). */
 html .aw-page-header-actions .ant-btn.aw-chief-entry-open { background: var(--aw-primary-weak); }
 html .aw-page-header-actions .ant-btn.aw-chief-entry-open .aw-chief-icon { color: var(--aw-accent-text); }
 html .aw-page-header-actions .ant-btn.aw-chief-entry-open:hover .aw-chief-icon { color: var(--aw-accent-text); }
-/* 每个顶栏图标/徽标保持 36×36 点击区域（master 无障碍命中区），视觉由上方 48px 紧凑顶栏 + 2px 间距承担。 */
+/* Every top-bar icon/badge keeps a 36×36 click area (master accessibility hit area); the visuals are handled by the 48px compact top bar above + 2px spacing. */
 .aw-page-header-actions > :is(button[aria-label], a[aria-label], .ant-badge) {
   width: 36px;
   height: 36px;
@@ -224,7 +224,7 @@ html .aw-page-header-actions .ant-btn.aw-chief-entry-open:hover .aw-chief-icon {
   justify-content: center;
 }
 .aw-page-header-actions > .ant-btn-icon-only .anticon { font-size: 18px; }
-/* 头像可见圆 28px 居中在 36px 命中区里（左右各 4px），左侧补 6px 后与铃铛间距和对齐图标一致。 */
+/* The avatar's visible 28px circle is centered in the 36px hit area (4px on each side); with 6px added on the left, its spacing from the bell matches the alignment icon. */
 .aw-page-header-actions > .aw-user-avatar { margin-left: 6px; }
 
 .aw-user-avatar { transition: filter 160ms ease; }
@@ -233,7 +233,7 @@ html .aw-page-header-actions .ant-btn.aw-chief-entry-open:hover .aw-chief-icon {
 
 .aw-detail-title { display: flex; align-items: center; gap: 12px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 
-/* 原型 05 op-bar：底边框分隔（meta-row 不再画分隔线，分隔职责在操作条）；padding-bottom 12 无顶距（原型同） */
+/* Prototype 05 op-bar: separation via bottom border (meta-row no longer draws a divider; that duty belongs to the action bar); padding-bottom 12 with no top spacing (same as prototype) */
 .aw-workitem-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 0 12px; margin-bottom: 12px; min-width: 0; border-bottom: 1px solid var(--aw-border); }
 .aw-workitem-primary-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .aw-workitem-action-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }
@@ -262,9 +262,9 @@ html .aw-content-card > .ant-card-body { padding: 0; }
 
 .aw-heading-number { color: var(--aw-accent-text); font-weight: 600; }
 
-/* ============ 原型页面骨架组件（PageHead/SectionCard/StatCard/Toolbar/TableCard/SplitPage/PlatformShell） ============ */
+/* ============ Prototype page skeleton components (PageHead/SectionCard/StatCard/Toolbar/TableCard/SplitPage/PlatformShell) ============ */
 .aw-page-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
-/* 页头→正文视觉间距统一 18px：紧随页头的工具栏/Tabs 去掉自带顶部留白，避免与页头下边距叠加 */
+/* Uniform 18px visual gap from page head to body: toolbars/Tabs immediately after the page head drop their own top whitespace to avoid stacking with the page head's bottom margin */
 .aw-page-head + .aw-toolbar { padding-top: 0; }
 html .aw-page-head + .ant-tabs > .ant-tabs-nav .ant-tabs-tab { padding-top: 0; }
 .aw-page-head-copy { flex: 1 1 240px; min-width: 0; }
@@ -278,11 +278,11 @@ html .aw-page-head + .ant-tabs > .ant-tabs-nav .ant-tabs-tab { padding-top: 0; }
 .aw-card-extra { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .aw-card-body { padding: 16px; }
 .aw-card-body-flush { padding: 0; }
-/* 原型 05 / 14：灰底画布上按块分卡，卡间 12px；子块自带的 inline 上下外边距会和 gap 叠加，统一交给 gap 管理 */
+/* Prototype 05 / 14: blocks become cards on the gray canvas with 12px between cards; sub-blocks' own inline top/bottom margins would stack with the gap, so spacing is managed by gap alone */
 .aw-detail-canvas { display: flex; flex-direction: column; gap: 12px; }
 .aw-detail-canvas > * { margin-top: 0 !important; margin-bottom: 0 !important; flex-shrink: 0; }
 .aw-detail-head-card { min-width: 0; padding: 16px 20px; border: 1px solid var(--aw-border); border-radius: 8px; background: var(--aw-panel); }
-/* 原型 11 模式 B 表单页：全局 content-frame 即表单卡；紧凑表单头（返回钮+16px 标题+右置面包屑）+ 分隔线左对齐操作条 */
+/* Prototype 11 mode B form page: the global content-frame is the form card; compact form head (back button + 16px title + right-aligned breadcrumb) + divider and left-aligned action bar */
 .aw-form-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
 .aw-form-title { font-size: 16px; font-weight: 600; color: var(--aw-text); }
 .aw-form-crumb { margin-left: auto; font-size: 12px; color: var(--aw-text-3); }
@@ -290,7 +290,7 @@ html .aw-page-head + .ant-tabs > .ant-tabs-nav .ant-tabs-tab { padding-top: 0; }
 
 .aw-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--aw-border); margin-bottom: 4px; }
 .aw-toolbar-gap { flex: 1; }
-/* 原型 13 面板内档：panel-body 内的筛选行 14/16 留白，与下方表格无分隔线 */
+/* Prototype 13 in-panel tier: the filter row inside panel-body has 14/16 whitespace and no divider from the table below */
 .aw-toolbar-in-card { padding: 14px 16px; margin-bottom: 0; border-bottom: 0; }
 
 .aw-stat-card { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -306,21 +306,21 @@ html .aw-page-head + .ant-tabs > .ant-tabs-nav .ant-tabs-tab { padding-top: 0; }
 .aw-split-main { flex: 1; min-width: 0; }
 .aw-split-aside { width: 380px; flex-shrink: 0; display: flex; flex-direction: column; gap: 12px; }
 
-/* 原型 05 工单详情：frameless 双栏（左=页框主栏，右=380 轨道直接挂画布）。
-   保留现行滚动模型：左栏内滚 + sticky 评论，右栏自身滚动（display/overflow 为测试钉住的内联样式）；
-   右栏间距 12 由 RightPanel 内部 Space 承担。 */
+/* Prototype 05 work item detail: frameless two columns (left = page-frame main column, right = 380 track mounted directly on the canvas).
+   Keeps the current scrolling model: inner scroll in the left column + sticky comments, the right column scrolls itself (display/overflow are inline styles pinned by tests);
+   the right column's 12px spacing is handled by the Space inside RightPanel. */
 .aw-detail-page { display: flex; gap: 16px; height: 100%; min-height: 0; overflow: hidden; }
 .aw-detail-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .aw-detail-aside { flex-shrink: 0; overflow-y: auto; position: relative; }
 
-/* 原型 05 .section 契约：详情页内的 antd Card 统一 section 几何
-   （头 12/16 + 底部分隔线 + 标题 14/600，体 14/16）。显式 inline body padding 的卡不受影响。 */
+/* Prototype 05 .section contract: antd Cards on the detail page share the section geometry
+   (head 12/16 + bottom divider + title 14/600, body 14/16). Cards with explicit inline body padding are unaffected. */
 html .aw-detail-page .ant-card { background: var(--aw-panel); border: 1px solid var(--aw-border); border-radius: 8px; box-shadow: none; }
 html .aw-detail-page .ant-card > .ant-card-head { min-height: 0; padding: 12px 16px; border-bottom: 1px solid var(--aw-border); }
 html .aw-detail-page .ant-card > .ant-card-head .ant-card-head-title { padding: 0; font-size: 14px; font-weight: 600; white-space: normal; }
 html .aw-detail-page .ant-card > .ant-card-body { padding: 14px 16px; }
-/* 任务信息折叠区（原型 .section.collapsed）：白卡边框 + 头 12/16 + 标题 14/600；
-   展开的 body 与 section-body 同几何。内嵌子卡降级为无框子区块。 */
+/* Task info collapsible section (prototype .section.collapsed): white card border + head 12/16 + title 14/600;
+   the expanded body shares the section-body geometry. Nested sub-cards degrade to frameless sub-blocks. */
 html .aw-detail-page .aw-rail-collapse { background: var(--aw-panel); border: 1px solid var(--aw-border); border-radius: 8px; }
 html .aw-detail-page .aw-rail-collapse > .ant-collapse-item { border-bottom: 0; }
 html .aw-detail-page .aw-rail-collapse .ant-collapse-header { padding: 12px 16px; font-size: 14px; font-weight: 600; color: var(--aw-text); }
@@ -357,32 +357,32 @@ html .aw-content-card > .ant-card-head .ant-card-extra { max-width: 100%; margin
 
 .aw-workitem-header-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 12px; flex-shrink: 0; max-width: 40%; }
 .aw-workitem-header-tools [data-testid="workitem-credits-badge"] { font-weight: 400; }
-/* 原型 05 meta-row：12px 标签 text-3 + 值 text-2，分隔线归 op-bar */
+/* Prototype 05 meta-row: 12px labels in text-3 + values in text-2; the divider belongs to op-bar */
 .aw-workitem-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; color: var(--aw-text-3); font-size: 12px; line-height: 1.6; }
 .aw-workitem-meta > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .aw-workitem-meta b { color: var(--aw-text-2); font-weight: 400; margin-left: 4px; }
 .aw-workitem-meta b.aw-meta-mono { font-family: var(--aw-font-mono); }
 .aw-workitem-meta .ant-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-size: 12px; line-height: 22px; }
-/* 原型 12 run-meta：值加粗 600（工单 meta 是 400，两页不同档） */
+/* Prototype 12 run-meta: values bold at 600 (work item meta uses 400; the two pages use different tiers) */
 .aw-run-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--aw-text-3); font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
 .aw-run-meta > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .aw-run-meta b { color: var(--aw-text-2); font-weight: 600; }
 .aw-run-meta b.aw-meta-mono { font-family: var(--aw-font-mono); }
-/* 原型 12/13/14/15 概要栅格：标签在上、值在下（desc-grid 两列 / id-grid 三列共用子项样式） */
+/* Prototype 12/13/14/15 summary grids: label on top, value below (desc-grid two columns / id-grid three columns share the child item styles) */
 .aw-desc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 24px; }
 .aw-dk { font-size: 11px; color: var(--aw-text-3); margin-bottom: 2px; }
 .aw-dv { font-size: 12px; color: var(--aw-text); overflow-wrap: anywhere; }
 .aw-dv.aw-desc-mono { font-family: var(--aw-font-mono); }
-/* 原型 13 id-grid：三列身份属性栅格（子项复用 aw-dk/aw-dv） */
+/* Prototype 13 id-grid: three-column identity attribute grid (children reuse aw-dk/aw-dv) */
 .aw-id-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 24px; }
-/* 原型 14 基本信息栅格：四列按内容宽度排布，整行项跨满 */
+/* Prototype 14 basic info grid: four columns laid out by content width; full-row items span all columns */
 .aw-desc-grid--c4 { grid-template-columns: repeat(4, auto); gap: 12px 32px; justify-content: start; }
 .aw-desc-item--full { grid-column: 1 / -1; }
 .aw-workitem-tags-cell .aw-workitem-tags-edit { opacity: 0; transition: opacity .15s; }
 .aw-workitem-tags-cell:hover .aw-workitem-tags-edit,
 .aw-workitem-tags-cell:focus-within .aw-workitem-tags-edit,
 .aw-workitem-tags-cell .aw-workitem-tags-edit:focus-visible { opacity: 1; }
-/* 原型 04d 标签编辑微钮：18×18、text-3 浅色、11px 图标（验收返修 04d-4） */
+/* Prototype 04d tag-edit micro button: 18×18, light text-3, 11px icon (acceptance rework 04d-4) */
 html .aw-workitem-tags-cell .aw-workitem-tags-edit.ant-btn { width: 18px; height: 18px; min-width: 18px; padding: 0; color: var(--aw-text-3); }
 html .aw-workitem-tags-cell .aw-workitem-tags-edit.ant-btn .aw-stroke-icon { width: 11px; height: 11px; }
 html .aw-workitem-tags-cell .aw-workitem-tags-edit.ant-btn:not(:disabled):hover { color: var(--aw-text); background: var(--aw-gray-bg); }
@@ -391,7 +391,7 @@ html .aw-workitem-tags-cell .aw-workitem-tags-edit.ant-btn:not(:disabled):hover 
 .aw-workitem-intervention .ant-alert-content { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .aw-workitem-intervention .ant-alert-message { margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .aw-workitem-intervention .ant-alert-description { font-size: 13px; line-height: 1.6; color: var(--aw-muted); }
-/* 原型 14 lock-note：warn 底胶囊条，warn-deep 文案，图标 14 间距 6 */
+/* Prototype 14 lock-note: pill bar on a warn background, warn-deep copy, 14px icon with 6px spacing */
 .aw-lock-note.ant-alert { background: var(--aw-warning-bg); border: 0; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; align-items: center; }
 .aw-lock-note .ant-alert-icon { font-size: 14px; margin-inline-end: 6px; color: var(--aw-warning-deep); }
 .aw-lock-note .ant-alert-message { margin: 0; font-size: 12px; color: var(--aw-warning-deep); overflow-wrap: anywhere; }

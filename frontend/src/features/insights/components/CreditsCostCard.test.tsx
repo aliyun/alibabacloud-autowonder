@@ -29,7 +29,7 @@ async function waitPastHoverDelay() {
 }
 
 async function openBreakdown() {
-  fireEvent.mouseEnter(screen.getByText('总 Credits'));
+  fireEvent.mouseEnter(screen.getByText('Total Credits'));
   return screen.findByTestId('insights-credits-breakdown');
 }
 
@@ -42,11 +42,11 @@ describe('CreditsCostCard', () => {
 
     const breakdown = await openBreakdown();
 
-    expect(breakdown).toHaveTextContent('按数字员工');
-    expect(breakdown).toHaveTextContent('DEV8含对话 2 credits');
+    expect(breakdown).toHaveTextContent('By digital worker');
+    expect(breakdown).toHaveTextContent('DEV8Includes 2 credits from conversations');
     expect(breakdown).toHaveTextContent('CR4.5');
     expect(breakdown).not.toHaveTextContent('IDLE');
-    expect(breakdown).toHaveTextContent('总计12.5');
+    expect(breakdown).toHaveTextContent('Total12.5');
   });
 
   it('hides the conversation portion when a worker has no conversation credits', async () => {
@@ -55,13 +55,13 @@ describe('CreditsCostCard', () => {
     const breakdown = await openBreakdown();
 
     expect(breakdown).toHaveTextContent('CR4.5');
-    expect(breakdown).not.toHaveTextContent('含对话');
+    expect(breakdown).not.toHaveTextContent('credits from conversations');
   });
 
   it('does not attach hover detail for legacy payloads without byWorker', async () => {
     render(<CreditsCostCard cost={cost} />);
 
-    fireEvent.mouseEnter(screen.getByText('总 Credits'));
+    fireEvent.mouseEnter(screen.getByText('Total Credits'));
     await waitPastHoverDelay();
 
     expect(screen.queryByTestId('insights-credits-breakdown')).not.toBeInTheDocument();
@@ -71,7 +71,7 @@ describe('CreditsCostCard', () => {
   it('does not attach hover detail when every worker row is non-positive', async () => {
     render(<CreditsCostCard cost={{ ...cost, byWorker: [{ agentId: 102, agentName: 'IDLE', credits: 0 }] }} />);
 
-    fireEvent.mouseEnter(screen.getByText('总 Credits'));
+    fireEvent.mouseEnter(screen.getByText('Total Credits'));
     await waitPastHoverDelay();
 
     expect(screen.queryByTestId('insights-credits-breakdown')).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('CreditsCostCard', () => {
     const breakdown = await openBreakdown();
 
     expect(breakdown).toHaveTextContent('agent-100');
-    expect(breakdown).toHaveTextContent('未知数字员工');
+    expect(breakdown).toHaveTextContent('Unknown digital worker');
   });
 
   it('keeps the breakdown while switching languages', async () => {

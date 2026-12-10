@@ -1,17 +1,17 @@
-/* 工单详情页级样式（页面级文件，只用 crystal.css 真实令牌）。 */
+/* Work item detail page-level styles (page-level file; uses only real crystal.css tokens). */
 
-/* ===== 主内容区头部（原型 05 page-head / op-bar 契约；返回钮保留全局 PageBackButton） ===== */
+/* ===== Main content header (prototype 05 page-head / op-bar contract; the back button keeps the global PageBackButton) ===== */
 
-/* 标题行间距（原型 05 首行 gap:10）：返回钮 / 标题 / 分享 */
+/* Title row spacing (prototype 05 first row gap:10): back button / title / share */
 .aw-workitem-header .aw-detail-title { gap: 10px; }
 
-/* 分享钮字号对齐 .btn.sm 12px（26px 高与透明底已达标） */
+/* Share button font size aligned with .btn.sm 12px (26px height and transparent background already meet the spec) */
 html .aw-workitem-header-tools .ant-btn { font-size: 12px; }
 
-/* meta 行 → op-bar 间距（原型 .aw-page-head margin-bottom:16px） */
+/* Spacing from the meta row to the op-bar (prototype .aw-page-head margin-bottom:16px) */
 .aw-workitem-meta + .aw-workitem-actions { margin-top: 16px; }
 
-/* meta 行工单标签（原型 .tag.outline）：透明底、border 色描边、text-2、22px 高 */
+/* Work item tags in the meta row (prototype .tag.outline): transparent background, border-color outline, text-2, 22px height */
 html .aw-workitem-meta .ant-tag {
   background: transparent;
   border-color: var(--aw-border);
@@ -21,7 +21,7 @@ html .aw-workitem-meta .ant-tag {
   white-space: nowrap;
 }
 
-/* 标签编辑微钮（原型 .meta-tag-edit）：20×20 无边框、text-3、icon 12、hover 灰底转主色；无标签时带「添加标签」文字 */
+/* Tag edit micro button (prototype .meta-tag-edit): 20×20 borderless, text-3, icon 12, hover gray background turning primary; with no tags it shows the "Add tags" text */
 html .aw-meta-tag-edit.ant-btn {
   height: 20px;
   padding: 0 4px;
@@ -39,8 +39,8 @@ html .aw-meta-tag-edit.ant-btn:not(:disabled):active {
 }
 html .aw-meta-tag-edit.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
 
-/* op-bar 紧凑钮（原型 .btn.sm.ghost）：关注/添加评论 26px ghost；已关注态（primary ghost）保主色描边。
-   类名避开共享 .aw-op-btn（crystal.css 的 24×24 图标钮契约，特异性压过本页规则）。 */
+/* op-bar compact buttons (prototype .btn.sm.ghost): watch/add comment 26px ghost; the watched state (primary ghost) keeps the primary outline.
+   The class name avoids the shared .aw-op-btn (crystal.css's 24×24 icon button contract, whose specificity overrides this page's rules). */
 html .aw-op-ghost.ant-btn {
   height: 26px;
   padding: 0 8px;
@@ -61,10 +61,10 @@ html .aw-op-ghost.ant-btn:not(.ant-btn-primary):not(:disabled):active {
 }
 html .aw-op-ghost.ant-btn .aw-stroke-icon { width: 14px; height: 14px; }
 
-/* op-bar 实心钮（原型 .btn 32px 的 padding 0 12px）：主按钮/流转，antd 默认 0 15px */
+/* op-bar solid buttons (prototype .btn 32px padding 0 12px): primary button/transition; antd defaults to 0 15px */
 html .aw-op-solid.ant-btn { padding: 0 12px; }
 
-/* 更多操作钮（原型 .more-btn）：26×26 无边框透明、hover 灰底文字加深、icon 14 */
+/* More actions button (prototype .more-btn): 26×26 borderless transparent, hover gray background with darker text, icon 14 */
 html .aw-op-more.ant-btn.ant-btn {
   width: 26px;
   height: 26px;
@@ -82,17 +82,17 @@ html .aw-op-more.ant-btn:not(:disabled):active {
 }
 html .aw-op-more.ant-btn .aw-stroke-icon { width: 14px; height: 14px; }
 
-/* ===== 主栏画布（原型 05c：灰底画布上头部 / 需求与设计 / 评论&时间线三张并列白卡，卡间 12px；
-   画布与头卡样式已提为 crystal.css 共享的 .aw-detail-canvas / .aw-detail-head-card） ===== */
-/* 回顶/到底按钮中线压在卡片右边框上，半个按钮伸进栏间 gap，主栏不能裁切 */
+/* ===== Main column canvas (prototype 05c: three side-by-side white cards — header / requirements & design / comments & timeline — on a gray canvas, 12px between cards;
+   the canvas and head card styles were extracted into the shared crystal.css .aw-detail-canvas / .aw-detail-head-card) ===== */
+/* The back-to-top/bottom buttons' centerline sits on the card's right border, half a button extends into the column gap; the main column must not clip it */
 html .aw-wi-main { overflow: visible; }
 
 html .aw-detail-head-card .aw-workitem-actions { padding-bottom: 0; margin-bottom: 0; border-bottom: none; }
 
-/* 交付轮次状态行已并入各数字人行的重启轮次台账（原型 55），旧样式移除 */
+/* The delivery round status row was merged into each agent row's restart round ledger (prototype 55); old styles removed */
 .aw-schedule-sep::before { content: '·'; }
 
-/* 计划执行条（原型 52C）：30px 灰底条，信息在左、动作在右；过期转琥珀 */
+/* Scheduled execution bar (prototype 52C): 30px gray bar, info on the left, actions on the right; turns amber when overdue */
 .aw-schedule-bar {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   min-height: 30px; margin-top: 8px; padding: 0 10px;
@@ -111,7 +111,7 @@ html .aw-detail-head-card .aw-workitem-actions { padding-bottom: 0; margin-botto
 .aw-schedule-bar .aw-schedule-action.is-danger { color: var(--aw-error-deep); }
 .aw-schedule-bar + .aw-workitem-actions { margin-top: 16px; }
 
-/* ===== 需求与设计卡内附件：不画分隔线，靠 20px 留白与正文段距（≈12px）拉开层级 ===== */
+/* ===== Attachments inside the requirements & design card: no divider lines; hierarchy comes from 20px whitespace and body paragraph spacing (≈12px) ===== */
 .aw-req-context { margin-top: 20px; }
 .aw-req-context-head { display: flex; align-items: center; gap: 8px; min-height: 26px; margin-bottom: 8px; }
 .aw-req-context-head h3 {
@@ -173,7 +173,7 @@ html .aw-doc-op.ant-btn .aw-stroke-icon { width: 14px; height: 14px; }
 html .aw-doc-op-preview.ant-btn { color: var(--aw-text-3); }
 html .aw-doc-op-danger.ant-btn:not(:disabled):hover { color: var(--aw-error-deep); }
 
-/* ===== 卡片头按钮（原型 05 .btn.sm.ghost，同操作条「关注/添加评论」契约） ===== */
+/* ===== Card header buttons (prototype 05 .btn.sm.ghost, same contract as the op-bar "watch/add comment") ===== */
 html .aw-card-head-btn.ant-btn {
   height: 26px;
   padding: 0 8px;
@@ -195,7 +195,7 @@ html .aw-card-head-btn.ant-btn:disabled {
 }
 html .aw-card-head-btn.ant-btn .aw-stroke-icon { width: 14px; height: 14px; }
 
-/* 卡片头主按钮（原型 05 .btn.sm.primary）：与 ghost 同为 26px 紧凑，保留 antd primary 填充底/白字。 */
+/* Card header primary button (prototype 05 .btn.sm.primary): same 26px compact as ghost, keeping antd primary's filled background/white text. */
 html .aw-card-head-btn-primary.ant-btn {
   height: 26px;
   padding: 0 8px;
@@ -205,18 +205,18 @@ html .aw-card-head-btn-primary.ant-btn {
 }
 html .aw-card-head-btn-primary.ant-btn .aw-stroke-icon { width: 14px; height: 14px; }
 
-/* ===== 右栏折叠卡（原型 05c .section-head + .chev）：与主栏统一，chev 跟在标题后 6px、text-3、折叠时 -90°，头部 hover 灰底 ===== */
+/* ===== Right column collapsible cards (prototype 05c .section-head + .chev): unified with the main column; chev follows the title by 6px, text-3, -90° when collapsed, header hover gray background ===== */
 html .aw-rail-collapse .ant-collapse-header .aw-rail-chev.ant-collapse-arrow { display: inline-flex; color: var(--aw-text-3); }
 html .aw-detail-page .aw-rail-collapse > .ant-collapse-item > .ant-collapse-header > .ant-collapse-header-text { flex: 0 1 auto; min-width: 0; margin-inline-end: 0; }
 html .aw-detail-page .aw-rail-collapse > .ant-collapse-item > .ant-collapse-header > .ant-collapse-expand-icon { margin-inline-start: 0; padding-inline-start: 6px; padding-inline-end: 0; }
 .aw-rail-chev .aw-stroke-icon { width: 14px; height: 14px; }
 html .aw-detail-page .aw-rail-collapse .ant-collapse-header:hover { background: var(--aw-gray-bg); }
 html .aw-detail-page .aw-rail-collapse > .ant-collapse-item > .ant-collapse-header { box-sizing: border-box; min-height: 44px; align-items: center; padding: 8px 16px; line-height: 20px; border-radius: 7px; }
-/* 展开态分隔线由 antd .ant-collapse-content 的 border-top 提供，头部不再叠一条 */
+/* The expanded-state divider comes from antd .ant-collapse-content's border-top; the header no longer adds another one */
 html .aw-detail-page .aw-rail-collapse > .ant-collapse-item-active > .ant-collapse-header { border-radius: 7px 7px 0 0; }
 html .aw-detail-page .aw-rail-collapse > .ant-collapse-item > .ant-collapse-content > .ant-collapse-content-box { padding: 14px 16px; }
 
-/* ===== 任务信息（原型 05c .task-group/.task-tabs/.task-list）：无内层卡片，分组 20px 间距 ===== */
+/* ===== Task information (prototype 05c .task-group/.task-tabs/.task-list): no inner cards, 20px spacing between groups ===== */
 .aw-task-info { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .aw-task-group { min-width: 0; }
 .aw-task-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--aw-text); font-size: 13px; font-weight: 600; line-height: 20px; }
@@ -260,14 +260,14 @@ html .aw-detail-page .aw-rail-collapse > .ant-collapse-item > .ant-collapse-cont
 .aw-task-status.failed { color: var(--aw-error-deep); }
 .aw-task-status.active { color: var(--aw-primary); }
 .aw-task-empty { margin: 0; padding: 8px 0; color: var(--aw-text-3); font-size: 13px; line-height: 20px; text-align: left; }
-/* 外部协作 / 执行计划仍为 antd Card：在任务信息内拍平为分组（去框、标题同 .aw-task-group-title） */
+/* External collaboration / execution plan are still antd Cards: flattened into groups inside task information (frame removed, title matches .aw-task-group-title) */
 html .aw-task-info > .ant-card { border: none; border-radius: 0; background: transparent; box-shadow: none; }
 html .aw-task-info > .ant-card > .ant-card-head { min-height: 0; margin-bottom: 8px; padding: 0; border: none; font-size: 13px; font-weight: 600; line-height: 20px; }
 html .aw-task-info > .ant-card > .ant-card-head .ant-card-head-title { padding: 0; }
 html .aw-task-info > .ant-card > .ant-card-body,
 html .aw-task-info > .ant-card.ant-card-small > .ant-card-body { padding: 0; }
 
-/* 评论输入框（原型 .comment-input + 05b focus 标本）：外框承载边框/聚焦环，内部 textarea 无边框 */
+/* Comment input (prototype .comment-input + 05b focus specimen): the outer frame carries the border/focus ring; the inner textarea is borderless */
 .aw-cm-input {
   border: 1px solid var(--aw-border);
   border-radius: 6px;

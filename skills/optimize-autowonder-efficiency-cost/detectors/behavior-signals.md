@@ -1,66 +1,66 @@
-# 行为信号检测器
+# Behavior Signal Detector
 
-## 8 类已验证的浪费模式
+## 8 Verified Waste Patterns
 
-### 1. 子代理白派
-**检测:** `agent.tool_use` 中 `tool=Agent` 或 `tool=Explore` 出现,且主线在子代理返回前用 Read/Grep/Glob 做了同样主题的搜索。
+### 1. Wasted subagent dispatch
+**Detect:** `agent.tool_use` contains `tool=Agent` or `tool=Explore`, and the main line did a same-topic search with Read/Grep/Glob before the subagent returned.
 
-**判据:** 子代理返回后主线的反应是否引用了报告中的新信息。如果只说"Great report"或"Research complete"然后直接做下一步 → 白派。
+**Criterion:** whether the main line's reaction after the subagent returns cites new information from the report. If it only says "Great report" or "Research complete" and then proceeds straight to the next step → wasted dispatch.
 
-**实证案例:** 基线 400164 子代理 6m00.1s,主线早 1m33.8s 完成同样调研,报告零新信息。
-
----
-
-### 2. 步骤边界重做
-**检测:** agent.message 流(reassembled)中匹配以下关键词:
-- 被收集清空 / 已被收集清空
-- 随上轮产物被清理
-- 在步骤间被重置 / 在步骤间被收集
-- 重新生成浏览器验收 / 重建 evidence
-- 重新写入后再跑 / 重装
-
-**注意:** 这个信号在平台 v0.2.133+ 应该消失(已通过 `## Artifact Lifecycle` 声明)。如果仍出现,说明平台版本过旧或声明未生效。
+**Empirical case:** baseline 400164 subagent took 6m00.1s; the main line finished the same research 1m33.8s earlier, and the report added zero new information.
 
 ---
 
-### 3. 浏览器/工具下载
-**检测:** `bash.call` 命令中包含:
+### 2. Step-boundary redo
+**Detect:** match the following keywords in the (reassembled) agent.message stream:
+- collected and cleared / already collected and cleared
+- cleaned up along with the previous round's artifacts
+- reset between steps / collected between steps
+- regenerate browser acceptance / rebuild evidence
+- rewrite then rerun / reinstall
+
+**Note:** this signal should disappear on platform v0.2.133+ (already declared via `## Artifact Lifecycle`). If it still appears, the platform version is too old or the declaration did not take effect.
+
+---
+
+### 3. Browser/tool downloads
+**Detect:** `bash.call` commands containing:
 - `npx playwright install`
 - `npm install --no-save playwright`
 - `npm install --no-save @vitest/coverage`
-- 任何 `npm install` 耗时 > 30s
+- any `npm install` taking > 30s
 
-**判据:** 该工具是否是仓库已有的测试基建(检查 package.json 的 devDependencies 或 scripts)。
+**Criterion:** whether the tool is part of the repository's existing test infrastructure (check package.json devDependencies or scripts).
 
 ---
 
-### 4. CR 重跑测试
-**检测:** 在 CR 数字人的 dispatch 中出现:
+### 4. CR rerunning tests
+**Detect:** appearing in the CR agent's dispatch:
 - `vitest run` / `npm run test`
 - `mvn test` / `go test`
-- `npm install`(安装依赖以跑测试)
+- `npm install` (installing dependencies to run tests)
 
-**判据:** CR 的角色是评审代码,不是运行测试。上游(DEV)已提供测试日志在交付物中。
+**Criterion:** CR's role is to review code, not run tests. Upstream (DEV) already provides test logs in the deliverables.
 
 ---
 
-### 5. 能力穷尽探测
-**检测:** 连续(≥5 次)出现以下模式:
+### 5. Exhaustive capability probing
+**Detect:** the following patterns occurring consecutively (≥5 times):
 - `which <tool>` / `ls /usr/local/bin | grep <tool>`
 - `npm view @<scope>/<tool>`
 - `npm search --registry=<url>`
-- 读取 provider-home 下的 config/mcp.json
+- reading config/mcp.json under provider-home
 
-**判据:** 如果平台 `## Available Capabilities` 已声明了可用工具清单,则任何对清单外工具的探测都是浪费。
+**Criterion:** if the platform's `## Available Capabilities` already declares the available tool list, any probing of tools outside the list is waste.
 
 ---
 
-### 6. 广度搜索无贡献
-**检测:** 该步 Read 过的仓库内文件数 vs 最终 diff 改动的文件数。
+### 6. Breadth search with no contribution
+**Detect:** the number of in-repo files Read in this step vs the number of files changed in the final diff.
 
-**判据:** `读过且被改的 / 读过的总数 < 30%` → 广度搜索效率低。
+**Criterion:** `read-and-changed / total-read < 30%` → low breadth-search efficiency.
 
-**计算:**
+**Calculation:**
 ```python
 read_files = {f for tool_use if tool=="Read" and "repos/" in file_path}
 diff_files = {f for f in git_diff_name_only}
@@ -69,49 +69,49 @@ ratio = len(read_files & diff_files) / len(read_files)
 
 ---
 
-### 7. 覆盖率工具自造
-**检测:** `agent.tool_use` 中 tool=Write 且文件名含:
+### 7. Hand-rolled coverage tooling
+**Detect:** `agent.tool_use` with tool=Write and a file name containing:
 - `inc_cov` / `coverage` / `cov.pl` / `cov.py`
-- 或 bash.call 中 `npm install` 含 `coverage-v8` / `jacoco` 且仓库 package.json 未声明它
+- or `bash.call` `npm install` containing `coverage-v8` / `jacoco` that the repository's package.json does not declare
 
-**判据:** 覆盖率工具应由仓库自身配置;SDLC 步骤不应触发 agent 现造。
-
----
-
-### 8. 后台任务后弃回合
-**检测:** 同一步骤内出现下面这组组合:
-- `bash.call` 的 command 是测试/构建/安装类,且以 `&` 结尾、或含 `nohup`、或用 provider 的后台执行参数
-- 紧随其后的 agent.message 流(reassembled)含:`waiting for` / `in the background` / `completion notifications` / 等待…完成 / 后台运行 / 完成后我将
-- 该回合内没有 `type=completion_requested` 的 step-event
-
-**必须排除的假阳性:** 单条命令内的 `&` + `wait`(如 `cmd1 & cmd2 & wait`)**不是**这个信号 —— 它在一条前台命令里并行跑多件事,整条命令阻塞到 `wait` 返回,回合不会被放弃。这是**推荐**写法,不要报成问题。判据不是命令里有没有 `&`,而是**回合有没有在命令出结果前就结束**。同理,一个回合内并发发起多个前台工具调用也是推荐写法。
-
-**判据:** 读 `state/events.jsonl` 看该 dispatch 的终态。若是 `step.failed` reason=`missing completion request` → 确诊:这一整个 attempt 的墙钟(含依赖安装与测试)全部作废,下一个 attempt 在全新 `attempt-N/workspace` 从零重跑,同一份指令下还会再踩。这是单点浪费里放大倍数最高的一类。
-
-**实证案例:** 工单 50245 attempt 1 与 attempt 2 连续两次踩中(步骤墙钟 3m10s + 1m21s),attempt 3 改成前台执行(mvn 实测 119s)才通过。三次派发的被测代码完全相同,前两次的 npm ci + mvn test 开销纯属白付,整条 QA 链路从 13:41 拖到 13:56。
-
-**关联:** 这个信号几乎总伴随 `detectors/sdlc-bad-patterns.md` 特征 8(长命令步骤不给回合约束)。行为信号确认现象,SDLC 特征定位病根 —— 报告时一起给,只报行为信号会让用户以为是 agent 不听话。
+**Criterion:** coverage tooling should be configured by the repository itself; SDLC steps should not trigger the agent to improvise it.
 
 ---
 
-### 8c. 后台任务模式 + 回合内轮询(不致命但静默浪费)
-**检测:** `bash.call` 的 input 中 `"run_in_background":true` 出现 ≥2 次,且同步骤内有 Read/Bash 对 provider `tasks/*.output` 文件的读取,或含 `sleep` + `tail`/`grep` 等待输出就绪。
+### 8. Abandoning the turn after a background task
+**Detect:** the following combination within the same step:
+- the `bash.call` command is a test/build/install command and ends with `&`, contains `nohup`, or uses the provider's background-execution parameter
+- the immediately following (reassembled) agent.message stream contains: `waiting for` / `in the background` / `completion notifications` / waiting for ... to complete / running in the background / once complete I will
+- there is no `type=completion_requested` step-event within that turn
 
-**排除:** 仅 1 次 bg + 1 次读不算(可能是合理的"快速看一眼")。阈值:bg ≥ 2 或 poll ≥ 3 或含 `sleep` 等待命令。
+**False positive that must be excluded:** `&` + `wait` within a single command (e.g., `cmd1 & cmd2 & wait`) is **not** this signal — it runs multiple things in parallel inside one foreground command, the whole command blocks until `wait` returns, and the turn is not abandoned. This is the **recommended** pattern; do not report it as an issue. The criterion is not whether the command contains `&`, but **whether the turn ends before the command produces results**. Likewise, launching multiple foreground tool calls concurrently within one turn is also recommended.
 
-**判据:** 这些轮询回合有没有产出交付物(Write/evidence/comment)?如果只是 tail/grep/ls/pgrep 输出文件 → 8c 命中。
+**Criterion:** read `state/events.jsonl` to see the dispatch's terminal state. If it is `step.failed` reason=`missing completion request` → confirmed: the entire attempt's wall clock (including dependency installation and tests) is wasted, the next attempt reruns from scratch in a fresh `attempt-N/workspace`, and the same instructions will hit it again. This is the highest-amplification category of single-point waste.
 
-**实证案例:**
-- 工单 50309 QA 400173:4×bg + 8 轮询 + `sleep 45`(在输出已就绪 7s 后发起)= 107.5s(步骤的 19.8%)
-- 工单 50309 DEV 400166:9×bg + 6 轮询 + `while pgrep ...; do sleep 5; done` = 44.7s + 弃回合补救重定向 70s
-- 工单 50314 同步骤优化后:0×bg、0 轮询(降 100%),质量不变
+**Empirical case:** work item 50245 hit this twice in a row on attempt 1 and attempt 2 (step wall clock 3m10s + 1m21s); attempt 3 switched to foreground execution (mvn measured 119s) and passed. The code under test was identical across all three dispatches; the npm ci + mvn test cost of the first two was pure waste, dragging the whole QA chain from 13:41 to 13:56.
 
-**与 8a 的关系:** 8c 不致命(不会 step.failed),但经常是 8a 的前兆 —— agent 习惯了"后台+轮询"模式后,某一回合轮询累了就结束回合去等,踩中 8a。工单 50309 DEV 400166 同时命中了 8a 和 8c:前 8 次用后台+轮询(8c),第 9 次直接弃回合(8a),消耗掉 runtime 唯一补救额度。
+**Related:** this signal almost always accompanies pattern 8 in `detectors/sdlc-bad-patterns.md` (long-command steps without turn constraints). The behavior signal confirms the symptom; the SDLC pattern locates the root cause — report them together; reporting only the behavior signal makes the user think the agent is disobedient.
 
-**修法:** 在【执行方式】模板中点名 `run_in_background` 这个工具参数。更新后的完整模板:
+---
+
+### 8c. Background-task mode + in-turn polling (not fatal but silent waste)
+**Detect:** `"run_in_background":true` appears ≥2 times in `bash.call` input, and within the same step there are Read/Bash reads of the provider's `tasks/*.output` files, or `sleep` + `tail`/`grep` waiting for output to be ready.
+
+**Exclusion:** only 1 bg + 1 read does not count (may be a reasonable "quick glance"). Threshold: bg ≥ 2 or poll ≥ 3 or a `sleep`-based wait command.
+
+**Criterion:** do these polling turns produce deliverables (Write/evidence/comment)? If they only tail/grep/ls/pgrep the output files → 8c hits.
+
+**Empirical cases:**
+- work item 50309 QA 400173: 4×bg + 8 polls + `sleep 45` (issued 7s after the output was already ready) = 107.5s (19.8% of the step)
+- work item 50309 DEV 400166: 9×bg + 6 polls + `while pgrep ...; do sleep 5; done` = 44.7s + 70s of abandoned-turn recovery redirection
+- work item 50314 after optimizing the same step: 0×bg, 0 polls (100% reduction), quality unchanged
+
+**Relationship to 8a:** 8c is not fatal (no step.failed), but it is often a precursor to 8a — once the agent is used to the "background + polling" pattern, on some turn it gets tired of polling and ends the turn to wait, hitting 8a. Work item 50309 DEV 400166 hit both 8a and 8c: the first 8 times used background + polling (8c), the 9th abandoned the turn outright (8a), consuming the runtime's only recovery allowance.
+
+**Fix:** name the `run_in_background` tool parameter explicitly in the 【Execution Method】 template. The updated full template:
 
 ```
-【执行方式】测试、构建、依赖安装等长命令要在当前回合内拿到结果。鼓励并行发起:把多条命令合成一条前台命令 `cmd1 & cmd2 & wait`,或在一个回合内并发发起多个前台工具调用。不要用工具的后台任务模式(run_in_background)发起后再反复读输出文件或 sleep 等待,那会把一次阻塞等待换成多个来回;也不要发起后就结束回合去等通知。
+【Execution Method】Long commands such as tests, builds, and dependency installation must get their results within the current turn. Parallel launching is encouraged: combine multiple commands into one foreground command `cmd1 & cmd2 & wait`, or launch multiple foreground tool calls concurrently within one turn. Do not use the tool's background-task mode (run_in_background) and then repeatedly read output files or sleep-wait — that turns one blocking wait into many round trips; and do not end the turn to wait for a notification after launching.
 ```
 
-与原版模板的区别:多了"不要用工具的后台任务模式(run_in_background)发起后再反复读输出文件或 sleep 等待,那会把一次阻塞等待换成多个来回"这一从句,精确打在 provider 的后台任务机制上,而非 `&` 字符上。
+Difference from the original template: it adds the clause "do not use the tool's background-task mode (run_in_background) and then repeatedly read output files or sleep-wait — that turns one blocking wait into many round trips", targeting the provider's background-task mechanism precisely, rather than the `&` character.

@@ -113,8 +113,8 @@ class DeliveryOverviewControllerTest {
         AutoWonderContext.get().setUserId(9L);
         CreatedWorkitemVO item = new CreatedWorkitemVO();
         item.setId(21L);
-        item.setTitle("新建工单");
-        item.setStatusName("待处理");
+        item.setTitle("New work item");
+        item.setStatusName("New");
         item.setStatusCategory("INIT");
         item.setPriority(1);
         item.setCreatedAt("2026-01-06T01:00:00Z");
@@ -130,7 +130,7 @@ class DeliveryOverviewControllerTest {
                 .andExpect(jsonPath("$.data.pageNum").value(2))
                 .andExpect(jsonPath("$.data.pageSize").value(5))
                 .andExpect(jsonPath("$.data.list[0].id").value(21))
-                .andExpect(jsonPath("$.data.list[0].title").value("新建工单"))
+                .andExpect(jsonPath("$.data.list[0].title").value("New work item"))
                 .andExpect(jsonPath("$.data.list[0].statusCategory").value("INIT"))
                 .andExpect(jsonPath("$.data.list[0].createdAt").value("2026-01-06T01:00:00Z"));
 
@@ -197,8 +197,8 @@ class DeliveryOverviewControllerTest {
         AutoWonderContext.get().setUserId(9L);
         PendingWorkitemVO item = new PendingWorkitemVO();
         item.setId(11L);
-        item.setTitle("待决策工单");
-        item.setStatusName("待评审");
+        item.setTitle("Pending-decision workitem");
+        item.setStatusName("Pending review");
         item.setStatusCategory("PENDING_DECISION");
         item.setPriority(0);
         item.setReason(DeliveryOverviewService.REASON_AWAITING_DECISION);

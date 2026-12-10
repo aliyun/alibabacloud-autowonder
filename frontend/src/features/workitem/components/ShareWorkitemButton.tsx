@@ -9,10 +9,10 @@ import { resolvePlatformBaseUrl } from '@/features/platform/platformBaseUrl';
 import { copyTextToClipboard } from '@/shared/lib/clipboard';
 import { buildWorkitemShareText } from '../shareLink';
 
-/** ✓ 反馈停留时长；与 clarification/CopyMessageButton 保持一致 */
+/** How long the ✓ feedback stays; consistent with clarification/CopyMessageButton */
 export const SHARE_FEEDBACK_MS = 1500;
 
-/** 工单要求的浅灰：比正文弱一档，不与右侧操作区抢注意力 */
+/** The light gray the work item asks for: one notch weaker than body text, not competing with the right-side action area for attention */
 const SHARE_COLOR = 'var(--aw-muted)';
 
 interface ShareWorkitemButtonProps {
@@ -20,8 +20,8 @@ interface ShareWorkitemButtonProps {
   title: string;
 }
 
-/** 详情页右上角的分享入口：单击即复制「链接 《标题》」，图标瞬变 ✓。
- *  刻意不弹成功 message——✓ 加「已复制」本身就是反馈，失败才需要 message。 */
+/** Share entry in the top-right of the detail page: one click copies "link 《title》" and the icon flips to ✓ momentarily.
+ *  Deliberately no success message — ✓ plus "Copied" is the feedback itself; only failure needs a message. */
 export function ShareWorkitemButton({ workitemId, title }: ShareWorkitemButtonProps) {
   const { t } = useTranslation('workitem');
   const { data: branding } = useQuery({
@@ -33,8 +33,8 @@ export function ShareWorkitemButton({ workitemId, title }: ShareWorkitemButtonPr
   const mountedRef = useRef(true);
 
   useEffect(() => {
-    // StrictMode 会挂载→卸载→再挂载一次：不在这里复位，开发态下 ref 会永远停在
-    // false，复制成功也不再切 ✓。
+    // StrictMode mounts → unmounts → mounts again: without resetting here, in dev mode the ref would stay
+    // false forever and a successful copy would no longer flip to ✓.
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -49,11 +49,11 @@ export function ShareWorkitemButton({ workitemId, title }: ShareWorkitemButtonPr
       message.error(i18n.t('workitem:share.copyFailed'));
       return;
     }
-    // await 期间可能已卸载（比如从详情页返回列表），此时清理函数早跑过了，
-    // 再挂计时器就没人清得掉它——直接收手。
+    // The component may have unmounted during the await (e.g. navigating from the detail page back to the list);
+    // the cleanup already ran, so a new timer could never be cleared — just bail out.
     if (!mountedRef.current) return;
     setCopied(true);
-    // 连续点击时重置计时，而不是让旧计时提前把 ✓ 收回
+    // Reset the timer on consecutive clicks instead of letting the old timer retract ✓ early
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setCopied(false), SHARE_FEEDBACK_MS);
   }, [branding, workitemId, title]);
@@ -67,7 +67,7 @@ export function ShareWorkitemButton({ workitemId, title }: ShareWorkitemButtonPr
         type="text"
         size="small"
         icon={copied ? <AwStrokeIcon name="check" /> : <AwStrokeIcon name="share" />}
-        // 图标是装饰性 svg（aria-hidden），显式命名让可访问名随状态切换（「分享」/「已复制」）
+        // The icon is a decorative svg (aria-hidden); naming it explicitly lets the accessible name switch with the state ("Share" / "Copied")
         aria-label={label}
         style={{ color: SHARE_COLOR }}
         onClick={handleShare}

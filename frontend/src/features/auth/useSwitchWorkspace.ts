@@ -7,8 +7,8 @@ import { ApiError, type SwitchWorkspaceResponse, type WorkspaceInfo } from '@/sh
 import { refreshTenantScopedQueries } from '@/features/workitem/queryCache';
 
 /**
- * 切换当前工作空间并跳转：switch → 刷新 token/当前空间 → 失效租户级查询 → navigate。
- * 工作空间列表页与空间级看板下钻共用同一份实现，避免切换流程两处漂移。
+ * Switch the current workspace and navigate: switch → refresh token/current workspace → invalidate tenant-scoped queries → navigate.
+ * The workspace list page and workspace-level dashboard drill-down share this implementation to avoid drift between the two switch flows.
  */
 export function useSwitchWorkspace() {
   const navigate = useNavigate();

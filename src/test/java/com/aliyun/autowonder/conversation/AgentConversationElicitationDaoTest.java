@@ -25,8 +25,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 /**
- * 基于 H2 的挂起卡片 DAO 回归测试。三条断言对应三个真实故障模式：
- * 事件分片重投导致重复插入、回答与过期竞争同一次状态转移、过期扫描误伤终态记录。
+ * H2-based regression tests for the pending-card DAO. The three assertions map to three real failure
+ * modes: duplicate inserts from event shard redelivery, answer racing expiry for the same state
+ * transition, and the expiry scan wrongly touching terminal records.
  */
 class AgentConversationElicitationDaoTest {
 
@@ -171,7 +172,7 @@ class AgentConversationElicitationDaoTest {
         }
     }
 
-    /** 分片重投会让同一个 acp_elicitation 事件到达多次，唯一键必须把重复插入吞掉。 */
+    /** Shard redelivery makes the same acp_elicitation event arrive multiple times; the unique key must swallow duplicate inserts. */
     @Test
     void insertIfAbsentKeepsSingleRowPerRequestId() {
         assertEquals(1, dao.insertIfAbsent(pending("req-1")));
@@ -187,7 +188,7 @@ class AgentConversationElicitationDaoTest {
         assertNotNull(rows.get(0).getGmtCreate());
     }
 
-    /** 回答、取消、过期三条路径竞争同一次状态转移，只能有一个赢家。 */
+    /** The answer, cancel and expiry paths race for the same state transition; there can be only one winner. */
     @Test
     void settleIfPendingWinsOnlyOnce() {
         dao.insertIfAbsent(pending("req-1"));
@@ -207,12 +208,12 @@ class AgentConversationElicitationDaoTest {
         dao.insertIfAbsent(pending("req-1"));
 
         assertNotNull(dao.findByRequestId(TENANT, CONVERSATION, "req-1"));
-        // 跨会话猜 requestId 不应命中，否则回答端点的归属校验形同虚设。
+        // Guessing a requestId across conversations must not hit, otherwise the reply endpoint's ownership check is useless.
         assertNull(dao.findByRequestId(TENANT, CONVERSATION + 1, "req-1"));
         assertNull(dao.findByRequestId(TENANT + 1, CONVERSATION, "req-1"));
     }
 
-    /** 投递失败的补偿：卡片必须重新可答，且上一次的答案不能残留。 */
+    /** Compensation for delivery failure: the card must become answerable again, and the previous answer must not linger. */
     @Test
     void restorePendingIfStatusReopensTheCardAndClearsTheAnswer() {
         dao.insertIfAbsent(pending("req-1"));
@@ -227,7 +228,7 @@ class AgentConversationElicitationDaoTest {
         assertEquals(1, dao.listPendingByTurn(TENANT, TURN).size());
     }
 
-    /** 并发赢家（过期 / 取消）已改过状态时，补偿必须原地不动。 */
+    /** When a concurrent winner (expiry / cancellation) already changed the state, compensation must leave it untouched. */
     @Test
     void restorePendingIfStatusDoesNotOverwriteAConcurrentWinner() {
         dao.insertIfAbsent(pending("req-1"));
@@ -252,7 +253,7 @@ class AgentConversationElicitationDaoTest {
         assertEquals("req-1", rows.get(0).getRequestId());
     }
 
-    /** 过期扫描必须只捞 PENDING 且早于 cutoff 的，否则会把已回答的卡片改成 EXPIRED。 */
+    /** The expiry scan must pick only PENDING rows older than the cutoff, otherwise answered cards would be flipped to EXPIRED. */
     @Test
     void listPendingOlderThanSkipsFreshAndSettledRows() throws Exception {
         dao.insertIfAbsent(pending("stale-pending"));

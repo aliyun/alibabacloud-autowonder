@@ -1,5 +1,5 @@
--- H2 版 sdlc_step 建表语句，镜像 docs/autowonder-schema.sql 的列与唯一键 uk_sdlc_order，
--- 流程头只保留派发步骤查询所需字段。
+-- H2 version of the sdlc_step table-creation statements, mirroring the columns and unique key uk_sdlc_order of docs/autowonder-schema.sql.
+-- the workflow header keeps only the fields needed for dispatch step queries.
 CREATE TABLE IF NOT EXISTS sdlc (
     id BIGINT PRIMARY KEY,
     tenant_id BIGINT NOT NULL,
@@ -35,5 +35,5 @@ CREATE TABLE IF NOT EXISTS sdlc_step (
     CONSTRAINT uk_sdlc_order UNIQUE (tenant_id, sdlc_id, step_order)
 );
 
--- 与线上一致：自增从 10000 起步，避免 -id 哨兵与重排临时负序号在小 id 下误撞
+-- Same as production: auto-increment starts at 10000, so the -id sentinel and temporary negative reorder orders do not collide at small ids
 ALTER TABLE sdlc_step ALTER COLUMN id RESTART WITH 10000;

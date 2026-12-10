@@ -53,7 +53,7 @@ public class FeishuApiClient {
     private void reply(Owner owner, String uuidSeed, String messageId, String text, String sourceId) {
         if (messageId == null || !messageId.matches("om_[A-Za-z0-9]+")) throw new IllegalArgumentException("invalid Feishu message id");
         // Stay comfortably below the text-message byte limit, without cutting surrogate pairs.
-        String remaining = text == null || text.isBlank() ? "（数字人未返回文本）" : text;
+        String remaining = text == null || text.isBlank() ? "(The Agent returned no text.)" : text;
         int part = 0;
         while (!remaining.isEmpty()) {
             int end = remaining.offsetByCodePoints(0, Math.min(2000, remaining.codePointCount(0, remaining.length())));
@@ -66,7 +66,7 @@ public class FeishuApiClient {
             } catch (Exception e) {
                 tokens.remove(owner.cacheEntry());
                 if (e instanceof IllegalStateException safe) throw safe;
-                throw new IllegalStateException("飞书回复失败，请检查网络和应用权限");
+                throw new IllegalStateException("Feishu reply failed; check the network and application permissions");
             }
         }
     }
@@ -97,10 +97,10 @@ public class FeishuApiClient {
                 Map.of("app_id", owner.appId(), "app_secret", owner.secrets().get().appSecret()));
         String token = response.path("tenant_access_token").asText();
         long expire = response.path("expire").asLong();
-        if (token.isBlank() || expire <= 60) throw new IllegalStateException("飞书返回无效访问凭证");
+        if (token.isBlank() || expire <= 60) throw new IllegalStateException("Feishu returned an invalid access credential");
         JsonNode bot = exchange(owner.baseUrl(), "/bot/v3/info", token, null);
         String botId = bot.path("bot").path("open_id").asText();
-        if (botId.isBlank()) throw new IllegalStateException("飞书机器人未启用或无法读取机器人信息");
+        if (botId.isBlank()) throw new IllegalStateException("The Feishu bot is not enabled or its information cannot be read");
         Access access = new Access(owner.credentialKey(), token, now + (expire - 60) * 1000, botId);
         tokens.put(owner.cacheEntry(), access);
         return access;
@@ -114,21 +114,21 @@ public class FeishuApiClient {
             try (Response response = http.newCall(request.build()).execute()) {
                 int status = response.code();
                 if (!response.isSuccessful() || response.body() == null) {
-                    throw new FeishuApiException("飞书接口 HTTP " + status, status, null, false);
+                    throw new FeishuApiException("Feishu API HTTP " + status, status, null, false);
                 }
                 JsonNode result = json.readTree(response.body().string());
                 if (result == null || !result.path("code").isIntegralNumber()) {
-                    throw new FeishuApiException("飞书接口响应无效", status, null, false);
+                    throw new FeishuApiException("Invalid Feishu API response", status, null, false);
                 }
                 int code = result.path("code").asInt();
                 // Do not expose raw provider messages, response bodies, or credentials in logs/health.
                 if (code != 0) {
-                    throw new FeishuApiException("飞书接口错误码 " + code, status, code, false);
+                    throw new FeishuApiException("Feishu API error code " + code, status, code, false);
                 }
                 return result;
             }
         } catch (IOException e) {
-            throw new FeishuApiException("飞书接口请求失败，请检查网络", null, null, true);
+            throw new FeishuApiException("Feishu API request failed; check the network", null, null, true);
         }
     }
 }

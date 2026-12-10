@@ -75,9 +75,10 @@ public class SquadTemplateService {
         if (template == null) {
             throw new BizException(ErrorCode.SQUAD_TEMPLATE_NOT_FOUND);
         }
-        // 模板应用实际写入小队、数字员工与已启用 SDLC 三个资源域，任何写入前先逐一校验。
+        // Applying a template actually writes to three resource domains — squad, agent and enabled SDLC —
+        // so validate each one before any write.
         domainGuard.requireWritableDomains(tenantId, userId,
-                "应用小队模板", "access.action.apply_a_squad_template",
+                "apply a Squad template", "access.action.apply_a_squad_template",
                 WorkspaceDomain.SQUAD, WorkspaceDomain.AGENT, WorkspaceDomain.SDLC);
 
         JSONObject content = JSON.parseObject(template.getContentJson());

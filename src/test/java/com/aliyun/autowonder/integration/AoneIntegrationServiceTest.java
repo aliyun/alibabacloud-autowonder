@@ -42,7 +42,7 @@ class AoneIntegrationServiceTest {
 
     @Test
     void createBindingInsertsBindingWithoutAoneStatusTemplateBootstrap() {
-        // 规格 3.5：导入统一进默认模板初始节点，绑定创建不再按 Aone 状态规则创建专属模板。
+        // Spec 3.5: imports always land on the default template's init node; binding creation no longer creates a dedicated template per Aone status rules.
         ExternalProjectBindingDao bindingDao = mock(ExternalProjectBindingDao.class);
         ExternalWorkitemProvider workitemProvider = mock(ExternalWorkitemProvider.class);
         AoneIntegrationService service = new AoneIntegrationService(bindingDao,
@@ -147,7 +147,7 @@ class AoneIntegrationServiceTest {
             org.mockito.Mockito.doThrow(new IllegalStateException(raw)).when(projects).getProject(any(), eq("PROJECT-1"));
             var failed = service.testConnection(request); org.junit.jupiter.api.Assertions.assertFalse(failed.isSuccess());
             org.junit.jupiter.api.Assertions.assertEquals(raw, failed.getMessage());
-            org.junit.jupiter.api.Assertions.assertEquals(tag.equals("en-US") ? "Aone connection test succeeded" : raw, result.getMessage());
+            org.junit.jupiter.api.Assertions.assertEquals("Aone connection test succeeded", result.getMessage());
         } finally { org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext(); }
     }
 

@@ -61,12 +61,12 @@ export function isQoderClientKind(kind?: string | null): boolean {
   return kind === 'QODER_CLI' || kind === 'QODER_CN_CLI';
 }
 
-// 0.8 及更早版本创建的执行器 client_kind 可为 NULL/空白（历史数据），这类执行器需要先补齐类型
+// Executors created in version 0.8 and earlier may have a NULL/blank client_kind (legacy data); these executors need their type filled in first
 export function isClientKindMissing(kind?: string | null): boolean {
   return !kind || !kind.trim();
 }
 
-// 新建执行器仅开放 Qoder 系执行器，其余类型在列表中仍正常展示
+// Creating executors only offers Qoder-family clients; other types still display normally in the list
 export const CREATABLE_CLIENT_KINDS = CLIENT_KINDS.filter((k) => isQoderClientKind(k.value));
 
 const EXECUTORS_VIEW_STORAGE_KEY = 'autowonder.executors.view';
@@ -78,7 +78,7 @@ const statusBadge: Record<string, { status: 'success' | 'processing' | 'default'
   OFFLINE: { status: 'default', key: 'offline' },
 };
 
-// 升级任务状态，与 ExecutorUpdateVO.status 一一对应，颜色沿用 antd 预设状态色。
+// Upgrade task statuses, one-to-one with ExecutorUpdateVO.status; colors reuse antd's preset status colors.
 const updateStatusLabels: Record<string, { key: keyof typeof import('@/shared/i18n/locales/zh-CN/executor.json'); color: string }> = {
   PENDING: { key: 'updatePending', color: 'default' },
   DRAINING: { key: 'updateDraining', color: 'processing' },
@@ -102,19 +102,19 @@ export function updateStatusColor(status?: string | null): string {
 }
 
 /**
- * 一键更新的禁用原因，null 表示可以升级。只把按钮置灰而不说原因的话，操作者无从判断
- * 该做什么，所以每条拒绝路径都给出一句可执行的说明。三条分支与顺序都对应服务端
- * ExecutorUpdateService.updateOne 的校验，前端不另立一套规则。
+ * The disable reason for one-click update; null means it can be upgraded. Just graying out the button without saying why leaves the operator
+ * unable to tell what to do, so every rejection path gives an actionable sentence. The three branches and their order all mirror the server's
+ * ExecutorUpdateService.updateOne validation; the frontend does not invent a separate set of rules.
  */
 export function upgradeBlockReason(executor: ExecutorVO): string | null {
-  // upgradeAvailable 为 false 有两种成因：版本不低于目标版本，或版本无法比较（从未上报，或
-  // 0.2.155-beta.1、dev 这类非稳定版本）。只有前一种是「无需升级」——服务端 updateOne 也只在
-  // 比较成功且 >= 0 时才拒绝，所以这里认服务端算好的 versionComparable，不再用 version 是否存在来猜。
+  // upgradeAvailable being false has two causes: the version is not below the target, or the version cannot be compared (never reported, or
+  // a non-stable version like 0.2.155-beta.1 or dev). Only the former means "no upgrade needed" — the server's updateOne also rejects only when
+  // comparison succeeds and >= 0, so here we trust the server-computed versionComparable instead of guessing from whether version exists.
   if (!executor.upgradeAvailable && executor.versionComparable) {
     return i18n.t('executor:upToDate', { version: executor.targetVersion ?? executor.version });
   }
-  // 离线时 protocolFeatures（TTL 90s）早已过期，upgradeSupported 只代表「未知」而非「不支持」。
-  // 服务端也只在在线时才校验能力：离线的任务先落库，等客户端重连再下发。
+  // When offline, protocolFeatures (TTL 90s) has long expired, so upgradeSupported only means "unknown", not "unsupported".
+  // The server also validates capability only when online: offline tasks are persisted first and dispatched when the client reconnects.
   if (executor.status === 'ONLINE' && !executor.upgradeSupported) {
     return i18n.t('executor:remoteUpgradeUnsupported');
   }
@@ -123,8 +123,8 @@ export function upgradeBlockReason(executor: ExecutorVO): string | null {
 }
 
 /**
- * 批量升级结果的一句话总结。只报「成功 N 个」会让操作者漏掉被跳过的机器，所以跳过数
- * 必须出现在总结里，具体原因在结果弹窗中逐条展开。
+ * A one-sentence summary of the bulk upgrade result. Reporting only "N succeeded" would make the operator miss the skipped machines, so the skipped count
+ * must appear in the summary; the specific reasons are expanded one by one in the result modal.
  */
 export function describeUpdateAllResult(result: ExecutorUpdateAllResultVO): string {
   const parts = [i18n.t('executor:bulkTarget', { version: result.targetVersion }), i18n.t('executor:scheduled', { count: result.scheduled })];
@@ -152,7 +152,7 @@ function updateSkipReason(skip: ExecutorUpdateSkipVO): string {
   }
 }
 
-// 箭头下拉里只有系统选项会让人误以为是普通命令，用分组标题明确这是 debug 模式命令
+// Having only system options in the arrow dropdown could be mistaken for a normal command; a group title makes clear these are debug-mode commands
 const debugShellItems = (): MenuProps['items'] => [
   {
     type: 'group',
@@ -169,7 +169,7 @@ const SHELL_LABEL: Record<DebugShell, string> = {
   powershell: 'PowerShell',
 };
 
-// 启动配置与命令生成完全由服务端负责，页面只把服务端给出的错误码翻译成可读文案
+// Startup config and command generation are entirely the server's responsibility; the page only translates the server's error codes into readable text
 const LAUNCH_ERROR_MESSAGES: Record<string, keyof typeof import('@/shared/i18n/locales/zh-CN/executor.json')> = {
   '17001': 'executorMissing',
   '17005': 'configChanged',
@@ -179,7 +179,7 @@ const LAUNCH_ERROR_MESSAGES: Record<string, keyof typeof import('@/shared/i18n/l
   '17011': 'clientKindMissingError',
 };
 
-// 网络中断等系统级失败被拦截器统一包成该 code，message 是英文技术文案，对操作者没有可读信息
+// System-level failures like network interruptions are wrapped by the interceptor into this code; the message is English technical text with no readable information for the operator
 const SYSTEM_ERROR_CODE = '10000';
 
 export function launchErrorMessage(error: unknown, fallback: string): string {
@@ -192,7 +192,7 @@ export function launchErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-// 从未配置过的执行器四项全为 null，此时页面展示「未配置」并禁止生成命令，绝不用默认值兜底
+// An executor that has never been configured has all four fields null; the page then shows "Not configured" and disables command generation, never falling back to defaults
 export function isLaunchConfigured(config: ExecutorLaunchConfig | null): boolean {
   if (!config) return false;
   return Boolean(config.model || config.reasoningEffort || config.contextWindow || config.memoryMode);
@@ -215,7 +215,7 @@ function CopyCommandActions({ onCopy, disabled, split }: { onCopy: (shell?: Debu
       </span>
     </Tooltip>
   );
-  // 启动命令页脚用拆分按钮：主按钮一键复制普通命令，debug 命令收进箭头，页脚只留一个主动作。
+  // The startup command footer uses a split button: the main button copies the normal command in one click, debug commands are tucked into the arrow, and the footer keeps a single primary action.
   if (split) {
     return (
       <span className="executor-copy-split">
@@ -356,7 +356,7 @@ interface CreateExecutorFormValues {
 }
 
 interface StartupFormValues {
-  // 仅历史缺类型执行器出现该项：补选的客户端类型随启动配置一并保存
+  // Only shown for legacy executors missing a type: the selected client type is saved together with the startup config
   clientKind?: string;
   memoryMode: string;
   maxConcurrentDispatches: number;
@@ -370,18 +370,18 @@ export function ExecutorListPage() {
   const { t: squadT } = useTranslation('squad');
   const queryClient = useQueryClient();
   const runAccessCommand = useAccessCommand();
-  // 启动命令与令牌同属凭据面：页面按管理员权限请求，避免读写成员触发必然 403。
+  // The startup command and token both belong to the credentials surface: the page requests with admin permission to avoid read-write members triggering an inevitable 403.
   const isAdmin = useAuthStore(state => state.accessLevel) === 'ADMIN';
   const [searchParams, setSearchParams] = useSearchParams();
-  // 详情页「执行器」直达：解析 URL 后才发请求，非法参数不发非法 ID 请求。
+  // Direct navigation to "Executor" on the details page: parse the URL before sending the request; an invalid parameter never sends an invalid-ID request.
   const agentParam = parseExecutorAgentParam(searchParams);
   const entryAgentId = agentParam.entryView ? agentParam.agentId : undefined;
   const [selectedAgentId, setSelectedAgentId] = useState<number | undefined>(agentParam.agentId);
-  // 分组默认全部展开；用户手动折叠后不再自动展开，新出现的分组也保持折叠。
+  // Groups are all expanded by default; once the user manually collapses them they no longer auto-expand, and newly appearing groups stay collapsed too.
   const [expandedAgentKeys, setExpandedAgentKeys] = useState<string[]>([]);
   const hasDefaultExpandedAgents = useRef(false);
   const [squadFilter, setSquadFilter] = useState<number[]>([]);
-  // view=agent 只影响本次直达视图，不覆盖用户保存的分组偏好。
+  // view=agent only affects this direct-navigation view; it does not override the user's saved grouping preference.
   const [squadGrouped, setSquadGrouped] = useState(
     () => (agentParam.entryView && agentParam.agentId != null
       ? false
@@ -401,7 +401,7 @@ export function ExecutorListPage() {
   const [loadingTokenId, setLoadingTokenId] = useState<number | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [startupOs, setStartupOs] = useState<StartupOs>(detectStartupOs());
-  // 服务端读回的启动配置，同时携带下次保存必须回传的乐观锁版本号；读取失败时为 null
+  // The startup config read back from the server, also carrying the optimistic-lock version that must be sent back on the next save; null when the read fails
   const [startupConfig, setStartupConfig] = useState<ExecutorLaunchConfig | null>(null);
   const [startupConfigFailure, setStartupConfigError] = useState<unknown>(null);
   const startupConfigError = startupConfigFailure === null ? null : launchErrorMessage(startupConfigFailure, t('configReadFailed'));
@@ -410,15 +410,15 @@ export function ExecutorListPage() {
   const [commandSaving, setCommandSaving] = useState(false);
   const [restartPolicyOpen, setRestartPolicyOpen] = useState(false);
   const [commandRequest, setCommandRequest] = useState<ExecutorVO['restart']>(null);
-  // 服务端返回的 Qoder 配置里模型已被清空（不再提供），提示用户重新选择
+  // The model in the Qoder config returned by the server has been cleared (no longer offered); prompt the user to select again
   const [startupModelInvalid, setStartupModelInvalid] = useState(false);
-  // 一键全量更新的确认弹窗开关，以及下发完成后逐条展示跳过原因的结果。
+  // The confirm-modal toggle for one-click update-all, and the result that shows skip reasons one by one after dispatch completes.
   const [updateAllOpen, setUpdateAllOpen] = useState(false);
   const [updateAllResult, setUpdateAllResult] = useState<ExecutorUpdateAllResultVO | null>(null);
   const clientKind = Form.useWatch('clientKind', form);
   const qoderModel = Form.useWatch('model', form) ?? 'auto';
   const startupQoderModel = Form.useWatch('model', startupForm) ?? 'auto';
-  // 历史缺类型执行器的模型参数由补选的表单类型驱动；正常执行器仍用列表记录里的类型
+  // For legacy executors missing a type, the model parameters are driven by the type selected in the form; normal executors still use the type from the list record
   const startupKindMissing = isClientKindMissing(startupTarget?.clientKind);
   const startupFormClientKind = Form.useWatch('clientKind', startupForm);
   const startupQoderProvider = qoderProviderForClientKind(
@@ -455,7 +455,7 @@ export function ExecutorListPage() {
         : undefined,
   ), [startupQoderProvider, qoderCatalogModels, qoderCnCatalogModels, t]);
 
-  // 创建弹窗的模型下拉依赖服务端目录，目录变化时把默认值补齐，保证提交的四个启动参数完整。
+  // The create modal's model dropdown depends on the server catalog; when the catalog changes, fill in the defaults to keep the four submitted startup parameters complete.
   useEffect(() => {
     if (!createQoderProvider) return;
     const model = chooseQoderModel(createQoderModelOptions, form.getFieldValue('model'));
@@ -463,8 +463,8 @@ export function ExecutorListPage() {
     form.setFieldsValue(resolveQoderLaunchOptions(model, form.getFieldsValue()));
   }, [createQoderModelOptions, createQoderProvider, form]);
 
-  // 历史缺类型执行器补选客户端类型后，按所选 provider 把模型四项默认值补齐，
-  // 保证恢复保存提交的启动参数完整；正常执行器不走该路径（值来自服务端读回）。
+  // After a legacy executor missing a type selects a client type, fill in the four model defaults according to the selected provider,
+  // keeping the startup parameters submitted by the recovery save complete; normal executors do not take this path (their values come from the server read-back).
   useEffect(() => {
     if (!startupTarget || !startupKindMissing) return;
     if (!startupQoderProvider) return;
@@ -478,7 +478,7 @@ export function ExecutorListPage() {
     queryFn: () => listAgents({ page: 1, size: 100 }),
   });
   const agents = agentsQuery.data ?? [];
-  // 直达目标可能不在前 100 个数字员工里：按 ID 补查一次，保证筛选框与分组标题显示正确名称。
+  // The direct-navigation target may not be among the first 100 agents: look it up once by ID to ensure the filter box and group title show the correct name.
   const directAgentQuery = useQuery({
     queryKey: ['agent', agentParam.agentId, 'executor-direct'],
     queryFn: () => getAgent(agentParam.agentId as number),
@@ -488,7 +488,7 @@ export function ExecutorListPage() {
     retry: false,
   });
   const directAgent = directAgentQuery.data;
-  // 后退/前进或刷新恢复 URL 中的目标；手动切换筛选时 URL 与状态同时更新，此处不会来回覆盖。
+  // Back/forward or refresh restores the target from the URL; when manually switching the filter, the URL and state update together, so this never overwrites back and forth.
   useEffect(() => {
     setSelectedAgentId((current) => (current === agentParam.agentId ? current : agentParam.agentId));
   }, [agentParam.agentId]);
@@ -496,14 +496,14 @@ export function ExecutorListPage() {
   useEffect(() => {
     if (entryAgentId == null || expandedEntryRef.current === entryAgentId) return;
     expandedEntryRef.current = entryAgentId;
-    // 首次进入直达视图才自动展开；后续轮询或手动收起都不会让 effect 再次触发。
+    // Auto-expand only on first entry into the direct-navigation view; subsequent polling or manual collapse never re-trigger the effect.
     setExpandedAgentKeys([`agent-${entryAgentId}`]);
     setSquadFilter([]);
     setSquadGrouped(false);
   }, [entryAgentId]);
 
   const { options: squadOptions, nameById: squadNameById, isLoading: squadsLoading } = useSquadOptions();
-  // 归属标签直接取 Agent 列表自带的 squadNames：与小队详情里的成员同源，但不再为每个小队各发一次详情请求。
+  // The owner label takes squadNames directly from the Agent list: same source as the members in the squad details, but no longer sends a separate details request per squad.
   const agentSquadNamesById = useMemo(() => {
     const namesByAgentId = new Map<number, string[]>();
     for (const agent of agents) {
@@ -522,8 +522,8 @@ export function ExecutorListPage() {
     onSuccess: (result) => { if (result?.status === 'FAILED') message.error(restartMessage(result)); else message.success(i18n.t('executor:restartRequested')); queryClient.invalidateQueries({ queryKey: ['executors'] }); },
     onError: (error) => message.error(launchErrorMessage(error, i18n.t('executor:restartRequestFailed'))),
   });
-  // 自动升级开关对所有登录用户可读。开关本身是服务端 application.yml 里的部署配置（默认开启），
-  // 面板只展示当前状态，没有写入口。
+  // The automatic upgrade switch is readable by all logged-in users. The switch itself is a deployment config in the server's application.yml (enabled by default);
+  // the panel only shows the current status, with no write entry.
   const autoUpdateQuery = useQuery({
     queryKey: ['platform-runtime-auto-update'],
     queryFn: getRuntimeAutoUpdate,
@@ -554,12 +554,12 @@ export function ExecutorListPage() {
   } = useQuery({
     queryKey: ['executors', selectedAgentId, squadFilter],
     queryFn: () => listExecutors(selectedAgentId, squadFilter),
-    // 切换筛选时保留上一份列表，避免每次筛选都先闪回空表再等新数据。
+    // Keep the previous list when switching filters, to avoid flashing back to an empty table before waiting for new data on every filter change.
     placeholderData: keepPreviousData,
     refetchInterval: detailId !== null || (startupTarget !== null && commandRequest) ? 3000 : 10000,
   });
 
-  // 指定了数字员工时，上一目标的缓存不能当作当前目标展示；加载期间按空列表处理。
+  // When an agent is specified, the previous target's cache must not be shown as the current target; treat it as an empty list while loading.
   const staleForTarget = isPlaceholderData && selectedAgentId !== undefined;
 
   const visibleExecutors = useMemo(() => {
@@ -574,9 +574,9 @@ export function ExecutorListPage() {
       .some((squadId) => squadFilter.includes(squadId)));
   }, [executors, squadFilter, staleForTarget]);
 
-  // 确认弹窗要说清这次会动多少台。这里复用 upgradeBlockReason 而不是只看 upgradeAvailable：
-  // 服务端 updateAll 会跳过「已是目标版本」「已有任务进行中」「在线但不支持」三类，也会受理版本
-  // 无法解析的执行器，只有同一套判定才能让弹窗里的数量和逐行按钮的置灰状态一致。
+  // The confirm modal must make clear how many machines this will affect. Here we reuse upgradeBlockReason rather than only checking upgradeAvailable:
+  // the server's updateAll skips three categories — "already at target version", "a task is already in progress", "online but unsupported" — and also accepts executors
+  // whose version cannot be parsed; only the same set of rules keeps the modal's count consistent with the per-row buttons' grayed-out state.
   const upgradableExecutors = useMemo(
     () => visibleExecutors.filter((executor) => upgradeBlockReason(executor) === null),
     [visibleExecutors],
@@ -588,7 +588,7 @@ export function ExecutorListPage() {
     return names;
   }, [agents, directAgent]);
 
-  // 直达目标可能不在前 100 个数字员工里，补进筛选下拉，保证过滤器能显示当前目标。
+  // The direct-navigation target may not be among the first 100 agents; add it to the filter dropdown so the filter can show the current target.
   const agentOptions = useMemo(() => {
     const options = agents.map((agent) => ({ value: agent.id, label: agent.name }));
     if (agentParam.agentId != null && !agents.some((agent) => agent.id === agentParam.agentId)) {
@@ -613,7 +613,7 @@ export function ExecutorListPage() {
 
   useEffect(() => {
     if (!hasDefaultExpandedAgents.current && executorGroups.length > 0) {
-      // 直达链接会在分组就绪前先展开目标分组；此时首屏可能还是「未知 Agent」，默认展开必须并集而不是覆盖。
+      // The direct-navigation link expands the target group before the groups are ready; the first screen may still be "Unknown Agent", so the default expansion must union rather than overwrite.
       setExpandedAgentKeys((current) => Array.from(new Set([...current, ...executorGroups.map((group) => group.key)])));
       hasDefaultExpandedAgents.current = true;
     }
@@ -627,7 +627,7 @@ export function ExecutorListPage() {
   }, [squadGroups]);
 
   const handleAgentCollapseChange = (keys: string | string[]) => {
-    // 非手风琴模式下 antd 恒传数组，用 flat 归一化两种签名，避免留下不可达分支。
+    // In non-accordion mode antd always passes an array; use flat to normalize both signatures and avoid leaving an unreachable branch.
     setExpandedAgentKeys([keys].flat());
   };
 
@@ -635,7 +635,7 @@ export function ExecutorListPage() {
     setExpandedSquadKeys([keys].flat());
   };
 
-  /** 手动切换/清空数字员工筛选时同步 URL，避免旧直达参数在刷新或后退时再次生效。 */
+  /** Sync the URL when manually switching/clearing the agent filter, so an old direct-navigation parameter does not take effect again on refresh or back. */
   const handleAgentFilterChange = (value?: number) => {
     setSelectedAgentId(value);
     const next = new URLSearchParams(searchParams);
@@ -680,11 +680,11 @@ export function ExecutorListPage() {
     ? previewExecutorLaunchCommand(startupTarget!.id, { os, config: startupPreviewConfig })
     : buildExecutorLaunchCommand(startupTarget!.id, { os });
 
-  // 草稿仅参与服务端预览；复制和在线应用仍先保存，再生成正式命令。
+  // The draft only participates in the server preview; copy and online application still save first, then generate the official command.
   const startupCommandQuery = useQuery({
     queryKey: ['executor-launch-command', startupTarget?.id, startupOs, startupConfig?.version, startupPreviewConfig],
     queryFn: () => requestStartupCommand(startupOs),
-    // 命令与令牌同属凭据面，仅管理员请求；草稿预览沿用 master 的有效性闸门。
+    // The command and token both belong to the credentials surface, requested by admins only; the draft preview reuses master's validity gate.
     enabled: isAdmin && Boolean(startupTarget) && startupConfigured && !startupConfigError && startupPreviewValid,
     retry: false,
   });
@@ -696,7 +696,7 @@ export function ExecutorListPage() {
   });
 
   const createMut = useMutation({
-    // 启动配置随执行器一并落库，响应回显的就是数据库保存下来的值
+    // The startup config is persisted together with the executor; the response echoes the values saved in the database
     mutationFn: ({ agentId, name, clientKind: kind, memoryMode, maxConcurrentDispatches, model, reasoningEffort, contextWindow }:
       CreateExecutorFormValues) =>
       createExecutor(agentId, { name, clientKind: kind, memoryMode, maxConcurrentDispatches, model, reasoningEffort, contextWindow }),
@@ -806,7 +806,7 @@ export function ExecutorListPage() {
     });
   };
 
-  // 生成与复制都只带输出格式选项，任何启动值都由服务端从数据库读取后拼进命令
+  // Both generation and copy carry only output-format options; every launch value is read from the database by the server and assembled into the command
   const copyLaunchCommand = async (executorId: number, shell?: DebugShell): Promise<boolean> => {
     let command: string;
     try {
@@ -837,7 +837,7 @@ export function ExecutorListPage() {
     try {
       config = await getExecutorLaunchConfig(record.id);
     } catch (error) {
-      // 读不到数据库配置就不能生成命令，如实告知原因并阻止复制（禁止回退默认值）
+      // Without the database config a command cannot be generated; truthfully report the reason and block copying (no falling back to defaults)
       setStartupConfig(null);
       setStartupConfigError(error);
       return null;
@@ -871,10 +871,10 @@ export function ExecutorListPage() {
       setStartupConfig(null);
       setStartupConfigError(null);
       setStartupModelInvalid(false);
-      // 平台推荐版本可能在弹窗关闭期间变化：重新打开必须重新向服务端取命令，不能复用 30s 内的旧结果
+      // The platform-recommended version may change while the modal is closed: reopening must re-fetch the command from the server, not reuse a stale result within 30s
       await queryClient.invalidateQueries({ queryKey: ['executor-launch-command', record.id] });
       await loadStartupConfig(record, true);
-    }, 'EXECUTOR'); // 配置表单入口由读写级 + EXECUTOR 只读域治理；命令预览/复制/应用仍要求管理员。
+    }, 'EXECUTOR'); // The config form entry is governed by read-write level + the EXECUTOR read-only domain; command preview/copy/apply still require admin.
   };
 
   const persistStartupConfig = async (record: ExecutorVO): Promise<ExecutorLaunchConfig | null> => {
@@ -882,12 +882,12 @@ export function ExecutorListPage() {
     try {
       values = await startupForm.validateFields();
     } catch {
-      // 表单本身不完整（例如模型已不可用被置空），此时既不能保存也不能生成命令
+      // The form itself is incomplete (e.g. the model was cleared because it is unavailable); at this point it can neither be saved nor generate a command
       return null;
     }
     let config = startupConfig;
     if (!config) {
-      // 打开弹窗时读取失败过：保存前必须补读到配置与版本号，绝不猜测版本
+      // The read failed when the modal was opened: before saving, the config and version must be re-read; never guess the version
       config = await loadStartupConfig(record, false);
     }
     if (!config) {
@@ -896,7 +896,7 @@ export function ExecutorListPage() {
     }
     const version = config.version;
     const kindMissing = isClientKindMissing(record.clientKind);
-    // 缺类型执行器按表单补选的类型决定模型参数是否提交；正常执行器沿用记录里的类型
+    // For executors missing a type, the type selected in the form decides whether the model parameters are submitted; normal executors keep the type from the record
     const effectiveKind = kindMissing ? values.clientKind : record.clientKind;
     const isQoder = isQoderClientKind(effectiveKind);
     setStartupSaving(true);
@@ -915,20 +915,20 @@ export function ExecutorListPage() {
       setStartupConfig(saved);
       setStartupModelInvalid(false);
       if (kindMissing && values.clientKind) {
-        // 类型补齐成功：更新弹窗内的记录并刷新列表，去掉「类型缺失」标记
+        // Type filled in successfully: update the record inside the modal and refresh the list, removing the "Missing client type" marker
         setStartupTarget({ ...record, clientKind: values.clientKind });
         queryClient.invalidateQueries({ queryKey: ['executors'] });
       }
-      // 保存成功后预览必须重新向服务端索取，确保展示的就是数据库里的配置
+      // After a successful save the preview must be re-fetched from the server, ensuring what is shown is exactly the config in the database
       await queryClient.invalidateQueries({ queryKey: ['executor-launch-command', record.id] });
       return saved;
     } catch (error) {
       if (error instanceof ApiError && error.code === '17005') {
         message.error(i18n.t('executor:configChanged'));
-        // 同步最新配置与版本号，用户可以直接重试；表单里刚选的值保持不动
+        // Sync the latest config and version so the user can retry directly; the values just selected in the form stay untouched
         await loadStartupConfig(record, false);
       } else if (error instanceof ApiError && error.code === '17006') {
-        // 选择的模型已下线：置空并提示重新选择，不自动回退默认值
+        // The selected model has been retired: clear it and prompt to select again, without automatically falling back to a default
         setStartupModelInvalid(true);
         startupForm.setFieldsValue({ model: undefined });
         message.error(i18n.t('executor:modelUnavailable'));
@@ -984,7 +984,7 @@ export function ExecutorListPage() {
   };
 
   const applyStartupCommand = (restartMode: ExecutorRestartMode) => {
-    // 在线应用按保存配置重启执行器（launch 载荷不含令牌），由读写级 + EXECUTOR 只读域治理。
+    // Online application restarts the executor with the saved config (the launch payload contains no token), governed by read-write level + the EXECUTOR read-only domain.
     runAccessCommand('READ_WRITE', t('accessApplyCommand'), async () => {
       if (!startupTarget || commandApplyBlockReason || commandSaving || startupSaving) return;
       setRestartPolicyOpen(false);
@@ -1019,9 +1019,9 @@ export function ExecutorListPage() {
   const copyFromStartupModal = (shell?: DebugShell) => {
     runAccessCommand('ADMIN', shell ? t('accessCopyDebug') : t('accessCopyStartup'), async () => {
       if (!startupTarget) return;
-      // 先把当前选择写回服务端，再让服务端按数据库配置生成命令，页面与 MCP 共享同一份配置
+      // First write the current selection back to the server, then let the server generate the command from the database config; the page and MCP share the same config
       if (!(await persistStartupConfig(startupTarget))) return;
-      // 复制后保持弹窗：用户常紧接着复制另一条命令或继续调整参数
+      // Keep the modal open after copying: users often copy another command right after or continue adjusting parameters
       await copyLaunchCommand(startupTarget.id, shell);
     });
   };
@@ -1055,14 +1055,14 @@ export function ExecutorListPage() {
       <div className="executor-owner-cell"><div className="executor-owner-name">{record.agentName ?? '-'}</div><SquadTags squadIds={record.squadIds} squadNames={record.squadNames} /></div>
     ) },
     { title: t('machine'), width: 150, render: (_, record) => (
-      // 主机名是客户端自报值，老客户端为 null；两个都没有时退成单个「未上报」。
+      // The hostname is a client self-reported value, null for older clients; when both are absent, fall back to a single "Not reported".
       record.lastConnectHostname || record.lastConnectIp
         ? <div><div>{record.lastConnectHostname ?? t('notReported')}</div>
           <span className="executor-cell-sub">{record.lastConnectIp ?? t('notReported')}</span></div>
         : t('notReported')
     ) },
     { title: t('clientVersion'), width: 170, render: (_, record) => (
-      // 历史数据的 clientKind 可为 null：明确标记「类型缺失」，绝不留空白让操作者误判客户端类型。
+      // Legacy data's clientKind may be null: explicitly mark "Missing client type", never leave it blank so the operator misjudges the client type.
       <div><div>{record.clientKind
         ? (Object.prototype.hasOwnProperty.call(clientKindMap, record.clientKind) ? clientKindMap[record.clientKind].label : record.clientKind)
         : <Tag color="warning" className="executor-tag-sm">{t('missingClientKind')}</Tag>}</div>
@@ -1085,14 +1085,14 @@ export function ExecutorListPage() {
     {
       title: t('actions'), width: 230, fixed: 'right',
       render: (_: unknown, record: ExecutorVO) => {
-        // 拒绝升级时只置灰按钮的话操作者不知道该做什么，所以把原因放在 Tooltip 里。
+        // Just graying out the button when an upgrade is rejected leaves the operator unsure what to do, so the reason goes in a Tooltip.
         const blockReason = upgradeBlockReason(record);
         return (
           <Space size={2} className="executor-ops">
             <Button type="link" size="small" onClick={() => setDetailId(record.id)}>{t('details')}</Button>
             <Button type="link" size="small"
               onClick={() => openStartupModal(record)}>{t('startup')}</Button>
-            {/* 禁用状态的 button 不触发鼠标事件，包一层 span 才能让 Tooltip 浮出拒绝原因。 */}
+            {/* A disabled button does not fire mouse events; wrapping it in a span lets the Tooltip surface the rejection reason. */}
             <Tooltip title={blockReason ?? undefined}>
               <span>
                 <Button type="link" size="small" disabled={blockReason !== null}
@@ -1194,12 +1194,12 @@ export function ExecutorListPage() {
           />
         </div>}
         right={<div className="executor-toolbar-actions">
-            {/* Tooltip 要靠子元素的 ref 定位，Space 是组件不是 DOM 节点，包一层 span 最稳妥。 */}
+            {/* The Tooltip positions via the child's ref; Space is a component, not a DOM node, so wrapping it in a span is safest. */}
             <Tooltip title={t('autoUpdateHelp')}>
               <span className="executor-auto-update">
                 <span>{t('autoUpdate')}</span>
-                {/* 兜底取服务端的默认值「开启」：配置还没回来或这次读取失败时，显示「关闭」会让
-                    操作者以为自动升级被谁关掉了，而服务端此刻仍在自动下发。 */}
+                {/* Fall back to the server's default "Enabled": if the config has not returned yet or this read failed, showing "Disabled" would make
+                    the operator think someone turned off automatic upgrades while the server is still dispatching them. */}
                 {autoUpdateQuery.data?.executorAutoUpdateEnabled ?? true
                   ? <Tag className="executor-tag-sm" color="success">{t('enabled')}</Tag>
                   : <Tag className="executor-tag-sm">{t('disabled')}</Tag>}
@@ -1551,7 +1551,7 @@ export function ExecutorListPage() {
         )}
       </Modal>
 
-      {/* 批量升级确认：先把影响面和目标版本说清楚，别让一次点击悄悄重启整个机群。 */}
+      {/* Bulk upgrade confirmation: make the impact scope and target version clear first; do not let one click quietly restart the whole fleet. */}
       <Modal className="executor-modal" closable={{ 'aria-label': t('close') }} title={t('bulkUpdate')} open={updateAllOpen} okText={t('issueUpdate')}
         onOk={() => updateAllMut.mutate()} onCancel={() => setUpdateAllOpen(false)}
         confirmLoading={updateAllMut.isPending}>
@@ -1565,7 +1565,7 @@ export function ExecutorListPage() {
         )}
       </Modal>
 
-      {/* 结果弹窗：跳过的机器必须逐条给出原因，否则操作者只看到「已下发 N 个」会以为全部成功。 */}
+      {/* Result modal: skipped machines must each give a reason, otherwise the operator seeing only "N dispatched" would assume everything succeeded. */}
       <Modal className="executor-modal" closable={{ 'aria-label': t('close') }} title={t('bulkIssued')} open={Boolean(updateAllResult)} width={640}
         onOk={() => setUpdateAllResult(null)} onCancel={() => setUpdateAllResult(null)}
         cancelButtonProps={{ style: { display: 'none' } }}>

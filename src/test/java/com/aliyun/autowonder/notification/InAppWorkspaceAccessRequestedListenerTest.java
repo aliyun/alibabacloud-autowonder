@@ -70,8 +70,8 @@ class InAppWorkspaceAccessRequestedListenerTest {
         assertEquals("WORKSPACE_ACCESS_REQUEST", sent.getRefType());
         assertEquals(555L, sent.getRefId());
         assertEquals("/settings/members?tab=requests&workspaceId=100", sent.getLink());
-        assertEquals("有新的权限申请", sent.getTitle());
-        assertEquals("李四 申请加入「研发效能部」，申请角色：读写者", sent.getContent());
+        assertEquals("New workspace access request", sent.getTitle());
+        assertEquals("Li Si requested to join workspace “R&D Efficiency Department” with the Collaborator role.", sent.getContent());
     }
 
     @Test
@@ -101,11 +101,11 @@ class InAppWorkspaceAccessRequestedListenerTest {
         when(memberDao.listByTenant(100L)).thenReturn(List.of(member(11L, "ADMIN")));
 
         assertDoesNotThrow(() -> listener.onWorkspaceAccessRequested(
-                new WorkspaceAccessRequestedEvent(100L, 555L, 9L, "李四", "READ_WRITE", null)));
+                new WorkspaceAccessRequestedEvent(100L, 555L, 9L, "Li Si", "READ_WRITE", null)));
 
         ArgumentCaptor<NotifyEvent> captor = ArgumentCaptor.forClass(NotifyEvent.class);
         verify(notifyService).notify(captor.capture());
-        assertEquals("李四 申请加入「未命名工作空间」，申请角色：读写者", captor.getValue().getContent());
+        assertEquals("Li Si requested to join workspace “Unnamed workspace” with the Collaborator role.", captor.getValue().getContent());
     }
 
     @Test
@@ -173,7 +173,7 @@ class InAppWorkspaceAccessRequestedListenerTest {
     }
 
     private static WorkspaceAccessRequestedEvent event() {
-        return new WorkspaceAccessRequestedEvent(100L, 555L, 9L, "李四", "READ_WRITE", "研发效能部");
+        return new WorkspaceAccessRequestedEvent(100L, 555L, 9L, "Li Si", "READ_WRITE", "R&D Efficiency Department");
     }
 
     private static WorkspaceMemberDO member(long userId, String accessLevel) {

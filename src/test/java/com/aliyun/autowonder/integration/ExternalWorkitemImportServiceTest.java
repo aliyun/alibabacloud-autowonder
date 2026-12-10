@@ -90,7 +90,7 @@ class ExternalWorkitemImportServiceTest {
         verify(workitemDao).insert(argThat(workitem ->
                 workitem.getTenantId() == 100L
                         && "BUG".equals(workitem.getWorkType())
-                        && "支付失败提示不明确".equals(workitem.getTitle())
+                        && "Payment failure message is unclear".equals(workitem.getTitle())
                         && workitem.getContentMd().contains("https://jira.example.com/browse/PROJ-123")
                         && workitem.getContentMd().contains("screenshot.png")
                         && "EXTERNAL".equals(workitem.getAssigneeType())));
@@ -134,14 +134,14 @@ class ExternalWorkitemImportServiceTest {
     @Test
     void duplicateImportUpdatesExistingWorkitemByDefault() {
         ExternalWorkitemImportRequest req = request();
-        req.setTitle("支付失败提示已更新");
+        req.setTitle("Payment failure message updated");
         ExternalWorkitemLinkDO existingLink = link(9001L);
         WorkitemDO existing = existingWorkitem();
         existing.setTemplateId(88L);
         existing.setStatusNodeId(99L);
         when(linkDao.findByExternalScope(100L, 0L, "PROJ-123")).thenReturn(existingLink);
         when(workitemDao.findById(9001L)).thenReturn(existing);
-        when(workitemDao.updateContent(9001L, 100L, "支付失败提示已更新",
+        when(workitemDao.updateContent(9001L, 100L, "Payment failure message updated",
                 serviceContent(req), 3, 9L)).thenReturn(1);
         doAnswer(invocation -> {
             invocation.<ExternalWorkitemImportRecordDO>getArgument(0).setId(7003L);
@@ -152,7 +152,7 @@ class ExternalWorkitemImportServiceTest {
 
         assertTrue(result.isDuplicate());
         assertTrue(result.isUpdated());
-        verify(workitemDao).updateContent(9001L, 100L, "支付失败提示已更新", serviceContent(req), 3, 9L);
+        verify(workitemDao).updateContent(9001L, 100L, "Payment failure message updated", serviceContent(req), 3, 9L);
         verify(workitemDao, never()).updateTemplateAndStatus(any(), any(), any(), any(), any(), any());
         verify(linkDao).updateRemoteState(eq(10L), argThat(hash -> hash != null && hash.length() == 64), eq("INBOUND"));
         verify(recordDao).insert(argThat(record -> "UPDATED".equals(record.getStatus())));
@@ -203,8 +203,8 @@ class ExternalWorkitemImportServiceTest {
                 "p", "priority",
                 "owner", "assignee"));
         req.setExtensions(Map.of(
-                "summary", "字段映射标题",
-                "body", "字段映射正文",
+                "summary", "Field-mapped title",
+                "body", "Field-mapped body",
                 "issueKind", "task",
                 "p", 3,
                 "owner", "wangwu"));
@@ -225,14 +225,14 @@ class ExternalWorkitemImportServiceTest {
         assertTrue(result.isCreated());
         verify(workitemDao).insert(argThat(workitem ->
                 "TASK".equals(workitem.getWorkType())
-                        && "字段映射标题".equals(workitem.getTitle())
+                        && "Field-mapped title".equals(workitem.getTitle())
                         && Integer.valueOf(3).equals(workitem.getPriority())
-                        && workitem.getContentMd().contains("字段映射正文")
-                        && workitem.getContentMd().contains("负责人: wangwu")));
+                        && workitem.getContentMd().contains("Field-mapped body")
+                        && workitem.getContentMd().contains("Assignee: wangwu")));
         verify(recordDao).insert(argThat(record ->
                 "CREATED".equals(record.getStatus())
                         && record.getFieldMappingsJson().contains("summary")
-                        && record.getExtensionsJson().contains("字段映射标题")));
+                        && record.getExtensionsJson().contains("Field-mapped title")));
     }
 
     @Test
@@ -317,8 +317,8 @@ class ExternalWorkitemImportServiceTest {
         req.setSourceSystem("jira");
         req.setExternalWorkitemId("PROJ-123");
         req.setExternalProjectId("PROJ");
-        req.setTitle("支付失败提示不明确");
-        req.setDescription("支付超时后用户不知道是否重试。");
+        req.setTitle("Payment failure message is unclear");
+        req.setDescription("After a payment timeout, the user does not know whether to retry.");
         req.setType("defect");
         req.setPriority(1);
         req.setAssignee("zhangsan");
@@ -362,8 +362,8 @@ class ExternalWorkitemImportServiceTest {
         existing.setId(9001L);
         existing.setTenantId(100L);
         existing.setWorkType("BUG");
-        existing.setTitle("旧标题");
-        existing.setContentMd("旧正文");
+        existing.setTitle("Old title");
+        existing.setContentMd("Old body");
         existing.setTemplateId(20L);
         existing.setStatusNodeId(30L);
         existing.setVersion(3);
@@ -371,14 +371,14 @@ class ExternalWorkitemImportServiceTest {
     }
 
     private String serviceContent(ExternalWorkitemImportRequest req) {
-        return "支付超时后用户不知道是否重试。\n"
-                + "> 来源系统: jira\n"
-                + "> 外部工单ID: PROJ-123\n"
-                + "> 外部状态: Open\n"
-                + "> 原始链接: https://jira.example.com/browse/PROJ-123\n"
-                + "> 创建人: lisi\n"
-                + "> 负责人: zhangsan\n\n"
-                + "### 附件\n"
+        return "After a payment timeout, the user does not know whether to retry.\n"
+                + "> Source system: jira\n"
+                + "> External work item ID: PROJ-123\n"
+                + "> External status: Open\n"
+                + "> Original link: https://jira.example.com/browse/PROJ-123\n"
+                + "> Creator: lisi\n"
+                + "> Assignee: zhangsan\n\n"
+                + "### Attachments\n"
                 + "- screenshot.png: https://files.example.com/screenshot.png";
     }
     @org.junit.jupiter.params.ParameterizedTest
@@ -387,10 +387,10 @@ class ExternalWorkitemImportServiceTest {
         var req = request();
         String raw; String english;
         switch (branch) {
-            case "null" -> { req = null; raw = "请求体不能为空"; english = "Request body is required"; }
-            case "priority" -> { req.setPriority(null); req.setFieldMappings(Map.of("badPriority", "priority")); req.setExtensions(Map.of("badPriority", "P0")); raw = "priority必须是数字"; english = "priority must be a number"; }
-            case "mapping" -> { var link = new ExternalWorkitemLinkDO(); link.setWorkitemId(9L); when(linkDao.findByExternalScope(100L, 0L, "PROJ-123")).thenReturn(link); raw = "已存在外部工单映射,但本地工单不存在"; english = "An external work item mapping exists, but the local work item does not exist"; }
-            default -> { switch (branch) { case "sourceSystem" -> req.setSourceSystem(null); case "externalWorkitemId" -> req.setExternalWorkitemId(null); case "title" -> req.setTitle(null); case "type" -> req.setType(null); } raw = branch + "不能为空"; english = branch + " is required"; }
+            case "null" -> { req = null; raw = "Request body is required"; english = "Request body is required"; }
+            case "priority" -> { req.setPriority(null); req.setFieldMappings(Map.of("badPriority", "priority")); req.setExtensions(Map.of("badPriority", "P0")); raw = "priority must be a number"; english = "priority must be a number"; }
+            case "mapping" -> { var link = new ExternalWorkitemLinkDO(); link.setWorkitemId(9L); when(linkDao.findByExternalScope(100L, 0L, "PROJ-123")).thenReturn(link); raw = "An external work item mapping exists, but the local work item does not exist"; english = "An external work item mapping exists, but the local work item does not exist"; }
+            default -> { switch (branch) { case "sourceSystem" -> req.setSourceSystem(null); case "externalWorkitemId" -> req.setExternalWorkitemId(null); case "title" -> req.setTitle(null); case "type" -> req.setType(null); } raw = branch + " is required"; english = branch + " is required"; }
         }
         var request = req;
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);

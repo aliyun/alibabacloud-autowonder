@@ -235,7 +235,7 @@ class FeishuControllerTest {
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content(groupInfo))
                 .andExpect(status().isOk());
         verify(api).replyForConfig(config, "om_group",
-                "群信息\n群 ID：oc_group\n绑定状态：已绑定\n启用状态：已停用", "om_group");
+                "Group info\nGroup ID: oc_group\nBinding status: Bound\nEnabled: Disabled", "om_group");
         verifyNoInteractions(inbox);
 
         String code = "abcdefghijklmnopqrstuvwxyz0123456789_-abcde";
@@ -243,13 +243,13 @@ class FeishuControllerTest {
                         .content(groupEventMentioningBot(f.json, "绑定群聊:" + code)))
                 .andExpect(status().isOk());
         verify(api).replyForConfig(config, "om_group",
-                "群确认已取消，请在空间消息渠道集成中管理群绑定。", "om_group");
+                "Group confirmation has been removed. Manage group bindings in the workspace message-channel integration.", "om_group");
 
         mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
                         .content(groupEventMentioningBot(f.json, "确认 " + code)))
                 .andExpect(status().isOk());
         verify(api, times(2)).replyForConfig(config, "om_group",
-                "群确认已取消，请在空间消息渠道集成中管理群绑定。", "om_group");
+                "Group confirmation has been removed. Manage group bindings in the workspace message-channel integration.", "om_group");
 
         when(admission.allowsManagement("FEISHU")).thenReturn(false);
         clearInvocations(api, inbox);

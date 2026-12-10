@@ -38,7 +38,7 @@ class StageDurationDaoTest {
                     + "event_type,event_time,gmt_create,detail_json) VALUES";
             jdbc.execute("CREATE TABLE sdlc_execution_snapshot(id BIGINT,workspace_id BIGINT,sdlc_id BIGINT,content_hash VARCHAR,configuration_json VARCHAR,gmt_create TIMESTAMP)");
             jdbc.execute("CREATE TABLE dispatch_sdlc_snapshot(workspace_id BIGINT,dispatch_id BIGINT,snapshot_id BIGINT,source VARCHAR)");
-            jdbc.execute("INSERT INTO workitem VALUES (100,9,'Original 标题',0,NULL),(101,99,'Other workspace',0,NULL),(102,9,'Deleted',1,NULL)");
+            jdbc.execute("INSERT INTO workitem VALUES (100,9,'Original title',0,NULL),(101,99,'Other workspace',0,NULL),(102,9,'Deleted',1,NULL)");
             jdbc.execute("INSERT INTO sdlc_step VALUES (10,9,5,1,'Existing stage',1),(11,99,6,0,'Other tenant stage',1)");
             jdbc.execute("INSERT INTO agent_version VALUES (1,9,7,6,1),(2,9,7,6,2),(3,99,7,6,99),(4,9,8,6,99)");
             jdbc.execute("INSERT INTO sdlc VALUES (5,9,'Historical workflow',0),(6,9,'Later workflow',0)");
@@ -72,7 +72,7 @@ class StageDurationDaoTest {
                 var rows = dao.listExecutions(9, start, end, 8L, 5L, null, null, null, 5001, false, null);
                 assertEquals(schema.endsWith("source-aware") ? 1 : 2, rows.size());
                 assertEquals("Historical workflow", rows.getFirst().getSdlcName());
-                assertEquals("Original 标题", rows.getFirst().getTitle());
+                assertEquals("Original title", rows.getFirst().getTitle());
                 assertEquals(7L, rows.getFirst().getAgentId());
                 assertEquals(10L, rows.getFirst().getSdlcStepId(), "Historical package recovery must verify the original entry step");
                 assertEquals(1L, rows.getFirst().getAgentVersionId());

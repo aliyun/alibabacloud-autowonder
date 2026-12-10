@@ -29,8 +29,8 @@ function constructedNotification() {
 function baseInput(overrides: Partial<Parameters<typeof showBrowserNotification>[0]> = {}) {
   return {
     key: 'notification:10002:10018:9',
-    title: '工单有新评论',
-    body: '请查看评论',
+    title: 'New comment on the work item',
+    body: 'Please review the comment',
     workspaceId: 10002,
     userId: 10018,
     onClick: vi.fn(),
@@ -126,7 +126,7 @@ describe('showBrowserNotification', () => {
 
     expect(result).toBe(notification);
     expect(claim).toHaveBeenCalledWith('notification:10002:10018:9', 1000);
-    expect(construct).toHaveBeenCalledWith('工单有新评论', { body: '请查看评论' });
+    expect(construct).toHaveBeenCalledWith('New comment on the work item', { body: 'Please review the comment' });
   });
 
   it('skips when another tab already claimed the key', async () => {

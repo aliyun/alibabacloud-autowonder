@@ -13,7 +13,7 @@ describe('qoder model catalog helpers', () => {
     ['QODER_CN_CLI', 'qodercn'],
     ['CLAUDE_CODE', undefined],
     [undefined, undefined],
-    // 历史数据的 clientKind 为 null 时同样不算 Qoder 系，不得解析出 provider
+    // Legacy data with clientKind null is likewise not a Qoder-family client, so no provider may be resolved
     [null, undefined],
   ])('maps %s to its catalog provider', (clientKind, provider) => {
     expect(qoderProviderForClientKind(clientKind)).toBe(provider);
@@ -58,12 +58,12 @@ describe('qoder model catalog helpers', () => {
 
 it('resolves current-locale fallback options without changing defaults or catalog names', async () => {
   await i18n.changeLanguage('zh-CN');
-  expect(resolveQoderModelOptions([])[0]).toEqual({ value: 'auto', label: '自动（默认）' });
-  expect(qoderOptionsForModel('ultimate').reasoningEfforts[2]).toEqual({ value: 'high', label: '高' });
+  expect(resolveQoderModelOptions([])[0]).toEqual({ value: 'auto', label: 'Auto (default)' });
+  expect(qoderOptionsForModel('ultimate').reasoningEfforts[2]).toEqual({ value: 'high', label: 'High' });
   await i18n.changeLanguage('en-US');
   expect(resolveQoderModelOptions([])[0]).toEqual({ value: 'auto', label: 'Auto (default)' });
   expect(qoderOptionsForModel('ultimate').defaultReasoningEffort).toBe('high');
   expect(qoderOptionsForModel('__proto__').defaultReasoningEffort).toBe('medium');
-  expect(resolveQoderModelOptions([{ id: 'auto', name: '用户模型名称' }])[0].label).toBe('用户模型名称');
+  expect(resolveQoderModelOptions([{ id: 'auto', name: 'User model name' }])[0].label).toBe('User model name');
   await i18n.changeLanguage('zh-CN');
 });

@@ -2,13 +2,13 @@ import { useAuthStore } from '@/shared/auth/store';
 import type { LoginResponse } from '@/shared/types/common';
 
 /**
- * 应用登录/SSO 响应：需要邮箱验证时只保存 15 分钟受限凭证，
- * 返回 true 表示调用方应跳转受限验证页；否则写入普通会话。
+ * Apply a login/SSO response: when email verification is required, only save the 15-minute restricted credential
+ * and return true to tell the caller to navigate to the restricted verification page; otherwise write a normal session.
  */
 export function applyLoginResponse(resp: LoginResponse): boolean {
   const store = useAuthStore.getState();
   if (resp.sessionPurpose === 'EMAIL_VERIFICATION') {
-    // 进入受限模式前丢弃旧会话令牌，避免旧 access/refresh 继续参与请求。
+    // Discard old session tokens before entering restricted mode, so old access/refresh tokens no longer participate in requests.
     store.clearSession();
     store.setRestrictedToken(resp.restrictedToken ?? null);
     store.setUser(resp.user);

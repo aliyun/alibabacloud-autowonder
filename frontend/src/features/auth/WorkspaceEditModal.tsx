@@ -53,7 +53,7 @@ export function WorkspaceEditModal({ workspace, onClose }: WorkspaceEditModalPro
   };
 
   return <Modal className="ws-modal" width={520} centered styles={{ mask: { backgroundColor: 'rgba(0,0,0,.45)' } }}
-    // 原型用原生 dialog，关闭后不把焦点还给「编辑」触发按钮；antd 默认还原会留下 :focus-visible 主题色描边。
+    // The prototype uses a native dialog and does not return focus to the "Edit" trigger button after closing; antd's default focus restoration leaves a :focus-visible themed outline.
     focusTriggerAfterClose={false}
     title={workspace ? t('workspace.editTitle', { name: workspace.name }) : ''}
     open={workspace !== null} okText={t('action.save')} cancelText={t('action.cancel')}

@@ -19,15 +19,21 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 工单产物对外只读分享：SDLC/Agent（dispatch 凭证）或工作区成员经 MCP expose 工具决定
- * 哪些产物对外可见（仅结论类，Agent 自查脱敏）；外部读者（如 Aone 工单评论用户）凭
- * workitem 级分享令牌免登录只读访问，令牌在首次暴露产物时生成、长期有效。
+ * Read-only external sharing of work item artifacts: SDLC/Agents (dispatch credentials) or workspace
+ * members decide via the MCP expose tool which artifacts are publicly visible (conclusion files only;
+ * the Agent self-checks and redacts sensitive content). External readers (e.g. users commenting on Aone
+ * work items) get login-free read-only access with a workitem-level share token, generated when an
+ * artifact is first exposed and valid long-term.
  *
- * 轮次语义：按 name 解析时若有 dispatchId（dispatch 凭证强制为自己所在派发），只在该派发
- * 内解析；MCP 本轮申请由 ArtifactShareRequestService 持久化等待，绝不回退上一轮同名产物。
+ * Dispatch semantics: when resolving by name with a dispatchId (dispatch credentials are forced to their
+ * own dispatch), resolution stays within that dispatch; MCP requests for the current dispatch are
+ * persisted and awaited by ArtifactShareRequestService, never falling back to a same-named artifact
+ * from an earlier dispatch.
  *
- * 快照语义：首次暴露时把内容固化到独立 share key（external_share_ref）；此后同派发同名
- * 重传只覆盖 live oss_ref 与 artifact 行，不改写快照，已分享链接永远呈现首次暴露时的内容。
+ * Snapshot semantics: on first exposure the content is frozen into a separate share key
+ * (external_share_ref); later re-uploads of the same name in the same dispatch only overwrite the live
+ * oss_ref and the artifact row, never the snapshot, so shared links always show the content from first
+ * exposure.
  */
 @Service
 public class ExternalArtifactShareService {
@@ -59,12 +65,12 @@ public class ExternalArtifactShareService {
         if (artifactId == null && (name == null || name.isBlank())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.share.selector_required", null,
-                    "artifactId 与 name 至少提供一个");
+                    "Provide at least one of artifactId or name");
         }
         if (dispatchId != null && dispatchId <= 0) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.share.dispatch_id_invalid", null,
-                    "dispatchId 必须是正整数");
+                    "dispatchId must be a positive integer");
         }
         WorkitemDO workitem = workitemDao.findById(workitemId);
         if (workitem == null || !Long.valueOf(workspaceId).equals(workitem.getTenantId())) {
@@ -84,7 +90,7 @@ public class ExternalArtifactShareService {
             if (dispatchId != null) {
                 throw BizException.keyed(ErrorCode.ARTIFACT_NOT_FOUND,
                         "artifact.share.dispatch_artifact_missing", null,
-                        "该派发下未找到此产物（本轮可能尚未上传，请勿回退历史轮次）");
+                        "The artifact was not found in this dispatch. It may not have been uploaded yet; do not fall back to an earlier dispatch");
             }
             throw new BizException(ErrorCode.ARTIFACT_NOT_FOUND);
         }
@@ -100,7 +106,7 @@ public class ExternalArtifactShareService {
         return result;
     }
 
-    /** 工单级最新版本（人工暴露存量产物场景）。 */
+    /** Latest version at the work item level (manual exposure of existing artifacts). */
     private ArtifactDO findByLogicalName(long workspaceId, long workitemId, String name) {
         String wanted = logicalName(name.trim());
         for (ArtifactDO candidate : artifactDao.listByWorkitem(workspaceId, workitemId)) {
@@ -111,7 +117,7 @@ public class ExternalArtifactShareService {
         return null;
     }
 
-    /** 仅在指定派发内解析；listByDispatch 按 id 倒序，唯一键保证同名至多一行。 */
+    /** Resolves only within the given dispatch; listByDispatch orders by id descending, and the unique key guarantees at most one row per name. */
     private ArtifactDO findByLogicalNameInDispatch(long workspaceId, long dispatchId, String name) {
         String wanted = logicalName(name.trim());
         for (ArtifactDO candidate : artifactDao.listByDispatch(workspaceId, dispatchId)) {
@@ -123,12 +129,16 @@ public class ExternalArtifactShareService {
     }
 
     /**
-     * 快照固化（CAS）：先读 live 内容写入"候选"key（带随机后缀，并发各方互不覆盖），
-     * 再由 markExternalExposed 的 external_share_ref IS NULL 条件原子选定引用——竞败者
-     * 的候选对象成为无引用孤儿（不可达，可被桶生命周期清理），不影响已生效快照。
-     * 注意：候选 key 不能用确定性名字，否则并发窗口内 live 对象更新时，后完成方仍会
-     * 覆盖先选定方的快照内容。
-     * ponytail: 全量字节内存复制，上限 50MB（daemon 上传单文件上限）；超大产物再改流式。
+     * Snapshot freezing (CAS): first read the live content and write it to a "candidate" key (with a
+     * random suffix so concurrent writers never overwrite each other), then markExternalExposed
+     * atomically selects the reference via its external_share_ref IS NULL condition — losers' candidate
+     * objects become unreferenced orphans (unreachable, cleanable by bucket lifecycle rules) without
+     * affecting the effective snapshot.
+     * Note: candidate keys must not use deterministic names; otherwise, if the live object is updated
+     * within the concurrency window, a later finisher would still overwrite the snapshot content chosen
+     * by the earlier winner.
+     * ponytail: full in-memory byte copy, capped at 50MB (the daemon's single-file upload limit);
+     * switch to streaming for larger artifacts.
      */
     private void snapshotOnFirstExpose(ArtifactDO artifact, String expectedSha256) {
         ArtifactDO exposed = artifactDao.findExternalExposed(artifact.getTenantId(), artifact.getWorkitemId(),
@@ -162,14 +172,14 @@ public class ExternalArtifactShareService {
             if (!actual.equals(expectedSha256)) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID,
                         "artifact.share.digest_mismatch", null,
-                        "分享内容 SHA-256 不匹配，未公开此版本");
+                        "The shared content SHA-256 does not match. This version has not been published");
             }
         } catch (NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }
     }
 
-    /** 候选快照文件名含随机段，防止并发覆盖。 */
+    /** Candidate snapshot file names include a random segment to prevent concurrent overwrites. */
     private static String candidateSuffix(String logicalName) {
         byte[] bytes = new byte[12];
         RANDOM.nextBytes(bytes);
@@ -193,7 +203,7 @@ public class ExternalArtifactShareService {
         return artifactDao.findExternalExposed(tenantId, workitemId, artifactId);
     }
 
-    /** 对外只读快照内容；live oss_ref 的后续变化不影响此处返回。 */
+    /** Read-only external snapshot content; later changes to the live oss_ref do not affect what is returned here. */
     public byte[] loadContent(ArtifactDO artifact) {
         String snapshotRef = artifact.getExternalShareRef();
         if (snapshotRef == null) {
@@ -226,7 +236,7 @@ public class ExternalArtifactShareService {
         if (workitemDao.updateExternalShareTokenIfAbsent(workitem.getId(), workitem.getTenantId(), token) == 1) {
             return token;
         }
-        // 并发首写竞败：回读取胜者令牌，保证同工单令牌唯一稳定
+        // Lost the concurrent first-write race: read back the winner's token so each work item keeps a single stable token
         WorkitemDO fresh = workitemDao.findById(workitem.getId());
         if (fresh == null || fresh.getExternalShareToken() == null) {
             throw new BizException(ErrorCode.WORKITEM_NOT_FOUND);

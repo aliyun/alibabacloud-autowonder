@@ -13,8 +13,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 写入入口必须按事务边界分流：真正的事务里随事务走，AFTER_COMMIT 回调（无同步）里独立提交，
- * 否则实时发布会读到尚未提交的行（E2E F6）。
+ * The write entry point must branch on transaction boundaries: inside a real transaction it follows that transaction,
+ * while AFTER_COMMIT callbacks (no synchronization) commit independently — otherwise the realtime publish would read an uncommitted row (E2E F6).
  */
 class NotificationPersisterTest {
 

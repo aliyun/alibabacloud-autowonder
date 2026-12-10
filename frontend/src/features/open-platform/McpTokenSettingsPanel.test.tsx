@@ -49,13 +49,13 @@ describe('McpTokenSettingsPanel', () => {
       </QueryClientProvider>,
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: '复制 MCP 服务地址' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Copy MCP endpoint' }));
 
-    expect(await screen.findByText('自动复制失败，请手动复制')).toBeInTheDocument();
-    expect(screen.queryByText('已复制')).not.toBeInTheDocument();
+    expect(await screen.findByText('Automatic copy failed. Please copy manually')).toBeInTheDocument();
+    expect(screen.queryByText('Copied')).not.toBeInTheDocument();
   });
 
-  it('prioritizes Qoder config and collapses other clients under 更多客户端接入', async () => {
+  it('prioritizes Qoder config and collapses other clients under More clients', async () => {
     server.use(
       http.get('/api/mcp/tokens', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null, data: [],
@@ -75,22 +75,22 @@ describe('McpTokenSettingsPanel', () => {
       </QueryClientProvider>,
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: /新建令牌/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /创\s*建/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /New token/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Create/ }));
 
-    const qoderHeader = await screen.findByText('Qoder 接入配置');
+    const qoderHeader = await screen.findByText('Qoder configuration');
     expect(await screen.findByText(/"mcpServers"/)).toBeInTheDocument();
-    const moreHeader = screen.getByText('更多客户端接入');
+    const moreHeader = screen.getByText('More clients');
     expect(qoderHeader.compareDocumentPosition(moreHeader) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByText('Codex 接入配置')).not.toBeInTheDocument();
+    expect(screen.queryByText('Codex configuration')).not.toBeInTheDocument();
 
     await userEvent.click(moreHeader);
-    expect(await screen.findByText('Codex 接入配置')).toBeInTheDocument();
-    expect(await screen.findByText('Claude 接入配置')).toBeInTheDocument();
-    expect(await screen.findByText('Cursor 接入配置')).toBeInTheDocument();
+    expect(await screen.findByText('Codex configuration')).toBeInTheDocument();
+    expect(await screen.findByText('Claude configuration')).toBeInTheDocument();
+    expect(await screen.findByText('Cursor configuration')).toBeInTheDocument();
   });
 
-  it('hides 更多客户端接入 when the deployment is a community edition', async () => {
+  it('hides More clients when the deployment is a community edition', async () => {
     server.use(
       http.get('/api/mcp/tokens', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null, data: [],
@@ -125,11 +125,11 @@ describe('McpTokenSettingsPanel', () => {
       </QueryClientProvider>,
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: /新建令牌/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /创\s*建/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /New token/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Create/ }));
 
-    expect(await screen.findByText('Qoder 接入配置')).toBeInTheDocument();
-    expect(screen.queryByText('更多客户端接入')).not.toBeInTheDocument();
+    expect(await screen.findByText('Qoder configuration')).toBeInTheDocument();
+    expect(screen.queryByText('More clients')).not.toBeInTheDocument();
   });
 
   it('shows the placeholder MCP service address in path-token format', async () => {
@@ -172,8 +172,8 @@ describe('McpTokenSettingsPanel', () => {
       </QueryClientProvider>,
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: /新建令牌/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /创\s*建/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /New token/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Create/ }));
 
     expect((await screen.findAllByDisplayValue('https://community.example/api/mcp/awmcp_test_token/')).length).toBeGreaterThan(0);
     expect(screen.queryByDisplayValue(/token=awmcp_test_token/)).not.toBeInTheDocument();

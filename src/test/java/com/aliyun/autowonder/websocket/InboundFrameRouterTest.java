@@ -121,7 +121,7 @@ class InboundFrameRouterTest {
                         ExecutionSourceType.WORKITEM, 200L));
         stubAcceptedDecision();
 
-        // Issue 2：catch-all warn 补 reason token，与服务侧措辞一致、供 grep 统一。
+        // Issue 2: the catch-all warn carries a reason token, matching the service-side wording for unified grep.
         List<String> warns = captureRouterWarns(() -> router.route(
                 sessionWithBasic(1L, 10L, 100L, basicRemote),
                 "{\"type\":\"TASK_RESULT\",\"dispatchId\":55,\"success\":true,\"resultSummary\":\"done\","
@@ -130,7 +130,7 @@ class InboundFrameRouterTest {
         assertTrue(warns.stream().anyMatch(m -> m.contains("debug log report ignored")
                         && m.contains("dispatchId=55")
                         && m.contains("reason=DEBUG_LOG_REPORT_IGNORED")),
-                "catch-all warn 必须带 reason token：" + warns);
+                "the catch-all warn must carry a reason token: " + warns);
         verify(basicRemote).sendText(argThat(text -> text.contains("\"accepted\":true")));
     }
 
@@ -140,7 +140,7 @@ class InboundFrameRouterTest {
                 mock(com.aliyun.autowonder.debuglog.DebugLogService.class);
         router.setDebugLogService(debugLogService);
         RemoteEndpoint.Basic basicRemote = mock(RemoteEndpoint.Basic.class);
-        // owner 必须非空：否则 guard 在 owner==null 处短路，测不到「段缺失」这条路径
+        // owner must be non-null: otherwise the guard short-circuits at owner==null and the "missing section" path is never tested
         when(dispatchService.artifactOwnerForInbound(100L, 55L))
                 .thenReturn(new com.aliyun.autowonder.artifact.ArtifactOwnerRef(
                         ExecutionSourceType.WORKITEM, 200L));
@@ -152,7 +152,7 @@ class InboundFrameRouterTest {
         verifyNoInteractions(debugLogService);
     }
 
-    /** 捕获 InboundFrameRouter 在 action 执行期间产生的 WARN 级格式化消息。 */
+    /** Captures the WARN-level formatted messages InboundFrameRouter produces while the action runs. */
     @Test
     void legacyRetryableResultDoesNotAckAndDeleteTheOldRuntimeOutbox() throws Exception {
         var coordinator=mock(com.aliyun.autowonder.dispatch.DispatchResultCoordinator.class);
@@ -724,13 +724,13 @@ class InboundFrameRouterTest {
 
         workflowRouter.route(session(1L, 10L, 100L),
                 "{\"type\":\"TASK_GUIDANCE_ACK\",\"guidanceId\":77,\"dispatchId\":42," +
-                        "\"status\":\"APPLIED\",\"replyMarkdown\":\"收到，已转入正式工作流程。\"," +
-                        "\"workflowPlan\":{\"targetAgentId\":40044,\"targetStepHint\":\"冲突上下文获取与复现\"}}");
+                        "\"status\":\"APPLIED\",\"replyMarkdown\":\"Received; transitioned to the formal workflow.\"," +
+                        "\"workflowPlan\":{\"targetAgentId\":40044,\"targetStepHint\":\"Conflict context gathering and reproduction\"}}");
 
         InOrder order = inOrder(workflowService, guidanceService);
         order.verify(workflowService).applyFromExecutor(eq(100L), eq(1L), eq(42L), any());
         order.verify(guidanceService).acknowledge(100L, 1L, 77L, "APPLIED", null,
-                "收到，已转入正式工作流程。");
+                "Received; transitioned to the formal workflow.");
     }
 
     @Test
@@ -743,11 +743,11 @@ class InboundFrameRouterTest {
 
         workflowRouter.route(session(1L, 10L, 100L),
                 "{\"type\":\"TASK_GUIDANCE_ACK\",\"guidanceId\":77,\"dispatchId\":42," +
-                        "\"status\":\"APPLIED\",\"replyMarkdown\":\"收到，已转入正式工作流程。\"," +
+                        "\"status\":\"APPLIED\",\"replyMarkdown\":\"Received; transitioned to the formal workflow.\"," +
                         "\"workflowPlan\":{\"targetAgentId\":40044,\"targetStepHint\":\"interaction\"}}");
 
         verify(guidanceService).acknowledge(eq(100L), eq(1L), eq(77L), eq("FAILED"),
-                contains("正式工作流程创建失败"), isNull());
+                contains("Failed to create the formal workflow"), isNull());
         verify(guidanceService, never()).acknowledge(anyLong(), anyLong(), anyLong(), eq("APPLIED"),
                 any(), any());
     }
@@ -994,7 +994,7 @@ class InboundFrameRouterTest {
 
 
 
-    /** 捕获 InboundFrameRouter 在 action 执行期间产生的 WARN 级格式化消息。 */
+    /** Captures the WARN-level formatted messages InboundFrameRouter produces while the action runs. */
     private static List<String> captureRouterWarns(Runnable action) {
         Logger logger = (Logger) LogManager.getLogger(InboundFrameRouter.class);
         Level previousLevel = logger.getLevel();

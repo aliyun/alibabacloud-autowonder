@@ -13,7 +13,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 把「新通知已持久化」这件事推给该通知的接收者，正文不含在事件里，前端凭 ID 走鉴权详情接口取内容。
+ * Pushes "a new notification has been persisted" to that notification's recipient; the body is not in the event —
+ * the frontend fetches the content by ID through the authorized detail endpoint.
  */
 @Component
 public class NotificationRealtimePublisher {
@@ -34,11 +35,12 @@ public class NotificationRealtimePublisher {
     }
 
     /**
-     * 发布绑定「确实完成的提交」：有事务同步时只在 afterCompletion(STATUS_COMMITTED) 发布，
-     * 回滚不发布；没有同步说明写入已由 {@link NotificationPersister} 独立提交，直接发布。
+     * Publishing is bound to "a commit that actually completed": with transaction synchronization, publish only in
+     * afterCompletion(STATUS_COMMITTED), never on rollback; without synchronization the write was already committed
+     * independently by {@link NotificationPersister}, so publish directly.
      *
-     * <p>不再做可见性探测与等待：AFTER_COMMIT 回调内那条连接要等监听器返回才提交，
-     * 任何窗口内探测都必然失败（E2E F6），改为先独立提交再发布。
+     * <p>No more visibility probing and waiting: inside an AFTER_COMMIT callback that connection only commits after
+     * the listener returns, so any probe within the window is guaranteed to fail (E2E F6); instead commit independently first, then publish.
      */
     public void publishAfterCommit(NotificationDO notification) {
         if (!isPublishable(notification)) {
@@ -82,7 +84,7 @@ public class NotificationRealtimePublisher {
         try (Jedis jedis = redisManager.getJedisPool().getResource()) {
             jedis.publish(channel, JSON.toJSONString(frame));
         } catch (Exception e) {
-            // 可恢复的投递异常不能把已成功的业务写入变成失败。
+            // A recoverable delivery exception must not turn an already-successful business write into a failure.
             log.warn("notification realtime publish failed channel={}: {}", channel, e.getMessage());
         }
     }

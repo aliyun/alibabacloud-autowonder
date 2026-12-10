@@ -5,11 +5,15 @@
 Community installations seed four system `squad_template` rows from
 `docs/autowonder-community-templates.sql`:
 
-1. `独立开发者` with one developer.
-2. `开发+评审双人组` with developer and code reviewer.
-3. `标准研发交付小队` with developer, reviewer, and tester.
-4. `全链路研发协作小队` with requirement clarification, project management,
-   development, review, testing, conflict resolution, and DBA roles.
+1. `独立开发者` (Solo developer) with one developer.
+2. `开发+评审双人组` (Developer + reviewer duo) with developer and code reviewer.
+3. `标准研发交付小队` (Standard delivery squad) with developer, reviewer, and tester.
+4. `全链路研发协作小队` (Full-cycle collaboration squad) with requirement clarification,
+   project management, development, review, testing, conflict resolution, and DBA roles.
+
+The four Chinese names above are canonical persisted identifiers: the seed upserts
+by name and the deployment Skill's database postcheck SQL-matches these exact
+strings, so they must not be translated or renamed.
 
 The first three templates are community-safe exports of the verified development
 templates. The seven-role template is based on the verified AutoWonder

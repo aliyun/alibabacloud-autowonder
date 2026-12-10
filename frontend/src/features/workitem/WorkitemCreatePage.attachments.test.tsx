@@ -17,8 +17,8 @@ function createdWorkitem(id: number) {
   return {
     id,
     workType: 'REQ',
-    title: '带图片的工单',
-    contentMd: '粘贴截图',
+    title: 'Work item with images',
+    contentMd: 'Pasted screenshot',
     priority: 2,
     assigneeType: 'HUMAN',
     assigneeRef: 10000,
@@ -35,8 +35,8 @@ function renderPage() {
       <MemoryRouter initialEntries={['/workitems/new']}>
         <Routes>
           <Route path="/workitems/new" element={<WorkitemCreatePage />} />
-          <Route path="/workitems/:id" element={<div>工单详情</div>} />
-          <Route path="/workitems" element={<div>工单列表</div>} />
+          <Route path="/workitems/:id" element={<div>Work item detail</div>} />
+          <Route path="/workitems" element={<div>Work item list</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -48,8 +48,8 @@ function clipboardWith(files: File[]) {
 }
 
 async function fillForm() {
-  await userEvent.type(screen.getByLabelText('标题'), '带图片的工单');
-  await userEvent.type(screen.getByLabelText('描述'), '粘贴截图');
+  await userEvent.type(screen.getByLabelText('Title'), 'Work item with images');
+  await userEvent.type(screen.getByLabelText('Description'), 'Pasted screenshot');
 }
 
 describe('WorkitemCreatePage attachments', () => {
@@ -74,14 +74,14 @@ describe('WorkitemCreatePage attachments', () => {
     renderPage();
 
     await fillForm();
-    fireEvent.paste(screen.getByLabelText('描述'), {
+    fireEvent.paste(screen.getByLabelText('Description'), {
       clipboardData: clipboardWith([new File([new Uint8Array(8)], 'image.png', { type: 'image/png' })]),
     });
 
     expect(await screen.findByText(/^粘贴-.*\.png$/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
-    expect(await screen.findByText('工单详情')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail')).toBeInTheDocument();
     expect(uploadCalls).toBe(1);
     expect(appendSpy).toHaveBeenCalledWith('files', expect.objectContaining({
       name: expect.stringMatching(/^粘贴-.*\.png$/),
@@ -90,21 +90,21 @@ describe('WorkitemCreatePage attachments', () => {
 
   it('keeps pasting plain text when the clipboard carries no files', async () => {
     renderPage();
-    const description = screen.getByLabelText('描述') as HTMLTextAreaElement;
-    fireEvent.change(description, { target: { value: '纯文本内容' } });
+    const description = screen.getByLabelText('Description') as HTMLTextAreaElement;
+    fireEvent.change(description, { target: { value: 'Plain text content' } });
 
     fireEvent.paste(description, {
-      clipboardData: { files: [], items: [], getData: () => '纯文本内容' },
+      clipboardData: { files: [], items: [], getData: () => 'Plain text content' },
     });
 
-    expect(description).toHaveValue('纯文本内容');
-    expect(screen.queryByRole('button', { name: /移除附件/ })).not.toBeInTheDocument();
+    expect(description).toHaveValue('Plain text content');
+    expect(screen.queryByRole('button', { name: /Remove attachment/ })).not.toBeInTheDocument();
   });
 
   it('stages a pasted screenshot even when the clipboard also has text', async () => {
     renderPage();
 
-    fireEvent.paste(screen.getByLabelText('描述'), {
+    fireEvent.paste(screen.getByLabelText('Description'), {
       clipboardData: {
         files: [new File([new Uint8Array(8)], 'rich.png', { type: 'image/png' })],
         items: [],
@@ -122,14 +122,14 @@ describe('WorkitemCreatePage attachments', () => {
     renderPage();
     await fillForm();
 
-    fireEvent.paste(screen.getByLabelText('描述'), {
+    fireEvent.paste(screen.getByLabelText('Description'), {
       clipboardData: clipboardWith([
         new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.png', { type: 'image/png' }),
       ]),
     });
 
     expect(screen.queryByText(/^粘贴-.*\.png$/)).not.toBeInTheDocument();
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('单个附件大小不能超过 5 MB'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Each attachment must be 5 MB or smaller.'));
   });
 
   it('still opens the created work item when the attachment upload fails', async () => {
@@ -147,15 +147,15 @@ describe('WorkitemCreatePage attachments', () => {
     renderPage();
 
     await fillForm();
-    fireEvent.paste(screen.getByLabelText('描述'), {
+    fireEvent.paste(screen.getByLabelText('Description'), {
       clipboardData: clipboardWith([new File([new Uint8Array(8)], 'shot.png', { type: 'image/png' })]),
     });
     await screen.findByText(/^粘贴-.*\.png$/);
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
-    expect(await screen.findByText('工单详情')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail')).toBeInTheDocument();
     expect(uploadCalls).toBe(1);
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('附件上传失败，工单已创建，请在详情页重新上传。'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Attachments could not be uploaded. The work item was created; retry from its detail page.'));
   });
 
   it('submits without uploading after the staged file is removed', async () => {
@@ -174,11 +174,11 @@ describe('WorkitemCreatePage attachments', () => {
       target: { files: [new File([new Uint8Array(8)], 'plain.png', { type: 'image/png' })] },
     });
     expect(await screen.findByText('plain.png')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '移除附件 plain.png' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove attachment plain.png' }));
 
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
-    expect(await screen.findByText('工单详情')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail')).toBeInTheDocument();
     expect(uploadCalls).toBe(0);
   });
 });

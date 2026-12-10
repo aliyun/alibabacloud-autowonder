@@ -6,7 +6,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** 可读时长：分钟 / 小时 / 天；不足一分钟单独提示，避免显示 0 分钟。 */
+/** Readable duration: minutes / hours / days; under a minute gets its own label to avoid showing 0 minutes. */
 export function formatElapsed(elapsedMs: number, translate: Translate): string {
   if (elapsedMs < MINUTE) {
     return translate('duration.lessThanMinute');
@@ -21,8 +21,8 @@ export function formatElapsed(elapsedMs: number, translate: Translate): string {
 }
 
 /**
- * 工作台耗时单元格：数字员工取本轮派发起止，真人取最近一次指派后的等待时长。
- * 缺失可靠起点或终点时只显示「—」（与原型一致），不拼接状态说明。
+ * Workbench duration cell: agents use this round's dispatch start/end; humans use the wait time since the latest assignment.
+ * When a reliable start or end is missing, show only "—" (matching the prototype) without appending status explanations.
  */
 export function durationText(
   item: Pick<Workitem, 'roundStartedAt' | 'roundEndedAt' | 'statusCategory'>,

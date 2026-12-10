@@ -112,7 +112,7 @@ class DispatchServiceResultTest {
     void onProgressPersistsRuntimeStepEvent() {
         when(dispatchDao.findById(500L)).thenReturn(at(DispatchStatus.ACKED));
         JSONObject frame = JSONObject.parseObject("""
-                {"type":"TASK_PROGRESS","dispatchId":500,"resultSummary":"step.started","stepOrder":3,"stepName":"自测","message":"开始自测"}
+                {"type":"TASK_PROGRESS","dispatchId":500,"resultSummary":"step.started","stepOrder":3,"stepName":"Self-test","message":"Start self-test"}
                 """);
 
         service.onProgress(TENANT, 500L, frame);
@@ -126,8 +126,8 @@ class DispatchServiceResultTest {
         assertEquals(400L, event.getAgentId());
         assertEquals("step.started", event.getEventType());
         assertEquals(3, event.getStepOrder());
-        assertEquals("自测", event.getStepName());
-        assertEquals("开始自测", event.getMessage());
+        assertEquals("Self-test", event.getStepName());
+        assertEquals("Start self-test", event.getMessage());
         verify(auditLogService).record(argThat(record ->
                 record.getTenantId() == TENANT
                         && Long.valueOf(400L).equals(record.getActorId())
@@ -184,8 +184,8 @@ class DispatchServiceResultTest {
         JSONObject frame = new JSONObject();
         frame.put("type", "TASK_PROGRESS");
         frame.put("resultSummary", "step.started");
-        frame.put("message", "进".repeat(1200));
-        frame.put("error", "错".repeat(1200));
+        frame.put("message", "x".repeat(1200));
+        frame.put("error", "e".repeat(1200));
 
         service.onProgress(TENANT, 500L, frame);
 
@@ -199,7 +199,7 @@ class DispatchServiceResultTest {
     void onProgressDoesNotTreatFrameTypeOrStepNameAsRuntimeEventType() {
         when(dispatchDao.findById(500L)).thenReturn(at(DispatchStatus.ACKED));
         JSONObject frame = JSONObject.parseObject("""
-                {"type":"TASK_PROGRESS","dispatchId":500,"resultSummary":"step.started","stepOrder":3,"name":"自测","message":"开始自测"}
+                {"type":"TASK_PROGRESS","dispatchId":500,"resultSummary":"step.started","stepOrder":3,"name":"Self-test","message":"Start self-test"}
                 """);
 
         service.onProgress(TENANT, 500L, frame);
@@ -208,7 +208,7 @@ class DispatchServiceResultTest {
         verify(runtimeEventDao).insert(cap.capture());
         DispatchRuntimeEventDO event = cap.getValue();
         assertEquals("step.started", event.getEventType());
-        assertEquals("自测", event.getStepName());
+        assertEquals("Self-test", event.getStepName());
     }
 
     @Test
@@ -477,7 +477,7 @@ class DispatchServiceResultTest {
     @Test
     void onResultTruncatesErrorToDatabaseLimit() {
         when(dispatchDao.findById(500L)).thenReturn(at(DispatchStatus.RUNNING));
-        String oversized = "错".repeat(600);
+        String oversized = "e".repeat(600);
 
         service.onResult(TENANT, 500L, false, null, oversized);
 

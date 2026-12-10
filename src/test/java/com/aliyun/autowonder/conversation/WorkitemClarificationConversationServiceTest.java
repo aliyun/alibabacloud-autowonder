@@ -111,7 +111,7 @@ class WorkitemClarificationConversationServiceTest {
         when(runtimePresence.supportsProtocolFeature(9L, "CONVERSATION_TURN_CANCEL")).thenReturn(true);
         AgentDO agent = new AgentDO();
         agent.setId(3L);
-        agent.setName("澄清数字人");
+        agent.setName("Clarification agent");
         when(agentDao.findById(3L)).thenReturn(agent);
 
         ClarificationConversationVO vo = service.getConversation(1L, 10011L, 77L);
@@ -221,7 +221,7 @@ class WorkitemClarificationConversationServiceTest {
         verify(turnDao, never()).findNextQueuedInbound(anyLong(), anyLong());
     }
 
-    /** S14：前端据此决定是否启用卡片交互入口，必须随 feature 变化。 */
+    /** S14: the frontend decides whether to enable the card interaction entry from this; it must follow feature changes. */
     @Test
     void getConversationReportsAcpInteractionSupportedWhenRuntimeNegotiatesFeature() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
@@ -244,7 +244,7 @@ class WorkitemClarificationConversationServiceTest {
         assertFalse(service.getConversation(1L, 10011L, 77L).isAcpInteractionSupported());
     }
 
-    /** 执行器离线时卡片提交必然失败，不该把交互入口亮出来。 */
+    /** While the executor is offline, card submission is bound to fail; the interaction entry should not light up. */
     @Test
     void getConversationHidesAcpInteractionWhenExecutorOffline() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
@@ -256,7 +256,7 @@ class WorkitemClarificationConversationServiceTest {
         assertFalse(service.getConversation(1L, 10011L, 77L).isAcpInteractionSupported());
     }
 
-    /** 浏览器刷新后要能从服务端状态恢复未解决卡片，而不是把用户卡在空白处。 */
+    /** After a browser refresh, unresolved cards must be recoverable from server state instead of stranding the user on a blank spot. */
     @Test
     void getConversationEchoesPendingElicitationsForRefreshRecovery() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
@@ -280,7 +280,7 @@ class WorkitemClarificationConversationServiceTest {
                 vo.getPendingElicitations().get(0).getRequestedSchema());
     }
 
-    /** 列表接口不该为每个会话都去查挂起卡片，那是详情页才需要的数据。 */
+    /** The list API should not query pending cards for every conversation; that data is needed only on the detail page. */
     @Test
     void listConversationsDoesNotLoadPendingElicitations() {
         when(convDao.listByBizRef(1L, "WORKITEM_CLARIFICATION", "WORKITEM", 10011L, 3L))
@@ -291,7 +291,7 @@ class WorkitemClarificationConversationServiceTest {
         verify(elicitationService, never()).listPending(anyLong(), anyLong());
     }
 
-    /** 默认打开最近一次会话只需要列表形态的身份信息，正文仍由详情接口加载。 */
+    /** Opening the latest conversation by default needs only list-shaped identity info; the body is still loaded by the detail API. */
     @Test
     void getLatestConversationReturnsIdentityWithoutHistory() {
         when(convDao.findLatestByBizRefWithoutAgent(1L, "WORKITEM_CLARIFICATION", "WORKITEM", 10011L))
@@ -308,7 +308,7 @@ class WorkitemClarificationConversationServiceTest {
         verify(elicitationService, never()).listPending(anyLong(), anyLong());
     }
 
-    /** 该工单没有任何会话时返回 null：前端据此继续走本地记忆/选人页，而不是报错。 */
+    /** Return null when the work item has no conversations: the frontend then continues to its local memory / agent picker page instead of erroring. */
     @Test
     void getLatestConversationReturnsNullWhenWorkitemHasNoConversation() {
         when(convDao.findLatestByBizRefWithoutAgent(1L, "WORKITEM_CLARIFICATION", "WORKITEM", 10011L))
@@ -317,7 +317,7 @@ class WorkitemClarificationConversationServiceTest {
         assertNull(service.getLatestConversation(1L, 10011L));
     }
 
-    /** 最近会话属于工作空间共享数据：查询必须带调用方租户，不能跨工作空间串数据。 */
+    /** The latest conversation is workspace-shared data: queries must carry the caller's tenant and never leak across workspaces. */
     @Test
     void getLatestConversationScopesQueryToCallerTenant() {
         when(convDao.findLatestByBizRefWithoutAgent(7L, "WORKITEM_CLARIFICATION", "WORKITEM", 10011L))
@@ -337,7 +337,7 @@ class WorkitemClarificationConversationServiceTest {
         verify(elicitationService).reply(1L, 77L, "req-1", "accept", "{\"q0\":\"A\"}", null);
     }
 
-    /** S16 的回答侧对偶：跨工单猜 conversationId 必须在触达卡片之前就被拒。 */
+    /** The answer-side dual of S16: guessing a conversationId across work items must be rejected before touching the card. */
     @Test
     void replyElicitationRejectsConversationFromOtherWorkitem() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
@@ -367,7 +367,7 @@ class WorkitemClarificationConversationServiceTest {
                 conv.getChannelConversationId(), "clarify", "web-clarification:77:client-1", null, 42L);
     }
 
-    /** E2E 回归：执行器离线返回可判定的业务错误码，而不是落到 10000 系统错误。 */
+    /** E2E regression: an offline executor returns a decidable business error code instead of falling into the 10000 system error. */
     @Test
     void submitTurnReportsCodedErrorWhenNoExecutorAvailable() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
@@ -406,7 +406,7 @@ class WorkitemClarificationConversationServiceTest {
                 java.util.List.of(5L, 6L), 90L);
     }
 
-    /** 用户消息落库即刷新活跃时间：默认会话选择不能等到执行器 ack 或回复结束。 */
+    /** Persisting the user message refreshes the activity time immediately: default conversation selection must not wait for the executor ack or the reply to finish. */
     @Test
     void submitTurnRefreshesConversationActivityTime() {
         AgentConversationDO conv = clarificationConversation(10011L);
@@ -427,7 +427,7 @@ class WorkitemClarificationConversationServiceTest {
         assertNotNull(lastTurnAt.getValue());
     }
 
-    /** 新建的空会话没有对话记录：不能伪造 last_turn_at，否则它会抢占默认会话。 */
+    /** A newly created empty conversation has no dialogue record: do not fake last_turn_at, otherwise it would grab the default conversation slot. */
     @Test
     void createConversationLeavesActivityTimeEmpty() {
         AgentDO agent = new AgentDO();
@@ -500,7 +500,7 @@ class WorkitemClarificationConversationServiceTest {
     void getConversationAttachesHistoryAttachmentsPerTurn() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
         when(turnDao.listHistoryPage(1L, 77L, null, 51, false)).thenReturn(java.util.List.of(
-                turn(1L, "IN", "带图的问题"), turn(2L, "OUT", "回答")));
+                turn(1L, "IN", "question with an image"), turn(2L, "OUT", "answer")));
         com.aliyun.autowonder.conversation.dto.ClarificationAttachmentVO image =
                 com.aliyun.autowonder.conversation.dto.ClarificationAttachmentVO.builder()
                         .id(5L).name("shot.png").contentType("image/png").size(12L)
@@ -529,11 +529,11 @@ class WorkitemClarificationConversationServiceTest {
     private void mockConversationWithHistory() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
         when(turnDao.listHistoryPage(1L, 77L, null, 51, false)).thenReturn(java.util.List.of(
-                turn(1L, "IN", "第一个问题"),
-                turn(2L, "OUT", "第一段回答")));
+                turn(1L, "IN", "first question"),
+                turn(2L, "OUT", "first part of the answer")));
     }
 
-    /** 修复要求 3：命令快照（Redis 种子）失败时，已有历史仍完整返回且内容与顺序不变。 */
+    /** Fix requirement 3: when the command snapshot (Redis seed) fails, existing history still returns in full with unchanged content and order. */
     @Test
     void getConversationReturnsHistoryWhenCommandsSnapshotFails() {
         mockConversationWithHistory();
@@ -542,12 +542,12 @@ class WorkitemClarificationConversationServiceTest {
         ClarificationConversationVO vo = service.getConversation(1L, 10011L, 77L);
 
         assertEquals(2, vo.getTurns().size());
-        assertEquals("第一个问题", vo.getTurns().get(0).getContent());
-        assertEquals("第一段回答", vo.getTurns().get(1).getContent());
+        assertEquals("first question", vo.getTurns().get(0).getContent());
+        assertEquals("first part of the answer", vo.getTurns().get(1).getContent());
         assertTrue(vo.getAvailableCommands().isEmpty());
     }
 
-    /** 修复要求 3：挂起卡片查询失败降级为空，不阻断已有历史返回。 */
+    /** Fix requirement 3: a failed pending-card query degrades to empty and never blocks returning existing history. */
     @Test
     void getConversationReturnsHistoryWhenPendingElicitationsFail() {
         mockConversationWithHistory();
@@ -559,7 +559,7 @@ class WorkitemClarificationConversationServiceTest {
         assertTrue(vo.getPendingElicitations().isEmpty());
     }
 
-    /** 修复要求 3：在线状态查询失败按离线降级，不阻断已有历史返回。 */
+    /** Fix requirement 3: a failed online-status query degrades to offline and never blocks returning existing history. */
     @Test
     void getConversationReturnsHistoryWhenExecutorPresenceFails() {
         mockConversationWithHistory();
@@ -573,7 +573,7 @@ class WorkitemClarificationConversationServiceTest {
         assertFalse(vo.isAcpInteractionSupported());
     }
 
-    /** 在线判定成功但协议能力协商失败：按不支持降级，历史照常返回。 */
+    /** Online check succeeds but protocol feature negotiation fails: degrade to unsupported; history returns as usual. */
     @Test
     void getConversationReturnsHistoryWhenProtocolFeatureNegotiationFails() {
         mockConversationWithHistory();
@@ -590,7 +590,7 @@ class WorkitemClarificationConversationServiceTest {
         assertFalse(vo.isAcpInteractionSupported());
     }
 
-    /** 未绑定执行器的会话走降级兜底分支：能力位全部为 false，历史不受影响。 */
+    /** A conversation never bound to an executor takes the degradation fallback branch: all capability flags false, history unaffected. */
     @Test
     void getConversationTreatsUnboundExecutorAsOffline() {
         mockConversationWithHistory();
@@ -604,7 +604,7 @@ class WorkitemClarificationConversationServiceTest {
         assertEquals(2, vo.getTurns().size());
     }
 
-    /** runtimePresence 缺失（未装配）同样降级为离线，不抛 NPE。 */
+    /** A missing runtimePresence (not wired) also degrades to offline without throwing an NPE. */
     @Test
     void getConversationDegradesWhenRuntimePresenceMissing() {
         WorkitemClarificationConversationService bare =
@@ -619,7 +619,7 @@ class WorkitemClarificationConversationServiceTest {
         assertFalse(vo.isExecutorOnline());
     }
 
-    /** 历史正文读取失败必须显式报错：绝不伪造成功空数组（工单 55411 修复要求 3）。 */
+    /** A failed history-content read must error explicitly: never fake a successful empty array (work item 55411 fix requirement 3). */
     @Test
     void getConversationFailsExplicitlyWhenHistoryReadFails() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
@@ -629,7 +629,7 @@ class WorkitemClarificationConversationServiceTest {
         assertThrows(RuntimeException.class, () -> service.getConversation(1L, 10011L, 77L));
     }
 
-    /** 列表页的在线位同样降级：presence 故障不能让会话列表整体失败。 */
+    /** The list page's online flag degrades the same way: a presence failure must not fail the whole conversation list. */
     @Test
     void listConversationsDegradesWhenExecutorPresenceFails() {
         when(convDao.listByBizRef(1L, "WORKITEM_CLARIFICATION", "WORKITEM", 10011L, 3L))
@@ -646,12 +646,12 @@ class WorkitemClarificationConversationServiceTest {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
         AgentConversationTurnDO turn = new AgentConversationTurnDO();
         turn.setId(55L); turn.setDirection("OUT"); turn.setStatus("CANCELED");
-        turn.setContent("响应已终止");
+        turn.setContent("Response stopped.");
         turn.setSourceContext("{\"senderNick\":\"private\",\"conversationDisplay\":{\"content\":{\"code\":\"CANCELED\",\"args\":{}}}}");
         when(turnDao.listHistoryPage(1L, 77L, null, 51, false)).thenReturn(java.util.List.of(turn));
         var json = com.aliyun.autowonder.json.JSON.parseObject(com.aliyun.autowonder.json.JSON.toJSONString(
                 service.getConversation(1L, 10011L, 77L).getTurns().get(0)));
-        assertEquals("响应已终止", json.getString("content"));
+        assertEquals("Response stopped.", json.getString("content"));
         assertFalse(json.containsKey("sourceContext"));
         assertFalse(json.toJSONString().contains("private"));
         assertNotNull(json.getJSONObject("display"));
@@ -676,8 +676,8 @@ class WorkitemClarificationConversationServiceTest {
             assertEquals(switch(branch) {case "wrong" -> "This conversation does not belong to this Workitem.";
                 case "agent" -> "Agent not found."; default -> "Conversation not found.";}, result.getMessage());
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.SIMPLIFIED_CHINESE);
-            assertEquals(switch(branch) {case "wrong" -> "此会话不属于当前工单。";
-                case "agent" -> "数字员工不存在。"; default -> "会话不存在。";},
+            assertEquals(switch(branch) {case "wrong" -> "This conversation does not belong to this Workitem.";
+                case "agent" -> "Agent not found."; default -> "Conversation not found.";},
                 new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleIllegalArg(error).getMessage());
 
         } finally {org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();}

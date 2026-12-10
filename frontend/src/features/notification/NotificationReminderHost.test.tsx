@@ -60,8 +60,8 @@ function notification(id: number, overrides: Partial<Notification> = {}): Notifi
   return {
     id,
     type: 'WATCHED_COMMENT',
-    title: `标题 ${id}`,
-    content: `内容 ${id}`,
+    title: `Title ${id}`,
+    content: `Content ${id}`,
     link: null,
     refType: 'WORKITEM',
     refId: 42,
@@ -101,11 +101,11 @@ beforeEach(() => {
   useAuthStore.getState().setUser({
     id: 10018,
     username: 'alice',
-    nickname: '爱丽丝',
+    nickname: 'Alice',
     email: 'alice@example.com',
   });
   useAuthStore.getState().setCurrentWorkspace(
-    { id: 10002, name: '星云工坊', description: '' },
+    { id: 10002, name: 'Nebula Workshop', description: '' },
     'READ_WRITE',
   );
   getNotificationMock.mockReset();
@@ -130,8 +130,8 @@ describe('NotificationReminderHost', () => {
     expect(realtime.channel).toBe('notification:10002:10018');
     emit(9);
 
-    expect(await screen.findByText('标题 9')).toBeInTheDocument();
-    expect(screen.getByText('内容 9')).toBeInTheDocument();
+    expect(await screen.findByText('Title 9')).toBeInTheDocument();
+    expect(screen.getByText('Content 9')).toBeInTheDocument();
     expect(getNotificationMock).toHaveBeenCalledWith(9);
   });
 
@@ -143,8 +143,8 @@ describe('NotificationReminderHost', () => {
     emit(9);
     emit(9);
 
-    expect(await screen.findByText('标题 9')).toBeInTheDocument();
-    expect(screen.getAllByText('标题 9')).toHaveLength(1);
+    expect(await screen.findByText('Title 9')).toBeInTheDocument();
+    expect(screen.getAllByText('Title 9')).toHaveLength(1);
     expect(getNotificationMock).toHaveBeenCalledTimes(1);
   });
 
@@ -158,12 +158,12 @@ describe('NotificationReminderHost', () => {
     renderHost();
     emit(9);
 
-    await screen.findByText('标题 9');
+    await screen.findByText('Title 9');
     await waitFor(() => expect(showBrowserNotificationMock).toHaveBeenCalledTimes(1));
     expect(showBrowserNotificationMock.mock.calls[0][0]).toMatchObject({
       key: 'notification:10002:10018:9',
-      title: '标题 9',
-      body: '内容 9',
+      title: 'Title 9',
+      body: 'Content 9',
       workspaceId: 10002,
       userId: 10018,
     });
@@ -175,7 +175,7 @@ describe('NotificationReminderHost', () => {
     renderHost();
     emit(9);
 
-    await screen.findByText('标题 9');
+    await screen.findByText('Title 9');
     expect(showBrowserNotificationMock).not.toHaveBeenCalled();
   });
 
@@ -195,10 +195,10 @@ describe('NotificationReminderHost', () => {
     renderHost();
     emit(9);
 
-    expect(await screen.findByText('通知内容加载失败')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '重试' }));
+    expect(await screen.findByText('Could not load the notification')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByText('标题 9')).toBeInTheDocument();
+    expect(await screen.findByText('Title 9')).toBeInTheDocument();
   });
 
   it('discards a stale response after the identity changed', async () => {
@@ -213,7 +213,7 @@ describe('NotificationReminderHost', () => {
 
     act(() => {
       useAuthStore.getState().setCurrentWorkspace(
-        { id: 20002, name: '另一个空间', description: '' },
+        { id: 20002, name: 'Another workspace', description: '' },
         'READ_WRITE',
       );
     });
@@ -221,7 +221,7 @@ describe('NotificationReminderHost', () => {
       resolveLoad(notification(9));
     });
 
-    expect(screen.queryByText('标题 9')).not.toBeInTheDocument();
+    expect(screen.queryByText('Title 9')).not.toBeInTheDocument();
     expect(showBrowserNotificationMock).not.toHaveBeenCalled();
   });
 
@@ -230,12 +230,12 @@ describe('NotificationReminderHost', () => {
 
     renderHost();
     emit(9);
-    await screen.findByText('标题 9');
+    await screen.findByText('Title 9');
 
-    await userEvent.click(screen.getByRole('button', { name: '查看详情' }));
+    await userEvent.click(screen.getByRole('button', { name: 'View details' }));
 
     expect(screen.getByTestId('location')).toHaveTextContent('/notifications?notificationId=9');
-    expect(screen.queryByText('标题 9')).not.toBeInTheDocument();
+    expect(screen.queryByText('Title 9')).not.toBeInTheDocument();
   });
 
   it('stacks multiple reminders and dismisses them all at once', async () => {
@@ -245,13 +245,13 @@ describe('NotificationReminderHost', () => {
     emit(9);
     emit(8);
 
-    expect(await screen.findByText('2 条新通知')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '关闭全部提醒' })).toBeInTheDocument();
+    expect(await screen.findByText('2 new notifications')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dismiss all reminders' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '关闭全部提醒' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss all reminders' }));
 
-    expect(screen.queryByText('2 条新通知')).not.toBeInTheDocument();
-    expect(screen.queryByText('标题 8')).not.toBeInTheDocument();
+    expect(screen.queryByText('2 new notifications')).not.toBeInTheDocument();
+    expect(screen.queryByText('Title 8')).not.toBeInTheDocument();
   });
 
   it('expands a stacked group and shows every reminder', async () => {
@@ -260,13 +260,13 @@ describe('NotificationReminderHost', () => {
     renderHost();
     emit(9);
     emit(8);
-    await screen.findByText('2 条新通知');
+    await screen.findByText('2 new notifications');
 
-    await userEvent.click(screen.getByRole('button', { name: /^展\s*开$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Expand$/ }));
 
-    expect(await screen.findByText('标题 9')).toBeInTheDocument();
-    expect(screen.getByText('标题 8')).toBeInTheDocument();
-    expect(screen.getByText(/已暂停移除/)).toBeInTheDocument();
+    expect(await screen.findByText('Title 9')).toBeInTheDocument();
+    expect(screen.getByText('Title 8')).toBeInTheDocument();
+    expect(screen.getByText(/Expiry paused/)).toBeInTheDocument();
   });
 
   it('refreshes persistent state on reconnect without replaying reminders', async () => {
@@ -276,7 +276,7 @@ describe('NotificationReminderHost', () => {
     act(() => realtime.reconnect?.());
 
     expect(getNotificationMock).not.toHaveBeenCalled();
-    expect(screen.queryByText(/新通知/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/New notification/)).not.toBeInTheDocument();
   });
 });
 
@@ -290,14 +290,14 @@ describe('E2E rework regressions', () => {
       emit(8);
       await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
-      fireEvent.click(screen.getByRole('button', { name: /^展\s*开$/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Expand$/ }));
       await act(async () => { vi.advanceTimersByTime(50_000); });
 
-      // 内层滚动容器上的滚动必须算用户操作；绑在外层 section 时该事件不会冒泡到这里。
+      // Scrolling on the inner scroll container must count as user activity; bound to the outer section, this event would not bubble here.
       fireEvent.scroll(screen.getByTestId('notification-reminder-list'));
       await act(async () => { vi.advanceTimersByTime(20_000); });
 
-      expect(screen.getByText(/已暂停移除/)).toBeInTheDocument();
+      expect(screen.getByText(/Expiry paused/)).toBeInTheDocument();
       expect(screen.getByTestId('notification-reminder-list')).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
@@ -305,44 +305,44 @@ describe('E2E rework regressions', () => {
   });
 
   it('removes a reminder whose notification no longer exists (F2)', async () => {
-    getNotificationMock.mockRejectedValue(new ApiError(ErrorCodes.NOT_FOUND, '通知不存在', null));
+    getNotificationMock.mockRejectedValue(new ApiError(ErrorCodes.NOT_FOUND, 'Notification not found', null));
 
     renderHost();
     emit(9);
 
     await waitFor(() => {
-      expect(screen.queryByRole('region', { name: '新通知' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'New notification' })).not.toBeInTheDocument();
     });
-    // 404 会按 150/300ms 退避重试，三次都失败才移除。
+    // A 404 retries with 150/300ms backoff; the reminder is removed only after all three attempts fail.
     expect(getNotificationMock).toHaveBeenCalledTimes(3);
-    expect(screen.queryByRole('button', { name: '重试' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
   });
 
   it('keeps the reminder when a transient 404 is followed by a successful read (F5)', async () => {
     getNotificationMock
-      .mockRejectedValueOnce(new ApiError(ErrorCodes.NOT_FOUND, '通知不存在', null))
+      .mockRejectedValueOnce(new ApiError(ErrorCodes.NOT_FOUND, 'Notification not found', null))
       .mockResolvedValueOnce(notification(9));
 
     renderHost();
     emit(9);
 
-    expect(await screen.findByText('标题 9')).toBeInTheDocument();
+    expect(await screen.findByText('Title 9')).toBeInTheDocument();
     expect(getNotificationMock).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('region', { name: '新通知' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'New notification' })).toBeInTheDocument();
   });
 
   it('keeps the reminder when only the third read succeeds (F6)', async () => {
     getNotificationMock
-      .mockRejectedValueOnce(new ApiError(ErrorCodes.NOT_FOUND, '通知不存在', null))
-      .mockRejectedValueOnce(new ApiError(ErrorCodes.NOT_FOUND, '通知不存在', null))
+      .mockRejectedValueOnce(new ApiError(ErrorCodes.NOT_FOUND, 'Notification not found', null))
+      .mockRejectedValueOnce(new ApiError(ErrorCodes.NOT_FOUND, 'Notification not found', null))
       .mockResolvedValueOnce(notification(9));
 
     renderHost();
     emit(9);
 
-    expect(await screen.findByText('标题 9')).toBeInTheDocument();
+    expect(await screen.findByText('Title 9')).toBeInTheDocument();
     expect(getNotificationMock).toHaveBeenCalledTimes(3);
-    expect(screen.getByRole('region', { name: '新通知' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'New notification' })).toBeInTheDocument();
   });
 
   it('keeps the retry entry for transient load failures', async () => {
@@ -351,8 +351,8 @@ describe('E2E rework regressions', () => {
     renderHost();
     emit(9);
 
-    expect(await screen.findByText('通知内容加载失败')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
+    expect(await screen.findByText('Could not load the notification')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 
   it('reserves at least 24px on both sides on narrow screens (F3)', async () => {
@@ -360,9 +360,9 @@ describe('E2E rework regressions', () => {
 
     renderHost();
     emit(9);
-    await screen.findByText('标题 9');
+    await screen.findByText('Title 9');
 
-    const host = screen.getByRole('region', { name: '新通知' });
+    const host = screen.getByRole('region', { name: 'New notification' });
     const style = host.getAttribute('style') ?? '';
     expect(style).toContain('right: 24px');
     expect(style).toContain('calc(100vw - 48px)');

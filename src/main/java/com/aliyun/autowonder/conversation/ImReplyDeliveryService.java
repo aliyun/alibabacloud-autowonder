@@ -42,13 +42,13 @@ public class ImReplyDeliveryService {
     private static final int MAX_ERROR_LENGTH = 1000;
 
     static final String ERROR_DINGTALK_LEASE_EXPIRED =
-            "钉钉回复发送结果未知（租约过期），未自动重发";
+            "DingTalk reply send result unknown (lease expired); not automatically resent";
     static final String ERROR_FEISHU_LEASE_EXPIRED =
-            "飞书回复发送结果未知（租约过期且已超出重试窗口）";
-    static final String ERROR_MISSING_SOURCE = "缺少原入站消息，回复未投递";
-    static final String ERROR_MISSING_CONVERSATION = "会话不存在，回复未投递";
-    static final String ERROR_EMPTY_REPLY = "回复内容为空，未投递";
-    static final String ERROR_NO_SINK = "该渠道不支持主动回复，未投递";
+            "Feishu reply send result unknown (lease expired and retry window exceeded)";
+    static final String ERROR_MISSING_SOURCE = "Original inbound message missing; reply not delivered";
+    static final String ERROR_MISSING_CONVERSATION = "Conversation not found; reply not delivered";
+    static final String ERROR_EMPTY_REPLY = "Reply content is empty; not delivered";
+    static final String ERROR_NO_SINK = "This channel does not support proactive replies; not delivered";
 
     private final AgentConversationTurnDao turnDao;
     private final AgentConversationDao convDao;

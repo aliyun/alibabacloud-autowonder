@@ -1,31 +1,31 @@
-# 好 SDLC 的三条正面标准
+# The Three Positive Criteria for a Good SDLC
 
-## 1. 硬模板(实证有效)
-- 固定小节标题
-- 无内容填「无」
-- 不得自由发挥
+## 1. Hard template (empirically effective)
+- Fixed section headings
+- Write "none" when there is no content
+- Do not improvise
 
-实测效果:输出体量是散文式的 1/4(752 vs 2944 字符),字段完整度 10/10。
+Measured effect: output volume is 1/4 of prose-style (752 vs 2944 characters), field completeness 10/10.
 
-## 2. 明确分支判据
-- 首次/返工有清晰判据(如"有无前序反馈")
-- 每个分支给出具体动作
-- 不允许模糊地带
+## 2. Clear branch criteria
+- First-time/rework has clear criteria (e.g., "whether there is prior feedback")
+- Each branch gives concrete actions
+- No ambiguous gray area allowed
 
-## 3. 环境约束 + 兜底
-- 明确"什么不能做"(如"不启动整个 Spring Boot")
-- 对客观限制给降级路径(如"标注为不适用,不据此判定失败")
-- 不因环境缺失而让步骤卡死
+## 3. Environment constraints + fallback
+- Make clear "what must not be done" (e.g., "do not start the whole Spring Boot")
+- Give a fallback path for objective limitations (e.g., "mark as not applicable; do not judge failure based on it")
+- Do not let a step get stuck because of a missing environment
 
-## SDLC 自检清单
+## SDLC Self-Check Checklist
 
-对每个步骤问:
-- [ ] 每个动作是否有规模约束(budget notes)?
-- [ ] 每个度量是否给了工具与口径?
-- [ ] 点名的每个工具,执行环境/包内是否真的有?
-- [ ] 是否有反事实禁令?
-- [ ] 输出要求是否为硬模板?
-- [ ] 是否有大段兜平台缺口的降级散文?
-- [ ] 是否声明了可复用上游产出?
-- [ ] checklist / gatePolicy 是否非空?
-- [ ] 有长命令的步骤,是否有一句"当前回合内拿到结果 + 鼓励并行发起 + 不要结束回合去等"?(抄 `detectors/sdlc-bad-patterns.md` 特征 8 的模板;只要这一句,不要展开写回合预算和失败后果,也不要写成"禁止用 `&`"——那会连并发一起禁掉)
+For each step, ask:
+- [ ] Does every action have a scale constraint (budget notes)?
+- [ ] Does every metric specify a tool and a basis?
+- [ ] Is each named tool actually present in the execution environment/package?
+- [ ] Are there counterfactual prohibitions?
+- [ ] Is the output requirement a hard template?
+- [ ] Is there a long fallback prose passage papering over platform gaps?
+- [ ] Is reusable upstream output declared?
+- [ ] Are checklist / gatePolicy non-empty?
+- [ ] For steps with long commands, is there a sentence "get results within the current turn + encourage parallel launching + do not end the turn to wait"? (copy the template from pattern 8 in `detectors/sdlc-bad-patterns.md`; only this sentence — do not expand into turn budgets and failure consequences, and do not write "forbidden to use `&`", which would ban concurrency too)

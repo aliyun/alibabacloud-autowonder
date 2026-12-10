@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * SMTP 发信适配的失败路径：本机 1 号端口拒绝连接，连接阶段即失败，
- * 用于覆盖三种加密方式与免认证分支，不发起真实投递。
+ * Failure paths of the SMTP delivery adapter: local port 1 refuses connections, so it fails at the connect stage;
+ * used to cover the three encryption modes and the no-auth branch without any real delivery.
  */
 class SmtpMailSenderTest {
 

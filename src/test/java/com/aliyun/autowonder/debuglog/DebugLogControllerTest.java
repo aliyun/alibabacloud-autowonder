@@ -37,7 +37,7 @@ class DebugLogControllerTest {
     private DebugLogDao debugLogDao;
     private ObjectStorage storage;
 
-    /** naming/key 集群已抽到 {@link DebugLogObjectNamer}（S11 前置项 1），按共享 namer(...) helper 装配。 */
+    /** The naming/key cluster has been extracted to {@link DebugLogObjectNamer} (S11 prerequisite 1); wired via the shared namer(...) helper. */
     private DebugLogService realService(V037MapperMode mapperMode) {
         debugLogDao = mock(DebugLogDao.class);
         storage = mock(ObjectStorage.class);
@@ -103,7 +103,7 @@ class DebugLogControllerTest {
                 new Date(1_700_000_000_000L), 200, 0);
     }
 
-    /** S12 质量审查 Minor#3：offset 数学（page-1）*size 钉死，page=3&size=50 → offset=100。 */
+    /** S12 quality review Minor#3: pin the offset math (page-1)*size; page=3&size=50 → offset=100. */
     @Test
     void pageThreeWithSizeFiftyQueriesDaoAtOffsetOneHundred() {
         AutoWonderContext.get().setCurrentWorkspaceId(100L);
@@ -161,9 +161,11 @@ class DebugLogControllerTest {
     }
 
     /**
-     * S10 Minor#5 + S9 契约注记：查询 API 必须容忍非终态 dispatch_status（中转补插路径先记 RUNNING
-     * 临时值，由 TASK_RESULT 收尾），且 UPLOADED 行的 error_message 可非空（Writer Close 收尾注记）——
-     * VO 一律原样透出，语义由前端 S14 渲染（error 非空不得推断失败，展示为 warning）。
+     * S10 Minor#5 + S9 contract note: the query API must tolerate non-terminal dispatch_status (the
+     * relay backfill path records a temporary RUNNING value first, finalized by TASK_RESULT), and
+     * error_message may be non-null on UPLOADED rows (Writer Close finalization note) — the VO passes
+     * everything through unchanged; semantics are rendered by frontend S14 (a non-null error must
+     * not be inferred as failure; displayed as a warning).
      */
     @Test
     void provisionalDispatchStatusAndUploadedErrorNotePassThroughUnchanged() {

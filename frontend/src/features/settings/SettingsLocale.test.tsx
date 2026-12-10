@@ -41,7 +41,7 @@ function mount(element: React.ReactElement) {
     const router = createMemoryRouter([{ path: '/settings', element }], { initialEntries: ['/settings?keep=raw'] });
     return { ...render(<QueryClientProvider client={client}><RouterProvider router={router}/></QueryClientProvider>), router, client };
 }
-const member = { userId: 2, username: 'dev', nickname: '<em>开发者</em>', email: 'dev@co.com', owner: false, accessLevel: 'READ_WRITE' as const, identityTags: ['原文'], readOnlyDomains: [], roleId: 12, roleCode: 'READ_WRITE', roleName: null, joinedAt: '2026-07-05' };
+const member = { userId: 2, username: 'dev', nickname: '<em>Developer</em>', email: 'dev@co.com', owner: false, accessLevel: 'READ_WRITE' as const, identityTags: ['original'], readOnlyDomains: [], roleId: 12, roleCode: 'READ_WRITE', roleName: null, joinedAt: '2026-07-05' };
 beforeEach(async () => {
     await locale('zh-CN');
     server.use(http.get('/api/workspaces/current/roles', () => ok(mockRoles)));
@@ -64,7 +64,7 @@ it('updates cached settings and password names without resetting drafts or refet
         finish = resolve;
     });
     const success = vi.spyOn(message, 'success');
-    server.use(http.get('/api/ai-usage/quota', () => ok({ maxCalls: 20000, maxTokens: null, concurrencyLimit: 8 })), http.get('/api/ai-usage', () => ok([{ scene: '<b>仓库扫描</b>', period: '原始', callCount: 1200, inputTokens: 3, outputTokens: 0 }])), http.get('/api/settings/AI', () => {
+    server.use(http.get('/api/ai-usage/quota', () => ok({ maxCalls: 20000, maxTokens: null, concurrencyLimit: 8 })), http.get('/api/ai-usage', () => ok([{ scene: '<b>Repository scan</b>', period: 'raw', callCount: 1200, inputTokens: 3, outputTokens: 0 }])), http.get('/api/settings/AI', () => {
         reads++;
         return ok([{ key: 'default_model', valueJson: 'qwen-max' }, { key: 'api_key', valueJson: '********', secret: true }]);
     }), http.put('/api/ai-usage/quota', async ({ request }) => {
@@ -76,11 +76,11 @@ it('updates cached settings and password names without resetting drafts or refet
         return ok(null);
     }));
     const { router, container } = mount(<SettingsPage />);
-    const model = await screen.findByLabelText('默认模型');
+    const model = await screen.findByLabelText('Default model');
     const secret = screen.getByLabelText('API Key');
-    const calls = screen.getByLabelText('月调用次数');
-    const tokens = screen.getByLabelText('月 Token 上限');
-    const concurrency = screen.getByLabelText('并发限制');
+    const calls = screen.getByLabelText('Monthly call limit');
+    const tokens = screen.getByLabelText('Monthly token limit');
+    const concurrency = screen.getByLabelText('Concurrency limit');
     await waitFor(() => expect(concurrency).toHaveValue('8'));
     await user.clear(concurrency);
     await waitFor(() => expect(concurrency).toHaveValue(''));
@@ -92,16 +92,16 @@ it('updates cached settings and password names without resetting drafts or refet
     expect(concurrency).toHaveValue('1');
     await user.clear(tokens);
     await user.clear(model);
-    await user.type(model, '原始模型');
+    await user.type(model, 'original model');
     await user.clear(secret);
-    await user.type(secret, 'synthetic-原文');
+    await user.type(secret, 'synthetic-original');
     await user.clear(calls);
     await user.type(calls, '30000');
     await locale('en-US');
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByLabelText('Default model')).toBe(model);
-    expect(model).toHaveValue('原始模型');
-    expect(secret).toHaveValue('synthetic-原文');
+    expect(model).toHaveValue('original model');
+    expect(secret).toHaveValue('synthetic-original');
     expect(calls).toHaveValue('30000');
     expect(reads).toBe(1);
     const show = screen.getByRole('button', { name: 'Show secret' });
@@ -109,12 +109,12 @@ it('updates cached settings and password names without resetting drafts or refet
     await user.keyboard('{Enter}');
     expect(secret).toHaveAttribute('type', 'text');
     await locale('zh-CN');
-    expect(screen.getByRole('button', { name: '隐藏密钥' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide secret' })).toBeInTheDocument();
     expect(secret).toHaveAttribute('type', 'text');
     expect(router.state.location.search).toBe('?keep=raw');
     expect(container.querySelector('b')).toBeNull();
-    expect(screen.getByText('<b>仓库扫描</b>')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '保存AI配置' }));
+    expect(screen.getByText('<b>Repository scan</b>')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save AI settings' }));
     await waitFor(() => expect(body).toBeDefined());
     await locale('en-US');
     expect(screen.getByRole('button', { name: 'Save AI settings' })).toHaveClass('ant-btn-loading');
@@ -123,7 +123,7 @@ it('updates cached settings and password names without resetting drafts or refet
     });
     await waitFor(() => expect(success).toHaveBeenCalledWith('AI settings saved'));
     expect(quota).toEqual({ maxCalls: 30000, maxTokens: null, concurrencyLimit: 1 });
-    expect(body).toEqual({ items: [{ key: 'default_model', valueJson: '原始模型', secret: false }, { key: 'request_timeout_seconds', valueJson: '', secret: false }, { key: 'api_key', valueJson: 'synthetic-原文', secret: true }] });
+    expect(body).toEqual({ items: [{ key: 'default_model', valueJson: 'original model', secret: false }, { key: 'request_timeout_seconds', valueJson: '', secret: false }, { key: 'api_key', valueJson: 'synthetic-original', secret: true }] });
 });
 it.each(['DINGTALK', 'FEISHU'])('keeps %s notification/system drafts and canonical preference keys across switches', async (provider) => {
     const user = localeUser();
@@ -135,14 +135,14 @@ it.each(['DINGTALK', 'FEISHU'])('keeps %s notification/system drafts and canonic
         return ok([{ key: `${key}_enabled`, valueJson: 'true' }]);
     }), http.get('/api/settings/SYSTEM', () => {
         reads++;
-        return ok([{ key: 'artifact_bucket', valueJson: '原文' }]);
+        return ok([{ key: 'artifact_bucket', valueJson: 'original' }]);
     }), http.put('/api/settings/NOTIFY', () => ok(null)), http.put('/api/notifications/prefs', async ({ request }) => {
         body = await request.json() as { items: import('./api').NotifyPrefItem[] };
         return ok(null);
     }));
     mount(<SettingsPage />);
-    await user.click(screen.getByRole('tab', { name: '通知配置' }));
-    const enabled = await screen.findByLabelText(provider === 'FEISHU' ? '启用飞书通知' : '启用钉钉通知');
+    await user.click(screen.getByRole('tab', { name: 'Notification settings' }));
+    const enabled = await screen.findByLabelText(provider === 'FEISHU' ? 'Enable Feishu notifications' : 'Enable DingTalk notifications');
     await user.clear(enabled);
     await user.type(enabled, 'false');
     await locale('en-US');
@@ -154,39 +154,39 @@ it.each(['DINGTALK', 'FEISHU'])('keeps %s notification/system drafts and canonic
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(enabled).toHaveValue('false');
     expect(reads).toBe(1);
-    await user.click(screen.getByRole('button', { name: '保存通知配置' }));
+    await user.click(screen.getByRole('button', { name: 'Save notification settings' }));
     await waitFor(() => expect(body).toBeDefined());
     expect(body.items[0]).toEqual({ type: 'WORKITEM_ASSIGNED', inApp: false, dingtalk: false, feishu: false });
-    await user.click(screen.getByRole('tab', { name: '系统配置' }));
-    const bucket = await screen.findByLabelText('产物 Bucket');
+    await user.click(screen.getByRole('tab', { name: 'System settings' }));
+    const bucket = await screen.findByLabelText('Artifact Bucket');
     await user.type(bucket, '-draft');
     const before = reads;
     await locale('en-US');
     expect(screen.getByLabelText('Artifact Bucket')).toBe(bucket);
-    expect(bucket).toHaveValue('原文-draft');
+    expect(bucket).toHaveValue('original-draft');
     await locale('zh-CN');
-    expect(bucket).toHaveValue('原文-draft');
+    expect(bucket).toHaveValue('original-draft');
     expect(reads).toBe(before);
 });
 it('localizes an independent member editor and held validation while preserving raw tags and access selection', async () => {
     const user = localeUser();
     const confirm = vi.fn();
-    mount(<MemberAccessModal roles={mockRoles} open member={{ ...member, identityTags: Array.from({ length: 8 }, (_, i) => `原文${i}`) }} loading={false} onClose={() => { }} onConfirm={confirm}/>);
-    const tags = screen.getByRole('combobox', { name: '身份标签' });
-    await user.type(tags, '<b>原文</b>{enter}');
-    await user.click(screen.getByRole('combobox', { name: '角色' }));
-    await user.click(screen.getByText('交付协作 / Delivery'));
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
-    await screen.findByText('身份标签最多 8 项');
+    mount(<MemberAccessModal roles={mockRoles} open member={{ ...member, identityTags: Array.from({ length: 8 }, (_, i) => `original${i}`) }} loading={false} onClose={() => { }} onConfirm={confirm}/>);
+    const tags = screen.getByRole('combobox', { name: 'Identity tags' });
+    await user.type(tags, '<b>original</b>{enter}');
+    await user.click(screen.getByRole('combobox', { name: 'Role' }));
+    await user.click(screen.getByText('Delivery Collaboration'));
+    await user.click(screen.getByRole('button', { name: /Save/ }));
+    await screen.findByText('Use at most 8 identity tags');
     await locale('en-US');
     expect(await screen.findByText('Use at most 8 identity tags')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Identity tags' })).toBe(tags);
-    expect(screen.getByRole('combobox', { name: 'Role' }).closest('.ant-select')).toHaveTextContent('交付协作 / Delivery');
+    expect(screen.getByRole('combobox', { name: 'Role' }).closest('.ant-select')).toHaveTextContent('Delivery Collaboration');
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-    expect(screen.getAllByText('<b>原文</b>')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('<b>original</b>')[0]).toBeInTheDocument();
     await locale('zh-CN');
-    expect(await screen.findByText('身份标签最多 8 项')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '关闭' })).toBeInTheDocument();
+    expect(await screen.findByText('Use at most 8 identity tags')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     expect(confirm).not.toHaveBeenCalled();
 });
 it('preserves member filters, owner selection and rejection draft while localizing portals and unknown codes safely', async () => {
@@ -204,10 +204,10 @@ it('preserves member filters, owner selection and rejection draft while localizi
         return ok([member]);
     }), http.get('/api/workspaces/current/membership', () => ok({ ...member, accessLevel: 'ADMIN' })), http.get('/api/workspaces/current/member-candidates', () => {
         candidateReads++;
-        return ok([{ userId: 3, nickname: '<b>候选人</b>', username: 'raw', email: 'new@co.com' }]);
+        return ok([{ userId: 3, nickname: '<b>Candidate</b>', username: 'raw', email: 'new@co.com' }]);
     }), http.get('/api/workspaces/current/access-requests', () => {
         reads++;
-        return ok([{ id: 8, requesterId: 2, requesterName: '<em>申请人</em>', requestedLevel: 'constructor', status: 'PENDING' }]);
+        return ok([{ id: 8, requesterId: 2, requesterName: '<em>Requester</em>', requestedLevel: 'constructor', status: 'PENDING' }]);
     }), http.post('/api/workspaces/current/access-requests/8/reject', async ({ request }) => {
         rejected = await request.json();
         await pending;
@@ -215,22 +215,22 @@ it('preserves member filters, owner selection and rejection draft while localizi
     }));
     const { router } = mount(<MemberRoleSettingsPage />);
     await screen.findByText('dev@co.com');
-    await waitFor(() => expect(screen.getByRole('button', { name: '添加成员' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: '添加成员' }));
-    const addDialog = screen.getByRole('dialog', { name: '添加成员' });
-    await user.type(within(addDialog).getByRole('combobox', { name: '搜索全局人员' }), '原文');
-    await user.click(await screen.findByText('<b>候选人</b> (new@co.com)'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add member' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Add member' }));
+    const addDialog = screen.getByRole('dialog', { name: 'Add member' });
+    await user.type(within(addDialog).getByRole('combobox', { name: 'Search people' }), 'original');
+    await user.click(await screen.findByText('<b>Candidate</b> (new@co.com)'));
     const candidateBefore = candidateReads;
-    await user.click(within(addDialog).getByRole('button', { name: /取\s*消/ }));
+    await user.click(within(addDialog).getByRole('button', { name: /Cancel/ }));
     await waitFor(() =>
-        expect(screen.queryByRole('dialog', { name: '添加成员' })).not.toBeInTheDocument());
-    await user.click(screen.getByRole('combobox', { name: '按角色筛选' }));
-    await user.click(screen.getAllByText('读写者').find((element) => element.classList.contains('ant-select-item-option-content'))!);
-    await waitFor(() => expect(screen.getByRole('button', { name: '移交 Owner' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: '移交 Owner' }));
-    const target = screen.getByRole('combobox', { name: '目标成员' });
+        expect(screen.queryByRole('dialog', { name: 'Add member' })).not.toBeInTheDocument());
+    await user.click(screen.getByRole('combobox', { name: 'Filter by role' }));
+    await user.click(screen.getAllByText('Collaborator').find((element) => element.classList.contains('ant-select-item-option-content'))!);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Transfer Owner' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Transfer Owner' }));
+    const target = screen.getByRole('combobox', { name: 'Target member' });
     await user.click(target);
-    await user.click(await screen.findByText('<em>开发者</em> (dev@co.com)'));
+    await user.click(await screen.findByText('<em>Developer</em> (dev@co.com)'));
     await locale('en-US');
     expect(screen.getByRole('dialog', { name: 'Transfer workspace Owner' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Target member' })).toBe(target);
@@ -246,19 +246,19 @@ it('preserves member filters, owner selection and rejection draft while localizi
     expect(within(enAddDialog).getByRole('combobox', { name: 'Role' })).toBeInTheDocument();
     expect(within(enAddDialog).getByRole('button', { name: 'Add member' })).toBeDisabled();
     await user.click(within(enAddDialog).getByRole('button', { name: 'Cancel' }));    await user.click(screen.getByRole('tab', { name: 'Access requests' }));
-    await screen.findByText('<em>申请人</em>');
+    await screen.findByText('<em>Requester</em>');
     expect(screen.getByText('constructor')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reject' }));
     const reason = screen.getByRole('textbox', { name: 'Rejection reason (optional)' });
-    await user.type(reason, '<b>拒绝原文</b>');
+    await user.type(reason, '<b>raw rejection</b>');
     await locale('zh-CN');
-    expect(screen.getByRole('textbox', { name: '拒绝原因（选填）' })).toBe(reason);
-    expect(reason).toHaveValue('<b>拒绝原文</b>');
-    expect(screen.getByText('拒绝 <em>申请人</em> 的「constructor」申请，申请人将保留当前角色。')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Rejection reason (optional)' })).toBe(reason);
+    expect(reason).toHaveValue('<b>raw rejection</b>');
+    expect(screen.getByText('Reject <em>Requester</em>\'s request for “constructor”; the requester keeps their current role.')).toBeInTheDocument();
     expect(reads).toBe(2);
     expect(router.state.location.search).toBe('?keep=raw&tab=requests');
-    await user.click(screen.getByRole('button', { name: '确认拒绝' }));
-    await waitFor(() => expect(rejected).toEqual({ reason: '<b>拒绝原文</b>' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm rejection' }));
+    await waitFor(() => expect(rejected).toEqual({ reason: '<b>raw rejection</b>' }));
     await locale('en-US');
     expect(screen.getByRole('button', { name: 'Confirm rejection' })).toHaveClass('ant-btn-loading');
     await act(async () => {
@@ -273,13 +273,13 @@ it('updates backups without refetching, preserves raw metadata and requests a fr
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => { });
     server.use(http.get('/api/workspaces/current/backups', () => {
         reads++;
-        return ok([{ id: 'raw-id', status: 'SUCCEEDED', createdAt: '2026-08-06T14:43:07Z', ossRef: '<b>存储</b>', sizeBytes: 1264128 }, { id: 'failure', status: 'FAILED', createdAt: 'raw-invalid', errorMessage: '原始错误' }, { id: 'unknown', status: 'constructor', createdAt: '' }]);
+        return ok([{ id: 'raw-id', status: 'SUCCEEDED', createdAt: '2026-08-06T14:43:07Z', ossRef: '<b>Storage</b>', sizeBytes: 1264128 }, { id: 'failure', status: 'FAILED', createdAt: 'raw-invalid', errorMessage: 'Raw error' }, { id: 'unknown', status: 'constructor', createdAt: '' }]);
     }), http.get('/api/workspaces/current/backups/raw-id/download', () => {
         signs++;
         return ok({ url: 'https://example.com/raw.zip' });
     }));
     mount(<ProjectBackupsPage />);
-    await screen.findByText('<b>存储</b>');
+    await screen.findByText('<b>Storage</b>');
     await locale('en-US');
     expect(screen.getByRole('heading', { name: 'Project configuration backups' })).toBeInTheDocument();
     expect(screen.getByText('Succeeded')).toBeInTheDocument();
@@ -287,7 +287,7 @@ it('updates backups without refetching, preserves raw metadata and requests a fr
     expect(screen.getByText(new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date('2026-08-06T14:43:07Z')))).toBeInTheDocument();
     expect(screen.getByText('raw-invalid')).toBeInTheDocument();
     expect(screen.getByText('constructor')).toBeInTheDocument();
-    expect(screen.getByText('原始错误')).toBeInTheDocument();
+    expect(screen.getByText('Raw error')).toBeInTheDocument();
     expect(reads).toBe(1);
     expect(signs).toBe(0);
     await user.click(screen.getAllByRole('button', { name: 'Download' })[0]);
@@ -295,7 +295,7 @@ it('updates backups without refetching, preserves raw metadata and requests a fr
     expect(signs).toBe(1);
     expect(screen.getAllByRole('button', { name: 'Download' })[1]).toBeDisabled();
     await locale('zh-CN');
-    expect(screen.getByText('成功')).toBeInTheDocument();
+    expect(screen.getByText('Succeeded')).toBeInTheDocument();
     expect(reads).toBe(1);
 });
 it.each([[0, '0 members'], [1, '1 member'], [2, '2 members']] as const)('uses a numeric plural count for %s members', async (count, total) => {
@@ -329,7 +329,7 @@ it('uses completion-time backup feedback and preserves the create request body',
     }));
     mount(<ProjectBackupsPage />);
     const user = localeUser();
-    await user.click(screen.getByRole('button', { name: '立即备份到云端' }));
+    await user.click(screen.getByRole('button', { name: 'Back up to cloud now' }));
     await waitFor(() => expect(body).toEqual({}));
     await locale('en-US');
     expect(screen.getByRole('button', { name: 'Back up to cloud now' })).toHaveClass('ant-btn-loading');

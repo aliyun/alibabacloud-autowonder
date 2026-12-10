@@ -10,7 +10,7 @@ interface ExecutionActionBarProps {
   attempt: DispatchAttempt;
   pending?: { dispatchId: number; action: ExecutionActionKind } | null;
   onAction: (action: ExecutionActionKind) => void;
-  // 侧栏轨道空间有限，主操作需要实心按钮建立唯一视觉焦点；工作台保持默认样式。
+  // The sidebar rail has limited space; the primary action needs a solid button to establish the single visual focus; the workbench keeps the default style.
   emphasis?: boolean;
 }
 

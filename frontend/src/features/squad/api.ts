@@ -46,7 +46,7 @@ export interface SquadSdlcStep {
 export interface SquadMember {
   agentId: number;
   agentName: string;
-  /** STANDARD=普通数字员工 / PLATFORM=平台数字人 */
+  /** STANDARD=regular agent / PLATFORM=platform agent */
   agentKind?: 'STANDARD' | 'PLATFORM';
   roleCode: string;
   roleName?: string;
@@ -126,10 +126,10 @@ export async function createSquad(params: { name: string; description?: string }
 }
 
 /**
- * 更新小队。后端 `PUT /api/squads/{id}` 混合了 PUT/PATCH 语义：
- * `name`/`description`/`owner_id` 无条件覆盖，只有 `debug_log_enabled` 走 COALESCE。
- * 因此调用方必须整对象提交（带上当前小队的 name/description/ownerId），
- * 只发单个字段会把未提交列写成 null（`name` 非空列会直接 500）。
+ * Update a squad. The backend `PUT /api/squads/{id}` mixes PUT/PATCH semantics:
+ * `name`/`description`/`owner_id` are overwritten unconditionally; only `debug_log_enabled` goes through COALESCE.
+ * Callers must therefore submit the whole object (including the squad's current name/description/ownerId);
+ * sending a single field would write the unsubmitted columns to null (`name` is NOT NULL and would cause a direct 500).
  */
 export async function updateSquad(
   id: number,
@@ -159,7 +159,7 @@ export async function removeSquadMember(squadId: number, agentId: number): Promi
 export interface SquadCopyCheck {
   eligible: boolean;
   missingOnlineVersions: { agentId: number; agentName: string }[];
-  /** 悬空引用（agent#/skill#/plugin#/environment_variable#/sdlc#），与版本无关。 */
+  /** Dangling references (agent#/skill#/plugin#/environment_variable#/sdlc#), independent of versions. */
   missingDependencies: string[];
 }
 
@@ -188,12 +188,12 @@ export async function checkSquadCopy(squadId: number): Promise<SquadCopyCheck> {
   return {
     eligible: resp.data?.eligible === true,
     missingOnlineVersions: resp.data?.missingOnlineVersions ?? [],
-    // 旧服务端响应没有该字段，缺省为空列表而不是 undefined。
+    // Older server responses lack this field; default to an empty list instead of undefined.
     missingDependencies: resp.data?.missingDependencies ?? [],
   };
 }
 
-/** 服务端分页的目标候选；过滤（源空间、已删除、权限）在服务端完成，前端只负责展示与选择。 */
+/** Server-paginated copy target candidates; filtering (source workspace, deleted, permissions) happens on the server; the frontend only displays and selects. */
 export async function listSquadCopyTargets(
   squadId: number,
   params: { keyword?: string; pageNum: number; pageSize: number },

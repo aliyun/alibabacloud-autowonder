@@ -22,13 +22,13 @@ class ImNotificationRecipientLocaleTest {
             var settings = context.getBean(UserSettingDao.class);
             when(settings.findLive(9L, "ui.locale")).thenReturn(setting("\"en-US\""));
             LocaleContextHolder.setLocale(Locale.CHINA);
-            var original = new ImNotificationTask("1:FEISHU:9", 1, 7, 42, 9, "AGENT", 3, "数字人", "rid", "<b>raw</b>");
+            var original = new ImNotificationTask("1:FEISHU:9", 1, 7, 42, 9, "AGENT", 3, "Agent", "rid", "<b>raw</b>");
             context.getBean(RedisImNotificationQueue.class).enqueue(original);
             var fields = ArgumentCaptor.forClass(Map.class);
             verify(redis).xadd(eq("autowonder:im-notification:stream"), fields.capture(), eq(10000L));
             var tree = new ObjectMapper().readTree((String) fields.getValue().get("payload"));
             assertEquals("1:FEISHU:9", tree.path("notificationKey").asText());
-            assertEquals("数字人", tree.path("actorDisplayName").asText());
+            assertEquals("Agent", tree.path("actorDisplayName").asText());
             assertEquals("<b>raw</b>", tree.path("workitemTitle").asText());
             assertEquals("en-US", tree.path("recipientLocale").asText());
             verify(settings, times(1)).findLive(9L, "ui.locale");
@@ -83,7 +83,7 @@ class ImNotificationRecipientLocaleTest {
                 var properties = c.getBean(ImNotificationProperties.class); properties.setConsumer("worker-1");
                 when(settings.findLive(9L, "ui.locale")).thenReturn(setting("\"en-US\""));
                 var task = new ImNotificationTask("100:" + channel + ":9", 100, 7, 42, 9, "SYSTEM", 0,
-                        "系统", "rid", "<b>{raw}</b>", "WORKITEM_ASSIGNED", null, null, null,
+                        "System", "rid", "<b>{raw}</b>", "WORKITEM_ASSIGNED", null, null, null,
                         "SYSTEM_NAME_FALLBACK", null, null);
                 queue.enqueue(task);
                 var fields = ArgumentCaptor.forClass(Map.class);
@@ -101,7 +101,7 @@ class ImNotificationRecipientLocaleTest {
                 when(identities.find(9L, channel)).thenReturn(identity);
                 when(c.getBean(PlatformImChannelConfigService.class).isReady(channel)).thenReturn(true);
                 var resolver = mock(ImNotificationMessageContextResolver.class);
-                when(resolver.resolve(any())).thenReturn(new ImNotificationMessageContext("raw workspace", "原始状态", "https://example.com", 7));
+                when(resolver.resolve(any())).thenReturn(new ImNotificationMessageContext("raw workspace", "Raw status", "https://example.com", 7));
                 var provider = c.getBean(ImProvider.class); when(c.getBean(ImProviderRegistry.class).require(channel)).thenReturn(provider);
                 doThrow(new ImDeliveryException(channel, true, "429", "fake-rid", null)).doNothing().when(provider).send(any());
                 var worker = new ImNotificationWorker(queue, new ImNotificationFormatter(), identities,
@@ -116,7 +116,7 @@ class ImNotificationRecipientLocaleTest {
                     var commands = ArgumentCaptor.forClass(ImSendCommand.class); verify(provider, times(2)).send(commands.capture());
                     assertEquals(commands.getAllValues().get(0), commands.getAllValues().get(1));
                     assertEquals("Work item assignment notification", commands.getValue().title());
-                    assertEquals("### Action required\n\n**Workspace**: raw workspace\n**Work item**: <b>{raw}</b>\n**Status**: 原始状态\n**Assigned by**: System\n\n[View Work item](https://example.com/workitems/42?workspaceId=7)", commands.getValue().markdown());
+                    assertEquals("### Action required\n\n**Workspace**: raw workspace\n**Work item**: <b>{raw}</b>\n**Status**: Raw status\n**Assigned by**: System\n\n[View Work item](https://example.com/workitems/42?workspaceId=7)", commands.getValue().markdown());
                     assertEquals("outer", org.slf4j.MDC.get("requestId"));
                     verify(redis).xack(properties.getStreamKey(), properties.getGroup(), "1-0");
                     verify(redis).setIfAbsent("autowonder:im-notification:delivered:100:" + channel + ":9", "1", 604800L);
@@ -144,8 +144,8 @@ class ImNotificationRecipientLocaleTest {
                 LocaleContextHolder.setLocale(Locale.US);
                 c.getBean(UserImIdentityService.class).sendTest(9L, "FEISHU");
                 var command = ArgumentCaptor.forClass(ImSendCommand.class); verify(c.getBean(ImProvider.class)).send(command.capture());
-                assertEquals("<b>{brand}'s</b> 协作通知测试成功", command.getValue().title());
-                assertEquals("## <b>{brand}'s</b> 协作通知测试成功\n\n你的 IM 协作通知配置可正常使用。", command.getValue().markdown());
+                assertEquals("<b>{brand}'s</b> collaboration notification test succeeded", command.getValue().title());
+                assertEquals("## <b>{brand}'s</b> collaboration notification test succeeded\n\nYour IM collaboration notifications are configured correctly.", command.getValue().markdown());
             } finally { LocaleContextHolder.resetLocaleContext(); }
         }
         try (var c = context()) {
@@ -163,7 +163,7 @@ class ImNotificationRecipientLocaleTest {
             var queue = c.getBean(RedisImNotificationQueue.class);
             var failure = new IllegalStateException("fake DAO failure");
             when(settings.findLive(9L, "ui.locale")).thenThrow(failure);
-            var legacy = "{\"notificationKey\":\"1:DINGTALK:9\",\"recipientUserId\":9,\"actorDisplayName\":\"系统\",\"future\":{\"a\":true}}";
+            var legacy = "{\"notificationKey\":\"1:DINGTALK:9\",\"recipientUserId\":9,\"actorDisplayName\":\"System\",\"future\":{\"a\":true}}";
             var task = new ObjectMapper().readValue(legacy, ImNotificationTask.class);
             assertSame(failure, assertThrows(IllegalStateException.class, () -> queue.enqueue(task)));
             verify(redis, never()).xadd(anyString(), anyMap(), anyLong());

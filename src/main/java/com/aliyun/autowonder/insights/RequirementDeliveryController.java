@@ -15,16 +15,17 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 /**
- * 需求交付指标（吞吐、时长、周目标完成比例）。处理时长目标复用用户级偏好接口
- * {@code /api/users/me/settings}，本控制器只读。
+ * Requirement delivery metrics (throughput, duration, weekly target completion ratio). The handling-duration target
+ * reuses the user-level settings API {@code /api/users/me/settings}; this controller is read-only.
  * <p>
- * 数据洞察「需求交付」tab 已下线（工单 #56970）。接口保留兼容既有调用方，行为不再演进；
- * 确认无调用方后可连同 Service/Dao/VO 与权限点整体删除。
+ * The "Requirements delivered" tab in Insights has been taken offline (work item #56970). The API is kept for
+ * compatibility with existing callers and its behavior no longer evolves; once no callers remain, it can be removed
+ * entirely together with the Service/Dao/VO and the permission point.
  */
 @Deprecated
 @RestController
 @RequestMapping("/api/insights/requirement-delivery")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看需求交付指标", actionKey = "access.action.view_requirement_delivery_metrics")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view requirement delivery metrics", actionKey = "access.action.view_requirement_delivery_metrics")
 public class RequirementDeliveryController {
 
     private final RequirementDeliveryService service;

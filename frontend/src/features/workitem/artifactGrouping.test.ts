@@ -7,27 +7,27 @@ const artifact = (id: number, dispatchId: number): Artifact => ({ id, dispatchId
 
 describe('artifact grouping', () => {
   it('keeps historical outputs separate even when the newest execution has no artifacts', () => {
-    const groups = groupArtifactsByExecution([{ name: '开发', attempts: [attempt(10), attempt(20), attempt(30)] }], [artifact(1, 10), artifact(2, 20)]);
+    const groups = groupArtifactsByExecution([{ name: 'Development', attempts: [attempt(10), attempt(20), attempt(30)] }], [artifact(1, 10), artifact(2, 20)]);
     expect(groups.map(group => group.dispatchId)).toEqual([30, 20, 10]);
     expect(groups.map(group => group.artifacts.map(file => file.id))).toEqual([[], [2], [1]]);
-    expect(groups[0].label).toBe('第 3 次执行 · 失败');
+    expect(groups[0].label).toBe('Execution 3 · Failed');
   });
 
   it('does not duplicate files when multiple steps reference one dispatch', () => {
-    const groups = groupArtifactsByExecution([{ name: '开发', attempts: [attempt(10)] }, { name: '验证', attempts: [attempt(10)] }], [artifact(1, 10)]);
+    const groups = groupArtifactsByExecution([{ name: 'Development', attempts: [attempt(10)] }, { name: 'Verification', attempts: [attempt(10)] }], [artifact(1, 10)]);
     expect(groups).toHaveLength(1);
     expect(groups[0].artifacts).toHaveLength(1);
   });
 
   it('numbers unique dispatches across steps in creation order, independent of step titles', () => {
     const steps = [
-      { name: '执行独立评审与测试', attempts: [attempt(30), attempt(50)] },
-      { name: '核对验收范围与计划', attempts: [attempt(10), attempt(30), attempt(40)] },
+      { name: 'Run independent review and testing', attempts: [attempt(30), attempt(50)] },
+      { name: 'Check acceptance scope and plan', attempts: [attempt(10), attempt(30), attempt(40)] },
     ];
     const groups = groupArtifactsByExecution(steps, [artifact(1, 30)]);
     expect(groups.map(group => group.dispatchId)).toEqual([50, 40, 30, 10]);
     expect(groups.map(group => group.label)).toEqual([
-      '第 4 次执行 · 失败', '第 3 次执行 · 失败', '第 2 次执行 · 失败', '第 1 次执行 · 失败',
+      'Execution 4 · Failed', 'Execution 3 · Failed', 'Execution 2 · Failed', 'Execution 1 · Failed',
     ]);
     expect(groupArtifactsByExecution([...steps].reverse(), [artifact(1, 30)])).toEqual(groups);
     expect(groups.flatMap(group => group.artifacts)).toHaveLength(1);
@@ -38,9 +38,9 @@ describe('artifact grouping', () => {
     const groups = groupArtifactsByExecution([], files, [attempt(16950), { ...attempt(16953), status: 'SUCCEEDED' }]);
     expect(groups.map(group => group.dispatchId)).toEqual([16953, 16950, 99, null]);
     expect(groups[0].status).toBe('SUCCEEDED');
-    expect(groups[0].label).toBe('第 3 次执行 · 成功');
+    expect(groups[0].label).toBe('Execution 3 · Succeeded');
     expect(groups.flatMap(group => group.artifacts).map(file => file.id)).toEqual([1, 2, 3, 4]);
-    expect(groups[3].label).toBe('未关联执行的产物');
+    expect(groups[3].label).toBe('Artifacts without an execution');
   });
 
   it('prioritizes conclusions and reports while folding metadata and preserving snapshots', () => {

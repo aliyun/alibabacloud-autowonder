@@ -33,20 +33,20 @@ describe('prototype preview', () => {
   });
   it('restores the initial document after script navigation and allows a manual reset', () => {
     render(<PrdPrototypePreview pages={[{ html: '<h1>Start</h1>' }]} />);
-    const initial = screen.getByTitle('页面原型');
+    const initial = screen.getByTitle('Prototype');
     fireEvent.load(initial);
     fireEvent.load(initial);
-    expect(screen.getByTitle('页面原型')).not.toBe(initial);
-    expect(screen.getByRole('alert')).toHaveTextContent('还没有对应的原型页面');
-    const restored = screen.getByTitle('页面原型');
-    fireEvent.click(screen.getByRole('button', { name: '重置预览' }));
-    expect(screen.getByTitle('页面原型')).not.toBe(restored);
+    expect(screen.getByTitle('Prototype')).not.toBe(initial);
+    expect(screen.getByRole('alert')).toHaveTextContent('This link has no prototype page yet');
+    const restored = screen.getByTitle('Prototype');
+    fireEvent.click(screen.getByRole('button', { name: 'Reset preview' }));
+    expect(screen.getByTitle('Prototype')).not.toBe(restored);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
   it('renders a temporary prototype directly with an isolated document and mobile viewport', () => {
     const pages = prototypePages({ pages: [{ title: 'Resources', mockHtml: '<h1>Resources</h1><script>window.test=1</script>' }] });
     render(<PrdPrototypePreview pages={pages} viewport="mobile" />);
-    const frame = screen.getByTitle('页面原型');
+    const frame = screen.getByTitle('Prototype');
     expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
     expect(frame).toHaveAttribute('referrerpolicy', 'no-referrer');
     expect(frame.getAttribute('srcdoc')).toContain("default-src 'none'");
@@ -93,11 +93,11 @@ describe('prototype preview', () => {
     const onSelectElement = vi.fn();
     const post = vi.fn();
     render(<PrdPrototypePreview pages={[{ name: 'Home', html: '<h1>Home</h1>' }]} onSelectingChange={onSelectingChange} onSelectElement={onSelectElement} />);
-    const frame = screen.getByTitle('页面原型') as HTMLIFrameElement;
+    const frame = screen.getByTitle('Prototype') as HTMLIFrameElement;
     Object.defineProperty(frame, 'contentWindow', { value: { postMessage: post }, configurable: true });
     fireEvent.load(frame);
     expect(post).toHaveBeenCalledWith({ type: 'prd-selection-mode', token: 'i', enabled: false }, '*');
-    fireEvent.click(screen.getByRole('button', { name: '选取原型元素' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select prototype element' }));
     expect(onSelectingChange).toHaveBeenCalledWith(true);
     window.dispatchEvent(messageEvent({ type: 'prd-element-selected', token: 'i', element: {
       tag: 'button', selector: '#save', cssPath: 'body > button', xpath: '/html[1]/body[1]/button[1]', text: 'Save',
@@ -110,12 +110,12 @@ describe('prototype preview', () => {
   });
   it('shows the active picking state with its hint while selection mode is on', () => {
     const onSelectingChange = vi.fn();
-    const hint = '在原型中点选要调整的按钮、文字或任意元素，选中后在左侧对话说明修改意见。';
+    const hint = 'Click a button, text or any element in the prototype, then describe the change on the left.';
     const { rerender } = render(<PrdPrototypePreview pages={[{ html: '<h1>Home</h1>' }]} onSelectingChange={onSelectingChange} />);
-    expect(screen.getByRole('button', { name: '选取原型元素' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Select prototype element' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByText(hint)).not.toBeInTheDocument();
     rerender(<PrdPrototypePreview pages={[{ html: '<h1>Home</h1>' }]} selecting onSelectingChange={onSelectingChange} />);
-    expect(screen.getByRole('button', { name: '退出选取' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Stop selecting' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(hint)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
     expect(onSelectingChange).toHaveBeenCalledWith(false);
@@ -123,7 +123,7 @@ describe('prototype preview', () => {
   it('ignores element messages from another window or with a wrong token', () => {
     const onSelectElement = vi.fn();
     render(<PrdPrototypePreview pages={[{ html: '<h1>Home</h1>' }]} onSelectElement={onSelectElement} />);
-    const frame = screen.getByTitle('页面原型') as HTMLIFrameElement;
+    const frame = screen.getByTitle('Prototype') as HTMLIFrameElement;
     Object.defineProperty(frame, 'contentWindow', { value: { postMessage: vi.fn() }, configurable: true });
     const element = { tag: 'button', selector: '#save', cssPath: 'body > button', xpath: '/html[1]/body[1]/button[1]' };
     window.dispatchEvent(messageEvent({ type: 'prd-element-selected', token: frameToken(frame), element }, { postMessage: vi.fn() }));
@@ -132,15 +132,15 @@ describe('prototype preview', () => {
   });
   it('shows the navigation notice when the prototype reports a blocked link', () => {
     render(<PrdPrototypePreview pages={[{ html: '<h1>Home</h1>' }]} />);
-    const frame = screen.getByTitle('页面原型') as HTMLIFrameElement;
+    const frame = screen.getByTitle('Prototype') as HTMLIFrameElement;
     Object.defineProperty(frame, 'contentWindow', { value: { postMessage: vi.fn() }, configurable: true });
     act(() => { window.dispatchEvent(messageEvent({ type: 'prd-navigation-blocked', token: frameToken(frame) }, frame.contentWindow)); });
-    expect(screen.getByRole('alert')).toHaveTextContent('还没有对应的原型页面');
+    expect(screen.getByRole('alert')).toHaveTextContent('This link has no prototype page yet');
   });
   it('ignores missing and malformed prototypes without requiring a saved version', () => {
     expect(prototypePages(null)).toEqual([]);
     expect(prototypePages({ pages: [null, {}, { mockHtml: 5 }, { mockHtml: ' ' }] })).toEqual([]);
     render(<PrdPrototypePreview pages={[]} />);
-    expect(screen.queryByTitle('页面原型')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Prototype')).not.toBeInTheDocument();
   });
 });

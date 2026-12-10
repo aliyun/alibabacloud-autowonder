@@ -30,7 +30,7 @@ class SkillConnectionTestServiceTest {
     void allMcpTransportsDelegateToSelectedRuntime() {
         RuntimeMcpConnectionTestService runtime = mock(RuntimeMcpConnectionTestService.class);
         when(runtime.test(eq(100L), eq(7L), eq("http"), isNull(), eq(List.of()), eq("https://mcp.example.com/mcp"), eq(Map.of("Authorization", "Bearer test-token")), eq(Map.of()), eq(45), any(RuntimeMcpConnectionTestService.FailureOrigin.class)))
-                .thenReturn(new RuntimeMcpConnectionTestService.SkillConnectionTestResult(true, "连接成功", 42L, List.of()));
+                .thenReturn(new RuntimeMcpConnectionTestService.SkillConnectionTestResult(true, "Connected", 42L, List.of()));
         when(skillDao.findById(1L)).thenReturn(mcpSkill("{\"transport\":\"http\",\"url\":\"https://mcp.example.com/mcp\",\"headers\":{\"Authorization\":\"Bearer test-token\"},\"timeoutSeconds\":45}"));
 
         SkillConnectionTestVO result = new SkillConnectionTestService(skillDao, runtime).test(1L, 100L, 7L);
@@ -44,7 +44,7 @@ class SkillConnectionTestServiceTest {
     void stdioMcpDelegatesItsCommandToSelectedRuntime() {
         RuntimeMcpConnectionTestService runtime = mock(RuntimeMcpConnectionTestService.class);
         when(runtime.test(eq(100L), eq(7L), eq("stdio"), eq("uvx"), eq(List.of("mcp-server-fetch")), isNull(), eq(Map.of()), eq(Map.of()), eq(60), any(RuntimeMcpConnectionTestService.FailureOrigin.class)))
-                .thenReturn(new RuntimeMcpConnectionTestService.SkillConnectionTestResult(true, "连接成功", 42L, List.of()));
+                .thenReturn(new RuntimeMcpConnectionTestService.SkillConnectionTestResult(true, "Connected", 42L, List.of()));
         when(skillDao.findById(1L)).thenReturn(mcpSkill("{\"transport\":\"stdio\",\"command\":\"uvx\",\"args\":[\"mcp-server-fetch\"]}"));
 
         assertTrue(new SkillConnectionTestService(skillDao, runtime).test(1L, 100L, 7L).isSuccess());
@@ -56,7 +56,7 @@ class SkillConnectionTestServiceTest {
         when(skillDao.findById(1L)).thenReturn(mcpSkill("{\"transport\":\"http\",\"url\":\"https://mcp.example.com/mcp\"}"));
         SkillConnectionTestVO result = new SkillConnectionTestService(skillDao).test(1L, 100L, null);
         assertFalse(result.isSuccess());
-        assertEquals("请选择在线 Runtime 测试 MCP", result.getMessage());
+        assertEquals("Select an online Runtime to test MCP", result.getMessage());
     }
 
     @Test
@@ -73,7 +73,7 @@ class SkillConnectionTestServiceTest {
         when(skillDao.findById(1L)).thenReturn(mcpSkill("not-json"));
         SkillConnectionTestVO result = new SkillConnectionTestService(skillDao).test(1L, 100L, 7L);
         assertFalse(result.isSuccess());
-        assertEquals("MCP 配置不是有效 JSON", result.getMessage());
+        assertEquals("MCP configuration is not valid JSON", result.getMessage());
     }
 
     private SkillDO mcpSkill(String installSpec) {
@@ -107,13 +107,13 @@ class SkillConnectionTestServiceTest {
         when(skillDao.findById(1L)).thenReturn(mcpSkill("{}"));
         when(runtime.test(eq(100L), eq(7L), eq("http"), isNull(), eq(List.of()), isNull(), eq(Map.of()), eq(Map.of()), eq(60), any(RuntimeMcpConnectionTestService.FailureOrigin.class))).thenAnswer(inv -> {
             if(branch.equals("timeout")) throw new java.util.concurrent.TimeoutException("<raw> external");
-            if(branch.equals("raw-collision")) throw new IllegalStateException("MCP 配置为空");
+            if(branch.equals("raw-collision")) throw new IllegalStateException("MCP configuration is empty");
             return new RuntimeMcpConnectionTestService.SkillConnectionTestResult(false," ",3L,List.of());
         });
         var result=new SkillConnectionTestService(skillDao,runtime).test(1L,100L,7L);
         var json=com.aliyun.autowonder.json.JSON.parseObject(com.aliyun.autowonder.json.JSON.toJSONString(result));
         assertFalse(result.isSuccess());
-        assertEquals(branch.equals("timeout") ? "连接超时" : branch.equals("blank") ? "连接失败" : "MCP 配置为空",result.getMessage());
+        assertEquals(branch.equals("timeout") ? "Connection timed out" : branch.equals("blank") ? "Connection failed" : "MCP configuration is empty",result.getMessage());
         assertEquals(branch.equals("timeout") ? "CONNECTION_TIMEOUT" : branch.equals("blank") ? "CONNECTION_FAILED" : null,json.getString("ownedFailureCode"));
         assertFalse(json.containsKey("ownedFailureArgs"));
     }

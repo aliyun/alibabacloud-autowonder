@@ -17,7 +17,7 @@ import { WorkTypeFilter, DASHBOARD_WORK_TYPES, type DashboardWorkType } from './
 import { SpaceDashboardForbidden } from './components/SpaceDashboardForbidden';
 import './spaceDashboard.css';
 
-/** 默认近 30 天且截止到「昨天」，与 insights 页 dataThrough 语义一致。 */
+/** Defaults to the last 30 days ending "yesterday", consistent with the insights page dataThrough semantics. */
 function defaultDateRange(): [Dayjs, Dayjs] {
   const end = dayjs().subtract(1, 'day');
   return [end.subtract(29, 'day'), end];
@@ -50,14 +50,14 @@ function creditsEntries(items: SpaceDashboardCreditsRank[]): RankEntry[] {
 }
 
 /**
- * 空间级看板：数字员工、工单交付、成本分析三个版块共用一次聚合请求。
- * 统计范围由服务端按调用者可管理的空间集合决定，前端只负责展示与下钻。
+ * Workspace-level dashboard: the agent, work item delivery and cost analysis sections share one aggregate request.
+ * The stats scope is determined server-side from the set of workspaces the caller can manage; the frontend only renders and drills down.
  */
 export function SpaceDashboardPage() {
   const { t } = useTranslation('spaceDashboard');
   const switchWorkspace = useSwitchWorkspace();
 
-  // 两个版块各用一个偏好键，窗口互相独立；最长 181 天由 hook 与后端共同保证。
+  // Each section uses its own preference key, so the windows are independent; the 181-day maximum is enforced by both the hook and the backend.
   const [deliveryRange, setDeliveryRange] = useInsightDateRange(
     'spaceDashboard.delivery.dates', defaultDateRange, 181, dayjs(), dayjs().subtract(1, 'day').subtract(180, 'day'));
   const [costRange, setCostRange] = useInsightDateRange(

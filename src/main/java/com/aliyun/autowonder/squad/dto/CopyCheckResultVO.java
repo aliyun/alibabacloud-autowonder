@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 复制前置检查结果：eligible=false 时 missingOnlineVersions 列出没有在线版本的数字员工，
- * missingDependencies 列出悬空的成员/能力/流程引用（如 agent#42、skill#7）。
+ * Copy pre-check result: when eligible=false, missingOnlineVersions lists the digital workers without an online version,
+ * and missingDependencies lists dangling member/capability/flow references (e.g. agent#42, skill#7).
  */
 @Getter
 @Setter

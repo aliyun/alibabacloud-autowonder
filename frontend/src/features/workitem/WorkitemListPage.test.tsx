@@ -26,15 +26,15 @@ function pageData(list: unknown[], total = list.length) {
   return { list, total, pageNum: 1, pageSize: 100 };
 }
 
-/** 类型/状态筛选已折叠进高级筛选弹窗：打开弹窗后按可见下拉选择并应用。 */
+/** Type/status filters are folded into the advanced filter dialog: open the dialog, pick from the visible dropdowns and apply. */
 async function openAdvancedFilterDialog() {
-  await userEvent.click(screen.getByRole('button', { name: /高级筛选/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Advanced filters/ }));
   return screen.findByRole('dialog');
 }
 
 async function pickAdvancedOption(dialog: HTMLElement, label: string, option: string) {
   await userEvent.click(within(dialog).getByRole('combobox', { name: label }));
-  // 相邻的两个下拉在关闭动画期间可能同时留在 DOM 中，取最后打开的那个
+  // Two adjacent dropdowns may both remain in the DOM during the closing animation; take the last one opened
   const dropdowns = Array.from(
     document.querySelectorAll<HTMLElement>('.ant-select-dropdown:not(.ant-select-dropdown-hidden)'),
   );
@@ -48,9 +48,9 @@ async function pickAdvancedOption(dialog: HTMLElement, label: string, option: st
 
 async function applyAdvancedFilters(picks: { workType?: string; statusCategory?: string }) {
   const dialog = await openAdvancedFilterDialog();
-  if (picks.workType) await pickAdvancedOption(dialog, '类型', picks.workType);
-  if (picks.statusCategory) await pickAdvancedOption(dialog, '状态', picks.statusCategory);
-  await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+  if (picks.workType) await pickAdvancedOption(dialog, 'Type', picks.workType);
+  if (picks.statusCategory) await pickAdvancedOption(dialog, 'Status', picks.statusCategory);
+  await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 }
 
@@ -62,23 +62,23 @@ describe('WorkitemListPage', () => {
   });
 
   it('shows only the current user and server pending total under All, and hides the summary under Pending', async () => {
-    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: '张三', email: '' });
+    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: 'Zhang San', email: '' });
     server.use(http.get('/api/workitems', ({ request }) => {
       const query = new URL(request.url).searchParams;
       const pending = query.get('statusCategory') === 'PENDING_DECISION';
       return HttpResponse.json({ success: true, code: '0', data: pageData(pending ? [{
-        id: 1, title: '别人的工单', workType: 'REQ', statusCategory: 'PENDING_DECISION',
-        statusName: '待决策', assigneeType: 'HUMAN', assigneeRef: 99, assigneeDisplayName: '李四', priority: 2,
+        id: 1, title: 'Another user work item', workType: 'REQ', statusCategory: 'PENDING_DECISION',
+        statusName: 'Pending decision', assigneeType: 'HUMAN', assigneeRef: 99, assigneeDisplayName: 'Li Si', priority: 2,
       }] : [], query.get('pendingDecisionOnly') === 'true' ? 73 : 100) });
     }));
     renderPage();
-    const summary = await screen.findByLabelText('决策人汇总');
-    expect(summary).toHaveTextContent('我的待决策 73');
-    expect(within(summary).queryByText('李四')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByText('待我决策'));
-    expect(screen.queryByLabelText('决策人汇总')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByText('全部'));
-    expect(await screen.findByLabelText('决策人汇总')).toBeInTheDocument();
+    const summary = await screen.findByLabelText('Decision maker summary');
+    expect(summary).toHaveTextContent('My pending 73');
+    expect(within(summary).queryByText('Li Si')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Awaiting my decision'));
+    expect(screen.queryByLabelText('Decision maker summary')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('All'));
+    expect(await screen.findByLabelText('Decision maker summary')).toBeInTheDocument();
   });
 
   it('filters watched workitems in every kanban column and table, and remembers the scope', async () => {
@@ -88,21 +88,21 @@ describe('WorkitemListPage', () => {
       return HttpResponse.json({ success: true, code: '0', data: pageData([]) });
     }));
     const view = renderPage();
-    await userEvent.click(screen.getByText('我关注的'));
+    await userEvent.click(screen.getByText('Watched by me'));
     await waitFor(() => {
       for (const category of ['NEW', 'IN_PROGRESS', 'PENDING_DECISION', 'DONE']) {
         expect(requests.some(q => q.get('mineScope') === 'WATCHED' && q.get('statusCategory') === category)).toBe(true);
       }
     });
     expect(window.localStorage.getItem('autowonder.workitems.scope')).toBe('WATCHED');
-    await userEvent.click(screen.getByLabelText('表格视图'));
+    await userEvent.click(screen.getByLabelText('Table view'));
     await waitFor(() => expect(requests.some(q => q.get('mineScope') === 'WATCHED' && q.get('size') === '10')).toBe(true));
     view.unmount();
     requests.length = 0;
     renderPage();
     await waitFor(() => expect(requests.length).toBeGreaterThan(0));
     expect(requests.every(q => q.get('mineScope') === 'WATCHED')).toBe(true);
-    await userEvent.click(screen.getByText('全部'));
+    await userEvent.click(screen.getByText('All'));
     await waitFor(() => expect(requests[requests.length - 1].has('mineScope')).toBe(false));
   });
 
@@ -112,55 +112,55 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 1, title: '实现登录功能', workType: 'REQ', statusName: '待处理', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
-            { id: 2, title: '修复搜索Bug', workType: 'BUG', statusName: '开发中', priority: 1, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', version: 2, gmtCreate: '2026-07-02', gmtModified: '2026-07-02' },
+            { id: 1, title: 'Implement login', workType: 'REQ', statusName: 'New', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 2, title: 'Fix search bug', workType: 'BUG', statusName: 'In Development', priority: 1, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', version: 2, gmtCreate: '2026-07-02', gmtModified: '2026-07-02' },
           ], 6001),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('实现登录功能')).toBeInTheDocument();
-    expect(screen.getByText('修复搜索Bug')).toBeInTheDocument();
-    expect(screen.getAllByText('待处理').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('执行中').length).toBeGreaterThan(0);
-    expect(screen.getByText((_, element) => element?.textContent === '总工单数 6001 个' && !Array.from(element.children).some(child => child.textContent === element.textContent))).toBeInTheDocument();
+    expect(await screen.findByText('Implement login')).toBeInTheDocument();
+    expect(screen.getByText('Fix search bug')).toBeInTheDocument();
+    expect(screen.getAllByText('New').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('In progress').length).toBeGreaterThan(0);
+    expect(screen.getByText((_, element) => element?.textContent === '6001 work items' && !Array.from(element.children).some(child => child.textContent === element.textContent))).toBeInTheDocument();
   });
 
-  it('shows the 定时执行 icon for scheduled workitems in kanban view', async () => {
+  it('shows the Scheduled execution icon for scheduled workitems in kanban view', async () => {
     server.use(
       http.get('/api/workitems', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 21, title: '定时工单', workType: 'REQ', statusName: '待处理', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', scheduledStartAt: '2026-09-01T02:00:00Z', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
-            { id: 22, title: '普通工单', workType: 'REQ', statusName: '待处理', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 21, title: 'Scheduled work item', workType: 'REQ', statusName: 'New', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', scheduledStartAt: '2026-09-01T02:00:00Z', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 22, title: 'Regular work item', workType: 'REQ', statusName: 'New', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('定时工单')).toBeInTheDocument();
-    expect(screen.getByLabelText('定时执行')).toBeInTheDocument();
+    expect(await screen.findByText('Scheduled work item')).toBeInTheDocument();
+    expect(screen.getByLabelText('Scheduled execution')).toBeInTheDocument();
   });
 
-  it('shows the 定时执行 icon in table view title column for scheduled workitems', async () => {
+  it('shows the Scheduled execution icon in table view title column for scheduled workitems', async () => {
     server.use(
       http.get('/api/workitems', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 23, title: '表格定时工单', workType: 'REQ', statusName: '待处理', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', scheduledStartAt: '2026-09-01T02:00:00Z', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 23, title: 'Table scheduled work item', workType: 'REQ', statusName: 'New', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', scheduledStartAt: '2026-09-01T02:00:00Z', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
           ]),
         });
       }),
     );
 
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
-    expect(await screen.findByText('表格定时工单')).toBeInTheDocument();
-    expect(screen.getByLabelText('定时执行')).toBeInTheDocument();
+    await userEvent.click(await screen.findByLabelText('Table view'));
+    expect(await screen.findByText('Table scheduled work item')).toBeInTheDocument();
+    expect(screen.getByLabelText('Scheduled execution')).toBeInTheDocument();
   });
 
   it('keeps the scheduled badge after the planned start has already fired', async () => {
@@ -169,15 +169,15 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 24, title: '已触发定时工单', workType: 'REQ', statusName: '开发中', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', scheduledStartTriggeredAt: '2026-08-26T10:00:00Z', version: 2, gmtCreate: '2026-07-01', gmtModified: '2026-08-26' },
+            { id: 24, title: 'Triggered scheduled work item', workType: 'REQ', statusName: 'In Development', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', scheduledStartTriggeredAt: '2026-08-26T10:00:00Z', version: 2, gmtCreate: '2026-07-01', gmtModified: '2026-08-26' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('已触发定时工单')).toBeInTheDocument();
-    expect(screen.getByLabelText('定时执行已触发')).toBeInTheDocument();
+    expect(await screen.findByText('Triggered scheduled work item')).toBeInTheDocument();
+    expect(screen.getByLabelText('Scheduled execution triggered')).toBeInTheDocument();
   });
 
   it('marks scheduled-task derived workitems in the list', async () => {
@@ -186,32 +186,32 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 25, title: '定时任务派生工单', workType: 'TASK', statusName: '待处理', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', origin: { type: 'SCHEDULED_TASK_RUN', id: 9, scheduledTaskId: 77, scheduledTaskName: '每日巡检' }, version: 1, gmtCreate: '2026-08-26T02:00:00Z', gmtModified: '2026-08-26T02:00:00Z' },
+            { id: 25, title: 'Scheduled-task derived work item', workType: 'TASK', statusName: 'New', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', origin: { type: 'SCHEDULED_TASK_RUN', id: 9, scheduledTaskId: 77, scheduledTaskName: 'Daily inspection' }, version: 1, gmtCreate: '2026-08-26T02:00:00Z', gmtModified: '2026-08-26T02:00:00Z' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('定时任务派生工单')).toBeInTheDocument();
-    expect(screen.getByLabelText('定时任务执行')).toBeInTheDocument();
+    expect(await screen.findByText('Scheduled-task derived work item')).toBeInTheDocument();
+    expect(screen.getByLabelText('Scheduled task execution')).toBeInTheDocument();
   });
 
-  it('shows the 异常 tag for a stuck workitem in kanban', async () => {
+  it('shows the Stuck tag for a stuck workitem in kanban', async () => {
     server.use(
       http.get('/api/workitems', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 3, title: '卡住的任务', workType: 'TASK', statusName: '开发中', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', version: 1, gmtCreate: '2026-07-03', gmtModified: '2026-07-03', health: 'STUCK', healthReason: '最近一次执行超时，流程已停止且无自动恢复，请人工介入' },
+            { id: 3, title: 'Stuck task', workType: 'TASK', statusName: 'In Development', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', version: 1, gmtCreate: '2026-07-03', gmtModified: '2026-07-03', health: 'STUCK', healthReason: 'The latest execution timed out. The workflow has stopped without automatic recovery; intervene manually.' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('卡住的任务')).toBeInTheDocument();
-    expect(screen.getByText('异常')).toBeInTheDocument();
+    expect(await screen.findByText('Stuck task')).toBeInTheDocument();
+    expect(screen.getByText('Stuck')).toBeInTheDocument();
   });
 
   it('shows the assignee once without a duplicate intervention tag in kanban', async () => {
@@ -220,16 +220,16 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 6, title: '人工处理工单', workType: 'REQ', statusName: '待处理', statusCategory: 'PENDING_DECISION', priority: 2, assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何', version: 1, gmtCreate: '2026-07-05', gmtModified: '2026-07-05' },
+            { id: 6, title: 'Human-handled work item', workType: 'REQ', statusName: 'New', statusCategory: 'PENDING_DECISION', priority: 2, assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He', version: 1, gmtCreate: '2026-07-05', gmtModified: '2026-07-05' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('人工处理工单')).toBeInTheDocument();
-    expect(screen.queryByText('需要人工')).not.toBeInTheDocument();
-    expect(screen.getByTitle('当前处理人: 蔡何')).toBeInTheDocument();
+    expect(await screen.findByText('Human-handled work item')).toBeInTheDocument();
+    expect(screen.queryByText('Human action')).not.toBeInTheDocument();
+    expect(screen.getByTitle('Assignee: Cai He')).toBeInTheDocument();
   });
 
   it('shows a nameless human-action tag in table status column for a pending-decision workitem', async () => {
@@ -238,36 +238,36 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 7, title: '表格人工工单', workType: 'REQ', statusName: '开发中', statusCategory: 'PENDING_DECISION', priority: 2, assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何(10000)', version: 1, gmtCreate: '2026-07-05', gmtModified: '2026-07-05' },
+            { id: 7, title: 'Table human work item', workType: 'REQ', statusName: 'In Development', statusCategory: 'PENDING_DECISION', priority: 2, assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He(10000)', version: 1, gmtCreate: '2026-07-05', gmtModified: '2026-07-05' },
           ]),
         });
       }),
     );
 
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
-    expect(await screen.findByText('表格人工工单')).toBeInTheDocument();
-    expect(screen.getByText('需要人工')).toBeInTheDocument();
-    expect(screen.queryByText(/需人工（蔡何\(10000\)）/)).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByLabelText('Table view'));
+    expect(await screen.findByText('Table human work item')).toBeInTheDocument();
+    expect(screen.getByText('Human action')).toBeInTheDocument();
+    expect(screen.queryByText(/Human action \(Cai He\(10000\)\)/)).not.toBeInTheDocument();
   });
 
-  it('does not show 需人工 tag for agent-assigned or unassigned workitems', async () => {
+  it('does not show the Human action tag for agent-assigned or unassigned workitems', async () => {
     server.use(
       http.get('/api/workitems', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 8, title: '机器工单', workType: 'REQ', statusName: '开发中', statusCategory: 'PENDING_DECISION', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', version: 1, gmtCreate: '2026-07-05', gmtModified: '2026-07-05' },
-            { id: 9, title: '未指派工单', workType: 'REQ', statusName: '待处理', statusCategory: 'PENDING_DECISION', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-05', gmtModified: '2026-07-05' },
+            { id: 8, title: 'Machine work item', workType: 'REQ', statusName: 'In Development', statusCategory: 'PENDING_DECISION', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', version: 1, gmtCreate: '2026-07-05', gmtModified: '2026-07-05' },
+            { id: 9, title: 'Unassigned work item', workType: 'REQ', statusName: 'New', statusCategory: 'PENDING_DECISION', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-05', gmtModified: '2026-07-05' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('机器工单')).toBeInTheDocument();
-    expect(screen.getByText('未指派工单')).toBeInTheDocument();
-    expect(screen.queryByText(/需人工/)).not.toBeInTheDocument();
+    expect(await screen.findByText('Machine work item')).toBeInTheDocument();
+    expect(screen.getByText('Unassigned work item')).toBeInTheDocument();
+    expect(screen.queryByText(/Human action/)).not.toBeInTheDocument();
   });
 
   it('renders create button', async () => {
@@ -281,23 +281,23 @@ describe('WorkitemListPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByRole('button', { name: /新建/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /New/ })).toBeInTheDocument();
   });
 
   it('retains exact bilingual New semantics and opens the shared create modal in place', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     server.use(http.get('/api/workitems', () => HttpResponse.json({ success: true, data: pageData([]) })));
     renderPageWithProbe();
-    const button = await screen.findByRole('button', { name: '新建工单' });
+    const button = await screen.findByRole('button', { name: 'New work item' });
     expect(within(button).queryByRole('img')).not.toBeInTheDocument();
     await act(async () => { await i18n.changeLanguage('en-US'); });
     try {
       expect(screen.getByRole('button', { name: 'New work item' })).toBe(button);
       await userEvent.click(button);
-      // 与工作台共用同一创建弹窗：不再跳转独立创建页
+      // Shares the same create modal with the workbench: no longer navigates to a standalone create page
       const dialog = await screen.findByRole('dialog');
       expect(within(dialog).getByText('New work item')).toBeInTheDocument();
-      // 独立入口直达创建表单，弹窗内不再有「默认 / 智能」切换。
+      // The standalone entry goes straight to the create form; the modal no longer has a "default / smart" switch.
       expect(within(dialog).getByLabelText('Title')).toBeInTheDocument();
       expect(within(dialog).queryByRole('tab')).not.toBeInTheDocument();
       expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/workitems$/);
@@ -311,18 +311,18 @@ describe('WorkitemListPage', () => {
       return HttpResponse.json({ success: true, data: pageData([]) });
     }));
     renderPage();
-    const input = await screen.findByPlaceholderText('搜索工单ID、外部工单ID或标题');
-    await userEvent.type(input, '<raw 用户>{enter}');
-    await waitFor(() => expect(requests.at(-1)?.get('keyword')).toBe('<raw 用户>'));
+    const input = await screen.findByPlaceholderText('Search work item ID, external ID or title');
+    await userEvent.type(input, '<raw user>{enter}');
+    await waitFor(() => expect(requests.at(-1)?.get('keyword')).toBe('<raw user>'));
 
-    // 类型筛选不再占用主工具栏，只能通过高级筛选弹窗应用
-    expect(screen.queryByPlaceholderText('类型筛选')).not.toBeInTheDocument();
-    await applyAdvancedFilters({ workType: '缺陷' });
+    // The type filter no longer occupies the main toolbar; it can only be applied through the advanced filter dialog
+    expect(screen.queryByPlaceholderText('Filter by type')).not.toBeInTheDocument();
+    await applyAdvancedFilters({ workType: 'Bug' });
     await waitFor(() => expect(requests.at(-1)?.get('workType')).toBe('BUG'));
-    expect(screen.getByTestId('workitem-worktype-filter-tag').textContent).toBe('类型：缺陷');
+    expect(screen.getByTestId('workitem-worktype-filter-tag').textContent).toBe('Type: Bug');
 
-    const clear = screen.getByRole('button', { name: '清空工单搜索' });
-    const clearType = screen.getByRole('button', { name: '清空类型筛选' });
+    const clear = screen.getByRole('button', { name: 'Clear work item search' });
+    const clearType = screen.getByRole('button', { name: 'Clear type filter' });
     expect(clearType).toBeInTheDocument();
     await act(async () => { await i18n.changeLanguage('en-US'); });
     try {
@@ -330,8 +330,8 @@ describe('WorkitemListPage', () => {
       const clearTypeInEnglish = screen.getByRole('button', { name: 'Clear type filter' });
       clearTypeInEnglish.focus(); await userEvent.keyboard('{Enter}');
       await waitFor(() => expect(requests.at(-1)?.has('workType')).toBe(false));
-      expect(requests.at(-1)?.get('keyword')).toBe('<raw 用户>');
-      expect(input).toHaveValue('<raw 用户>');
+      expect(requests.at(-1)?.get('keyword')).toBe('<raw user>');
+      expect(input).toHaveValue('<raw user>');
       await userEvent.click(clear);
       expect(input).toHaveValue('');
       await waitFor(() => expect(requests.at(-1)?.has('keyword')).toBe(false));
@@ -342,25 +342,25 @@ describe('WorkitemListPage', () => {
   it('keeps the unfiltered toolbar compact without disabled clear-button spacers', async () => {
     server.use(http.get('/api/workitems', () => HttpResponse.json({ success: true, data: pageData([]) })));
     const view = renderPage();
-    await screen.findByText('工单');
-    expect(screen.queryByRole('button', { name: '清空类型筛选' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '清空状态筛选' })).not.toBeInTheDocument();
+    await screen.findByText('Work items');
+    expect(screen.queryByRole('button', { name: 'Clear type filter' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear status filter' })).not.toBeInTheDocument();
     const toolbar = view.container.querySelector<HTMLElement>('.aw-toolbar')!;
-    expect(within(toolbar).getByRole('button', { name: '高级筛选' })).toBeInTheDocument();
-    // 类型/状态筛选收进高级筛选弹窗，工具栏只保留标签联想这一处下拉
-    expect(within(toolbar).queryByPlaceholderText('类型筛选')).not.toBeInTheDocument();
+    expect(within(toolbar).getByRole('button', { name: 'Advanced filters' })).toBeInTheDocument();
+    // Type/status filters moved into the advanced filter dialog; the toolbar keeps only the tag suggestion dropdown
+    expect(within(toolbar).queryByPlaceholderText('Filter by type')).not.toBeInTheDocument();
     const selects = toolbar.querySelectorAll('.ant-select');
     expect(selects).toHaveLength(1);
     expect(selects[0]).toHaveStyle({ width: '160px', maxWidth: '100%' });
-    expect(within(toolbar).getByPlaceholderText('搜索工单ID、外部工单ID或标题').parentElement)
+    expect(within(toolbar).getByPlaceholderText('Search work item ID, external ID or title').parentElement)
       .toHaveStyle({ width: '240px', maxWidth: '100%' });
     expect(toolbar.querySelector('.ant-segmented')).toHaveStyle({ maxWidth: '100%', overflowX: 'auto' });
     // jsdom cannot prove row geometry; Toolbar retains its shared flex-wrap for the browser check.
   });
 
   it.each([
-    { option: '缺陷', key: 'workType', clear: '清空类型筛选', label: '类型' },
-    { option: '执行中', key: 'statusCategory', clear: '清空状态筛选', label: '状态' },
+    { option: 'Bug', key: 'workType', clear: 'Clear type filter', label: 'Type' },
+    { option: 'In progress', key: 'statusCategory', clear: 'Clear status filter', label: 'Status' },
   ])('clearing $key resets table pagination and removes its button without changing scope or keyword', async ({ option, key, clear, label }) => {
     localStorage.setItem('autowonder.workitems.view', 'table');
     localStorage.setItem('autowonder.workitems.scope', 'COMMENTED');
@@ -370,10 +370,10 @@ describe('WorkitemListPage', () => {
       return HttpResponse.json({ success: true, data: pageData([], 25) });
     }));
     renderPage();
-    await userEvent.type(screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题'), '<raw 用户>{enter}');
+    await userEvent.type(screen.getByPlaceholderText('Search work item ID, external ID or title'), '<raw user>{enter}');
     const dialog = await openAdvancedFilterDialog();
     await pickAdvancedOption(dialog, label, option);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
     await waitFor(() => expect(requests.at(-1)?.has(key)).toBe(true));
     await userEvent.click(await screen.findByTitle('2'));
     await waitFor(() => expect(requests.at(-1)?.get('page')).toBe('2'));
@@ -384,11 +384,11 @@ describe('WorkitemListPage', () => {
       const query = requests.at(-1)!;
       expect(query.has(key)).toBe(false);
       expect(query.get('page')).toBe('1');
-      expect(query.get('keyword')).toBe('<raw 用户>');
+      expect(query.get('keyword')).toBe('<raw user>');
       expect(query.get('mineScope')).toBe('COMMENTED');
     });
     expect(screen.queryByRole('button', { name: clear })).not.toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: '我最近参与时间' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'My last participation' })).toBeInTheDocument();
   });
 
   it('keeps create visible but blocks navigation for a read-only member', async () => {
@@ -403,10 +403,10 @@ describe('WorkitemListPage', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /新建工单/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /New work item/ }));
 
-    expect(error).toHaveBeenCalledWith('当前为只读权限，新建工单需要读写权限');
-    expect(screen.getByText('工单')).toBeInTheDocument();
+    expect(error).toHaveBeenCalledWith('Current access: Read-only access. New work item requires Read and write access.');
+    expect(screen.getByText('Work items')).toBeInTheDocument();
   });
 
   it('disables delete button for non-deletable workitems in table view', async () => {
@@ -417,18 +417,18 @@ describe('WorkitemListPage', () => {
           data: pageData([
             {
               id: 4,
-              title: '执行中的任务',
+              title: 'Running task',
               workType: 'TASK',
-              statusName: '开发中',
+              statusName: 'In Development',
               priority: 2,
               assigneeType: 'AGENT',
               assigneeRef: 5,
-              assigneeName: '代码助手',
+              assigneeName: 'Code Assistant',
               version: 1,
               gmtCreate: '2026-07-04',
               gmtModified: '2026-07-04',
               deletable: false,
-              deletableReason: '工单正在执行中，请等待完成或结束后再删除',
+              deletableReason: 'Work item is running. Wait for completion or stop it before deleting',
             },
           ]),
         });
@@ -436,22 +436,22 @@ describe('WorkitemListPage', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
+    await userEvent.click(await screen.findByLabelText('Table view'));
 
-    expect(await screen.findByRole('button', { name: /删除工单/ })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /Delete work item/ })).toBeDisabled();
   });
 
   it('keeps the opened delete confirmation bilingual and decorative while preserving the delete request', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     window.localStorage.setItem('autowonder.workitems.view', 'table');
-    const rawTitle = '<b>raw</b> 删除工单';
+    const rawTitle = '<b>raw</b> Delete work item';
     const deleted: Array<{ method: string; path: string; body: string }> = [];
     let reads = 0;
     server.use(
       http.get('/api/workitems', () => {
         reads += 1;
         return HttpResponse.json({ success: true, code: '0', data: pageData([{
-          id: 71, title: rawTitle, workType: 'TASK', statusName: '待处理', priority: 2,
+          id: 71, title: rawTitle, workType: 'TASK', statusName: 'New', priority: 2,
           assigneeType: 'HUMAN', assigneeRef: null, version: 1, deletable: true,
         }]) });
       }),
@@ -464,12 +464,12 @@ describe('WorkitemListPage', () => {
     try {
       renderPageWithProbe();
       expect(await screen.findByText(rawTitle)).toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: '删除工单' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Delete work item' }));
       const popup = await screen.findByRole('tooltip');
-      expect(within(popup).getByText('删除工单')).toBeInTheDocument();
-      expect(within(popup).getByText('正在执行或外部平台集成的工单不可删除')).toBeInTheDocument();
-      expect(within(popup).getByRole('button', { name: /^删\s*除$/ })).toBeInTheDocument();
-      expect(within(popup).getByRole('button', { name: /^取\s*消$/ })).toBeInTheDocument();
+      expect(within(popup).getByText('Delete work item')).toBeInTheDocument();
+      expect(within(popup).getByText('Work items that are running or integrated with an external platform cannot be deleted.')).toBeInTheDocument();
+      expect(within(popup).getByRole('button', { name: /^Delete$/ })).toBeInTheDocument();
+      expect(within(popup).getByRole('button', { name: /^Cancel$/ })).toBeInTheDocument();
       expect(within(popup).queryByRole('img', { name: 'exclamation-circle' })).not.toBeInTheDocument();
       const glyph = within(popup).getAllByRole('img', { hidden: true })
         .find(icon => icon.querySelector('svg')?.getAttribute('data-icon') === 'exclamation-circle');
@@ -503,23 +503,23 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData(pendingOnly ? [
-            { id: 1, title: '我的决策', workType: 'REQ', statusName: '开发中', statusCategory: 'PENDING_DECISION', pendingDecision: true, priority: 2, assigneeType: 'HUMAN', assigneeRef: 42, assigneeName: '我', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 1, title: 'My decision', workType: 'REQ', statusName: 'In Development', statusCategory: 'PENDING_DECISION', pendingDecision: true, priority: 2, assigneeType: 'HUMAN', assigneeRef: 42, assigneeName: 'Me', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
           ] : [
-            { id: 1, title: '我的决策', workType: 'REQ', statusName: '开发中', statusCategory: 'PENDING_DECISION', pendingDecision: true, priority: 2, assigneeType: 'HUMAN', assigneeRef: 42, assigneeName: '我', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
-            { id: 2, title: '别人的决策', workType: 'REQ', statusName: '开发中', statusCategory: 'PENDING_DECISION', pendingDecision: true, priority: 2, assigneeType: 'HUMAN', assigneeRef: 99, assigneeName: '同事', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 1, title: 'My decision', workType: 'REQ', statusName: 'In Development', statusCategory: 'PENDING_DECISION', pendingDecision: true, priority: 2, assigneeType: 'HUMAN', assigneeRef: 42, assigneeName: 'Me', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 2, title: 'Another user decision', workType: 'REQ', statusName: 'In Development', statusCategory: 'PENDING_DECISION', pendingDecision: true, priority: 2, assigneeType: 'HUMAN', assigneeRef: 99, assigneeName: 'Colleague', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('我的决策')).toBeInTheDocument();
-    expect(screen.getByText('别人的决策')).toBeInTheDocument();
+    expect(await screen.findByText('My decision')).toBeInTheDocument();
+    expect(screen.getByText('Another user decision')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('待我决策'));
+    await userEvent.click(screen.getByText('Awaiting my decision'));
 
-    await waitFor(() => expect(screen.queryByText('别人的决策')).not.toBeInTheDocument());
-    expect(screen.getByText('我的决策')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Another user decision')).not.toBeInTheDocument());
+    expect(screen.getByText('My decision')).toBeInTheDocument();
     expect(window.localStorage.getItem('autowonder.workitems.scope')).toBe('PENDING');
     expect(requests.some((query) => query.includes('pendingDecisionOnly=true'))).toBe(true);
     expect(requests.some((query) => query.includes('mineScope'))).toBe(false);
@@ -531,14 +531,14 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 1, title: '任务A', workType: 'REQ', statusName: '待处理', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 1, title: 'Task A', workType: 'REQ', statusName: 'New', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
           ], 42),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText((_, element) => element?.textContent === '总工单数 42 个' && !Array.from(element.children).some(child => child.textContent === element.textContent))).toBeInTheDocument();
+    expect(await screen.findByText((_, element) => element?.textContent === '42 work items' && !Array.from(element.children).some(child => child.textContent === element.textContent))).toBeInTheDocument();
   });
 
   it('updates total count when workType filter changes', async () => {
@@ -555,11 +555,11 @@ describe('WorkitemListPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText((_, element) => element?.textContent === '总工单数 120 个' && !Array.from(element.children).some(child => child.textContent === element.textContent))).toBeInTheDocument();
+    expect(await screen.findByText((_, element) => element?.textContent === '120 work items' && !Array.from(element.children).some(child => child.textContent === element.textContent))).toBeInTheDocument();
 
-    await applyAdvancedFilters({ workType: '缺陷' });
+    await applyAdvancedFilters({ workType: 'Bug' });
 
-    expect(await screen.findByText((_, element) => element?.textContent === '总工单数 5 个' && !Array.from(element.children).some(child => child.textContent === element.textContent))).toBeInTheDocument();
+    expect(await screen.findByText((_, element) => element?.textContent === '5 work items' && !Array.from(element.children).some(child => child.textContent === element.textContent))).toBeInTheDocument();
   });
 
   it('opens the advanced panel from the list page with the applied type and status', async () => {
@@ -567,13 +567,13 @@ describe('WorkitemListPage', () => {
       success: true, code: '0', message: '', traceId: null, data: pageData([]),
     })));
     renderPage();
-    await screen.findByText('工单');
+    await screen.findByText('Work items');
 
-    await applyAdvancedFilters({ workType: '需求', statusCategory: '已完成' });
+    await applyAdvancedFilters({ workType: 'Requirement', statusCategory: 'Done' });
 
-    // 回显标签同时覆盖类型与状态，关闭标签各自只清除自己的条件
-    expect(screen.getByTestId('workitem-worktype-filter-tag').textContent).toBe('类型：需求');
-    expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('状态：已完成');
+    // The echo tags cover both type and status; closing a tag clears only its own condition
+    expect(screen.getByTestId('workitem-worktype-filter-tag').textContent).toBe('Type: Requirement');
+    expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('Status: Done');
 
     await userEvent.click(screen.getByTestId('workitem-worktype-filter-clear'));
     await waitFor(() => expect(screen.queryByTestId('workitem-worktype-filter-tag')).not.toBeInTheDocument());
@@ -617,7 +617,7 @@ describe('WorkitemListPage', () => {
     expect(window.localStorage.getItem('autowonder.workitems.scope')).toBe('PENDING');
   });
 
-  it('sends mineScope=CREATED when selecting 我创建的', async () => {
+  it('sends mineScope=CREATED when selecting Created by me', async () => {
     const requests: string[] = [];
     server.use(
       http.get('/api/workitems', ({ request }) => {
@@ -625,16 +625,16 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 5, title: '我创建的工单', workType: 'REQ', statusName: '待处理', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 5, title: 'Work item I created', workType: 'REQ', statusName: 'New', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('我创建的工单')).toBeInTheDocument();
+    expect(await screen.findByText('Work item I created')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('我创建的'));
+    await userEvent.click(screen.getByText('Created by me'));
 
     await waitFor(() => {
       const lastReq = requests[requests.length - 1];
@@ -645,7 +645,7 @@ describe('WorkitemListPage', () => {
     expect(window.localStorage.getItem('autowonder.workitems.scope')).toBe('CREATED');
   });
 
-  it('sends mineScope=ASSIGNED when selecting 指派给我的', async () => {
+  it('sends mineScope=ASSIGNED when selecting Assigned to me', async () => {
     const requests: string[] = [];
     server.use(
       http.get('/api/workitems', ({ request }) => {
@@ -658,9 +658,9 @@ describe('WorkitemListPage', () => {
     );
 
     renderPage();
-    await screen.findByText('工单');
+    await screen.findByText('Work items');
 
-    await userEvent.click(screen.getByText('指派给我的'));
+    await userEvent.click(screen.getByText('Assigned to me'));
 
     await waitFor(() => {
       const lastReq = requests[requests.length - 1];
@@ -670,7 +670,7 @@ describe('WorkitemListPage', () => {
     expect(window.localStorage.getItem('autowonder.workitems.scope')).toBe('ASSIGNED');
   });
 
-  it('sends mineScope=COMMENTED when selecting 我参与的', async () => {
+  it('sends mineScope=COMMENTED when selecting Commented by me', async () => {
     const requests: string[] = [];
     server.use(
       http.get('/api/workitems', ({ request }) => {
@@ -678,16 +678,16 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 6, title: '我参与的工单', workType: 'REQ', statusName: '待处理', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01', myLastCommentAt: '2026-07-02T10:20:30Z' },
+            { id: 6, title: 'Work item I participated in', workType: 'REQ', statusName: 'New', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01', myLastCommentAt: '2026-07-02T10:20:30Z' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('我参与的工单')).toBeInTheDocument();
+    expect(await screen.findByText('Work item I participated in')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('我参与的'));
+    await userEvent.click(screen.getByText('Commented by me'));
 
     await waitFor(() => {
       const lastReq = requests[requests.length - 1];
@@ -698,7 +698,7 @@ describe('WorkitemListPage', () => {
     expect(window.localStorage.getItem('autowonder.workitems.scope')).toBe('COMMENTED');
   });
 
-  it('restores the remembered 我参与的 scope on remount', async () => {
+  it('restores the remembered Commented by me scope on remount', async () => {
     window.localStorage.setItem('autowonder.workitems.scope', 'COMMENTED');
     const requests: string[] = [];
     server.use(
@@ -716,7 +716,7 @@ describe('WorkitemListPage', () => {
     await waitFor(() => expect(requests.some(q => q.includes('mineScope=COMMENTED'))).toBe(true));
   });
 
-  it('sends no scope params when selecting 全部', async () => {
+  it('sends no scope params when selecting All', async () => {
     const requests: string[] = [];
     window.localStorage.setItem('autowonder.workitems.scope', 'PENDING');
     server.use(
@@ -730,13 +730,13 @@ describe('WorkitemListPage', () => {
     );
 
     renderPage();
-    await screen.findByText('工单');
+    await screen.findByText('Work items');
 
     await waitFor(() => {
       expect(requests.some((q) => q.includes('pendingDecisionOnly=true'))).toBe(true);
     });
 
-    await userEvent.click(screen.getByText('全部'));
+    await userEvent.click(screen.getByText('All'));
 
     await waitFor(() => {
       const lastReq = requests[requests.length - 1];
@@ -759,12 +759,12 @@ describe('WorkitemListPage', () => {
     );
 
     renderPage();
-    await screen.findByText('工单');
+    await screen.findByText('Work items');
 
     await waitFor(() => expect(requests.length).toBeGreaterThan(0));
     expect(requests[0]).not.toContain('statusCategory');
 
-    await applyAdvancedFilters({ statusCategory: '执行中' });
+    await applyAdvancedFilters({ statusCategory: 'In progress' });
 
     await waitFor(() => {
       const lastReq = requests[requests.length - 1];
@@ -773,7 +773,7 @@ describe('WorkitemListPage', () => {
     });
   });
 
-  it('offers 已取消 in the status filter and shows cancelled workitems', async () => {
+  it('offers Canceled in the status filter and shows cancelled workitems', async () => {
     const requests: URLSearchParams[] = [];
     server.use(
       http.get('/api/workitems', ({ request }) => {
@@ -783,25 +783,25 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData(canceled ? [
-            { id: 88, title: '已取消工单', workType: 'REQ', statusName: '已取消', statusCategory: 'CANCELED', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 88, title: 'Canceled work item', workType: 'REQ', statusName: 'Canceled', statusCategory: 'CANCELED', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
           ] : []),
         });
       }),
     );
 
     renderPage();
-    await screen.findByText('工单');
+    await screen.findByText('Work items');
 
-    await applyAdvancedFilters({ statusCategory: '已取消' });
+    await applyAdvancedFilters({ statusCategory: 'Canceled' });
 
     await waitFor(() => {
       expect(requests.some(q => q.get('statusCategory') === 'CANCELED')).toBe(true);
     });
     expect(await screen.findByTestId('kanban-column-CANCELED')).toBeInTheDocument();
-    expect(await screen.findByText('已取消工单')).toBeInTheDocument();
+    expect(await screen.findByText('Canceled work item')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByLabelText('表格视图'));
-    expect(await screen.findByText('已取消工单')).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText('Table view'));
+    expect(await screen.findByText('Canceled work item')).toBeInTheDocument();
   });
 
   it('sends keyword param and resets page on search', async () => {
@@ -812,17 +812,17 @@ describe('WorkitemListPage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([
-            { id: 10, title: '搜索结果工单', workType: 'REQ', statusName: '待处理', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
+            { id: 10, title: 'Search result work item', workType: 'REQ', statusName: 'New', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01' },
           ]),
         });
       }),
     );
 
     renderPage();
-    expect(await screen.findByText('搜索结果工单')).toBeInTheDocument();
+    expect(await screen.findByText('Search result work item')).toBeInTheDocument();
 
-    const searchInput = screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题');
-    await userEvent.type(searchInput, '登录{enter}');
+    const searchInput = screen.getByPlaceholderText('Search work item ID, external ID or title');
+    await userEvent.type(searchInput, 'login{enter}');
 
     await waitFor(() => {
       const lastReq = requests[requests.length - 1];
@@ -844,10 +844,10 @@ describe('WorkitemListPage', () => {
     );
 
     renderPage();
-    await screen.findByText('工单');
+    await screen.findByText('Work items');
 
-    const searchInput = screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题');
-    await userEvent.type(searchInput, '测试{enter}');
+    const searchInput = screen.getByPlaceholderText('Search work item ID, external ID or title');
+    await userEvent.type(searchInput, 'test{enter}');
     await waitFor(() => {
       expect(requests.some((q) => q.includes('keyword='))).toBe(true);
     });
@@ -863,25 +863,26 @@ describe('WorkitemListPage', () => {
   });
 });
 
-// 看板列必须按状态各自向服务端查询：否则服务端先分页、前端再按状态分类，
-// 「执行中」列的内容会随全量列表的页码变化，用户只能一直翻页找执行中的工单。
-describe('WorkitemListPage 看板按状态列查询', () => {
+// Each kanban column must query the server by its own status: otherwise the server paginates first and the frontend
+// categorizes by status afterwards, so the "In progress" column's content would shift with the full list's page number
+// and users could only keep paging to find in-progress work items.
+describe('WorkitemListPage kanban per-status column queries', () => {
   const CARDS = [
-    { id: 1, title: '待处理-A', statusName: '待处理', cat: 'NEW' },
-    { id: 2, title: '待处理-B', statusName: '待处理', cat: 'NEW' },
-    { id: 3, title: '执行中-A', statusName: '开发中', cat: 'IN_PROGRESS' },
-    { id: 4, title: '执行中-B', statusName: '开发中', cat: 'IN_PROGRESS' },
-    { id: 5, title: '已完成-A', statusName: '已完成', cat: 'DONE' },
+    { id: 1, title: 'New-A', statusName: 'New', cat: 'NEW' },
+    { id: 2, title: 'New-B', statusName: 'New', cat: 'NEW' },
+    { id: 3, title: 'In progress-A', statusName: 'In Development', cat: 'IN_PROGRESS' },
+    { id: 4, title: 'In progress-B', statusName: 'In Development', cat: 'IN_PROGRESS' },
+    { id: 5, title: 'Done-A', statusName: 'Done', cat: 'DONE' },
   ].map(({ cat, ...card }) => ({
     card: {
       ...card, workType: 'REQ', priority: 2, assigneeType: 'AGENT', assigneeRef: 5,
-      assigneeName: '代码助手', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01',
+      assigneeName: 'Code Assistant', version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01',
       statusCategory: cat,
     },
     cat,
   }));
 
-  /** 与真实服务端一致：带 statusCategory 时只返回该状态，且 total 是该状态的真实总数 */
+  /** Matches the real server: with statusCategory only that status is returned, and total is that status's real total */
   function useStatusAwareServer(requests: string[], totalOverride?: Record<string, number>) {
     server.use(
       http.get('/api/workitems', ({ request }) => {
@@ -906,50 +907,50 @@ describe('WorkitemListPage 看板按状态列查询', () => {
     vi.restoreAllMocks();
   });
 
-  it('每个状态列各发一次带 statusCategory 的请求，且看板不再有全局分页', async () => {
+  it('each status column sends its own statusCategory request and the kanban has no global pagination', async () => {
     const requests: string[] = [];
     useStatusAwareServer(requests);
 
     renderPage();
-    expect(await screen.findByText('执行中-A')).toBeInTheDocument();
+    expect(await screen.findByText('In progress-A')).toBeInTheDocument();
 
     await waitFor(() => {
       for (const key of ['NEW', 'IN_PROGRESS', 'PENDING_DECISION', 'DONE']) {
         expect(requests.some(q => q.includes(`statusCategory=${key}`))).toBe(true);
       }
     });
-    // 看板不再暴露全局分页，避免用户靠翻页找某个状态的工单
+    // The kanban no longer exposes global pagination, so users do not have to page through to find a status's work items
     expect(document.querySelector('.ant-pagination')).toBeNull();
   });
 
-  it('执行中列一次展示该状态的工单，不受其他状态工单和页码影响', async () => {
+  it('the In progress column shows that status work items at once, unaffected by other statuses or page numbers', async () => {
     const requests: string[] = [];
     useStatusAwareServer(requests);
 
     renderPage();
     const inProgress = await screen.findByTestId('kanban-column-IN_PROGRESS');
 
-    // 两条执行中工单同时出现在执行中列里（旧实现下第二条可能落到下一页）
+    // Both in-progress work items appear in the In progress column at once (under the old implementation the second could land on the next page)
     await waitFor(() => {
-      expect(within(inProgress).getByText('执行中-A')).toBeInTheDocument();
-      expect(within(inProgress).getByText('执行中-B')).toBeInTheDocument();
+      expect(within(inProgress).getByText('In progress-A')).toBeInTheDocument();
+      expect(within(inProgress).getByText('In progress-B')).toBeInTheDocument();
     });
-    expect(within(inProgress).queryByText('待处理-A')).not.toBeInTheDocument();
-    expect(within(screen.getByTestId('kanban-column-NEW')).getByText('待处理-A')).toBeInTheDocument();
+    expect(within(inProgress).queryByText('New-A')).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('kanban-column-NEW')).getByText('New-A')).toBeInTheDocument();
   });
 
-  it('列徽标用服务端总数，超出已加载条数时可加载更多', async () => {
+  it('column badges use server totals and offer load-more beyond the loaded count', async () => {
     const requests: string[] = [];
     useStatusAwareServer(requests, { IN_PROGRESS: 137 });
 
     renderPage();
     const inProgress = await screen.findByTestId('kanban-column-IN_PROGRESS');
-    await waitFor(() => expect(within(inProgress).getByText('执行中-A')).toBeInTheDocument());
+    await waitFor(() => expect(within(inProgress).getByText('In progress-A')).toBeInTheDocument());
 
-    // 徽标显示该状态真实总数 137，而不是当前页命中的 2 条
+    // The badge shows the status's real total 137, not the 2 items hit on the current page
     expect(within(inProgress).getByText('137')).toBeInTheDocument();
 
-    await userEvent.click(within(inProgress).getByRole('button', { name: /加载更多/ }));
+    await userEvent.click(within(inProgress).getByRole('button', { name: /Load more/ }));
 
     await waitFor(() => {
       const inProgressRequests = requests.filter(q => q.includes('statusCategory=IN_PROGRESS'));
@@ -958,19 +959,19 @@ describe('WorkitemListPage 看板按状态列查询', () => {
   });
 
   it.each([
-    { option: '缺陷', key: 'workType', clear: '清空类型筛选', label: '类型' },
-    { option: '执行中', key: 'statusCategory', clear: '清空状态筛选', label: '状态' },
+    { option: 'Bug', key: 'workType', clear: 'Clear type filter', label: 'Type' },
+    { option: 'In progress', key: 'statusCategory', clear: 'Clear status filter', label: 'Status' },
   ])('clearing $key resets expanded kanban column sizes to the first batch', async ({ option, key, clear, label }) => {
     const requests: string[] = [];
     useStatusAwareServer(requests, { IN_PROGRESS: 137 });
     renderPage();
-    await screen.findByText('执行中-A');
+    await screen.findByText('In progress-A');
     const dialog = await openAdvancedFilterDialog();
     await pickAdvancedOption(dialog, label, option);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
     await waitFor(() => expect(new URLSearchParams(requests.at(-1)).has(key)).toBe(true));
     const column = screen.getByTestId('kanban-column-IN_PROGRESS');
-    await userEvent.click(within(column).getByRole('button', { name: /加载更多/ }));
+    await userEvent.click(within(column).getByRole('button', { name: /Load more/ }));
     await waitFor(() => expect(requests.some(q => new URLSearchParams(q).get('size') === '100')).toBe(true));
     requests.length = 0;
     await userEvent.click(screen.getByRole('button', { name: clear }));
@@ -987,14 +988,14 @@ describe('WorkitemListPage 看板按状态列查询', () => {
     expect(screen.queryByRole('button', { name: clear })).not.toBeInTheDocument();
   });
 
-  it('选择状态筛选后只展示该状态列', async () => {
+  it('shows only the selected status column after applying the status filter', async () => {
     const requests: string[] = [];
     useStatusAwareServer(requests);
 
     renderPage();
     await screen.findByTestId('kanban-column-NEW');
 
-    await applyAdvancedFilters({ statusCategory: '执行中' });
+    await applyAdvancedFilters({ statusCategory: 'In progress' });
 
     await waitFor(() => expect(screen.queryByTestId('kanban-column-NEW')).not.toBeInTheDocument());
     expect(screen.getByTestId('kanban-column-IN_PROGRESS')).toBeInTheDocument();
@@ -1021,13 +1022,13 @@ function renderPageWithProbe() {
   );
 }
 
-// 列表页表格「操作」列的关注入口此前完全没有测试覆盖：
-// 这里验证它的可访问名/图标随关注态变化、点击按当前态分流 POST/DELETE、
-// 点击不会误触发行跳转（stopPropagation），以及请求进行中展示 loading。
-describe('WorkitemListPage 关注入口', () => {
+// The watch entry in the list page table's "Actions" column previously had no test coverage at all:
+// this verifies its accessible name/icon change with the watch state, clicks route to POST/DELETE by current state,
+// clicks do not accidentally trigger row navigation (stopPropagation), and loading shows while the request is in flight.
+describe('WorkitemListPage watch entry', () => {
   function watchRow(id: number, title: string, watched: boolean) {
     return {
-      id, title, workType: 'REQ', statusName: '待处理', priority: 2,
+      id, title, workType: 'REQ', statusName: 'New', priority: 2,
       assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null,
       watched, version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01',
     };
@@ -1045,22 +1046,22 @@ describe('WorkitemListPage 关注入口', () => {
     vi.restoreAllMocks();
   });
 
-  it('关注入口按当前关注态展示可访问名与图标颜色', async () => {
+  it('the watch entry shows the accessible name and icon color for the current watch state', async () => {
     server.use(
       http.get('/api/workitems', () => listResponse([
-        watchRow(31, '未关注行', false),
-        watchRow(32, '已关注行', true),
+        watchRow(31, 'Unwatched row', false),
+        watchRow(32, 'Watched row', true),
       ])),
     );
 
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
-    await screen.findByText('未关注行');
+    await userEvent.click(await screen.findByLabelText('Table view'));
+    await screen.findByText('Unwatched row');
 
     const toggles = screen.getAllByTestId('workitem-watch-toggle');
     expect(toggles).toHaveLength(2);
-    expect(toggles[0]).toHaveAccessibleName('关注工单');
-    expect(toggles[1]).toHaveAccessibleName('取消关注工单');
+    expect(toggles[0]).toHaveAccessibleName('Watch work item');
+    expect(toggles[1]).toHaveAccessibleName('Unwatch work item');
 
     const unwatchedIcon = toggles[0].querySelector('svg')!;
     const watchedIcon = toggles[1].querySelector('svg')!;
@@ -1068,10 +1069,10 @@ describe('WorkitemListPage 关注入口', () => {
     expect(watchedIcon).toHaveClass('aw-watch-active');
   });
 
-  it('点击未关注行的关注入口发起 POST /watch', async () => {
+  it('clicking the watch entry on an unwatched row issues POST /watch', async () => {
     const requests: Array<{ method: string; url: string }> = [];
     server.use(
-      http.get('/api/workitems', () => listResponse([watchRow(11, '未关注工单', false)])),
+      http.get('/api/workitems', () => listResponse([watchRow(11, 'Unwatched work item', false)])),
       http.post('/api/workitems/:id/watch', ({ request }) => {
         requests.push({ method: request.method, url: new URL(request.url).pathname });
         return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: { workitemId: 11, watched: true, watcherCount: 1 } });
@@ -1083,16 +1084,16 @@ describe('WorkitemListPage 关注入口', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
+    await userEvent.click(await screen.findByLabelText('Table view'));
     await userEvent.click(await screen.findByTestId('workitem-watch-toggle'));
 
     await waitFor(() => expect(requests).toEqual([{ method: 'POST', url: '/api/workitems/11/watch' }]));
   });
 
-  it('点击已关注行的关注入口发起 DELETE /watch', async () => {
+  it('clicking the watch entry on a watched row issues DELETE /watch', async () => {
     const requests: Array<{ method: string; url: string }> = [];
     server.use(
-      http.get('/api/workitems', () => listResponse([watchRow(12, '已关注工单', true)])),
+      http.get('/api/workitems', () => listResponse([watchRow(12, 'Watched work item', true)])),
       http.post('/api/workitems/:id/watch', ({ request }) => {
         requests.push({ method: request.method, url: new URL(request.url).pathname });
         return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: { workitemId: 12, watched: true, watcherCount: 2 } });
@@ -1104,16 +1105,16 @@ describe('WorkitemListPage 关注入口', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
+    await userEvent.click(await screen.findByLabelText('Table view'));
     await userEvent.click(await screen.findByTestId('workitem-watch-toggle'));
 
     await waitFor(() => expect(requests).toEqual([{ method: 'DELETE', url: '/api/workitems/12/watch' }]));
   });
 
-  it('点击关注入口不触发行跳转，而点击标题会跳转', async () => {
+  it('clicking the watch entry does not navigate the row, while clicking the title does', async () => {
     const requests: Array<{ method: string; url: string }> = [];
     server.use(
-      http.get('/api/workitems', () => listResponse([watchRow(13, '跳转校验工单', false)])),
+      http.get('/api/workitems', () => listResponse([watchRow(13, 'Navigation check work item', false)])),
       http.post('/api/workitems/:id/watch', ({ request }) => {
         requests.push({ method: request.method, url: new URL(request.url).pathname });
         return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: { workitemId: 13, watched: true, watcherCount: 1 } });
@@ -1121,22 +1122,22 @@ describe('WorkitemListPage 关注入口', () => {
     );
 
     renderPageWithProbe();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
+    await userEvent.click(await screen.findByLabelText('Table view'));
     expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/workitems$/);
 
     await userEvent.click(await screen.findByTestId('workitem-watch-toggle'));
     await waitFor(() => expect(requests).toEqual([{ method: 'POST', url: '/api/workitems/13/watch' }]));
-    // 关注点击被 stopPropagation 拦截，停留在列表路由
+    // The watch click is intercepted by stopPropagation; stay on the list route
     expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/workitems$/);
 
-    // 正对照：标题链接确实会跳转到详情，证明探针能捕捉导航
-    await userEvent.click(screen.getByText('跳转校验工单'));
+    // Positive control: the title link really navigates to the detail, proving the probe captures navigation
+    await userEvent.click(screen.getByText('Navigation check work item'));
     await waitFor(() => expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/workitems\/13$/));
   });
 
-  it('关注请求进行中时入口展示 loading', async () => {
+  it('the entry shows loading while the watch request is in flight', async () => {
     server.use(
-      http.get('/api/workitems', () => listResponse([watchRow(14, '加载态工单', false)])),
+      http.get('/api/workitems', () => listResponse([watchRow(14, 'Loading state work item', false)])),
       http.post('/api/workitems/:id/watch', async () => {
         await delay('infinite');
         return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: { workitemId: 14, watched: true, watcherCount: 1 } });
@@ -1144,7 +1145,7 @@ describe('WorkitemListPage 关注入口', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
+    await userEvent.click(await screen.findByLabelText('Table view'));
     const toggle = await screen.findByTestId('workitem-watch-toggle');
     await userEvent.click(toggle);
 
@@ -1153,11 +1154,11 @@ describe('WorkitemListPage 关注入口', () => {
 });
 
 
-describe('WorkitemListPage 拖拽流转集成', () => {
+describe('WorkitemListPage drag transition integration', () => {
   it('checks workflow rules, submits the guarded transition and refreshes columns', async () => {
     window.localStorage.clear();
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
-    let current = { id: 91, title: '拖拽集成工单', workType: 'REQ', statusName: '待处理', statusCategory: 'NEW',
+    let current = { id: 91, title: 'Drag integration work item', workType: 'REQ', statusName: 'New', statusCategory: 'NEW',
       statusNodeId: 20, templateId: 10, version: 3, priority: 3, assigneeType: 'HUMAN' };
     const submitted = vi.fn();
     server.use(
@@ -1168,16 +1169,16 @@ describe('WorkitemListPage 拖拽流转集成', () => {
       }),
       http.get('/api/workitems/91', () => HttpResponse.json({ success: true, data: current })),
       http.get('/api/status-templates/10', () => HttpResponse.json({ success: true, data: {
-        nodes: [{ id: 21, name: '开发中', category: 'IN_PROGRESS' }], transitions: [{ fromNodeId: 20, toNodeId: 21 }],
+        nodes: [{ id: 21, name: 'In Development', category: 'IN_PROGRESS' }], transitions: [{ fromNodeId: 20, toNodeId: 21 }],
       } })),
       http.post('/api/workitems/91/transition', async ({ request }) => {
         submitted(await request.json());
-        current = { ...current, statusNodeId: 21, statusName: '开发中', statusCategory: 'IN_PROGRESS', version: 4 };
+        current = { ...current, statusNodeId: 21, statusName: 'In Development', statusCategory: 'IN_PROGRESS', version: 4 };
         return HttpResponse.json({ success: true, data: current });
       }),
     );
     renderPage();
-    await screen.findByText('拖拽集成工单');
+    await screen.findByText('Drag integration work item');
     const transfer = { setData: vi.fn(), effectAllowed: '', dropEffect: '' };
     fireEvent.dragStart(screen.getByTestId('workitem-card-91'), { dataTransfer: transfer });
     fireEvent.drop(screen.getByTestId('kanban-column-IN_PROGRESS'), { dataTransfer: transfer });
@@ -1187,21 +1188,21 @@ describe('WorkitemListPage 拖拽流转集成', () => {
   });
 });
 
-// 工单列表收敛为 9 列、字段统一展示（当前处理人/中文优先级/去编号姓名/两行创建时间）：
-// 这里锁定表头顺序、移除的列（SDLC、来源）以及各单元格的展示语义。
-describe('WorkitemListPage 表格列与字段展示', () => {
+// The work item list converges on 9 columns with unified field display (assignee / priority labels / names without id suffixes / two-line created time):
+// this locks the header order, the removed columns (SDLC, source) and the display semantics of each cell.
+describe('WorkitemListPage table columns and field display', () => {
   function fieldRow(overrides: Record<string, unknown>) {
     return {
       id: 41,
-      title: '字段工单',
+      title: 'Field work item',
       workType: 'REQ',
-      statusName: '开发中',
+      statusName: 'In Development',
       priority: 0,
       assigneeType: 'HUMAN',
       assigneeRef: 10000,
       assigneeName: 'caihe',
-      assigneeDisplayName: '蔡何（10000）',
-      creatorDisplayName: '淘飞(10018)',
+      assigneeDisplayName: 'Cai He（10000）',
+      creatorDisplayName: 'Taofei(10018)',
       version: 1,
       gmtCreate: '2026-07-01T10:20:30Z',
       gmtModified: '2026-07-01',
@@ -1220,9 +1221,9 @@ describe('WorkitemListPage 表格列与字段展示', () => {
     );
   });
 
-  async function renderTableView(expectedTitle = '字段工单') {
+  async function renderTableView(expectedTitle = 'Field work item') {
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
+    await userEvent.click(await screen.findByLabelText('Table view'));
     await screen.findByText(expectedTitle);
   }
 
@@ -1231,26 +1232,26 @@ describe('WorkitemListPage 表格列与字段展示', () => {
     const headers = (await screen.findAllByRole('columnheader'))
       .map(header => header.textContent?.trim());
     expect(headers).toEqual([
-      'ID', '标题', '类型', '状态', '优先级', '标签', '当前处理人', '创建者', '创建时间', '操作',
+      'ID', 'Title', 'Type', 'Status', 'Priority', 'Tags', 'Assignee', 'Creator', 'Created', 'Actions',
     ]);
   });
 
-  it('keeps the SDLC and 来源 columns out of the table', async () => {
+  it('keeps the SDLC and Source columns out of the table', async () => {
     await renderTableView();
     expect(screen.queryByRole('columnheader', { name: 'SDLC' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: '来源' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Source' })).not.toBeInTheDocument();
   });
 
   it('strips id suffixes from the assignee and creator names', async () => {
     await renderTableView();
-    expect(screen.getByText('蔡何')).toBeInTheDocument();
-    expect(screen.getByText('淘飞')).toBeInTheDocument();
-    expect(screen.queryByText(/蔡何（10000）/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/淘飞\(10018\)/)).not.toBeInTheDocument();
+    expect(screen.getByText('Cai He')).toBeInTheDocument();
+    expect(screen.getByText('Taofei')).toBeInTheDocument();
+    expect(screen.queryByText(/Cai He（10000）/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Taofei\(10018\)/)).not.toBeInTheDocument();
   });
 
   it.each(['zh-CN', 'en-US'])('exposes the complete long agent assignee on hover and focus without widening its column in %s', async (locale) => {
-    const name = 'AW超长数字员工名称'.repeat(8);
+    const name = 'AW extra-long agent name'.repeat(8);
     server.use(http.get('/api/workitems', () => HttpResponse.json({
       success: true, data: pageData([fieldRow({ assigneeType: 'AGENT', assigneeDisplayName: `${name}(40013)` })]),
     })));
@@ -1260,7 +1261,7 @@ describe('WorkitemListPage 表格列与字段展示', () => {
       const view = renderPage();
       const text = await screen.findByText(name);
       const row = text.closest('tr')!;
-      expect(within(row).getByText('淘飞')).toBeInTheDocument();
+      expect(within(row).getByText('Taofei')).toBeInTheDocument();
       expect(within(row).getByText('AI')).toHaveAttribute('aria-hidden', 'true');
       expect(text).toHaveStyle({ minWidth: '0', flexShrink: '1', overflow: 'hidden', textOverflow: 'ellipsis' });
       const table = view.container.querySelector('table')!;
@@ -1278,39 +1279,39 @@ describe('WorkitemListPage 表格列与字段展示', () => {
     }
   });
 
-  it('keeps the AI marker for agent assignees and shows 未指派 when unassigned', async () => {
+  it('keeps the AI marker for agent assignees and shows Unassigned when unassigned', async () => {
     server.use(
       http.get('/api/workitems', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: pageData([
-          fieldRow({ id: 42, title: '数字员工工单', assigneeType: 'AGENT', assigneeRef: 40013, assigneeName: 'agent-40013', assigneeDisplayName: 'AW全栈开发(40013)' }),
-          fieldRow({ id: 43, title: '未指派工单', assigneeRef: null, assigneeName: null, assigneeDisplayName: null }),
+          fieldRow({ id: 42, title: 'Agent work item', assigneeType: 'AGENT', assigneeRef: 40013, assigneeName: 'agent-40013', assigneeDisplayName: 'AW Full-stack Developer(40013)' }),
+          fieldRow({ id: 43, title: 'Unassigned work item', assigneeRef: null, assigneeName: null, assigneeDisplayName: null }),
         ]),
       })),
     );
 
-    await renderTableView('数字员工工单');
+    await renderTableView('Agent work item');
     expect(screen.getByText('AI')).toBeInTheDocument();
-    expect(screen.getByText('AW全栈开发')).toBeInTheDocument();
-    expect(screen.getByText('未指派')).toBeInTheDocument();
+    expect(screen.getByText('AW Full-stack Developer')).toBeInTheDocument();
+    expect(screen.getByText('Unassigned')).toBeInTheDocument();
   });
 
-  it('renders Chinese priority labels and falls back to 未知优先级', async () => {
+  it('renders priority labels and falls back to Unknown priority', async () => {
     server.use(
       http.get('/api/workitems', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: pageData([
-          fieldRow({ id: 44, title: '紧急工单', priority: 0 }),
-          fieldRow({ id: 45, title: '低优工单', priority: 3 }),
-          fieldRow({ id: 46, title: '未知工单', priority: 9 }),
+          fieldRow({ id: 44, title: 'Urgent work item', priority: 0 }),
+          fieldRow({ id: 45, title: 'Low priority work item', priority: 3 }),
+          fieldRow({ id: 46, title: 'Unknown priority work item', priority: 9 }),
         ]),
       })),
     );
 
-    await renderTableView('紧急工单');
-    expect(screen.getByText('紧急')).toBeInTheDocument();
-    expect(screen.getByText('低')).toBeInTheDocument();
-    expect(screen.getByText('未知优先级')).toBeInTheDocument();
+    await renderTableView('Urgent work item');
+    expect(screen.getByText('Urgent')).toBeInTheDocument();
+    expect(screen.getByText('Low')).toBeInTheDocument();
+    expect(screen.getByText('Unknown priority')).toBeInTheDocument();
   });
 
   it('shows the external source creator without the subject-id suffix', async () => {
@@ -1320,25 +1321,25 @@ describe('WorkitemListPage 表格列与字段展示', () => {
         data: pageData([
           fieldRow({
             id: 47,
-            title: '外部创建工单',
+            title: 'Externally created work item',
             sourceType: 'EXTERNAL',
-            sourceCreator: { id: 20001, provider: 'AONE', subjectId: '440501', subjectType: 'USER', displayName: '煊童', mappedUserId: null },
+            sourceCreator: { id: 20001, provider: 'AONE', subjectId: '440501', subjectType: 'USER', displayName: 'Xuantong', mappedUserId: null },
           }),
           fieldRow({
             id: 48,
-            title: '本地兜底工单',
+            title: 'Local fallback work item',
             creatorDisplayName: null,
-            creatorName: '后备(1)',
+            creatorName: 'Fallback(1)',
             gmtCreate: undefined,
           }),
         ]),
       })),
     );
 
-    await renderTableView('外部创建工单');
-    expect(screen.getByText('煊童')).toBeInTheDocument();
+    await renderTableView('Externally created work item');
+    expect(screen.getByText('Xuantong')).toBeInTheDocument();
     expect(screen.queryByText(/440501/)).not.toBeInTheDocument();
-    const fallbackRow = screen.getByText('后备').closest('tr')!;
+    const fallbackRow = screen.getByText('Fallback').closest('tr')!;
     expect(within(fallbackRow).getByText('-', { selector: 'td.aw-column-numeric' })).toBeInTheDocument();
   });
 
@@ -1350,28 +1351,28 @@ describe('WorkitemListPage 表格列与字段展示', () => {
     expect(dateLine.nextElementSibling?.textContent).toMatch(/^\d{1,2}:\d{2}$/);
   });
 
-  it('shows my latest comment time only under 我参与的', async () => {
+  it('shows my latest comment time only under Commented by me', async () => {
     server.use(
       http.get('/api/workitems', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: pageData([fieldRow({ id: 49, title: '参与工单', myLastCommentAt: '2026-07-02T10:20:30Z' })]),
+        data: pageData([fieldRow({ id: 49, title: 'Participated work item', myLastCommentAt: '2026-07-02T10:20:30Z' })]),
       })),
     );
 
-    await renderTableView('参与工单');
-    expect(screen.queryByRole('columnheader', { name: '我最近参与时间' })).not.toBeInTheDocument();
+    await renderTableView('Participated work item');
+    expect(screen.queryByRole('columnheader', { name: 'My last participation' })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('我参与的'));
+    await userEvent.click(screen.getByText('Commented by me'));
 
-    expect(await screen.findByRole('columnheader', { name: '我最近参与时间' })).toBeInTheDocument();
+    expect(await screen.findByRole('columnheader', { name: 'My last participation' })).toBeInTheDocument();
     const dateLine = screen.getByText('2026/7/2');
     const timeBlock = dateLine.parentElement!;
     expect(timeBlock.children).toHaveLength(2);
     expect(dateLine.nextElementSibling?.textContent).toMatch(/^\d{1,2}:\d{2}$/);
 
-    await userEvent.click(screen.getByText('全部'));
+    await userEvent.click(screen.getByText('All'));
     await waitFor(() => {
-      expect(screen.queryByRole('columnheader', { name: '我最近参与时间' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('columnheader', { name: 'My last participation' })).not.toBeInTheDocument();
     });
   });
 
@@ -1383,35 +1384,35 @@ describe('WorkitemListPage 表格列与字段展示', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
-    expect(await screen.findByText('暂无工单')).toBeInTheDocument();
-    expect(screen.getByText('创建第一个工单，交给数字员工小队接力交付')).toBeInTheDocument();
-    // 页头主按钮 + 空态动作按钮都引导新建
-    expect(screen.getAllByRole('button', { name: '新建工单' })).toHaveLength(2);
-    expect(screen.queryByText('清空筛选')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByLabelText('Table view'));
+    expect(await screen.findByText('No workitems yet')).toBeInTheDocument();
+    expect(screen.getByText('Create the first workitem and let the digital-worker squad deliver it')).toBeInTheDocument();
+    // Both the page-head primary button and the empty-state action button guide creation
+    expect(screen.getAllByRole('button', { name: /New work ?item/ })).toHaveLength(2);
+    expect(screen.queryByText('Clear filters')).not.toBeInTheDocument();
   });
 
   it('shows the clear-filters empty state when filters match nothing', async () => {
     server.use(
       http.get('/api/workitems', ({ request }) => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: pageData(new URL(request.url).searchParams.get('keyword') === '不存在' ? [] : [fieldRow({})]),
+        data: pageData(new URL(request.url).searchParams.get('keyword') === 'nonexistent' ? [] : [fieldRow({})]),
       })),
     );
 
     await renderTableView();
-    await userEvent.type(screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题'), '不存在{Enter}');
+    await userEvent.type(screen.getByPlaceholderText('Search work item ID, external ID or title'), 'nonexistent{Enter}');
 
-    expect(await screen.findByText('没有匹配的工单')).toBeInTheDocument();
-    expect(screen.getByText('当前筛选条件下共 0 条，试试放宽条件')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '清空筛选' }));
-    expect(await screen.findByText('字段工单')).toBeInTheDocument();
+    expect(await screen.findByText('No matching workitems')).toBeInTheDocument();
+    expect(screen.getByText('0 results under the current filters — try relaxing them')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('Field work item')).toBeInTheDocument();
   });
 });
 
-// 视图切换（看板/表格）需要立即写入 localStorage 并在重新进入时恢复；
-// 无效或缺失的记录回退默认看板，且不影响现有切换行为。
-describe('WorkitemListPage 视图偏好记忆', () => {
+// View switching (kanban/table) must write localStorage immediately and restore on re-entry;
+// invalid or missing records fall back to the default kanban without affecting existing switching behavior.
+describe('WorkitemListPage view preference memory', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     window.localStorage.clear();
@@ -1425,19 +1426,19 @@ describe('WorkitemListPage 视图偏好记忆', () => {
 
   it('saves the view immediately when switching and restores it after remount', async () => {
     const first = renderPage();
-    await screen.findByText('工单');
-    await userEvent.click(screen.getByLabelText('表格视图'));
+    await screen.findByText('Work items');
+    await userEvent.click(screen.getByLabelText('Table view'));
     expect(window.localStorage.getItem('autowonder.workitems.view')).toBe('table');
 
-    // 模拟刷新：卸载后重新渲染，无需再点击即停留在表格视图
+    // Simulate a refresh: unmount and rerender; the table view stays without another click
     first.unmount();
     const second = renderPage();
-    expect(await screen.findByRole('columnheader', { name: '当前处理人' })).toBeInTheDocument();
+    expect(await screen.findByRole('columnheader', { name: 'Assignee' })).toBeInTheDocument();
     second.unmount();
 
-    // 切回看板同样被记住
+    // Switching back to the kanban is remembered too
     const third = renderPage();
-    await userEvent.click(await screen.findByLabelText('看板视图'));
+    await userEvent.click(await screen.findByLabelText('Kanban view'));
     expect(window.localStorage.getItem('autowonder.workitems.view')).toBe('kanban');
     third.unmount();
   });
@@ -1445,8 +1446,8 @@ describe('WorkitemListPage 视图偏好记忆', () => {
   it('falls back to the kanban view for an invalid stored preference', async () => {
     window.localStorage.setItem('autowonder.workitems.view', 'gallery');
     renderPage();
-    await screen.findByText('工单');
-    expect(screen.queryByRole('columnheader', { name: '当前处理人' })).not.toBeInTheDocument();
+    await screen.findByText('Work items');
+    expect(screen.queryByRole('columnheader', { name: 'Assignee' })).not.toBeInTheDocument();
     expect(screen.getByTestId('kanban-column-NEW')).toBeInTheDocument();
   });
 });
@@ -1457,28 +1458,28 @@ it.each(['zh-CN', 'en-US'])('final widget workitem search enter preserves raw ke
  server.use(http.get('/api/workitems', ({ request }) => { requests.push(new URL(request.url).searchParams); return HttpResponse.json({ success: true, data: pageData([]) }); }));
  await i18n.changeLanguage(locale); renderPage();
  try {
-  const searchLabel = locale === 'en-US' ? 'Search work item ID, external ID or title' : '搜索工单ID、外部工单ID或标题';
-  const tagLabel = locale === 'en-US' ? 'Filter by tag' : '按标签筛选';
+  const searchLabel = 'Search work item ID, external ID or title';
+  const tagLabel = 'Filter by tag';
   const input = screen.getByPlaceholderText(searchLabel); const tag = screen.getByPlaceholderText(tagLabel);
- await userEvent.type(input, '<raw>中文{enter}');
-  await waitFor(() => expect(requests.at(-1)?.get('keyword')).toBe('<raw>中文'));
-  await userEvent.type(tag, '  原标签  {enter}');
-  await waitFor(() => expect(requests.at(-1)?.get('tag')).toBe('原标签'));
-  expect(tag).toHaveValue('  原标签  ');
-  await userEvent.click(screen.getByRole('button', { name: locale === 'en-US' ? 'Clear tag filter' : '清空标签筛选' }));
+ await userEvent.type(input, '<raw>keyword{enter}');
+  await waitFor(() => expect(requests.at(-1)?.get('keyword')).toBe('<raw>keyword'));
+  await userEvent.type(tag, '  raw tag  {enter}');
+  await waitFor(() => expect(requests.at(-1)?.get('tag')).toBe('raw tag'));
+  expect(tag).toHaveValue('  raw tag  ');
+  await userEvent.click(screen.getByRole('button', { name: 'Clear tag filter' }));
   await waitFor(() => expect(requests.at(-1)?.has('tag')).toBe(false)); expect(requests.at(-1)?.get('page')).toBe('1');
  } finally { await act(() => i18n.changeLanguage('zh-CN')); }
 });
 
-// 创建时间高级筛选（工单 #55696）：入口在筛选栏，条件与既有关键词等筛选以 AND 叠加，
-// 表格与各看板状态列都必须携带同一份时间边界；应用/清除一律回到第 1 页，非法区间不提交。
-describe('WorkitemListPage 创建时间高级筛选', () => {
+// Created-time advanced filter (work item #55696): the entry is in the filter bar; conditions AND with the existing keyword and other filters;
+// the table and every kanban status column must carry the same time bounds; apply/clear always returns to page 1, and invalid ranges are not submitted.
+describe('WorkitemListPage created-time advanced filter', () => {
   const FROM = dayjs('2026-10-01').startOf('day').toDate().toISOString();
   const TO = dayjs('2026-10-10').startOf('day').add(1, 'day').toDate().toISOString();
 
   const ROWS = [
-    { id: 61, title: '范围工单一', workType: 'REQ', statusName: '待处理', statusCategory: 'NEW', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-10-03T02:00:00Z', gmtModified: '2026-10-03T02:00:00Z' },
-    { id: 62, title: '范围工单二', workType: 'REQ', statusName: '开发中', statusCategory: 'IN_PROGRESS', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', version: 1, gmtCreate: '2026-10-05T02:00:00Z', gmtModified: '2026-10-05T02:00:00Z' },
+    { id: 61, title: 'Range work item 1', workType: 'REQ', statusName: 'New', statusCategory: 'NEW', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-10-03T02:00:00Z', gmtModified: '2026-10-03T02:00:00Z' },
+    { id: 62, title: 'Range work item 2', workType: 'REQ', statusName: 'In Development', statusCategory: 'IN_PROGRESS', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', version: 1, gmtCreate: '2026-10-05T02:00:00Z', gmtModified: '2026-10-05T02:00:00Z' },
   ];
 
   function useRecordingServer(requests: URLSearchParams[]) {
@@ -1489,11 +1490,11 @@ describe('WorkitemListPage 创建时间高级筛选', () => {
   }
 
   async function openAdvancedFilter() {
-    await userEvent.click(screen.getByRole('button', { name: /高级筛选/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Advanced filters/ }));
     return screen.findByRole('dialog');
   }
 
-  /** 日期录入按 antd 自身的用例写法：先打开面板，改输入值后回车提交，避免依赖日历单元格。 */
+  /** Date entry follows antd's own test style: open the panel, change the input value and press Enter to submit, avoiding reliance on calendar cells. */
   function typeDate(dialog: HTMLElement, placeholder: string, value: string) {
     const input = within(dialog).getByPlaceholderText(placeholder);
     fireEvent.mouseDown(input);
@@ -1513,15 +1514,15 @@ describe('WorkitemListPage 创建时间高级筛选', () => {
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     await userEvent.click(await screen.findByTitle('2'));
     await waitFor(() => expect(requests.at(-1)?.get('page')).toBe('2'));
 
     const dialog = await openAdvancedFilter();
-    typeDate(dialog, '起始日期', '2026-10-01');
-    typeDate(dialog, '结束日期', '2026-10-10');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'Start date', '2026-10-01');
+    typeDate(dialog, 'End date', '2026-10-10');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       const last = requests.at(-1)!;
@@ -1537,54 +1538,54 @@ describe('WorkitemListPage 创建时间高级筛选', () => {
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
-    await userEvent.type(screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题'), '巡检{enter}');
-    await waitFor(() => expect(requests.at(-1)?.get('keyword')).toBe('巡检'));
+    await userEvent.type(screen.getByPlaceholderText('Search work item ID, external ID or title'), 'inspection{enter}');
+    await waitFor(() => expect(requests.at(-1)?.get('keyword')).toBe('inspection'));
 
     const dialog = await openAdvancedFilter();
-    typeDate(dialog, '起始日期', '2026-10-01');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'Start date', '2026-10-01');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       const last = requests.at(-1)!;
       expect(last.get('createdFrom')).toBe(FROM);
       expect(last.has('createdTo')).toBe(false);
-      expect(last.get('keyword')).toBe('巡检');
+      expect(last.get('keyword')).toBe('inspection');
       expect(last.get('page')).toBe('1');
     });
 
     const tag = screen.getByTestId('workitem-created-filter-tag');
-    expect(tag.textContent).toMatch(/^创建时间：.+ 起$/);
+    expect(tag.textContent).toMatch(/^Created: from .+ onwards$/);
     await userEvent.click(screen.getByTestId('workitem-created-filter-clear'));
 
     await waitFor(() => {
       const last = requests.at(-1)!;
       expect(last.has('createdFrom')).toBe(false);
       expect(last.has('createdTo')).toBe(false);
-      expect(last.get('keyword')).toBe('巡检');
+      expect(last.get('keyword')).toBe('inspection');
     });
     expect(screen.queryByTestId('workitem-created-filter-tag')).not.toBeInTheDocument();
   });
 
   it('sends the created range to every kanban status column and the pending summary', async () => {
-    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: '张三', email: '' });
+    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: 'Zhang San', email: '' });
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    typeDate(dialog, '起始日期', '2026-10-01');
-    typeDate(dialog, '结束日期', '2026-10-10');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'Start date', '2026-10-01');
+    typeDate(dialog, 'End date', '2026-10-10');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       for (const category of ['NEW', 'IN_PROGRESS', 'PENDING_DECISION', 'DONE']) {
         expect(requests.some(q => q.get('statusCategory') === category
           && q.get('createdFrom') === FROM && q.get('createdTo') === TO)).toBe(true);
       }
-      // 决策人汇总是看板列的一部分，时间条件同样生效，避免汇总数与列内卡片数不一致
+      // The decision maker summary is part of the kanban columns; the time condition applies there too, so the summary count never disagrees with the cards in the column
       expect(requests.some(q => q.get('pendingDecisionOnly') === 'true'
         && q.get('createdFrom') === FROM && q.get('createdTo') === TO)).toBe(true);
     });
@@ -1595,41 +1596,41 @@ describe('WorkitemListPage 创建时间高级筛选', () => {
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    typeDate(dialog, '起始日期', '2026-10-10');
-    typeDate(dialog, '结束日期', '2026-10-01');
+    typeDate(dialog, 'Start date', '2026-10-10');
+    typeDate(dialog, 'End date', '2026-10-01');
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('起始日期不能晚于结束日期');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Start date cannot be later than end date');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
-    // 校验不通过时点「应用」不提交也不关窗，错误保持可见
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('起始日期不能晚于结束日期');
+    // When validation fails, clicking Apply neither submits nor closes the dialog; the error stays visible
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Start date cannot be later than end date');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(requests.every(q => !q.has('createdFrom') && !q.has('createdTo'))).toBe(true);
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /取\s*消/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Cancel/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(requests.length).toBeGreaterThan(0);
     expect(requests.every(q => !q.has('createdFrom') && !q.has('createdTo'))).toBe(true);
   });
 });
 
-// 创建者高级筛选（工单 #56513）：候选来自工作空间成员，多选按 OR 生效，
-// 与创建时间等条件按 AND 叠加；表格、看板各列与「待我决策」汇总列共用同一份 creatorIds。
-describe('WorkitemListPage 创建者高级筛选', () => {
+// Creator advanced filter (work item #56513): candidates come from workspace members, multi-select acts as OR,
+// and ANDs with created-time and other conditions; the table, every kanban column and the "Awaiting my decision" summary column share the same creatorIds.
+describe('WorkitemListPage creator advanced filter', () => {
   const FROM = dayjs('2026-10-01').startOf('day').toDate().toISOString();
   const TO = dayjs('2026-10-10').startOf('day').add(1, 'day').toDate().toISOString();
 
   const ROWS = [
-    { id: 61, title: '范围工单一', workType: 'REQ', statusName: '待处理', statusCategory: 'NEW', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-10-03T02:00:00Z', gmtModified: '2026-10-03T02:00:00Z' },
-    { id: 62, title: '范围工单二', workType: 'REQ', statusName: '开发中', statusCategory: 'IN_PROGRESS', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', version: 1, gmtCreate: '2026-10-05T02:00:00Z', gmtModified: '2026-10-05T02:00:00Z' },
+    { id: 61, title: 'Range work item 1', workType: 'REQ', statusName: 'New', statusCategory: 'NEW', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-10-03T02:00:00Z', gmtModified: '2026-10-03T02:00:00Z' },
+    { id: 62, title: 'Range work item 2', workType: 'REQ', statusName: 'In Development', statusCategory: 'IN_PROGRESS', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', version: 1, gmtCreate: '2026-10-05T02:00:00Z', gmtModified: '2026-10-05T02:00:00Z' },
   ];
 
   const MEMBERS = [
-    { userId: 12, username: 'zhangsan', email: 'zhangsan@example.com', nickname: '张三', joinedAt: '2026-01-01', owner: false, accessLevel: 'READ_WRITE', identityTags: [], roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [] },
-    { userId: 34, username: 'lisi', email: 'lisi@example.com', nickname: '李四', joinedAt: '2026-01-02', owner: false, accessLevel: 'READ_WRITE', identityTags: [], roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [] },
+    { userId: 12, username: 'zhangsan', email: 'zhangsan@example.com', nickname: 'Zhang San', joinedAt: '2026-01-01', owner: false, accessLevel: 'READ_WRITE', identityTags: [], roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [] },
+    { userId: 34, username: 'lisi', email: 'lisi@example.com', nickname: 'Li Si', joinedAt: '2026-01-02', owner: false, accessLevel: 'READ_WRITE', identityTags: [], roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [] },
   ];
 
   function useRecordingServer(requests: URLSearchParams[]) {
@@ -1646,11 +1647,11 @@ describe('WorkitemListPage 创建者高级筛选', () => {
   }
 
   async function openAdvancedFilter() {
-    await userEvent.click(screen.getByRole('button', { name: /高级筛选/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Advanced filters/ }));
     return screen.findByRole('dialog');
   }
 
-  /** 日期录入按 antd 自身的用例写法：先打开面板，改输入值后回车提交，避免依赖日历单元格。 */
+  /** Date entry follows antd's own test style: open the panel, change the input value and press Enter to submit, avoiding reliance on calendar cells. */
   function typeDate(dialog: HTMLElement, placeholder: string, value: string) {
     const input = within(dialog).getByPlaceholderText(placeholder);
     fireEvent.mouseDown(input);
@@ -1659,9 +1660,9 @@ describe('WorkitemListPage 创建者高级筛选', () => {
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 });
   }
 
-  /** 下拉选项在隐藏无障碍列表里以 value 作为文本，这里点可见的选项内容节点。 */
+  /** Dropdown options use the value as text in the hidden accessibility list; click the visible option content node here. */
   async function selectCreators(dialog: HTMLElement, labels: string[]) {
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '创建者' }));
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Creator' }));
     for (const label of labels) {
       const option = (await screen.findAllByText(label))
         .find((element) => element.classList.contains('ant-select-item-option-content'));
@@ -1682,18 +1683,18 @@ describe('WorkitemListPage 创建者高级筛选', () => {
     useRecordingServer(requests);
     useMembersServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await selectCreators(dialog, ['张三', '李四']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await selectCreators(dialog, ['Zhang San', 'Li Si']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       expect(requests.some(q => q.get('size') === '10' && q.get('creatorIds') === '12,34')).toBe(true);
       expect(requests.at(-1)?.get('page')).toBe('1');
     });
 
-    await userEvent.click(screen.getByLabelText('看板视图'));
+    await userEvent.click(screen.getByLabelText('Kanban view'));
     await waitFor(() => {
       for (const category of ['NEW', 'IN_PROGRESS', 'PENDING_DECISION', 'DONE']) {
         expect(requests.some(q => q.get('statusCategory') === category
@@ -1703,16 +1704,16 @@ describe('WorkitemListPage 创建者高级筛选', () => {
   });
 
   it('sends creatorIds to the pending-decision summary column', async () => {
-    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: '张三', email: '' });
+    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: 'Zhang San', email: '' });
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     useMembersServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await selectCreators(dialog, ['张三']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await selectCreators(dialog, ['Zhang San']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       expect(requests.some(q => q.get('pendingDecisionOnly') === 'true'
@@ -1726,14 +1727,14 @@ describe('WorkitemListPage 创建者高级筛选', () => {
     useRecordingServer(requests);
     useMembersServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
-    await userEvent.click(screen.getByText('我创建的'));
+    await userEvent.click(screen.getByText('Created by me'));
     await waitFor(() => expect(requests.at(-1)?.get('mineScope')).toBe('CREATED'));
 
     const dialog = await openAdvancedFilter();
-    await selectCreators(dialog, ['张三']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await selectCreators(dialog, ['Zhang San']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       const last = requests.at(-1)!;
@@ -1749,13 +1750,13 @@ describe('WorkitemListPage 创建者高级筛选', () => {
     useRecordingServer(requests);
     useMembersServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    typeDate(dialog, '起始日期', '2026-10-01');
-    typeDate(dialog, '结束日期', '2026-10-10');
-    await selectCreators(dialog, ['张三']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'Start date', '2026-10-01');
+    typeDate(dialog, 'End date', '2026-10-10');
+    await selectCreators(dialog, ['Zhang San']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       const last = requests.at(-1)!;
@@ -1771,11 +1772,11 @@ describe('WorkitemListPage 创建者高级筛选', () => {
     useRecordingServer(requests);
     useMembersServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await selectCreators(dialog, ['张三']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await selectCreators(dialog, ['Zhang San']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
     await waitFor(() => expect(requests.at(-1)?.get('creatorIds')).toBe('12'));
 
     await userEvent.click(screen.getByTestId('workitem-creator-filter-clear'));
@@ -1785,17 +1786,17 @@ describe('WorkitemListPage 创建者高级筛选', () => {
   });
 });
 
-// 交付小队高级筛选（工单 #57510）：多选按 OR 生效，与创建者等条件 AND 叠加；
-// 表格、看板各列与「待我决策」汇总列共用同一份 squadIds / unassignedSquad。
-describe('WorkitemListPage 交付小队高级筛选', () => {
+// Delivery squad advanced filter (work item #57510): multi-select acts as OR and ANDs with creator and other conditions;
+// the table, every kanban column and the "Awaiting my decision" summary column share the same squadIds / unassignedSquad.
+describe('WorkitemListPage delivery squad advanced filter', () => {
   const ROWS = [
-    { id: 61, title: '范围工单一', workType: 'REQ', statusName: '待处理', statusCategory: 'NEW', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-10-03T02:00:00Z', gmtModified: '2026-10-03T02:00:00Z' },
-    { id: 62, title: '范围工单二', workType: 'REQ', statusName: '开发中', statusCategory: 'IN_PROGRESS', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', version: 1, gmtCreate: '2026-10-05T02:00:00Z', gmtModified: '2026-10-05T02:00:00Z' },
+    { id: 61, title: 'Range work item 1', workType: 'REQ', statusName: 'New', statusCategory: 'NEW', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-10-03T02:00:00Z', gmtModified: '2026-10-03T02:00:00Z' },
+    { id: 62, title: 'Range work item 2', workType: 'REQ', statusName: 'In Development', statusCategory: 'IN_PROGRESS', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', version: 1, gmtCreate: '2026-10-05T02:00:00Z', gmtModified: '2026-10-05T02:00:00Z' },
   ];
 
   const SQUADS = [
-    { id: 11, name: '交付一队', description: '', memberCount: 1, gmtCreate: '2026-01-01' },
-    { id: 12, name: '交付二队', description: '', memberCount: 1, gmtCreate: '2026-01-02' },
+    { id: 11, name: 'Delivery squad 1', description: '', memberCount: 1, gmtCreate: '2026-01-01' },
+    { id: 12, name: 'Delivery squad 2', description: '', memberCount: 1, gmtCreate: '2026-01-02' },
   ];
 
   function useRecordingServer(requests: URLSearchParams[]) {
@@ -1809,12 +1810,12 @@ describe('WorkitemListPage 交付小队高级筛选', () => {
   }
 
   async function openAdvancedFilter() {
-    await userEvent.click(screen.getByRole('button', { name: /高级筛选/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Advanced filters/ }));
     return screen.findByRole('dialog');
   }
 
   async function selectSquads(dialog: HTMLElement, labels: string[]) {
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '交付小队' }));
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Squad' }));
     for (const label of labels) {
       const option = (await screen.findAllByText(label))
         .find((element) => element.classList.contains('ant-select-item-option-content'));
@@ -1834,18 +1835,18 @@ describe('WorkitemListPage 交付小队高级筛选', () => {
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await selectSquads(dialog, ['交付一队', '交付二队']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await selectSquads(dialog, ['Delivery squad 1', 'Delivery squad 2']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       expect(requests.some(q => q.get('size') === '10' && q.get('squadIds') === '11,12')).toBe(true);
       expect(requests.at(-1)?.get('page')).toBe('1');
     });
 
-    await userEvent.click(screen.getByLabelText('看板视图'));
+    await userEvent.click(screen.getByLabelText('Kanban view'));
     await waitFor(() => {
       for (const category of ['NEW', 'IN_PROGRESS', 'PENDING_DECISION', 'DONE']) {
         expect(requests.some(q => q.get('statusCategory') === category
@@ -1855,15 +1856,15 @@ describe('WorkitemListPage 交付小队高级筛选', () => {
   });
 
   it('sends unassignedSquad to the pending-decision summary column', async () => {
-    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: '张三', email: '' });
+    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: 'Zhang San', email: '' });
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await selectSquads(dialog, ['未归属小队']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await selectSquads(dialog, ['Unassigned squad']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       expect(requests.some(q => q.get('pendingDecisionOnly') === 'true'
@@ -1877,11 +1878,11 @@ describe('WorkitemListPage 交付小队高级筛选', () => {
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await selectSquads(dialog, ['交付一队']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await selectSquads(dialog, ['Delivery squad 1']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
     await waitFor(() => expect(requests.at(-1)?.get('squadIds')).toBe('11'));
 
     await userEvent.click(screen.getByTestId('workitem-squad-filter-clear'));
@@ -1891,21 +1892,21 @@ describe('WorkitemListPage 交付小队高级筛选', () => {
   });
 });
 
-// 标签逻辑条件（工单 #56796）：条件序列化为 tagConditions 参数，与顶部单值 tag 及其他筛选整体 AND；
-// 表格、看板各列与「待我决策」列共用同一份条件，关闭单条摘要后请求同步收窄。
-describe('WorkitemListPage 标签逻辑条件高级筛选', () => {
+// Tag logic conditions (work item #56796): conditions serialize into the tagConditions parameter and AND with the top-level single tag and other filters overall;
+// the table, every kanban column and the "Awaiting my decision" column share the same conditions, and closing one summary narrows the requests accordingly.
+describe('WorkitemListPage tag logic condition advanced filter', () => {
   const FROM = dayjs('2026-10-01').startOf('day').toDate().toISOString();
   const TO = dayjs('2026-10-10').startOf('day').add(1, 'day').toDate().toISOString();
 
   const ROWS = [
-    { id: 61, title: '范围工单一', workType: 'REQ', statusName: '待处理', statusCategory: 'NEW', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-10-03T02:00:00Z', gmtModified: '2026-10-03T02:00:00Z' },
-    { id: 62, title: '范围工单二', workType: 'REQ', statusName: '开发中', statusCategory: 'IN_PROGRESS', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: '代码助手', version: 1, gmtCreate: '2026-10-05T02:00:00Z', gmtModified: '2026-10-05T02:00:00Z' },
+    { id: 61, title: 'Range work item 1', workType: 'REQ', statusName: 'New', statusCategory: 'NEW', priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, version: 1, gmtCreate: '2026-10-03T02:00:00Z', gmtModified: '2026-10-03T02:00:00Z' },
+    { id: 62, title: 'Range work item 2', workType: 'REQ', statusName: 'In Development', statusCategory: 'IN_PROGRESS', priority: 2, assigneeType: 'AGENT', assigneeRef: 5, assigneeName: 'Code Assistant', version: 1, gmtCreate: '2026-10-05T02:00:00Z', gmtModified: '2026-10-05T02:00:00Z' },
   ];
 
-  const TAG_OPTIONS = ['前端', '后端', 'P1'];
+  const TAG_OPTIONS = ['frontend', 'backend', 'P1'];
 
   const MEMBERS = [
-    { userId: 12, username: 'zhangsan', email: 'zhangsan@example.com', nickname: '张三', joinedAt: '2026-01-01', owner: false, accessLevel: 'READ_WRITE', identityTags: [], roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [] },
+    { userId: 12, username: 'zhangsan', email: 'zhangsan@example.com', nickname: 'Zhang San', joinedAt: '2026-01-01', owner: false, accessLevel: 'READ_WRITE', identityTags: [], roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [] },
   ];
 
   function useRecordingServer(requests: URLSearchParams[]) {
@@ -1928,11 +1929,11 @@ describe('WorkitemListPage 标签逻辑条件高级筛选', () => {
   }
 
   async function openAdvancedFilter() {
-    await userEvent.click(screen.getByRole('button', { name: /高级筛选/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Advanced filters/ }));
     return screen.findByRole('dialog');
   }
 
-  /** 日期录入按 antd 自身的用例写法：先打开面板，改输入值后回车提交，避免依赖日历单元格。 */
+  /** Date entry follows antd's own test style: open the panel, change the input value and press Enter to submit, avoiding reliance on calendar cells. */
   function typeDate(dialog: HTMLElement, placeholder: string, value: string) {
     const input = within(dialog).getByPlaceholderText(placeholder);
     fireEvent.mouseDown(input);
@@ -1941,7 +1942,7 @@ describe('WorkitemListPage 标签逻辑条件高级筛选', () => {
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter', keyCode: 13 });
   }
 
-  /** 只点当前可见下拉里的选项，避免多个条件的选择器残留隐藏选项互相干扰。 */
+  /** Only click options in the currently visible dropdown, so leftover hidden options from multiple condition selectors do not interfere. */
   async function pickOption(label: string) {
     const dropdown = document.querySelector<HTMLElement>('.ant-select-dropdown:not(.ant-select-dropdown-hidden)');
     expect(dropdown).toBeTruthy();
@@ -1952,14 +1953,14 @@ describe('WorkitemListPage 标签逻辑条件高级筛选', () => {
   }
 
   async function addTagCondition(dialog: HTMLElement, rowId: number, tags: string[]) {
-    await userEvent.click(within(dialog).getByRole('button', { name: /添加条件/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Add condition/ }));
     const row = await within(dialog).findByTestId(`workitem-tag-condition-row-${rowId}`);
     await userEvent.click(within(row).getAllByRole('combobox')[1]);
     for (const tag of tags) await pickOption(tag);
   }
 
   async function selectCreators(dialog: HTMLElement, labels: string[]) {
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '创建者' }));
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Creator' }));
     for (const label of labels) await pickOption(label);
   }
 
@@ -1980,42 +1981,42 @@ describe('WorkitemListPage 标签逻辑条件高级筛选', () => {
     useRecordingServer(requests);
     useTagOptionsServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await addTagCondition(dialog, 1, ['前端', 'P1']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await addTagCondition(dialog, 1, ['frontend', 'P1']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       const last = requests.at(-1)!;
       expect(last.get('page')).toBe('1');
-      expect(tagConditionsOf(last)).toEqual([{ op: 'AND', tags: ['前端', 'P1'] }]);
+      expect(tagConditionsOf(last)).toEqual([{ op: 'AND', tags: ['frontend', 'P1'] }]);
     });
 
-    await userEvent.click(screen.getByLabelText('看板视图'));
+    await userEvent.click(screen.getByLabelText('Kanban view'));
     await waitFor(() => {
       for (const category of ['NEW', 'IN_PROGRESS', 'PENDING_DECISION', 'DONE']) {
         expect(requests.some(q => q.get('statusCategory') === category
-          && JSON.stringify(tagConditionsOf(q)) === JSON.stringify([{ op: 'AND', tags: ['前端', 'P1'] }]))).toBe(true);
+          && JSON.stringify(tagConditionsOf(q)) === JSON.stringify([{ op: 'AND', tags: ['frontend', 'P1'] }]))).toBe(true);
       }
     });
   });
 
   it('sends the same tag conditions to the pending-decision summary column', async () => {
-    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: '张三', email: '' });
+    useAuthStore.getState().setUser({ id: 42, username: 'zhangsan', nickname: 'Zhang San', email: '' });
     const requests: URLSearchParams[] = [];
     useRecordingServer(requests);
     useTagOptionsServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await addTagCondition(dialog, 1, ['前端']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await addTagCondition(dialog, 1, ['frontend']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       expect(requests.some(q => q.get('pendingDecisionOnly') === 'true'
-        && JSON.stringify(tagConditionsOf(q)) === JSON.stringify([{ op: 'AND', tags: ['前端'] }]))).toBe(true);
+        && JSON.stringify(tagConditionsOf(q)) === JSON.stringify([{ op: 'AND', tags: ['frontend'] }]))).toBe(true);
     });
   });
 
@@ -2026,27 +2027,27 @@ describe('WorkitemListPage 标签逻辑条件高级筛选', () => {
     useTagOptionsServer();
     useMembersServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
-    const tagInput = screen.getByPlaceholderText('按标签筛选');
-    await userEvent.type(tagInput, '自由标签');
+    const tagInput = screen.getByPlaceholderText('Filter by tag');
+    await userEvent.type(tagInput, 'free-tag');
     await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(requests.some(q => q.get('tag') === '自由标签')).toBe(true));
+    await waitFor(() => expect(requests.some(q => q.get('tag') === 'free-tag')).toBe(true));
 
     const dialog = await openAdvancedFilter();
-    typeDate(dialog, '起始日期', '2026-10-01');
-    typeDate(dialog, '结束日期', '2026-10-10');
-    await selectCreators(dialog, ['张三']);
-    await addTagCondition(dialog, 1, ['前端']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'Start date', '2026-10-01');
+    typeDate(dialog, 'End date', '2026-10-10');
+    await selectCreators(dialog, ['Zhang San']);
+    await addTagCondition(dialog, 1, ['frontend']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => {
       const last = requests.at(-1)!;
-      expect(last.get('tag')).toBe('自由标签');
+      expect(last.get('tag')).toBe('free-tag');
       expect(last.get('createdFrom')).toBe(FROM);
       expect(last.get('createdTo')).toBe(TO);
       expect(last.get('creatorIds')).toBe('12');
-      expect(tagConditionsOf(last)).toEqual([{ op: 'AND', tags: ['前端'] }]);
+      expect(tagConditionsOf(last)).toEqual([{ op: 'AND', tags: ['frontend'] }]);
     });
   });
 
@@ -2056,27 +2057,27 @@ describe('WorkitemListPage 标签逻辑条件高级筛选', () => {
     useRecordingServer(requests);
     useTagOptionsServer();
     renderPage();
-    await screen.findByText('范围工单一');
+    await screen.findByText('Range work item 1');
 
     const dialog = await openAdvancedFilter();
-    await addTagCondition(dialog, 1, ['前端']);
-    await addTagCondition(dialog, 2, ['后端']);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await addTagCondition(dialog, 1, ['frontend']);
+    await addTagCondition(dialog, 2, ['backend']);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => expect(tagConditionsOf(requests.at(-1)!)).toEqual([
-      { op: 'AND', tags: ['前端'] },
-      { op: 'AND', tags: ['后端'] },
+      { op: 'AND', tags: ['frontend'] },
+      { op: 'AND', tags: ['backend'] },
     ]));
 
     await userEvent.click(screen.getByTestId('workitem-tag-condition-clear-1'));
 
-    await waitFor(() => expect(tagConditionsOf(requests.at(-1)!)).toEqual([{ op: 'AND', tags: ['后端'] }]));
+    await waitFor(() => expect(tagConditionsOf(requests.at(-1)!)).toEqual([{ op: 'AND', tags: ['backend'] }]));
     expect(screen.getAllByTestId('workitem-tag-condition-tag')).toHaveLength(1);
   });
 });
 
 
-describe('WorkitemListPage 工单标签', () => {
+describe('WorkitemListPage work item tags', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     window.localStorage.clear();
@@ -2093,15 +2094,15 @@ describe('WorkitemListPage 工单标签', () => {
     window.localStorage.setItem('autowonder.workitems.view', 'table');
     server.use(
       http.get('/api/workitems/tag-options', () => HttpResponse.json({
-        success: true, code: '0', message: '', traceId: null, data: ['发布', '线上'],
+        success: true, code: '0', message: '', traceId: null, data: ['release', 'online'],
       })),
       http.get('/api/workitems', ({ request }) => {
         requests.push(new URL(request.url).searchParams);
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: pageData([{
-            id: 900, title: '带标签工单', workType: 'REQ', statusCategory: 'IN_PROGRESS', statusName: '开发中',
-            priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, tags: ['发布', '后端'],
+            id: 900, title: 'Tagged work item', workType: 'REQ', statusCategory: 'IN_PROGRESS', statusName: 'In Development',
+            priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, tags: ['release', 'backend'],
             version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01',
           }]),
         });
@@ -2109,26 +2110,26 @@ describe('WorkitemListPage 工单标签', () => {
     );
 
     renderPage();
-    await screen.findByText('带标签工单');
+    await screen.findByText('Tagged work item');
     const cell = screen.getByTestId('workitem-tags-cell-900');
-    expect(within(cell).getByText('发布')).toBeInTheDocument();
-    expect(within(cell).getByText('后端')).toBeInTheDocument();
+    expect(within(cell).getByText('release')).toBeInTheDocument();
+    expect(within(cell).getByText('backend')).toBeInTheDocument();
 
-    const tagInput = screen.getByPlaceholderText('按标签筛选');
+    const tagInput = screen.getByPlaceholderText('Filter by tag');
     await userEvent.click(tagInput);
-    await userEvent.type(tagInput, '线');
-    await userEvent.click(await screen.findByText('线上', { selector: '.ant-select-item-option-content' }));
+    await userEvent.type(tagInput, 'onl');
+    await userEvent.click(await screen.findByText('online', { selector: '.ant-select-item-option-content' }));
 
-    await waitFor(() => expect(requests.some((query) => query.get('tag') === '线上')).toBe(true));
-    expect(tagInput).toHaveValue('线上');
+    await waitFor(() => expect(requests.some((query) => query.get('tag') === 'online')).toBe(true));
+    expect(tagInput).toHaveValue('online');
   });
 
   it('shows tags on kanban cards', async () => {
     server.use(http.get('/api/workitems', ({ request }) => {
       const category = new URL(request.url).searchParams.get('statusCategory');
       const list = category === 'IN_PROGRESS' ? [{
-        id: 901, title: '看板标签工单', workType: 'REQ', statusCategory: 'IN_PROGRESS', statusName: '开发中',
-        priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, tags: ['发布', '线上', '后端'],
+        id: 901, title: 'Kanban tagged work item', workType: 'REQ', statusCategory: 'IN_PROGRESS', statusName: 'In Development',
+        priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, tags: ['release', 'online', 'backend'],
         version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01',
       }] : [];
       return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: pageData(list) });
@@ -2136,8 +2137,8 @@ describe('WorkitemListPage 工单标签', () => {
 
     renderPage();
     const card = await screen.findByTestId('workitem-card-901');
-    expect(within(card).getByText('发布')).toBeInTheDocument();
-    expect(within(card).getByText('线上')).toBeInTheDocument();
+    expect(within(card).getByText('release')).toBeInTheDocument();
+    expect(within(card).getByText('online')).toBeInTheDocument();
     expect(within(card).getByTestId('workitem-tags-overflow')).toHaveTextContent('+1');
   });
 
@@ -2146,26 +2147,26 @@ describe('WorkitemListPage 工单标签', () => {
     window.localStorage.setItem('autowonder.workitems.view', 'table');
     server.use(
       http.get('/api/workitems/tag-options', () => HttpResponse.json({
-        success: true, code: '0', message: '', traceId: null, data: ['标签一'],
+        success: true, code: '0', message: '', traceId: null, data: ['Tag one'],
       })),
       http.get('/api/workitems', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: pageData([{
-          id: 910, title: '多标签工单', workType: 'REQ', statusCategory: 'IN_PROGRESS', statusName: '开发中',
+          id: 910, title: 'Multi-tag work item', workType: 'REQ', statusCategory: 'IN_PROGRESS', statusName: 'In Development',
           priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null,
-          tags: ['标签一', '标签二', '标签三', '标签四'],
+          tags: ['Tag one', 'Tag two', 'Tag three', 'Tag four'],
           version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01',
         }]),
       })),
     );
 
     renderPage();
-    await screen.findByText('多标签工单');
+    await screen.findByText('Multi-tag work item');
     const cell = screen.getByTestId('workitem-tags-cell-910');
-    expect(within(cell).getByText('标签一')).toBeInTheDocument();
-    expect(within(cell).getByText('标签二')).toBeInTheDocument();
-    expect(within(cell).getByText('标签三')).toBeInTheDocument();
-    expect(within(cell).queryByText('标签四')).not.toBeInTheDocument();
+    expect(within(cell).getByText('Tag one')).toBeInTheDocument();
+    expect(within(cell).getByText('Tag two')).toBeInTheDocument();
+    expect(within(cell).getByText('Tag three')).toBeInTheDocument();
+    expect(within(cell).queryByText('Tag four')).not.toBeInTheDocument();
     expect(within(cell).getByTestId('workitem-tags-overflow')).toHaveTextContent('+1');
   });
 
@@ -2174,26 +2175,26 @@ describe('WorkitemListPage 工单标签', () => {
     window.localStorage.setItem('autowonder.workitems.view', 'table');
     server.use(
       http.get('/api/workitems/tag-options', () => HttpResponse.json({
-        success: true, code: '0', message: '', traceId: null, data: ['发布'],
+        success: true, code: '0', message: '', traceId: null, data: ['release'],
       })),
       http.get('/api/workitems', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: pageData([{
-          id: 911, title: '只读标签工单', workType: 'REQ', statusCategory: 'IN_PROGRESS', statusName: '开发中',
-          priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, tags: ['发布'],
+          id: 911, title: 'Read-only tagged work item', workType: 'REQ', statusCategory: 'IN_PROGRESS', statusName: 'In Development',
+          priority: 2, assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null, tags: ['release'],
           version: 1, gmtCreate: '2026-07-01', gmtModified: '2026-07-01',
         }]),
       })),
     );
 
     renderPage();
-    await screen.findByText('只读标签工单');
+    await screen.findByText('Read-only tagged work item');
     const cell = screen.getByTestId('workitem-tags-cell-911');
-    expect(within(cell).queryByRole('button', { name: '编辑标签' })).not.toBeInTheDocument();
+    expect(within(cell).queryByRole('button', { name: 'Edit tags' })).not.toBeInTheDocument();
 
-    await userEvent.click(within(cell).getByText('发布'));
+    await userEvent.click(within(cell).getByText('release'));
 
-    expect(await screen.findByText(/编辑标签需要读写权限/)).toBeInTheDocument();
+    expect(await screen.findByText(/Edit tags requires Read and write access/)).toBeInTheDocument();
     expect(screen.queryByTestId('workitem-tags-editor')).not.toBeInTheDocument();
   });
 
@@ -2212,20 +2213,20 @@ describe('WorkitemListPage 工单标签', () => {
     );
 
     renderPage();
-    expect(await screen.findByTestId('workitem-tag-options-error')).toHaveTextContent('标签联想加载失败');
+    expect(await screen.findByTestId('workitem-tag-options-error')).toHaveTextContent('Could not load tag suggestions');
 
-    const tagInput = screen.getByPlaceholderText('按标签筛选');
-    await userEvent.type(tagInput, '自由标签');
+    const tagInput = screen.getByPlaceholderText('Filter by tag');
+    await userEvent.type(tagInput, 'free-tag');
     await userEvent.keyboard('{Enter}');
 
-    await waitFor(() => expect(requests.some((query) => query.get('tag') === '自由标签')).toBe(true));
+    await waitFor(() => expect(requests.some((query) => query.get('tag') === 'free-tag')).toBe(true));
   });
 });
 
-describe('WorkitemListPage 表格状态流转', () => {
+describe('WorkitemListPage table status transitions', () => {
   function transitionRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
-      id: 61, title: '流转工单', workType: 'REQ', statusName: '待处理', statusCategory: 'NEW',
+      id: 61, title: 'Transition work item', workType: 'REQ', statusName: 'New', statusCategory: 'NEW',
       statusNodeId: 20, templateId: 10, version: 3, priority: 2,
       assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null,
       gmtCreate: '2026-07-01', gmtModified: '2026-07-01',
@@ -2234,13 +2235,13 @@ describe('WorkitemListPage 表格状态流转', () => {
   }
 
   const templateDetail = {
-    id: 10, workType: 'REQ', name: '默认流程', isDefault: true,
+    id: 10, workType: 'REQ', name: 'Default flow', isDefault: true,
     nodes: [
-      { id: 20, templateId: 10, code: 'TODO', name: '待处理', category: 'INIT', sort: 1 },
-      { id: 22, templateId: 10, code: 'DONE', name: '已完成', category: 'DONE', sort: 2 },
-      { id: 21, templateId: 10, code: 'DOING', name: '开发中', category: 'IN_PROGRESS', sort: 3 },
+      { id: 20, templateId: 10, code: 'TODO', name: 'New', category: 'INIT', sort: 1 },
+      { id: 22, templateId: 10, code: 'DONE', name: 'Done', category: 'DONE', sort: 2 },
+      { id: 21, templateId: 10, code: 'DOING', name: 'In Development', category: 'IN_PROGRESS', sort: 3 },
     ],
-    transitions: [{ id: 1, templateId: 10, fromNodeId: 20, toNodeId: 21, name: '开始开发' }],
+    transitions: [{ id: 1, templateId: 10, fromNodeId: 20, toNodeId: 21, name: 'Start development' }],
   };
 
   function listResponse(row: unknown) {
@@ -2249,7 +2250,7 @@ describe('WorkitemListPage 表格状态流转', () => {
 
   async function openTable() {
     renderPage();
-    await userEvent.click(await screen.findByLabelText('表格视图'));
+    await userEvent.click(await screen.findByLabelText('Table view'));
     return screen.findByTestId('workitem-status-61');
   }
 
@@ -2259,7 +2260,7 @@ describe('WorkitemListPage 表格状态流转', () => {
     vi.restoreAllMocks();
   });
 
-  it('选择候选、二次确认后携带 fromNodeId + expectedVersion 提交并刷新列表', async () => {
+  it('picks a candidate, confirms again, then submits with fromNodeId + expectedVersion and refreshes the list', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     const submitted = vi.fn();
     let current = transitionRow();
@@ -2268,7 +2269,7 @@ describe('WorkitemListPage 表格状态流转', () => {
       http.get('/api/status-templates/10', () => HttpResponse.json({ success: true, data: templateDetail })),
       http.post('/api/workitems/61/transition', async ({ request }) => {
         submitted(await request.json());
-        current = { ...current, statusNodeId: 21, statusName: '开发中', version: 4 };
+        current = { ...current, statusNodeId: 21, statusName: 'In Development', version: 4 };
         return HttpResponse.json({ success: true, data: current });
       }),
     );
@@ -2279,20 +2280,20 @@ describe('WorkitemListPage 表格状态流转', () => {
     const recommended = await screen.findByTestId('workitem-transition-target-21');
     expect(screen.getAllByTestId(/^workitem-transition-target-/).map((el) => el.getAttribute('data-testid')))
       .toEqual(['workitem-transition-target-21', 'workitem-transition-target-22']);
-    expect(within(recommended).getByText('推荐')).toBeInTheDocument();
+    expect(within(recommended).getByText('Recommended')).toBeInTheDocument();
 
     await userEvent.click(recommended);
     const confirm = await screen.findByTestId('workitem-transition-confirm');
-    expect(confirm).toHaveTextContent('待处理');
-    expect(confirm).toHaveTextContent('开发中');
+    expect(confirm).toHaveTextContent('New');
+    expect(confirm).toHaveTextContent('In Development');
 
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(submitted).toHaveBeenCalledWith({ toNodeId: 21, fromNodeId: 20, expectedVersion: 3 }));
     await waitFor(() => expect(screen.getByTestId('workitem-transition-confirm')).not.toBeVisible());
-    await waitFor(() => expect(screen.getByTestId('workitem-status-61')).toHaveTextContent('开发中'));
+    await waitFor(() => expect(screen.getByTestId('workitem-status-61')).toHaveTextContent('In Development'));
   });
 
-  it('状态标签可用键盘 Enter/Space 打开，并可再次触发收起', async () => {
+  it('the status tag opens with keyboard Enter/Space and can be toggled closed again', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     server.use(
       http.get('/api/workitems', () => listResponse(transitionRow())),
@@ -2313,7 +2314,7 @@ describe('WorkitemListPage 表格状态流转', () => {
     await waitFor(() => expect(screen.getByTestId('workitem-transition-candidates')).not.toBeVisible());
   });
 
-  it('无状态流程的工单状态标签不可点击并提示原因', async () => {
+  it('the status tag of a workitem without a status workflow is not clickable and explains why', async () => {
     const templateRequests = vi.fn();
     server.use(
       http.get('/api/workitems', () => listResponse(transitionRow({ templateId: null, statusNodeId: null }))),
@@ -2326,14 +2327,14 @@ describe('WorkitemListPage 表格状态流转', () => {
     const tag = await openTable();
     expect(tag).not.toHaveAttribute('role', 'button');
     await userEvent.hover(tag);
-    expect(await screen.findByText('工单未配置状态流程，无法流转')).toBeInTheDocument();
+    expect(await screen.findByText('This work item has no status workflow and cannot be transitioned.')).toBeInTheDocument();
 
     await userEvent.click(tag);
     expect(templateRequests).not.toHaveBeenCalled();
     expect(screen.queryByTestId('workitem-transition-confirm')).not.toBeInTheDocument();
   });
 
-  it('模板内没有其他节点时提示无可流转状态', async () => {
+  it('reports no transitionable status when the template has no other nodes', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     server.use(
       http.get('/api/workitems', () => listResponse(transitionRow())),
@@ -2345,10 +2346,10 @@ describe('WorkitemListPage 表格状态流转', () => {
 
     const tag = await openTable();
     await userEvent.click(tag);
-    expect(await screen.findByText('当前模板没有可流转的状态')).toBeInTheDocument();
+    expect(await screen.findByText('This template has no other status to transition to.')).toBeInTheDocument();
   });
 
-  it('打开候选列表时先展示加载态', async () => {
+  it('shows a loading state first when opening the candidate list', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     server.use(
       http.get('/api/workitems', () => listResponse(transitionRow())),
@@ -2363,7 +2364,7 @@ describe('WorkitemListPage 表格状态流转', () => {
     expect(await screen.findByTestId('workitem-transition-loading')).toBeInTheDocument();
   });
 
-  it('版本冲突时提示刷新，保留原状态不写入', async () => {
+  it('prompts a refresh on version conflict and keeps the original status without writing', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     const submitted = vi.fn();
     server.use(
@@ -2371,28 +2372,28 @@ describe('WorkitemListPage 表格状态流转', () => {
       http.get('/api/status-templates/10', () => HttpResponse.json({ success: true, data: templateDetail })),
       http.post('/api/workitems/61/transition', async ({ request }) => {
         submitted(await request.json());
-        return HttpResponse.json({ success: false, code: '13005', message: '工单已被修改,请重试', traceId: null, data: null });
+        return HttpResponse.json({ success: false, code: '13005', message: 'Work item has changed. Try again', traceId: null, data: null });
       }),
     );
 
     const tag = await openTable();
     await userEvent.click(tag);
     await userEvent.click(await screen.findByTestId('workitem-transition-target-21'));
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('工单已被修改，列表已刷新，请重新选择目标状态')).toBeInTheDocument();
+    expect(await screen.findByText('This work item has changed and the list was refreshed. Choose the target status again.')).toBeInTheDocument();
     expect(submitted).toHaveBeenCalledWith({ toNodeId: 21, fromNodeId: 20, expectedVersion: 3 });
     await waitFor(() => expect(screen.getByTestId('workitem-transition-confirm')).not.toBeVisible());
-    expect(screen.getByTestId('workitem-status-61')).toHaveTextContent('待处理');
+    expect(screen.getByTestId('workitem-status-61')).toHaveTextContent('New');
   });
 
-  it('其他失败原因展示服务端错误信息', async () => {
+  it('shows the server error message for other failure reasons', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     server.use(
       http.get('/api/workitems', () => listResponse(transitionRow())),
       http.get('/api/status-templates/10', () => HttpResponse.json({ success: true, data: templateDetail })),
       http.post('/api/workitems/61/transition', () => HttpResponse.json(
-        { success: false, code: '50000', message: '状态服务不可用', traceId: null, data: null },
+        { success: false, code: '50000', message: 'Status service unavailable', traceId: null, data: null },
         { status: 500 },
       )),
     );
@@ -2400,19 +2401,19 @@ describe('WorkitemListPage 表格状态流转', () => {
     const tag = await openTable();
     await userEvent.click(tag);
     await userEvent.click(await screen.findByTestId('workitem-transition-target-21'));
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('状态服务不可用')).toBeInTheDocument();
+    expect(await screen.findByText('Status service unavailable')).toBeInTheDocument();
   });
 
-  it('越界流转放行并展示服务端警告', async () => {
+  it('lets an out-of-template transition through and shows the server warning', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     let current = transitionRow();
     server.use(
       http.get('/api/workitems', () => listResponse(current)),
       http.get('/api/status-templates/10', () => HttpResponse.json({ success: true, data: templateDetail })),
       http.post('/api/workitems/61/transition', () => {
-        current = { ...current, statusNodeId: 22, statusName: '已完成', version: 4, transitionWarning: '该流转不在模板推荐范围内' };
+        current = { ...current, statusNodeId: 22, statusName: 'Done', version: 4, transitionWarning: 'This transition is outside the template recommendations.' };
         return HttpResponse.json({ success: true, data: current });
       }),
     );
@@ -2420,13 +2421,13 @@ describe('WorkitemListPage 表格状态流转', () => {
     const tag = await openTable();
     await userEvent.click(tag);
     await userEvent.click(await screen.findByTestId('workitem-transition-target-22'));
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('该流转不在模板推荐范围内')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByTestId('workitem-status-61')).toHaveTextContent('已完成'));
+    expect(await screen.findByText('This transition is outside the template recommendations.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('workitem-status-61')).toHaveTextContent('Done'));
   });
 
-  it('只读成员无法打开流转候选', async () => {
+  it('read-only members cannot open the transition candidates', async () => {
     useAuthStore.setState({ accessLevel: 'READ_ONLY' });
     server.use(
       http.get('/api/workitems', () => listResponse(transitionRow())),
@@ -2436,15 +2437,15 @@ describe('WorkitemListPage 表格状态流转', () => {
     const tag = await openTable();
     await userEvent.click(tag);
 
-    expect(await screen.findByText(/流转工单状态需要读写权限/)).toBeInTheDocument();
+    expect(await screen.findByText(/Change work item status requires Read and write access/)).toBeInTheDocument();
     expect(screen.queryByTestId('workitem-transition-candidates')).not.toBeInTheDocument();
   });
 
-  it('看板卡片关注入口发起 /watch 并刷新列表', async () => {
+  it('the kanban card watch entry issues /watch and refreshes the list', async () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     const requests: string[] = [];
     server.use(
-      http.get('/api/workitems', () => listResponse(transitionRow({ id: 65, title: '看板关注工单', watched: false }))),
+      http.get('/api/workitems', () => listResponse(transitionRow({ id: 65, title: 'Kanban watch work item', watched: false }))),
       http.post('/api/workitems/:id/watch', ({ request }) => {
         requests.push(new URL(request.url).pathname);
         return HttpResponse.json({ success: true, data: { workitemId: 65, watched: true, watcherCount: 1 } });

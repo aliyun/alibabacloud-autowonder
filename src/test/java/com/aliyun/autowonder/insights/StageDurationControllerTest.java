@@ -161,6 +161,6 @@ class StageDurationControllerTest {
         http.perform(get("/api/insights/stage-duration").param("start_date", "2026-01-01").param("end_date", "2026-01-07")
                         .header("Accept-Language", "zh-CN"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("10001"))
-                .andExpect(jsonPath("$.message").value("所选范围超过 5,000 次执行，请缩小日期范围或按小队、流程筛选。"));
+                .andExpect(jsonPath("$.message").value("The selected range exceeds 5,000 executions. Narrow the dates or filter by squad or workflow."));
     }
 }

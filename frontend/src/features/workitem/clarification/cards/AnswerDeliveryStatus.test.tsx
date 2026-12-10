@@ -10,16 +10,16 @@ describe('AnswerDeliveryStatus', () => {
   it('preserves the answer in history and distinguishes saved from provider write', () => {
     const view = (row: ClarificationElicitation) => <><AnswerHistory entries={projectQuestionHistory(1, [row])} /><AnswerDeliveryStatus cards={[row]} currentTurnId={1} /></>;
     const { rerender } = render(view(card));
-    expect(screen.getByText('回答已保存，等待送达执行器')).toBeInTheDocument();
+    expect(screen.getByText('Answer saved, waiting for delivery')).toBeInTheDocument();
     expect(screen.getByText(/saved choice/)).toBeInTheDocument();
     rerender(view({ ...card, deliveryStatus: 'WRITTEN' }));
-    expect(screen.queryByText('回答已写入执行器，等待后续进展')).not.toBeInTheDocument();
+    expect(screen.queryByText('Answer written to the executor, waiting for further progress')).not.toBeInTheDocument();
     expect(screen.getByText(/saved choice/)).toBeInTheDocument();
-    expect(screen.queryByText('正在继续分析')).not.toBeInTheDocument();
+    expect(screen.queryByText('Continuing analysis')).not.toBeInTheDocument();
   });
   it('shows an uncertain outcome beside its question without offering to repeat the answer', () => {
     render(<><AnswerHistory entries={projectQuestionHistory(1, [{ ...card, deliveryStatus: 'UNKNOWN' }])} /><AnswerDeliveryStatus cards={[{ ...card, deliveryStatus: 'UNKNOWN' }]} currentTurnId={1} /></>);
-    expect(screen.getByText('回答的处理状态无法确认，已保留答案，请查看本轮结果')).toBeInTheDocument();
+    expect(screen.getByText('Answer processing could not be confirmed; your answer is preserved. Check this turn’s result')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByTestId('question-history-1-q')).toHaveTextContent('saved choice');
   });

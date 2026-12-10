@@ -4,19 +4,19 @@ import { AgentConfigGenRenderer } from './AgentConfigGenRenderer';
 import type { AgentConfigGenResult } from '@/shared/types/ai';
 
 const draft: AgentConfigGenResult = {
-  name: 'Terraform 工单分诊助手',
+  name: 'Terraform work item triage assistant',
   avatarUrl: '',
-  roleName: '工单分诊专员',
+  roleName: 'Work item triage specialist',
   roleCode: 'TERRAFORM_TRIAGE',
-  businessBackground: '负责 Terraform 相关工单分诊。',
-  responsibilities: '分析需求、识别负责人并输出处理建议。',
+  businessBackground: 'Responsible for triaging Terraform-related work items.',
+  responsibilities: 'Analyze requirements, identify owners, and output handling suggestions.',
   missingFields: ['workflow'],
-  clarifyingQuestions: ['是否需要绑定默认处理流程？'],
+  clarifyingQuestions: ['Should the default handling workflow be bound?'],
   recommendations: {
-    executors: ['CLI 执行器'],
+    executors: ['CLI executor'],
     skills: ['Terraform'],
-    memories: ['基础设施规范'],
-    workflows: ['工单分诊流程'],
+    memories: ['Infrastructure standards'],
+    workflows: ['Work item triage workflow'],
   },
 };
 
@@ -24,10 +24,10 @@ describe('AgentConfigGenRenderer', () => {
   it('renders editable draft, missing fields and recommendations', () => {
     render(<AgentConfigGenRenderer value={draft} onChange={vi.fn()} disabled={false} />);
 
-    expect(screen.getByText('有待补充信息')).toBeInTheDocument();
+    expect(screen.getByText('More information is needed')).toBeInTheDocument();
     expect(screen.getByText('workflow')).toBeInTheDocument();
-    expect(screen.getByText('是否需要绑定默认处理流程？')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Terraform 工单分诊助手')).toBeInTheDocument();
+    expect(screen.getByText('Should the default handling workflow be bound?')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Terraform work item triage assistant')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Terraform')).toBeInTheDocument();
   });
 

@@ -21,13 +21,13 @@ import { useCreatedWorkitems, useDeliveryOverview, usePendingWorkitems } from '.
 import type { CreatedWorkitem, PendingWorkitem } from './types';
 import './DeliveryOverviewPage.css';
 
-/** 与后端 daysInRange / 上一等长周期口径一致：含首尾。 */
+/** Consistent with the backend daysInRange / previous equal-length period basis: inclusive on both ends. */
 const RANGE_DAYS = { week: 7, month: 30 } as const;
 const TIMEZONE = 'Asia/Shanghai';
-/** 表格卡为整行卡；固定列留足标签与两行时间的呼吸空间，标题列独占剩余宽度。 */
+/** Table cards are full-row cards; fixed columns leave breathing room for labels and two-line times, and the title column takes all remaining width. */
 const COLUMN_WIDTH = { id: 60, status: 116, priority: 88, reason: 112, time: 124 } as const;
 
-/** 缺失数据时的占位符，语言无关。 */
+/** Placeholder for missing data, language-independent. */
 const MISSING = '—';
 
 const REASON_KEYS = {
@@ -36,7 +36,7 @@ const REASON_KEYS = {
   IN_PROGRESS: 'pending.reasonIN_PROGRESS',
 } as const;
 
-/** priorityMap 的 antd 色名 → StatusTag 色板键。 */
+/** priorityMap antd color names → StatusTag palette keys. */
 const PRIORITY_TAG_COLOR: Record<string, StatusColorKey> = {
   red: 'red', orange: 'amber', blue: 'blue', default: 'gray',
 };

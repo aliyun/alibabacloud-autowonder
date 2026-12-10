@@ -22,16 +22,17 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 平台管家对话可见性闸门。
+ * Visibility gate for platform assistant conversations.
  *
- * <p>工单里最硬的一条边界是「谁创建会话谁就是不可变更的 Owner」，这个类是它在服务端的唯一落点，
- * 所以这里逐条覆盖 Owner、被分享人、陌生人、管理员四类调用者在读/写两个方向上的结果。
+ * <p>The hardest boundary in the work item is "whoever creates the conversation is the immutable
+ * Owner"; this class is its single server-side landing point, so cover one by one the read/write
+ * outcomes for the four caller kinds: Owner, grantee, stranger and admin.
  */
 class PlatformConversationAccessServiceTest {
 
     private static final long TENANT_ID = 10002L;
     private static final long CONVERSATION_ID = 22L;
-    /** 刻意取 127 以上，Long 缓存会让引用比较在这种情况下「碰巧」通过。 */
+    /** Deliberately above 127: the Long cache would make reference comparisons "accidentally" pass in that range. */
     private static final long OWNER_ID = 7001L;
     private static final long GRANTEE_ID = 7002L;
     private static final long STRANGER_ID = 7003L;
@@ -54,7 +55,7 @@ class PlatformConversationAccessServiceTest {
 
         assertSame(conversation, service.requireBodyRead(TENANT_ID, CONVERSATION_ID, OWNER_ID));
         assertSame(conversation, service.requireBodyWrite(TENANT_ID, CONVERSATION_ID, OWNER_ID));
-        // Owner 自己不需要走分享表，多查一次就是每次请求白跑一趟 DB。
+        // The Owner does not need the share table; one extra query would be a wasted DB round trip on every request.
         verifyNoInteractions(shareDao);
     }
 
@@ -74,7 +75,7 @@ class PlatformConversationAccessServiceTest {
         stubOwnedConversation();
         when(shareDao.findActive(TENANT_ID, CONVERSATION_ID, STRANGER_ID)).thenReturn(null);
 
-        // 读和写必须回同一个码：一旦不同，任何人拿会话 id 就能探测出这条会话是否真实存在。
+        // Reads and writes must return the same code: if they differ, anyone with a conversation id could probe whether it really exists.
         assertThrowsOpaque(() -> service.requireBodyRead(TENANT_ID, CONVERSATION_ID, STRANGER_ID));
         assertThrowsOpaque(() -> service.requireBodyWrite(TENANT_ID, CONVERSATION_ID, STRANGER_ID));
     }
@@ -90,8 +91,8 @@ class PlatformConversationAccessServiceTest {
 
     @Test
     void theGateOnlyDependsOnConversationOwnershipAndShareRecords() {
-        // 一旦有人给这个闸门加上工作空间角色依赖，管理员旁路就会悄悄出现：
-        // 管理员能管工作空间，不等于能替别人和他的管家聊天、更不等于能替别人确认写操作。
+        // If anyone adds a workspace-role dependency to this gate, an admin bypass would silently appear:
+        // being able to administer the workspace does not mean being able to chat with someone else's assistant on their behalf, still less to confirm write operations for them.
         List<String> dependencies = Arrays.stream(
                         PlatformConversationAccessService.class.getConstructors())
                 .flatMap(constructor -> Arrays.stream(constructor.getParameterTypes()))
@@ -106,7 +107,7 @@ class PlatformConversationAccessServiceTest {
 
         assertThrowsOpaque(() -> service.requireBodyRead(TENANT_ID, CONVERSATION_ID, null));
         assertThrowsOpaque(() -> service.requireBodyWrite(TENANT_ID, CONVERSATION_ID, null));
-        // 闸门是先加载会话再判归属，但没有 userId 就绝不去查分享表：不存在「匿名被分享人」。
+        // The gate loads the conversation before checking ownership, but without a userId it never queries the share table: there is no "anonymous grantee".
         verifyNoInteractions(shareDao);
     }
 
@@ -152,7 +153,7 @@ class PlatformConversationAccessServiceTest {
 
     @Test
     void legacyChannelConversationsAreUnreachableThroughThePlatformGate() {
-        // 平台管家入口不能成为绕过工单权限读别人澄清记录的后门，反之亦然。
+        // The platform assistant entry must not become a back door for reading someone else's clarification records around work item permissions, and vice versa.
         for (String channel : List.of("WORKITEM_CLARIFICATION", "DINGTALK",
                 PlatformIntelligenceChannelSink.CHANNEL)) {
             AgentConversationDO conversation = ownedConversation();
@@ -184,7 +185,7 @@ class PlatformConversationAccessServiceTest {
         when(shareDao.findActive(TENANT_ID, CONVERSATION_ID, GRANTEE_ID))
                 .thenReturn(share(GRANTEE_ID, "WRITE"));
 
-        // 分享只发只读权限；出现别的权限值说明数据被改过，一律不放行。
+        // Sharing grants read-only permission only; any other permission value means the data was tampered with, so admit nothing.
         assertThrowsOpaque(() -> service.requireBodyRead(TENANT_ID, CONVERSATION_ID, GRANTEE_ID));
         assertThrowsOpaque(() -> service.requireBodyWrite(TENANT_ID, CONVERSATION_ID, GRANTEE_ID));
     }
@@ -236,7 +237,7 @@ class PlatformConversationAccessServiceTest {
         return share;
     }
 
-    /** 「不存在」和「无权访问」必须是同一个响应，连消息都不能有差别。 */
+    /** "Not found" and "no permission" must be the same response, down to the message. */
     private static void assertThrowsOpaque(Executable executable) {
         assertThrowsOpaque(executable, null);
     }

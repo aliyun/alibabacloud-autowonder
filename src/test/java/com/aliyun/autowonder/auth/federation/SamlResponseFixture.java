@@ -31,8 +31,8 @@ import java.util.Map;
 import org.xml.sax.InputSource;
 
 /**
- * 可定制的 SAML Response 夹具：字段默认全部合法，用例只改需要破坏的一处。
- * 签名用 JDK 的 XML-DSig（enveloped，绑定断言 ID），与适配器的校验路径一致。
+ * Customizable SAML Response fixture: all fields are valid by default; each case breaks only the one spot it needs.
+ * Signing uses the JDK's XML-DSig (enveloped, bound to the assertion ID), matching the adapter's verification path.
  */
 final class SamlResponseFixture {
     private static final String SAML_NS = "urn:oasis:names:tc:SAML:2.0:assertion";
@@ -131,7 +131,7 @@ final class SamlResponseFixture {
         xml.append("</saml:Assertion>");
     }
 
-    /** 用给定私钥对断言做 enveloped 签名后整体 Base64：即 IdP 回传的 SAMLResponse 载荷。 */
+    /** Enveloped-signs the assertion with the given private key, then Base64-encodes the whole document: the SAMLResponse payload the IdP posts back. */
     String encodedPayload(PrivateKey privateKey) throws Exception {
         Document document = parse(xml());
         Element assertion = (Element) document.getElementsByTagNameNS(SAML_NS, "Assertion").item(0);
@@ -140,7 +140,7 @@ final class SamlResponseFixture {
         return Base64.getEncoder().encodeToString(serialize(document).getBytes("UTF-8"));
     }
 
-    /** 签名落在 Response 上（覆盖整个响应）：断言自身可以没有 ID。 */
+    /** The signature sits on the Response (covering the whole response): the assertion itself may have no ID. */
     String encodedPayloadSignedOnResponse(PrivateKey privateKey) throws Exception {
         Document document = parse(xml());
         Element response = document.getDocumentElement();
@@ -148,7 +148,7 @@ final class SamlResponseFixture {
         return Base64.getEncoder().encodeToString(serialize(document).getBytes("UTF-8"));
     }
 
-    /** 先签名再篡改断言内容：签名值不再匹配。 */
+    /** Signs first, then tampers with the assertion content: the signature value no longer matches. */
     String encodedPayloadTamperedAfterSigning(PrivateKey privateKey) throws Exception {
         Document document = parse(xml());
         Element assertion = (Element) document.getElementsByTagNameNS(SAML_NS, "Assertion").item(0);
@@ -165,7 +165,7 @@ final class SamlResponseFixture {
 
     private static void signElement(Element target, String id, PrivateKey privateKey) throws Exception {
         XMLSignatureFactory factory = XMLSignatureFactory.getInstance("DOM");
-        // 无 schema 校验的 DOM 里 ID 属性不是 ID 类型，不注册则 "#id" 引用无法解析。
+        // In a DOM without schema validation the ID attribute is not of type ID; without registering it, "#id" references cannot be resolved.
         target.setIdAttributeNS(null, "ID", true);
         Reference reference = factory.newReference("#" + id,
                 factory.newDigestMethod(DigestMethod.SHA256, null),

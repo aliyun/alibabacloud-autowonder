@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 内置 MCP 的初始化能力适配层：只把参数转成领域调用，不在这里放业务规则，
- * 也不提供任意工具转发或直接写权限。
+ * Initialization capability adapter for the built-in MCP: only converts parameters into domain calls,
+ * holds no business rules here, and offers no arbitrary tool forwarding or direct write access.
  */
 @Service
 public class HarnessToolService {
@@ -51,7 +51,7 @@ public class HarnessToolService {
         return templates;
     }
 
-    /** 官方初始化 Skill 的多文件资源，供平台安装时打成包上传。 */
+    /** Multi-file resources of the official initialization Skill, packaged and uploaded during platform installation. */
     public Map<String, String> onboardingSkillFiles() {
         return catalog.onboardingSkillFiles();
     }

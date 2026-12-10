@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 interface WorkitemTagListProps {
   tags?: string[] | null;
-  /** 省略时展示全部标签；设置后超出部分折叠为 +N。 */
+  /** When omitted, show all tags; when set, the overflow collapses into +N. */
   maxVisible?: number;
   showEmpty?: boolean;
-  /** 空标签时的占位文案，默认「暂无标签」。 */
+  /** Placeholder copy when there are no tags; defaults to "No tags yet". */
   emptyText?: string;
 }
 

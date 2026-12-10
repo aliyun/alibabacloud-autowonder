@@ -36,31 +36,31 @@ describe('CopyContentMenu', () => {
   });
 
   it('copies the raw markdown unchanged', async () => {
-    const md = '# 标题\n\n**重点** 与 [链接](https://example.com)';
+    const md = '# Title\n\n**emphasis** and [link](https://example.com)';
     render(<CopyContentMenu contentMd={md} />);
     expect(screen.queryAllByRole('img')).toHaveLength(0);
 
-    await userEvent.click(screen.getByRole('button', { name: '复制内容' }));
-    await userEvent.click(await screen.findByText('复制原始 Markdown'));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy content' }));
+    await userEvent.click(await screen.findByText('Copy original Markdown'));
 
     expect(copyMock).toHaveBeenCalledWith(md);
   });
 
   it('copies readable plain text derived from the parsed markdown', async () => {
-    render(<CopyContentMenu contentMd={'# 标题\n- 甲'} />);
+    render(<CopyContentMenu contentMd={'# Title\n- A'} />);
 
-    await userEvent.click(screen.getByRole('button', { name: '复制内容' }));
-    await userEvent.click(await screen.findByText('复制纯文本'));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy content' }));
+    await userEvent.click(await screen.findByText('Copy plain text'));
 
-    expect(copyMock).toHaveBeenCalledWith('标题\n\n- 甲');
+    expect(copyMock).toHaveBeenCalledWith('Title\n\n- A');
   });
 
   it('reports success through antd message', async () => {
     const successSpy = vi.spyOn(message, 'success').mockImplementation(() => ({}) as never);
-    render(<CopyContentMenu contentMd="内容" />);
+    render(<CopyContentMenu contentMd="Content" />);
 
-    await userEvent.click(screen.getByRole('button', { name: '复制内容' }));
-    await userEvent.click(await screen.findByText('复制原始 Markdown'));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy content' }));
+    await userEvent.click(await screen.findByText('Copy original Markdown'));
 
     expect(successSpy).toHaveBeenCalled();
     successSpy.mockRestore();
@@ -69,10 +69,10 @@ describe('CopyContentMenu', () => {
   it('reports failure when the clipboard write fails', async () => {
     copyMock.mockResolvedValue(false);
     const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never);
-    render(<CopyContentMenu contentMd="内容" />);
+    render(<CopyContentMenu contentMd="Content" />);
 
-    await userEvent.click(screen.getByRole('button', { name: '复制内容' }));
-    await userEvent.click(await screen.findByText('复制原始 Markdown'));
+    await userEvent.click(screen.getByRole('button', { name: 'Copy content' }));
+    await userEvent.click(await screen.findByText('Copy original Markdown'));
 
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();

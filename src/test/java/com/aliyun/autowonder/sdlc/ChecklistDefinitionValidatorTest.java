@@ -7,21 +7,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class ChecklistDefinitionValidatorTest {
     @Test void acceptsLegacyChecksAndExplicitConditionalChecks() {
         assertDoesNotThrow(() -> ChecklistDefinitionValidator.validate(null));
-        assertDoesNotThrow(() -> ChecklistDefinitionValidator.validate("[\"完成汇报\",{\"id\":\"tests\",\"text\":\"测试通过\"}]"));
-        assertDoesNotThrow(() -> ChecklistDefinitionValidator.validate("[{\"id\":\"tests\",\"text\":\"测试通过\",\"allowNotApplicable\":true,\"notApplicableWhen\":\"仅澄清，无代码变更\"}]"));
+        assertDoesNotThrow(() -> ChecklistDefinitionValidator.validate("[\"Completion report\",{\"id\":\"tests\",\"text\":\"Tests pass\"}]"));
+        assertDoesNotThrow(() -> ChecklistDefinitionValidator.validate("[{\"id\":\"tests\",\"text\":\"Tests pass\",\"allowNotApplicable\":true,\"notApplicableWhen\":\"Clarification only, no code changes\"}]"));
     }
 
     @Test void refusesUnconditionalOrMalformedExceptions() {
         for (String json : new String[]{
-                "[{\"id\":\"tests\",\"text\":\"测试通过\",\"allowNotApplicable\":true}]",
-                "[{\"id\":\"tests\",\"text\":\"测试通过\",\"allowNotApplicable\":true,\"notApplicableWhen\":\"  \"}]",
-                "[{\"id\":\"tests\",\"text\":\"测试通过\",\"allowNotApplicable\":\"true\"}]",
-                "[\"汇报\",{\"id\":\"cl_0\",\"text\":\"重复\"}]", "{}", "[42]"}) {
+                "[{\"id\":\"tests\",\"text\":\"Tests pass\",\"allowNotApplicable\":true}]",
+                "[{\"id\":\"tests\",\"text\":\"Tests pass\",\"allowNotApplicable\":true,\"notApplicableWhen\":\"  \"}]",
+                "[{\"id\":\"tests\",\"text\":\"Tests pass\",\"allowNotApplicable\":\"true\"}]",
+                "[\"Report\",{\"id\":\"cl_0\",\"text\":\"Duplicate\"}]", "{}", "[42]"}) {
             assertThrows(BizException.class, () -> ChecklistDefinitionValidator.validate(json), json);
         }
     }
     @Test void localizesEveryDefinitionReasonWithLiteralIds() {
-        String id = "<b>{0}'测试";
+        String id = "<b>{0}'test";
         String obj = "{\"id\":\"" + id + "\",\"text\":\"raw text\"";
         String[][] cases = {
             {"{broken", "checklistJson is not valid JSON"},

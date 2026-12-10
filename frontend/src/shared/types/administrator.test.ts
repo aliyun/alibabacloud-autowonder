@@ -5,11 +5,11 @@ describe('readAdministratorContacts', () => {
   it('extracts valid contacts from a structured failure payload', () => {
     expect(readAdministratorContacts({
       administratorContacts: [
-        { nickname: '周宁', email: 'zhou@example.com' },
+        { nickname: 'Zhou Ning', email: 'zhou@example.com' },
         { nickname: 'Alex', email: null },
       ],
     })).toEqual([
-      { nickname: '周宁', email: 'zhou@example.com' },
+      { nickname: 'Zhou Ning', email: 'zhou@example.com' },
       { nickname: 'Alex', email: null },
     ]);
   });

@@ -29,15 +29,15 @@ import javax.validation.Valid;
 import java.util.List;
 
 /**
- * 平台管理「用户管理」。与 {@code PlatformAdminController} 同类：全局平台能力，不走
- * {@code @RequireWorkspaceAccess}，而是对每个接口执行
- * {@link SystemAdminService#requireSystemAdmin}（非平台管理员连入口都看不到）。
+ * Platform administration "User management". Same category as {@code PlatformAdminController}: a global platform
+ * capability that does not go through {@code @RequireWorkspaceAccess}; instead every endpoint runs
+ * {@link SystemAdminService#requireSystemAdmin} (non-platform-admins cannot even see the entry point).
  */
 @RestController
 @RequestMapping("/api/platform/users")
 public class UserAdminController {
 
-    private static final String ADMIN_ACTION = "管理用户";
+    private static final String ADMIN_ACTION = "manage users";
     private static final String ADMIN_DENIED_KEY = "access.user_admin.denied";
 
     private final UserAdminService userAdminService;
@@ -96,7 +96,7 @@ public class UserAdminController {
         return Result.ok(null);
     }
 
-    /** 自助注册审核：通过转为正常状态，拒绝复用逻辑删除。仅平台管理员可调用。 */
+    /** Self-service registration review: approval moves the account to normal state; rejection reuses logical deletion. Platform admins only. */
     @PostMapping("/{id}/registration-review")
     public Result<UserAdminUserVO> reviewRegistration(
             @PathVariable("id") Long id,
@@ -106,7 +106,7 @@ public class UserAdminController {
                 id, req == null ? null : req.getDecision(), currentUserId()));
     }
 
-    /** 平台级个人空间创建授权；全局开关开启时服务端拒绝修改。 */
+    /** Platform-level personal workspace-creation grant; the server refuses changes while the global switch is on. */
     @PutMapping("/{id}/workspace-creation-permission")
     public Result<UserAdminUserVO> updateWorkspaceCreationPermission(
             @PathVariable("id") Long id,

@@ -50,7 +50,7 @@ class WorkspaceDeletionLinkageTest {
     void thePauseReasonMatchesTheWordTheDeleteDialogPromises() {
         // The confirm dialog tells the operator exactly this, and it is what lands in dispatch.error
         // and the delete audit entry, so the three cannot drift apart.
-        assertEquals("工作空间已删除", WorkspaceDeletionLinkage.DELETION_REASON);
+        assertEquals("Workspace deleted", WorkspaceDeletionLinkage.DELETION_REASON);
     }
 
     @Test

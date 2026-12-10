@@ -32,7 +32,7 @@ public class WsDispatchTransport implements DispatchTransport {
     static final String DEBUG_LOG_V1 = "DEBUG_LOG_V1";
     public static final String AGENT_ENVIRONMENT_VARIABLES_V1 =
             ExecutorProtocolFeatures.AGENT_ENVIRONMENT_VARIABLES_V1;
-    /** 单轮 debug 日志硬上限 200MB（协议契约缺省值，runtime 超限截断并上报 truncated=true）。 */
+    /** Hard cap of 200MB for one turn's debug log (protocol-contract default; the runtime truncates beyond the limit and reports truncated=true). */
     static final long DEBUG_LOG_MAX_BYTES = 209_715_200L;
 
     @Autowired(required = false)
@@ -210,7 +210,7 @@ public class WsDispatchTransport implements DispatchTransport {
         }
         if (pkg.getMcpSecretRefs() != null && !pkg.getMcpSecretRefs().isEmpty()) {
             if (secretCrypto == null) {
-                throw new IllegalStateException("MCP 私密配置需要密文存储支持");
+                throw new IllegalStateException("MCP secret configuration requires encrypted storage support");
             }
             java.util.Map<String, String> values = new java.util.LinkedHashMap<>();
             for (String ref : pkg.getMcpSecretRefs().keySet()) {
@@ -254,9 +254,10 @@ public class WsDispatchTransport implements DispatchTransport {
     }
 
     /**
-     * best-effort：仅当 dispatch 冻结开关为 TRUE 且 executor 心跳声明了 DEBUG_LOG_V1 时下发
-     * debugLog 段（老 runtime 无该键，行为不变）。能力探测/组装的任何异常只降级为不下发 + warn，
-     * 绝不影响 TASK_DISPATCH 帧下发。
+     * Best-effort: the debugLog section is sent only when the dispatch freeze flag is TRUE and the
+     * executor heartbeat declares DEBUG_LOG_V1 (older runtimes lack the key and behave unchanged).
+     * Any exception during capability probing/assembly only degrades to not sending it plus a warn,
+     * and never affects delivery of the TASK_DISPATCH frame.
      */
     private void applyDebugLogDirective(TaskDispatchFrame f, DispatchDO dispatch) {
         if (!Boolean.TRUE.equals(dispatch.getDebugLogEnabled()) || presenceManager == null) {

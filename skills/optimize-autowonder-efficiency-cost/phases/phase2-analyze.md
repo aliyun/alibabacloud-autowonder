@@ -1,279 +1,279 @@
-# Phase 2: 深度分析
+# Phase 2: Deep Analysis
 
-## 核心方法:SDLC 指令 × 执行行为 × 日志 × agent 行为 交叉研判
+## Core Method: Cross-Analysis of SDLC Instructions × Execution Behavior × Logs × Agent Behavior
 
-对每个数字人的每个 SDLC 步骤,执行以下分析。这不是浅层的 grep 扫描,而是像一个有经验的工程师审查执行记录一样,综合多维数据做判断。
-
----
-
-## 2.1 三分法分区(全局 + 逐步骤)
-
-用严格三分法把每步的墙钟拆成 WAIT / STREAM / TOOL:
-
-- **WAIT** = tool_result 之后、模型首 token 之前的沉默(纯模型推理延迟)
-- **STREAM** = 模型输出行之间(token 生成中)
-- **TOOL** = tool_use 到 tool_result 之间(工具真实执行)
-
-详细算法见 `detectors/three-way-partition.md`。
-
-**输出:** 每步的耗时 + WAIT/STREAM/TOOL 占比 + WAIT 中位数 + 往返次数。
+For each SDLC step of each agent, perform the following analysis. This is not a shallow grep scan; like an experienced engineer reviewing execution records, synthesize multi-dimensional data to make judgments.
 
 ---
 
-## 2.2 行为信号检测
+## 2.1 Three-Way Partitioning (global + per step)
 
-逐步骤检测 8 类已被实证验证的浪费模式:
+Use strict three-way partitioning to split each step's wall clock into WAIT / STREAM / TOOL:
 
-| 信号 | 检测方法 | 详见 |
+- **WAIT** = the silence after tool_result and before the model's first token (pure model reasoning latency)
+- **STREAM** = between model output lines (token generation in progress)
+- **TOOL** = from tool_use to tool_result (actual tool execution)
+
+See `detectors/three-way-partition.md` for the detailed algorithm.
+
+**Output:** each step's duration + WAIT/STREAM/TOOL shares + WAIT median + round-trip count.
+
+---
+
+## 2.2 Behavior Signal Detection
+
+Detect, step by step, the 8 empirically verified waste patterns:
+
+| Signal | Detection method | See |
 |---|---|---|
-| 子代理白派 | tool_use 中 tool=Agent + 同步主线做相同 Read/Grep | `detectors/behavior-signals.md` |
-| 步骤边界重做 | agent.message 流含特定关键词 | 同上 |
-| 浏览器/工具下载 | bash.call 含 playwright install / 大体量 npm install | 同上 |
-| CR 重跑测试 | CR dispatch 中出现 vitest/mvn test/go test | 同上 |
-| 能力穷尽探测 | 连续多次 which/npm view/ls 查找不存在工具 | 同上 |
-| 广度搜索无贡献 | Read 文件数 vs diff 改动文件数 | 同上 |
-| 覆盖率工具自造 | Write 自定义脚本算覆盖率 | 同上 |
-| 后台任务后弃回合 | 长命令放后台 + 回合内无 completion_requested | 同上 |
+| wasted subagent dispatch | tool=Agent in tool_use + the main line doing the same Read/Grep synchronously | `detectors/behavior-signals.md` |
+| step-boundary redo | agent.message stream contains specific keywords | same as above |
+| browser/tool downloads | bash.call contains playwright install / large npm install | same as above |
+| CR rerunning tests | vitest/mvn test/go test appears in the CR dispatch | same as above |
+| exhaustive capability probing | repeated which/npm view/ls looking for nonexistent tools | same as above |
+| breadth search with no contribution | Read file count vs diff changed-file count | same as above |
+| hand-rolled coverage tooling | Write a custom script to compute coverage | same as above |
+| abandoning the turn after a background task | long command in background + no completion_requested in the turn | same as above |
 
 ---
 
-## 2.3 语义分析(核心差异化能力)
+## 2.3 Semantic Analysis (the core differentiating capability)
 
-对每步做以下交叉研判:
+For each step, perform the following cross-analysis:
 
-### 输入
-1. **SDLC 步骤指令**(instructionMd):agent 被要求做什么
-2. **Agent.md + Soul.md**(system prompt):agent 的角色边界
-3. **agent 事件序列**(tool_use / tool_result / thinking / message):agent 实际做了什么
-4. **三分法数据**:时间花在哪里
-5. **evidenceRefs + artifact.sealed**:产出了什么
+### Inputs
+1. **SDLC step instruction** (instructionMd): what the agent is asked to do
+2. **Agent.md + Soul.md** (system prompt): the agent's role boundaries
+3. **agent event sequence** (tool_use / tool_result / thinking / message): what the agent actually did
+4. **three-way partition data**: where the time went
+5. **evidenceRefs + artifact.sealed**: what was produced
 
-### 分析维度
+### Analysis Dimensions
 
-**A. 指令 vs 行为对齐度**
-- 指令说做什么 → agent 做了吗?
-- agent 做了指令没说的事 → 是合理推理(如读上游交付物)还是无约束膨胀(如从零搭框架)?
-- 判据:如果删掉那个动作,步骤的交付物是否仍然完整?
+**A. Instruction-vs-behavior alignment**
+- The instruction says to do X → did the agent do it?
+- The agent did something the instruction did not mention → is it reasonable inference (e.g., reading upstream deliverables) or unconstrained expansion (e.g., building a framework from scratch)?
+- Criterion: if that action were removed, would the step's deliverables still be complete?
 
-**B. 工具使用效率**
-- Read/Grep/Bash/Agent/Write 比例
-- 最耗时的 Top-5 命令,每条判断:必要 / 重复 / 环境导致 / 可避免
-- 同一文件被读多少次(>2 次可能是 agent 在循环猜)
+**B. Tool-use efficiency**
+- Read/Grep/Bash/Agent/Write proportions
+- The Top-5 most time-consuming commands, judging each: necessary / duplicate / environment-caused / avoidable
+- How many times the same file was read (>2 may mean the agent is guessing in a loop)
 
-**C. 输出体量与结构**
-- agent.message 流的总字符数(STREAM 时间的直接度量)
-- 是否遵循了固定模板(有模板 → 输出被压住;无模板 → 可能膨胀)
-- 评论内容是否结构化(有小节标题 vs 散文一大段)
+**C. Output volume and structure**
+- Total character count of the agent.message stream (a direct measure of STREAM time)
+- Whether a fixed template was followed (template → output is contained; no template → may balloon)
+- Whether comment content is structured (section headings vs one big prose block)
 
-**D. 与前后步骤的衔接**
-- 当前步是否重做了上一步已 accepted 的工作?
-- evidenceRefs 里的文件,是新产出的还是引用前步的?
-- 工单状态是否在正确的步骤被改变?
+**D. Handoff with adjacent steps**
+- Did the current step redo work the previous step already accepted?
+- Are the files in evidenceRefs newly produced or referencing the previous step?
+- Was the work item status changed in the correct step?
 
-**E. 环境与能力对齐度**
-- 指令要求用某工具(如 code MCP)→ 平台 Available Capabilities 里有没有?
-- agent 花了多少时间探测一个不存在的能力?
-- 如果能力不可用,agent 的降级行为是否合理(直接记录 vs 穷尽探测)?
-
----
-
-## 2.4 SDLC 坏模式扫描
-
-直接读 sdlc.json,对每步的 instructionMd 检测八个特征。详见 `detectors/sdlc-bad-patterns.md`。
+**E. Environment-and-capability alignment**
+- The instruction requires a tool (e.g., code MCP) → is it in the platform's Available Capabilities?
+- How much time did the agent spend probing a nonexistent capability?
+- If the capability is unavailable, is the agent's fallback behavior reasonable (record it directly vs exhaustive probing)?
 
 ---
 
-## 2.5 Agent.md/Soul.md 坏模式扫描
+## 2.4 SDLC Bad-Pattern Scan
 
-读 system prompt,检测四个特征。详见 `detectors/agent-bad-patterns.md`。
-
----
-
-## 2.6 提示词注入核查
-
-验证平台侧的事实注入是否到位。详见 `detectors/prompt-injection-check.md`。
+Read sdlc.json directly and detect the eight patterns in each step's instructionMd. See `detectors/sdlc-bad-patterns.md`.
 
 ---
 
-## 2.7 跨步骤复用分析
+## 2.5 Agent.md/Soul.md Bad-Pattern Scan
 
-详见 `detectors/cross-step-reuse.md`。
-
----
-
-## 2.8 环境异常检测
-
-详见 `detectors/env-anomaly.md`。
+Read the system prompt and detect the four patterns. See `detectors/agent-bad-patterns.md`.
 
 ---
 
-## 输出
+## 2.6 Prompt Injection Check
 
-创建 `~/aw-diagnosis-{date}/observation.md`,结构:
+Verify that the platform-side fact injection is in place. See `detectors/prompt-injection-check.md`.
+
+---
+
+## 2.7 Cross-Step Reuse Analysis
+
+See `detectors/cross-step-reuse.md`.
+
+---
+
+## 2.8 Environment Anomaly Detection
+
+See `detectors/env-anomaly.md`.
+
+---
+
+## Output
+
+Create `~/aw-diagnosis-{date}/observation.md` with this structure:
 
 ```markdown
-# 执行观测记录
+# Execution Observation Record
 
-## 全局概览
-- 总耗时: Xm Ys
-- 三分法: WAIT X% / STREAM Y% / TOOL Z%
-- 数字人: DEV Xm / CR Ym / QA Zm
+## Global Overview
+- Total duration: Xm Ys
+- Three-way partition: WAIT X% / STREAM Y% / TOOL Z%
+- Agents: DEV Xm / CR Ym / QA Zm
 
-## 逐步骤分区表
-(表格)
+## Per-Step Partition Table
+(table)
 
-## DEV · 步骤 400164「需求分析」
-### 三分法
-### 行为信号
-### 语义分析
-### 问题发现
+## DEV · Step 400164 "Requirement Analysis"
+### Three-Way Partition
+### Behavior Signals
+### Semantic Analysis
+### Issues Found
 
-## DEV · 步骤 400165「编码实现」
+## DEV · Step 400165 "Coding Implementation"
 ...
 
-(每个步骤一个 section)
+(one section per step)
 ```
 
-## 分析原则
+## Analysis Principles
 
-在做上述分析时,遵循 `principles/` 目录下的原则:
-- `analysis-principles.md` — 实证优先,不凭推断
-- `good-sdlc-criteria.md` — 好 SDLC 的三条正面标准
-- `platform-vs-business.md` — 平台事实 vs 业务指令的边界
-- `evidence-standards.md` — 证据等级(实证/推断/零影响)
+When performing the above analysis, follow the principles under the `principles/` directory:
+- `analysis-principles.md` — evidence first, not inference
+- `good-sdlc-criteria.md` — the three positive criteria for a good SDLC
+- `platform-vs-business.md` — the boundary between platform facts and business instructions
+- `evidence-standards.md` — evidence levels (empirical / inferred / zero-impact)
 
 ---
 
-## 2.9 Gate / Checklist / Budget 配置推导(贯穿分析过程)
+## 2.9 Gate / Checklist / Budget Configuration Derivation (throughout the analysis)
 
-**这不是 Phase 4 才做的事 —— 在分析每步行为时就要同步思考。**
+**This is not something to do only in Phase 4 — think about it concurrently while analyzing each step's behavior.**
 
-### 方法:从行为问题反推配置
+### Method: derive configuration backward from behavior problems
 
-对每步发现的问题,立即评估能否通过三层机制解决:
+For each problem found in a step, immediately assess whether it can be solved through the three-layer mechanism:
 
-| 发现的问题 | 能用 budget notes 解决? | 能用 checklist 解决? | 能用 gatePolicy 硬卡? |
+| Problem found | Solvable with budget notes? | Solvable with checklist? | Hard-blockable with gatePolicy? |
 |---|---|---|---|
-| agent 派了子代理 | ✓ "不派子代理" | — | — |
-| agent 下载了新工具 | ✓ "不下载新工具" | — | — |
-| agent 没写证据就完成了 | — | ✓ "证据已保存到 evidence/" | ✓ `evidenceRequired:true` |
-| agent 用散文写汇报 | ✓ "严格按模板" | ✓ "字段完整" | — |
-| agent 重跑了上游测试 | ✓ "不运行测试" | — | — |
-| agent 忘了改工单状态 | — | ✓ "工单状态已改" | — |
-| agent 没 push 就完成了 | — | ✓ "分支已 push" | ✓ 可用 gitDelivery |
+| agent spawned a subagent | ✓ "do not spawn subagents" | — | — |
+| agent downloaded a new tool | ✓ "do not download new tools" | — | — |
+| agent completed without writing evidence | — | ✓ "evidence saved to evidence/" | ✓ `evidenceRequired:true` |
+| agent wrote the report in prose | ✓ "follow the template strictly" | ✓ "fields complete" | — |
+| agent reran upstream tests | ✓ "do not run tests" | — | — |
+| agent forgot to change the work item status | — | ✓ "work item status updated" | — |
+| agent completed without pushing | — | ✓ "branch pushed" | ✓ gitDelivery available |
 
-### 三层机制的使用原则
+### Principles for using the three-layer mechanism
 
 ```
-budget notes  → 行为边界(不准做什么)→ 软约束,只靠提示词引导
-checklist     → 交付检查项(做完了什么)→ 中约束,提醒 + 可选硬卡
-gatePolicy    → 质量底线(必须有什么)→ 硬约束,不过不让完成
+budget notes  → behavior boundaries (what is not allowed) → soft constraint, guided only by the prompt
+checklist     → delivery check items (what has been completed) → medium constraint, reminder + optional hard block
+gatePolicy    → quality floor (what must exist) → hard constraint, no completion unless it passes
 ```
 
-### budget notes 的写法原则(从实战沉淀)
+### Principles for writing budget notes (distilled from practice)
 
-1. **只写行为边界,不写数字** — "不派子代理"比"最多 25 次调用"更有效且不会逼 agent 敷衍
-2. **每条都是"不准做 X"** — 正向约束不如负向约束精确(agent 对禁令的遵守率远高于建议)
-3. **与该步的实测问题一一对应** — 不凭空想,每条 notes 都源于实际观测到的浪费行为
+1. **Write behavior boundaries only, not numbers** — "do not spawn subagents" is more effective than "at most 25 calls" and does not push the agent to go through the motions
+2. **Every item is "do not do X"** — positive constraints are less precise than negative ones (agents comply with prohibitions far more than with suggestions)
+3. **Map one-to-one to the step's measured problems** — do not invent; every note stems from actually observed waste behavior
 
-### checklist 的写法原则
+### Principles for writing the checklist
 
-1. **是交付检查项,不是执行步骤** — "代码已提交"而不是"运行 git add && git commit"
-2. **每项可独立验证** — agent 能自己判断"是/否",不需要外部信息
-3. **与 gatePolicy 对齐** — 如果某项失败会导致 gate 拒绝,把它写进 checklist 让 agent 提前注意
-4. **不超过 6 项** — 太多会被 agent 忽略
+1. **They are delivery check items, not execution steps** — "code committed" rather than "run git add && git commit"
+2. **Each item is independently verifiable** — the agent can judge "yes/no" itself without external information
+3. **Align with gatePolicy** — if an item's failure would cause gate rejection, put it in the checklist so the agent pays attention early
+4. **No more than 6 items** — too many get ignored by the agent
 
-### gatePolicy 的配置原则
+### Principles for configuring gatePolicy
 
-1. **evidenceRequired: true** — 只要该步有实质产出(代码/报告/日志),就开启
-2. **requiredArtifacts** — 只用目录前缀(如 `"evidence/"`),不要精确文件名(agent 命名可能不同)
-3. **checklistRequired** — 通常不开(checklist 是引导,不是硬卡;硬卡容易因小项遗漏而反复重试)
-4. **verificationCommands** — 如果有明确的验证命令(如 `npm test`),由 runtime gate 自己跑,比让 agent 跑更可靠
+1. **evidenceRequired: true** — enable it whenever the step has substantive output (code/report/logs)
+2. **requiredArtifacts** — use directory prefixes only (e.g., `"evidence/"`), not exact file names (the agent's naming may differ)
+3. **checklistRequired** — usually off (the checklist is guidance, not a hard block; hard blocks easily cause repeated retries over a missed minor item)
+4. **verificationCommands** — if there is a clear verification command (e.g., `npm test`), let the runtime gate run it itself; more reliable than having the agent run it
 
-### 在 Phase 2 的每步分析中如何体现
+### How to reflect this in each step's Phase 2 analysis
 
-在每步的语义分析结论里,附一个"配置推导"小节:
+In each step's semantic-analysis conclusion, append a "configuration derivation" subsection:
 
 ```markdown
-### 配置推导(400165 编码实现)
-- budget notes: "本步只做编码和编写测试用例,不运行测试"(源自:观测到 agent 在编码步跑了测试)
-- checklist: ["工单状态已改", "代码已提交", "测试用例已编写"](源自:三项交付物)
-- gatePolicy: evidenceRequired=false(编码步不产证据文件,产出是代码本身)
+### Configuration Derivation (400165 coding implementation)
+- budget notes: "this step only codes and writes test cases; do not run tests" (source: observed the agent running tests in the coding step)
+- checklist: ["work item status updated", "code committed", "test cases written"] (source: three deliverables)
+- gatePolicy: evidenceRequired=false (the coding step produces no evidence files; the output is the code itself)
 ```
 
-这样到 Phase 4 生成方案时,每步的 gate/checklist/budget 都是有实证基础的,不是凭空设计。
+This way, when Phase 4 generates the plan, each step's gate/checklist/budget has an empirical basis rather than being designed from thin air.
 
 ---
 
-## 2.10 结论自审(防止自己犯错)
+## 2.10 Conclusion Self-Review (preventing our own mistakes)
 
-**我们自己三轮实战中多次推翻了自己的结论。把这些教训内化为自审规则:**
+**In our own three rounds of practice we repeatedly overturned our own conclusions. Internalize these lessons as self-review rules:**
 
-### 常见的错误归因
+### Common misattributions
 
-| 我们犯过的错 | 正确做法 |
+| Mistake we made | Correct approach |
 |---|---|
-| "P5 缓存已预热是跨轮污染" → 实际是 HOME 不可覆盖,npm cache 本来就共享 | 查 `isBlockedEnvKey` 等实际代码再下结论 |
-| "esbuild 19s 是平台步骤边界导致的" → 实际 repos 目录步骤间根本不碰 | 用 `sealStepAttempt` 的实际逻辑验证,不信 agent 的自我归因 |
-| "400165 慢是模型波动" → 实际是 TOOL 暴增(下载 chromium 5m29.6s) | 只看调用次数不够,必须看分区后的 TOOL 绝对时长 |
-| "P-C3 证据归属 100% 失效" → 实际没有任何消费方依赖这个字段 | 六项检查全为 0,是潜在缺陷不是当前故障 |
-| "STREAM 不可压缩" → STREAM 降了 12m39s(48.5%→36.8%) | STREAM 与"要叙述多少动作"耦合,减少重复工作间接压缩 |
+| "P5 cache already warmed is cross-round contamination" → actually HOME cannot be overridden, so the npm cache is shared by design | check the actual code such as `isBlockedEnvKey` before concluding |
+| "esbuild 19s was caused by the platform step boundary" → actually the repos directory is not touched between steps at all | verify with the actual logic of `sealStepAttempt`; do not trust the agent's self-attribution |
+| "400165 was slow due to model variance" → actually TOOL surged (downloading chromium 5m29.6s) | call count alone is not enough; you must look at the absolute TOOL duration after partitioning |
+| "P-C3 evidence attribution is 100% broken" → actually no consumer depends on this field | all six checks are 0; it is a latent defect, not a current failure |
+| "STREAM cannot be compressed" → STREAM dropped 12m39s (48.5%→36.8%) | STREAM is coupled to "how many actions must be narrated"; reducing repeated work compresses it indirectly |
 
-### 自审清单(每个结论都过)
+### Self-review checklist (run every conclusion through it)
 
-- [ ] 这个结论有没有直接的执行数据支撑(时间戳+命令)?
-- [ ] agent 的自述("output 被清空")是事实还是它自己的错误归因?
-- [ ] 我是不是只看了调用次数没看时长(或反过来)?
-- [ ] 这个问题在本轮是真的造成了后果,还是只是理论上有问题?
-- [ ] 我有没有把两个不同原因导致的现象归到了同一个?
-- [ ] 这个因果归因有对照组吗?(同条件下的另一个 dispatch/步骤是否也出现同样现象;没有对照的"相关"只是相关,不是因果)
-- [ ] 结论写进报告前,我是否重新打开日志逐条核对过证据,而不是凭分析过程中的印象?
-
----
-
-## 2.11 STREAM 间接压缩的洞察
-
-**全局 STREAM 从 31m54.7s(48.5%)降到 19m15.6s(36.8%),降 12m39.1s —— 是全局最大的单项变化。**
-
-机制:STREAM = 模型的输出体量,而输出体量与"它要叙述多少动作"强耦合。当 agent 不再重做证据、不再枚举版本、不再从零搭 harness 时,它需要输出的推理与叙述同步减少。
-
-**⇒ 平台/SDLC 不能直接命令模型少说话,但可以通过消除重复工作间接压缩 STREAM。**
-
-在分析中:如果某步 STREAM 占比 >60% 且不是硬模板约束的步骤,检查是否有"做了不必要的事然后花大量 STREAM 在叙述它"的模式。
+- [ ] Does this conclusion have direct execution-data support (timestamp + command)?
+- [ ] Is the agent's self-report ("output was cleared") a fact or its own misattribution?
+- [ ] Did I look only at call count and not duration (or vice versa)?
+- [ ] Did this problem actually cause consequences this round, or is it only theoretically a problem?
+- [ ] Did I attribute phenomena caused by two different reasons to the same one?
+- [ ] Does this causal attribution have a control group? (does another dispatch/step under the same conditions show the same phenomenon; "correlation" without a control is only correlation, not causation)
+- [ ] Before writing the conclusion into the report, did I reopen the logs and verify the evidence item by item, rather than relying on impressions from the analysis?
 
 ---
 
-## 2.12 提示词三层送达强度(影响建议放哪里)
+## 2.11 Insight: Indirect STREAM Compression
 
-| 层 | 体量实测 | 送达强度 | 应放什么 |
+**Global STREAM dropped from 31m54.7s (48.5%) to 19m15.6s (36.8%), a reduction of 12m39.1s — the largest single change globally.**
+
+Mechanism: STREAM = the model's output volume, and output volume is strongly coupled to "how many actions it must narrate". When the agent no longer redoes evidence, no longer enumerates versions, and no longer builds a harness from scratch, the reasoning and narration it needs to output decrease in step.
+
+**⇒ The platform/SDLC cannot directly command the model to talk less, but it can compress STREAM indirectly by eliminating repeated work.**
+
+In analysis: if a step's STREAM share is >60% and it is not a hard-template-constrained step, check for the pattern "did something unnecessary, then spent a lot of STREAM narrating it".
+
+---
+
+## 2.12 Three-Layer Prompt Delivery Strength (affects where recommendations go)
+
+| Layer | Measured volume | Delivery strength | What to put here |
 |---|---|---|---|
-| system prompt(Agent.md + Soul.md) | ~500-700 字符 | **每 turn 强制** | 角色边界、正向规模界(Scale) |
-| 平台 contract(runtime-contract.md) | ~20KB | **只在第一步被读 1 次,后续依赖 session history** | 完整契约(但关键事实必须同时在 step prompt) |
-| 每 turn step prompt | ~2-3KB | **每步强制** | SDLC 指令 + budget notes + checklist + 动态清单 |
+| system prompt (Agent.md + Soul.md) | ~500-700 characters | **forced every turn** | role boundaries, positive scale bounds (Scale) |
+| platform contract (runtime-contract.md) | ~20KB | **read once at the first step only; later relies on session history** | the full contract (but key facts must also be in the step prompt) |
+| per-turn step prompt | ~2-3KB | **forced every step** | SDLC instruction + budget notes + checklist + dynamic lists |
 
-**实战教训:** 400166 之所以正确复用产出,不是靠 contract 里的 Artifact Lifecycle(那步 agent 没重读 contract),而是靠每步强制注入的 `## Already Accepted Output` 清单。
+**Lesson from practice:** 400166 reused output correctly not because of the Artifact Lifecycle in the contract (the agent did not reread the contract at that step), but because of the `## Already Accepted Output` list forcibly injected every step.
 
-**⇒ 要保证一条规则/事实生效,必须放进每 turn 的 step prompt(instructionMd / checklist / gate),不能只放 Agent.md(虽然每 turn 有,但体量有限) 或 contract(送达不稳定)。**
+**⇒ To ensure a rule/fact takes effect, it must go into the per-turn step prompt (instructionMd / checklist / gate), not only Agent.md (present every turn but limited in volume) or the contract (unstable delivery).**
 
-这直接决定优化建议的"放哪里":
-- 行为边界(不准做什么)→ instructionMd 的【预算约束】段(每步强制送达)
-- 交付检查项 → checklist(每步渲染)
-- 角色级通用约束 → Agent.md 的 Scale 段(每 turn 强制)
+This directly determines "where" optimization recommendations go:
+- behavior boundaries (what is not allowed) → the 【Budget Constraint】 section of instructionMd (forcibly delivered every step)
+- delivery check items → checklist (rendered every step)
+- role-level general constraints → the Scale section of Agent.md (forced every turn)
 
 ---
 
-## 2.13 并发争抢的同步骤内对比法(更强的证据方法)
+## 2.13 Within-Step Comparison for Concurrency Contention (a stronger evidence method)
 
-基线只能跨步骤对比(窗口② 10.86s vs 其他步骤 2.1-3.0s),存在"步骤间本就不同"的混淆。
+The baseline can only compare across steps (window ② 10.86s vs other steps 2.1-3.0s), which has the confound that "steps are inherently different".
 
-**更强的方法:同一步骤内部做前/中/后三段对比,排除步骤间差异:**
+**A stronger method: compare before/during/after within the same step, eliminating between-step differences:**
 
 ```
-派出前 → WAIT 中位 3.43s(无子代理)
-运行中 → WAIT 中位 9.72s(子代理在跑)    ← 2.8 倍抬升
-返回后 → WAIT 中位 3.67s(无子代理)
+Before dispatch → WAIT median 3.43s (no subagent)
+During run      → WAIT median 9.72s (subagent running)    ← 2.8× elevation
+After return    → WAIT median 3.67s (no subagent)
 ```
 
-同步骤、同 model、同 context,唯一变量是"有没有并发子代理" ⇒ 因果关系确立。
+Same step, same model, same context; the only variable is "whether a concurrent subagent is running" ⇒ causation is established.
 
-如果在分析中发现某步 WAIT 异常高(中位 >5s),先检查是否有子代理在同时跑。如果有,用这个三段对比法量化争抢成本。
+If analysis finds a step's WAIT abnormally high (median >5s), first check whether a subagent is running concurrently. If so, use this three-segment comparison to quantify the contention cost.

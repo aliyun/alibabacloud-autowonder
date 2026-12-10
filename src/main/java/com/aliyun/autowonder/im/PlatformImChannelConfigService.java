@@ -135,7 +135,7 @@ public class PlatformImChannelConfigService {
 
     public void requireSelected(String provider) {
         if (!selectedProvider().equals(ImProviderType.normalize(provider))) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.channel_selected_required", new Object[0], "请使用平台当前选择的 IM 渠道");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.channel_selected_required", new Object[0], "Use the currently selected platform IM channel");
         }
     }
 
@@ -144,7 +144,7 @@ public class PlatformImChannelConfigService {
         provider = ImProviderType.normalize(provider);
         try {
             if (request == null) {
-                throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.request_required", new Object[0], "请求不能为空");
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.request_required", new Object[0], "Request is required");
             }
             String appKey = normalizeLength(request.getAppKey(), 128, "appKey");
             String appSecret = normalizeLength(request.getAppSecret(), 1024, "appSecret");
@@ -217,7 +217,7 @@ public class PlatformImChannelConfigService {
             if (expectedGeneration != null && expectedGeneration != generation) {
                 throw BizException.keyed(ErrorCode.CONFLICT,
                         "im.selection_generation_conflict", new Object[0],
-                        "IM 渠道选择已被修改，请刷新后重试");
+                        "The IM channel selection has changed; refresh and try again");
             }
             String currentProvider = current == null ? null : current.getProvider();
             if (!normalized.equals(currentProvider)) {
@@ -288,7 +288,7 @@ public class PlatformImChannelConfigService {
         try {
             if (request == null) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID,
-                        "im.request_required", new Object[0], "请求不能为空");
+                        "im.request_required", new Object[0], "Request is required");
             }
             configDao.lockSelection();
             PlatformImChannelConfigDO existing = configDao.findByProviderAndPurpose(
@@ -297,7 +297,7 @@ public class PlatformImChannelConfigService {
                     && !request.getVersion().equals(existing.getVersion())) {
                 throw BizException.keyed(ErrorCode.CONFLICT,
                         "im.channel_version_conflict", new Object[0],
-                        "群聊机器人配置已被修改，请刷新后重试");
+                        "The group-chat bot configuration has changed; refresh and try again");
             }
 
             Identity identity = resolveIdentity(normalized, request, existing);
@@ -495,7 +495,7 @@ public class PlatformImChannelConfigService {
             if (appKey != null && !FEISHU_APP_ID.matcher(appKey).matches()) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID,
                         "im.feishu_app_id_invalid", new Object[0],
-                        "飞书 appId 格式不正确");
+                        "Feishu appId format is invalid");
             }
             robotCode = null;
         } else {
@@ -527,12 +527,12 @@ public class PlatformImChannelConfigService {
         if (!hasText(appSecret)) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "im.group_chat_new_app_secret_required", new Object[0],
-                    "应用身份已变更，请填写新应用的 AppSecret");
+                    "The application identity changed. Enter the new application's App Secret.");
         }
         if ("FEISHU".equals(provider) && !hasText(verificationToken)) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "im.group_chat_new_app_token_required", new Object[0],
-                    "飞书应用身份已变更，请填写新应用的 Verification Token");
+                    "The Feishu application identity changed. Enter the new application's Verification Token.");
         }
     }
 
@@ -669,7 +669,7 @@ public class PlatformImChannelConfigService {
     private static String normalizeLength(String value, int maxLength, String field) {
         String normalized = trimToNull(value);
         if (normalized != null && normalized.length() > maxLength) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.field_too_long", new Object[]{field, maxLength}, field + " 长度不能超过 " + maxLength);
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.field_too_long", new Object[]{field, maxLength}, field + " must not exceed " + maxLength + " characters");
         }
         return normalized;
     }
@@ -678,7 +678,7 @@ public class PlatformImChannelConfigService {
         // Both purposes store their encrypted credentials in the same MySQL TEXT column.
         if (reference != null && reference.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 65535) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
-                    "im.credential_reference_too_long", new Object[0], "加密凭据引用过长");
+                    "im.credential_reference_too_long", new Object[0], "Encrypted credential reference is too long");
         }
         return reference;
     }
@@ -703,7 +703,7 @@ public class PlatformImChannelConfigService {
             }
             return normalized;
         } catch (Exception e) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.base_url_https_required", new Object[0], "baseUrl 必须是绝对 HTTPS URL");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "im.base_url_https_required", new Object[0], "baseUrl must be an absolute HTTPS URL");
         }
     }
 

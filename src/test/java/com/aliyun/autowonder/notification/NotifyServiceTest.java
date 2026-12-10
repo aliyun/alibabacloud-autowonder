@@ -55,8 +55,8 @@ class NotifyServiceTest {
         event.setScope(NotificationScope.PLATFORM);
         event.setTenantId(NotificationScope.PLATFORM_TENANT_ID);
         event.setType("USER_REGISTRATION_REVIEW");
-        event.setTitle("有新用户注册，请审核");
-        event.setContent("用户 A 提交了注册申请");
+        event.setTitle("A new user registered. Please review.");
+        event.setContent("User A submitted a registration request");
         event.setRecipientIds(List.of(10L));
 
         service.notify(event);
@@ -65,7 +65,7 @@ class NotifyServiceTest {
         verify(notificationDao).insert(inserted.capture());
         assertEquals(NotificationScope.PLATFORM, inserted.getValue().getScope());
         verify(inAppChannel).deliver(any());
-        // 平台通知没有业务空间偏好可查，但仍默认同步 IM。
+        // Platform notifications have no workspace preferences to consult, but IM sync still happens by default.
         verify(dingTalkChannel).deliverBatch(any());
         verify(prefDao, never()).findByUserAndType(anyLong(), anyLong(), anyString());
     }
@@ -87,7 +87,7 @@ class NotifyServiceTest {
         verify(notificationDao).insert(any());
         verify(inAppChannel).deliver(any());
         verify(dingTalkChannel).deliverBatch(any());
-        // IM 副本在行内先记入队态，真正入队由提交后动作完成。
+        // The IM copy is first marked queued on the row; the actual enqueue happens in the post-commit action.
         verify(notificationDao).updateChannels(eq(1L), eq(1L), contains(NotifyService.CHANNEL_QUEUED));
     }
 
@@ -117,7 +117,7 @@ class NotifyServiceTest {
         }));
 
         verify(fixture.dao()).insert(any());
-        // 通知行随事务回滚，IM 任务绝不能已经进入队列。
+        // The notification row rolls back with the transaction; the IM task must never have entered the queue.
         verify(fixture.queue(), never()).enqueue(any());
     }
 
@@ -156,13 +156,13 @@ class NotifyServiceTest {
         service.notify(event);
 
         verify(inAppChannel).deliver(any());
-        // 旧个人 IM 偏好不再阻断系统通知；是否可发由 IM 渠道按平台渠道与工号判定。
+        // Legacy personal IM preferences no longer block system notifications; deliverability is decided by the IM channel from the platform channel and employee ID.
         verify(dingTalkChannel).deliverBatch(any());
     }
 
     @Test
     void notifySkipsInAppDeliveryWhenTheRecipientDisabledIt() {
-        // 关闭某类 inApp 后既不进未读列表也不实时推送；持久化与钉钉偏好不受影响。
+        // With a type's inApp disabled it enters neither the unread list nor the realtime push; persistence and DingTalk preferences are unaffected.
         NotifyPrefDO pref = new NotifyPrefDO();
         pref.setInApp(0);
         pref.setDingtalk(1);
@@ -183,7 +183,7 @@ class NotifyServiceTest {
 
     @Test
     void missingInAppPreferenceValueStillDeliversInApp() {
-        // 偏好行存在但 inApp 未设置时按开启处理，与通知设置页默认值一致。
+        // A preference row exists but inApp is unset: treated as enabled, matching the notification settings page default.
         NotifyPrefDO pref = new NotifyPrefDO();
         pref.setInApp(null);
         when(prefDao.findByUserAndType(1L, 10L, "AI_DONE")).thenReturn(pref);
@@ -213,7 +213,7 @@ class NotifyServiceTest {
         service.notify(event);
 
         verify(notificationDao, times(2)).insert(any());
-        // 一个事件的全部收件人只触发一次 IM 批量投递。
+        // All recipients of one event trigger only a single IM batch delivery.
         verify(dingTalkChannel, times(1)).deliverBatch(argThat(notifications -> notifications.size() == 2));
     }
 
@@ -337,7 +337,7 @@ class NotifyServiceTest {
 
     @Test
     void deleteThrowsNotFoundWhenNoRowIsAffected() {
-        // DAO 返回 0 行意味着通知不存在或属于他人，静默成功会掩盖越权删除。
+        // The DAO returning 0 rows means the notification does not exist or belongs to someone else; silent success would hide unauthorized deletion.
         when(notificationDao.delete(5L, 1L, 10L)).thenReturn(0);
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(5L, 1L, 10L));
@@ -348,21 +348,21 @@ class NotifyServiceTest {
     @Test
     void notifyPersistsImmutableRelatedLinkSnapshot() {
         List<NotificationLink> source = new ArrayList<>();
-        source.add(new NotificationLink("SUBMITTED", "新工单", "/workitems/55?workspaceId=1"));
+        source.add(new NotificationLink("SUBMITTED", "New work item", "/workitems/55?workspaceId=1"));
         NotifyEvent event = new NotifyEvent();
         event.setTenantId(1L);
         event.setType("DUPLICATE_INTENT");
-        event.setTitle("重复提醒");
+        event.setTitle("Duplicate reminder");
         event.setRecipientIds(List.of(10L));
         event.setRelatedLinks(source);
 
         service.notify(event);
-        // 生产者拿到事件后继续改动原集合，不能影响已落库的快照。
-        source.add(new NotificationLink("DUPLICATE", "迟到修改", "/workitems/2?workspaceId=1"));
+        // The producer keeps mutating the original collection after handing off the event; the persisted snapshot must be unaffected.
+        source.add(new NotificationLink("DUPLICATE", "Late modification", "/workitems/2?workspaceId=1"));
 
         ArgumentCaptor<NotificationDO> row = ArgumentCaptor.forClass(NotificationDO.class);
         verify(notificationDao).insert(row.capture());
-        assertEquals(List.of(new NotificationLink("SUBMITTED", "新工单", "/workitems/55?workspaceId=1")),
+        assertEquals(List.of(new NotificationLink("SUBMITTED", "New work item", "/workitems/55?workspaceId=1")),
                 NotificationLinkJson.decode(row.getValue().getRelatedLinksJson()));
         assertThrows(UnsupportedOperationException.class,
                 () -> event.getRelatedLinks().add(new NotificationLink("DUPLICATE", "x", "/workitems/2")));
@@ -393,8 +393,8 @@ class NotifyServiceTest {
         NotifyEvent event = new NotifyEvent();
         event.setTenantId(1L);
         event.setType("USER_REGISTRATION_REVIEW");
-        event.setTitle("有新用户注册，请审核");
-        event.setContent("用户 A 提交了注册申请");
+        event.setTitle("A new user registered. Please review.");
+        event.setContent("User A submitted a registration request");
         event.setRecipientIds(List.of(10L));
         return event;
     }
@@ -431,8 +431,8 @@ class NotifyServiceTest {
         NotifyEvent event = new NotifyEvent();
         event.setTenantId(1L);
         event.setType("EXTERNAL_COMMENT");
-        event.setTitle("外部工单有新回复");
-        event.setContent("外部用户：hello");
+        event.setTitle("New reply on an external Work item");
+        event.setContent("External user: hello");
         event.setRecipientIds(List.of(10L));
 
         service.notify(event);
@@ -451,8 +451,8 @@ class NotifyServiceTest {
         event.setScope(NotificationScope.PLATFORM);
         event.setTenantId(NotificationScope.PLATFORM_TENANT_ID);
         event.setType("USER_REGISTRATION_REVIEW");
-        event.setTitle("有新用户注册，请审核");
-        event.setContent("用户 A 提交了注册申请");
+        event.setTitle("A new user registered. Please review.");
+        event.setContent("User A submitted a registration request");
         event.setRecipientIds(List.of(10L));
 
         service.notify(event);

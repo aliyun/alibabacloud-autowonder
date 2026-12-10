@@ -148,7 +148,8 @@ public class ExternalWorkitemImportService {
         try {
             linkDao.insert(newLink);
         } catch (DuplicateKeyException duplicate) {
-            // RR 下普通 SELECT 可能看不到并发事务刚提交的赢家，必须使用当前读。
+            // Under RR a plain SELECT may not see the winner just committed by a concurrent
+            // transaction, so a current read must be used.
             ExternalWorkitemLinkDO winner = linkDao.findFirstByExternalForUpdate(
                     tenantId, sourceSystem, req.getExternalWorkitemId());
             if (winner == null) {
@@ -185,7 +186,7 @@ public class ExternalWorkitemImportService {
 
         WorkitemDO existing = workitemDao.findById(link.getWorkitemId());
         if (existing == null) {
-            throw BizException.keyed(ErrorCode.WORKITEM_NOT_FOUND, "integration.import_mapping_workitem_missing", new Object[0], "已存在外部工单映射,但本地工单不存在");
+            throw BizException.keyed(ErrorCode.WORKITEM_NOT_FOUND, "integration.import_mapping_workitem_missing", new Object[0], "An external work item mapping exists, but the local work item does not exist");
         }
         String title = req.getTitle().trim();
         String content = buildContent(req);
@@ -275,7 +276,7 @@ public class ExternalWorkitemImportService {
         try {
             return Integer.parseInt(String.valueOf(value));
         } catch (NumberFormatException e) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.import_priority_numeric", new Object[0], "priority必须是数字");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.import_priority_numeric", new Object[0], "priority must be a number");
         }
     }
 
@@ -285,7 +286,7 @@ public class ExternalWorkitemImportService {
 
     private void validate(ExternalWorkitemImportRequest req) {
         if (req == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.import_body_required", new Object[0], "请求体不能为空");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.import_body_required", new Object[0], "Request body is required");
         }
         required(req.getSourceSystem(), "sourceSystem");
         required(req.getExternalWorkitemId(), "externalWorkitemId");
@@ -296,7 +297,7 @@ public class ExternalWorkitemImportService {
 
     private void required(String value, String field) {
         if (isBlank(value)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.import_field_required", new Object[]{field}, field + "不能为空");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.import_field_required", new Object[]{field}, field + " is required");
         }
     }
 
@@ -332,14 +333,14 @@ public class ExternalWorkitemImportService {
 
     private String buildContent(ExternalWorkitemImportRequest req) {
         StringBuilder body = new StringBuilder(defaultString(req.getDescription()));
-        appendLine(body, "来源系统", req.getSourceSystem());
-        appendLine(body, "外部工单ID", req.getExternalWorkitemId());
-        appendLine(body, "外部状态", req.getStatus());
-        appendLine(body, "原始链接", req.getSourceUrl());
-        appendLine(body, "创建人", req.getCreator());
-        appendLine(body, "负责人", req.getAssignee());
+        appendLine(body, "Source system", req.getSourceSystem());
+        appendLine(body, "External work item ID", req.getExternalWorkitemId());
+        appendLine(body, "External status", req.getStatus());
+        appendLine(body, "Original link", req.getSourceUrl());
+        appendLine(body, "Creator", req.getCreator());
+        appendLine(body, "Assignee", req.getAssignee());
         if (req.getAttachments() != null && !req.getAttachments().isEmpty()) {
-            body.append("\n\n### 附件");
+            body.append("\n\n### Attachments");
             for (ExternalAttachmentRequest attachment : req.getAttachments()) {
                 if (attachment == null) {
                     continue;

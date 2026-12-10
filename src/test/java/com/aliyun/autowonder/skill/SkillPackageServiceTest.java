@@ -52,7 +52,7 @@ class SkillPackageServiceTest {
         service = new SkillPackageService(skillDao, skillService, storage, "artifact-bucket");
     }
 
-    /** 包裹包上传成功路径的公共 mock 脚手架：返回捕获存储字节的 captor。 */
+    /** Shared mock scaffolding for the wrapped-package upload success path: returns the captor that captures the stored bytes. */
     private ArgumentCaptor<byte[]> mockUpload(long id, String name, String description, String fileName) {
         when(skillDao.findByTypeAndName(1L, "SKILL", name)).thenReturn(null);
         ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
@@ -341,7 +341,7 @@ class SkillPackageServiceTest {
         service.createFromPackage(file, "PLUGIN", "team-tools", "Team tools", List.of("claude"), 1L, 2L);
         byte[] first = storedBytes.getValue();
 
-        // PLUGIN 不剥壳，布局（含外壳目录）与原始字节一致，重复 parse 链路无二次剥层
+        // PLUGIN is not unwrapped: the layout (including the wrapper directory) matches the original bytes, and the repeated parse chain does not strip a second layer
         assertEquals(Set.of("demo/.claude-plugin/plugin.json"), zipEntryNames(first));
         assertArrayEquals(file.getBytes(), first);
     }
@@ -381,7 +381,7 @@ class SkillPackageServiceTest {
 
     @Test
     void tarGzWithPaxMetadataHeaderIsAcceptedOnUpload() throws Exception {
-        // Python tarfile 默认 PAX 格式：././@PaxHeader 仅携带 mtime 等元数据，不含任何链接
+        // Python tarfile defaults to PAX format: ././@PaxHeader carries only metadata such as mtime, no links
         byte[] meta = paxRecords(Map.of("mtime", "1760000000.123456789"));
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (GZIPOutputStream gos = new GZIPOutputStream(baos)) {
@@ -415,14 +415,14 @@ class SkillPackageServiceTest {
 
         service.createFromPackage(file, 1L, 2L);
 
-        // PAX 元数据头不参与外壳判定，剥壳重打后的规范包也不再保留它
+        // PAX metadata headers do not participate in wrapper detection, and the canonical repacked package no longer keeps them
         assertEquals(Set.of("SKILL.md", "references/readme.md"), tarGzEntryNames(storedBytes.getValue()));
     }
 
     @Test
     void wrappedTarGzWithLongPaxPathStripsWrapperAndRoundTrips() throws Exception {
-        // 116 字节相对路径：剥掉 demo/ 外壳后仍超 ustar name 字段（100 字节），
-        // 重打包必须输出 PAX path 扩展记录，且存储后可按完整路径读回
+        // 116-byte relative path: still exceeds the ustar name field (100 bytes) after stripping the demo/ wrapper;
+        // repacking must emit a PAX path extension record, and the stored package must be readable by the full path
         String longPath = "references/integration-tests/cloud-provider-authentication-and-permissions/"
                 + "regression-cases/download-verification.md";
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -459,7 +459,7 @@ class SkillPackageServiceTest {
 
         service.createFromPackage(file, 1L, 2L);
 
-        // 存储的规范包：真实长路径经 PAX 记录恢复，截断名不出现在目录树
+        // Stored canonical package: the real long path is restored via the PAX record; the truncated name does not appear in the directory tree
         SkillVO storedSkill = new SkillVO();
         storedSkill.setId(10014L);
         storedSkill.setType("SKILL");
@@ -471,16 +471,16 @@ class SkillPackageServiceTest {
         SkillPackageFilesVO listed = service.listPackageFiles(storedSkill);
         Set<String> paths = listed.getFiles().stream()
                 .map(item -> item.getPath()).collect(java.util.stream.Collectors.toSet());
-        assertTrue(paths.contains(longPath), "长路径应出现在目录树: " + paths);
-        assertFalse(paths.contains("truncated.md"), "截断名不应出现: " + paths);
-        // 按完整路径读回内容
+        assertTrue(paths.contains(longPath), "The long path should appear in the directory tree: " + paths);
+        assertFalse(paths.contains("truncated.md"), "The truncated name must not appear: " + paths);
+        // Read the content back by the full path
         SkillPackageFileContentVO content = service.readPackageFile(storedSkill, longPath);
         assertEquals("long path content", content.getContent());
     }
 
     @Test
     void wrappedTarGzPaxRecordLengthBeyondThreeDigitsStillUploads() throws Exception {
-        // 剥壳后 990+ 字节路径：path 记录总长超三位十进制，须以四位长度字段写出
+        // 990+ byte path after unwrapping: the path record's total length exceeds three decimal digits and must be written with a four-digit length field
         StringBuilder sb = new StringBuilder("references/");
         for (int i = 0; i < 9; i++) {
             sb.append("a".repeat(100)).append('/');
@@ -536,7 +536,7 @@ class SkillPackageServiceTest {
 
     @Test
     void wrappedArchivesPreserveExplicitEmptyDirectories() throws Exception {
-        // ZIP：demo/cache/ 空目录剥壳后保留为 cache/
+        // ZIP: the empty directory demo/cache/ is kept as cache/ after unwrapping
         Map<String, byte[]> zipEntries = new LinkedHashMap<>();
         zipEntries.put("demo/", new byte[0]);
         zipEntries.put("demo/SKILL.md", skillMd("empty-dir-skill", "Empty dir skill").getBytes(StandardCharsets.UTF_8));
@@ -564,9 +564,9 @@ class SkillPackageServiceTest {
 
         service.createFromPackage(zipFile, 1L, 2L);
         assertTrue(zipEntryNames(zipStored.getValue()).contains("cache/"),
-                "zip 空目录应保留: " + zipEntryNames(zipStored.getValue()));
+                "zip empty directories should be kept: " + zipEntryNames(zipStored.getValue()));
 
-        // tar.gz：demo/cache/ 空目录（type=5）剥壳后保留
+        // tar.gz: the empty directory demo/cache/ (type=5) is kept after unwrapping
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (GZIPOutputStream gos = new GZIPOutputStream(baos)) {
             writeTarEntry(gos, "demo/", new byte[0], '5', null);
@@ -599,14 +599,14 @@ class SkillPackageServiceTest {
         service.createFromPackage(tarFile, 1L, 2L);
         Set<String> names = tarGzEntryNames(tarStored.getValue());
         assertTrue(names.contains("SKILL.md") && names.contains("cache/") && !names.contains("demo/"),
-                "tar 空目录应保留且 wrapper 移除: " + names);
+                "tar empty directories should be kept and the wrapper removed: " + names);
     }
 
     @Test
     void wrappedTarGzWithLongPaxDirectoryPathStripsWrapper() throws Exception {
-        // 101 字节目录路径：文件分支已有占位名处理，目录此前遗漏同一处理
+        // 101-byte directory path: the file branch already handled placeholder names; directories previously missed the same handling
         String longDir = "references/" + "a".repeat(89) + "/";
-        // Python tarfile PAX 形态：真实路径放 PAX 记录，ustar 字段只留截断占位名
+        // Python tarfile PAX shape: the real path goes into the PAX record; the ustar field keeps only the truncated placeholder name
         byte[] dirPax = paxRecords(Map.of("path", "demo/" + longDir));
         byte[] filePax = paxRecords(Map.of("path", "demo/" + longDir + "note.md"));
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -652,17 +652,17 @@ class SkillPackageServiceTest {
         storedSkill.setPackageOssRef("artifact-bucket/t/1/skills/10020/skill.zip");
         storedSkill.setPackageFileName("wrapped-long-dir.tar.gz");
         when(storage.get("artifact-bucket/t/1/skills/10020/skill.zip")).thenReturn(storedBytes.getValue());
-        // 目录树走真实读取链路（TarCursor 应用 PAX path），占位名不出现
+        // The directory tree goes through the real read chain (TarCursor applies the PAX path); placeholder names do not appear
         SkillPackageFilesVO listed = service.listPackageFiles(storedSkill);
         Set<String> paths = listed.getFiles().stream()
                 .map(item -> item.getPath()).collect(java.util.stream.Collectors.toSet());
-        assertTrue(paths.contains("SKILL.md"), "SKILL.md 应存在: " + paths);
-        // 目录路径经 normalizeEntryPath 去尾斜杠；还原名与占位名前 100 字节同形是构造使然
+        assertTrue(paths.contains("SKILL.md"), "SKILL.md should exist: " + paths);
+        // Directory paths lose trailing slashes via normalizeEntryPath; the restored name sharing the first 100 bytes with the placeholder name is by construction
         assertTrue(paths.contains(longDir.substring(0, longDir.length() - 1)),
-                "长目录应按完整路径恢复: " + paths);
-        assertTrue(paths.contains(longDir + "note.md"), "长目录下文件应按完整路径恢复: " + paths);
+                "The long directory should be restored by its full path: " + paths);
+        assertTrue(paths.contains(longDir + "note.md"), "Files under the long directory should be restored by their full paths: " + paths);
         assertFalse(paths.contains("truncated-dir") || paths.contains("truncated-file"),
-                "截断占位名不应独立出现: " + paths);
+                "The truncated placeholder name must not appear on its own: " + paths);
         SkillPackageFileContentVO content = service.readPackageFile(storedSkill, longDir + "note.md");
         assertEquals("note", content.getContent());
     }
@@ -689,7 +689,7 @@ class SkillPackageServiceTest {
 
     @Test
     void wrappedUnixZipPreservesExternalAttributes() throws Exception {
-        // Unix ZIP：external attrs 携带 0755，剥壳重打后 create_system 与执行位不得丢失
+        // Unix ZIP: external attrs carry 0755; after unwrapping and repacking, create_system and the execute bit must not be lost
         Map<String, byte[]> contents = new LinkedHashMap<>();
         contents.put("demo/SKILL.md", skillMd("unix-zip-skill", "Unix zip skill").getBytes(StandardCharsets.UTF_8));
         contents.put("demo/scripts/run.sh", "#!/bin/sh\necho ok\n".getBytes(StandardCharsets.UTF_8));
@@ -711,7 +711,7 @@ class SkillPackageServiceTest {
 
     @Test
     void wrappedUstarPrefixLongPathIsReassembledOnRepack() throws Exception {
-        // USTAR 深路径：prefix=demo/references/<110a> + name=demo/note.txt，须拼接后判定外壳
+        // USTAR deep path: prefix=demo/references/<110a> + name=demo/note.txt; the wrapper must be detected after joining them
         String deep = "references/" + "a".repeat(110);
         byte[] dirPax = paxRecords(Map.of("path", "demo/" + deep + "/"));
         byte[] filePax = paxRecords(Map.of("path", "demo/" + deep + "/demo/note.txt"));
@@ -761,16 +761,16 @@ class SkillPackageServiceTest {
         SkillPackageFilesVO listed = service.listPackageFiles(storedSkill);
         Set<String> paths = listed.getFiles().stream()
                 .map(item -> item.getPath()).collect(java.util.stream.Collectors.toSet());
-        assertTrue(paths.contains(deep + "/demo/note.txt"), "USTAR prefix 拼接后深路径应恢复: " + paths);
+        assertTrue(paths.contains(deep + "/demo/note.txt"), "The deep path should be restored after joining the USTAR prefix: " + paths);
         assertFalse(paths.contains("demo/note.txt") || paths.contains("note.txt"),
-                "错误浅路径不应出现: " + paths);
+                "The wrong shallow path must not appear: " + paths);
         SkillPackageFileContentVO content = service.readPackageFile(storedSkill, deep + "/demo/note.txt");
         assertEquals("full path content", content.getContent());
     }
 
     @Test
     void gnuLongLinkEntriesAreConsumedAsMetadataNotRejected() throws Exception {
-        // GNU 长文件名（type=L ././@LongLink）：元数据消费，覆盖下一条目名；短路径对照已覆盖
+        // GNU long file name (type=L ././@LongLink): metadata is consumed and overrides the next entry name; the short-path control case is already covered
         String deep = "references/" + "a".repeat(110) + "/note.txt";
         byte[] longName = ("demo/" + deep + "\n").getBytes(StandardCharsets.UTF_8);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -842,7 +842,7 @@ class SkillPackageServiceTest {
 
     @Test
     void pluginTarWithDangerousEntriesIsRejectedRegardlessOfRootFileSearch() throws Exception {
-        // readTarGz(bytes, null)（PLUGIN 路径）此前校验被 rootFileName != null 短路
+        // readTarGz(bytes, null) (the PLUGIN path) previously had its validation short-circuited by rootFileName != null
         char[] dangerous = {'2', '1', '6', '3', '4'};
         for (char type : dangerous) {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -887,8 +887,8 @@ class SkillPackageServiceTest {
 
     @Test
     void tarWithOversizedPaxMetadataIsRejectedAtStreamBoundary() throws Exception {
-        // 压缩输入很小、PAX comment 声明 101MB：库在 getNextTarEntry 内部消费，
-        // 只能在 GZIP 解压边界统一计量，超 100MB 上限即拒绝
+        // Small compressed input, PAX comment declares 101MB: the library consumes it inside getNextTarEntry,
+        // so it can only be metered uniformly at the GZIP inflation boundary; reject once over the 100MB limit
         StringBuilder huge = new StringBuilder();
         for (int i = 0; i < 101 * 1024 * 1024 / 10; i++) {
             huge.append("0123456789");
@@ -903,20 +903,20 @@ class SkillPackageServiceTest {
         }
         MockMultipartFile file = new MockMultipartFile(
                 "file", "pax-bomb.tar.gz", "application/gzip", baos.toByteArray());
-        assertTrue(file.getSize() < 1024 * 1024, "压缩输入应很小");
+        assertTrue(file.getSize() < 1024 * 1024, "The compressed input should be small");
 
         BizException ex = assertThrows(BizException.class, () -> service.uploadMcpPackage(
                 "pax-bomb.tar.gz", file.getBytes(), "SKILL", null, null, null, null, 1L));
 
         assertEquals(ErrorCode.PARAM_INVALID.getCode(), ex.getCode());
-        assertTrue(ex.getMessage().contains("解压后大小超过上限"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("exceeds the 100MB limit"), ex.getMessage());
         verify(storage, never()).put(anyString(), anyString(), any());
     }
 
     @Test
     void paxOriginalPathWithLeadingSlashIsRejectedByRawValue() throws Exception {
-        // 库应用 PAX path 时 setName 去掉前导斜杠，校验 getName() 看不到原始绝对路径；
-        // 须按 PAX payload 原始值拒绝，SKILL（root 原样存储）与 PLUGIN 都不得放行
+        // When the library applies a PAX path, setName strips leading slashes, so validating getName() cannot see the original absolute path;
+        // rejection must use the raw PAX payload value — neither SKILL (root stored as-is) nor PLUGIN may pass
         byte[] meta = paxRecords(Map.of("path", "/review-absolute.txt"));
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (GZIPOutputStream gos = new GZIPOutputStream(baos)) {
@@ -941,7 +941,7 @@ class SkillPackageServiceTest {
 
     @Test
     void gnuLongNameWithLeadingSlashIsRejected() throws Exception {
-        // GNU LongName 指定 /<110a>/review.txt：库同样对 getName() 去前导斜杠
+        // GNU LongName specifies /<110a>/review.txt: the library likewise strips leading slashes from getName()
         String absolute = "/" + "a".repeat(110) + "/review.txt";
         byte[] longName = (absolute + "\n").getBytes(StandardCharsets.UTF_8);
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -962,7 +962,7 @@ class SkillPackageServiceTest {
 
     @Test
     void trailingSlashLinkEntriesAreRejectedNotTreatedAsDirectories() throws Exception {
-        // 名称带尾斜杠的符号/硬链接：isDirectory() 宽容判定（尾斜杠即目录）会绕过类型排除
+        // Symbolic/hard links whose names end with a slash: the lenient isDirectory() check (trailing slash means directory) would bypass type exclusion
         for (char type : new char[]{'2', '1'}) {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             try (GZIPOutputStream gos = new GZIPOutputStream(baos)) {
@@ -987,8 +987,8 @@ class SkillPackageServiceTest {
 
     @Test
     void longChainOfSmallPaxHeadersIsRejectedByHeaderRecordCount() throws Exception {
-        // 小体积连续 PAX 头链：库对连续 PAX 头逐层递归 getNextEntry，
-        // 物理头记录数超 MAX_ENTRIES 须受控拒绝（防 StackOverflowError）
+        // Small chain of consecutive PAX headers: the library recurses through consecutive PAX headers layer by layer in getNextEntry;
+        // physical header records exceeding MAX_ENTRIES must be rejected in a controlled way (prevents StackOverflowError)
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (GZIPOutputStream gos = new GZIPOutputStream(baos)) {
             byte[] meta = paxRecords(Map.of("comment", "c"));
@@ -999,20 +999,20 @@ class SkillPackageServiceTest {
             gos.write(new byte[1024]);
         }
         byte[] archive = baos.toByteArray();
-        assertTrue(archive.length < 100 * 1024, "压缩输入应很小: " + archive.length);
+        assertTrue(archive.length < 100 * 1024, "The compressed input should be small: " + archive.length);
 
         BizException ex = assertThrows(BizException.class, () -> service.uploadMcpPackage(
                 "chain-skill.tar.gz", archive, "SKILL", null, null, null, null, 1L));
 
         assertEquals(ErrorCode.PARAM_INVALID.getCode(), ex.getCode());
-        assertTrue(ex.getMessage().contains("条目数超过上限"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("exceeds the limit of"), ex.getMessage());
         verify(storage, never()).put(anyString(), anyString(), any());
     }
 
     @Test
     void uppercasePaxHeaderChainsAreRejectedLikeLowercase() throws Exception {
-        // X（SunOS tar -E）与 x 同被库的 isPaxHeader() 识别并递归消费：
-        // 深链与超限同样须受控拒绝，且单个 X 头的正常包保持可读
+        // X (SunOS tar -E) is recognized and recursively consumed by the library's isPaxHeader() just like x:
+        // deep chains and over-limit cases must likewise be rejected in a controlled way, and a normal package with a single X header stays readable
         byte[] meta = paxRecords(Map.of("comment", "c"));
         for (int count : new int[]{501, 20000}) {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -1030,11 +1030,11 @@ class SkillPackageServiceTest {
                     "x-chain-skill.tar.gz", archive, "SKILL", null, null, null, null, 1L), label);
 
             assertEquals(ErrorCode.PARAM_INVALID.getCode(), ex.getCode(), label);
-            assertTrue(ex.getMessage().contains("条目数超过上限"), label + ": " + ex.getMessage());
+            assertTrue(ex.getMessage().contains("exceeds the limit of"), label + ": " + ex.getMessage());
             verify(storage, never()).put(anyString(), anyString(), any());
         }
 
-        // 单个 X 头携带合法元数据 + 根 SKILL.md 的正常包不受影响
+        // A normal package with a single X header carrying valid metadata + a root SKILL.md is unaffected
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (GZIPOutputStream gos = new GZIPOutputStream(baos)) {
             writeTarEntry(gos, "././@PaxHeader", meta, 'X', null);
@@ -1048,7 +1048,7 @@ class SkillPackageServiceTest {
 
     @Test
     void tarHeaderCountDoesNotConsumeEntryQuotaWithEofBlocks() throws Exception {
-        // 500 上限须容纳满额逻辑条目：两个全零结束块不计入头记录计数
+        // The 500 limit must accommodate a full quota of logical entries: the two all-zero end blocks are not counted as header records
         for (int fileCount : new int[]{498, 499, 500}) {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             try (GZIPOutputStream gos = new GZIPOutputStream(baos)) {
@@ -1070,8 +1070,8 @@ class SkillPackageServiceTest {
 
     @Test
     void repackedTarWithPaxHeadersForLongPathsReadsBackWithinQuota() throws Exception {
-        // 251 个逻辑文件（USTAR prefix 编码）剥壳后重打包生成 250 个 PAX 头：
-        // 输出 501 个物理头，读取自身输出不得报条目超限
+        // 251 logical files (USTAR prefix encoding) repacked after unwrapping generate 250 PAX headers:
+        // the output has 501 physical headers, and reading its own output must not report an entry-limit error
         String deepDir = "references/" + "a".repeat(85) + "/";
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("demo/SKILL.md", skillMd("pax-quota-skill", "desc").getBytes(StandardCharsets.UTF_8));
@@ -1098,13 +1098,13 @@ class SkillPackageServiceTest {
         stored.setSourceType("OSS_ZIP");
         when(skillDao.findById(10030L)).thenReturn(stored);
 
-        // 构造 USTAR prefix 编码的源包：长路径放 prefix 字段
+        // Build a USTAR prefix-encoded source package: long paths go into the prefix field
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (GZIPOutputStream gos = new GZIPOutputStream(baos)) {
             writeTarEntry(gos, "demo/SKILL.md", entries.get("demo/SKILL.md"), '0', null);
             for (int i = 0; i < 250; i++) {
                 String full = "demo/" + deepDir + "note-" + i + ".md";
-                // name 字段放不下整路径时用 prefix+name 拆分（每段 <100 字节）
+                // When the name field cannot hold the whole path, split into prefix+name (each segment <100 bytes)
                 String name;
                 String prefix;
                 if (full.length() <= 100) {
@@ -1113,7 +1113,7 @@ class SkillPackageServiceTest {
                 } else {
                     int split = full.lastIndexOf('/', 99);
                     if (split < 0) {
-                        throw new IllegalStateException("路径段超长: " + full);
+                        throw new IllegalStateException("Path segment too long: " + full);
                     }
                     name = full.substring(split + 1);
                     prefix = full.substring(0, split);
@@ -1127,7 +1127,7 @@ class SkillPackageServiceTest {
 
         service.createFromPackage(file, 1L, 2L);
 
-        // 存储的规范包（250 个 PAX 头 + 251 个逻辑条目）经真实读取链路列目录
+        // The stored canonical package (250 PAX headers + 251 logical entries) is listed through the real read chain
         SkillVO storedSkill = new SkillVO();
         storedSkill.setId(10030L);
         storedSkill.setType("SKILL");
@@ -1140,7 +1140,7 @@ class SkillPackageServiceTest {
         long noteCount = listed.getFiles().stream()
                 .map(item -> item.getPath())
                 .filter(p -> p.startsWith("references/" + "a".repeat(85) + "/note-")).count();
-        assertEquals(250, noteCount, "全部长路径条目应可读回");
+        assertEquals(250, noteCount, "All long-path entries should be readable back");
     }
 
     @Test
@@ -1175,7 +1175,7 @@ class SkillPackageServiceTest {
 
     @Test
     void wrappedZipWithLegalZeroCrcFileUploads() throws Exception {
-        // 9d0ad96d 的 CRC32 恰为 0：非空合法零 CRC 文件不得被误判或跳过校验
+        // The CRC32 of 9d0ad96d happens to be 0: a non-empty valid zero-CRC file must not be misjudged or skip verification
         byte[] zeroCrc = new byte[]{(byte) 0x9d, 0x0a, (byte) 0xd9, 0x6d};
         assertEquals(0L, new java.util.zip.CRC32() {{
             update(zeroCrc);
@@ -1193,7 +1193,7 @@ class SkillPackageServiceTest {
         SkillVO vo = service.createFromPackage(file, 1L, 2L);
 
         assertEquals("zero-crc-skill", vo.getName());
-        // 非空零 CRC 文件与空文件（CRC 亦为 0）同包并存且均保持合法
+        // A non-empty zero-CRC file and an empty file (CRC also 0) coexist in the same package and both stay valid
         Set<String> names = zipEntryNames(storedBytes.getValue());
         assertTrue(names.contains("references/data.bin"), names.toString());
         assertTrue(names.contains("references/empty.txt"), names.toString());
@@ -1201,14 +1201,14 @@ class SkillPackageServiceTest {
 
     @Test
     void wrappedZipWithCorruptedZeroCrcFileIsRejected() throws Exception {
-        // 合法零 CRC 数据 9d0ad96d 翻转首字节为 9c0ad96d（实际 CRC 0xb8bc6765），
-        // 本地头/中央目录声明值保持 0，不得因声明值为 0 跳过校验
+        // Flip the first byte of the valid zero-CRC data 9d0ad96d to 9c0ad96d (actual CRC 0xb8bc6765);
+        // the local header / central directory declared value stays 0 — verification must not be skipped just because the declared value is 0
         Map<String, byte[]> entries = new LinkedHashMap<>();
         entries.put("demo/SKILL.md", skillMd("zero-crc-skill", "Zero CRC skill").getBytes(StandardCharsets.UTF_8));
         entries.put("demo/references/data.bin", new byte[]{(byte) 0x9d, 0x0a, (byte) 0xd9, 0x6d});
         byte[] archive = storedZip(entries);
         byte[] needle = {(byte) 0x9c};
-        // 定位 payload（STORED 原始字节）中 9d 开头的 4 字节序列并翻转首字节
+        // Locate the 4-byte sequence starting with 9d in the payload (STORED raw bytes) and flip its first byte
         outer:
         for (int i = 0; i < archive.length - 4; i++) {
             if (archive[i] == (byte) 0x9d && archive[i + 1] == 0x0a
@@ -1646,7 +1646,7 @@ class SkillPackageServiceTest {
         gos.write(new byte[padding]);
     }
 
-    /** USTAR prefix 编码写条目：长路径拆 prefix(345-499) + name(0-99)。 */
+    /** Write an entry with USTAR prefix encoding: split long paths into prefix(345-499) + name(0-99). */
     private static void writeTarEntryWithPrefix(GZIPOutputStream gos, String fullPath, String name,
                                                 String prefix, byte[] content) throws Exception {
         byte[] header = new byte[512];
@@ -1676,7 +1676,7 @@ class SkillPackageServiceTest {
         gos.write(new byte[padding]);
     }
 
-    /** PAX 记录格式 "%d key=value\n"，%d 为含自身的整条 UTF-8 字节长度。 */
+    /** PAX record format "%d key=value\n"; %d is the UTF-8 byte length of the whole record including itself. */
     private static byte[] paxRecords(Map<String, String> records) {
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, String> e : records.entrySet()) {
@@ -1708,7 +1708,7 @@ class SkillPackageServiceTest {
         return "---\nname: " + name + "\ndescription: " + description + "\n---\n# " + name + "\n";
     }
 
-    /** 合法 ZIP_STORED 构造（正确 CRC），供零 CRC 与损坏对照复用。 */
+    /** Valid ZIP_STORED construction (correct CRC), reused by the zero-CRC and corruption control cases. */
     private static byte[] storedZip(Map<String, byte[]> entries) throws Exception {
         java.util.zip.CRC32 crc = new java.util.zip.CRC32();
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
@@ -1731,7 +1731,7 @@ class SkillPackageServiceTest {
         return baos.toByteArray();
     }
 
-    /** 合法 STORED 构造后翻转指定条目 payload 单字节，声明 CRC 不动，模拟传输损坏。 */
+    /** After a valid STORED construction, flip one payload byte of the given entry while leaving the declared CRC untouched, simulating transport corruption. */
     private static byte[] corruptedStoredZip(Map<String, byte[]> entries, String corruptEntry) throws Exception {
         byte[] archive = storedZip(entries);
         byte[] needle = entries.get(corruptEntry);
@@ -1748,7 +1748,7 @@ class SkillPackageServiceTest {
         throw new AssertionError("payload not found in archive");
     }
 
-    /** Unix ZIP 构造：条目携带 create_system=3 与指定 mode（external attrs 高 16 位）。 */
+    /** Unix ZIP construction: entries carry create_system=3 and the given mode (high 16 bits of external attrs). */
     private static byte[] unixZip(Map<String, int[]> nameToModeAndSize, Map<String, byte[]> contents) throws Exception {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream zip =
@@ -1768,7 +1768,7 @@ class SkillPackageServiceTest {
         return baos.toByteArray();
     }
 
-    /** 读取 Unix ZIP 条目的 mode（external attrs 高 16 位）。 */
+    /** Read the mode of a Unix ZIP entry (high 16 bits of external attrs). */
     private static int zipEntryUnixMode(byte[] archive, String targetPath) throws Exception {
         try (org.apache.commons.compress.archivers.zip.ZipFile zip =
                 new org.apache.commons.compress.archivers.zip.ZipFile(

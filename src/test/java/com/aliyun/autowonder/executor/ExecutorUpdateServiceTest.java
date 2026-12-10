@@ -104,7 +104,7 @@ class ExecutorUpdateServiceTest {
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         when(presence.currentVersion(7L)).thenReturn(TARGET);
         BizException current = assertThrows(BizException.class, () -> service.updateOne(7, 1, 3L));
-        assertEquals("执行器版本不低于目标版本 " + TARGET + "，无需升级", current.getMessage());
+        assertEquals("The Executor version is at or above target version " + TARGET + ". No update is needed.", current.getMessage());
         var response = new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleBiz(current);
         assertEquals(400, response.getStatusCodeValue());
         assertEquals("The Executor version is at or above target version " + TARGET + ". No update is needed.", response.getBody().getMessage());
@@ -124,7 +124,7 @@ class ExecutorUpdateServiceTest {
     }
     @Test void batchSkipCodesAreNewResponseMetadataAndLastErrorRemainsRawHistory() {
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
-        when(executorDao.listAll(1L, null)).thenReturn(List.of(executor(11, 1, "<b>raw name</b>"), executor(12, 1, "已有升级任务进行中")));
+        when(executorDao.listAll(1L, null)).thenReturn(List.of(executor(11, 1, "<b>raw name</b>"), executor(12, 1, "An update is already in progress.")));
         taskDao.seedPending(1, 11);
         when(registry.isOnline(12L)).thenReturn(true);
         when(presence.supportsProtocolFeature(eq(12L), anyString())).thenReturn(false);
@@ -135,18 +135,18 @@ class ExecutorUpdateServiceTest {
         assertEquals("An update is already in progress.", skipped.get(0).getReason());
         assertEquals("The client does not support remote updates.", skipped.get(1).getReason());
         assertEquals("<b>raw name</b>", skipped.get(0).getExecutorName());
-        assertEquals("已有升级任务进行中", skipped.get(1).getExecutorName());
-        for (String error : List.of("等待客户端响应超时", "<b>client raw</b>")) {
+        assertEquals("An update is already in progress.", skipped.get(1).getExecutorName());
+        for (String error : List.of("Timed out waiting for the client response", "<b>client raw</b>")) {
             service.onUpgradeResult(new ExecutorSession(11, 8, 1, null), failed(taskDao.byExecutor(11).getRequestId(), error));
             assertEquals(error, taskDao.byExecutor(11).getLastError());
             assertEquals(error, service.latestByExecutors(1L, List.of(11L)).get(11L).getLastError());
         }
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.CHINA);
-        assertEquals("已有升级任务进行中", service.updateAll(1, null, 3L).getSkipped().get(0).getReason());
+        assertEquals("An update is already in progress.", service.updateAll(1, null, 3L).getSkipped().get(0).getReason());
         assertEquals("<b>client raw</b>", service.latestByExecutors(1L, List.of(11L)).get(11L).getLastError());
-        var legacy = new com.aliyun.autowonder.executor.dto.ExecutorUpdateSkipVO(9L, "raw", "已有升级任务进行中");
+        var legacy = new com.aliyun.autowonder.executor.dto.ExecutorUpdateSkipVO(9L, "raw", "An update is already in progress.");
         assertTrue(new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(legacy).path("reasonCode").isNull());
-        assertEquals("已有升级任务进行中", legacy.getReason());
+        assertEquals("An update is already in progress.", legacy.getReason());
     }
 
     // ------------------------------------------------------------ manual upgrade
@@ -320,9 +320,9 @@ class ExecutorUpdateServiceTest {
         assertEquals(2, result.getSkipped().size());
         assertEquals(12L, result.getSkipped().get(0).getExecutorId());
         assertEquals("already-running", result.getSkipped().get(0).getExecutorName());
-        assertTrue(result.getSkipped().get(0).getReason().contains("进行中"));
+        assertTrue(result.getSkipped().get(0).getReason().contains("in progress"));
         assertEquals("legacy-client", result.getSkipped().get(1).getExecutorName());
-        assertTrue(result.getSkipped().get(1).getReason().contains("不支持"));
+        assertTrue(result.getSkipped().get(1).getReason().contains("does not support"));
 
         // Only the online one could actually be reached; the offline one waits for its heartbeat.
         verify(redis, times(1)).publish(eq(WsDispatchTransport.BROADCAST_CHANNEL), contains("EXECUTOR_UPGRADE"));
@@ -480,7 +480,7 @@ class ExecutorUpdateServiceTest {
      * The rework case behind CR-1 and CR-2: heartbeats arrive every ~30s while an attempt window is
      * 1800s, so re-sending on each of them pushed {@code next_attempt_at} out forever. The sweep then
      * never saw the task again, the 60/300s backoff never ran, and neither of its two terminal branches
-     * could ever be reached — a wedged client stayed 待更新 for good and blocked every later request.
+     * could ever be reached — a wedged client stayed Pending update for good and blocked every later request.
      */
     @Test
     void aHeartbeatRhythmCannotKeepTheSweepFromTimingAnAttemptOut() {
@@ -501,7 +501,7 @@ class ExecutorUpdateServiceTest {
         taskDao.expire(taskId);
         service.scanAndDeliver();
         assertEquals(1, taskDao.reload(taskId).getAttemptCount(), "the sweep still owns the timeout");
-        assertEquals("等待客户端响应超时", taskDao.reload(taskId).getLastError());
+        assertEquals("Timed out waiting for the client response", taskDao.reload(taskId).getLastError());
     }
 
     @Test
@@ -559,7 +559,7 @@ class ExecutorUpdateServiceTest {
 
         ExecutorUpdateTaskDO row = taskDao.reload(taskId);
         assertEquals("FAILED", row.getStatus(), "a client that cannot comply will never answer");
-        assertTrue(row.getLastError().contains("不支持"));
+        assertTrue(row.getLastError().contains("does not support"));
         assertNotNull(row.getCompletedAt());
         assertEquals(1, row.getAttemptCount());
         verify(redis, never()).publish(anyString(), anyString());
@@ -883,7 +883,7 @@ class ExecutorUpdateServiceTest {
         service.onUpgradeResult(session, failed(requestId, null));
         assertEquals("PENDING", taskDao.reload(taskId).getStatus(), "attempts remain in the budget");
         assertEquals(1, taskDao.reload(taskId).getAttemptCount());
-        assertEquals("客户端升级失败", taskDao.reload(taskId).getLastError());
+        assertEquals("Client update failed", taskDao.reload(taskId).getLastError());
         assertNull(taskDao.reload(taskId).getDeliveredAt(), "cleared so the scan re-sends the retry");
         assertNotNull(taskDao.reload(taskId).getNextAttemptAt());
 
@@ -943,7 +943,7 @@ class ExecutorUpdateServiceTest {
         service.scanAndDeliver();
         assertEquals("PENDING", taskDao.reload(taskId).getStatus());
         assertEquals(1, taskDao.reload(taskId).getAttemptCount());
-        assertEquals("等待客户端响应超时", taskDao.reload(taskId).getLastError());
+        assertEquals("Timed out waiting for the client response", taskDao.reload(taskId).getLastError());
         assertNull(taskDao.reload(taskId).getDeliveredAt());
 
         // A lapsed deadline on an undelivered command means the backoff elapsed: send it again.
@@ -992,7 +992,7 @@ class ExecutorUpdateServiceTest {
 
         ExecutorUpdateTaskDO row = taskDao.reload(taskId);
         assertEquals(0, row.getAttemptCount(), "waiting for a machine to come back is not a failure");
-        assertEquals("PENDING", row.getStatus(), "the panel keeps showing 待升级");
+        assertEquals("PENDING", row.getStatus(), "the panel keeps showing Pending update");
         assertNull(row.getLastError());
         assertTrue(row.getNextAttemptAt().after(new Date()));
     }
@@ -1007,7 +1007,7 @@ class ExecutorUpdateServiceTest {
         service.scanAndDeliver();
 
         assertEquals("FAILED", taskDao.reload(taskId).getStatus(), "no point retrying a client that cannot comply");
-        assertTrue(taskDao.reload(taskId).getLastError().contains("不支持"));
+        assertTrue(taskDao.reload(taskId).getLastError().contains("does not support"));
         assertEquals(1, taskDao.reload(taskId).getAttemptCount());
     }
 
@@ -1023,7 +1023,7 @@ class ExecutorUpdateServiceTest {
         service.scanAndDeliver();
 
         assertEquals("FAILED", taskDao.reload(superseded).getStatus());
-        assertTrue(taskDao.reload(superseded).getLastError().contains("取代"));
+        assertTrue(taskDao.reload(superseded).getLastError().contains("Superseded"));
         assertEquals("PENDING", taskDao.reload(newest).getStatus(), "the newest task survives");
     }
 
@@ -1299,7 +1299,7 @@ class ExecutorUpdateServiceTest {
             task.setStatus("FAILED");
             task.setAttemptCount(ExecutorUpdateService.MAX_ATTEMPTS);
             task.setMaxAttempts(ExecutorUpdateService.MAX_ATTEMPTS);
-            task.setLastError("等待客户端响应超时");
+            task.setLastError("Timed out waiting for the client response");
             task.setSource("AUTO");
             task.setRequestedAt(completedAt);
             task.setCompletedAt(completedAt);

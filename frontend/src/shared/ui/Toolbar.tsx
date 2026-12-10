@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export function Toolbar({ left, right, inCard }: {
   left?: ReactNode;
   right?: ReactNode;
-  /** 原型 13 面板内档：工具栏位于表格卡片 body 顶部，左右留白对齐 panel-body。 */
+  /** Prototype 13 in-panel tier: the toolbar sits at the top of the table card body, with left/right whitespace aligned to panel-body. */
   inCard?: boolean;
 }) {
   return (

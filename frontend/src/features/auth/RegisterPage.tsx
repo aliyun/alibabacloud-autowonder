@@ -34,14 +34,14 @@ export function RegisterPage() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [sendingCode, setSendingCode] = useState(false);
   const navigate = useNavigate();
-  // 注册配置读取失败时保持原有注册表单；服务端仍会独立拒绝已关闭的注册。
+  // When loading the registration config fails, keep the original registration form; the server still independently rejects disabled registration.
   const configQuery = useQuery({
     queryKey: SSO_LOGIN_CONFIG_QUERY_KEY,
     queryFn: fetchSsoLoginConfig,
     retry: false,
   });
   const registrationEnabled = configQuery.data?.registrationEnabled ?? true;
-  // 策略读取失败按“未开启验证”渲染，服务端仍会独立校验验证凭据。
+  // When loading the policy fails, render as "verification not enabled"; the server still independently validates the verification proof.
   const policyQuery = useQuery({
     queryKey: EMAIL_VERIFICATION_POLICY_QUERY_KEY,
     queryFn: fetchEmailVerificationPolicy,
@@ -57,7 +57,7 @@ export function RegisterPage() {
   }, [secondsLeft]);
 
   useEffect(() => {
-    // 更换目标邮箱后旧验证码与发送状态一律作废。
+    // After changing the target email, the old code and send state are all invalidated.
     if (challenge && sentTo && emailValue.trim() !== sentTo) {
       setChallenge(null);
       setSentTo('');
@@ -143,7 +143,7 @@ export function RegisterPage() {
         emailVerificationProof: proof,
       });
       if (created.reviewRequired) {
-        // 待审：先弹窗展示管理员联系方式，确定后进入登录页。
+        // Pending review: first show a dialog with administrator contacts; after confirming, go to the sign-in page.
         setPendingContacts(created.administratorContacts ?? []);
         return;
       }

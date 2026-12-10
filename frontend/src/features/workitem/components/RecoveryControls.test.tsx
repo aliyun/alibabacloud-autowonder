@@ -23,7 +23,7 @@ function newClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 }
 function actionBar(deliveryControl: DeliveryControlAction | null, onStartDelivery?: () => void) {
-  return <WorkitemActionBar deliveryControl={deliveryControl} workType="REQ" statusName="开发中" priority={1} hasSdlc onStartDelivery={onStartDelivery} />;
+  return <WorkitemActionBar deliveryControl={deliveryControl} workType="REQ" statusName="In Development" priority={1} hasSdlc onStartDelivery={onStartDelivery} />;
 }
 function show(closed: boolean, status: string, recovery = {}, restarts: Array<Record<string, unknown>> = [],
               control: Record<string, unknown> | null = null) {
@@ -51,13 +51,13 @@ function menuItem(menu: HTMLElement, label: string) {
   if (!(item instanceof HTMLElement)) throw new Error(`Missing menu item: ${label}`);
   return item;
 }
-async function openDeliveryMenu(label = '关闭交付') {
-  await userEvent.click(await screen.findByRole('button', { name: '更多工单操作' }));
+async function openDeliveryMenu(label = 'Close delivery') {
+  await userEvent.click(await screen.findByRole('button', { name: 'More work item actions' }));
   const menu = await screen.findByRole('menu');
   await within(menu).findByText(label);
   return menu;
 }
-async function requestDeliveryAction(label = '关闭交付') {
+async function requestDeliveryAction(label = 'Close delivery') {
   const menu = await openDeliveryMenu(label);
   await userEvent.click(menuItem(menu, label));
   return screen.findByRole('dialog', { name: label });
@@ -78,7 +78,7 @@ afterEach(() => {
 describe('delivery recovery', () => {
   it.each([false, true])('closes or reopens delivery through an explicit confirmed menu action when closed=%s', async (closed) => {
     show(closed, 'SUCCEEDED');
-    const label = closed ? '重新开启交付' : '关闭交付';
+    const label = closed ? 'Reopen delivery' : 'Close delivery';
     expect(await screen.findByTestId('workitem-action-bar')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument();
     const menu = await openDeliveryMenu(label);
@@ -97,47 +97,47 @@ describe('delivery recovery', () => {
   it('does not claim the runtime stopped after forced platform cancellation', async () => {
     show(true, 'CANCELED', { cancel_requested: 1, stop_pending: 1, forced: 1 }, [],
       { action: 'CANCEL', phase: 'UNCONFIRMED', origin: 'USER', forced: true, stopPending: true });
-    const menu = await openDeliveryMenu('重新开启交付');
-    expect(screen.getByText(/平台已结束，执行器停止未确认/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /重\s*试/ })).not.toBeInTheDocument();
-    expect(menuItem(menu, '重新开启交付')).toBeInTheDocument();
+    const menu = await openDeliveryMenu('Reopen delivery');
+    expect(screen.getByText(/The platform has ended this execution, but the executor stop is unconfirmed/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(menuItem(menu, 'Reopen delivery')).toBeInTheDocument();
   });
 
   it('does not show the user force warning for a system timeout stop', async () => {
     show(true, 'TIMEOUT', { cancel_requested: 1, stop_pending: 1, forced: 1 }, [],
       { action: 'STOP', phase: 'REQUESTED', origin: 'TIMEOUT', forced: false, stopPending: true });
-    await openDeliveryMenu('重新开启交付');
-    expect(screen.queryByText(/平台已结束，执行器停止未确认/)).not.toBeInTheDocument();
+    await openDeliveryMenu('Reopen delivery');
+    expect(screen.queryByText(/The platform has ended this execution, but the executor stop is unconfirmed/)).not.toBeInTheDocument();
   });
 
   it('keeps execution actions out of the recovery detail panel', async () => {
     show(false, 'FAILED');
     await openDeliveryMenu();
-    expect(screen.queryByText('Dispatch 100 · 第 2 次')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '执行操作' })).not.toBeInTheDocument();
-    expect(screen.queryByText('取消本次执行')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dispatch 100 · Attempt 2')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Execution actions' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Cancel this execution')).not.toBeInTheDocument();
   });
 });
 
 describe('delivery start records', () => {
   it('renders a single failed start as a section row with a red-only status', () => {
-    renderLedger([{ restart_round: 1, status: 'FAILED', stop_reason: '数字员工未上线', gmt_create: '2026-09-18T08:00:00Z' }]);
+    renderLedger([{ restart_round: 1, status: 'FAILED', stop_reason: 'Agent is offline', gmt_create: '2026-09-18T08:00:00Z' }]);
     const block = screen.getByTestId('delivery-restart-rounds');
-    expect(within(block).getByText('交付启动记录')).toBeInTheDocument();
-    expect(within(block).getByText('交付启动')).toBeInTheDocument();
-    const status = within(block).getByText('启动失败');
+    expect(within(block).getByText('Delivery start records')).toBeInTheDocument();
+    expect(within(block).getByText('Delivery start')).toBeInTheDocument();
+    const status = within(block).getByText('Start failed');
     expect(status).toHaveClass('aw-restart-status', 'is-failed');
-    expect(within(block).getByText('数字员工未上线')).toBeInTheDocument();
-    expect(within(block).queryByRole('button', { name: /全部/ })).not.toBeInTheDocument();
+    expect(within(block).getByText('Agent is offline')).toBeInTheDocument();
+    expect(within(block).queryByRole('button', { name: /All/ })).not.toBeInTheDocument();
     expect(within(block).queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows the stopping-old-executions phase with its reason', () => {
-    renderLedger([{ restart_round: 2, status: 'STOPPING_OLD', stop_reason: '正在停止旧执行 1 个，停止确认后启动新轮次' }]);
+    renderLedger([{ restart_round: 2, status: 'STOPPING_OLD', stop_reason: 'Stopping 1 previous execution; the new round starts after stop confirmation' }]);
     const block = screen.getByTestId('delivery-restart-rounds');
-    expect(within(block).getByText('第 2 轮')).toBeInTheDocument();
-    expect(within(block).getByText('正在停止旧执行')).toHaveClass('aw-restart-status');
-    expect(within(block).getByText(/正在停止旧执行 1 个/)).toBeInTheDocument();
+    expect(within(block).getByText('Round 2')).toBeInTheDocument();
+    expect(within(block).getByText('Stopping previous executions')).toHaveClass('aw-restart-status');
+    expect(within(block).getByText(/Stopping 1 previous execution/)).toBeInTheDocument();
   });
 
   it('keeps a normal latest round collapsed behind the fold control', async () => {
@@ -146,58 +146,58 @@ describe('delivery start records', () => {
       { restart_round: 2, status: 'SUPERSEDED', dispatch_id: 80 },
     ]);
     const block = screen.getByTestId('delivery-restart-rounds');
-    const fold = within(block).getByRole('button', { name: /全部 2 次/ });
+    const fold = within(block).getByRole('button', { name: /All 2 rounds/ });
     expect(fold).toHaveAttribute('aria-expanded', 'false');
-    expect(within(block).queryByText('第 3 轮')).not.toBeInTheDocument();
+    expect(within(block).queryByText('Round 3')).not.toBeInTheDocument();
     await userEvent.click(fold);
-    expect(within(block).getByRole('button', { name: /收起轮次/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(within(block).getByText('第 3 轮')).toBeInTheDocument();
-    expect(within(block).getByText('已启动')).toHaveClass('aw-restart-status');
-    expect(within(block).getByText('Dispatch #88 · 替换 #86')).toBeInTheDocument();
-    expect(within(block).getByText('已被新轮次取代')).toBeInTheDocument();
+    expect(within(block).getByRole('button', { name: /Collapse rounds/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(within(block).getByText('Round 3')).toBeInTheDocument();
+    expect(within(block).getByText('Started')).toHaveClass('aw-restart-status');
+    expect(within(block).getByText('Dispatch #88 · Replaces #86')).toBeInTheDocument();
+    expect(within(block).getByText('Superseded by a newer round')).toBeInTheDocument();
   });
 
   it('keeps historical failures collapsed when the current dispatch has no failing round', async () => {
     renderLedger([
-      { restart_round: 10, status: 'FAILED', stop_reason: '数字员工未上线' },
-      { restart_round: 4, status: 'FAILED', stop_reason: '执行器容量不足' },
+      { restart_round: 10, status: 'FAILED', stop_reason: 'Agent is offline' },
+      { restart_round: 4, status: 'FAILED', stop_reason: 'Insufficient executor capacity' },
     ], { currentDispatchId: 10046 });
     const block = screen.getByTestId('delivery-restart-rounds');
-    expect(within(block).queryByText('第 10 轮')).not.toBeInTheDocument();
-    const fold = within(block).getByRole('button', { name: /全部 2 次/ });
+    expect(within(block).queryByText('Round 10')).not.toBeInTheDocument();
+    const fold = within(block).getByRole('button', { name: /All 2 rounds/ });
     expect(fold).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(fold);
-    expect(within(block).getByText('第 10 轮')).toBeInTheDocument();
+    expect(within(block).getByText('Round 10')).toBeInTheDocument();
   });
 
   it('keeps a lone failed restart available after a previous dispatch', async () => {
-    renderLedger([{ restart_round: 1, status: 'FAILED', stop_reason: '数字员工未上线' }],
+    renderLedger([{ restart_round: 1, status: 'FAILED', stop_reason: 'Agent is offline' }],
       { currentDispatchId: 10046 });
     const block = screen.getByTestId('delivery-restart-rounds');
-    const fold = within(block).getByRole('button', { name: /全部 1 次/ });
+    const fold = within(block).getByRole('button', { name: /All 1 round/ });
     expect(fold).toHaveAttribute('aria-expanded', 'false');
-    expect(within(block).queryByText('数字员工未上线')).not.toBeInTheDocument();
+    expect(within(block).queryByText('Agent is offline')).not.toBeInTheDocument();
     await userEvent.click(fold);
-    expect(within(block).getByText('数字员工未上线')).toBeInTheDocument();
+    expect(within(block).getByText('Agent is offline')).toBeInTheDocument();
   });
 
   it('expands a failure attached to the current dispatch', () => {
-    renderLedger([{ restart_round: 2, status: 'FAILED', dispatch_id: 10046, stop_reason: '执行器未连接' }],
+    renderLedger([{ restart_round: 2, status: 'FAILED', dispatch_id: 10046, stop_reason: 'Executor not connected' }],
       { currentDispatchId: 10046 });
     const block = screen.getByTestId('delivery-restart-rounds');
-    expect(within(block).getByText('第 2 轮')).toBeInTheDocument();
-    expect(within(block).getByText('执行器未连接')).toBeInTheDocument();
+    expect(within(block).getByText('Round 2')).toBeInTheDocument();
+    expect(within(block).getByText('Executor not connected')).toBeInTheDocument();
   });
 
   it('renders newest first regardless of input order', () => {
     renderLedger([
-      { restart_round: 1, status: 'FAILED', stop_reason: '数字员工未上线' },
-      { restart_round: 3, status: 'FAILED', stop_reason: '执行器未连接' },
+      { restart_round: 1, status: 'FAILED', stop_reason: 'Agent is offline' },
+      { restart_round: 3, status: 'FAILED', stop_reason: 'Executor not connected' },
       { restart_round: 2, status: 'SUPERSEDED', dispatch_id: 40 },
     ]);
     const block = screen.getByTestId('delivery-restart-rounds');
     const rows = [...block.querySelectorAll('.aw-restart-no')].map(element => element.textContent);
-    expect(rows).toEqual(['第 3 轮', '第 2 轮', '交付启动']);
+    expect(rows).toEqual(['Round 3', 'Round 2', 'Delivery start']);
   });
 
   it.each(['STARTED', 'STARTING'])('renders nothing for a single normal round (%s)', status => {
@@ -206,14 +206,14 @@ describe('delivery start records', () => {
   });
 
   it('summarises the latest failure for a non-focused block with a clamped reason', () => {
-    const long = 'SELECTION_INTERNAL_ERROR: 调度器内部错误，任务未派发；重试 3 次仍失败，请检查执行器连接与网络策略';
+    const long = 'SELECTION_INTERNAL_ERROR: internal scheduler error; the task was not dispatched; 3 retries still failed, check the executor connection and network policy';
     renderLedger([{ restart_round: 4, status: 'FAILED', stop_reason: long, gmt_create: '2026-09-18T08:00:00Z' }],
       { variant: 'summary' });
     const summary = screen.getByTestId('recovery-controls');
     expect(summary).toHaveAttribute('role', 'alert');
     expect(summary).toHaveClass('aw-agent-block-sub');
-    expect(within(summary).getByText('第 4 轮启动')).toBeInTheDocument();
-    expect(within(summary).getByText('启动失败')).toHaveClass('is-failed');
+    expect(within(summary).getByText('Round 4 start')).toBeInTheDocument();
+    expect(within(summary).getByText('Start failed')).toHaveClass('is-failed');
     expect(within(summary).getByText(long)).toHaveAttribute('title', long);
     expect(screen.queryByTestId('delivery-restart-rounds')).not.toBeInTheDocument();
   });
@@ -223,25 +223,25 @@ describe('delivery start records', () => {
       { restart_round: 3, status: 'STARTED', dispatch_id: 90 },
       { restart_round: 2, status: 'STARTED', dispatch_id: 88 },
     ], { variant: 'summary' });
-    const quiet = screen.getByRole('button', { name: '交付启动记录 · 2 次' });
+    const quiet = screen.getByRole('button', { name: 'Delivery start records · 2' });
     expect(quiet).toHaveClass('aw-agent-block-sub', 'is-quiet');
     expect(quiet).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(quiet);
     const block = screen.getByTestId('delivery-restart-rounds');
-    expect(within(block).getByText('交付启动记录')).toBeInTheDocument();
-    expect(within(block).getByText('第 3 轮')).toBeInTheDocument();
-    expect(within(block).getByText('第 2 轮')).toBeInTheDocument();
+    expect(within(block).getByText('Delivery start records')).toBeInTheDocument();
+    expect(within(block).getByText('Round 3')).toBeInTheDocument();
+    expect(within(block).getByText('Round 2')).toBeInTheDocument();
   });
 
   it('downgrades a historical failure to the quiet fold for a non-focused block', () => {
     renderLedger([
       { restart_round: 3, status: 'STARTED', dispatch_id: 90 },
-      { restart_round: 2, status: 'FAILED', stop_reason: '数字员工未上线' },
+      { restart_round: 2, status: 'FAILED', stop_reason: 'Agent is offline' },
     ], { variant: 'summary', currentDispatchId: 90 });
-    const quiet = screen.getByRole('button', { name: '交付启动记录 · 2 次' });
+    const quiet = screen.getByRole('button', { name: 'Delivery start records · 2' });
     expect(quiet).toHaveClass('is-quiet');
     expect(screen.queryByTestId('recovery-controls')).not.toBeInTheDocument();
-    expect(screen.queryByText('数字员工未上线')).not.toBeInTheDocument();
+    expect(screen.queryByText('Agent is offline')).not.toBeInTheDocument();
   });
 
   it('hides a single successful start for a non-focused block', () => {
@@ -251,13 +251,13 @@ describe('delivery start records', () => {
 
   it('expands a failed summary into the full round list', async () => {
     renderLedger([
-      { restart_round: 2, status: 'FAILED', stop_reason: '执行器未连接' },
+      { restart_round: 2, status: 'FAILED', stop_reason: 'Executor not connected' },
       { restart_round: 1, status: 'SUPERSEDED', dispatch_id: 30, source_dispatch_id: 29 },
     ], { variant: 'summary' });
-    await userEvent.click(screen.getByRole('button', { name: /全部 2 次/ }));
+    await userEvent.click(screen.getByRole('button', { name: /All 2 rounds/ }));
     const block = screen.getByTestId('delivery-restart-rounds');
-    expect(within(block).getByText('第 2 轮')).toBeInTheDocument();
-    expect(within(block).getByText('Dispatch #30 · 替换 #29')).toBeInTheDocument();
+    expect(within(block).getByText('Round 2')).toBeInTheDocument();
+    expect(within(block).getByText('Dispatch #30 · Replaces #29')).toBeInTheDocument();
     expect(screen.queryByTestId('recovery-controls')).not.toBeInTheDocument();
   });
 
@@ -269,11 +269,11 @@ describe('delivery start records', () => {
 
 describe('recovery placement', () => {
   it('keeps execution recovery and restart rounds out of the page header', async () => {
-    vi.mocked(apiClient.get).mockResolvedValue({ data: { closed: false, executions: [{ dispatchId: 100, agentId: 20, attempt: 1, status: 'FAILED', recovery: {} }], restarts: [{ restart_round: 1, status: 'FAILED', stop_reason: '数字员工未上线' }] } });
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { closed: false, executions: [{ dispatchId: 100, agentId: 20, attempt: 1, status: 'FAILED', recovery: {} }], restarts: [{ restart_round: 1, status: 'FAILED', stop_reason: 'Agent is offline' }] } });
     const client = newClient();
     render(<QueryClientProvider client={client}><RecoveryControls workitemId="10" /></QueryClientProvider>);
-    await screen.findByRole('button', { name: '关闭交付' });
-    expect(screen.queryByText(/执行恢复与取消|交付重启轮次|Dispatch|第 1 轮交付启动失败|数字员工未上线/)).not.toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Close delivery' });
+    expect(screen.queryByText(/Execution recovery & cancellation|Delivery restart rounds|Dispatch|Could not start delivery round 1|Agent is offline/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('delivery-restart-rounds')).not.toBeInTheDocument();
     expect(screen.queryByTestId('recovery-controls')).not.toBeInTheDocument();
   });
@@ -288,11 +288,11 @@ describe('recovery placement', () => {
     const { rerender } = render(view(100));
     await screen.findByText('old failure');
     expect(screen.queryByText('current detail')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '执行操作' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Execution actions' })).not.toBeInTheDocument();
     rerender(view(101));
     await screen.findByText('current detail');
     expect(screen.queryByText('old failure')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '执行操作' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Execution actions' })).not.toBeInTheDocument();
   });
 });
 
@@ -301,13 +301,13 @@ describe('delivery action placement contract', () => {
     show(false, 'SUCCEEDED');
     const actionBar = await screen.findByTestId('workitem-action-bar');
     expect(screen.queryByTestId('delivery-toggle')).not.toBeInTheDocument();
-    expect(within(actionBar).queryByText('交付已开启')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '关闭交付' })).not.toBeInTheDocument();
+    expect(within(actionBar).queryByText('Delivery open')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close delivery' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     const menu = await openDeliveryMenu();
-    expect(menuItem(menu, '关闭交付')).toHaveClass('ant-dropdown-menu-item-danger');
+    expect(menuItem(menu, 'Close delivery')).toHaveClass('ant-dropdown-menu-item-danger');
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      '重新指派', '指派给真人', '立即对账', '关闭交付', '删除工单',
+      'Reassign', 'Assign to a person', 'Reconcile now', 'Close delivery', 'Delete work item',
     ]);
     expect(apiClient.post).not.toHaveBeenCalled();
   });
@@ -315,13 +315,13 @@ describe('delivery action placement contract', () => {
   it.each([false, true])('preserves the standalone button and original confirmation when closed=%s', async (closed) => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { closed, canReopen: true, executions: [] } });
     render(<QueryClientProvider client={newClient()}><RecoveryControls workitemId="10" /></QueryClientProvider>);
-    const label = closed ? '重新开启交付' : '关闭交付';
+    const label = closed ? 'Reopen delivery' : 'Close delivery';
     const button = await screen.findByRole('button', { name: label });
     const group = screen.getByTestId('delivery-toggle');
     expect(group).toHaveClass('aw-delivery-toggle');
     expect(group.children).toHaveLength(2);
     expect(group.children[0]).toHaveClass('aw-delivery-toggle-state');
-    expect(group.children[0]).toHaveTextContent(closed ? '交付已关闭' : '交付已开启');
+    expect(group.children[0]).toHaveTextContent(closed ? 'Delivery closed' : 'Delivery open');
     expect(group.children[1]).toBe(button);
     await userEvent.click(button);
     const dialog = await screen.findByRole('dialog', { name: label });
@@ -338,10 +338,10 @@ describe('delivery action placement contract', () => {
     const renderActions = vi.fn((control: DeliveryControlAction | null) => actionBar(control));
     render(<QueryClientProvider client={newClient()}><RecoveryControls workitemId="10" renderActions={renderActions} /></QueryClientProvider>);
     expect(renderActions).toHaveBeenLastCalledWith(null);
-    expect(screen.getByRole('button', { name: '再次交付' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Deliver again' })).toBeInTheDocument();
     await act(async () => { read.resolve({ data: { closed: false, canReopen: true, executions: [] } }); });
     await waitFor(() => expect(renderActions).toHaveBeenLastCalledWith({
-      label: '关闭交付', danger: true, disabled: false, disabledReason: null, pending: false, invoke: expect.any(Function),
+      label: 'Close delivery', danger: true, disabled: false, disabledReason: null, pending: false, invoke: expect.any(Function),
     }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(apiClient.post).not.toHaveBeenCalled();
@@ -361,27 +361,27 @@ describe('delivery switch state machine', () => {
     const { renderActions } = renderDelivery();
 
     const cancelled = await requestDeliveryAction();
-    await userEvent.click(within(cancelled).getByRole('button', { name: /^返\s*回$/ }));
+    await userEvent.click(within(cancelled).getByRole('button', { name: /^Back$/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(apiClient.post).not.toHaveBeenCalled();
 
     const closing = await requestDeliveryAction();
-    const confirm = within(closing).getByRole('button', { name: '关闭交付' });
+    const confirm = within(closing).getByRole('button', { name: 'Close delivery' });
     act(() => { fireEvent.click(confirm); fireEvent.click(confirm); });
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    await waitFor(() => expect(renderActions).toHaveBeenLastCalledWith(expect.objectContaining({ label: '关闭交付', pending: true })));
+    await waitFor(() => expect(renderActions).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Close delivery', pending: true })));
     await userEvent.click(confirm);
     expect(apiClient.post).toHaveBeenCalledTimes(1);
 
     state = { closed: true, canReopen: true, executions: [] };
     await act(async () => { writes[0].resolve({ data: {} }); });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    const reopenedMenu = await openDeliveryMenu('重新开启交付');
-    expect(menuItem(reopenedMenu, '重新开启交付')).toHaveAttribute('aria-disabled', 'false');
-    await userEvent.click(menuItem(reopenedMenu, '重新开启交付'));
-    const reopening = await screen.findByRole('dialog', { name: '重新开启交付' });
-    await userEvent.click(within(reopening).getByRole('button', { name: '重新开启交付' }));
+    const reopenedMenu = await openDeliveryMenu('Reopen delivery');
+    expect(menuItem(reopenedMenu, 'Reopen delivery')).toHaveAttribute('aria-disabled', 'false');
+    await userEvent.click(menuItem(reopenedMenu, 'Reopen delivery'));
+    const reopening = await screen.findByRole('dialog', { name: 'Reopen delivery' });
+    await userEvent.click(within(reopening).getByRole('button', { name: 'Reopen delivery' }));
     await waitFor(() => expect(writes).toHaveLength(2));
     expect(apiClient.post).toHaveBeenLastCalledWith('/api/workitems/10/recovery', { action: 'reopen', dispatchId: undefined, force: false });
 
@@ -389,23 +389,23 @@ describe('delivery switch state machine', () => {
     await act(async () => { writes[1].resolve({ data: {} }); });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const openMenu = await openDeliveryMenu();
-    expect(menuItem(openMenu, '关闭交付')).toHaveAttribute('aria-disabled', 'false');
-    expect(within(openMenu).queryByText('重新开启交付')).not.toBeInTheDocument();
+    expect(menuItem(openMenu, 'Close delivery')).toHaveAttribute('aria-disabled', 'false');
+    expect(within(openMenu).queryByText('Reopen delivery')).not.toBeInTheDocument();
     expect(apiClient.post).toHaveBeenCalledTimes(2);
   });
 
   it('keeps reopen disabled while runs are unconfirmed and exposes the reason to keyboard focus', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { closed: true, canReopen: false, executions: [] } });
     renderDelivery();
-    const menu = await openDeliveryMenu('重新开启交付');
-    const reopen = menuItem(menu, '重新开启交付');
+    const menu = await openDeliveryMenu('Reopen delivery');
+    const reopen = menuItem(menu, 'Reopen delivery');
     expect(reopen).toHaveAttribute('aria-disabled', 'true');
-    const hint = within(menu).getByLabelText('请先结束未完成的取消操作');
+    const hint = within(menu).getByLabelText('End the unfinished cancellation first');
     expect(hint.tagName).toBe('SPAN');
     expect(hint).toHaveAttribute('tabindex', '0');
     act(() => { hint.focus(); });
     expect(hint).toHaveFocus();
-    expect(await screen.findByRole('tooltip', { name: '请先结束未完成的取消操作' })).toBeInTheDocument();
+    expect(await screen.findByRole('tooltip', { name: 'End the unfinished cancellation first' })).toBeInTheDocument();
     await userEvent.click(hint);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(apiClient.post).not.toHaveBeenCalled();
@@ -414,14 +414,14 @@ describe('delivery switch state machine', () => {
   it('preserves a focusable disabled-reopen reason for the standalone button too', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { closed: true, canReopen: false, executions: [] } });
     render(<QueryClientProvider client={newClient()}><RecoveryControls workitemId="10" /></QueryClientProvider>);
-    const reopen = await screen.findByRole('button', { name: '重新开启交付' });
+    const reopen = await screen.findByRole('button', { name: 'Reopen delivery' });
     expect(reopen).toBeDisabled();
-    const hint = screen.getByLabelText('请先结束未完成的取消操作');
+    const hint = screen.getByLabelText('End the unfinished cancellation first');
     expect(hint.tagName).toBe('SPAN');
     expect(hint).toHaveAttribute('tabindex', '0');
     act(() => { hint.focus(); });
     expect(hint).toHaveFocus();
-    expect(await screen.findByRole('tooltip', { name: '请先结束未完成的取消操作' })).toBeInTheDocument();
+    expect(await screen.findByRole('tooltip', { name: 'End the unfinished cancellation first' })).toBeInTheDocument();
     await userEvent.click(reopen);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(apiClient.post).not.toHaveBeenCalled();
@@ -435,15 +435,15 @@ describe('delivery switch state machine', () => {
     const success = vi.spyOn(message, 'success').mockImplementation(() => undefined as never);
     renderDelivery();
     const dialog = await requestDeliveryAction();
-    await userEvent.click(within(dialog).getByRole('button', { name: '关闭交付' }));
-    await act(async () => { write.reject(new Error('关闭交付失败')); });
-    await waitFor(() => expect(error).toHaveBeenCalledWith('关闭交付失败'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close delivery' }));
+    await act(async () => { write.reject(new Error('Close delivery failed')); });
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Close delivery failed'));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(apiClient.post).toHaveBeenCalledTimes(1);
     expect(success).not.toHaveBeenCalled();
     const menu = await openDeliveryMenu();
-    expect(menuItem(menu, '关闭交付')).toHaveAttribute('aria-disabled', 'false');
-    expect(within(menu).queryByText('重新开启交付')).not.toBeInTheDocument();
+    expect(menuItem(menu, 'Close delivery')).toHaveAttribute('aria-disabled', 'false');
+    expect(within(menu).queryByText('Reopen delivery')).not.toBeInTheDocument();
   });
 
   it('keeps the open state until the post-close readback arrives', async () => {
@@ -458,17 +458,17 @@ describe('delivery switch state machine', () => {
     vi.mocked(apiClient.post).mockReturnValue(write.promise as never);
     const { renderActions } = renderDelivery();
     const dialog = await requestDeliveryAction();
-    await userEvent.click(within(dialog).getByRole('button', { name: '关闭交付' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close delivery' }));
     await act(async () => { write.resolve({ data: {} }); });
     await waitFor(() => expect(gets).toBeGreaterThanOrEqual(2));
-    // 写成功但回读未到：不提前提供 reopen，弹窗仍在提交中。
-    await waitFor(() => expect(renderActions).toHaveBeenLastCalledWith(expect.objectContaining({ label: '关闭交付', pending: true })));
-    expect(screen.queryByText('重新开启交付')).not.toBeInTheDocument();
+    // Write succeeded but the readback has not arrived: do not offer reopen early; the dialog is still submitting.
+    await waitFor(() => expect(renderActions).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Close delivery', pending: true })));
+    expect(screen.queryByText('Reopen delivery')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(apiClient.post).toHaveBeenCalledTimes(1);
     await act(async () => { readback.resolve({ data: { closed: true, canReopen: true, executions: [] } }); });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(menuItem(await openDeliveryMenu('重新开启交付'), '重新开启交付')).toHaveAttribute('aria-disabled', 'false');
+    expect(menuItem(await openDeliveryMenu('Reopen delivery'), 'Reopen delivery')).toHaveAttribute('aria-disabled', 'false');
   });
 
   it('never reuses one workitem delivery state on another workitem', async () => {
@@ -477,13 +477,13 @@ describe('delivery switch state machine', () => {
       ? read.promise : { data: { closed: false, canReopen: true, executions: [] } });
     const { view, rerender } = renderDelivery();
     const menu = await openDeliveryMenu();
-    expect(menuItem(menu, '关闭交付')).toBeInTheDocument();
+    expect(menuItem(menu, 'Close delivery')).toBeInTheDocument();
     rerender(view('11'));
-    await waitFor(() => expect(within(menu).queryByText('关闭交付')).not.toBeInTheDocument());
-    expect(within(menu).queryByText('重新开启交付')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(menu).queryByText('Close delivery')).not.toBeInTheDocument());
+    expect(within(menu).queryByText('Reopen delivery')).not.toBeInTheDocument();
     await act(async () => { read.resolve({ data: { closed: true, canReopen: true, executions: [] } }); });
-    await within(menu).findByText('重新开启交付');
-    expect(within(menu).queryByText('关闭交付')).not.toBeInTheDocument();
+    await within(menu).findByText('Reopen delivery');
+    expect(within(menu).queryByText('Close delivery')).not.toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledWith('/api/workitems/11/recovery');
     expect(apiClient.post).not.toHaveBeenCalled();
   });
@@ -492,19 +492,19 @@ describe('delivery switch state machine', () => {
     vi.mocked(apiClient.get).mockRejectedValue(new Error('network'));
     const start = vi.fn();
     renderDelivery(start);
-    expect(await screen.findByText('交付恢复状态加载失败，请刷新重试')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load delivery recovery status. Refresh and try again.')).toBeInTheDocument();
     const bar = screen.getByTestId('workitem-action-bar');
-    expect(within(bar).getByRole('button', { name: '流转状态' })).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: '关注工单' })).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: '添加评论' })).toBeInTheDocument();
-    await userEvent.click(within(bar).getByRole('button', { name: '再次交付' }));
+    expect(within(bar).getByRole('button', { name: 'Change status' })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Watch work item' })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Add comment' })).toBeInTheDocument();
+    await userEvent.click(within(bar).getByRole('button', { name: 'Deliver again' }));
     expect(start).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('delivery-toggle')).not.toBeInTheDocument();
-    await userEvent.click(within(bar).getByRole('button', { name: '更多工单操作' }));
+    await userEvent.click(within(bar).getByRole('button', { name: 'More work item actions' }));
     const menu = await screen.findByRole('menu');
-    expect(within(menu).queryByText('关闭交付')).not.toBeInTheDocument();
-    expect(within(menu).queryByText('重新开启交付')).not.toBeInTheDocument();
-    expect(within(menu).getByRole('menuitem', { name: '删除工单' })).toBeInTheDocument();
+    expect(within(menu).queryByText('Close delivery')).not.toBeInTheDocument();
+    expect(within(menu).queryByText('Reopen delivery')).not.toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Delete work item' })).toBeInTheDocument();
     expect(apiClient.get).toHaveBeenCalledTimes(1);
     expect(apiClient.post).not.toHaveBeenCalled();
   });
@@ -514,10 +514,10 @@ describe('delivery recovery permission boundary', () => {
   it.each([false, true])('retains the menu entry but denies read-only confirmation writes when closed=%s', async (closed) => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_ONLY');
     show(closed, 'SUCCEEDED');
-    const label = closed ? '重新开启交付' : '关闭交付';
+    const label = closed ? 'Reopen delivery' : 'Close delivery';
     const dialog = await requestDeliveryAction(label);
     await userEvent.click(within(dialog).getByRole('button', { name: label }));
-    expect(await screen.findByText('当前为只读权限，恢复或关闭交付需要读写权限')).toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read-only access. Recover or close delivery requires Read and write access.')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(apiClient.post).not.toHaveBeenCalled();
     expect(menuItem(await openDeliveryMenu(label), label)).toHaveAttribute('aria-disabled', 'false');
@@ -527,8 +527,8 @@ describe('delivery recovery permission boundary', () => {
     show(false, 'SUCCEEDED');
     const dialog = await requestDeliveryAction();
     act(() => { useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_ONLY'); });
-    await userEvent.click(within(dialog).getByRole('button', { name: '关闭交付' }));
-    expect(await screen.findByText('当前为只读权限，恢复或关闭交付需要读写权限')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close delivery' }));
+    expect(await screen.findByText('Current access: Read-only access. Recover or close delivery requires Read and write access.')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(apiClient.post).not.toHaveBeenCalled();
   });

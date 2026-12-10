@@ -23,14 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 基于 H2 的 countBySdlcIds 聚合回归测试：列表页的「步骤数」依赖它，
- * 覆盖分组计数、软删除排除、无步骤 SDLC 缺席、以及空/ null 入参不产生 "IN ()" 语法错误。
+ * H2-based regression tests for the countBySdlcIds aggregate: the list page's "step count" depends on it.
+ * Covers grouped counts, soft-delete exclusion, absence of step-less SDLCs, and empty/null inputs not producing an "IN ()" syntax error.
  */
 class SdlcStepDaoCountTest {
 
     static final long TENANT = 10002L;
     static final long USER = 7L;
-    // 与 SdlcStepDaoUniqueKeyTest 共用同一份建表脚本和 mapper 配置；两个类都在每个用例前清空表
+    // Shares the same table-creation script and mapper configuration with SdlcStepDaoUniqueKeyTest; both classes truncate the table before each case
     static final String JDBC_URL = "jdbc:h2:mem:sdlc_step_uk_test;MODE=MySQL;DB_CLOSE_DELAY=-1";
 
     static SdlcStepDao dao;
@@ -112,7 +112,7 @@ class SdlcStepDaoCountTest {
         insertStep(9L, 3);
         insertStep(10L, 1);
 
-        // 整页一次查询，结果按 sdlc_id 分组；未出现在结果里的 11L 由服务端补 0
+        // One query for the whole page, results grouped by sdlc_id; 11L, absent from the results, gets 0 filled in by the service
         Map<Long, Integer> counts = countsBySdlcId(dao.countBySdlcIds(List.of(9L, 10L, 11L)));
 
         assertEquals(Map.of(9L, 3, 10L, 1), counts);
@@ -126,7 +126,7 @@ class SdlcStepDaoCountTest {
 
         assertEquals(1, dao.softDelete(deleted.getId(), TENANT, 9L, -1, USER));
 
-        // 验收口径：软删除的步骤不计入步骤数，与详情页 listBySdlc 的可见步骤一致
+        // Acceptance basis: soft-deleted steps are not counted, matching the visible steps from the detail page's listBySdlc
         assertEquals(2, countsBySdlcId(dao.countBySdlcIds(List.of(9L))).get(9L));
         assertEquals(2, dao.listBySdlc(9L).size());
     }
@@ -144,7 +144,7 @@ class SdlcStepDaoCountTest {
     void empty_id_collection_matches_no_row_instead_of_rendering_in() {
         insertStep(9L, 1);
 
-        // 空集合会渲染成 "IN ()"，MySQL/H2 都是语法错误；mapper 用 IN (NULL) 兜底
+        // An empty collection would render as "IN ()", a syntax error on both MySQL and H2; the mapper falls back to IN (NULL)
         assertTrue(dao.countBySdlcIds(List.of()).isEmpty());
     }
 

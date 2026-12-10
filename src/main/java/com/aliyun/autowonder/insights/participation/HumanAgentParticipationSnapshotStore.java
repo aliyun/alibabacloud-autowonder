@@ -102,7 +102,7 @@ public class HumanAgentParticipationSnapshotStore {
             JSONObject root = JSON.parseObject(json);
             if (root == null) return Optional.empty();
             int version = root.getIntValue("schemaVersion");
-            // v2 快照缺 chainQuality/caliber，按默认值兼容读取；v1 结构不兼容，直接重建。
+            // v2 snapshots lack chainQuality/caliber; read them compatibly with default values. The v1 structure is incompatible — rebuild directly.
             if (version != 2 && version != SCHEMA_VERSION) {
                 log.warn("Participation snapshot schema mismatch version={}", version);
                 return Optional.empty();
@@ -123,7 +123,7 @@ public class HumanAgentParticipationSnapshotStore {
                             item.getLongValue("humanDurationSeconds"),
                             item.getLongValue("agentDurationSeconds"));
                     fact.setCreatedAt(Instant.parse(item.getString("createdAt")));
-                    // 旧快照没有 workType，保持 null 以便按“匹配所有类型”处理。
+                    // Legacy snapshots have no workType; keep it null so it is treated as "matching all types".
                     fact.setWorkType(item.getString("workType"));
                     fact.setAgentParticipated(item.getBooleanValue("agentParticipated"));
                     fact.setInferredAssignment(item.getBooleanValue("inferredAssignment"));

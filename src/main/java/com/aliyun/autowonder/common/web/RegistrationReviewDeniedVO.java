@@ -5,7 +5,7 @@ import lombok.Getter;
 
 import java.util.List;
 
-/** 待审登录 / 创建空间受限的统一拒绝载荷：仅包含可用平台管理员联系方式。 */
+/** Unified denial payload for pending-review login / restricted workspace creation: contains only available platform administrator contacts. */
 @Getter
 public class RegistrationReviewDeniedVO {
     private final List<AdministratorContactVO> administratorContacts;
