@@ -80,8 +80,8 @@ class DebugLogUploadControllerTest {
 
     @Test
     void nonTerminalDispatchReturns409() {
-        // 申报状态非终态（premature 请求）：非终态派发维持 409。
-        // 申报合法终态的 RUNNING 收尾阶段签发已放行，见 closingPhase* 用例（工单 55510 修复）。
+        // Declared status is non-terminal (premature request): non-terminal dispatches keep 409.
+        // Closing-phase issuance for RUNNING with a legal terminal declaration is allowed; see the closingPhase* cases (work item 55510 fix).
         stubAuth(DetailedAuthStatus.OK, enabledDispatch("RUNNING"));
 
         ResponseEntity<?> resp = controller.requestUpload(900L, "tok", request("RUNNING"));
@@ -207,8 +207,8 @@ class DebugLogUploadControllerTest {
     @Test
     void issueFailureReturns503WithIssueFailedCodeWithoutLeaking() {
         stubAuth(DetailedAuthStatus.OK, enabledDispatch("SUCCEEDED"));
-        // issueUpload 先做 DB 操作再 presignPut：任何 RuntimeException（含 DataAccessException）
-        // 都不得误归因为 storage_unavailable，统一 issue_failed（S7 评审跟进项 1）
+        // issueUpload does DB operations before presignPut: no RuntimeException (including
+        // DataAccessException) may be misattributed to storage_unavailable; uniformly issue_failed (S7 review follow-up item 1)
         when(debugLogService.issueUpload(any(DispatchDO.class), any(), any(), anyBoolean(), any()))
                 .thenThrow(new RuntimeException("db down"));
 
@@ -224,9 +224,9 @@ class DebugLogUploadControllerTest {
 
     @Test
     void nonTerminalGatePrecedesBodyValidation() {
-        // 校验顺序契约钉死：409（未终态且不构成收尾签发）先于 400（请求体非法），不可重排。
-        // 申报状态非终态使请求不构成收尾签发，非法 sha256 不得先于 409 暴露 400；
-        // 申报合法终态的 RUNNING + 非法 sha256 走 400，见 closingPhaseStillValidatesBody。
+        // Validation order contract pinned: 409 (not terminal and not a closing-phase issuance) before 400 (invalid request body); must not be rearranged.
+        // A non-terminal declared status means the request is not a closing-phase issuance; an illegal sha256 must not surface 400 before 409;
+        // RUNNING with a legal terminal declaration + illegal sha256 goes 400; see closingPhaseStillValidatesBody.
         stubAuth(DetailedAuthStatus.OK, enabledDispatch("RUNNING"));
         DebugLogUploadRequest badSha = request("RUNNING");
         badSha.setSha256("xyz");
@@ -242,9 +242,9 @@ class DebugLogUploadControllerTest {
 
     @Test
     void closingPhaseIssuanceSucceedsWhileRunningBeforeTaskResult() {
-        // 协议顺序回归（工单 55510）：runtime 先申请上传、后发 TASK_RESULT，
-        // DB 终态恰恰由 TASK_RESULT 驱动 —— RUNNING 派发的收尾签发必须放行，
-        // 且申报的本地终态（此处 FAILED）原样传入 issueUpload 落 PENDING 快照。
+        // Protocol order regression (work item 55510): the runtime requests the upload first and sends TASK_RESULT afterwards,
+        // and the DB terminal state is driven precisely by TASK_RESULT — closing-phase issuance for RUNNING dispatches must be allowed,
+        // and the declared local terminal state (FAILED here) is passed through to issueUpload unchanged into the PENDING snapshot.
         stubAuth(DetailedAuthStatus.OK, enabledDispatch("RUNNING"));
         when(debugLogService.issueUpload(any(DispatchDO.class), eq(123L), eq("a".repeat(64)),
                 eq(false), eq("FAILED")))
@@ -260,8 +260,8 @@ class DebugLogUploadControllerTest {
 
     @Test
     void closingPhaseIssuanceCoversDispatchedAndAcked() {
-        // ACK 在途 / 首个进度事件未到（如轮内零进度即失败）的竞态：
-        // 已交付执行器的 DISPATCHED/ACKED 同样处于收尾阶段。
+        // Race where the ACK is in flight / the first progress event has not arrived (e.g. failure with zero progress within the round):
+        // DISPATCHED/ACKED already delivered to the executor are likewise in the closing phase.
         for (String status : new String[]{"DISPATCHED", "ACKED"}) {
             stubAuth(DetailedAuthStatus.OK, enabledDispatch(status));
             when(debugLogService.issueUpload(any(DispatchDO.class), any(), any(), anyBoolean(), any()))
@@ -275,7 +275,7 @@ class DebugLogUploadControllerTest {
 
     @Test
     void pauseFamilyNeverQualifiesForClosingPhaseIssuance() {
-        // 验收标准 4：暂停路径不得被当作终态上传，一律 409
+        // Acceptance criterion 4: the pause path must not be treated as a terminal upload; always 409
         for (String status : new String[]{"PAUSING", "PAUSED", "PAUSE_FAILED", "WAITING_FOR_PAUSE"}) {
             stubAuth(DetailedAuthStatus.OK, enabledDispatch(status));
 
@@ -291,7 +291,7 @@ class DebugLogUploadControllerTest {
 
     @Test
     void notYetDispatchedStatusesNeverQualifyForClosingPhaseIssuance() {
-        // 未交付执行器（PENDING/PACKAGING）的派发不存在可申报的本地执行结果，维持 409
+        // Dispatches not delivered to an executor (PENDING/PACKAGING) have no local execution result to declare; keep 409
         for (String status : new String[]{"PENDING", "PACKAGING"}) {
             stubAuth(DetailedAuthStatus.OK, enabledDispatch(status));
 
@@ -303,7 +303,7 @@ class DebugLogUploadControllerTest {
 
     @Test
     void closingPhaseRequiresTerminalDeclaredStatus() {
-        // 申报非终态状态、null 申报、null 请求体：均不构成收尾签发，维持 409
+        // Declared non-terminal status, null declaration, null request body: none constitutes a closing-phase issuance; keep 409
         stubAuth(DetailedAuthStatus.OK, enabledDispatch("RUNNING"));
 
         assertEquals(409, controller.requestUpload(900L, "tok", request("RUNNING"))
@@ -317,7 +317,7 @@ class DebugLogUploadControllerTest {
 
     @Test
     void closingPhaseStillRequiresDebugEnabled() {
-        // 收尾签发不放松打包时冻结的 debug 开关（验收标准 5）
+        // Closing-phase issuance does not relax the debug switch frozen at packaging time (acceptance criterion 5)
         DispatchDO d = enabledDispatch("RUNNING");
         d.setDebugLogEnabled(false);
         stubAuth(DetailedAuthStatus.OK, d);
@@ -333,7 +333,7 @@ class DebugLogUploadControllerTest {
 
     @Test
     void closingPhaseStillValidatesBody() {
-        // 收尾签发放行后，请求体校验（sha256/sizeBytes）照常生效
+        // After closing-phase issuance is allowed, request-body validation (sha256/sizeBytes) applies as usual
         stubAuth(DetailedAuthStatus.OK, enabledDispatch("RUNNING"));
         DebugLogUploadRequest badSha = request("FAILED");
         badSha.setSha256("xyz");
@@ -349,7 +349,7 @@ class DebugLogUploadControllerTest {
 
     @Test
     void closingPhaseIssueFailureStillReturns503() {
-        // 收尾路径上签发异常语义不变：503 单键 error，不泄存储细节
+        // Issuance failure semantics on the closing path are unchanged: 503 with a single error key, no storage details leaked
         stubAuth(DetailedAuthStatus.OK, enabledDispatch("RUNNING"));
         when(debugLogService.issueUpload(any(DispatchDO.class), any(), any(), anyBoolean(), any()))
                 .thenThrow(new RuntimeException("db down"));
@@ -364,8 +364,8 @@ class DebugLogUploadControllerTest {
 
     @Test
     void closingPhaseThenTerminalReIssueConvergesIdempotently() {
-        // 协议顺序回归（工单 55510）：TASK_RESULT 之前 RUNNING 收尾签发 →
-        // TASK_RESULT 落库终态（此处 FAILED）后的重复签发走既有幂等路径（alreadyUploaded）
+        // Protocol order regression (work item 55510): RUNNING closing-phase issuance before TASK_RESULT →
+        // repeated issuance after TASK_RESULT persists the terminal state (FAILED here) goes through the existing idempotent path (alreadyUploaded)
         stubAuth(DetailedAuthStatus.OK, enabledDispatch("RUNNING"));
         when(debugLogService.issueUpload(any(DispatchDO.class), any(), any(), anyBoolean(), any()))
                 .thenReturn(new DebugLogService.IssueResult("debug/200/DevAgent-run-1.log.gz",
@@ -388,7 +388,7 @@ class DebugLogUploadControllerTest {
 
     @Test
     void debugDisabledGatePrecedesBodyValidation() {
-        // 校验顺序契约钉死：422（未开启 debug）先于 400（非法 dispatchStatus），不可重排
+        // Validation order contract pinned: 422 (debug not enabled) before 400 (illegal dispatchStatus); must not be rearranged
         DispatchDO d = enabledDispatch("SUCCEEDED");
         d.setDebugLogEnabled(false);
         stubAuth(DetailedAuthStatus.OK, d);
@@ -428,8 +428,8 @@ class DebugLogUploadControllerTest {
         req.setSha256(upper);
 
         assertEquals(200, controller.requestUpload(900L, "tok", req).getStatusCode().value());
-        // 正则 ^[0-9a-fA-F]{64}$ 允许大写；实现透传原值、不做小写归一，
-        // 故 debug_log.sha256 按原样存大写 hex（V049 VARCHAR(80)，无 collation 归一诉求）
+        // The regex ^[0-9a-fA-F]{64}$ allows uppercase; the implementation passes the original value through without lowercasing,
+        // so debug_log.sha256 stores uppercase hex as-is (V049 VARCHAR(80), no collation normalization requirement)
         org.mockito.Mockito.verify(debugLogService).issueUpload(any(DispatchDO.class), eq(123L),
                 eq(upper), eq(false), eq("SUCCEEDED"));
     }
@@ -444,7 +444,7 @@ class DebugLogUploadControllerTest {
         req.setTruncated(null);
 
         assertEquals(200, controller.requestUpload(900L, "tok", req).getStatusCode().value());
-        // Boolean.TRUE.equals 语义：null → false 透传
+        // Boolean.TRUE.equals semantics: null → false passed through
         org.mockito.Mockito.verify(debugLogService).issueUpload(any(DispatchDO.class), eq(123L),
                 eq("a".repeat(64)), eq(false), eq("SUCCEEDED"));
     }

@@ -3,7 +3,7 @@ import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 
 const STEP_DONE = 'done';
 
-/** 三段进度：PENDING 卡与 Chief 面板内的讲解条共用同一套圆标与连线。 */
+/** Three-step progress: the PENDING card and the explainer strip inside the Chief panel share the same circle markers and connecting lines. */
 export function GuideStepper({ phase }: { phase: number }) {
   const { t } = useTranslation('workspaceGuide');
   const status = (index: 1 | 2 | 3) => (phase > index ? STEP_DONE : phase === index ? 'on' : 'todo');

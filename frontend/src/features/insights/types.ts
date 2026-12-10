@@ -2,7 +2,7 @@ export interface WorkerCost {
   agentId: number | null;
   agentName?: string | null;
   credits: number;
-  /** credits 中来自会话（澄清/平台管家/IM 等）的部分。 */
+  /** Portion of credits coming from conversations (clarification / platform assistant / IM, etc.). */
   conversationCredits?: number | null;
 }
 
@@ -15,7 +15,7 @@ export interface CostMetrics {
   avgCreditsPerTask: number;
   dailyAvgCredits: number;
   creditsTrend: number[];
-  /** 旧后端没有该字段：缺失时成本卡不展示 hover 明细。 */
+  /** Older backends lack this field: when missing, the cost card hides the hover breakdown. */
   byWorker?: WorkerCost[] | null;
 }
 

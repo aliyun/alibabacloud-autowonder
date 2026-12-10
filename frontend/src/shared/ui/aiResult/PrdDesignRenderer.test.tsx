@@ -7,23 +7,23 @@ import { PrdDesignRenderer } from './PrdDesignRenderer';
 import type { PrdDesignResult } from '@/shared/types/ai';
 
 const base: PrdDesignResult = {
-  title: '工单批量导入',
-  goals: '让用户一次导入多个工单',
-  inScope: ['CSV 上传', '失败行回执'],
-  targetProjectAdaptation: '复用 frontend 应用的既有表格组件。',
-  pages: [{ pageKey: 'import', name: '导入页', route: '/workitems/import' }],
+  title: 'Bulk work item import',
+  goals: 'Let users import multiple work items at once',
+  inScope: ['CSV upload', 'Failed-row receipt'],
+  targetProjectAdaptation: 'Reuse the existing table components of the frontend app.',
+  pages: [{ pageKey: 'import', name: 'Import page', route: '/workitems/import' }],
   interfaces: [
-    { name: '导入工单', method: 'POST', path: '/api/workitems/import', status: 'PLANNED' },
-    { name: '查询工单', method: 'GET', path: '/api/workitems', status: 'EXISTING' },
+    { name: 'Import work items', method: 'POST', path: '/api/workitems/import', status: 'PLANNED' },
+    { name: 'Query work items', method: 'GET', path: '/api/workitems', status: 'EXISTING' },
   ],
   requirements: [
-    { key: 'REQ-001', title: '上传 CSV', priority: 'P0', acceptanceCriteria: ['超过 10MB 时拒绝并说明原因'] },
-    { key: 'REQ-002', title: '失败回执', acceptanceCriteria: ['列出失败行号'], excluded: true },
+    { key: 'REQ-001', title: 'Upload CSV', priority: 'P0', acceptanceCriteria: ['Reject with a reason when over 10MB'] },
+    { key: 'REQ-002', title: 'Failure receipt', acceptanceCriteria: ['List the failed row numbers'], excluded: true },
   ],
   openQuestions: [
-    { key: 'Q-001', question: '导入上限是多少？', blocking: true, resolved: false },
+    { key: 'Q-001', question: 'What is the import limit?', blocking: true, resolved: false },
   ],
-  risks: ['大文件解析耗时'],
+  risks: ['Large files take time to parse'],
 };
 
 function renderRenderer(value: PrdDesignResult) {
@@ -38,37 +38,37 @@ describe('PrdDesignRenderer', () => {
   it('renders the title, requirements and their keys', () => {
     renderRenderer(base);
 
-    expect(screen.getByText('工单批量导入')).toBeInTheDocument();
+    expect(screen.getByText('Bulk work item import')).toBeInTheDocument();
     expect(screen.getByText('REQ-001')).toBeInTheDocument();
-    expect(screen.getByText('上传 CSV')).toBeInTheDocument();
+    expect(screen.getByText('Upload CSV')).toBeInTheDocument();
   });
 
   it('warns about unresolved blocking questions so confirmation is not taken lightly', () => {
     renderRenderer(base);
 
-    expect(screen.getByText('1 个阻塞问题待解决')).toBeInTheDocument();
+    expect(screen.getByText('Blocking questions to resolve: 1')).toBeInTheDocument();
   });
 
   it('does not warn when the only blocking question is resolved', () => {
     renderRenderer({
       ...base,
-      openQuestions: [{ key: 'Q-001', question: '导入上限是多少？', blocking: true, resolved: true }],
+      openQuestions: [{ key: 'Q-001', question: 'What is the import limit?', blocking: true, resolved: true }],
     });
 
-    expect(screen.queryByText('1 个阻塞问题待解决')).not.toBeInTheDocument();
+    expect(screen.queryByText('Blocking questions to resolve: 1')).not.toBeInTheDocument();
   });
 
   it('flags planned interfaces as not yet existing', () => {
     renderRenderer(base);
 
-    expect(screen.getByText('拟新增')).toBeInTheDocument();
-    expect(screen.getByText('已有')).toBeInTheDocument();
+    expect(screen.getByText('Planned')).toBeInTheDocument();
+    expect(screen.getByText('Existing')).toBeInTheDocument();
   });
 
   it('marks an excluded requirement rather than hiding it', () => {
     renderRenderer(base);
 
-    expect(screen.getByText('本次排除')).toBeInTheDocument();
+    expect(screen.getByText('Excluded this round')).toBeInTheDocument();
     expect(screen.getByText('REQ-002')).toBeInTheDocument();
   });
 
@@ -79,12 +79,12 @@ describe('PrdDesignRenderer', () => {
     // REQ-001 is the first expandable row; clicking its toggle reveals the criteria.
     await user.click(screen.getAllByRole('button', { name: '展开行' })[0]);
 
-    expect(await screen.findByText('超过 10MB 时拒绝并说明原因')).toBeInTheDocument();
+    expect(await screen.findByText('Reject with a reason when over 10MB')).toBeInTheDocument();
   });
 
   it('renders an empty state for a blank result', () => {
     renderRenderer({ title: '' });
 
-    expect(screen.getByText('尚无设计内容')).toBeInTheDocument();
+    expect(screen.getByText('No design content yet')).toBeInTheDocument();
   });
 });

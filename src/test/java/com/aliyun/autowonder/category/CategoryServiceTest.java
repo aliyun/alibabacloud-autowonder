@@ -36,9 +36,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 用内存版 DAO 桩驱动 CategoryService 的全部分支：
- * 层级上限、同层重名、环移动、非空删除拒绝、跨租户打标拒绝、批量逐项结果等
- * 都是纯 Java 判定逻辑，不依赖真实数据库即可锁死行为。
+ * Drives every CategoryService branch with in-memory DAO stubs:
+ * depth limit, same-level duplicate names, cyclic moves, non-empty delete refusal, cross-tenant tagging refusal, per-item batch results, etc.
+ * are all pure Java decision logic, so behavior can be pinned down without a real database.
  */
 class CategoryServiceTest {
 
@@ -200,40 +200,40 @@ class CategoryServiceTest {
 
     @Test
     void listPreservesDaoOrderAndReturnsPaths() {
-        category(20L, null, "后端");
-        category(1L, 20L, "网关");
+        category(20L, null, "Backend");
+        category(1L, 20L, "Gateway");
 
         List<CategoryVO> vos = service.list(TENANT);
 
         assertEquals(2, vos.size());
-        assertEquals("后端", vos.get(0).getName());
-        assertEquals("后端 → 网关", vos.get(1).getPath());
+        assertEquals("Backend", vos.get(0).getName());
+        assertEquals("Backend → Gateway", vos.get(1).getPath());
         assertEquals(20L, vos.get(1).getParentId());
     }
 
     @Test
     void listScopesToTenant() {
-        category(1L, null, "本租户分类");
+        category(1L, null, "This tenant's category");
         CategoryDO other = new CategoryDO();
         other.setId(9L);
         other.setTenantId(OTHER_TENANT);
         other.setParentId(null);
-        other.setName("别的租户");
+        other.setName("Another tenant");
         other.setVersion(0);
         categoryStore.add(other);
 
         List<CategoryVO> vos = service.list(TENANT);
 
         assertEquals(1, vos.size());
-        assertEquals("本租户分类", vos.get(0).getName());
+        assertEquals("This tenant's category", vos.get(0).getName());
     }
 
     @Test
     void getReturnsFullPathAndNotFoundThrows() {
-        category(1L, null, "编码");
-        category(2L, 1L, "前端");
+        category(1L, null, "Coding");
+        category(2L, 1L, "Frontend");
 
-        assertEquals("编码 → 前端", service.get(2L, TENANT).getPath());
+        assertEquals("Coding → Frontend", service.get(2L, TENANT).getPath());
 
         BizException ex = assertThrows(BizException.class, () -> service.get(99L, TENANT));
         assertEquals(ErrorCode.CATEGORY_NOT_FOUND.getCode(), ex.getCode());
@@ -241,23 +241,23 @@ class CategoryServiceTest {
 
     @Test
     void createSuccessTrimsNameAndBlankDescription() {
-        CategoryVO vo = service.create(createRequest("  数据库  ", null, "   "), TENANT, USER);
+        CategoryVO vo = service.create(createRequest("  Database  ", null, "   "), TENANT, USER);
 
-        assertEquals("数据库", vo.getName());
+        assertEquals("Database", vo.getName());
         assertNull(vo.getDescription());
         assertNull(vo.getParentId());
-        assertEquals("数据库", vo.getPath());
+        assertEquals("Database", vo.getPath());
         verify(categoryDao).insert(any(CategoryDO.class));
     }
 
     @Test
     void createSuccessUnderParent() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
 
-        CategoryVO vo = service.create(createRequest("前端", 1L, "页面开发"), TENANT, USER);
+        CategoryVO vo = service.create(createRequest("Frontend", 1L, "Page development"), TENANT, USER);
 
-        assertEquals("编码 → 前端", vo.getPath());
-        assertEquals("页面开发", vo.getDescription());
+        assertEquals("Coding → Frontend", vo.getPath());
+        assertEquals("Page development", vo.getDescription());
         assertEquals(1L, vo.getParentId());
     }
 
@@ -279,7 +279,7 @@ class CategoryServiceTest {
 
     @Test
     void createNameTooLongThrows() {
-        String longName = "长".repeat(129);
+        String longName = "L".repeat(129);
 
         BizException ex = assertThrows(BizException.class,
                 () -> service.create(createRequest(longName, null, null), TENANT, USER));
@@ -290,61 +290,61 @@ class CategoryServiceTest {
     @Test
     void createInvalidParentIdThrows() {
         BizException ex = assertThrows(BizException.class,
-                () -> service.create(createRequest("分类", 0L, null), TENANT, USER));
+                () -> service.create(createRequest("Category", 0L, null), TENANT, USER));
         assertEquals(ErrorCode.PARAM_INVALID.getCode(), ex.getCode());
-        assertTrue(ex.getMessage().contains("上级分类不合法"));
+        assertTrue(ex.getMessage().contains("The parent category is invalid"));
     }
 
     @Test
     void createUnderMissingParentThrows() {
         BizException ex = assertThrows(BizException.class,
-                () -> service.create(createRequest("前端", 99L, null), TENANT, USER));
+                () -> service.create(createRequest("Frontend", 99L, null), TENANT, USER));
         assertEquals(ErrorCode.CATEGORY_NOT_FOUND.getCode(), ex.getCode());
         verify(categoryDao, never()).insert(any(CategoryDO.class));
     }
 
     @Test
     void createDuplicateSiblingNameThrowsButSameNameUnderOtherParentAllowed() {
-        category(1L, null, "编码");
-        category(2L, null, "测试");
-        category(3L, 1L, "前端");
+        category(1L, null, "Coding");
+        category(2L, null, "Testing");
+        category(3L, 1L, "Frontend");
 
         BizException ex = assertThrows(BizException.class,
-                () -> service.create(createRequest("前端", 1L, null), TENANT, USER));
+                () -> service.create(createRequest("Frontend", 1L, null), TENANT, USER));
         assertEquals(ErrorCode.CATEGORY_DUPLICATE_NAME.getCode(), ex.getCode());
         verify(categoryDao, never()).insert(any(CategoryDO.class));
 
-        // 不同父分类下的同名不冲突
-        assertNotNull(service.create(createRequest("前端", 2L, null), TENANT, USER));
+        // Same names under different parents do not conflict
+        assertNotNull(service.create(createRequest("Frontend", 2L, null), TENANT, USER));
     }
 
     @Test
     void createRejectsSixthLevelButAllowsFifth() {
-        CategoryDO level1 = category(1L, null, "一");
-        CategoryDO level2 = category(2L, level1.getId(), "二");
-        CategoryDO level3 = category(3L, level2.getId(), "三");
-        CategoryDO level4 = category(4L, level3.getId(), "四");
-        CategoryDO level5 = category(5L, level4.getId(), "五");
+        CategoryDO level1 = category(1L, null, "One");
+        CategoryDO level2 = category(2L, level1.getId(), "Two");
+        CategoryDO level3 = category(3L, level2.getId(), "Three");
+        CategoryDO level4 = category(4L, level3.getId(), "Four");
+        CategoryDO level5 = category(5L, level4.getId(), "Five");
 
-        assertNotNull(service.create(createRequest("五层OK", level4.getId(), null), TENANT, USER));
+        assertNotNull(service.create(createRequest("Level five OK", level4.getId(), null), TENANT, USER));
 
         BizException ex = assertThrows(BizException.class,
-                () -> service.create(createRequest("六层NO", level5.getId(), null), TENANT, USER));
+                () -> service.create(createRequest("Level six NO", level5.getId(), null), TENANT, USER));
         assertEquals(ErrorCode.CATEGORY_DEPTH_EXCEEDED.getCode(), ex.getCode());
         assertTrue(ex.getMessage().contains("5"));
     }
 
     @Test
     void updateRenamesAndReloadsPath() {
-        category(1L, null, "编码");
-        category(2L, 1L, "前端");
+        category(1L, null, "Coding");
+        category(2L, 1L, "Frontend");
 
-        CategoryVO vo = service.update(2L, updateRequest("前端工程", 1L, "含工程化"), TENANT, USER);
+        CategoryVO vo = service.update(2L, updateRequest("Frontend engineering", 1L, "With engineering"), TENANT, USER);
 
-        assertEquals("编码 → 前端工程", vo.getPath());
-        assertEquals("前端工程", vo.getName());
-        assertEquals("含工程化", vo.getDescription());
-        verify(categoryDao).update(eq(2L), eq(TENANT), eq(1L), eq("前端工程"), eq("含工程化"), eq(0), eq(USER));
+        assertEquals("Coding → Frontend engineering", vo.getPath());
+        assertEquals("Frontend engineering", vo.getName());
+        assertEquals("With engineering", vo.getDescription());
+        verify(categoryDao).update(eq(2L), eq(TENANT), eq(1L), eq("Frontend engineering"), eq("With engineering"), eq(0), eq(USER));
     }
 
     @Test
@@ -359,19 +359,19 @@ class CategoryServiceTest {
 
     @Test
     void updateAbsentFieldsKeepCurrentValues() {
-        category(1L, null, "编码");
-        category(2L, 1L, "前端");
+        category(1L, null, "Coding");
+        category(2L, 1L, "Frontend");
 
         UpdateCategoryRequest req = new UpdateCategoryRequest();
-        req.setDescription("仅改说明");
+        req.setDescription("Description only");
         req.setDescriptionPresent(true);
 
         CategoryVO vo = service.update(2L, req, TENANT, USER);
 
-        assertEquals("前端", vo.getName());
+        assertEquals("Frontend", vo.getName());
         assertEquals(1L, vo.getParentId());
-        assertEquals("仅改说明", vo.getDescription());
-        verify(categoryDao).update(eq(2L), eq(TENANT), eq(1L), eq("前端"), eq("仅改说明"), eq(0), eq(USER));
+        assertEquals("Description only", vo.getDescription());
+        verify(categoryDao).update(eq(2L), eq(TENANT), eq(1L), eq("Frontend"), eq("Description only"), eq(0), eq(USER));
     }
 
     @Test
@@ -383,77 +383,77 @@ class CategoryServiceTest {
 
     @Test
     void updateVersionConflictThrows() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         when(categoryDao.update(anyLong(), anyLong(), any(), any(), any(), any(), anyLong()))
                 .thenReturn(0);
 
         BizException ex = assertThrows(BizException.class,
-                () -> service.update(1L, updateRequest("新名", null, null), TENANT, USER));
+                () -> service.update(1L, updateRequest("New name", null, null), TENANT, USER));
         assertEquals(ErrorCode.PARAM_INVALID.getCode(), ex.getCode());
-        assertTrue(ex.getMessage().contains("刷新"));
+        assertTrue(ex.getMessage().contains("Refresh"));
     }
 
     @Test
     void updateDuplicateSiblingNameThrows() {
-        category(1L, null, "编码");
-        category(2L, 1L, "前端");
-        category(3L, 1L, "工程");
+        category(1L, null, "Coding");
+        category(2L, 1L, "Frontend");
+        category(3L, 1L, "Engineering");
 
         BizException ex = assertThrows(BizException.class,
-                () -> service.update(3L, updateRequest("前端", 1L, null), TENANT, USER));
+                () -> service.update(3L, updateRequest("Frontend", 1L, null), TENANT, USER));
         assertEquals(ErrorCode.CATEGORY_DUPLICATE_NAME.getCode(), ex.getCode());
     }
 
     @Test
     void updateRejectsMoveToSelfOrOwnDescendant() {
-        category(1L, null, "一");
-        category(2L, 1L, "二");
-        category(3L, 2L, "三");
+        category(1L, null, "One");
+        category(2L, 1L, "Two");
+        category(3L, 2L, "Three");
 
         BizException self = assertThrows(BizException.class,
-                () -> service.update(1L, updateRequest("一", 1L, null), TENANT, USER));
+                () -> service.update(1L, updateRequest("One", 1L, null), TENANT, USER));
         assertEquals(ErrorCode.CATEGORY_CYCLE_MOVE.getCode(), self.getCode());
 
         BizException descendant = assertThrows(BizException.class,
-                () -> service.update(1L, updateRequest("一", 3L, null), TENANT, USER));
+                () -> service.update(1L, updateRequest("One", 3L, null), TENANT, USER));
         assertEquals(ErrorCode.CATEGORY_CYCLE_MOVE.getCode(), descendant.getCode());
         verify(categoryDao, never()).update(anyLong(), anyLong(), any(), any(), any(), any(), anyLong());
     }
 
     @Test
     void updateRejectsMoveThatWouldExceedDepth() {
-        // 子树 A：一→二→三→四→五（高度 5）；子树 B：甲→乙→丙
-        category(1L, null, "一");
-        category(2L, 1L, "二");
-        category(3L, 2L, "三");
-        category(4L, 3L, "四");
-        category(5L, 4L, "五");
-        category(10L, null, "甲");
-        category(11L, 10L, "乙");
-        category(12L, 11L, "丙");
+        // Subtree A: One→Two→Three→Four→Five (height 5); subtree B: A→B→C
+        category(1L, null, "One");
+        category(2L, 1L, "Two");
+        category(3L, 2L, "Three");
+        category(4L, 3L, "Four");
+        category(5L, 4L, "Five");
+        category(10L, null, "A");
+        category(11L, 10L, "B");
+        category(12L, 11L, "C");
 
         BizException ex = assertThrows(BizException.class,
-                () -> service.update(1L, updateRequest("一", 12L, null), TENANT, USER));
+                () -> service.update(1L, updateRequest("One", 12L, null), TENANT, USER));
         assertEquals(ErrorCode.CATEGORY_DEPTH_EXCEEDED.getCode(), ex.getCode());
     }
 
     @Test
     void updateMoveToRootAndToOtherSubtreeAllowed() {
-        category(1L, null, "编码");
-        category(2L, 1L, "前端");
-        category(3L, null, "测试");
+        category(1L, null, "Coding");
+        category(2L, 1L, "Frontend");
+        category(3L, null, "Testing");
 
-        CategoryVO toRoot = service.update(2L, updateRequest("前端", null, null), TENANT, USER);
+        CategoryVO toRoot = service.update(2L, updateRequest("Frontend", null, null), TENANT, USER);
         assertNull(toRoot.getParentId());
-        assertEquals("前端", toRoot.getPath());
+        assertEquals("Frontend", toRoot.getPath());
 
-        CategoryVO toOther = service.update(2L, updateRequest("前端", 3L, null), TENANT, USER);
-        assertEquals("测试 → 前端", toOther.getPath());
+        CategoryVO toOther = service.update(2L, updateRequest("Frontend", 3L, null), TENANT, USER);
+        assertEquals("Testing → Frontend", toOther.getPath());
     }
 
     @Test
     void deleteSuccessRemovesEmptyNode() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
 
         service.delete(1L, TENANT, USER);
 
@@ -469,8 +469,8 @@ class CategoryServiceTest {
 
     @Test
     void deleteWithChildrenRejected() {
-        category(1L, null, "编码");
-        category(2L, 1L, "前端");
+        category(1L, null, "Coding");
+        category(2L, 1L, "Frontend");
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(1L, TENANT, USER));
         assertEquals(ErrorCode.CATEGORY_DELETE_IN_USE.getCode(), ex.getCode());
@@ -479,7 +479,7 @@ class CategoryServiceTest {
 
     @Test
     void deleteWithSkillRefsRejected() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         skill(7L, TENANT);
         service.setSkillCategory(7L, 1L, TENANT, USER);
 
@@ -490,7 +490,7 @@ class CategoryServiceTest {
 
     @Test
     void setSkillCategoryTagsAndReturnsCategoryId() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         skill(7L, TENANT);
 
         Long result = service.setSkillCategory(7L, 1L, TENANT, USER);
@@ -502,7 +502,7 @@ class CategoryServiceTest {
 
     @Test
     void setSkillCategoryNullClearsExistingRef() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         skill(7L, TENANT);
         service.setSkillCategory(7L, 1L, TENANT, USER);
 
@@ -515,7 +515,7 @@ class CategoryServiceTest {
 
     @Test
     void setSkillCategoryMissingOrCrossTenantSkillThrows() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         skill(8L, OTHER_TENANT);
 
         BizException missing = assertThrows(BizException.class,
@@ -540,7 +540,7 @@ class CategoryServiceTest {
 
     @Test
     void setSkillCategoryReTagSameCategoryIsIdempotentUpsert() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         skill(7L, TENANT);
         service.setSkillCategory(7L, 1L, TENANT, USER);
 
@@ -552,7 +552,7 @@ class CategoryServiceTest {
 
     @Test
     void batchSetSkillCategoryReturnsPerItemResults() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         skill(7L, TENANT);
         skill(9L, TENANT);
 
@@ -561,7 +561,7 @@ class CategoryServiceTest {
 
         assertEquals(3, results.size());
         assertTrue(results.get(0).isSuccess());
-        assertEquals("已设置分类", results.get(0).getMessage());
+        assertEquals("Category assigned", results.get(0).getMessage());
         assertFalse(results.get(1).isSuccess());
         assertNotNull(results.get(1).getMessage());
         assertTrue(results.get(2).isSuccess());
@@ -570,7 +570,7 @@ class CategoryServiceTest {
 
     @Test
     void batchSetSkillCategoryDeduplicatesAndClears() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         skill(7L, TENANT);
         skill(9L, TENANT);
         service.setSkillCategory(7L, 1L, TENANT, USER);
@@ -581,7 +581,7 @@ class CategoryServiceTest {
 
         assertEquals(2, results.size());
         assertTrue(results.get(0).isSuccess());
-        assertEquals("已取消打标", results.get(0).getMessage());
+        assertEquals("Category assignment removed", results.get(0).getMessage());
         verify(skillCategoryRefDao).deleteByAsset(TENANT, "SKILL", 7L);
         verify(skillCategoryRefDao).deleteByAsset(TENANT, "SKILL", 9L);
     }
@@ -593,7 +593,7 @@ class CategoryServiceTest {
 
     @Test
     void mapCategoryIdsByAssetsReturnsOnlyTaggedAssets() {
-        category(1L, null, "编码");
+        category(1L, null, "Coding");
         skill(7L, TENANT);
         skill(9L, TENANT);
         skill(11L, TENANT);
@@ -612,21 +612,21 @@ class CategoryServiceTest {
 
     @Test
     void mapCategoryPathsCoversWholeTree() {
-        category(1L, null, "编码");
-        category(2L, 1L, "前端");
+        category(1L, null, "Coding");
+        category(2L, 1L, "Frontend");
 
         Map<Long, String> paths = service.mapCategoryPaths(TENANT);
 
-        assertEquals("编码", paths.get(1L));
-        assertEquals("编码 → 前端", paths.get(2L));
+        assertEquals("Coding", paths.get(1L));
+        assertEquals("Coding → Frontend", paths.get(2L));
     }
 
     @Test
     void categoryAndDescendantIdsIncludesWholeSubtree() {
-        category(1L, null, "一");
-        category(2L, 1L, "二");
-        category(3L, 2L, "三");
-        category(4L, 1L, "四");
+        category(1L, null, "One");
+        category(2L, 1L, "Two");
+        category(3L, 2L, "Three");
+        category(4L, 1L, "Four");
 
         List<Long> ids = service.categoryAndDescendantIds(TENANT, 1L);
 
@@ -643,21 +643,21 @@ class CategoryServiceTest {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
-        "name,分类名称最长 128 个字符,Category names cannot exceed 128 characters,10001,400",
-        "parent,上级分类不合法,The parent category is invalid,10001,400",
-        "missing,上级分类不存在,The parent category does not exist,34001,200",
-        "depth,分类层级不能超过 5 层,Category depth cannot exceed 5 levels,34006,200",
-        "move,移动后的分类层级不能超过 5 层,Category depth after moving cannot exceed 5 levels,34006,200",
-        "conflict,分类已被修改，请刷新后重试,The category has changed. Refresh and try again,10001,400",
-        "children,该分类包含子分类，请先迁移子分类,This category contains subcategories. Move them before deleting it,34004,200",
-        "refs,该分类仍被能力引用，请先迁移或取消能力打标,This category is still referenced by Skills. Move or remove their category assignments first,34004,200"
+        "name,Category names cannot exceed 128 characters,Category names cannot exceed 128 characters,10001,400",
+        "parent,The parent category is invalid,The parent category is invalid,10001,400",
+        "missing,The parent category does not exist,The parent category does not exist,34001,200",
+        "depth,Category depth cannot exceed 5 levels,Category depth cannot exceed 5 levels,34006,200",
+        "move,Category depth after moving cannot exceed 5 levels,Category depth after moving cannot exceed 5 levels,34006,200",
+        "conflict,The category has changed. Refresh and try again,The category has changed. Refresh and try again,10001,400",
+        "children,This category contains subcategories. Move them before deleting it,This category contains subcategories. Move them before deleting it,34004,200",
+        "refs,This category is still referenced by Skills. Move or remove their category assignments first,This category is still referenced by Skills. Move or remove their category assignments first,34004,200"
     })
     void ownedCategoryReasonsKeepRawDiagnosticsAndRenderBothLanguages(String branch, String raw, String en,
             String code, int status) {
-        category(1L, null, "<b>分类</b>");
+        category(1L, null, "<b>Category</b>");
         Runnable action;
         switch (branch) {
-            case "name" -> action = () -> service.create(createRequest("长".repeat(129), null, null), TENANT, USER);
+            case "name" -> action = () -> service.create(createRequest("L".repeat(129), null, null), TENANT, USER);
             case "parent" -> action = () -> service.create(createRequest("raw", 0L, null), TENANT, USER);
             case "missing" -> action = () -> service.create(createRequest("raw", 99L, null), TENANT, USER);
             case "depth" -> {
@@ -700,13 +700,13 @@ class CategoryServiceTest {
     void batchCurrentRestResultsRenderOwnedMessagesAndPreserveRawCatchIntent(String language) throws Exception {
         var locale = language.equals("en") ? java.util.Locale.US : java.util.Locale.CHINA;
         var cause = new IllegalStateException("external cause <b>{0}</b>");
-        var raw = new BizException(ErrorCode.SKILL_NOT_FOUND, "技能不存在");
-        var unknown = BizException.keyed(ErrorCode.SKILL_NOT_FOUND,"unknown.task23c",new Object[]{"raw"},"<b>外部</b>{0}",cause);
-        var custom = BizException.keyed(ErrorCode.PARAM_INVALID,"skill.category_id_required",new Object[]{},"缺少 categoryId 参数",cause);
+        var raw = new BizException(ErrorCode.SKILL_NOT_FOUND, "Skill not found");
+        var unknown = BizException.keyed(ErrorCode.SKILL_NOT_FOUND,"unknown.task23c",new Object[]{"raw"},"<b>External</b>{0}",cause);
+        var custom = BizException.keyed(ErrorCode.PARAM_INVALID,"skill.category_id_required",new Object[]{},"The categoryId parameter is required",cause);
         when(skillDao.findByIdForUpdate(8L)).thenThrow(raw);
         when(skillDao.findByIdForUpdate(9L)).thenThrow(unknown);
         when(skillDao.findByIdForUpdate(10L)).thenThrow(custom);
-        skill(7L,TENANT); category(1L,null,"已设置分类");
+        skill(7L,TENANT); category(1L,null,"Category assigned");
         com.aliyun.autowonder.context.AutoWonderContext.get().setCurrentWorkspaceId(TENANT);
         com.aliyun.autowonder.context.AutoWonderContext.get().setUserId(USER);
         org.springframework.context.i18n.LocaleContextHolder.setLocale(locale);
@@ -717,12 +717,12 @@ class CategoryServiceTest {
             assertTrue(response.isSuccess()); assertEquals("0",response.getCode());
             var items=response.getData(); assertEquals(List.of(7L,8L,9L,10L,11L),items.stream().map(BatchSkillCategoryResultVO::getSkillId).toList());
             assertEquals(List.of(true,false,false,false,false),items.stream().map(BatchSkillCategoryResultVO::isSuccess).toList());
-            assertEquals("技能不存在",items.get(1).getMessage()); assertEquals("<b>外部</b>{0}",items.get(2).getMessage());
-            assertEquals(cause,unknown.getCause()); assertEquals(cause,custom.getCause()); assertEquals("缺少 categoryId 参数",custom.getMessage());
-            assertEquals(language.equals("en")?"The categoryId parameter is required":"缺少 categoryId 参数",items.get(3).getMessage());
-            assertEquals(language.equals("en")?"Skill not found":"技能不存在",items.get(4).getMessage());
-            assertEquals(language.equals("en")?"Category assigned":"已设置分类",items.get(0).getMessage());
-            assertEquals(language.equals("en")?"Category assignment removed":"已取消打标",
+            assertEquals("Skill not found",items.get(1).getMessage()); assertEquals("<b>External</b>{0}",items.get(2).getMessage());
+            assertEquals(cause,unknown.getCause()); assertEquals(cause,custom.getCause()); assertEquals("The categoryId parameter is required",custom.getMessage());
+            assertEquals("The categoryId parameter is required",items.get(3).getMessage());
+            assertEquals("Skill not found",items.get(4).getMessage());
+            assertEquals("Category assigned",items.get(0).getMessage());
+            assertEquals("Category assignment removed",
                     service.batchSetSkillCategory(List.of(7L),null,TENANT,USER).get(0).getMessage());
             var json=new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(items.get(0));
             assertEquals(java.util.Set.of("skillId","success","message"),fieldNames(json));
@@ -733,7 +733,7 @@ class CategoryServiceTest {
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans={true,false})
     void freshBatchSuccessLabelsUseEnglishWithoutChangingAssignments(boolean clear) {
-        skill(7L,TENANT); category(1L,null,"已设置分类");
+        skill(7L,TENANT); category(1L,null,"Category assigned");
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         try {
             var item=service.batchSetSkillCategory(List.of(7L),clear?null:1L,TENANT,USER).get(0);

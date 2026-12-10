@@ -16,8 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * user_setting 的 DDL、全量 schema 与 mapper 三者必须始终对齐。
- * 三处各写一遍、彼此不校验，是这套代码库里已经踩过的坑（见 V019__align_system_setting_columns.sql）。
+ * The user_setting DDL, the full schema and the mapper must always stay aligned.
+ * Writing each of the three separately without cross-checking is a trap this codebase has already fallen into
+ * (see V019__align_system_setting_columns.sql).
  */
 class UserSettingSchemaContractTest {
 
@@ -51,15 +52,16 @@ class UserSettingSchemaContractTest {
         Set<String> schemaColumns = columnsOf(tableDefinition(Files.readString(SCHEMA), "user_setting"));
 
         assertEquals(migrationColumns, schemaColumns,
-                "运维按 migration 建表、排查看全量 schema，两者列不一致会直接误判线上结构");
+                "operations creates tables from the migration while troubleshooting reads the full schema; mismatched columns would directly misjudge the production structure");
         assertEquals(Set.of("id", "user_id", "setting_key", "value_json",
                 "gmt_create", "gmt_modified", "creator_id", "modifier_id", "is_deleted"), schemaColumns);
     }
 
     @Test
     void userSettingIsAGlobalTableWithoutWorkspaceScoping() throws Exception {
-        // 偏好属于用户本人：一旦带上 tenant_id / workspace_id，同一用户换个空间就会读回默认发送方式，
-        // 直接违反 FR-009「跨会话生效」。全局表约定见 docs/autowonder-schema.sql 头部与 `user` 表。
+        // Preferences belong to the user: with tenant_id / workspace_id, the same user switching workspaces would
+        // read back the default send method, directly violating FR-009 "effective across sessions". See the header
+        // of docs/autowonder-schema.sql and the `user` table for the global-table convention.
         String migration = Files.readString(MIGRATION);
         String table = tableDefinition(Files.readString(SCHEMA), "user_setting");
 
@@ -84,8 +86,9 @@ class UserSettingSchemaContractTest {
 
     @Test
     void uniqueKeyLookupSeesSoftDeletedRowsSoUpsertCanReviveInsteadOfClashing() throws Exception {
-        // uk_user_setting 不含 is_deleted，软删行仍占着唯一键槽位。findByUk 若跟着过滤 is_deleted，
-        // 「删除偏好 → 再改一次发送方式」就会走 insert 撞唯一键，用户侧表现为 500。
+        // uk_user_setting does not include is_deleted, so soft-deleted rows still occupy the unique-key slot. If
+        // findByUk also filtered is_deleted, "delete preference → change the send method again" would take the
+        // insert path and collide with the unique key, surfacing to the user as a 500.
         String findByUk = statement("findByUk", "select");
 
         assertTrue(findByUk.contains("user_id = #{userId}"), "findByUk must be scoped by user, got: " + findByUk);
@@ -132,7 +135,7 @@ class UserSettingSchemaContractTest {
         return matcher.group(1);
     }
 
-    /** 只取列定义行：索引行以 PRIMARY / UNIQUE / KEY 开头，不会命中行首反引号。 */
+    /** Takes only column-definition lines: index lines start with PRIMARY / UNIQUE / KEY and never match a leading backtick. */
     private static Set<String> columnsOf(String tableDefinition) {
         Set<String> columns = new LinkedHashSet<>();
         Matcher matcher = Pattern.compile("(?m)^\\s*`([a-z_0-9]+)`\\s").matcher(tableDefinition);

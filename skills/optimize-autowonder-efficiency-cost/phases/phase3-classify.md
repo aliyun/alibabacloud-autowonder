@@ -1,46 +1,46 @@
-# Phase 3: 问题归类与归因
+# Phase 3: Issue Classification and Attribution
 
-## 四类归属
+## Four Attribution Categories
 
-| 类别 | 判据 | 典型问题 |
+| Category | Criterion | Typical issues |
 |---|---|---|
-| **平台** | 平台执行器代码/机制缺陷;换客户仍存在 | 残留进程/事件缺失/契约不完备 |
-| **SDLC** | 步骤指令的措辞/结构/缺失导致浪费 | 不给预算/反事实禁令/散文输出 |
-| **Agent 定义** | Agent.md/Soul.md 的约束或声明不足 | 无正向规模界/重复 SDLC |
-| **环境** | 执行机器的配置/工具链缺失 | 浏览器未预装/npm 双源/端口冲突 |
+| **Platform** | defects in the platform executor code/mechanism; persist across clients | leftover processes / missing events / incomplete contract |
+| **SDLC** | waste caused by step-instruction wording/structure/omissions | no budget / counterfactual prohibitions / prose output |
+| **Agent definition** | insufficient constraints or declarations in Agent.md/Soul.md | no positive scale bounds / repeating the SDLC |
+| **Environment** | missing configuration/toolchain on the execution machine | browser not preinstalled / npm dual registries / port conflicts |
 
-## 归因原则
+## Attribution Principles
 
-1. 每个问题必须有**实证**(时间戳 + 命令 + 行为 + 结果),不允许"可能有问题"
-2. 按**是否已造成真实后果**排优先级,不按理论严重程度
-3. 平台问题**只报告不修** — 这是平台团队的事;SDLC/Agent 问题**给方案**
-4. 环境问题**报告 + 建议配置**,不假设用户环境
-5. **逐条结论回查(硬性要求)** — 进入 Phase 4 之前,把得出的**每一条**问题与结论挨个回顾日志复核:重新打开对应的执行日志/事件数据,确认每条都能落到具体的时间戳、命令或 agent 原话上,因果链条每一环都有数据支撑;**任何一条复核不通过(证据不足或存在反例)就降级标注或剔除**,不允许带着未经回查的结论进入优化方案。实证案例:"读 contract 导致 72s WAIT"的归因在回查中被证伪——另一个 dispatch 同样全文读取却无 WAIT 长尾,未回查就会把错误禁令写进指令
+1. Every issue must have **empirical evidence** (timestamp + command + behavior + result); "there might be a problem" is not allowed
+2. Prioritize by **whether real consequences have already occurred**, not by theoretical severity
+3. Platform issues are **reported only, not fixed** — that is the platform team's job; for SDLC/Agent issues, **provide a plan**
+4. Environment issues: **report + recommend configuration**; do not assume the user's environment
+5. **Re-check every conclusion (hard requirement)** — before entering Phase 4, go back through the logs and re-verify **each and every** issue and conclusion you reached: reopen the corresponding execution logs/event data and confirm each one lands on a specific timestamp, command, or the agent's exact words, with data supporting every link in the causal chain; **if any item fails re-checking (insufficient evidence or a counterexample), downgrade its label or remove it**; do not carry un-re-checked conclusions into the optimization plan. Empirical case: the attribution "reading the contract caused 72s of WAIT" was falsified on re-check — another dispatch also read the full text but had no long WAIT tail; without re-checking, a wrong prohibition would have been written into the instruction
 
-## 输出
+## Output
 
-创建 `~/aw-diagnosis-{date}/problem-taxonomy.md`:
+Create `~/aw-diagnosis-{date}/problem-taxonomy.md`:
 
 ```markdown
-# 问题分类
+# Problem Classification
 
-## A. 平台侧(仅报告)
-| 编号 | 问题 | 证据 | 影响 |
+## A. Platform side (report only)
+| No. | Issue | Evidence | Impact |
 ...
 
-## B. SDLC(给优化方案)
-| 编号 | 问题 | 证据 | 影响 | 建议 |
+## B. SDLC (provide optimization plan)
+| No. | Issue | Evidence | Impact | Recommendation |
 ...
 
-## C. Agent 定义(给重写方案)
-| 编号 | 问题 | 证据 | 影响 | 建议 |
+## C. Agent definition (provide rewrite plan)
+| No. | Issue | Evidence | Impact | Recommendation |
 ...
 
-## D. 环境(报告 + 配置建议)
-| 编号 | 问题 | 证据 | 建议 |
+## D. Environment (report + configuration recommendations)
+| No. | Issue | Evidence | Recommendation |
 ...
 
-## 修复优先级(按真实后果排序)
+## Fix priority (ordered by real consequences)
 1. ...
 2. ...
 ```

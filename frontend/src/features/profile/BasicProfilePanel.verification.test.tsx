@@ -16,7 +16,7 @@ function profile(overrides: Record<string, unknown> = {}) {
   return {
     id: 1,
     username: 'alice',
-    nickname: '爱丽丝',
+    nickname: 'Alice',
     email: 'alice@example.com',
     phone: '+86 138-0000-0000',
     emailVerified: false,
@@ -50,7 +50,7 @@ describe('BasicProfilePanel email verification', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setTokens('access', 'refresh');
-    useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com' });
+    useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: 'Alice', email: 'alice@example.com' });
   });
 
   it('verifies an unverified current email before saving', async () => {
@@ -70,12 +70,12 @@ describe('BasicProfilePanel email verification', () => {
 
     renderPanel();
     expect(await screen.findByDisplayValue('alice@example.com')).toBeInTheDocument();
-    expect(await screen.findByLabelText('新邮箱验证码')).toBeInTheDocument();
+    expect(await screen.findByLabelText('New email code')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
-    await screen.findByRole('button', { name: /秒后重发/ });
-    await userEvent.type(screen.getByLabelText('新邮箱验证码'), '123456');
-    await userEvent.click(screen.getByRole('button', { name: '保存修改' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    await screen.findByRole('button', { name: /Resend in/ });
+    await userEvent.type(screen.getByLabelText('New email code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(putBody).not.toBeNull());
     expect(putBody).toMatchObject({
@@ -99,19 +99,19 @@ describe('BasicProfilePanel email verification', () => {
     const hint = await screen.findByTestId('email-suffix-hint');
     expect(within(hint).getByText('@example.com')).toBeInTheDocument();
     expect(within(hint).getByText('@gmail.com')).toBeInTheDocument();
-    expect(screen.getByTestId('profile-email-verification-status')).toHaveTextContent(emailVerified ? '已验证' : '待验证');
+    expect(screen.getByTestId('profile-email-verification-status')).toHaveTextContent(emailVerified ? 'Verified' : 'Verification required');
     const status = screen.getByTestId('profile-email-verification-status');
     expect(status.closest('.ant-form-item-label')).not.toBeNull();
     expect(status.closest('.ant-form-item-extra')).toBeNull();
-    expect(status.closest('label')?.htmlFor).toBe(screen.getByLabelText('邮箱').id);
+    expect(status.closest('label')?.htmlFor).toBe(screen.getByLabelText('Email').id);
 
     verificationEnabled = false;
     await act(async () => { await queryClient.invalidateQueries({ queryKey: EMAIL_VERIFICATION_POLICY_QUERY_KEY }); });
     expect(await screen.findByTestId('email-suffix-hint')).toHaveTextContent('@example.com');
     await waitFor(() => expect(screen.queryByTestId('profile-email-verification-status')).toBeNull());
-    await waitFor(() => expect(screen.queryByLabelText('新邮箱验证码')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('New email code')).toBeNull());
     expect(screen.getByTestId('email-suffix-hint')).toHaveTextContent('@gmail.com');
-    expect(screen.getByLabelText('邮箱')).toHaveValue('alice@example.com');
+    expect(screen.getByLabelText('Email')).toHaveValue('alice@example.com');
 
     suffixRestrictionEnabled = false;
     await act(async () => { await queryClient.invalidateQueries({ queryKey: EMAIL_VERIFICATION_POLICY_QUERY_KEY }); });
@@ -126,14 +126,14 @@ describe('BasicProfilePanel email verification', () => {
 
     renderPanel();
     const email = await screen.findByDisplayValue('alice@example.com');
-    expect(screen.queryByLabelText('新邮箱验证码')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('New email code')).not.toBeInTheDocument();
 
     await userEvent.clear(email);
     await userEvent.type(email, 'new@example.com');
 
-    expect(await screen.findByLabelText('新邮箱验证码')).toBeInTheDocument();
-    // 原型在区头、身份卡和字段标签各有一枚状态标；这里只看字段标签那枚
-    expect(screen.getByTestId('profile-email-verification-status')).toHaveTextContent('待验证');
+    expect(await screen.findByLabelText('New email code')).toBeInTheDocument();
+    // The prototype shows a status badge in the section head, the identity card and the field label; here we only check the one on the field label.
+    expect(screen.getByTestId('profile-email-verification-status')).toHaveTextContent('Verification required');
   });
 
   it('hides the code entry when the email is verified and unchanged', async () => {
@@ -144,8 +144,8 @@ describe('BasicProfilePanel email verification', () => {
 
     renderPanel();
     expect(await screen.findByDisplayValue('alice@example.com')).toBeInTheDocument();
-    expect(screen.queryByLabelText('新邮箱验证码')).not.toBeInTheDocument();
-    expect(screen.getByTestId('profile-email-verification-status')).toHaveTextContent('已验证');
+    expect(screen.queryByLabelText('New email code')).not.toBeInTheDocument();
+    expect(screen.getByTestId('profile-email-verification-status')).toHaveTextContent('Verified');
   });
 
   it('reports a failed code send without changing the saved email', async () => {
@@ -157,11 +157,11 @@ describe('BasicProfilePanel email verification', () => {
     );
 
     renderPanel();
-    await screen.findByLabelText('新邮箱验证码');
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
+    await screen.findByLabelText('New email code');
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
 
     expect(await screen.findByText('boom')).toBeInTheDocument();
-    expect(screen.getByLabelText('邮箱')).toHaveValue('alice@example.com');
+    expect(screen.getByLabelText('Email')).toHaveValue('alice@example.com');
   });
 
   it('requires a requested code before saving a pending email', async () => {
@@ -171,11 +171,11 @@ describe('BasicProfilePanel email verification', () => {
     );
 
     renderPanel();
-    await screen.findByLabelText('新邮箱验证码');
-    await userEvent.type(screen.getByLabelText('新邮箱验证码'), '123456');
-    await userEvent.click(screen.getByRole('button', { name: '保存修改' }));
+    await screen.findByLabelText('New email code');
+    await userEvent.type(screen.getByLabelText('New email code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByText('请先发送验证码并填写')).toBeInTheDocument();
+    expect(await screen.findByText('Send a code and enter it first')).toBeInTheDocument();
   });
 
   it('clears the sent challenge when the target email changes again', async () => {
@@ -187,14 +187,14 @@ describe('BasicProfilePanel email verification', () => {
     );
 
     renderPanel();
-    const email = await screen.findByLabelText('邮箱');
-    await screen.findByLabelText('新邮箱验证码');
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
-    expect(await screen.findByRole('button', { name: /秒后重发/ })).toBeInTheDocument();
+    const email = await screen.findByLabelText('Email');
+    await screen.findByLabelText('New email code');
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByRole('button', { name: /Resend in/ })).toBeInTheDocument();
 
     await userEvent.clear(email);
     await userEvent.type(email, 'other@example.com');
 
-    expect(await screen.findByRole('button', { name: '发送验证码' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Send code' })).toBeInTheDocument();
   });
 });

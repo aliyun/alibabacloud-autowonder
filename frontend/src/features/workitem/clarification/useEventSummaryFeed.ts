@@ -26,8 +26,8 @@ export function isEventDisplayAuthDenied(error: unknown): boolean {
 /**
  * Durable cursors recover dropped pushes; live and recovered events share one logical identity.
  *
- * <p>`keepAllEvents` 关闭 1000 事件窗口裁剪：可见性只影响是否读，已显示事件不因窗口上限消失。
- * <p>`atomicHistory` 让已完成轮次在一个 tick 内读完并一次提交，不再逐页长出或整批替换窗口。
+ * <p>`keepAllEvents` disables trimming of the 1000-event window: visibility only affects whether we read; displayed events never disappear because of the window cap.
+ * <p>`atomicHistory` lets a completed turn be fully read within one tick and committed at once, instead of growing page by page or replacing the window in bulk.
  */
 export function useEventSummaryFeed({ source, conversationId, turnId, enabled, processing,
   retainBusinessText = false, keepAllEvents = false, atomicHistory = false }: {
@@ -66,7 +66,7 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
   const unregister = useRef(new Map<number, () => void>());
   const restoreControllers = useRef(new Set<AbortController>());
   const windowAnchor = useRef<number | null>(null);
-  /** 历史窗口导航批次在途：同一次阅读只允许一个批次改写显示窗口。 */
+  /** A history-window navigation batch is in flight: only one batch may rewrite the display window per reading session. */
   const navigating = useRef(false);
   const highestRevision = useRef(0);
   const liveItems = useRef(new Map<string, EventSummaryItem>());
@@ -74,7 +74,7 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
   const enabledRef = useRef(enabled); enabledRef.current = enabled;
   const pendingLive = useRef(new Map<string, ConversationRealtimeEvent>());
   const cacheOwner = useRef(Symbol('conversation-event-cache'));
-  /** 原子历史批次在途：期间的合并不逐页提交，整批结束后一次呈现。 */
+  /** Atomic history batches in flight: merges during them are not committed page by page; the whole batch is presented at once when it ends. */
   const atomicBatches = useRef(new Set<symbol>());
   const liveTimer = useRef<ReturnType<typeof setTimeout>>();
   const clearLive = useCallback(() => {
@@ -102,10 +102,10 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
     return matches.at(-1)?.[0] ?? 0;
   }, []);
   const commitItems = useCallback(() => {
-    // 原子批次期间只累积，整批结束由 runTick 统一提交，避免逐页重绘。
+    // During an atomic batch only accumulate; runTick commits once when the whole batch ends, avoiding per-page repaints.
     if (atomicBatches.current.size > 0) return;
-    // 稳定呈现模式长期保留全部摘要条目；只为正文被预算淘汰的条目登记恢复入口，
-    // 避免超长轮次持有与事件数同阶的无用闭包。
+    // Stable-presentation mode keeps all summary entries long-term; register a restore entry only for items whose body was evicted by the budget,
+    // so an overlong turn does not hold useless closures on the order of the event count.
     const restoreEvicted = (item: EventSummaryItem) => {
       if (unregister.current.has(item.eventId) || conversationId == null || turnId == null) return;
       const key = logicalKey(item);
@@ -120,8 +120,8 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
           const restored = page.items.find(candidate => logicalKey(candidate) === key);
           if (!restored?.payload) return;
           const current = itemsRef.current.get(key);
-          // 显式恢复即钉住：把条目提升到 Map 尾部，预算扫描（新→旧）最后才可能淘汰它，
-          // 后续轮询/合并提交不会再把刚恢复的正文清掉（与基线 delete+set 语义一致）。
+          // Explicit restore pins the entry: promote it to the tail of the Map so the budget scan (new → old) can only evict it last,
+          // and later polling/merge commits will not clear the just-restored body (consistent with the baseline delete+set semantics).
           itemsRef.current.delete(key);
           itemsRef.current.set(key, { ...restored, contentWindow: current?.contentWindow
             ? { ...current.contentWindow, evicted: false } : restored.contentWindow });
@@ -245,7 +245,7 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
     const payload = detail.version === 'v2-semantic'
       ? JSON.stringify(semanticContent(parts, item.eventType)) : parts.join('');
     const key = logicalKey(item);
-    // 分段恢复同样“恢复即钉住”：只有被淘汰过的条目才提升插入顺序，首次补正文不改预算优先级。
+    // Segment restore also "pins on restore": only entries that were evicted get their insertion order promoted; a first-time body fill does not change budget priority.
     if (itemsRef.current.get(key)?.contentWindow?.evicted) itemsRef.current.delete(key);
     itemsRef.current.set(key, { ...item, payload, contentWindow: detail.version === 'v2-semantic'
       ? { key: `${conversationId}:${turnId}:${item.eventId}`, first, last, total: item.totalSegments ?? last + 1 } : undefined });
@@ -253,8 +253,8 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
   }, [commitItems, conversationId, turnId]);
 
   /**
-   * 稳定呈现模式（澄清历史与实时）必须读完：已显示内容不再因窗口上限被裁剪或替换。
-   * 其余入口沿用有界窗口，填满后只靠阅读动作续读；运行中、尾部未发布时仍需继续续读。
+   * Stable-presentation mode (clarification history and live) must read to the end: displayed content is no longer trimmed or replaced because of the window cap.
+   * Other entries keep the bounded window; once full, further reading is driven only by read actions; while running and the tail is unpublished, keep reading on.
    */
   const autoReadsHistory = useCallback(() => stableHistory
     || processing
@@ -265,10 +265,10 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
     if (!enabled || authDeniedRef.current || conversationId == null || turnId == null
       || (typeof document !== 'undefined' && document.hidden)) return;
     if (inFlight.current) { requested.current = true; return; }
-    // 历史导航在途时不读自动游标分页，只补详情：旧游标回读会与导航窗口交错。
+    // While history navigation is in flight, do not read auto-cursor pages, only fill in details: reading back with the old cursor would interleave with the navigation window.
     if (navigating.current) hydrateOnly = true;
     inFlight.current = true;
-    // 原子历史：整轮历史在一次 tick 内读完，期间不提交，结束后一次呈现。
+    // Atomic history: the whole turn's history is read within one tick, with no commits during it; presented once at the end.
     const batchToken = atomicHistory && !processing ? Symbol('atomic-history') : null;
     const atomic = batchToken != null;
     if (batchToken) atomicBatches.current.add(batchToken);
@@ -404,7 +404,7 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
     } finally {
       if (epoch === epochRef.current) { inFlight.current = false; setLoading(false); setHydrating(false); }
       if (batchToken) atomicBatches.current.delete(batchToken);
-      // 中止（切走/隐藏）时不提交半轮历史，保留累积数据供下次续读后一次性呈现。
+      // On abort (switching away / hidden), do not commit a half-read turn of history; keep the accumulated data to present at once after the next resumed read.
       if (batchToken && settled && epoch === epochRef.current) { commitItems(); refreshBusinessText(); }
     }
   }, [atomicHistory, autoReadsHistory, commitItems, conversationId, enabled, merge, processing, publishWindow, refreshBusinessText, rememberPage, retainBusinessText, turnId]);
@@ -413,7 +413,7 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
   useEffect(() => {
     if (conversationId == null || turnId == null || !enabled) return;
     const restore = async (cursor: number, latest = false) => {
-      // 同一窗口一次只跑一个导航批次：早晚两侧的导航不得互相反向重入或交错改写窗口。
+      // Only one navigation batch runs per window at a time: earlier/later navigation must not re-enter in the opposite direction or interleave window rewrites.
       if (navigating.current) return;
       navigating.current = true;
       let navigated = false;
@@ -439,7 +439,7 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
         navigated = true;
       } catch { if (!controller.signal.aborted && epoch === epochRef.current) setError(true); }
       finally { restoreControllers.current.delete(controller); navigating.current = false; }
-      // 批次结束后只补详情，不再用导航前的自动游标回读摘要分页。
+      // After the batch ends, only fill in details; do not read summary pages back with the pre-navigation auto cursor.
       if (navigated) void runRef.current(false, true);
     };
     const prefix = `history:${conversationId}:${turnId}`;
@@ -464,7 +464,7 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
 
   useEffect(() => {
     epochRef.current++; controllerRef.current?.abort(); inFlight.current = false;
-    // 切换会话/轮次时上一个导航批次已中止，守卫必须随之释放，否则新窗口首个 tick 会被降级。
+    // When switching conversation/turn the previous navigation batch was aborted, so the guard must be released too; otherwise the new window's first tick would be degraded.
     navigating.current = false;
     clearLive();
     authDeniedRef.current = false; cursorRef.current = 0; failures.current = 0;
@@ -490,8 +490,8 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
     if (!enabled || conversationId == null || turnId == null || authDenied) {
       controllerRef.current?.abort();
       if (!enabled) {
-        // 可见性只决定是否继续读取：已加载的过程事件与展开状态必须保留，
-        // 重新可见时从已存游标与已显示窗口续读，而不是清空后从起点重放。
+        // Visibility only decides whether to keep reading: loaded process events and expansion state must be preserved;
+        // on becoming visible again, resume from the stored cursor and displayed window instead of clearing and replaying from the start.
         clearLive();
         for (const controller of restoreControllers.current) controller.abort(); restoreControllers.current.clear();
       }
@@ -501,13 +501,13 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       if (cancelled || authDeniedRef.current) return;
-      // 隐藏页不读也不排下一拍，避免中止后在后台空转；恢复可见由 visibilitychange 驱动。
+      // A hidden page neither reads nor schedules the next tick, avoiding idle spinning in the background after an abort; becoming visible again is driven by visibilitychange.
       if (typeof document !== 'undefined' && document.hidden) return;
-      // 完成态窗口已满但仍有更早分页：不再自动推进，等待窗口导航或已发布通知触发的续读。
+      // Terminal state with a full window but earlier pages still available: stop auto-advancing and wait for window navigation or a publish-notification-triggered resumed read.
       if (moreRef.current && !autoReadsHistory()) return;
       const caughtUp = TERMINAL_PREPARATION.includes(statusRef.current) && !moreRef.current && !processing;
-      // 稳定呈现模式追平终态后不再空转轮询；尾部补齐由发布通知、断线重连与可见性恢复驱动。
-      // 读期间收到的显式请求仍要补一拍，DEFERRED 也仍需重试，二者不在此停止。
+      // In stable-presentation mode, stop idle polling once caught up to the terminal state; tail catch-up is driven by publish notifications, reconnects and visibility recovery.
+      // Explicit requests received during a read still need an extra tick, and DEFERRED still needs retries; neither stops here.
       if (stableHistory && caughtUp && statusRef.current !== 'DEFERRED' && !requested.current) return;
       const immediate = requested.current || moreRef.current; requested.current = false;
       const delay = failures.current ? eventDisplayBackoffMs(failures.current)
@@ -572,12 +572,12 @@ export function useEventSummaryFeed({ source, conversationId, turnId, enabled, p
     if (items.length) {
       const first = Math.min(...items.map(item => item.revision ?? item.eventSeq));
       const last = Math.max(...items.map(item => item.revision ?? item.eventSeq));
-      // 完成态不再自动追赶整轮历史，窗口外分页靠已发布水位给出更早/更晚阅读入口；
-      // 运行中仍按已加载的最大事件判断，避免实时追加时凭空出现「更晚」边界。
+      // In the terminal state, stop auto-catching-up on the whole turn's history; pages outside the window get earlier/later reading entries via the published watermark;
+      // while running, still judge by the highest loaded event, so a "later" boundary does not appear out of nowhere during live appends.
       const total = processing ? highestRevision.current : Math.max(highestRevision.current, watermark);
-      // 稳定呈现模式已读全整轮且不裁剪，不存在需要整批替换的窗口，也就不提供边界导航。
-      // 「更早」只在窗口本身是满的、或已通过窗口导航离开过起点时才存在，
-      // 否则单条 revision 偏大的事件会被误判成还有更早分页。
+      // Stable-presentation mode has read the whole turn without trimming, so there is no window needing bulk replacement and thus no boundary navigation.
+      // "Earlier" exists only when the window itself is full, or window navigation has already left the starting point;
+      // otherwise a single event with an oversized revision would be misjudged as having earlier pages.
       if (!stableHistory && (items.length === MAX_CACHED_EVENTS || windowAnchor.current != null)) {
         if (first > 1) nodes.unshift({ id: 'history-earlier', kind: 'text', turnId: turnId ?? 0,
           eventSeq: 0, text: '', contentWindow: { key: `history:${conversationId}:${turnId}:earlier`,

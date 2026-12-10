@@ -28,7 +28,7 @@ function renderPage() {
       <MemoryRouter initialEntries={['/scheduled-tasks/new']}>
         <Routes>
           <Route path="/scheduled-tasks/new" element={<ScheduledTaskCreatePage />} />
-          <Route path="/scheduled-tasks/:id" element={<div>任务详情</div>} />
+          <Route path="/scheduled-tasks/:id" element={<div>Task detail</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -40,23 +40,23 @@ function renderPage() {
 afterEach(() => { vi.restoreAllMocks(); });
 
 const SQUAD_HANDLERS = [
-  http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 1, name: '研发小队', description: '', memberCount: 1, gmtCreate: '' }] })),
-  http.get('/api/squads/1/members', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ agentId: 11, agentName: '回归工程师', roleCode: 'TEST', sdlcId: null }] })),
+  http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 1, name: 'Development squad', description: '', memberCount: 1, gmtCreate: '' }] })),
+  http.get('/api/squads/1/members', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ agentId: 11, agentName: 'Regression engineer', roleCode: 'TEST', sdlcId: null }] })),
 ];
 
-const createHandler = () => http.post('/api/scheduled-tasks', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 9, name: '主干夜间回归', status: 'PAUSED', version: 3 } }));
+const createHandler = () => http.post('/api/scheduled-tasks', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 9, name: 'Main branch nightly regression', status: 'PAUSED', version: 3 } }));
 const uploadHandler = (body: Record<string, unknown>) => http.post('/api/scheduled-tasks/9/documents', () => HttpResponse.json(body));
 const enableHandler = (body: Record<string, unknown>) => http.post('/api/scheduled-tasks/9/enable', () => HttpResponse.json(body));
 const ok = { success: true, code: '0', message: '', data: [] };
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, container: HTMLElement, documentName?: string) {
-  await user.type(screen.getByLabelText('任务名称'), '主干夜间回归');
-  await user.type(screen.getByLabelText('任务指令'), '每天对主干进行回归并汇总结果。');
-  await user.click(screen.getByLabelText('小队'));
-  await user.click(await screen.findByText('研发小队'));
-  await user.click(screen.getByLabelText('首个数字员工'));
-  await user.click(await screen.findByText('回归工程师'));
-  await user.click(screen.getByText('每天'));
+  await user.type(screen.getByLabelText('Task name'), 'Main branch nightly regression');
+  await user.type(screen.getByLabelText('Task instruction'), 'Run regression on the main branch daily and summarize the results.');
+  await user.click(screen.getByLabelText('Squad'));
+  await user.click(await screen.findByText('Development squad'));
+  await user.click(screen.getByLabelText('Initial Agent'));
+  await user.click(await screen.findByText('Regression engineer'));
+  await user.click(screen.getByText('Daily'));
   if (!documentName) return;
   const input = container.querySelector('input[type="file"]') as HTMLInputElement;
   // fireEvent reaches the input regardless of any accept filtering, like an OS file dialog handing over an unsupported type.
@@ -92,8 +92,8 @@ describe('ScheduledTaskCreatePage', () => {
   it('submits canonical cron and selected squad agent', async () => {
     let lastBody: Record<string, unknown> | null = null;
     server.use(
-      http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 1, name: '研发小队', description: '', memberCount: 1, gmtCreate: '' }] })),
-      http.get('/api/squads/1/members', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ agentId: 11, agentName: '回归工程师', roleCode: 'TEST', sdlcId: null }] })),
+      http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 1, name: 'Development squad', description: '', memberCount: 1, gmtCreate: '' }] })),
+      http.get('/api/squads/1/members', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ agentId: 11, agentName: 'Regression engineer', roleCode: 'TEST', sdlcId: null }] })),
       http.post('/api/scheduled-tasks', async ({ request }) => {
         lastBody = await request.json() as Record<string, unknown>;
         return HttpResponse.json({ success: true, code: '0', message: '', data: { id: 9, ...lastBody, status: 'ACTIVE', version: 0 } });
@@ -101,29 +101,29 @@ describe('ScheduledTaskCreatePage', () => {
     );
 
     renderPage();
-    expect(screen.getByRole('button', { name: '返回定时任务列表' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to scheduled task list' })).toBeInTheDocument();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('任务名称'), '主干夜间回归');
-    await user.type(screen.getByLabelText('任务指令'), '每天对主干进行回归并汇总结果。');
-    await user.click(screen.getByLabelText('小队'));
-    await user.click(await screen.findByText('研发小队'));
-    await user.click(screen.getByLabelText('首个数字员工'));
-    await user.click(await screen.findByText('回归工程师'));
-    await user.click(screen.getByText('每天'));
-    await user.click(screen.getByRole('button', { name: '创建并启用' }));
+    await user.type(screen.getByLabelText('Task name'), 'Main branch nightly regression');
+    await user.type(screen.getByLabelText('Task instruction'), 'Run regression on the main branch daily and summarize the results.');
+    await user.click(screen.getByLabelText('Squad'));
+    await user.click(await screen.findByText('Development squad'));
+    await user.click(screen.getByLabelText('Initial Agent'));
+    await user.click(await screen.findByText('Regression engineer'));
+    await user.click(screen.getByText('Daily'));
+    await user.click(screen.getByRole('button', { name: 'Create and enable' }));
 
     await waitFor(() => expect(lastBody).toMatchObject({
-      name: '主干夜间回归', squadId: 1, initialAgentId: 11,
+      name: 'Main branch nightly regression', squadId: 1, initialAgentId: 11,
       scheduleType: 'CRON', cronExpression: '0 0 2 * * *',
       timezone: 'Asia/Shanghai', sessionMode: 'ISOLATED', overlapPolicy: 'SKIP',
     }));
-    expect(await screen.findByText('任务详情')).toBeInTheDocument();
+    expect(await screen.findByText('Task detail')).toBeInTheDocument();
   });
 
   it('renders the server-authoritative preview and selected Agent SDLC context', async () => {
     server.use(
-      http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 1, name: '研发小队', description: '', memberCount: 1, gmtCreate: '' }] })),
-      http.get('/api/squads/1/members', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ agentId: 11, agentName: '回归工程师', roleCode: 'TEST', sdlcName: '回归流程', sdlcSteps: [{ id: 100, stepOrder: 1, name: '执行回归', handlerType: 'AGENT', handlerRoleRef: null }] }] })),
+      http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 1, name: 'Development squad', description: '', memberCount: 1, gmtCreate: '' }] })),
+      http.get('/api/squads/1/members', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ agentId: 11, agentName: 'Regression engineer', roleCode: 'TEST', sdlcName: 'Regression workflow', sdlcSteps: [{ id: 100, stepOrder: 1, name: 'Run regression', handlerType: 'AGENT', handlerRoleRef: null }] }] })),
       http.get('/api/scheduled-tasks/preview', ({ request }) => {
         const params = new URL(request.url).searchParams;
         expect(params.get('cronExpression')).toBe('0 0 2 * * *');
@@ -142,21 +142,21 @@ describe('ScheduledTaskCreatePage', () => {
     server.use(
       ...SQUAD_HANDLERS,
       createHandler(),
-      uploadHandler({ success: false, code: 'PARAM_INVALID', message: '仅支持 .md/.txt/.html/.pdf/.png/.jpg/.webp 格式', traceId: 'trace-upload-1' }),
+      uploadHandler({ success: false, code: 'PARAM_INVALID', message: 'Only .md/.txt/.html/.pdf/.png/.jpg/.webp formats are supported', traceId: 'trace-upload-1' }),
     );
     const user = userEvent.setup();
     const { container } = renderPage();
     await fillForm(user, container, 'spec.docx');
 
-    await user.click(screen.getByRole('button', { name: '创建并启用' }));
+    await user.click(screen.getByRole('button', { name: 'Create and enable' }));
 
     await waitFor(() => expect(errorSpy).toHaveBeenCalledWith(
-      '任务已保存为暂停，需求文档上传失败：仅支持 .md/.txt/.html/.pdf/.png/.jpg/.webp 格式；请在任务详情重试上传后再启用。',
+      'Task saved as paused; requirement document upload failed: Only .md/.txt/.html/.pdf/.png/.jpg/.webp formats are supported. Retry the upload in task details before enabling it.',
     ));
     // code and traceId stay out of the user-facing copy.
     expect(String(errorSpy.mock.calls[0][0])).not.toContain('trace-upload-1');
     expect(String(errorSpy.mock.calls[0][0])).not.toContain('PARAM_INVALID');
-    expect(await screen.findByText('任务详情')).toBeInTheDocument();
+    expect(await screen.findByText('Task detail')).toBeInTheDocument();
   });
 
   it('falls back to the generic copy when the backend message is blank', async () => {
@@ -170,12 +170,12 @@ describe('ScheduledTaskCreatePage', () => {
     const { container } = renderPage();
     await fillForm(user, container, 'spec.md');
 
-    await user.click(screen.getByRole('button', { name: '创建并启用' }));
+    await user.click(screen.getByRole('button', { name: 'Create and enable' }));
 
     await waitFor(() => expect(errorSpy).toHaveBeenCalledWith(
-      '任务已保存为暂停，需求文档上传失败；请在任务详情重试上传后再启用。',
+      'Task saved as paused; requirement document upload failed. Retry the upload in task details before enabling it.',
     ));
-    expect(await screen.findByText('任务详情')).toBeInTheDocument();
+    expect(await screen.findByText('Task detail')).toBeInTheDocument();
   });
 
   it('surfaces the backend reason when enabling an uploaded task fails', async () => {
@@ -184,18 +184,18 @@ describe('ScheduledTaskCreatePage', () => {
       ...SQUAD_HANDLERS,
       createHandler(),
       uploadHandler(ok),
-      enableHandler({ success: false, code: 'CONFLICT', message: '版本号已过期，请刷新后重试', traceId: null }),
+      enableHandler({ success: false, code: 'CONFLICT', message: 'The version has expired. Refresh and try again', traceId: null }),
     );
     const user = userEvent.setup();
     const { container } = renderPage();
     await fillForm(user, container, 'spec.md');
 
-    await user.click(screen.getByRole('button', { name: '创建并启用' }));
+    await user.click(screen.getByRole('button', { name: 'Create and enable' }));
 
     await waitFor(() => expect(errorSpy).toHaveBeenCalledWith(
-      '需求文档已上传，但启用失败：版本号已过期，请刷新后重试；任务仍为暂停状态，请在任务详情重试启用。',
+      'Requirement documents uploaded, but enabling failed: The version has expired. Refresh and try again. The task is still paused; retry enabling it in task details.',
     ));
-    expect(await screen.findByText('任务详情')).toBeInTheDocument();
+    expect(await screen.findByText('Task detail')).toBeInTheDocument();
   });
 
   it('falls back to the generic enable copy when the backend message is blank', async () => {
@@ -210,12 +210,12 @@ describe('ScheduledTaskCreatePage', () => {
     const { container } = renderPage();
     await fillForm(user, container, 'spec.md');
 
-    await user.click(screen.getByRole('button', { name: '创建并启用' }));
+    await user.click(screen.getByRole('button', { name: 'Create and enable' }));
 
     await waitFor(() => expect(errorSpy).toHaveBeenCalledWith(
-      '需求文档已上传，但启用失败；任务仍为暂停状态，请在任务详情重试启用。',
+      'Requirement documents uploaded, but enabling failed. The task is still paused; retry enabling it in task details.',
     ));
-    expect(await screen.findByText('任务详情')).toBeInTheDocument();
+    expect(await screen.findByText('Task detail')).toBeInTheDocument();
   });
 
   it('still reports success when upload and enable both succeed', async () => {
@@ -226,11 +226,11 @@ describe('ScheduledTaskCreatePage', () => {
     const { container } = renderPage();
     await fillForm(user, container, 'spec.md');
 
-    await user.click(screen.getByRole('button', { name: '创建并启用' }));
+    await user.click(screen.getByRole('button', { name: 'Create and enable' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('定时任务已创建并启用'));
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Scheduled task created and enabled'));
     expect(errorSpy).not.toHaveBeenCalled();
-    expect(await screen.findByText('任务详情')).toBeInTheDocument();
+    expect(await screen.findByText('Task detail')).toBeInTheDocument();
   });
 
   it('skips document upload and enable when no document is attached', async () => {
@@ -247,9 +247,9 @@ describe('ScheduledTaskCreatePage', () => {
     const { container } = renderPage();
     await fillForm(user, container);
 
-    await user.click(screen.getByRole('button', { name: '创建并启用' }));
+    await user.click(screen.getByRole('button', { name: 'Create and enable' }));
 
-    await waitFor(() => expect(screen.getByText('任务详情')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Task detail')).toBeInTheDocument());
     expect(uploadCalled).toBe(false);
     expect(enableCalled).toBe(false);
     expect(errorSpy).not.toHaveBeenCalled();
@@ -266,7 +266,7 @@ describe('ScheduledTaskCreatePage document upload', () => {
   it('allows all file types and advertises paste', () => {
     const { container } = renderPage();
     expect(documentInput(container).accept).toBe('');
-    expect(screen.getByText(/Ctrl\/Cmd\+V 粘贴截图/)).toBeInTheDocument();
+    expect(screen.getByText(/paste screenshots with Ctrl\/Cmd\+V/)).toBeInTheDocument();
   });
 
   it('accepts Excel through change', async () => {
@@ -282,7 +282,7 @@ describe('ScheduledTaskCreatePage document upload', () => {
 
     fireEvent.change(documentInput(container), { target: { files: [new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.pdf', { type: 'application/pdf' })] } });
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('单个附件大小不能超过 5 MB'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Each attachment must be 5 MB or smaller.'));
     expect(screen.queryByText('big.pdf')).not.toBeInTheDocument();
   });
 
@@ -293,7 +293,7 @@ describe('ScheduledTaskCreatePage document upload', () => {
 
     fireEvent.change(documentInput(container), { target: { files: heavy } });
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('需求/设计上下文总大小不能超过 20 MB'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Requirement and design attachments must total 20 MB or less.'));
     expect(errorSpy).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('heavy-0.pdf')).not.toBeInTheDocument();
   });
@@ -308,7 +308,7 @@ describe('ScheduledTaskCreatePage document upload', () => {
 
     fireEvent.change(documentInput(container), { target: { files: [new File(['x'], 'doc-10.md', { type: 'text/markdown' })] } });
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('最多上传 10 个需求/设计上下文附件'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Upload up to 10 requirement and design attachments.'));
     expect(screen.queryByText('doc-10.md')).not.toBeInTheDocument();
     expect(screen.getByText('doc-0.md')).toBeInTheDocument();
     expect(screen.getByText('doc-9.md')).toBeInTheDocument();
@@ -322,7 +322,7 @@ describe('ScheduledTaskCreatePage document upload', () => {
     await screen.findByText('spec.md');
     fireEvent.change(documentInput(container), { target: { files: [new File(['b'], 'spec.md', { type: 'text/markdown' })] } });
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('附件已存在：spec.md'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('An attachment named spec.md already exists.'));
     expect(screen.getAllByText('spec.md')).toHaveLength(1);
   });
 
@@ -334,7 +334,7 @@ describe('ScheduledTaskCreatePage document upload', () => {
       target: { files: [new File(['a'], 'twice.md', { type: 'text/markdown' }), new File(['b'], 'twice.md', { type: 'text/markdown' })] },
     });
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('附件已存在：twice.md'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('An attachment named twice.md already exists.'));
     expect(screen.queryByText('twice.md')).not.toBeInTheDocument();
   });
 
@@ -344,17 +344,17 @@ describe('ScheduledTaskCreatePage document upload', () => {
     const dropzone = screen.getByTestId('scheduled-task-document-dropzone');
 
     fireEvent.drop(dropzone, { dataTransfer: { types: ['Files'], files: [], items: [{ kind: 'file', webkitGetAsEntry: () => ({ isDirectory: true }) }] } });
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('不支持上传文件夹，请拖入文件'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Folders cannot be uploaded. Drop files instead.'));
 
     fireEvent.drop(dropzone, { dataTransfer: { types: ['text/uri-list'], files: [], items: [{ kind: 'string', getAsFile: () => null }] } });
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('未识别到可上传的文件，请拖入本地文件'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('No uploadable files found. Drop files from your device.'));
   });
 
   it('accepts a document dropped on the dragger', async () => {
     renderPage();
 
     // rc-upload binds its drop handler to the inner button span, which is what sits under the pointer.
-    fireEvent.drop(screen.getByText(/点击或拖拽上传需求文档/), { dataTransfer: fileTransfer([new File(['x'], 'plan.md', { type: 'text/markdown' })]) });
+    fireEvent.drop(screen.getByText(/Click or drag requirement documents here/), { dataTransfer: fileTransfer([new File(['x'], 'plan.md', { type: 'text/markdown' })]) });
 
     expect(await screen.findByText('plan.md')).toBeInTheDocument();
   });
@@ -362,7 +362,7 @@ describe('ScheduledTaskCreatePage document upload', () => {
   it('accepts Excel through drop', async () => {
     renderPage();
     const file = new File(['sheet'], 'notes.xlsx', { type: 'application/vnd.ms-excel' });
-    fireEvent.drop(screen.getByText(/点击或拖拽上传需求文档/), { dataTransfer: fileTransfer([file]) });
+    fireEvent.drop(screen.getByText(/Click or drag requirement documents here/), { dataTransfer: fileTransfer([file]) });
     expect(await screen.findByText('notes.xlsx')).toBeInTheDocument();
   });
 
@@ -371,9 +371,9 @@ describe('ScheduledTaskCreatePage document upload', () => {
     renderPage();
     const eleven = Array.from({ length: 11 }, (_, index) => new File(['x'], `drop-${index}.md`, { type: 'text/markdown' }));
 
-    fireEvent.drop(screen.getByText(/点击或拖拽上传需求文档/), { dataTransfer: fileTransfer(eleven) });
+    fireEvent.drop(screen.getByText(/Click or drag requirement documents here/), { dataTransfer: fileTransfer(eleven) });
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('最多上传 10 个需求/设计上下文附件'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Upload up to 10 requirement and design attachments.'));
     expect(screen.queryByText('drop-0.md')).not.toBeInTheDocument();
   });
 
@@ -408,9 +408,9 @@ describe('ScheduledTaskCreatePage document upload', () => {
     expect(fireEvent.paste(dropzone, { clipboardData: fileTransfer([screenshot()]) })).toBe(false);
     const pastedItem = await screen.findByText(/^粘贴-\d{8}-\d{6}-\d+\.png$/);
 
-    await user.click(screen.getByRole('button', { name: '创建并启用' }));
+    await user.click(screen.getByRole('button', { name: 'Create and enable' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('定时任务已创建并启用'));
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Scheduled task created and enabled'));
     expect(errorSpy).not.toHaveBeenCalled();
     expect(uploadContentType).toContain('multipart/form-data');
     const uploaded = appendSpy.mock.calls.filter(([field]) => field === 'files').map(([, value]) => value as File);
@@ -446,7 +446,7 @@ describe('ScheduledTaskCreatePage document upload', () => {
     renderPage();
     const textOnly = { types: ['text/plain'], files: [], items: [{ kind: 'string', getAsFile: () => null }] };
 
-    expect(fireEvent.paste(screen.getByLabelText('任务指令'), { clipboardData: textOnly })).toBe(true);
+    expect(fireEvent.paste(screen.getByLabelText('Task instruction'), { clipboardData: textOnly })).toBe(true);
     expect(fireEvent.paste(screen.getByTestId('scheduled-task-document-dropzone'), { clipboardData: textOnly })).toBe(true);
     expect(errorSpy).not.toHaveBeenCalled();
   });
@@ -454,11 +454,11 @@ describe('ScheduledTaskCreatePage document upload', () => {
 
 describe('backendErrorMessage', () => {
   it('reads the message of the ApiError produced by the shared interceptor', () => {
-    expect(backendErrorMessage(new ApiError('PARAM_INVALID', '单文件不能超过 5MB', 'trace-1'))).toBe('单文件不能超过 5MB');
+    expect(backendErrorMessage(new ApiError('PARAM_INVALID', 'A single file cannot exceed 5 MB', 'trace-1'))).toBe('A single file cannot exceed 5 MB');
   });
 
   it('reads the message of a plain Error and trims surrounding whitespace', () => {
-    expect(backendErrorMessage(new Error('  网络异常  '))).toBe('网络异常');
+    expect(backendErrorMessage(new Error('  Network error  '))).toBe('Network error');
   });
 
   it('returns an empty string for a blank message so callers can fall back', () => {
@@ -477,7 +477,7 @@ describe('backendErrorMessage', () => {
 function renderRoutedCreate() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const route = createAppRoutes().flatMap(route => route.children ?? []).find(route => route.path === '/scheduled-tasks/new')!;
-  const router = createMemoryRouter([route, { path: '/scheduled-tasks/:id', element: <div>任务详情</div> }], { initialEntries: ['/scheduled-tasks/new'] });
+  const router = createMemoryRouter([route, { path: '/scheduled-tasks/:id', element: <div>Task detail</div> }], { initialEntries: ['/scheduled-tasks/new'] });
   return { router, ...render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>) };
 }
 
@@ -486,25 +486,25 @@ it('updates cached create route errors while preserving drafts, files and select
   server.use(...SQUAD_HANDLERS, http.get('/api/scheduled-tasks/preview', () => HttpResponse.json({ success: true, code: '0', data: ['2026-08-12T18:00:00Z'] })));
   const user = userEvent.setup();
   const { container } = renderRoutedCreate();
-  await screen.findByLabelText('任务名称');
-  await user.type(screen.getByLabelText('任务名称'), '<b>自定义任务</b>');
-  await user.click(screen.getByLabelText('小队'));
-  await user.click(await screen.findByText('研发小队'));
-  await user.click(screen.getByLabelText('首个数字员工'));
-  await user.click(await screen.findByText('回归工程师'));
-  fireEvent.change(documentInput(container), { target: { files: [new File(['x'], '原文.md', { type: 'text/markdown' })] } });
-  await screen.findByText('原文.md');
-  await user.click(screen.getByRole('button', { name: '创建并启用' }));
-  await screen.findByText('请描述希望数字员工周期完成的工作');
-  const originalInput = screen.getByLabelText('任务名称');
+  await screen.findByLabelText('Task name');
+  await user.type(screen.getByLabelText('Task name'), '<b>Custom task</b>');
+  await user.click(screen.getByLabelText('Squad'));
+  await user.click(await screen.findByText('Development squad'));
+  await user.click(screen.getByLabelText('Initial Agent'));
+  await user.click(await screen.findByText('Regression engineer'));
+  fireEvent.change(documentInput(container), { target: { files: [new File(['x'], 'original.md', { type: 'text/markdown' })] } });
+  await screen.findByText('original.md');
+  await user.click(screen.getByRole('button', { name: 'Create and enable' }));
+  await screen.findByText('Describe the work the Agent should complete periodically');
+  const originalInput = screen.getByLabelText('Task name');
   await act(() => i18n.changeLanguage('en-US'));
   expect(await screen.findByText('Describe the work the Agent should complete periodically')).toBeInTheDocument();
   expect(screen.getByLabelText('Task name')).toBe(originalInput);
-  expect(originalInput).toHaveValue('<b>自定义任务</b>');
+  expect(originalInput).toHaveValue('<b>Custom task</b>');
   expect(screen.getByLabelText('Task instruction')).toHaveValue('');
   expect(screen.getByText(fireTimeText('2026-08-12T18:00:00Z', 'en-US'))).toBeInTheDocument();
-  expect(screen.getByText('原文.md')).toBeInTheDocument();
-  expect(screen.getAllByText('回归工程师').length).toBeGreaterThan(0);
+  expect(screen.getByText('original.md')).toBeInTheDocument();
+  expect(screen.getAllByText('Regression engineer').length).toBeGreaterThan(0);
   expect(screen.queryByText('Select a squad')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Requirement document upload area (click, drag or paste)')).toBeInTheDocument();
   await user.click(screen.getByText('Run policy'));
@@ -515,7 +515,7 @@ it('updates cached create route errors while preserving drafts, files and select
 it('does not validate pristine fields when switching the cached create route', async () => {
   server.use(...SQUAD_HANDLERS, http.get('/api/scheduled-tasks/preview', () => HttpResponse.json({ success: true, code: '0', data: [] })));
   renderRoutedCreate();
-  await screen.findByLabelText('任务名称');
+  await screen.findByLabelText('Task name');
   await act(() => i18n.changeLanguage('en-US'));
   expect(screen.getByLabelText('Task name')).toHaveValue('');
   expect(document.querySelector('.ant-form-item-explain-error')).toBeNull();
@@ -533,18 +533,18 @@ it('uses the completion language for deferred document failure and preserves bac
   server.use(...SQUAD_HANDLERS,
     http.get('/api/scheduled-tasks/preview', () => HttpResponse.json({ success: true, code: '0', data: [] })),
     http.post('/api/scheduled-tasks', async ({ request }) => { created = await request.json(); return HttpResponse.json({ success: true, code: '0', data: { id: 9, version: 3 } }); }),
-    http.post('/api/scheduled-tasks/9/documents', async () => { uploaded = true; await deferred; return HttpResponse.json({ success: false, code: 'STORAGE_ERROR', message: '原始后端原因' }); }),
+    http.post('/api/scheduled-tasks/9/documents', async () => { uploaded = true; await deferred; return HttpResponse.json({ success: false, code: 'STORAGE_ERROR', message: 'raw backend reason' }); }),
   );
   const user = userEvent.setup();
   const { container } = renderPage();
-  await fillForm(user, container, '原文.md');
-  await user.click(screen.getByRole('button', { name: '创建并启用' }));
+  await fillForm(user, container, 'original.md');
+  await user.click(screen.getByRole('button', { name: 'Create and enable' }));
   await waitFor(() => expect(uploaded).toBe(true));
   await act(() => i18n.changeLanguage('en-US'));
   act(() => release());
-  await waitFor(() => expect(errors).toHaveBeenCalledWith('Task saved as paused; requirement document upload failed: 原始后端原因. Retry the upload in task details before enabling it.'));
+  await waitFor(() => expect(errors).toHaveBeenCalledWith('Task saved as paused; requirement document upload failed: raw backend reason. Retry the upload in task details before enabling it.'));
   expect(created).toMatchObject({ initialStatus: 'PAUSED', timezone: 'Asia/Shanghai', cronExpression: '0 0 2 * * *', squadId: 1, initialAgentId: 11 });
-  expect(append.mock.calls.find(([key]) => key === 'files')?.[1]).toMatchObject({ name: '原文.md' });
+  expect(append.mock.calls.find(([key]) => key === 'files')?.[1]).toMatchObject({ name: 'original.md' });
   await act(() => i18n.changeLanguage('zh-CN'));
 });
 
@@ -559,16 +559,16 @@ it('keeps one-time date and time values across a route locale switch and submits
   );
   const user = userEvent.setup();
   const { container } = renderRoutedCreate();
-  await screen.findByLabelText('任务名称');
+  await screen.findByLabelText('Task name');
   await fillForm(user, container);
-  await user.click(screen.getByText('单次执行'));
-  const dateInput = screen.getByLabelText('执行日期');
-  const timeInput = screen.getByLabelText('执行时间');
+  await user.click(screen.getByText('Once'));
+  const dateInput = screen.getByLabelText('Execution date');
+  const timeInput = screen.getByLabelText('Execution time');
   fireEvent.change(dateInput, { target: { value: '2099-10-03' } });
   fireEvent.keyDown(dateInput, { key: 'Enter', code: 'Enter' });
   fireEvent.change(timeInput, { target: { value: '08:30' } });
   fireEvent.keyDown(timeInput, { key: 'Enter', code: 'Enter' });
-  await user.click(screen.getByLabelText('任务名称'));
+  await user.click(screen.getByLabelText('Task name'));
   await act(() => i18n.changeLanguage('en-US'));
   expect(screen.getByLabelText('Execution date')).toBe(dateInput);
   expect(screen.getByLabelText('Execution time')).toBe(timeInput);
@@ -580,7 +580,7 @@ it('keeps one-time date and time values across a route locale switch and submits
 });
 
 it.each([
-  [false, '原始启用错误', 'Requirement documents uploaded, but enabling failed: 原始启用错误. The task is still paused; retry enabling it in task details.'],
+  [false, 'raw enable error', 'Requirement documents uploaded, but enabling failed: raw enable error. The task is still paused; retry enabling it in task details.'],
   [true, '', 'Scheduled task created and enabled'],
 ])('uses the completion language after a deferred enable (%s)', async (success, reason, expected) => {
   useAuthStore.setState({ accessLevel: 'READ_WRITE' });
@@ -595,13 +595,13 @@ it.each([
   );
   const user = userEvent.setup();
   const { container } = renderRoutedCreate();
-  await screen.findByLabelText('任务名称');
-  await fillForm(user, container, '原始.md');
-  await user.click(screen.getByRole('button', { name: '创建并启用' }));
+  await screen.findByLabelText('Task name');
+  await fillForm(user, container, 'raw.md');
+  await user.click(screen.getByRole('button', { name: 'Create and enable' }));
   await waitFor(() => expect(enabling).toBe(true));
   await act(() => i18n.changeLanguage('en-US'));
   act(() => release());
   await waitFor(() => expect(notification).toHaveBeenCalledWith(expected));
   expect(version).toBe('3');
-  expect(await screen.findByText('任务详情')).toBeInTheDocument();
+  expect(await screen.findByText('Task detail')).toBeInTheDocument();
 });

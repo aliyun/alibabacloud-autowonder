@@ -4,7 +4,7 @@ import type { SpaceDashboardOverview } from './types';
 export interface SpaceDashboardParams {
   deliveryStart: string;
   deliveryEnd: string;
-  /** 已选工单类型；空数组表示全部（请求不带 workTypes）。 */
+  /** Selected work item types; an empty array means all (the request omits workTypes). */
   workTypes: string[];
   costStart: string;
   costEnd: string;

@@ -20,11 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 基于 H2(MODE=MySQL) 的 {@code AgentVersionDao.listAgentIdsBySdlcId} 真实查询回归测试。
+ * H2 (MODE=MySQL)-based regression test for the real {@code AgentVersionDao.listAgentIdsBySdlcId} query.
  *
- * <p>校验 SDLC 删除的数字人占用口径：仅统计每个数字人“当前生效版本”(agent.online_version_id 指向的版本)
- * 的 SDLC 引用；历史版本、非生效草稿、已软删除的数字人/版本均不计入。覆盖工单验收标准 1–6，
- * 直接执行 {@code mapping/AgentVersionDao.xml} 的真实 SQL（非 mock）。
+ * <p>Verifies the agent occupancy basis for SDLC deletion: only the SDLC reference of each agent's
+ * "currently effective version" (the version pointed to by agent.online_version_id) is counted;
+ * historical versions, inactive drafts, and soft-deleted agents/versions are all excluded. Covers work item
+ * acceptance criteria 1–6, executing the real SQL of {@code mapping/AgentVersionDao.xml} directly (no mocks).
  */
 class AgentVersionDaoSdlcRefTest {
 
@@ -89,22 +90,22 @@ class AgentVersionDaoSdlcRefTest {
         exec("UPDATE agent SET online_version_id = " + online + " WHERE id = " + agentId);
     }
 
-    /** 验收 1 & 3：历史 v1 引 A、当前生效 v2 改绑 B → A 不再被占用，B 被占用。 */
+    /** Acceptance 1 & 3: historical v1 references A, the currently effective v2 rebinds to B → A is no longer occupied, B is occupied. */
     @Test
     void historicalVersionReference_doesNotBlock_onlyCurrentOnlineVersionCounts() throws Exception {
-        insertVersion(201L, 101L, 1, SDLC_A, 0); // 历史 v1 引 A
-        insertVersion(202L, 101L, 2, SDLC_B, 0); // 当前生效 v2 引 B
+        insertVersion(201L, 101L, 1, SDLC_A, 0); // historical v1 references A
+        insertVersion(202L, 101L, 2, SDLC_B, 0); // currently effective v2 references B
         insertAgent(101L, 202L, 0);
 
         assertTrue(dao.listAgentIdsBySdlcId(SDLC_A).isEmpty());
         assertEquals(List.of(101L), dao.listAgentIdsBySdlcId(SDLC_B));
     }
 
-    /** 验收 2：当前生效版本仍引 A → 占用；未发布草稿改绑 B 不解除生效版本对 A 的占用，且草稿引 B 不算占用。 */
+    /** Acceptance 2: the currently effective version still references A → occupied; an unpublished draft rebinding to B does not release the effective version's occupancy of A, and the draft's reference to B does not count as occupancy. */
     @Test
     void currentOnlineVersionStillReferencing_blocksDelete_unpublishedDraftDoesNotRelease() throws Exception {
-        insertVersion(212L, 102L, 1, SDLC_A, 0); // 生效版本引 A
-        insertVersion(213L, 102L, 2, SDLC_B, 0); // 未发布草稿引 B
+        insertVersion(212L, 102L, 1, SDLC_A, 0); // effective version references A
+        insertVersion(213L, 102L, 2, SDLC_B, 0); // unpublished draft references B
         insertAgent(102L, 212L, 0);
         exec("UPDATE agent SET editing_version_id = 213 WHERE id = 102");
 
@@ -112,69 +113,69 @@ class AgentVersionDaoSdlcRefTest {
         assertTrue(dao.listAgentIdsBySdlcId(SDLC_B).isEmpty());
     }
 
-    /** 验收 3：仅历史版本与非生效草稿引用 A、生效版本引 B → A 可删除。 */
+    /** Acceptance 3: only historical versions and an inactive draft reference A, the effective version references B → A can be deleted. */
     @Test
     void onlyHistoricalAndDraftReference_doesNotBlock() throws Exception {
-        insertVersion(221L, 103L, 1, SDLC_A, 0); // 历史引 A
-        insertVersion(222L, 103L, 2, SDLC_A, 0); // 草稿引 A
-        insertVersion(223L, 103L, 3, SDLC_B, 0); // 生效引 B
+        insertVersion(221L, 103L, 1, SDLC_A, 0); // history references A
+        insertVersion(222L, 103L, 2, SDLC_A, 0); // draft references A
+        insertVersion(223L, 103L, 3, SDLC_B, 0); // effective references B
         insertAgent(103L, 223L, 0);
 
         assertTrue(dao.listAgentIdsBySdlcId(SDLC_A).isEmpty());
         assertEquals(List.of(103L), dao.listAgentIdsBySdlcId(SDLC_B));
     }
 
-    /** 验收 4：多个数字人中只要有一个当前生效版本引 A → A 被占用并准确返回该引用方；他人历史 A 引用不计入。 */
+    /** Acceptance 4: among multiple agents, if any currently effective version references A → A is occupied and that referencing agent is returned accurately; other agents' historical A references are not counted. */
     @Test
     void multipleAgents_blockedWhenAnyOnlineVersionReferences() throws Exception {
         insertVersion(231L, 104L, 1, SDLC_A, 0);
-        insertAgent(104L, 231L, 0);              // 104 生效引 A
+        insertAgent(104L, 231L, 0);              // 104 effective references A
         insertVersion(232L, 105L, 1, SDLC_B, 0);
-        insertVersion(233L, 105L, 2, SDLC_A, 0); // 105 历史引 A（非生效）
-        insertAgent(105L, 232L, 0);              // 105 生效引 B
+        insertVersion(233L, 105L, 2, SDLC_A, 0); // 105 history references A (not effective)
+        insertAgent(105L, 232L, 0);              // 105 effective references B
 
         assertEquals(List.of(104L), dao.listAgentIdsBySdlcId(SDLC_A));
         assertEquals(List.of(105L), dao.listAgentIdsBySdlcId(SDLC_B));
     }
 
-    /** 验收 5：回滚后按实际生效指针判断，不按最大版本号；生效指针指回引 A 的 v1 后，A 占用、B 释放。 */
+    /** Acceptance 5: after rollback, judge by the actual effective pointer, not the highest version number; once the effective pointer points back to v1 referencing A, A is occupied and B is released. */
     @Test
     void rollback_judgedByOnlinePointer_notMaxVersionNo() throws Exception {
-        insertVersion(241L, 106L, 1, SDLC_A, 0); // v1 引 A
-        insertVersion(242L, 106L, 2, SDLC_B, 0); // v2 引 B（版本号更大）
-        insertAgent(106L, 242L, 0);              // 初始生效 v2
+        insertVersion(241L, 106L, 1, SDLC_A, 0); // v1 references A
+        insertVersion(242L, 106L, 2, SDLC_B, 0); // v2 references B (higher version number)
+        insertAgent(106L, 242L, 0);              // initially effective v2
 
         assertEquals(List.of(106L), dao.listAgentIdsBySdlcId(SDLC_B));
         assertTrue(dao.listAgentIdsBySdlcId(SDLC_A).isEmpty());
 
-        setOnlineVersion(106L, 241L);            // 回滚到 v1
+        setOnlineVersion(106L, 241L);            // roll back to v1
 
         assertEquals(List.of(106L), dao.listAgentIdsBySdlcId(SDLC_A));
         assertTrue(dao.listAgentIdsBySdlcId(SDLC_B).isEmpty());
     }
 
-    /** 验收 6：当前生效版本已解除 SDLC 引用(sdlc_id=NULL) 时，历史版本对 A 的引用不得隐式恢复。 */
+    /** Acceptance 6: when the currently effective version has released its SDLC reference (sdlc_id=NULL), historical references to A must not implicitly resurrect. */
     @Test
     void currentOnlineVersionReleasedSdlc_historicalDoesNotResurrect() throws Exception {
-        insertVersion(250L, 107L, 1, SDLC_A, 0); // 历史引 A
-        insertVersion(251L, 107L, 2, null, 0);   // 生效版本已解除引用
+        insertVersion(250L, 107L, 1, SDLC_A, 0); // history references A
+        insertVersion(251L, 107L, 2, null, 0);   // effective version has released the reference
         insertAgent(107L, 251L, 0);
 
         assertTrue(dao.listAgentIdsBySdlcId(SDLC_A).isEmpty());
     }
 
-    /** 已软删除的数字人(a.is_deleted=1) 与已软删除的版本(av.is_deleted=1) 均不计入占用。 */
+    /** Soft-deleted agents (a.is_deleted=1) and soft-deleted versions (av.is_deleted=1) are both excluded from occupancy. */
     @Test
     void softDeletedAgentAndVersion_areExcluded() throws Exception {
         insertVersion(261L, 108L, 1, SDLC_A, 0);
-        insertAgent(108L, 261L, 1);              // 数字人已软删除
-        insertVersion(262L, 109L, 1, SDLC_A, 1); // 生效版本已软删除
+        insertAgent(108L, 261L, 1);              // agent soft-deleted
+        insertVersion(262L, 109L, 1, SDLC_A, 1); // effective version soft-deleted
         insertAgent(109L, 262L, 0);
 
         assertTrue(dao.listAgentIdsBySdlcId(SDLC_A).isEmpty());
     }
 
-    /** 引用方较多时保持 DISTINCT + ORDER BY a.id + LIMIT 5 的既有语义（最多返回 5 个，按 id 升序）。 */
+    /** With many referencing agents, keep the existing DISTINCT + ORDER BY a.id + LIMIT 5 semantics (at most 5 returned, ascending by id). */
     @Test
     void limit5_returnsAtMostFiveReferencingAgentsOrderedById() throws Exception {
         for (int i = 0; i < 6; i++) {
@@ -189,19 +190,19 @@ class AgentVersionDaoSdlcRefTest {
         assertEquals(List.of(110L, 111L, 112L, 113L, 114L), refs);
     }
 
-    /** NB-1：生效指针指向他人数字人的版本(av.agent_id != a.id)时不计入占用，与 AgentSdlcResolver 的 agentId 守卫同口径。 */
+    /** NB-1: when the effective pointer points to another agent's version (av.agent_id != a.id), it is not counted as occupancy, on the same basis as the agentId guard in AgentSdlcResolver. */
     @Test
     void onlinePointerToForeignAgentVersion_isNotCounted_ownershipGuard() throws Exception {
-        insertVersion(280L, 999L, 1, SDLC_A, 0); // 版本 280 实属他人 999 且引 A
-        insertAgent(120L, 280L, 0);              // 120 生效指针误指向他人版本 280（脏数据）
-        insertVersion(281L, 121L, 1, SDLC_A, 0); // 121 生效指针指向自身版本 281 引 A
+        insertVersion(280L, 999L, 1, SDLC_A, 0); // version 280 actually belongs to agent 999 and references A
+        insertAgent(120L, 280L, 0);              // 120's effective pointer wrongly points to foreign version 280 (dirty data)
+        insertVersion(281L, 121L, 1, SDLC_A, 0); // 121's effective pointer points to its own version 281 referencing A
         insertAgent(121L, 281L, 0);
 
-        // av.agent_id = a.id 守卫排除 120（指针指向他人版本），仅 121 计入；未加守卫时会误返回 [120,121]。
+        // The av.agent_id = a.id guard excludes 120 (pointer to a foreign version); only 121 is counted. Without the guard it would wrongly return [120,121].
         assertEquals(List.of(121L), dao.listAgentIdsBySdlcId(SDLC_A));
     }
 
-    /** 创建时绑定走真实 insert：初始 v1 草稿写入 sdlc_id 后可原样读回同一 ID。 */
+    /** Binding at creation goes through a real insert: after the initial v1 draft writes sdlc_id, the same ID can be read back unchanged. */
     @Test
     void insert_persistsSdlcBindingOnInitialDraft() {
         AgentVersionDO version = new AgentVersionDO();
@@ -209,7 +210,7 @@ class AgentVersionDaoSdlcRefTest {
         version.setAgentId(130L);
         version.setVersionNo(1);
         version.setStatus("DRAFT");
-        version.setRoleName("前端开发工程师");
+        version.setRoleName("frontend developer");
         version.setRoleCode("FRONTEND_DEV");
         version.setSdlcId(SDLC_A);
         version.setCreatorId(7L);
@@ -222,7 +223,7 @@ class AgentVersionDaoSdlcRefTest {
         assertEquals("DRAFT", stored.getStatus());
     }
 
-    /** 未绑定时写入 NULL，读回为 null（旧客户端行为）。 */
+    /** Without a binding, NULL is written and read back as null (legacy client behavior). */
     @Test
     void insert_withoutSdlcBinding_readsBackNull() {
         AgentVersionDO version = new AgentVersionDO();

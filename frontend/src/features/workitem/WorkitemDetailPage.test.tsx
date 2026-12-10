@@ -11,9 +11,9 @@ import { uploadRequirementDocuments } from './api';
 import { useAuthStore } from '@/shared/auth/store';
 
 const mockWorkitem = {
-  id: '1', workType: 'REQ', title: '跨境支付重构', contentMd: '# 背景\n重构支付',
-  templateId: '1', statusNodeId: '1', statusName: '开发中', statusCategory: 'IN_PROGRESS', sdlcId: '10',
-  sdlcName: '标准流程', assigneeType: 'AGENT', assigneeRef: '100',
+  id: '1', workType: 'REQ', title: 'Cross-border payment refactor', contentMd: '# Background\nRefactor payment',
+  templateId: '1', statusNodeId: '1', statusName: 'In Development', statusCategory: 'IN_PROGRESS', sdlcId: '10',
+  sdlcName: 'Standard flow', assigneeType: 'AGENT', assigneeRef: '100',
   assigneeName: 'Coder-01', priority: 1, version: 3,
   gmtCreate: '2026-07-01T10:00:00Z', gmtModified: '2026-07-09T12:00:00Z',
 };
@@ -21,12 +21,12 @@ const mockWorkitem = {
 const mockTimeline = [
   {
     id: '1', type: 'comment', authorId: '100', authorName: 'Coder-01',
-    authorType: 'AGENT', isAgent: true, content: '@Coder-01 已完成代码编写',
+    authorType: 'AGENT', isAgent: true, content: '@Coder-01 has completed the code writing',
     gmtCreate: '2026-07-09T11:00:00Z',
   },
   {
     id: '2', type: 'system', authorId: null, authorName: null,
-    authorType: 'SYSTEM', isAgent: false, content: '状态变更: 待开发 → 开发中',
+    authorType: 'SYSTEM', isAgent: false, content: 'Status change: Pending development → In Development',
     gmtCreate: '2026-07-08T10:00:00Z',
   },
   {
@@ -37,15 +37,15 @@ const mockTimeline = [
 ];
 
 const mockParticipants = [
-  { userId: '100', name: 'Coder-01', role: 'DEV', roleName: '开发', isAgent: true, online: true },
-  { userId: '200', name: '张三', role: 'REVIEWER', roleName: '评审', isAgent: false, online: false },
+  { userId: '100', name: 'Coder-01', role: 'DEV', roleName: 'Development', isAgent: true, online: true },
+  { userId: '200', name: 'Zhang San', role: 'REVIEWER', roleName: 'Review', isAgent: false, online: false },
 ];
 
 const mockDeliveryProgress = {
   steps: [
-    { stepId: '1', name: '需求分析', status: 'done', executorName: null, subSteps: null },
-    { stepId: '2', name: '编码实现', status: 'active', agentName: 'Coder-01', executorName: null, subSteps: [{ name: '编写代码', status: 'done' }, { name: '单元测试', status: 'active' }] },
-    { stepId: '3', name: '代码评审', status: 'pending', executorName: null, subSteps: null },
+    { stepId: '1', name: 'Requirement analysis', status: 'done', executorName: null, subSteps: null },
+    { stepId: '2', name: 'Implementation', status: 'active', agentName: 'Coder-01', executorName: null, subSteps: [{ name: 'Write code', status: 'done' }, { name: 'Unit tests', status: 'active' }] },
+    { stepId: '3', name: 'Code review', status: 'pending', executorName: null, subSteps: null },
   ],
 };
 
@@ -62,16 +62,16 @@ const mockRequirementDocuments = [
 const mockTemplateDetail = {
   id: 1,
   workType: 'REQ',
-  name: '需求默认流程',
+  name: 'Requirement Default Flow',
   isDefault: true,
   gmtCreate: '2026-07-01T10:00:00Z',
   gmtModified: '2026-07-01T10:00:00Z',
   nodes: [
-    { id: 1, templateId: 1, code: 'developing', name: '开发中', category: 'IN_PROGRESS', sort: 2, gmtCreate: '2026-07-01T10:00:00Z' },
-    { id: 2, templateId: 1, code: 'verifying', name: '验证中', category: 'IN_PROGRESS', sort: 3, gmtCreate: '2026-07-01T10:00:00Z' },
+    { id: 1, templateId: 1, code: 'developing', name: 'In Development', category: 'IN_PROGRESS', sort: 2, gmtCreate: '2026-07-01T10:00:00Z' },
+    { id: 2, templateId: 1, code: 'verifying', name: 'Verifying', category: 'IN_PROGRESS', sort: 3, gmtCreate: '2026-07-01T10:00:00Z' },
   ],
   transitions: [
-    { id: 100, templateId: 1, fromNodeId: 1, toNodeId: 2, name: '提交验证', gmtCreate: '2026-07-01T10:00:00Z' },
+    { id: 100, templateId: 1, fromNodeId: 1, toNodeId: 2, name: 'Submit for verification', gmtCreate: '2026-07-01T10:00:00Z' },
   ],
 };
 
@@ -114,9 +114,9 @@ function setupHandlers() {
         data: mockClarification,
       });
     }),
-    // 澄清面板挂载即解析「最近一次会话」：默认无记录，保持既有用例行为。
-    // 同一批 server.use 内按书写顺序匹配，所以这里排在 :conversationId 之前；
-    // 跨批调用时后注册者优先（见 test/mocks/clarificationLatest.ts）。
+    // The clarification panel resolves the "latest conversation" on mount: no record by default, preserving existing case behavior.
+    // Within one server.use batch, handlers match in written order, so this goes before :conversationId;
+    // across batches the later registration wins (see test/mocks/clarificationLatest.ts).
     http.get('/api/workitems/1/clarification-conversations/latest', () => HttpResponse.json({
       success: true, code: '0', message: '', traceId: null, data: null,
     })),
@@ -142,7 +142,7 @@ function setupHandlers() {
   ];
 }
 
-/** 澄清面板与启动交付弹窗会打到的接口：进入澄清态或打开交付弹窗的用例都要带上。 */
+/** Endpoints hit by the clarification panel and the start-delivery modal: cases entering clarify mode or opening the delivery modal must include these. */
 function mockClarifyEndpoints() {
   return [
     http.get('/api/squads', () => HttpResponse.json({
@@ -155,8 +155,8 @@ function mockClarifyEndpoints() {
     http.get('/api/workitems/1/clarification-conversations', () => HttpResponse.json({
       success: true, code: '0', message: '', traceId: null, data: [],
     })),
-    // 进入面板会先解析「最近一次会话」：默认无记录，保持既有用例行为。
-    // 必须排在 :conversationId 详情 handler 之前，否则 latest 会被它匹配掉。
+    // Entering the panel first resolves the "latest conversation": no record by default, preserving existing case behavior.
+    // Must go before the :conversationId detail handler, otherwise latest would be matched by it.
     http.get('/api/workitems/1/clarification-conversations/latest', () => HttpResponse.json({
       success: true, code: '0', message: '', traceId: null, data: null,
     })),
@@ -188,7 +188,7 @@ function renderPage(id = '1') {
       <MemoryRouter initialEntries={[`/workitems/${id}`]}>
         <Routes>
           <Route path="/workitems/:id" element={<WorkitemDetailPage />} />
-          <Route path="/workitems" element={<div>工单列表</div>} />
+          <Route path="/workitems" element={<div>Work item list</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -197,7 +197,7 @@ function renderPage(id = '1') {
 }
 
 async function openWorkitemMenu() {
-  await userEvent.click(await screen.findByRole('button', { name: '更多工单操作' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'More work item actions' }));
   return screen.findByRole('menu');
 }
 
@@ -206,7 +206,7 @@ async function clickWorkitemMenuItem(name: string) {
   await userEvent.click(within(menu).getByRole('menuitem', { name }));
 }
 
-// 提及候选的高亮会把命中片段包进 <span>，可访问名被拆开，按 title（完整名称）定位。
+// Mention-candidate highlighting wraps the matched fragment in a <span>, splitting the accessible name; locate by title (the full name).
 async function findMentionItem(name: RegExp) {
   return waitFor(() => {
     const match = screen.getAllByRole('menuitem').find((item) => name.test(item.getAttribute('title') ?? ''));
@@ -221,7 +221,7 @@ function pending<T>() {
   return { promise, resolve };
 }
 
-// jsdom 没有 PointerEvent 构造器，fireEvent.pointer* 会丢失坐标，用 MouseEvent 派生 pointer 事件
+// jsdom has no PointerEvent constructor and fireEvent.pointer* loses coordinates; derive pointer events from MouseEvent
 function firePointer(type: 'pointerdown' | 'pointermove' | 'pointerup', target: HTMLElement, coords: { clientX?: number; clientY?: number } = {}) {
   fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, ...coords }));
 }
@@ -242,8 +242,8 @@ describe('WorkitemDetailPage', () => {
     renderPage();
 
     // Title appears in both breadcrumb and heading — use role to target the heading
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    expect(screen.getByText('开发中')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    expect(screen.getByText('In Development')).toBeInTheDocument();
   });
 
   it('renders the detail page when the workitem contentMd is null', async () => {
@@ -256,9 +256,9 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
     expect(screen.getByTestId('workitem-content-section')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '复制内容' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy content' })).not.toBeInTheDocument();
   });
 
   it('shows human intervention and pending approval together', async () => {
@@ -267,31 +267,31 @@ describe('WorkitemDetailPage', () => {
         success: true, code: '0', message: '', traceId: null,
         data: {
           ...mockWorkitem,
-          assigneeType: 'HUMAN', assigneeRef: '10000', assigneeName: 'caihe', assigneeDisplayName: '蔡何',
+          assigneeType: 'HUMAN', assigneeRef: '10000', assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
           statusCategory: 'PENDING_DECISION',
         },
       })),
       http.get('/api/workitems/1/dispatch-requests', () => HttpResponse.json({
         success: true, code: '0', data: [{
           id: '1', dispatchId: '10', kind: 'APPROVAL', status: 'PENDING',
-          body: { message: '请检查本步骤产物' },
+          body: { message: 'Please check the artifacts of this step' },
         }],
       })),
       ...setupHandlers().filter((h) => h.info.path !== '/api/workitems/1'),
     );
     renderPage();
 
-    expect(await screen.findByText('需人工介入：蔡何')).toBeInTheDocument();
-    expect(screen.getByText('当前工单已指派给真人，请人工处理、补充决策，或重新指派给数字员工继续交付。')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: '批准继续' })).toBeInTheDocument();
+    expect(await screen.findByText('Human intervention required: Cai He')).toBeInTheDocument();
+    expect(screen.getByText('This work item is assigned to a person. Handle it, provide decisions, or reassign it to an agent to continue delivery.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Approve and continue' })).toBeInTheDocument();
   });
 
   it('does not show the human intervention alert for agent-assigned workitems', async () => {
     server.use(...setupHandlers());
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    expect(screen.queryByText(/需人工介入/)).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    expect(screen.queryByText(/Human intervention required/)).not.toBeInTheDocument();
   });
 
   it('does not show the human intervention alert when the workitem is finished', async () => {
@@ -300,16 +300,16 @@ describe('WorkitemDetailPage', () => {
         success: true, code: '0', message: '', traceId: null,
         data: {
           ...mockWorkitem,
-          assigneeType: 'HUMAN', assigneeRef: '10000', assigneeName: 'caihe', assigneeDisplayName: '蔡何',
-          statusName: '已完成', statusCategory: 'DONE',
+          assigneeType: 'HUMAN', assigneeRef: '10000', assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
+          statusName: 'Done', statusCategory: 'DONE',
         },
       })),
       ...setupHandlers().filter((h) => h.info.path !== '/api/workitems/1'),
     );
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    expect(screen.queryByText(/需人工介入/)).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    expect(screen.queryByText(/Human intervention required/)).not.toBeInTheDocument();
   });
 
   it('does not show the human intervention alert when the workitem is canceled', async () => {
@@ -318,16 +318,16 @@ describe('WorkitemDetailPage', () => {
         success: true, code: '0', message: '', traceId: null,
         data: {
           ...mockWorkitem,
-          assigneeType: 'HUMAN', assigneeRef: '10000', assigneeName: 'caihe', assigneeDisplayName: '蔡何',
-          statusName: '已取消', statusCategory: 'CANCELED',
+          assigneeType: 'HUMAN', assigneeRef: '10000', assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
+          statusName: 'Canceled', statusCategory: 'CANCELED',
         },
       })),
       ...setupHandlers().filter((h) => h.info.path !== '/api/workitems/1'),
     );
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    expect(screen.queryByText(/需人工介入/)).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    expect(screen.queryByText(/Human intervention required/)).not.toBeInTheDocument();
   });
 
   it('does not show the human intervention alert when no human is explicitly assigned', async () => {
@@ -340,8 +340,8 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    expect(screen.queryByText(/需人工介入/)).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    expect(screen.queryByText(/Human intervention required/)).not.toBeInTheDocument();
   });
 
   it('renders requirement documents on the workitem detail page', async () => {
@@ -355,7 +355,7 @@ describe('WorkitemDetailPage', () => {
     renderPage();
 
     expect(await screen.findByTestId('requirement-documents-card')).toBeInTheDocument();
-    expect(screen.getAllByText('需求与设计').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Requirements & design').length).toBeGreaterThan(0);
     expect(await screen.findByText('spec.md')).toBeInTheDocument();
     expect(screen.getAllByText(/128 B/).length).toBeGreaterThan(0);
   });
@@ -400,7 +400,7 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    const input = await screen.findByLabelText('选择需求/设计上下文文件');
+    const input = await screen.findByLabelText('Choose requirement/design context files');
     fireEvent.change(input, { target: { files: [new File(['sheet'], 'notes.xlsx', { type: 'application/vnd.ms-excel' })] } });
 
     await waitFor(() => expect(uploadRequested).toBe(true));
@@ -417,7 +417,7 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    const input = await screen.findByLabelText('选择需求/设计上下文文件');
+    const input = await screen.findByLabelText('Choose requirement/design context files');
     fireEvent.change(input, {
       target: {
         files: [
@@ -456,7 +456,7 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    const input = await screen.findByLabelText('选择需求/设计上下文文件');
+    const input = await screen.findByLabelText('Choose requirement/design context files');
     fireEvent.change(input, {
       target: {
         files: [
@@ -483,18 +483,18 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    const uploadButton = await screen.findByRole('button', { name: /上传/ });
-    const deleteButton = await screen.findByRole('button', { name: '删除 spec.md' });
+    const uploadButton = await screen.findByRole('button', { name: /Upload/ });
+    const deleteButton = await screen.findByRole('button', { name: 'Delete spec.md' });
     expect(uploadButton).toBeEnabled();
     expect(deleteButton).toBeEnabled();
 
     await userEvent.click(uploadButton);
-    expect(await screen.findByText('当前为只读权限，上传需求/设计上下文需要读写权限')).toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read-only access. Upload requirement/design context requires Read and write access.')).toBeInTheDocument();
     expect(inputClick).not.toHaveBeenCalled();
 
     await userEvent.click(deleteButton);
-    expect(await screen.findByText('当前为只读权限，删除需求文档需要读写权限')).toBeInTheDocument();
-    expect(screen.queryByText('确认删除 spec.md？')).not.toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read-only access. Delete a requirement document requires Read and write access.')).toBeInTheDocument();
+    expect(screen.queryByText('Delete spec.md?')).not.toBeInTheDocument();
   });
 
   it('previews requirement documents', async () => {
@@ -511,7 +511,7 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: '预览 spec.md' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Preview spec.md' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/artifacts/21/preview', expect.anything()));
     expect(await screen.findByRole('heading', { name: 'Spec' })).toBeInTheDocument();
   });
@@ -531,13 +531,13 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: '删除 spec.md' }));
-    expect(await screen.findByText('确认删除 spec.md？')).toBeInTheDocument();
-    const confirmTooltip = screen.getByRole('tooltip', { name: /确认删除 spec\.md/ });
-    await userEvent.click(within(confirmTooltip).getByRole('button', { name: /删\s*除/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete spec.md' }));
+    expect(await screen.findByText('Delete spec.md?')).toBeInTheDocument();
+    const confirmTooltip = screen.getByRole('tooltip', { name: /Delete spec\.md/ });
+    await userEvent.click(within(confirmTooltip).getByRole('button', { name: /Delete/ }));
 
     await waitFor(() => expect(deleteRequested).toBe(true));
-    expect(await screen.findByText('需求文档已删除')).toBeInTheDocument();
+    expect(await screen.findByText('Requirement document deleted.')).toBeInTheDocument();
   });
 
   it('renders provider-neutral external collaboration relations and hides empty groups', async () => {
@@ -550,33 +550,33 @@ describe('WorkitemDetailPage', () => {
           assigneeRef: null,
           assigneeName: null,
           assigneeDisplayName: null,
-          creatorDisplayName: '导入人（10009）',
+          creatorDisplayName: 'Importer（10009）',
           externalCollaboration: {
             provider: 'AONE',
             externalProjectId: '2087214',
             externalWorkitemId: '84877007',
             externalUrl: 'https://aone.example.com/v2/project/2087214/req/84877007',
             sourceStatusId: '100',
-            sourceStatusName: '处理中',
+            sourceStatusName: 'Processing',
             sourceLifecycle: 'ACTIVE',
             reporter: {
               id: 10001, provider: 'AONE', subjectId: '001', subjectType: 'USER',
-              displayName: '需求提出人', mappedUserId: null,
+              displayName: 'Requirement reporter', mappedUserId: null,
             },
             businessOwner: {
               id: 10002, provider: 'AONE', subjectId: '002', subjectType: 'USER',
-              displayName: '业务负责人', mappedUserId: null,
+              displayName: 'Business owner', mappedUserId: null,
             },
             principalRelations: [
               {
                 sourceKey: 'collaborators',
-                displayName: '协作者',
+                displayName: 'Collaborators',
                 principals: [{
                   id: 10003, provider: 'AONE', subjectId: '003', subjectType: 'USER',
-                  displayName: '外部协作者', mappedUserId: null,
+                  displayName: 'External collaborator', mappedUserId: null,
                 }],
               },
-              { sourceKey: 'watchers', displayName: '关注者', principals: [] },
+              { sourceKey: 'watchers', displayName: 'Watchers', principals: [] },
             ],
             lastSyncAt: '2026-07-31T10:00:00Z',
             syncStatus: 'HEALTHY',
@@ -589,21 +589,23 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    await waitFor(() => expect(document.querySelector('.aw-workitem-meta')).toHaveTextContent('创建者: 导入人'));
-    expect(screen.getByRole('button', { name: '再次交付' })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('.aw-workitem-meta')).toHaveTextContent('Creator: Importer'));
+    expect(screen.getByRole('button', { name: 'Deliver again' })).toBeInTheDocument();
     const menu = await openWorkitemMenu();
-    expect(within(menu).getByRole('menuitem', { name: '重新指派' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '更多工单操作' }));
-    await userEvent.click(await screen.findByRole('button', { name: '任务信息' }));
-    expect(await screen.findByText('外部协作')).toBeInTheDocument();
-    expect(screen.getByText('需求提出人（001）')).toBeInTheDocument();
-    expect(screen.getByText('业务负责人（002）')).toBeInTheDocument();
-    expect(screen.getByText('协作者')).toBeInTheDocument();
-    expect(screen.getByText('外部协作者（003）')).toBeInTheDocument();
-    expect(screen.queryByText('关注者')).not.toBeInTheDocument();
-    expect(screen.getByText('由外部工单维护')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '编辑' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /打开Aone工单/ })).toHaveAttribute(
+    expect(within(menu).getByRole('menuitem', { name: 'Reassign' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'More work item actions' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Task information' }));
+    expect(await screen.findByText('External collaboration')).toBeInTheDocument();
+    expect(screen.getByText('Requirement reporter（001）')).toBeInTheDocument();
+    expect(screen.getByText('Business owner（002）')).toBeInTheDocument();
+    expect(screen.getByText('Collaborators')).toBeInTheDocument();
+    expect(screen.getByText('External collaborator（003）')).toBeInTheDocument();
+    // The independent WatcherList section also renders a "Watchers" heading; scope the empty-group check to the external collaboration card.
+    const collaborationCard = screen.getByText('External collaboration').closest('.ant-card') as HTMLElement;
+    expect(within(collaborationCard).queryByText('Watchers')).not.toBeInTheDocument();
+    expect(screen.getByText('Maintained in the external work item')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open Aone work item/ })).toHaveAttribute(
       'href',
       'https://aone.example.com/v2/project/2087214/req/84877007',
     );
@@ -613,28 +615,28 @@ describe('WorkitemDetailPage', () => {
     server.use(...setupHandlers());
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: '任务信息' }));
-    await waitFor(() => expect(screen.getByRole('tablist', { name: '成员' })).toBeInTheDocument());
-    await userEvent.click(screen.getByRole('tab', { name: '真人' }));
-    expect(await screen.findByText('张三')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Task information' }));
+    await waitFor(() => expect(screen.getByRole('tablist', { name: 'Members' })).toBeInTheDocument());
+    await userEvent.click(screen.getByRole('tab', { name: 'Humans' }));
+    expect(await screen.findByText('Zhang San')).toBeInTheDocument();
   });
 
   it('shows delivery progress steps', async () => {
     server.use(...setupHandlers());
     renderPage();
 
-    expect(await screen.findByText('交付进度跟踪')).toBeInTheDocument();
-    expect(screen.getByText('需求分析')).toBeInTheDocument();
-    expect(screen.getByText('编码实现')).toBeInTheDocument();
-    expect(screen.getByText('代码评审')).toBeInTheDocument();
+    expect(await screen.findByText('Delivery progress')).toBeInTheDocument();
+    expect(screen.getByText('Requirement analysis')).toBeInTheDocument();
+    expect(screen.getByText('Implementation')).toBeInTheDocument();
+    expect(screen.getByText('Code review')).toBeInTheDocument();
   });
 
   it('renders timeline comments', async () => {
     server.use(...setupHandlers());
     renderPage();
 
-    expect(await screen.findByText('评论 & 时间线')).toBeInTheDocument();
-    expect(await screen.findByText(/已完成代码编写/)).toBeInTheDocument();
+    expect(await screen.findByText('Comments & timeline')).toBeInTheDocument();
+    expect(await screen.findByText(/has completed the code writing/)).toBeInTheDocument();
   });
 
   it('opens a markdown artifact preview from a timeline comment path', async () => {
@@ -646,10 +648,10 @@ describe('WorkitemDetailPage', () => {
           id: 10,
           type: 'comment',
           authorId: 40015,
-          authorName: 'AW测试工程师',
+          authorName: 'AW QA engineer',
           authorType: 'AGENT',
           isAgent: true,
-          content: '证据：artifacts/output/deliverables/step-400176-completion-report.md',
+          content: 'Evidence: artifacts/output/deliverables/step-400176-completion-report.md',
           gmtCreate: new Date().toISOString(),
         }],
       })),
@@ -673,7 +675,7 @@ describe('WorkitemDetailPage', () => {
 
     renderPage();
 
-    await screen.findByRole('button', { name: '打开产物 artifacts/output/deliverables/step-400176-completion-report.md' });
+    await screen.findByRole('button', { name: 'Open artifact artifacts/output/deliverables/step-400176-completion-report.md' });
     fireEvent.click(screen.getByTestId('artifact-inline-link'));
 
     await waitFor(() => expect(fetch).toHaveBeenCalled());
@@ -697,10 +699,10 @@ describe('WorkitemDetailPage', () => {
         success: true, code: '0', message: '', traceId: null,
         data: [{
           id: 10, type: 'comment', authorId: 1, authorName: 'zichaojin',
-          authorType: 'HUMAN', isAgent: false, content: '@开发环境DBA运维 host 是什么？',
+          authorType: 'HUMAN', isAgent: false, content: '@Development environment DBA operations what is the host?',
           gmtCreate: new Date().toISOString(),
           interactions: [{ guidanceId: 99, targetAgentId: 40030,
-            targetAgentName: '开发环境DBA运维', status: 'DELIVERED' }],
+            targetAgentName: 'Development environment DBA operations', status: 'DELIVERED' }],
         }],
       })),
       ...setupHandlers(),
@@ -708,7 +710,7 @@ describe('WorkitemDetailPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('等待执行器上报活动')).toBeInTheDocument();
+    expect(await screen.findByText('Waiting for executor activity')).toBeInTheDocument();
     expect(screen.getAllByTestId('comment-interaction-status')).toHaveLength(1);
   });
 
@@ -719,11 +721,11 @@ describe('WorkitemDetailPage', () => {
         data: [{
           id: 10, type: 'comment', authorId: 10004, authorName: 'zichaojin',
           authorType: 'HUMAN', isAgent: false,
-          content: '@AW全栈开发 为啥刚才我@你但是你给到了评审呢',
+          content: '@AW Full-stack Development why did I @ you earlier but you handed it off to review?',
           gmtCreate: new Date().toISOString(),
           interactions: [{
-            guidanceId: 99, targetAgentId: 40013, targetAgentName: 'AW全栈开发', status: 'APPLIED',
-            replyCommentId: 11, replyContent: '因为当时正式流程已经交接给了评审。',
+            guidanceId: 99, targetAgentId: 40013, targetAgentName: 'AW Full-stack Development', status: 'APPLIED',
+            replyCommentId: 11, replyContent: 'Because the formal flow had already been handed off to review.',
             repliedAt: new Date().toISOString(),
           }],
         }],
@@ -733,10 +735,10 @@ describe('WorkitemDetailPage', () => {
 
     renderPage();
 
-    expect((await screen.findByTestId('comment-interaction-reply')).querySelector('header strong')).toHaveTextContent('AW全栈开发 回复了这个问题');
-    expect(screen.getByText('因为当时正式流程已经交接给了评审。')).toBeInTheDocument();
+    expect((await screen.findByTestId('comment-interaction-reply')).querySelector('header strong')).toHaveTextContent('AW Full-stack Development replied to this question');
+    expect(screen.getByText('Because the formal flow had already been handed off to review.')).toBeInTheDocument();
     expect(screen.getByTestId('comment-interaction-reply')).toBeInTheDocument();
-    expect(screen.queryByText('AW全栈开发 正在思考…')).not.toBeInTheDocument();
+    expect(screen.queryByText('AW Full-stack Development is thinking…')).not.toBeInTheDocument();
   });
 
   it('opens an artifact preview from an interaction reply path', async () => {
@@ -747,11 +749,11 @@ describe('WorkitemDetailPage', () => {
         data: [{
           id: 10, type: 'comment', authorId: 10004, authorName: 'zichaojin',
           authorType: 'HUMAN', isAgent: false,
-          content: '@AW全栈开发 看一下报告',
+          content: '@AW Full-stack Development take a look at the report',
           gmtCreate: new Date().toISOString(),
           interactions: [{
-            guidanceId: 99, targetAgentId: 40013, targetAgentName: 'AW全栈开发', status: 'APPLIED',
-            replyCommentId: 11, replyContent: '证据：artifacts/output/deliverables/reply-report.md',
+            guidanceId: 99, targetAgentId: 40013, targetAgentName: 'AW Full-stack Development', status: 'APPLIED',
+            replyCommentId: 11, replyContent: 'Evidence: artifacts/output/deliverables/reply-report.md',
             repliedAt: new Date().toISOString(),
           }],
         }],
@@ -777,7 +779,7 @@ describe('WorkitemDetailPage', () => {
     renderPage();
 
     const reply = await screen.findByTestId('comment-interaction-reply');
-    fireEvent.click(within(reply).getByRole('button', { name: '打开产物 artifacts/output/deliverables/reply-report.md' }));
+    fireEvent.click(within(reply).getByRole('button', { name: 'Open artifact artifacts/output/deliverables/reply-report.md' }));
 
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe('/api/artifacts/8/preview');
@@ -788,7 +790,7 @@ describe('WorkitemDetailPage', () => {
     server.use(...setupHandlers());
     renderPage();
 
-    expect(await screen.findByText('ASSIGN: Coder-01（100） -> 张三（200）')).toBeInTheDocument();
+    expect(await screen.findByText('ASSIGN: Coder-01（100） -> Zhang San（200）')).toBeInTheDocument();
     expect(screen.queryByText('ASSIGN: 100 → 200')).not.toBeInTheDocument();
   });
 
@@ -820,11 +822,11 @@ describe('WorkitemDetailPage', () => {
       Element.prototype.setPointerCapture = vi.fn();
     }
     renderPage();
-    await screen.findByRole('heading', { name: '跨境支付重构' });
+    await screen.findByRole('heading', { name: 'Cross-border payment refactor' });
 
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     const panel = await screen.findByTestId('workitem-right-panel');
-    // clarify 模式：右栏容器 flex column，box 底部锚定
+    // clarify mode: the right-panel container is flex column, the box is bottom-anchored
     await waitFor(() => expect(panel).toHaveStyle({ display: 'flex', flexDirection: 'column' }));
     const box = await screen.findByTestId('clarify-resize-box');
     expect(box.style.marginTop).toBe('auto');
@@ -833,23 +835,23 @@ describe('WorkitemDetailPage', () => {
     const handle = await screen.findByTestId('resize-handle-horizontal');
     firePointer('pointerdown', handle, { clientX: 500, clientY: 200 });
     firePointer('pointermove', handle, { clientX: 440, clientY: 200 });
-    // 宽度作用在右栏容器层：400 + 60
+    // The width applies at the right-panel container level: 400 + 60
     expect(panel.style.width).toBe('460px');
     firePointer('pointermove', handle, { clientX: 1200, clientY: 200 });
-    // 拖出范围钳制到下限 320px
+    // Dragging out of range clamps to the 320px lower bound
     expect(panel.style.width).toBe('320px');
     firePointer('pointerup', handle, { clientX: 1200, clientY: 200 });
 
-    await userEvent.click(screen.getByRole('button', { name: '返回' }));
-    // 返回进度同样经 Router 的异步导航提交，等待父级布局与手柄一起更新。
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    // Returning to progress also commits via the Router's async navigation; wait for the parent layout and handle to update together.
     await waitFor(() => {
       expect(screen.queryByTestId('resize-handle-horizontal')).not.toBeInTheDocument();
       expect(panel).toHaveStyle('display: block');
     });
-    // jsdom 的 CSSOM 不接受 clamp() 赋值，默认宽度的恢复改为行为断言：
-    // 重新进入 clarify 后拖拽从默认测量宽度重新生效（宽度状态已重置）
+    // jsdom's CSSOM does not accept clamp() assignments, so default-width restoration is asserted behaviorally:
+    // after re-entering clarify, dragging takes effect again from the default measured width (width state has reset)
 
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     const rehandle = await screen.findByTestId('resize-handle-horizontal');
     firePointer('pointerdown', rehandle, { clientX: 500, clientY: 200 });
     firePointer('pointermove', rehandle, { clientX: 440, clientY: 200 });
@@ -861,11 +863,11 @@ describe('WorkitemDetailPage', () => {
     server.use(...setupHandlers());
     renderPage();
 
-    // 副标题元信息区间距已迁到 crystal.css 的 .aw-workitem-meta（margin-top: 12px），
-    // vitest 不加载 CSS 文件（css 未开启），改为断言类名装配；评论区间距仍是内联样式可直接断言。
-    await screen.findByRole('heading', { name: '跨境支付重构' });
+    // The subtitle meta spacing moved to .aw-workitem-meta in crystal.css (margin-top: 12px);
+    // vitest does not load CSS files (css disabled), so assert the class wiring instead; the comment spacing is still inline style and can be asserted directly.
+    await screen.findByRole('heading', { name: 'Cross-border payment refactor' });
     expect(document.querySelector('.aw-workitem-meta')).toBeInTheDocument();
-    expect(within(screen.getByTestId('workitem-action-tags')).getByText('高')).toBeInTheDocument();
+    expect(within(screen.getByTestId('workitem-action-tags')).getByText('High')).toBeInTheDocument();
     expect(screen.getByTestId('workitem-comment-input')).toHaveStyle('margin-top: 14px');
   });
 
@@ -878,13 +880,13 @@ describe('WorkitemDetailPage', () => {
       http.post('/api/workitems', create),
     );
     renderPage();
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    fireEvent.change(composer, { target: { value: '已有草稿不应被提交或清空' } });
-    const add = screen.getByRole('button', { name: '添加评论' });
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    fireEvent.change(composer, { target: { value: 'An existing draft must not be submitted or cleared' } });
+    const add = screen.getByRole('button', { name: 'Add comment' });
     await userEvent.click(add);
     expect(composer).toHaveFocus();
-    expect(composer).toHaveValue('已有草稿不应被提交或清空');
-    expect(screen.getByPlaceholderText('输入评论，键入 @ 选择成员...')).toBe(composer);
+    expect(composer).toHaveValue('An existing draft must not be submitted or cleared');
+    expect(screen.getByPlaceholderText('Write a comment; type @ to choose a member…')).toBe(composer);
     expect(within(screen.getByTestId('workitem-sticky-comment')).getAllByRole('textbox')).toEqual([composer]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await userEvent.click(add);
@@ -897,7 +899,7 @@ describe('WorkitemDetailPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
     expect(composer.tagName).toBe('TEXTAREA');
     await user.click(composer);
     expect(composer).toHaveAttribute('rows', '3');
@@ -914,7 +916,7 @@ describe('WorkitemDetailPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
     await user.type(composer, '@');
     const option = await findMentionItem(/Coder-01/);
 
@@ -930,19 +932,19 @@ describe('WorkitemDetailPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...') as HTMLTextAreaElement;
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…') as HTMLTextAreaElement;
     fireEvent.change(composer, {
       target: {
-        value: '第一行\n@Co第二行',
+        value: 'First line\n@CoSecond line',
       },
     });
-    composer.setSelectionRange(7, 7);
+    composer.setSelectionRange(14, 14);
     fireEvent.keyUp(composer);
 
     await user.click(await findMentionItem(/Coder-01/));
 
-    expect(composer).toHaveValue('第一行\n@Coder-01 第二行');
-    expect(composer.selectionStart).toBe('@Coder-01 '.length + '第一行\n'.length);
+    expect(composer).toHaveValue('First line\n@Coder-01 Second line');
+    expect(composer.selectionStart).toBe('@Coder-01 '.length + 'First line\n'.length);
     expect(screen.queryByTestId('comment-input-highlight-layer')).not.toBeInTheDocument();
     expect(screen.queryByTestId('comment-input-highlight-content')).not.toBeInTheDocument();
   });
@@ -952,7 +954,7 @@ describe('WorkitemDetailPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
     await user.type(composer, '中文 abc');
 
     expect(composer).toHaveValue('中文 abc');
@@ -965,9 +967,9 @@ describe('WorkitemDetailPage', () => {
     server.use(...setupHandlers());
     renderPage();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
     const longComment = [
-      '@Coder-01 请检查长评论场景',
+      '@Coder-01 please check the long comment scenario',
       'line 2',
       'line 3',
       'line 4',
@@ -1001,21 +1003,21 @@ describe('WorkitemDetailPage', () => {
         requestBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 10, workitemId: 1, contentMd: '先检查并发边界' },
+          data: { id: 10, workitemId: 1, contentMd: 'Check the concurrency boundaries first' },
         });
       }),
     );
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
     await user.type(composer, '@');
     await user.click(await screen.findByRole('menuitem', { name: /Coder-01/ }));
-    await user.type(composer, '先检查并发边界');
-    await user.click(screen.getByRole('button', { name: /^发\s?送$/ }));
+    await user.type(composer, 'Check the concurrency boundaries first');
+    await user.click(screen.getByRole('button', { name: /^Send$/ }));
 
     await waitFor(() => expect(requestBody).toEqual({
-      contentMd: '@Coder-01 先检查并发边界', targetAgentIds: [100],
+      contentMd: '@Coder-01 Check the concurrency boundaries first', targetAgentIds: [100],
     }));
   });
 
@@ -1027,21 +1029,21 @@ describe('WorkitemDetailPage', () => {
         requestBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 15, workitemId: 1, contentMd: '@张三 请确认验收口径' },
+          data: { id: 15, workitemId: 1, contentMd: '@Zhang San please confirm the acceptance criteria' },
         });
       }),
     );
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    await user.type(composer, '@张');
-    await user.click(await findMentionItem(/张三/));
-    await user.type(composer, '请确认验收口径');
-    await user.click(screen.getByRole('button', { name: /^发\s?送$/ }));
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    await user.type(composer, '@Zhang');
+    await user.click(await findMentionItem(/Zhang San/));
+    await user.type(composer, 'please confirm the acceptance criteria');
+    await user.click(screen.getByRole('button', { name: /^Send$/ }));
 
     await waitFor(() => expect(requestBody).toEqual({
-      contentMd: '@张三 请确认验收口径', targetAgentIds: [], targetHumanIds: [200],
+      contentMd: '@Zhang San please confirm the acceptance criteria', targetAgentIds: [], targetHumanIds: [200],
     }));
   });
 
@@ -1051,16 +1053,16 @@ describe('WorkitemDetailPage', () => {
       http.get('/api/workitems/1/participants', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: [
-          { userId: '100', name: 'Coder-01', role: 'DEV', roleName: '开发', isAgent: true, online: true },
-          { userId: '101', name: 'Coder-02', role: 'DEV', roleName: '开发', isAgent: true, online: true },
-          { userId: '200', name: '张三', role: 'REVIEWER', roleName: '评审', isAgent: false, online: false },
+          { userId: '100', name: 'Coder-01', role: 'DEV', roleName: 'Development', isAgent: true, online: true },
+          { userId: '101', name: 'Coder-02', role: 'DEV', roleName: 'Development', isAgent: true, online: true },
+          { userId: '200', name: 'Zhang San', role: 'REVIEWER', roleName: 'Review', isAgent: false, online: false },
         ],
       })),
       http.get('/api/workitems/1/mention-candidates', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: [
-          { userId: '100', name: 'Coder-01', role: 'DEV', roleName: '开发', isAgent: true, online: true },
-          { userId: '101', name: 'Coder-02', role: 'DEV', roleName: '开发', isAgent: true, online: true },
+          { userId: '100', name: 'Coder-01', role: 'DEV', roleName: 'Development', isAgent: true, online: true },
+          { userId: '101', name: 'Coder-02', role: 'DEV', roleName: 'Development', isAgent: true, online: true },
         ],
       })),
       ...setupHandlers(),
@@ -1068,24 +1070,24 @@ describe('WorkitemDetailPage', () => {
         requestBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 13, workitemId: 1, contentMd: '@Coder-02 请看这里' },
+          data: { id: 13, workitemId: 1, contentMd: '@Coder-02 please look here' },
         });
       }),
     );
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
     await user.type(composer, '@Coder');
     expect(await screen.findAllByRole('menuitem')).toHaveLength(2);
 
     await user.keyboard('{ArrowDown}{Enter}');
     await waitFor(() => expect(composer).toHaveValue('@Coder-02 '));
-    await user.type(composer, '请看这里');
-    await user.click(screen.getByRole('button', { name: /^发\s?送$/ }));
+    await user.type(composer, 'please look here');
+    await user.click(screen.getByRole('button', { name: /^Send$/ }));
 
     await waitFor(() => expect(requestBody).toEqual({
-      contentMd: '@Coder-02 请看这里', targetAgentIds: [101],
+      contentMd: '@Coder-02 please look here', targetAgentIds: [101],
     }));
   });
 
@@ -1098,9 +1100,9 @@ describe('WorkitemDetailPage', () => {
           ...mockParticipants,
           {
             userId: '40037',
-            name: 'AW代码冲突解决工程师',
+            name: 'AW Code conflict resolution engineer',
             role: 'AGENT',
-            roleName: '数字员工',
+            roleName: 'Agent',
             isAgent: true,
             online: true,
           },
@@ -1111,21 +1113,21 @@ describe('WorkitemDetailPage', () => {
         requestBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 14, workitemId: 1, contentMd: '@AW代码冲突解决工程师 看下冲突' },
+          data: { id: 14, workitemId: 1, contentMd: '@AW Code conflict resolution engineer take a look at the conflict' },
         });
       }),
     );
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    await user.type(composer, '@冲突');
-    await user.click(await findMentionItem(/AW代码冲突解决工程师/));
-    await user.type(composer, '看下冲突');
-    await user.click(screen.getByRole('button', { name: /^发\s?送$/ }));
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    await user.type(composer, '@conflict');
+    await user.click(await findMentionItem(/AW Code conflict resolution engineer/));
+    await user.type(composer, 'take a look at the conflict');
+    await user.click(screen.getByRole('button', { name: /^Send$/ }));
 
     await waitFor(() => expect(requestBody).toEqual({
-      contentMd: '@AW代码冲突解决工程师 看下冲突', targetAgentIds: [40037],
+      contentMd: '@AW Code conflict resolution engineer take a look at the conflict', targetAgentIds: [40037],
     }));
   });
 
@@ -1137,19 +1139,19 @@ describe('WorkitemDetailPage', () => {
         requestBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 11, workitemId: 1, contentMd: '键盘发送评论' },
+          data: { id: 11, workitemId: 1, contentMd: 'Send the comment via keyboard' },
         });
       }),
     );
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    await user.type(composer, '键盘发送评论');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    await user.type(composer, 'Send the comment via keyboard');
     await user.keyboard('{Enter}');
 
     await waitFor(() => expect(requestBody).toEqual({
-      contentMd: '键盘发送评论', targetAgentIds: [],
+      contentMd: 'Send the comment via keyboard', targetAgentIds: [],
     }));
   });
 
@@ -1161,24 +1163,24 @@ describe('WorkitemDetailPage', () => {
         requestBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 12, workitemId: 1, contentMd: '第一行\n第二行' },
+          data: { id: 12, workitemId: 1, contentMd: 'First line\nSecond line' },
         });
       }),
     );
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    await user.type(composer, '第一行');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    await user.type(composer, 'First line');
     await user.keyboard('{Shift>}{Enter}{/Shift}');
-    await user.type(composer, '第二行');
+    await user.type(composer, 'Second line');
 
     expect(requestBody).toBeUndefined();
-    expect(composer).toHaveValue('第一行\n第二行');
+    expect(composer).toHaveValue('First line\nSecond line');
 
-    await user.click(screen.getByRole('button', { name: /^发\s?送$/ }));
+    await user.click(screen.getByRole('button', { name: /^Send$/ }));
     await waitFor(() => expect(requestBody).toEqual({
-      contentMd: '第一行\n第二行', targetAgentIds: [],
+      contentMd: 'First line\nSecond line', targetAgentIds: [],
     }));
   });
 
@@ -1189,7 +1191,7 @@ describe('WorkitemDetailPage', () => {
     expect(await screen.findByTestId('workitem-comment-input')).toHaveStyle({
       alignItems: 'stretch',
     });
-    const sendButton = await screen.findByRole('button', { name: /^发\s?送$/ });
+    const sendButton = await screen.findByRole('button', { name: /^Send$/ });
     expect(sendButton).toHaveClass('ant-btn-sm', 'aw-cm-input-send');
     expect(sendButton.closest('.aw-cm-input-row')).not.toBeNull();
   });
@@ -1203,18 +1205,18 @@ describe('WorkitemDetailPage', () => {
     const tags = screen.getByTestId('workitem-action-tags');
     expect(actionBar.lastElementChild).toBe(tags);
     expect(tags.children).toHaveLength(3);
-    expect(Array.from(tags.children).map((tag) => tag.textContent)).toEqual(['需求', '开发中', '高']);
-    expect(within(actionBar).getByRole('button', { name: '再次交付' })).toBeInTheDocument();
+    expect(Array.from(tags.children).map((tag) => tag.textContent)).toEqual(['Requirement', 'In Development', 'High']);
+    expect(within(actionBar).getByRole('button', { name: 'Deliver again' })).toBeInTheDocument();
     expect(screen.queryByTestId('delivery-toggle')).not.toBeInTheDocument();
-    expect(within(actionBar).queryByText('交付已开启')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '关闭交付' })).not.toBeInTheDocument();
+    expect(within(actionBar).queryByText('Delivery open')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close delivery' })).not.toBeInTheDocument();
 
     const menu = await openWorkitemMenu();
-    await within(menu).findByRole('menuitem', { name: '关闭交付' });
+    await within(menu).findByRole('menuitem', { name: 'Close delivery' });
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      '重新指派', '指派给真人', '立即对账', '关闭交付', '删除工单',
+      'Reassign', 'Assign to a person', 'Reconcile now', 'Close delivery', 'Delete work item',
     ]);
-    // 这里只验证 DOM 装配与入口，不把 jsdom 结果当作视觉验收。
+    // Here we only verify DOM wiring and entries, not treating jsdom results as visual acceptance.
   });
 
   it('edits and saves the workitem title and markdown content', async () => {
@@ -1227,8 +1229,8 @@ describe('WorkitemDetailPage', () => {
           success: true, code: '0', message: '', traceId: null,
           data: {
             ...mockWorkitem,
-            title: '跨境支付重构更新',
-            contentMd: '# 背景\n重构支付并补充风控',
+            title: 'Cross-border payment refactor update',
+            contentMd: '# Background\nRefactor payment and add risk controls',
             version: 4,
           },
         });
@@ -1237,21 +1239,21 @@ describe('WorkitemDetailPage', () => {
 
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /编辑$/ }));
-    await userEvent.clear(screen.getByLabelText('工单标题'));
-    await userEvent.type(screen.getByLabelText('工单标题'), '跨境支付重构更新');
-    await userEvent.clear(screen.getByLabelText('工单正文'));
-    await userEvent.type(screen.getByLabelText('工单正文'), '# 背景\n重构支付并补充风控');
-    await userEvent.click(screen.getByRole('button', { name: /保存/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Edit$/ }));
+    await userEvent.clear(screen.getByLabelText('Work item title'));
+    await userEvent.type(screen.getByLabelText('Work item title'), 'Cross-border payment refactor update');
+    await userEvent.clear(screen.getByLabelText('Work item body'));
+    await userEvent.type(screen.getByLabelText('Work item body'), '# Background\nRefactor payment and add risk controls');
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => {
       expect(requestedBody).toEqual({
-        title: '跨境支付重构更新',
-        contentMd: '# 背景\n重构支付并补充风控',
+        title: 'Cross-border payment refactor update',
+        contentMd: '# Background\nRefactor payment and add risk controls',
       });
     });
-    expect(await screen.findByRole('heading', { name: '跨境支付重构更新' })).toBeInTheDocument();
-    expect(await screen.findByText('重构支付并补充风控')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor update' })).toBeInTheDocument();
+    expect(await screen.findByText('Refactor payment and add risk controls')).toBeInTheDocument();
   });
 
   it('transitions status only once after confirmation with the original reason and optimistic context', async () => {
@@ -1264,39 +1266,39 @@ describe('WorkitemDetailPage', () => {
         await response.promise;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { ...mockWorkitem, statusNodeId: '2', statusName: '验证中', statusCategory: 'IN_PROGRESS', version: 4 },
+          data: { ...mockWorkitem, statusNodeId: '2', statusName: 'Verifying', statusCategory: 'IN_PROGRESS', version: 4 },
         });
       }),
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: '流转状态' }));
-    const dialog = await screen.findByRole('dialog', { name: '流转状态' });
-    const target = await within(dialog).findByRole('radio', { name: '验证中' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change status' });
+    const target = await within(dialog).findByRole('radio', { name: 'Verifying' });
     await userEvent.click(target);
-    const reason = within(dialog).getByRole('textbox', { name: '流转备注' });
-    const originalReason = '  请验证支付\n并检查风控  ';
+    const reason = within(dialog).getByRole('textbox', { name: 'Transition note' });
+    const originalReason = '  Please verify the payment\nand check the risk controls  ';
     fireEvent.change(reason, { target: { value: originalReason } });
     expect(requestedBodies).toEqual([]);
-    const confirm = within(dialog).getByRole('button', { name: '确认流转' });
-    // 同一帧连点也不能穿透 useRef 提交锁。
+    const confirm = within(dialog).getByRole('button', { name: 'Confirm transition' });
+    // Even rapid clicks in the same frame must not bypass the useRef submit lock.
     act(() => { fireEvent.click(confirm); fireEvent.click(confirm); });
 
     await waitFor(() => expect(requestedBodies).toEqual([{
       toNodeId: 2, fromNodeId: '1', expectedVersion: 3, reason: originalReason,
     }]));
     expect(confirm).toBeDisabled();
-    expect(within(dialog).getByRole('button', { name: /^取\s*消$/ })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: /^Cancel$/ })).toBeDisabled();
     expect(target).toBeDisabled();
     expect(reason).toBeDisabled();
-    await userEvent.click(within(dialog).getByRole('button', { name: /^取\s*消$/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Cancel$/ }));
     await userEvent.keyboard('{Escape}');
     await userEvent.click(confirm);
     expect(dialog).toBeInTheDocument();
     expect(requestedBodies).toHaveLength(1);
 
     await act(async () => { response.resolve(); });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '流转状态' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change status' })).not.toBeInTheDocument());
     expect(requestedBodies).toHaveLength(1);
   });
 
@@ -1306,7 +1308,7 @@ describe('WorkitemDetailPage', () => {
       http.get('/api/status-templates/1', () => HttpResponse.json({
         success: true, code: '0', data: {
           ...mockTemplateDetail,
-          nodes: [...mockTemplateDetail.nodes, { ...mockTemplateDetail.nodes[1], id: 3, name: '已完成', code: 'done', category: 'DONE' }],
+          nodes: [...mockTemplateDetail.nodes, { ...mockTemplateDetail.nodes[1], id: 3, name: 'Done', code: 'done', category: 'DONE' }],
         },
       })),
       http.post('/api/workitems/1/transition', transition),
@@ -1314,13 +1316,13 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: '流转状态' }));
-    const dialog = await screen.findByRole('dialog', { name: '流转状态' });
-    expect(within(dialog).queryByRole('radio', { name: '开发中' })).not.toBeInTheDocument();
-    const recommended = await within(dialog).findByRole('radio', { name: '验证中' });
-    const other = within(dialog).getByRole('radio', { name: '已完成' });
-    expect(within(dialog).getByText('推荐流转')).toBeInTheDocument();
-    expect(within(dialog).getByText('非推荐流转')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change status' });
+    expect(within(dialog).queryByRole('radio', { name: 'In Development' })).not.toBeInTheDocument();
+    const recommended = await within(dialog).findByRole('radio', { name: 'Verifying' });
+    const other = within(dialog).getByRole('radio', { name: 'Done' });
+    expect(within(dialog).getByText('Recommended transition')).toBeInTheDocument();
+    expect(within(dialog).getByText('Other transition')).toBeInTheDocument();
     expect(recommended).not.toBeChecked();
     expect(other).not.toBeChecked();
     expect(dialog.querySelector('.ant-radio')).toBeNull();
@@ -1342,28 +1344,28 @@ describe('WorkitemDetailPage', () => {
     server.use(...setupHandlers(), http.post('/api/workitems/1/transition', transition));
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: '流转状态' }));
-    const dialog = await screen.findByRole('dialog', { name: '流转状态' });
-    const reason = await within(dialog).findByRole('textbox', { name: '流转备注' });
-    const confirm = within(dialog).getByRole('button', { name: '确认流转' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change status' });
+    const reason = await within(dialog).findByRole('textbox', { name: 'Transition note' });
+    const confirm = within(dialog).getByRole('button', { name: 'Confirm transition' });
     expect(reason.tagName).toBe('TEXTAREA');
     expect(reason).not.toBeRequired();
-    expect(reason).toHaveAttribute('placeholder', '流转备注（选填）：说明原因，将写入时间线…');
+    expect(reason).toHaveAttribute('placeholder', 'Transition note (optional): explain why. It will be added to the timeline…');
     expect(confirm).toBeDisabled();
-    fireEvent.change(reason, { target: { value: '已有备注但未选节点' } });
+    fireEvent.change(reason, { target: { value: 'Has a note but no node selected' } });
     expect(confirm).toBeDisabled();
-    await userEvent.click(await within(dialog).findByRole('radio', { name: '验证中' }));
+    await userEvent.click(await within(dialog).findByRole('radio', { name: 'Verifying' }));
     expect(confirm).toBeEnabled();
     fireEvent.change(reason, { target: { value: ' \n\t ' } });
     expect(confirm).toBeEnabled();
-    await userEvent.click(within(dialog).getByRole('button', { name: /^取\s*消$/ }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '流转状态' })).not.toBeInTheDocument());
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Cancel$/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change status' })).not.toBeInTheDocument());
     expect(transition).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: '流转状态' }));
-    const reopened = await screen.findByRole('dialog', { name: '流转状态' });
-    expect(within(reopened).getByRole('radio', { name: '验证中' })).not.toBeChecked();
-    expect(within(reopened).getByRole('textbox', { name: '流转备注' })).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Change status' }));
+    const reopened = await screen.findByRole('dialog', { name: 'Change status' });
+    expect(within(reopened).getByRole('radio', { name: 'Verifying' })).not.toBeChecked();
+    expect(within(reopened).getByRole('textbox', { name: 'Transition note' })).toHaveValue('');
     expect(transition).not.toHaveBeenCalled();
   });
 
@@ -1378,11 +1380,11 @@ describe('WorkitemDetailPage', () => {
     );
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: '流转状态' }));
-    const dialog = await screen.findByRole('dialog', { name: '流转状态' });
-    await userEvent.click(await within(dialog).findByRole('radio', { name: '验证中' }));
-    fireEvent.change(within(dialog).getByRole('textbox', { name: '流转备注' }), { target: { value: '  ' } });
-    await userEvent.click(within(dialog).getByRole('button', { name: '确认流转' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change status' });
+    await userEvent.click(await within(dialog).findByRole('radio', { name: 'Verifying' }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Transition note' }), { target: { value: '  ' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm transition' }));
 
     await waitFor(() => expect(requestedBodies).toEqual([{ toNodeId: 2, fromNodeId: '1', expectedVersion: 3 }]));
   });
@@ -1396,34 +1398,34 @@ describe('WorkitemDetailPage', () => {
         requestedBodies.push(await request.json());
         if (requestedBodies.length === 1) {
           await firstResponse.promise;
-          return HttpResponse.json({ success: false, code: '13009', message: '状态已变更，请刷新后重试', data: null }, { status: 409 });
+          return HttpResponse.json({ success: false, code: '13009', message: 'The status has changed. Refresh and try again', data: null }, { status: 409 });
         }
         return HttpResponse.json({ success: true, code: '0', data: { ...mockWorkitem, statusNodeId: '2', version: 4 } });
       }),
     );
     const { queryClient } = renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: '流转状态' }));
-    const dialog = await screen.findByRole('dialog', { name: '流转状态' });
-    const target = await within(dialog).findByRole('radio', { name: '验证中' });
-    const reason = within(dialog).getByRole('textbox', { name: '流转备注' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change status' });
+    const target = await within(dialog).findByRole('radio', { name: 'Verifying' });
+    const reason = within(dialog).getByRole('textbox', { name: 'Transition note' });
     await userEvent.click(target);
-    fireEvent.change(reason, { target: { value: '  保留失败备注\n原文  ' } });
-    await userEvent.click(within(dialog).getByRole('button', { name: '确认流转' }));
+    fireEvent.change(reason, { target: { value: '  Keep the failed note\noriginal text  ' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm transition' }));
     await waitFor(() => expect(requestedBodies).toHaveLength(1));
     await act(async () => { firstResponse.resolve(); });
 
     await waitFor(() => expect(queryClient.getMutationCache().getAll().find((mutation) => mutation.state.status === 'error')?.state.error)
-      .toMatchObject({ message: '状态已变更，请刷新后重试' }));
+      .toMatchObject({ message: 'The status has changed. Refresh and try again' }));
     await waitFor(() => expect(reason).toBeEnabled());
     expect(dialog).toBeInTheDocument();
     expect(target).toBeChecked();
-    expect(reason).toHaveValue('  保留失败备注\n原文  ');
-    expect(within(dialog).getByRole('button', { name: /^取\s*消$/ })).toBeEnabled();
-    await userEvent.click(within(dialog).getByRole('button', { name: '确认流转' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '流转状态' })).not.toBeInTheDocument());
+    expect(reason).toHaveValue('  Keep the failed note\noriginal text  ');
+    expect(within(dialog).getByRole('button', { name: /^Cancel$/ })).toBeEnabled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm transition' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change status' })).not.toBeInTheDocument());
     expect(requestedBodies).toEqual([
-      { toNodeId: 2, fromNodeId: '1', expectedVersion: 3, reason: '  保留失败备注\n原文  ' },
-      { toNodeId: 2, fromNodeId: '1', expectedVersion: 3, reason: '  保留失败备注\n原文  ' },
+      { toNodeId: 2, fromNodeId: '1', expectedVersion: 3, reason: '  Keep the failed note\noriginal text  ' },
+      { toNodeId: 2, fromNodeId: '1', expectedVersion: 3, reason: '  Keep the failed note\noriginal text  ' },
     ]);
   });
 
@@ -1439,20 +1441,20 @@ describe('WorkitemDetailPage', () => {
       ...setupHandlers().filter((handler) => handler.info.path !== '/api/workitems/1'),
     );
     const { queryClient } = renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: '流转状态' }));
-    const dialog = await screen.findByRole('dialog', { name: '流转状态' });
-    await userEvent.click(await within(dialog).findByRole('radio', { name: '验证中' }));
-    fireEvent.change(within(dialog).getByRole('textbox', { name: '流转备注' }), { target: { value: '刷新期间的原始备注' } });
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change status' });
+    await userEvent.click(await within(dialog).findByRole('radio', { name: 'Verifying' }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Transition note' }), { target: { value: 'The original note during refresh' } });
 
-    workitem = { ...mockWorkitem, statusNodeId: '3', statusName: '评审中', version: 9 };
+    workitem = { ...mockWorkitem, statusNodeId: '3', statusName: 'In Review', version: 9 };
     await act(async () => { await queryClient.refetchQueries({ queryKey: ['workitem', '1'], exact: true }); });
-    await waitFor(() => expect(screen.getByTestId('workitem-action-tags')).toHaveTextContent('评审中'));
-    expect(within(dialog).getByRole('radio', { name: '验证中' })).toBeChecked();
-    expect(within(dialog).getByRole('textbox', { name: '流转备注' })).toHaveValue('刷新期间的原始备注');
+    await waitFor(() => expect(screen.getByTestId('workitem-action-tags')).toHaveTextContent('In Review'));
+    expect(within(dialog).getByRole('radio', { name: 'Verifying' })).toBeChecked();
+    expect(within(dialog).getByRole('textbox', { name: 'Transition note' })).toHaveValue('The original note during refresh');
     expect(requestedBodies).toEqual([]);
-    await userEvent.click(within(dialog).getByRole('button', { name: '确认流转' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm transition' }));
     await waitFor(() => expect(requestedBodies).toEqual([{
-      toNodeId: 2, fromNodeId: '1', expectedVersion: 3, reason: '刷新期间的原始备注',
+      toNodeId: 2, fromNodeId: '1', expectedVersion: 3, reason: 'The original note during refresh',
     }]));
   });
 
@@ -1462,20 +1464,20 @@ describe('WorkitemDetailPage', () => {
       http.post('/api/workitems/1/transition', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { ...mockWorkitem, statusNodeId: '2', statusName: '验证中', statusCategory: 'IN_PROGRESS', version: 4, transitionWarning: '该流转不在模板推荐范围内' },
+          data: { ...mockWorkitem, statusNodeId: '2', statusName: 'Verifying', statusCategory: 'IN_PROGRESS', version: 4, transitionWarning: 'This transition is outside the template recommendations.' },
         });
       }),
     );
 
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: '流转状态' }));
-    const dialog = await screen.findByRole('dialog', { name: '流转状态' });
-    await userEvent.click(await within(dialog).findByRole('radio', { name: '验证中' }));
-    fireEvent.change(within(dialog).getByRole('textbox', { name: '流转备注' }), { target: { value: '人工确认流转' } });
-    await userEvent.click(within(dialog).getByRole('button', { name: '确认流转' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Change status' });
+    await userEvent.click(await within(dialog).findByRole('radio', { name: 'Verifying' }));
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Transition note' }), { target: { value: 'Manually confirmed transition' } });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirm transition' }));
 
-    expect(await screen.findByText('该流转不在模板推荐范围内')).toBeInTheDocument();
+    expect(await screen.findByText('This transition is outside the template recommendations.')).toBeInTheDocument();
   });
 
   it('syncs the current workitem from Aone on demand', async () => {
@@ -1493,10 +1495,10 @@ describe('WorkitemDetailPage', () => {
 
     renderPage();
 
-    await clickWorkitemMenuItem('立即对账');
+    await clickWorkitemMenuItem('Reconcile now');
 
     await waitFor(() => expect(syncRequested).toBe(true));
-    expect(await screen.findByText('同步完成：新增 0，更新 1，评论 2')).toBeInTheDocument();
+    expect(await screen.findByText('Sync complete: 0 imported, 1 updated, and 2 comments imported.')).toBeInTheDocument();
   });
 
   it('deletes the current native workitem after confirmation', async () => {
@@ -1514,12 +1516,12 @@ describe('WorkitemDetailPage', () => {
 
     renderPage();
 
-    await clickWorkitemMenuItem('删除工单');
-    const dialog = await screen.findByRole('dialog', { name: '删除工单' });
-    await userEvent.click(within(dialog).getByRole('button', { name: /删\s*除/ }));
+    await clickWorkitemMenuItem('Delete work item');
+    const dialog = await screen.findByRole('dialog', { name: 'Delete work item' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /Delete/ }));
 
     await waitFor(() => expect(deleteRequested).toBe(true));
-    expect(await screen.findByText('工单列表')).toBeInTheDocument();
+    expect(await screen.findByText('Work item list')).toBeInTheDocument();
   });
 
   it('shows backend reason when deleting a running workitem is rejected', async () => {
@@ -1527,7 +1529,7 @@ describe('WorkitemDetailPage', () => {
       ...setupHandlers(),
       http.delete('/api/workitems/1', () => {
         return HttpResponse.json({
-          success: false, code: '13007', message: '工单正在执行中，请等待完成或结束后再删除', traceId: null,
+          success: false, code: '13007', message: 'Work item is running. Wait for completion or stop it before deleting', traceId: null,
           data: null,
         }, { status: 409 });
       }),
@@ -1535,11 +1537,11 @@ describe('WorkitemDetailPage', () => {
 
     renderPage();
 
-    await clickWorkitemMenuItem('删除工单');
-    const dialog = await screen.findByRole('dialog', { name: '删除工单' });
-    await userEvent.click(within(dialog).getByRole('button', { name: /删\s*除/ }));
+    await clickWorkitemMenuItem('Delete work item');
+    const dialog = await screen.findByRole('dialog', { name: 'Delete work item' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /Delete/ }));
 
-    expect(await screen.findByText('工单正在执行中，请等待完成或结束后再删除')).toBeInTheDocument();
+    expect(await screen.findByText('Work item is running. Wait for completion or stop it before deleting')).toBeInTheDocument();
   });
 
   it('disables delete action when workitem is not deletable', async () => {
@@ -1552,7 +1554,7 @@ describe('WorkitemDetailPage', () => {
           data: {
             ...mockWorkitem,
             deletable: false,
-            deletableReason: '工单正在执行中，请等待完成或结束后再删除',
+            deletableReason: 'Work item is running. Wait for completion or stop it before deleting',
           },
         });
       }),
@@ -1561,22 +1563,22 @@ describe('WorkitemDetailPage', () => {
     renderPage();
 
     const menu = await openWorkitemMenu();
-    const label = within(menu).getByText('删除工单');
+    const label = within(menu).getByText('Delete work item');
     const action = label.closest('[role="menuitem"]');
     expect(action).toHaveAttribute('aria-disabled', 'true');
     expect(label.tagName).toBe('SPAN');
     expect(label).toHaveAttribute('tabindex', '0');
     act(() => { label.focus(); });
     expect(label).toHaveFocus();
-    expect(await screen.findByRole('tooltip', { name: '工单正在执行中，请等待完成或结束后再删除' })).toBeInTheDocument();
+    expect(await screen.findByRole('tooltip', { name: 'Work item is running. Wait for completion or stop it before deleting' })).toBeInTheDocument();
     await userEvent.click(label);
-    expect(screen.queryByRole('dialog', { name: '删除工单' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Delete work item' })).not.toBeInTheDocument();
   });
 
   it.each([
-    { label: '关闭交付', closed: false, cancel: /^返\s*回$/ },
-    { label: '重新开启交付', closed: true, cancel: /^返\s*回$/ },
-    { label: '删除工单', closed: false, cancel: /^取\s*消$/ },
+    { label: 'Close delivery', closed: false, cancel: /^Back$/ },
+    { label: 'Reopen delivery', closed: true, cancel: /^Back$/ },
+    { label: 'Delete work item', closed: false, cancel: /^Cancel$/ },
   ])('cancels the dangerous $label menu confirmation without any write', async ({ label, closed, cancel }) => {
     const writes = vi.fn(() => HttpResponse.json({ success: true, code: '0', data: null }));
     server.use(
@@ -1594,14 +1596,14 @@ describe('WorkitemDetailPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: cancel }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: label })).not.toBeInTheDocument());
     expect(writes).not.toHaveBeenCalled();
-    expect(screen.getByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    if (closed) expect(await within(await openWorkitemMenu()).findByRole('menuitem', { name: '重新开启交付' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    if (closed) expect(await within(await openWorkitemMenu()).findByRole('menuitem', { name: 'Reopen delivery' })).toBeInTheDocument();
   });
 
   it('highlights a newly mentioned human once participants refresh after sending', async () => {
     let participantsCallCount = 0;
     const humanOnlyInCandidates = {
-      userId: '300', name: '李四', role: 'QA', roleName: '测试', isAgent: false, online: false,
+      userId: '300', name: 'Li Si', role: 'QA', roleName: 'Testing', isAgent: false, online: false,
     };
     server.use(
       http.get('/api/workitems/1/participants', () => {
@@ -1619,13 +1621,13 @@ describe('WorkitemDetailPage', () => {
         success: true, code: '0', message: '', traceId: null,
         data: participantsCallCount >= 2 ? [{
           id: 20, type: 'comment', authorId: 1, authorName: 'zichaojin',
-          authorType: 'HUMAN', isAgent: false, content: '@李四 请确认排期',
+          authorType: 'HUMAN', isAgent: false, content: '@Li Si please confirm the schedule',
           gmtCreate: new Date().toISOString(),
         }] : mockTimeline,
       })),
       http.post('/api/workitems/1/comments', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { id: 20, workitemId: 1, contentMd: '@李四 请确认排期' },
+        data: { id: 20, workitemId: 1, contentMd: '@Li Si please confirm the schedule' },
       })),
       ...setupHandlers().filter((h) => h.info.path !== '/api/workitems/1/participants'
         && h.info.path !== '/api/workitems/1/mention-candidates'
@@ -1636,28 +1638,28 @@ describe('WorkitemDetailPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    await user.type(composer, '@李');
-    await user.click(await findMentionItem(/李四/));
-    await user.type(composer, '请确认排期');
-    await user.click(screen.getByRole('button', { name: /^发\s?送$/ }));
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    await user.type(composer, '@Li');
+    await user.click(await findMentionItem(/Li Si/));
+    await user.type(composer, 'please confirm the schedule');
+    await user.click(screen.getByRole('button', { name: /^Send$/ }));
 
     await waitFor(() => expect(participantsCallCount).toBeGreaterThanOrEqual(2));
-    expect(await screen.findByText('@李四')).toHaveStyle({
+    expect(await screen.findByText('@Li Si')).toHaveStyle({
       fontWeight: '600',
     });
   });
 
   it('searches remote mention candidates beyond the default limit as the user types', async () => {
     const remoteOnlyCandidate = {
-      userId: '500', name: '王五工程师', role: 'DEV', roleName: '开发', isAgent: false, online: false,
+      userId: '500', name: 'Wang Wu Engineer', role: 'DEV', roleName: 'Development', isAgent: false, online: false,
     };
     let lastQuery: string | null = null;
     server.use(
       http.get('/api/workitems/1/mention-candidates', ({ request }) => {
         const url = new URL(request.url);
         lastQuery = url.searchParams.get('q');
-        const data = lastQuery === '王五' ? [...mockParticipants, remoteOnlyCandidate] : mockParticipants;
+        const data = lastQuery === 'Wang' ? [...mockParticipants, remoteOnlyCandidate] : mockParticipants;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null, data,
         });
@@ -1668,11 +1670,12 @@ describe('WorkitemDetailPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    await user.type(composer, '@王五');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    // Mention queries cannot contain whitespace (findActiveMentionQuery), so search by the space-free prefix "Wang".
+    await user.type(composer, '@Wang');
 
-    await waitFor(() => expect(lastQuery).toBe('王五'));
-    expect(await findMentionItem(/王五工程师/)).toBeInTheDocument();
+    await waitFor(() => expect(lastQuery).toBe('Wang'));
+    expect(await findMentionItem(/Wang Wu Engineer/)).toBeInTheDocument();
   });
 
   it('ignores mention candidates without a name instead of crashing the workitem page', async () => {
@@ -1680,7 +1683,7 @@ describe('WorkitemDetailPage', () => {
       http.get('/api/workitems/1/mention-candidates', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: [...mockParticipants, {
-          userId: '999', name: null, role: 'AGENT', roleName: '开发小队成员', isAgent: true, online: false,
+          userId: '999', name: null, role: 'AGENT', roleName: 'Development squad member', isAgent: true, online: false,
         }],
       })),
       ...setupHandlers().filter((h) => h.info.path !== '/api/workitems/1/mention-candidates'),
@@ -1688,19 +1691,19 @@ describe('WorkitemDetailPage', () => {
 
     renderPage();
 
-    expect(await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...')).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText('Write a comment; type @ to choose a member…')).toBeInTheDocument();
   });
 
   it('keeps a query-only selected mention target after the query clears and more text is typed', async () => {
     const remoteOnlyCandidate = {
-      userId: '500', name: '王五工程师', role: 'DEV', roleName: '开发', isAgent: false, online: false,
+      userId: '500', name: 'Wang Wu Engineer', role: 'DEV', roleName: 'Development', isAgent: false, online: false,
     };
     let requestBody: unknown;
     server.use(
       http.get('/api/workitems/1/mention-candidates', ({ request }) => {
         const url = new URL(request.url);
         const q = url.searchParams.get('q');
-        const data = q === '王五' ? [...mockParticipants, remoteOnlyCandidate] : mockParticipants;
+        const data = q === 'Wang' ? [...mockParticipants, remoteOnlyCandidate] : mockParticipants;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null, data,
         });
@@ -1709,7 +1712,7 @@ describe('WorkitemDetailPage', () => {
         requestBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 21, workitemId: 1, contentMd: '@王五工程师 请确认排期' },
+          data: { id: 21, workitemId: 1, contentMd: '@Wang Wu Engineer please confirm the schedule' },
         });
       }),
       ...setupHandlers().filter((h) => h.info.path !== '/api/workitems/1/mention-candidates'
@@ -1719,18 +1722,19 @@ describe('WorkitemDetailPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    await user.type(composer, '@王五');
-    await user.click(await findMentionItem(/王五工程师/));
-    expect(composer).toHaveValue('@王五工程师 ');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    // Mention queries cannot contain whitespace (findActiveMentionQuery), so search by the space-free prefix "Wang".
+    await user.type(composer, '@Wang');
+    await user.click(await findMentionItem(/Wang Wu Engineer/));
+    expect(composer).toHaveValue('@Wang Wu Engineer ');
 
     // Selecting clears the query, so mentionCandidates falls back to the default
-    // (王五工程师-free) result set — the target id must still survive further typing.
-    await user.type(composer, '请确认排期');
-    await user.click(screen.getByRole('button', { name: /^发\s?送$/ }));
+    // (Wang Wu Engineer-free) result set — the target id must still survive further typing.
+    await user.type(composer, 'please confirm the schedule');
+    await user.click(screen.getByRole('button', { name: /^Send$/ }));
 
     await waitFor(() => expect(requestBody).toEqual({
-      contentMd: '@王五工程师 请确认排期', targetAgentIds: [], targetHumanIds: [500],
+      contentMd: '@Wang Wu Engineer please confirm the schedule', targetAgentIds: [], targetHumanIds: [500],
     }));
   });
 
@@ -1738,16 +1742,16 @@ describe('WorkitemDetailPage', () => {
     server.use(
       http.get('/api/workitems/1/clarification', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { workitemId: '1', contentMd: '# 澄清结论\n补充风控口径', gmtCreate: '2026-07-09T12:00:00Z' },
+        data: { workitemId: '1', contentMd: '# Clarification conclusion\nAdd risk control criteria', gmtCreate: '2026-07-09T12:00:00Z' },
       })),
       ...setupHandlers(),
     );
     renderPage();
 
-    expect(await screen.findByText('交付进度跟踪')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /AI 需求澄清/ })).toBeInTheDocument();
-    expect(await screen.findByText('澄清材料 (AI 生成)')).toBeInTheDocument();
-    expect(await screen.findByText('补充风控口径')).toBeInTheDocument();
+    expect(await screen.findByText('Delivery progress')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI clarification/ })).toBeInTheDocument();
+    expect(await screen.findByText('Clarification materials (AI generated)')).toBeInTheDocument();
+    expect(await screen.findByText('Add risk control criteria')).toBeInTheDocument();
   });
 
   it('keeps the comment composer at the end of the timeline card inside the scroll region', async () => {
@@ -1791,18 +1795,18 @@ describe('WorkitemDetailPage', () => {
         requestBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 30, workitemId: 1, contentMd: '测试发送清空' },
+          data: { id: 30, workitemId: 1, contentMd: 'Test that sending clears the input' },
         });
       }),
     );
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
-    await user.type(composer, '测试发送清空');
-    await user.click(screen.getByRole('button', { name: /^发\s?送$/ }));
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
+    await user.type(composer, 'Test that sending clears the input');
+    await user.click(screen.getByRole('button', { name: /^Send$/ }));
 
-    await waitFor(() => expect(requestBody).toEqual({ contentMd: '测试发送清空', targetAgentIds: [] }));
+    await waitFor(() => expect(requestBody).toEqual({ contentMd: 'Test that sending clears the input', targetAgentIds: [] }));
     expect(composer).toHaveValue('');
   });
 
@@ -1811,7 +1815,7 @@ describe('WorkitemDetailPage', () => {
     renderPage();
     const user = userEvent.setup();
 
-    const composer = await screen.findByPlaceholderText('输入评论，键入 @ 选择成员...');
+    const composer = await screen.findByPlaceholderText('Write a comment; type @ to choose a member…');
     expect(composer).toHaveAttribute('rows', '1');
 
     await user.click(composer);
@@ -1822,12 +1826,12 @@ describe('WorkitemDetailPage', () => {
     server.use(
       http.get('/api/workitems/1', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { ...mockWorkitem, origin: { type: 'SCHEDULED_TASK_RUN', id: 10482, scheduledTaskId: 901, scheduledTaskName: '主干夜间回归' } },
+        data: { ...mockWorkitem, origin: { type: 'SCHEDULED_TASK_RUN', id: 10482, scheduledTaskId: 901, scheduledTaskName: 'Main branch nightly regression' } },
       })),
       ...setupHandlers(),
     );
     renderPage();
-    expect(await screen.findByRole('link', { name: /主干夜间回归.*Run #10482/ })).toHaveAttribute('href', '/scheduled-task-runs/10482');
+    expect(await screen.findByRole('link', { name: /Main branch nightly regression.*Run #10482/ })).toHaveAttribute('href', '/scheduled-task-runs/10482');
   });
 
   it('assigns the workitem to a human user via the assign-to-human modal', async () => {
@@ -1838,35 +1842,35 @@ describe('WorkitemDetailPage', () => {
         assignBody = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { ...mockWorkitem, assigneeType: 'HUMAN', assigneeRef: '200', assigneeName: '张三' },
+          data: { ...mockWorkitem, assigneeType: 'HUMAN', assigneeRef: '200', assigneeName: 'Zhang San' },
         });
       }),
     );
     renderPage();
     const user = userEvent.setup();
 
-    await screen.findByRole('heading', { name: '跨境支付重构' });
-    await clickWorkitemMenuItem('指派给真人');
+    await screen.findByRole('heading', { name: 'Cross-border payment refactor' });
+    await clickWorkitemMenuItem('Assign to a person');
 
-    const select = await screen.findByLabelText('指派给');
+    const select = await screen.findByLabelText('Assign to');
     await user.click(select);
-    await user.click(await screen.findByTitle('张三'));
-    await user.click(screen.getByRole('button', { name: /^指\s*派$/ }));
+    await user.click(await screen.findByTitle('Zhang San'));
+    await user.click(screen.getByRole('button', { name: /^Assign$/ }));
 
     await waitFor(() => expect(assignBody).toMatchObject({ assigneeType: 'HUMAN', assigneeRef: '200' }));
   });
 });
 
-describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
-  /** 把当前 search 和一条真实的「返回列表」链接挂在页面上，
-   *  既能断言 URL 写入，也能验证验收项 5：正常返回列表不受影响。 */
+describe('WorkitemDetailPage clarify URL persistence (work item 53035)', () => {
+  /** Mount the current search and a real "Back to list" link on the page,
+   *  so we can assert URL writes and verify acceptance item 5: normal back-to-list is unaffected. */
   function LocationProbe() {
     const location = useLocation();
     return (
       <div>
         <span data-testid="location-search">{location.search}</span>
         <span data-testid="location-pathname">{location.pathname}</span>
-        <Link to="/workitems" data-testid="back-to-list">返回列表</Link>
+        <Link to="/workitems" data-testid="back-to-list">Back to list</Link>
       </div>
     );
   }
@@ -1886,7 +1890,7 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
                 </>
               )}
             />
-            <Route path="/workitems" element={<div>工单列表</div>} />
+            <Route path="/workitems" element={<div>Work item list</div>} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -1898,19 +1902,19 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
     return screen.getByTestId('location-search').textContent ?? '';
   }
 
-  /** URL 恢复用的历史澄清会话：正文命中即代表「恢复已落定」。 */
+  /** Historical clarification conversation for URL restoration: a body hit means "restoration has settled". */
   const restoredConversationFixture = {
     id: 101, agentId: 2, agentName: 'Agent-B', channelConversationId: 'ch-101',
     status: 'ACTIVE', executorOnline: true, streamingSupported: true, cancelSupported: true,
     cliSessionRef: null, processingStatus: null, processingTurnId: null,
     lastTurnAt: '2026-01-01T00:00:00', gmtCreate: '2026-01-01T00:00:00',
     turns: [{
-      id: 1010, direction: 'IN', content: '刷新前的澄清结论',
+      id: 1010, direction: 'IN', content: 'Clarification conclusion before refresh',
       status: 'SUCCESS', error: null, gmtCreate: '2026-01-01T00:00:00',
     }],
   };
 
-  /** 澄清输入区是 tiptap 编辑器：草稿要走编辑器 API 写入（镜像 textarea 只读，只承载断言语义）。 */
+  /** The clarification input is a tiptap editor: drafts must be written via the editor API (the mirror textarea is read-only and only carries assertion semantics). */
   async function typeClarifyDraft(value: string) {
     const root = await screen.findByTestId('clarification-composer-input');
     const editor = (root as HTMLElement & { __composerEditor?: import('@tiptap/core').Editor }).__composerEditor;
@@ -1921,7 +1925,7 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
   }
 
   beforeEach(() => {
-    // 选人会把预填记忆写进 localStorage，而本组用例共用工单 1：不清会串味
+    // Picking an agent writes prefill memory into localStorage, and this group shares work item 1: not clearing it leaks across cases
     window.localStorage.clear();
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
@@ -1938,13 +1942,13 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
   it('writes the clarify view into the workitem URL', async () => {
     server.use(...mockClarifyEndpoints(), ...setupHandlers());
     renderPageAt('/workitems/1');
-    await screen.findByRole('heading', { name: '跨境支付重构' });
+    await screen.findByRole('heading', { name: 'Cross-border payment refactor' });
     expect(currentSearch()).toBe('');
 
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
 
     await waitFor(() => expect(currentSearch()).toContain('panel=clarify'));
-    // 澄清态挂在同一个工单路由上，不能变成另一条路由
+    // Clarify mode stays on the same work item route; it must not become another route
     expect(screen.getByTestId('location-pathname').textContent).toBe('/workitems/1');
     expect(currentSearch()).not.toContain('fullscreen=1');
   });
@@ -1952,17 +1956,17 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
   it('records fullscreen in the URL and drops it again on exit', async () => {
     server.use(...mockClarifyEndpoints(), ...setupHandlers());
     renderPageAt('/workitems/1');
-    await screen.findByRole('heading', { name: '跨境支付重构' });
+    await screen.findByRole('heading', { name: 'Cross-border payment refactor' });
 
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     await screen.findByTestId('clarify-resize-box');
 
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     await waitFor(() => expect(currentSearch()).toContain('fullscreen=1'));
 
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(currentSearch()).not.toContain('fullscreen=1'));
-    // 退出全屏不等于离开澄清页
+    // Exiting fullscreen does not mean leaving the clarify page
     expect(currentSearch()).toContain('panel=clarify');
   });
 
@@ -1972,21 +1976,21 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
     const box = await screen.findByTestId('clarify-resize-box');
     expect(box).toHaveStyle('position: fixed');
 
-    await userEvent.click(screen.getByRole('button', { name: '返回' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
 
     await waitFor(() => expect(currentSearch()).toBe(''));
-    expect(screen.getByRole('button', { name: /AI 需求澄清/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI clarification/ })).toBeInTheDocument();
   });
 
   it('restores the fullscreen clarify page after a refresh', async () => {
-    // 刷新等价于用同一条 URL 重新挂载：必须停在全屏澄清页，而不是回到进度面板
+    // A refresh is equivalent to remounting with the same URL: it must stay on the fullscreen clarify page, not return to the progress panel
     server.use(...mockClarifyEndpoints(), ...setupHandlers());
     renderPageAt('/workitems/1?panel=clarify&fullscreen=1');
 
     const box = await screen.findByTestId('clarify-resize-box');
     expect(box).toHaveStyle({ position: 'fixed', zIndex: 1000 });
-    expect(screen.getByRole('button', { name: '退出全屏' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /AI 需求澄清/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /AI clarification/ })).toBeNull();
     expect(screen.getByTestId('location-pathname').textContent).toBe('/workitems/1');
   });
 
@@ -1997,22 +2001,22 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
     const box = await screen.findByTestId('clarify-resize-box');
     expect(box).toHaveStyle('position: relative');
     expect(screen.getByTestId('resize-handle-vertical')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '全屏' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fullscreen' })).toBeInTheDocument();
   });
 
   it('keeps the progress panel when the URL carries no clarify params', async () => {
     server.use(...mockClarifyEndpoints(), ...setupHandlers());
     renderPageAt('/workitems/1');
 
-    await screen.findByRole('heading', { name: '跨境支付重构' });
-    expect(screen.getByRole('button', { name: /AI 需求澄清/ })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Cross-border payment refactor' });
+    expect(screen.getByRole('button', { name: /AI clarification/ })).toBeInTheDocument();
     expect(screen.queryByTestId('clarify-resize-box')).toBeNull();
   });
 
   it('records the picked squad member in the URL, not the delivery history agents', async () => {
-    // 工单 56281 回归点：评论 @ 出来的执行历史决定交付进度里的 agents，
-    // 那份名单既不能限制澄清候选（Agent-A 不在其中也必须选得到），
-    // 也不该出现在选人屏上（Agent-History 并不是任何小队的可选成员）。
+    // Work item 56281 regression: the execution history from comment @ mentions determines the agents in delivery progress;
+    // that list must neither restrict clarification candidates (Agent-A must be selectable even if absent from it),
+    // nor appear on the agent picker (Agent-History is not a selectable member of any squad).
     server.use(
       http.get('/api/workitems/1/delivery-progress', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
@@ -2021,15 +2025,15 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
           agents: [
             { agentId: 8, agentName: 'Agent-History', status: 'active', durationMs: null, steps: [] },
           ],
-          // 在独立 QueryClient 中确认进度到达后再检查选人屏，
-          // 避免进度尚未落地时回归断言空转；不再依赖已移除的页头徽标。
+          // Confirm progress arrival in a separate QueryClient before checking the picker,
+          // so the regression assertion does not spin while progress has not landed; no longer relies on the removed header badge.
           totalUsage: { credits: 12.5 },
         },
       })),
       http.get('/api/squads', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: {
-          list: [{ id: 9, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }],
+          list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }],
           total: 1, pageNum: 1, pageSize: 100,
         },
       })),
@@ -2041,20 +2045,20 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
       ...setupHandlers().filter((h) => h.info.path !== '/api/workitems/1/delivery-progress'),
     );
     const { queryClient } = renderPageAt('/workitems/1');
-    await screen.findByRole('heading', { name: '跨境支付重构' });
+    await screen.findByRole('heading', { name: 'Cross-border payment refactor' });
     await waitFor(() => expect(queryClient.getQueryData(['workitem', '1', 'delivery-progress'])).toMatchObject({ totalUsage: { credits: 12.5 } }));
 
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     const selectionColumn = await screen.findByTestId('clarification-selection-column');
     expect(within(selectionColumn).queryByText('Agent-History')).toBeNull();
 
     const comboboxes = within(selectionColumn).getAllByRole('combobox');
     await waitFor(() => expect(comboboxes[0]).not.toBeDisabled());
     fireEvent.mouseDown(comboboxes[0]);
-    fireEvent.click(await screen.findByText('交付小队'));
+    fireEvent.click(await screen.findByText('Delivery squad'));
     fireEvent.click(await screen.findByText('Agent-A'));
 
-    // 选定数字人会自动全屏，两件事都得进 URL，否则刷新回来退化成窄面板 + 重新选人
+    // Picking an agent auto-enters fullscreen; both must go into the URL, otherwise a refresh degrades to a narrow panel + re-picking
     await waitFor(() => expect(currentSearch()).toContain('agent=1'));
     expect(currentSearch()).toContain('panel=clarify');
     expect(currentSearch()).toContain('fullscreen=1');
@@ -2062,9 +2066,9 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
   });
 
   it('restores the clarify conversation after a refresh without bouncing to the picker', async () => {
-    // CR53035-002 / 工单 56281：交付进度是轮询来的，挂载当帧 agents 必然为空。
-    // 恢复只认 URL 上下文与会话自己的归属：既不依赖交付进度，也不能把 agentId: null 写回
-    // URL 抹掉自己的恢复源（否则刷新回来只能重新选人）。
+    // CR53035-002 / work item 56281: delivery progress is polled, so agents are necessarily empty on the mount frame.
+    // Restoration trusts only the URL context and the conversation's own ownership: it neither depends on delivery progress nor writes agentId: null back
+    // to the URL erasing its own restoration source (otherwise a refresh could only re-pick).
     server.use(
       http.get('/api/workitems/1/delivery-progress', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
@@ -2082,12 +2086,12 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
 
     renderPageAt('/workitems/1?panel=clarify&fullscreen=1&agent=2&conversation=101');
 
-    // 会话正文只在恢复落定后才可能渲染（选人屏是早返回），所以它就是落定的信号
-    expect(await screen.findByText('刷新前的澄清结论')).toBeInTheDocument();
+    // The conversation body can only render after restoration settles (the picker is an early return), so it is the signal of settling
+    expect(await screen.findByText('Clarification conclusion before refresh')).toBeInTheDocument();
     expect(screen.queryByTestId('clarification-selection-column')).toBeNull();
-    expect(screen.queryByText(/选择一名数字员工/)).toBeNull();
+    expect(screen.queryByText(/Pick a digital worker/)).toBeNull();
 
-    // 恢复源没被自己的写回抹掉：URL 仍是同一个工单的同一条澄清会话
+    // The restoration source was not erased by its own write-back: the URL is still the same clarification conversation of the same work item
     expect(currentSearch()).toContain('agent=2');
     expect(currentSearch()).toContain('conversation=101');
     expect(currentSearch()).toContain('fullscreen=1');
@@ -2095,8 +2099,8 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
   });
 
   it('keeps the restored conversation and a typed draft when progress lands afterwards', async () => {
-    // 交付进度是独立轮询的，它带着一份与澄清会话无关的 agents 迟早会落地：
-    // 落地的那一帧不能改写已恢复的会话/URL，也不能清掉用户写了一半的草稿。
+    // Delivery progress is polled independently and will eventually land with agents unrelated to the clarification conversation:
+    // the landing frame must not rewrite the restored conversation/URL, nor clear the user's half-written draft.
     let releaseProgress: (() => void) | null = null;
     const progressGate = new Promise<void>((resolve) => { releaseProgress = resolve; });
     server.use(
@@ -2125,14 +2129,14 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
 
     const { queryClient } = renderPageAt('/workitems/1?panel=clarify&fullscreen=1&agent=2&conversation=101');
 
-    // 恢复落定：会话正文可见、输入区可用，随即写入草稿
-    expect(await screen.findByText('刷新前的澄清结论')).toBeInTheDocument();
+    // Restoration settled: the conversation body is visible and the input is usable; then write the draft
+    expect(await screen.findByText('Clarification conclusion before refresh')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('clarification-composer-mirror')).not.toBeDisabled());
-    await typeClarifyDraft('进度落地不该清掉这段草稿');
-    expect(screen.getByTestId('clarification-composer-mirror')).toHaveValue('进度落地不该清掉这段草稿');
+    await typeClarifyDraft('Progress arrival must not clear this draft');
+    expect(screen.getByTestId('clarification-composer-mirror')).toHaveValue('Progress arrival must not clear this draft');
     expect(queryClient.getQueryData(['workitem', '1', 'delivery-progress'])).toBeUndefined();
 
-    // 进度带着别的数字人与用量迟到：直接确认本例的缓存已收到它，再检查恢复状态。
+    // Progress arrives late with a different agent and usage: confirm this case's cache has received it, then check the restoration state.
     await waitFor(() => expect(releaseProgress).not.toBeNull());
     await act(async () => {
       releaseProgress!();
@@ -2141,8 +2145,8 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
       }));
     });
 
-    expect(screen.getByText('刷新前的澄清结论')).toBeInTheDocument();
-    expect(screen.getByTestId('clarification-composer-mirror')).toHaveValue('进度落地不该清掉这段草稿');
+    expect(screen.getByText('Clarification conclusion before refresh')).toBeInTheDocument();
+    expect(screen.getByTestId('clarification-composer-mirror')).toHaveValue('Progress arrival must not clear this draft');
     expect(screen.queryByTestId('clarification-selection-column')).toBeNull();
     expect(currentSearch()).toContain('agent=2');
     expect(currentSearch()).toContain('conversation=101');
@@ -2151,19 +2155,19 @@ describe('WorkitemDetailPage clarify URL persistence (工单 53035)', () => {
   });
 
   it('still navigates back to the workitem list from the restored clarify page', async () => {
-    // 验收项 5：URL 带上澄清参数后，正常返回列表不能被劫持
+    // Acceptance item 5: after the URL carries clarify params, normal back-to-list must not be hijacked
     server.use(...mockClarifyEndpoints(), ...setupHandlers());
     renderPageAt('/workitems/1?panel=clarify&fullscreen=1');
     await screen.findByTestId('clarify-resize-box');
 
     await userEvent.click(screen.getByTestId('back-to-list'));
 
-    expect(await screen.findByText('工单列表')).toBeInTheDocument();
+    expect(await screen.findByText('Work item list')).toBeInTheDocument();
     expect(screen.queryByTestId('clarify-resize-box')).toBeNull();
   });
 });
 
-describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 54819)', () => {
+describe('WorkitemDetailPage start-delivery clarify reminder (work items 53315 / 54819)', () => {
   function LocationProbe() {
     const location = useLocation();
     return <span data-testid="location-search">{location.search}</span>;
@@ -2172,7 +2176,7 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
   function renderReminderPage(options: {
     sdlcId?: string | null;
     clarification?: { workitemId: string; contentMd: string | null } | null;
-    /** 需求文档：工单 54819 起「已有需求文档」是抑制引导的条件之一，默认空数组保持既有用例行为。 */
+    /** Requirement documents: since work item 54819, "already has requirement documents" is one condition that suppresses the prompt; default empty array preserves existing case behavior. */
     requirementDocuments?: unknown[];
   } = {}) {
     const { sdlcId = null, clarification = null, requirementDocuments = [] } = options;
@@ -2208,7 +2212,7 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
                 </>
               )}
             />
-            <Route path="/workitems" element={<div>工单列表</div>} />
+            <Route path="/workitems" element={<div>Work item list</div>} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -2219,36 +2223,36 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
     return screen.getByTestId('location-search').textContent ?? '';
   }
 
-  /** 「首步执行 Agent」只在启动交付弹窗的表单里出现，用它判断原流程有没有被打开，
-   *  避免和引导弹窗的文案互相干扰。 */
-  const DELIVERY_MODAL_MARKER = '首步执行 Agent';
+  /** "Agent for the first step" only appears in the start-delivery modal form; use it to judge whether the original flow was opened,
+   *  avoiding interference with the prompt modal copy. */
+  const DELIVERY_MODAL_MARKER = 'Agent for the first step';
 
-  /** antd 默认 autoInsertSpace 会在两个中文字符之间插空格，「跳过」的可访问名实际是 "跳 过"。 */
-  const SKIP_BUTTON = /^跳\s*过$/;
-  /** 启动交付弹窗的取消按钮同样是两个中文字符，用宽松匹配避开 autoInsertSpace。 */
-  const CANCEL_BUTTON = /^取\s*消$/;
-  /** 「记住我的选项，下次不再提醒」勾选项（工单 54819）。 */
-  const REMEMBER_CHECKBOX = { name: /记住我的选项/ };
-  /** clarifyReminderPreference.ts 落盘用的 key，直接写字面量避免把存储 key 导出成公共 API。 */
+  /** antd autoInsertSpace only inserts a space between two CJK characters; the label is now the English "Skip", so match it directly. */
+  const SKIP_BUTTON = /^Skip$/;
+  /** The start-delivery modal cancel button is now the English "Cancel"; match it directly. */
+  const CANCEL_BUTTON = /^Cancel$/;
+  /** The "Remember my choice and do not remind me again" checkbox (work item 54819). */
+  const REMEMBER_CHECKBOX = { name: /Remember my choice/ };
+  /** The key clarifyReminderPreference.ts persists; write the literal directly to avoid exporting the storage key as public API. */
   const CLARIFY_REMINDER_KEY = 'autowonder.workitems.clarifyReminder';
 
   async function openReminder() {
-    await userEvent.click(await screen.findByRole('button', { name: /启动交付/ }));
-    return screen.findByText('建议先完成需求澄清');
+    await userEvent.click(await screen.findByRole('button', { name: /Start delivery/ }));
+    return screen.findByText('Complete requirement clarification first');
   }
 
   function rememberCheckbox() {
     return screen.getByRole('checkbox', REMEMBER_CHECKBOX);
   }
 
-  /** 详情页常驻两个 forceRender 的隐藏产物预览弹窗，全局取第一个 .ant-modal-close 会点错弹窗；
-   *  以引导弹窗标题为锚点，只在它所属的 .ant-modal 里找关闭按钮。 */
+  /** The detail page keeps two forceRender hidden artifact-preview modals; grabbing the first .ant-modal-close globally would click the wrong modal;
+   *  anchor on the prompt modal title and find the close button only within its own .ant-modal. */
   function reminderCloseIcon(): Element | null {
-    const reminderModal = screen.getByText('建议先完成需求澄清').closest('.ant-modal');
+    const reminderModal = screen.getByText('Complete requirement clarification first').closest('.ant-modal');
     return reminderModal?.querySelector('.ant-modal-close') ?? null;
   }
 
-  /** 关掉启动交付弹窗，好用例能再点一次「启动交付」验证同一次会话内引导是否已被抑制。 */
+  /** Close the start-delivery modal so the case can click "Start delivery" again to verify the prompt is already suppressed within the same session. */
   async function closeDeliveryModal() {
     await userEvent.click(screen.getByRole('button', { name: CANCEL_BUTTON }));
     await waitFor(() => expect(screen.queryByText(DELIVERY_MODAL_MARKER)).toBeNull());
@@ -2256,7 +2260,7 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
 
   beforeEach(() => {
     useAuthStore.getState().clear();
-    // 上一轮用例可能已经把「下次不再提醒」写进 localStorage，不清会串味
+    // A previous case may have written "do not remind me again" into localStorage; not clearing it leaks across cases
     window.localStorage.clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     if (!Element.prototype.setPointerCapture) {
@@ -2266,11 +2270,11 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
 
   it('reminds about clarification before a first-time delivery start', async () => {
     renderReminderPage();
-    await screen.findByRole('heading', { name: '跨境支付重构' });
+    await screen.findByRole('heading', { name: 'Cross-border payment refactor' });
 
     await openReminder();
 
-    // 引导挡在原流程前面，此时不该看到启动交付表单
+    // The prompt blocks the original flow; the start-delivery form should not be visible yet
     expect(screen.queryByText(DELIVERY_MODAL_MARKER)).toBeNull();
   });
 
@@ -2281,8 +2285,8 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
     await userEvent.click(screen.getByRole('button', { name: SKIP_BUTTON }));
 
     expect(await screen.findByText(DELIVERY_MODAL_MARKER)).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText('建议先完成需求澄清')).toBeNull());
-    // 跳过只是继续原流程，不该顺手把用户带进澄清页
+    await waitFor(() => expect(screen.queryByText('Complete requirement clarification first')).toBeNull());
+    // Skip only continues the original flow; it should not incidentally take the user into the clarify page
     expect(currentSearch()).not.toContain('panel=clarify');
   });
 
@@ -2290,12 +2294,12 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
     renderReminderPage();
     await openReminder();
 
-    await userEvent.click(screen.getByRole('button', { name: '确认，去澄清' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to clarification' }));
 
     await waitFor(() => expect(currentSearch()).toContain('panel=clarify'));
     expect(await screen.findByTestId('clarify-resize-box')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText('建议先完成需求澄清')).toBeNull());
-    // 去澄清不等于启动交付
+    await waitFor(() => expect(screen.queryByText('Complete requirement clarification first')).toBeNull());
+    // Going to clarification is not the same as starting delivery
     expect(screen.queryByText(DELIVERY_MODAL_MARKER)).toBeNull();
   });
 
@@ -2307,7 +2311,7 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
     expect(closeIcon).not.toBeNull();
     await userEvent.click(closeIcon as Element);
 
-    await waitFor(() => expect(screen.queryByText('建议先完成需求澄清')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Complete requirement clarification first')).toBeNull());
     expect(screen.queryByText(DELIVERY_MODAL_MARKER)).toBeNull();
     expect(currentSearch()).not.toContain('panel=clarify');
   });
@@ -2315,62 +2319,62 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
   it('does not remind once an SDLC is bound via the primary delivery entry', async () => {
     renderReminderPage({ sdlcId: '10' });
 
-    await userEvent.click(await screen.findByRole('button', { name: '再次交付' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Deliver again' }));
 
     expect(await screen.findByText(DELIVERY_MODAL_MARKER)).toBeInTheDocument();
-    expect(screen.queryByText('建议先完成需求澄清')).toBeNull();
+    expect(screen.queryByText('Complete requirement clarification first')).toBeNull();
   });
 
   it('does not remind when clarification is already done', async () => {
     renderReminderPage({
-      clarification: { workitemId: '1', contentMd: '# 澄清结论\n补充风控口径' },
+      clarification: { workitemId: '1', contentMd: '# Clarification conclusion\nAdd risk control criteria' },
     });
 
-    await userEvent.click(await screen.findByRole('button', { name: /启动交付/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Start delivery/ }));
 
     expect(await screen.findByText(DELIVERY_MODAL_MARKER)).toBeInTheDocument();
-    expect(screen.queryByText('建议先完成需求澄清')).toBeNull();
-    expect(await screen.findByText('澄清材料 (AI 生成)')).toBeInTheDocument();
+    expect(screen.queryByText('Complete requirement clarification first')).toBeNull();
+    expect(await screen.findByText('Clarification materials (AI generated)')).toBeInTheDocument();
   });
 
   it('still denies a read-only user instead of showing the reminder', async () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_ONLY');
     renderReminderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /启动交付/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Start delivery/ }));
 
-    // 权限守卫仍在引导之前：只读用户拿到的是既有的拒绝提示，而不是澄清引导
-    expect(await screen.findByText('当前为只读权限，启动工单交付需要读写权限')).toBeInTheDocument();
-    expect(screen.queryByText('建议先完成需求澄清')).toBeNull();
+    // The permission guard still comes before the prompt: read-only users get the existing denial message, not the clarification prompt
+    expect(await screen.findByText('Current access: Read-only access. Start work item delivery requires Read and write access.')).toBeInTheDocument();
+    expect(screen.queryByText('Complete requirement clarification first')).toBeNull();
     expect(screen.queryByText(DELIVERY_MODAL_MARKER)).toBeNull();
   });
 
   it('does not remind when the workitem already has requirement documents', async () => {
     renderReminderPage({ requirementDocuments: mockRequirementDocuments });
 
-    await userEvent.click(await screen.findByRole('button', { name: /启动交付/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Start delivery/ }));
 
-    // 需求材料已经就位，直接进原流程（工单 54819）
+    // Requirement materials are already in place; go straight to the original flow (work item 54819)
     expect(await screen.findByText(DELIVERY_MODAL_MARKER)).toBeInTheDocument();
-    expect(screen.queryByText('建议先完成需求澄清')).toBeNull();
+    expect(screen.queryByText('Complete requirement clarification first')).toBeNull();
   });
 
   it('does not remind once the user opted out in an earlier visit', async () => {
     window.localStorage.setItem(CLARIFY_REMINDER_KEY, 'suppressed');
     renderReminderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /启动交付/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Start delivery/ }));
 
     expect(await screen.findByText(DELIVERY_MODAL_MARKER)).toBeInTheDocument();
-    expect(screen.queryByText('建议先完成需求澄清')).toBeNull();
+    expect(screen.queryByText('Complete requirement clarification first')).toBeNull();
   });
 
   it('persists the opt-out on skip and stops reminding within the same session', async () => {
     const user = userEvent.setup();
     const view = renderReminderPage();
-    const start = await screen.findByRole('button', { name: /启动交付/ });
+    const start = await screen.findByRole('button', { name: /Start delivery/ });
     await act(async () => { await user.click(start); });
-    const reminder = await screen.findByRole('dialog', { name: '建议先完成需求澄清' });
+    const reminder = await screen.findByRole('dialog', { name: 'Complete requirement clarification first' });
     await act(async () => { await user.click(within(reminder).getByRole('checkbox', REMEMBER_CHECKBOX)); });
     await act(async () => { await user.click(within(reminder).getByRole('button', { name: SKIP_BUTTON })); });
 
@@ -2384,7 +2388,7 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
     expect(start).toBeInTheDocument();
     await act(async () => { await user.click(start); });
     expect(await screen.findByText(DELIVERY_MODAL_MARKER)).toBeInTheDocument();
-    expect(screen.queryByText('建议先完成需求澄清')).toBeNull();
+    expect(screen.queryByText('Complete requirement clarification first')).toBeNull();
     expect(window.localStorage.getItem(CLARIFY_REMINDER_KEY)).toBe('suppressed');
     view.unmount();
   });
@@ -2394,7 +2398,7 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
     await openReminder();
 
     await userEvent.click(rememberCheckbox());
-    await userEvent.click(screen.getByRole('button', { name: '确认，去澄清' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue to clarification' }));
 
     await waitFor(() => expect(currentSearch()).toContain('panel=clarify'));
     expect(window.localStorage.getItem(CLARIFY_REMINDER_KEY)).toBe('suppressed');
@@ -2409,7 +2413,7 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
     expect(await screen.findByText(DELIVERY_MODAL_MARKER)).toBeInTheDocument();
     expect(window.localStorage.getItem(CLARIFY_REMINDER_KEY)).toBeNull();
 
-    // 没勾就还得提醒，否则等于替用户做了永久决定
+    // Without the checkbox it must still remind, otherwise it would make a permanent decision for the user
     await closeDeliveryModal();
     await openReminder();
     expect(screen.queryByText(DELIVERY_MODAL_MARKER)).toBeNull();
@@ -2424,22 +2428,22 @@ describe('WorkitemDetailPage start-delivery clarify reminder (工单 53315 / 548
     expect(closeIcon).not.toBeNull();
     await userEvent.click(closeIcon as Element);
 
-    await waitFor(() => expect(screen.queryByText('建议先完成需求澄清')).toBeNull());
-    // 关闭图标只表达「我先不决定」，勾了也不算做过决定
+    await waitFor(() => expect(screen.queryByText('Complete requirement clarification first')).toBeNull());
+    // The close icon only means "I'm not deciding yet"; even a checked box does not count as a decision
     expect(window.localStorage.getItem(CLARIFY_REMINDER_KEY)).toBeNull();
     expect(screen.queryByText(DELIVERY_MODAL_MARKER)).toBeNull();
   });
 });
 
-// 详情页把 workitem.watched 透传给操作栏关注入口，并把点击接到 useToggleWatch；
-// 此前没有断言覆盖这条装配链路，补两个场景：已关注态的展示、未关注态点击发起关注。
-describe('WorkitemDetailPage 关注入口装配', () => {
+// The detail page passes workitem.watched through to the action-bar watch entry and wires clicks to useToggleWatch;
+// previously no assertion covered this wiring, so add two scenarios: the watched-state display, and clicking while unwatched issues a watch.
+describe('WorkitemDetailPage watch entry wiring', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
   });
 
-  it('已关注工单的操作栏入口展示「取消关注工单/已关注」', async () => {
+  it('the action-bar entry of a watched work item shows Unwatch work item / Watching', async () => {
     server.use(
       http.get('/api/workitems/1', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
@@ -2450,11 +2454,11 @@ describe('WorkitemDetailPage 关注入口装配', () => {
     renderPage();
 
     const toggle = await screen.findByTestId('workitem-watch-toggle');
-    expect(toggle).toHaveAccessibleName('取消关注工单');
+    expect(toggle).toHaveAccessibleName('Unwatch work item');
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('点击未关注工单的操作栏入口发起 POST /watch', async () => {
+  it('clicking the action-bar entry of an unwatched work item issues POST /watch', async () => {
     const requests: Array<{ method: string; url: string }> = [];
     server.use(
       ...setupHandlers(),
@@ -2466,14 +2470,14 @@ describe('WorkitemDetailPage 关注入口装配', () => {
     renderPage();
 
     const toggle = await screen.findByTestId('workitem-watch-toggle');
-    expect(toggle).toHaveAccessibleName('关注工单');
+    expect(toggle).toHaveAccessibleName('Watch work item');
     await userEvent.click(toggle);
 
     await waitFor(() => expect(requests).toEqual([{ method: 'POST', url: '/api/workitems/1/watch' }]));
   });
 });
 
-describe('WorkitemDetailPage 标签编辑', () => {
+describe('WorkitemDetailPage tag editing', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
@@ -2488,10 +2492,10 @@ describe('WorkitemDetailPage 标签编辑', () => {
     server.use(
       http.get('/api/workitems/1', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { ...mockWorkitem, tags: ['发布'] },
+        data: { ...mockWorkitem, tags: ['Release'] },
       })),
       http.get('/api/workitems/tag-options', () => HttpResponse.json({
-        success: true, code: '0', message: '', traceId: null, data: ['发布', '线上'],
+        success: true, code: '0', message: '', traceId: null, data: ['Release', 'Production'],
       })),
       http.put('/api/workitems/1/tags', async ({ request }) => {
         body = await request.json() as { tags?: string[] };
@@ -2504,24 +2508,24 @@ describe('WorkitemDetailPage 标签编辑', () => {
     );
 
     renderPage();
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    expect(screen.getByText('发布')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    expect(screen.getByText('Release')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '编辑标签' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit tags' }));
     const editor = await screen.findByTestId('workitem-tags-editor');
-    await userEvent.type(within(editor).getByRole('combobox'), '线上');
+    await userEvent.type(within(editor).getByRole('combobox'), 'Production');
     fireEvent.keyDown(within(editor).getByRole('combobox'), { key: 'Enter', keyCode: 13, which: 13 });
-    await waitFor(() => expect(within(editor).getByText('线上', { selector: '.ant-select-selection-item-content' })).toBeInTheDocument());
-    await userEvent.click(within(editor).getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(within(editor).getByText('Production', { selector: '.ant-select-selection-item-content' })).toBeInTheDocument());
+    await userEvent.click(within(editor).getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(body).toMatchObject({ tags: ['发布', '线上'] }));
+    await waitFor(() => expect(body).toMatchObject({ tags: ['Release', 'Production'] }));
     await waitFor(() => expect(screen.queryByTestId('workitem-tags-editor')).not.toBeInTheDocument());
   });
 
   it('shows every tag but no edit entry to read-only members', async () => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_ONLY');
-    const tags = Array.from({ length: 10 }, (_, index) => `标签${index}`);
+    const tags = Array.from({ length: 10 }, (_, index) => `Tag${index}`);
     server.use(
       http.get('/api/workitems/1', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
@@ -2531,10 +2535,10 @@ describe('WorkitemDetailPage 标签编辑', () => {
     );
 
     renderPage();
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
     tags.forEach((tag) => expect(screen.getByText(tag)).toBeInTheDocument());
     expect(screen.queryByTestId('workitem-tags-overflow')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '编辑标签' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit tags' })).not.toBeInTheDocument();
   });
 
   it('treats a read-only workitem domain as read-only in the detail meta', async () => {
@@ -2542,15 +2546,15 @@ describe('WorkitemDetailPage 标签编辑', () => {
     server.use(
       http.get('/api/workitems/1', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { ...mockWorkitem, tags: ['发布'] },
+        data: { ...mockWorkitem, tags: ['Release'] },
       })),
       ...setupHandlers().filter((handler) => handler.info.path !== '/api/workitems/1'),
     );
 
     renderPage();
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    expect(screen.getByText('发布')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '编辑标签' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    expect(screen.getByText('Release')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit tags' })).not.toBeInTheDocument();
   });
 
   it('lets admins edit tags even when the workitem domain is read-only', async () => {
@@ -2558,13 +2562,13 @@ describe('WorkitemDetailPage 标签编辑', () => {
     server.use(
       http.get('/api/workitems/1', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { ...mockWorkitem, tags: ['发布'] },
+        data: { ...mockWorkitem, tags: ['Release'] },
       })),
       ...setupHandlers().filter((handler) => handler.info.path !== '/api/workitems/1'),
     );
 
     renderPage();
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '编辑标签' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactor' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit tags' })).toBeInTheDocument();
   });
 });

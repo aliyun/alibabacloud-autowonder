@@ -41,7 +41,7 @@ describe('getPlatformAgentStatus', () => {
       http.get('/api/platform-agent/status', () => HttpResponse.json({
         success: false,
         code: '12030',
-        message: '不是该工作空间成员',
+        message: 'Not a member of this workspace',
         data: null,
         traceId: 'trace-err',
       })),

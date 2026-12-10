@@ -14,11 +14,11 @@ public class DeliveryProgressVO {
     private List<AgentDeliveryProgressVO> agents;
     private WorkflowPlanVO workflowPlan;
     private ProcessGraphVO processGraph;
-    /** 从首次派发到当前/结束的墙钟时间；含数字人之间的交接与排队间隔。 */
+    /** Wall-clock time from the first dispatch to now/completion; includes handoffs and queueing gaps between agents. */
     private Long totalDurationMs;
-    /** 工单内全部执行轮次 + 绑定本工单的需求澄清累加的 credits；不含未绑定工单的对话。无正数消耗时为 null，前端据此不展示。 */
+    /** Credits accumulated over all execution rounds in the work item plus requirement clarifications bound to it; excludes conversations not bound to a work item. Null when there is no positive consumption, so the frontend hides it. */
     private WorkitemUsageSummaryVO totalUsage;
-    /** 交付闸门是否已关闭；关闭后仍保留必要的结束/强制结束动作。 */
+    /** Whether the delivery gate is closed; after closing, the necessary finish/force-finish actions are still kept. */
     private Boolean closed;
     private Boolean canReopen;
     private String reopenReasonKey;

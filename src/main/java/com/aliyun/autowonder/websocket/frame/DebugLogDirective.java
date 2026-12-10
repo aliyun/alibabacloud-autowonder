@@ -4,8 +4,9 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * TASK_DISPATCH 帧 debugLog 段（协议契约，与 runtime 计划逐字一致）：
- * {"enabled": true, "maxBytes": 209715200}。maxBytes 为单轮日志硬上限，缺省 200MB。
+ * The debugLog section of the TASK_DISPATCH frame (protocol contract, verbatim identical to the
+ * runtime plan): {"enabled": true, "maxBytes": 209715200}. maxBytes is the hard cap for one turn's
+ * log, defaulting to 200MB.
  */
 @Getter
 @Setter

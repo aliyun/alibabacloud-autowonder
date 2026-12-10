@@ -150,7 +150,7 @@ class InsightsParticipationServiceTest {
         assertEquals(4, vo.getSampleSize());
         assertEquals(5, vo.getIdentifiedCompletedCount());
         assertEquals(1, vo.getExclusions().get("MISSING_CREATE"));
-        // (3600 + 5400 + 1800 + 2700) / 4 = 3375s -> 56 分钟，与流水线健康共用同一算法。
+        // (3600 + 5400 + 1800 + 2700) / 4 = 3375s -> 56 minutes; shares the same algorithm with pipeline health.
         assertEquals(56, vo.getAverageTotalMinutes());
         assertEquals(2, vo.getTrend().size());
         assertEquals(2, vo.getTrend().get(0).getSampleSize());
@@ -171,7 +171,7 @@ class InsightsParticipationServiceTest {
         HumanAgentParticipationVO vo = service.getParticipation(1L, yesterday, today);
 
         assertEquals(2, vo.getSampleSize());
-        // (600 + 1800) / 2 = 1200s -> 20 分钟；重复 workitem 保留快照事实，不被尾覆盖。
+        // (600 + 1800) / 2 = 1200s -> 20 minutes; the duplicate workitem keeps the snapshot fact and is not overwritten by the tail.
         assertEquals(20, vo.getAverageTotalMinutes());
     }
 
@@ -306,7 +306,7 @@ class InsightsParticipationServiceTest {
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.SIMPLIFIED_CHINESE);
             var zh=handler.handleIllegalArg(ex); assertEquals("10001",zh.getCode());
-            assertEquals("日期范围无效：开始日期必须不晚于结束日期，结束日期必须不晚于数据截止日期",zh.getMessage());
+            assertEquals("Invalid date range: start date must not be after end date, and end date must not be after the data cutoff.",zh.getMessage());
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
             assertEquals("Invalid date range: start date must not be after end date, and end date must not be after the data cutoff.",handler.handleIllegalArg(ex).getMessage());
         } finally { org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext(); }
@@ -360,7 +360,7 @@ class InsightsParticipationServiceTest {
                 var body=new com.fasterxml.jackson.databind.ObjectMapper().readTree(response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
                 assertEquals("10001",body.path("code").asText());assertFalse(body.path("success").asBoolean());
                 assertEquals("raw-request",body.path("request_id").asText());
-                assertEquals(language.equals("en-US") ? "Invalid date range: start date must not be after end date, and end date must not be after the data cutoff." : "日期范围无效：开始日期必须不晚于结束日期，结束日期必须不晚于数据截止日期",body.path("message").asText());
+                assertEquals("Invalid date range: start date must not be after end date, and end date must not be after the data cutoff.",body.path("message").asText());
             }
         } finally { com.aliyun.autowonder.context.AutoWonderContext.destroy(); }
     }

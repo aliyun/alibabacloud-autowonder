@@ -8,7 +8,7 @@ public class BindingUpsertRequest {
     private String groupId;
     private Integer version;
     private String appKey;
-    private String appSecret; // 明文,仅提交时;编辑留空表示不改
+    private String appSecret; // plaintext, only on submit; leaving it blank on edit means no change
     private String robotCode;
     private Long agentId;
     private String transportMode;

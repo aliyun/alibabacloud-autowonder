@@ -14,7 +14,7 @@ import {
 
 const { Text } = Typography;
 
-// 开关字段名是接口技术值，提到模块作用域声明，避免 check:i18n 把它当作 JSX 里的硬编码 UI 文案。
+// Switch field names are technical API values; declare them at module scope so check:i18n does not treat them as hardcoded UI copy in JSX.
 const DUPLICATE_SWITCH_KEY = 'duplicateWorkitemIntentEnabled' as const;
 const REVIEW_SWITCH_KEY = 'userRegistrationReviewEnabled' as const;
 const CREATION_SWITCH_KEY = 'workspaceCreationDefaultAllowed' as const;
@@ -49,7 +49,7 @@ function FeatureSwitchCard({ testId, title, status, toggle, children }: FeatureS
 }
 
 /**
- * 平台级开关配置。每个开关独立存储与版本，分别更新时互不覆盖。
+ * Platform-level feature switch configuration. Each switch is stored and versioned independently, so separate updates never overwrite each other.
  */
 export function FeatureSwitchesPanel({ canManage = false }: FeatureSwitchesPanelProps) {
   const { t } = useTranslation('platform');
@@ -84,7 +84,7 @@ export function FeatureSwitchesPanel({ canManage = false }: FeatureSwitchesPanel
       message.success(i18n.t('platform:featureSwitches.saved'));
     },
     onError: (error: Error, variables: UpdateFeatureSwitchesParams) => {
-      // 保存失败只回滚本次提交的开关，其他开关保持界面现值。
+      // On save failure, roll back only the switch submitted this time; other switches keep their current UI values.
       if (variables.duplicateWorkitemIntentEnabled !== undefined) {
         setDuplicateEnabled(Boolean(data?.duplicateWorkitemIntentEnabled));
       }

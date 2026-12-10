@@ -1,7 +1,7 @@
 -- Aone comments are synchronized independently from workitem catalog/search calls.
 ALTER TABLE `external_workitem_link`
   ADD COLUMN `comment_sync_cursor` VARCHAR(128) NOT NULL DEFAULT '0'
-    COMMENT '已同步的最大 Aone commentId' AFTER `last_error`;
+    COMMENT 'Highest Aone commentId already synced' AFTER `last_error`;
 
 -- Existing imported/outbound comment links have already been handled. Start each linked workitem
 -- at its greatest known numeric Aone commentId so rollout cannot re-trigger historical mentions.

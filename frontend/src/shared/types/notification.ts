@@ -22,7 +22,7 @@ export interface NotificationPage {
   total: number;
 }
 
-/** 实时事件只带定位信息，正文由鉴权详情接口补齐。 */
+/** Realtime events carry only locator information; the body is filled in by the authenticated detail endpoint. */
 export interface NotificationCreatedPayload {
   workspaceId: number;
   recipientId: number;

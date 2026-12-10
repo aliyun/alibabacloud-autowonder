@@ -11,10 +11,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 渠道模式的映射与提示词拼接。
+ * Channel-mode mapping and prompt composition.
  *
- * <p>这批断言的主要目的不是描述新行为，而是钉住重构前的行为：原来 resolveIdentity 里
- * 两段独立的 if 被抽成枚举后，除平台管家渠道外任何渠道的拼接结果都不允许变化。
+ * <p>These assertions mainly pin down the pre-refactor behavior rather than describe new behavior:
+ * after the two independent ifs in resolveIdentity were extracted into an enum, the composed result
+ * for every channel except the platform assistant channel must not change.
  */
 class ConversationModeTest {
 
@@ -22,12 +23,12 @@ class ConversationModeTest {
     private static final String INTERNAL_CHANNEL = PlatformIntelligenceChannelSink.CHANNEL;
     private static final String CLARIFICATION_CHANNEL = "WORKITEM_CLARIFICATION";
 
-    /** 与重构前 AgentConversationService 里的常量逐字一致。 */
+    /** Verbatim identical to the constant in AgentConversationService before the refactor. */
     private static final String API_MODE_SUFFIX =
-            "\n\n重要:你在API模式下运行,不能使用AskUserQuestion等交互工具。直接用文字提问和回复。";
+            "\n\nImportant: you are running in API mode and cannot use interaction tools such as AskUserQuestion. Ask questions and reply directly with text.";
     private static final String LEGACY_CLARIFICATION_SUFFIX =
-            "\n\n当前是工单需求澄清会话。遵循身份配置完成澄清；仅在用户明确确认最终方案后上传产物。"
-                    + "用户要求重写时，先清理本次澄清上传的旧产物，再上传新版。";
+            "\n\nThis is a work item requirement clarification conversation. Follow the identity configuration to complete the clarification; upload artifacts only after the user explicitly confirms the final plan."
+                    + "When the user asks for a rewrite, first clean up the old artifacts uploaded in this clarification, then upload the new version.";
 
     private static final String IDENTITY = "IDENTITY";
 
@@ -43,7 +44,7 @@ class ConversationModeTest {
         assertEquals(ConversationMode.SQUAD_WORKFLOW,
                 ConversationMode.of(SquadWorkflowChannelSink.CHANNEL));
         assertTrue(ConversationMode.SQUAD_WORKFLOW.oneWay(),
-                "没有真人会回答工作流分析会话的提问");
+                "No human will answer questions in a workflow analysis conversation");
     }
 
     @Test
@@ -60,14 +61,14 @@ class ConversationModeTest {
         assertEquals(ConversationMode.GENERIC, ConversationMode.of(null));
         assertEquals(ConversationMode.GENERIC, ConversationMode.of(""));
         assertEquals(ConversationMode.GENERIC, ConversationMode.of("DINGTALK"));
-        // 渠道串是大小写敏感的枚举名，写错必须退回 GENERIC 而不是猜一个模式。
+        // Channel strings are case-sensitive enum names; a typo must fall back to GENERIC instead of guessing a mode.
         assertEquals(ConversationMode.GENERIC, ConversationMode.of("platform_assistant"));
     }
 
     @Test
     void onlyTheInternalIntelligenceChannelIsInherentlyOneWay() {
         assertTrue(ConversationMode.PLATFORM_INTERNAL.oneWay(),
-                "内部情报渠道没有真人在线回答，交互工具的提问会掉进黑洞");
+                "The internal intelligence channel has no human online to answer; questions from interaction tools fall into a black hole");
         assertFalse(ConversationMode.PLATFORM_ASSISTANT.oneWay());
         assertFalse(ConversationMode.WORKITEM_CLARIFICATION.oneWay());
         assertFalse(ConversationMode.GENERIC.oneWay());
@@ -109,25 +110,25 @@ class ConversationModeTest {
     void thePlatformPromptNamesBothActionPlanToolsAndTheOwnerConfirmationGate() {
         String suffix = ConversationMode.PLATFORM_ASSISTANT.promptSuffix();
         assertTrue(suffix.contains("autowonder.propose_platform_actions"),
-                "提示词必须点名产出行动计划的工具，否则模型会直接调通用写工具");
-        assertTrue(suffix.contains("由服务端执行"),
-                "提示词必须点名执行行动计划的工具");
-        assertTrue(suffix.contains("Owner"), "写操作只能由会话 Owner 本人确认");
+                "The prompt must name the tool that produces the action plan, otherwise the model will call generic write tools directly");
+        assertTrue(suffix.contains("the server executes it"),
+                "The prompt must name who executes the action plan");
+        assertTrue(suffix.contains("Owner"), "Write operations may only be confirmed by the conversation Owner personally");
     }
 
     @Test
     void thePlatformPromptForbidsSilentlySkippingAFailedFileRead() {
         String suffix = ConversationMode.PLATFORM_ASSISTANT.promptSuffix();
-        assertTrue(suffix.contains("禁止静默忽略"), "选中文件读取失败必须如实上报");
+        assertTrue(suffix.contains("never silently ignore"), "A failed read of a selected file must be reported honestly");
     }
 
     @Test
     void thePlatformPromptLimitsImageGenerationToEngineeringVisuals() {
         String suffix = ConversationMode.PLATFORM_ASSISTANT.promptSuffix();
-        assertTrue(suffix.contains("不做通用艺术文生图"));
+        assertTrue(suffix.contains("not general artistic text-to-image"));
     }
 
-    /** 复刻重构前 resolveIdentity 的两段 if，作为不变的行为基线。 */
+    /** Replicates the two ifs in resolveIdentity before the refactor as an invariant behavior baseline. */
     private static String legacyCompose(String channel, boolean acpSupported) {
         StringBuilder sb = new StringBuilder(IDENTITY);
         if (INTERNAL_CHANNEL.equals(channel) || !acpSupported) {
@@ -139,7 +140,7 @@ class ConversationModeTest {
         return sb.toString();
     }
 
-    /** 复刻重构后 resolveIdentity 的写法。 */
+    /** Replicates the post-refactor resolveIdentity composition. */
     private static String currentCompose(String channel, boolean acpSupported) {
         StringBuilder sb = new StringBuilder(IDENTITY);
         ConversationMode mode = ConversationMode.of(channel);

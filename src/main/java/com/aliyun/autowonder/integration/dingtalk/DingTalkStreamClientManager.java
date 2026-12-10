@@ -96,7 +96,7 @@ public class DingTalkStreamClientManager {
             // The SDK's start() is synchronized and opens the stream endpoint synchronously;
             // a normal return means the connection has been established, so advance the
             // persisted status from CONNECTING to CONNECTED. Without this the status would
-            // remain CONNECTING forever (see workitem: 钉钉服务连接状态始终显示"连接中").
+            // remain CONNECTING forever (see workitem: DingTalk service connection status always shows "Connecting").
             markConnected(binding, null);
             log.info("DingTalk Stream client connected bindingId={} robotCode={} appKey={}",
                     binding.getId(), binding.getRobotCode(), appKey);

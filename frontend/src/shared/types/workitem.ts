@@ -34,13 +34,13 @@ export interface ExternalCollaboration {
   syncStatus: 'HEALTHY' | 'DELAYED' | 'ACTION_REQUIRED' | string;
   lastErrorCode: string | null;
   lastError: string | null;
-  /** 最近一次按项目状态映射应用到的本地状态节点，用于展示同步落地结果与对账差异。 */
+  /** The local status node last applied via the project-status mapping, used to show sync results and reconciliation differences. */
 }
 
-/** 定时工单当前所处阶段，由后端从定时字段、最新 dispatch 与状态节点派生；非定时工单为 null。 */
+/** Current phase of a scheduled work item, derived by the backend from the schedule fields, latest dispatch and status node; null for non-scheduled work items. */
 export type WorkitemScheduledPhase = 'PENDING' | 'READY' | 'RUNNING' | 'DONE';
 
-/** 看板统一分类（规格 3.1），由服务端口径下发；名称仅展示。 */
+/** Unified dashboard category (spec 3.1), delivered on the server's basis; the name is display-only. */
 export type WorkitemStatusCategory = 'NEW' | 'IN_PROGRESS' | 'PENDING_DECISION' | 'DONE' | 'CANCELED';
 
 export interface Workitem {
@@ -52,7 +52,7 @@ export interface Workitem {
   templateId: number | null;
   statusNodeId: number | null;
   statusName: string | null;
-  /** 系统播种状态节点的展示键；用户自建/改名节点为 null。 */
+  /** Display key for system-seeded status nodes; null for user-created/renamed nodes. */
   statusLabelKey?: string | null;
   sdlcId: number | null;
   sdlcName: string | null;
@@ -61,11 +61,11 @@ export interface Workitem {
   assigneeName: string | null;
   assigneeDisplayName?: string | null;
   assigneeNameFallback?: ExternalPrincipalNameFallback | null;
-  /** 工作台本轮计时起点：数字员工为本轮派发开始；真人为最近一次指派时间。缺失表示无可靠记录。 */
+  /** Workbench timing start for this round: for agents, the start of this round's dispatch; for humans, the latest assignment time. Missing means no reliable record. */
   roundStartedAt?: string | null;
-  /** 数字员工本轮派发结束时间；执行中、尚未开始或真人等待中为 null。 */
+  /** End time of the agent's dispatch this round; null while executing, not yet started, or waiting for a human. */
   roundEndedAt?: string | null;
-  /** 数字员工所属小队展示名；无可靠关联时为 null。 */
+  /** Display name of the agent's squad; null when there is no reliable association. */
   assigneeSquadName?: string | null;
   creatorId?: number | null;
   creatorName?: string | null;
@@ -82,15 +82,15 @@ export interface Workitem {
   tags?: string[];
   /** Whether the current user watches this workitem's progress. */
   watched?: boolean | null;
-  /** 当前用户最近一次成功评论该工单的时间；仅「我参与的」口径列表回填，其余为 null。 */
+  /** Time of the current user's last successful comment on this work item; backfilled only in the "I'm involved" scope list, null otherwise. */
   myLastCommentAt?: string | null;
   health?: 'OK' | 'STUCK' | null;
   healthReason?: string | null;
   healthStalledMinutes?: number | null;
   pendingDecision?: boolean | null;
-  /** 看板统一分类（规格 3.1），服务端派生；为空时前端按 NEW 兜底。 */
+  /** Unified dashboard category (spec 3.1), derived server-side; the frontend falls back to NEW when empty. */
   statusCategory?: WorkitemStatusCategory | string | null;
-  /** 最近一次流转不在模板推荐范围内时的提示（规格 3.3）。 */
+  /** Warning when the latest transition falls outside the template's recommended range (spec 3.3). */
   transitionWarning?: string | null;
   transitionWarningCode?: string | null;
   sourceType?: 'NATIVE' | 'EXTERNAL' | string | null;
@@ -146,7 +146,7 @@ export interface WorkitemDetail {
   templateId: number | null;
   statusNodeId: number | null;
   statusName: string | null;
-  /** 系统播种状态节点的展示键；用户自建/改名节点为 null。 */
+  /** Display key for system-seeded status nodes; null for user-created/renamed nodes. */
   statusLabelKey?: string | null;
   sdlcId: number | null;
   sdlcName: string | null;
@@ -155,11 +155,11 @@ export interface WorkitemDetail {
   assigneeName: string | null;
   assigneeDisplayName?: string | null;
   assigneeNameFallback?: ExternalPrincipalNameFallback | null;
-  /** 工作台本轮计时起点：数字员工为本轮派发开始；真人为最近一次指派时间。缺失表示无可靠记录。 */
+  /** Workbench timing start for this round: for agents, the start of this round's dispatch; for humans, the latest assignment time. Missing means no reliable record. */
   roundStartedAt?: string | null;
-  /** 数字员工本轮派发结束时间；执行中、尚未开始或真人等待中为 null。 */
+  /** End time of the agent's dispatch this round; null while executing, not yet started, or waiting for a human. */
   roundEndedAt?: string | null;
-  /** 数字员工所属小队展示名；无可靠关联时为 null。 */
+  /** Display name of the agent's squad; null when there is no reliable association. */
   assigneeSquadName?: string | null;
   creatorId?: number | null;
   creatorName?: string | null;
@@ -177,9 +177,9 @@ export interface WorkitemDetail {
   healthReason?: string | null;
   healthStalledMinutes?: number | null;
   pendingDecision?: boolean | null;
-  /** 看板统一分类（规格 3.1），服务端派生；为空时前端按 NEW 兜底。 */
+  /** Unified dashboard category (spec 3.1), derived server-side; the frontend falls back to NEW when empty. */
   statusCategory?: WorkitemStatusCategory | string | null;
-  /** 最近一次流转不在模板推荐范围内时的提示（规格 3.3）。 */
+  /** Warning when the latest transition falls outside the template's recommended range (spec 3.3). */
   transitionWarning?: string | null;
   transitionWarningCode?: string | null;
   sourceType?: 'NATIVE' | 'EXTERNAL' | string | null;
@@ -291,7 +291,7 @@ export interface WorkitemUsageRun {
   agentId?: number | null;
   agentName?: string | null;
   runIndex?: number | null;
-  /** 后端给出的展示标签，形如 `DEV run-1`。 */
+  /** Display label provided by the backend, e.g. `DEV run-1`. */
   label?: string | null;
   labelKind?: string | null;
   credits?: number | null;
@@ -322,7 +322,7 @@ export interface DeliveryProgress {
   workflowPlan?: WorkflowPlan | null;
   processGraph?: ProcessGraph | null;
   totalDurationMs?: number | null;
-  /** 工单内全部执行轮次累加的 credits；无消耗时后端返回 null。 */
+  /** Credits accumulated across all execution rounds in the work item; the backend returns null when there is no usage. */
   totalUsage?: WorkitemUsageSummary | null;
   closed?: boolean;
   canReopen?: boolean;
@@ -603,7 +603,7 @@ export interface TimelineItem {
   toValNameFallback?: ExternalPrincipalNameFallback | null;
   operatorDisplayName?: string | null;
   operatorNameFallback?: ExternalPrincipalNameFallback | null;
-  /** 人工状态流转备注原文；仅状态变更事件且备注非空时由后端透出。 */
+  /** Original note of a manual status transition; exposed by the backend only for status-change events with a non-empty note. */
   note?: string | null;
   type: 'comment' | 'system';
   authorId: number | null;

@@ -86,7 +86,7 @@ public class AuditLogService {
                 query.getKeyword());
     }
 
-    // 入参是 ISO instant，而 gmt_create 存上海墙钟 DATETIME；直接比较会让 MySQL 丢弃 Z/偏移并整体偏移。
+    // Input is an ISO instant, but gmt_create stores a Shanghai wall-clock DATETIME; comparing directly makes MySQL drop the Z/offset and shift everything.
     static LocalDateTime toShanghaiWallClock(String value) {
         if (value == null || value.isBlank()) {
             return null;

@@ -16,11 +16,11 @@ it('explains browser scope after selecting an appearance', async () => {
   render(<AppearanceProvider accent="#f97316"><AppearanceSwitch /></AppearanceProvider>);
   expect(screen.queryAllByRole('img')).toHaveLength(0);
   expect(notify).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: '切换外观' }));
-  fireEvent.click(await screen.findByText('浅色'));
+  fireEvent.click(screen.getByRole('button', { name: 'Switch appearance' }));
+  fireEvent.click(await screen.findByText('Light'));
   expect(screen.queryAllByRole('img')).toHaveLength(0);
   expect(localStorage.getItem(APPEARANCE_KEY)).toBe('light');
-  expect(notify).toHaveBeenCalledWith({ key: 'appearance-scope', content: '外观仅在当前浏览器生效。' });
+  expect(notify).toHaveBeenCalledWith({ key: 'appearance-scope', content: 'Appearance applies only to this browser.' });
 });
 it('defaults light, persists browser choice, follows OS only when requested, and syncs tabs', () => {
   let listener: (() => void) | undefined;
@@ -74,11 +74,11 @@ it('localizes actual overlay close buttons while preserving mounted drafts and e
     <Drawer open title="Default drawer" />
   </AppearanceProvider></LocaleProvider>);
   const dialog = screen.getByRole('dialog', { name: 'Default overlay' });
-  expect(within(dialog).getByRole('button', { name: '关闭' })).toBeInTheDocument();
-  expect(within(screen.getByRole('dialog', { name: 'Disabled close' })).getByRole('button', { name: '关闭' })).toBeDisabled();
-  expect(within(screen.getByRole('dialog', { name: 'No close' })).queryByRole('button', { name: /关闭|Close/ })).not.toBeInTheDocument();
+  expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  expect(within(screen.getByRole('dialog', { name: 'Disabled close' })).getByRole('button', { name: 'Close' })).toBeDisabled();
+  expect(within(screen.getByRole('dialog', { name: 'No close' })).queryByRole('button', { name: /Close/ })).not.toBeInTheDocument();
   expect(within(screen.getByRole('dialog', { name: 'Custom close' })).getByRole('button', { name: 'raw custom close' })).toBeInTheDocument();
-  expect(within(screen.getByRole('dialog', { name: 'Default drawer' })).getByRole('button', { name: '关闭' })).toBeInTheDocument();
+  expect(within(screen.getByRole('dialog', { name: 'Default drawer' })).getByRole('button', { name: 'Close' })).toBeInTheDocument();
   fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '<b>unsaved</b>' } });
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByRole('dialog', { name: 'Default overlay' })).toBe(dialog);
@@ -94,7 +94,7 @@ it('applies current public close labels when static dialogs are actually created
   render(<LocaleProvider><AppearanceProvider accent="#f97316"><Probe /></AppearanceProvider></LocaleProvider>);
   act(() => { Modal.confirm({ title: 'Static creation', closable: true }); });
   const first = await screen.findByRole('dialog', { name: 'Static creation' });
-  fireEvent.click(within(first).getByRole('button', { name: '关闭' }));
+  fireEvent.click(within(first).getByRole('button', { name: 'Close' }));
   await act(async () => { await i18n.changeLanguage('en-US'); });
   act(() => { Modal.confirm({ title: 'Static creation EN', closable: true }); });
   const second = await screen.findByRole('dialog', { name: 'Static creation EN' });

@@ -1,41 +1,41 @@
-# 执行中的人工输入
+# Human input during execution
 
-先应用 `V061__dispatch_requests.sql`，部署平台，再升级 Runtime。启用 `gatePolicy.humanApprovalRequired` 或 `gatePolicy.askWhenUnclear` 的流程只调度到声明 `DISPATCH_REQUESTS_V1` 的 Runtime；未启用两者的流程仍可使用旧 Runtime。V061 只新增表，仍支持未应用可选 V037 的旧库。
+Apply `V061__dispatch_requests.sql` first, deploy the platform, then upgrade the Runtime. Workflows with `gatePolicy.humanApprovalRequired` or `gatePolicy.askWhenUnclear` enabled are dispatched only to Runtimes that declare `DISPATCH_REQUESTS_V1`; workflows with neither enabled can still use older Runtimes. V061 only adds tables, so older databases that have not applied the optional V037 remain supported.
 
-## 确定的人工门禁
+## Deterministic human gates
 
-在 SDLC 步骤编辑页打开“完成本步骤必须人工确认”，等价于 `gatePolicyJson` 中设置 `humanApprovalRequired: true`。审批人默认工单创建人，也可多选具体成员、身份标签；请求产生时解析为有写权限的工作空间成员并保存名单。任意一位指定审批人批准即可，其他成员能查看但不能操作，管理员也不能绕过名单。每次答复仍校验当前写权限。自定义配置示例：
-
-```json
-{"humanApprovalRequired":true,"humanApprovers":{"includeCreator":true,"userIds":[123],"identityTags":["验收"]}}
-```
-
-未配置 `humanApprovers` 时使用工单创建人；显式配置时取创建人、成员和标签匹配成员的并集。无人符合时拒绝创建审批，不能跳过门禁。Runtime 校验和上传本步骤产物后，在工单页显示步骤全名、“批准继续 / 要求修改”，同时向审批人发送站内通知，并通过平台 IM 通道通知已绑定账号的人。批准意见可空，要求修改必须填写非空意见。审批没有时间上限；执行取消或关闭工单仍会结束等待。批准绑定 dispatch、step attempt 和产物指纹；产物改变、拒绝、取消都不能通过。拒绝按原步骤修复预算处理。普通问答回答和数字人凭据不能批准。
-
-有效的人工审批或问答尚未回答时，工单的看板分类、列表筛选和详情统一为“待决策”，回答后按现有执行状态重新分类。工单仍由原数字人负责，等待期间保持 dispatch 和执行槽位；不会通过改派负责人或流转业务节点实现待决策。
-
-门禁约束步骤推进；需要控制发布等外部操作时，把该操作放到门禁后的独立步骤。运行期间修改流程配置不会改变已下发的任务包。
-
-## 同一次执行内的问答
-
-“该步骤事实不清时询问用户”默认关闭；只有显式设置 `gatePolicyJson.askWhenUnclear: true` 的当前步骤可以提问。Runtime 和服务端均拦截关闭时的请求，即使关键事实不清也不能发起临时问答；数字人应按已有事实继续或报告阻塞。开启后，在步骤执行说明或 Skill 中描述哪些事实需要追问，问题和选项由数字人生成。原 `askWhenUnclearGuidance` 字段不再使用，编辑保存时移除。未获回答后数字人按已有事实与授权继续，不把沉默当成同意；此配置不增加完成门禁，与人工批准独立。
-
-`POST /dispatches/{id}/request-input` 示例：
+Turning on "Require human approval after completion" on the SDLC step edit page is equivalent to setting `humanApprovalRequired: true` in `gatePolicyJson`. Approvers default to the work item creator; specific members and identity tags can also be multi-selected. When a request is created, they resolve to workspace members with write access and the list is saved. Approval by any one designated approver is sufficient; other members can view but cannot act, and administrators cannot bypass the list either. Current write access is re-checked on every response. Example custom configuration:
 
 ```json
-{"key":"environment-1","message":"请选择环境","schema":{"type":"object","properties":{"environment":{"type":"string","enum":["开发","测试"]}},"required":["environment"]}}
+{"humanApprovalRequired":true,"humanApprovers":{"includeCreator":true,"userIds":[123],"identityTags":["acceptance"]}}
 ```
 
-接口等待真人，返回 `{"action":"accept","content":{"environment":"用户输入"}}` 或 `{"action":"decline"}`。单选使用 `string + enum` 或 `oneOf`，多选使用 `array + items.enum` 或 `items.anyOf`；选择题同时允许“其他想法”自定义回答。不要将拒绝或错误当成默认同意。每次问题使用新的 key，网络重试使用原 key。支持字符串、布尔、数值和字符串数组字段，问题和答案最大 32 KiB。
+When `humanApprovers` is not configured, the work item creator is used; with explicit configuration, the union of the creator, the selected members, and members matching the tags is used. If nobody qualifies, creating the approval is rejected and the gate cannot be skipped. After the Runtime validates and uploads this step's artifacts, the work item page shows the full step name and "Approve and continue / Request changes", sends an in-app notification to the approvers, and notifies people with bound accounts through the platform IM channel. The approval note may be empty; requesting changes requires a non-empty note. Approvals have no time limit; canceling the execution or closing the work item still ends the wait. Approval is bound to the dispatch, step attempt, and artifact fingerprint; changed artifacts, rejection, or cancellation all prevent approval from passing. Rejection is handled against the original step's fix budget. Ordinary Q&A answers and agent credentials cannot approve.
 
-任何有工作空间写权限的真人都可以回答。工单创建人、当前真人负责人、真人评论/提及者、问答和审批回答人均计入真人参与者；新问题通知这些参与者，复用站内通知中心和平台 IM 队列。页面与通知展示步骤全名。请求重试不会重复发通知。
+While a valid human approval or question is unanswered, the work item's dashboard category, list filter, and detail view all show "Pending decision"; after an answer, it is reclassified by the existing execution status. The work item remains owned by the original agent, keeping its dispatch and execution slot while waiting; pending decision is not implemented by reassigning the owner or advancing business nodes.
 
-问答保持原 dispatch、工具调用与执行槽位，继续心跳；等待单独限时 30 分钟，不消耗模型工作超时。工具自身的超时也应覆盖这段等待。Codex 原生 `requestUserInput` / form elicitation、Qoder form elicitation 已桥接；其他 provider 可调用相同本地 API。这里没有 ACCTest、Terraform 或 Jarvis 专属逻辑。
+Gates constrain step progression; to control external operations such as releases, put that operation in a separate step after the gate. Changing workflow configuration during a run does not change task packages already dispatched.
 
-## 多语言与原始内容
+## Q&A within the same execution
 
-系统界面、审批/问答通知和请求校验错误支持中文、英文。通知按每位接收者的 `ui.locale` 生成后入库；同一语言快照随 IM 任务入队，后续偏好变化不改写这次投递或历史通知。错误响应按请求语言渲染，保留原错误码、HTTP 状态和诊断日志。
+"Ask the user when facts are unclear in this step" is off by default; only the current step with `gatePolicyJson.askWhenUnclear: true` explicitly set may ask questions. Both the Runtime and the server intercept requests when it is off — even if key facts are unclear, no ad hoc Q&A can be started; the agent should continue with known facts or report a blocker. When enabled, describe which facts need follow-up questions in the step execution instructions or skills; the agent generates the questions and options. The old `askWhenUnclearGuidance` field is no longer used and is removed when edits are saved. If no answer arrives, the agent continues with known facts and its authorization, never treating silence as consent; this setting adds no completion gate and is independent of human approval.
 
-Codex 原生问答生成的通用标题在 schema 中显式标记 `"x-autowonder-message-kind":"CONFIRMATION_REQUIRED"`，前端及通知按该意图翻译标题；问题、选项和答案原样保留。该可选扩展随现有 schema 保存，恢复问答时仍然有效，旧平台忽略扩展并显示原有标题。没有标记或标记未知的旧记录、用户及 AI 文本不根据原文推断翻译意图。平台生成的审批人名称使用 `nameKind: "USER_ID"` 标记，真实名称即使与缺省文案相同也保持原样；旧记录中的缺省步骤名标记保持原样渲染。
+`POST /dispatches/{id}/request-input` example:
 
-验证：`mvn -DskipGitCommitId=true -DskipFrontend=true -Dtest=McpToolServiceTest,DispatchRequestServiceTest,DispatchServiceRecoveryTest,DispatchRequestNotificationListenerTest test`。隔离服务器按 `e2e-tests/AGENT_GUIDE.md` 启动后，可运行 `python3 e2e-tests/dispatch-requests-e2e.py --runtime-json <runtime.json> --daemon <新 Runtime 二进制>`。
+```json
+{"key":"environment-1","message":"Please select an environment","schema":{"type":"object","properties":{"environment":{"type":"string","enum":["development","testing"]}},"required":["environment"]}}
+```
+
+The endpoint waits for a real human and returns `{"action":"accept","content":{"environment":"user input"}}` or `{"action":"decline"}`. Single choice uses `string + enum` or `oneOf`; multiple choice uses `array + items.enum` or `items.anyOf`; choice questions also allow a custom "Other ideas" answer. Never treat a decline or an error as default consent. Use a new key for each question; network retries reuse the original key. String, boolean, numeric, and string-array fields are supported; questions and answers are limited to 32 KiB each.
+
+Any real human with workspace write access can answer. The work item creator, the current human owner, human commenters/mentioners, and Q&A and approval responders all count as human participants; new questions notify these participants, reusing the in-app notification center and the platform IM queue. Pages and notifications show the full step name. Retrying a request does not send duplicate notifications.
+
+Q&A keeps the original dispatch, tool calls, and execution slot, and heartbeats continue; the wait has its own 30-minute limit and does not consume the model work timeout. The tool's own timeout should also cover this wait. Codex native `requestUserInput` / form elicitation and Qoder form elicitation are bridged; other providers can call the same local API. There is no ACCTest-, Terraform-, or Jarvis-specific logic here.
+
+## Multilingual and original content
+
+The system UI, approval/Q&A notifications, and request validation errors support Chinese and English. Notifications are generated per recipient's `ui.locale` and then persisted; the same language snapshot is enqueued with the IM task, and later preference changes do not rewrite this delivery or historical notifications. Error responses are rendered in the request language, preserving the original error code, HTTP status, and diagnostic logs.
+
+Generic titles generated by Codex native Q&A are explicitly marked in the schema with `"x-autowonder-message-kind":"CONFIRMATION_REQUIRED"`; the frontend and notifications translate the title by that intent; questions, options, and answers are kept verbatim. This optional extension is saved with the existing schema and remains valid when Q&A is restored; older platforms ignore the extension and show the original title. For old records without a mark or with an unknown mark, and for user and AI text, translation intent is not inferred from the original text. Platform-generated approver names are marked with `nameKind: "USER_ID"`; real names are kept as-is even if identical to the default copy; default step-name marks in old records are rendered as-is.
+
+Verification: `mvn -DskipGitCommitId=true -DskipFrontend=true -Dtest=McpToolServiceTest,DispatchRequestServiceTest,DispatchServiceRecoveryTest,DispatchRequestNotificationListenerTest test`. After starting an isolated server per `e2e-tests/AGENT_GUIDE.md`, you can run `python3 e2e-tests/dispatch-requests-e2e.py --runtime-json <runtime.json> --daemon <new Runtime binary>`.

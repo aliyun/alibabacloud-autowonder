@@ -20,7 +20,7 @@ describe('MarkdownView render isolation', () => {
   });
 
   it('skips markdown parsing when the parent re-renders with stable props', () => {
-    const mentionNames = ['蔡何'];
+    const mentionNames = ['Cai He'];
     const artifacts: Artifact[] = [];
 
     function Parent() {
@@ -29,7 +29,7 @@ describe('MarkdownView render isolation', () => {
         <div>
           <button type="button" onClick={() => setTick((current) => current + 1)}>tick</button>
           <span data-testid="tick">{tick}</span>
-          <MarkdownView content="稳定内容 @蔡何" mentionNames={mentionNames} artifacts={artifacts} />
+          <MarkdownView content="Stable content @Cai He" mentionNames={mentionNames} artifacts={artifacts} />
         </div>
       );
     }
@@ -45,12 +45,12 @@ describe('MarkdownView render isolation', () => {
   });
 
   it('re-renders when the content prop changes', () => {
-    const { rerender } = render(<MarkdownView content="一" />);
+    const { rerender } = render(<MarkdownView content="One" />);
     expect(markdownRenderMock).toHaveBeenCalledTimes(1);
 
-    rerender(<MarkdownView content="二" />);
+    rerender(<MarkdownView content="Two" />);
 
     expect(markdownRenderMock).toHaveBeenCalledTimes(2);
-    expect(screen.getByTestId('markdown-body')).toHaveTextContent('二');
+    expect(screen.getByTestId('markdown-body')).toHaveTextContent('Two');
   });
 });

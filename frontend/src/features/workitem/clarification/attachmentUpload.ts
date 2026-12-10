@@ -1,9 +1,9 @@
 import type { ClarificationAttachment } from './types';
 
-/** 与 ClarificationAttachmentService.MAX_FILE_BYTES 对齐；数量与总大小不设上限。 */
+/** Aligned with ClarificationAttachmentService.MAX_FILE_BYTES; no limit on count or total size. */
 export const CLARIFICATION_ATTACHMENT_MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-/** 与后端魔数嗅探的白名单一致：只有这些位图允许内联预览。 */
+/** Matches the backend magic-number sniffing whitelist: only these bitmap types may be previewed inline. */
 const PREVIEWABLE_MIME_TYPES = new Set([
   'image/png',
   'image/jpeg',
@@ -13,14 +13,14 @@ const PREVIEWABLE_MIME_TYPES = new Set([
 ]);
 
 export interface PendingClarificationAttachment {
-  /** 本地稳定标识（含随机段）：同名文件也可并存，且不参与服务端去重。 */
+  /** Stable local identifier (includes a random segment): files with the same name can coexist, and it does not participate in server-side dedupe. */
   key: string;
   file: File;
-  /** 位图在本地即时预览的 object URL；其余文件为空，仅展示文件名。 */
+  /** Object URL for instant local preview of bitmaps; empty for other files, which only show the file name. */
   previewUrl: string | null;
-  /** 上传成功后由服务端返回；存在即表示已落库、可直接随消息发送。 */
+  /** Returned by the server after a successful upload; its presence means it is persisted and can be sent with the message directly. */
   attachment?: ClarificationAttachment;
-  /** 上传失败的可见原因；有值时该附件不能随消息发送。 */
+  /** Visible reason for an upload failure; when set, this attachment cannot be sent with the message. */
   error?: string;
 }
 
@@ -47,7 +47,7 @@ export function releasePendingAttachment(attachment: PendingClarificationAttachm
   if (attachment.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
 }
 
-/** 超出单文件上限的文件；调用方负责提示并丢弃。 */
+/** Files exceeding the per-file limit; the caller is responsible for notifying and discarding them. */
 export function oversizeAttachments(files: readonly File[]): File[] {
   return files.filter((file) => file.size > CLARIFICATION_ATTACHMENT_MAX_FILE_BYTES);
 }

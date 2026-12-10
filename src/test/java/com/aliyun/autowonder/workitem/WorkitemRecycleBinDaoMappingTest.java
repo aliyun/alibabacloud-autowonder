@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 回收站 SQL 约束：软删除记录删除时间、恢复走乐观锁且仅作用于已删除行。 */
+/** Recycle bin SQL constraints: soft delete records the deletion time; restore uses optimistic locking and only affects deleted rows. */
 class WorkitemRecycleBinDaoMappingTest {
 
     private String xml() throws Exception {

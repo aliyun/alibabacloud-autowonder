@@ -7,14 +7,14 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * 需求交付指标取数。数据洞察「需求交付」tab 已下线（工单 #56970），保留以兼容存量接口，
- * SQL 与映射不再演进。
+ * Data fetching for requirement delivery metrics. The "Requirements delivered" tab in Insights has been taken offline
+ * (work item #56970); kept for compatibility with the existing API. The SQL and mappings no longer evolve.
  */
 @Deprecated
 @Mapper
 public interface RequirementDeliveryDao {
 
-    /** 区间 [start, end) 内已交付的 REQ；完成时间取最近一次进入 DONE 类节点的状态事件。 */
+    /** REQs delivered within [start, end); completion time is the latest status event entering a DONE-category node. */
     List<RequirementDeliveryService.DeliveredRequirement> listDeliveredRequirements(
             @Param("tenantId") long tenantId, @Param("start") Date start, @Param("end") Date end);
 }

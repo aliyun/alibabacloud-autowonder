@@ -27,14 +27,14 @@ const payload = {
     {
       id: 10008,
       name: 'Terraform',
-      description: '基础设施即代码',
+      description: 'Infrastructure as code',
       membershipStatus: 'MEMBER',
       accessLevel: 'ADMIN',
     },
     {
       id: 10009,
       name: 'Kubernetes',
-      description: '容器编排',
+      description: 'Container orchestration',
       membershipStatus: 'NOT_MEMBER',
       accessLevel: null,
     },
@@ -275,7 +275,7 @@ describe('useSubmitAccessRequest', () => {
       http.post('/api/workspaces/:id/access-requests', () => HttpResponse.json({
         success: false,
         code: '12012',
-        message: '已有待审批的申请',
+        message: 'An access request is already pending',
         data: null,
         traceId: 'trace-dup',
       })),
@@ -290,7 +290,7 @@ describe('useSubmitAccessRequest', () => {
     const error = result.current.error;
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe('12012');
-    expect((error as ApiError).message).toBe('已有待审批的申请');
+    expect((error as ApiError).message).toBe('An access request is already pending');
   });
 });
 
@@ -346,7 +346,7 @@ describe('useCancelAccessRequest', () => {
     result.current.cancel.mutate({ workspaceId: 10008, requestId: 77 });
     await waitFor(() => expect(result.current.cancel.isSuccess).toBe(true));
 
-    // Without a prefix invalidation the pending card would keep its 撤销申请
+    // Without a prefix invalidation the pending card would keep its "Withdraw request"
     // button after the record is physically deleted server-side.
     await waitFor(() => expect(result.current.list.dataUpdatedAt).toBeGreaterThan(before));
   });
@@ -356,7 +356,7 @@ describe('useCancelAccessRequest', () => {
       http.post('/api/workspaces/:id/access-requests/:requestId/cancel', () => HttpResponse.json({
         success: false,
         code: '12014',
-        message: '权限申请记录不存在',
+        message: 'Access request not found',
         data: null,
         traceId: 'trace-gone',
       })),
@@ -371,6 +371,6 @@ describe('useCancelAccessRequest', () => {
     const error = result.current.error;
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe('12014');
-    expect((error as ApiError).message).toBe('权限申请记录不存在');
+    expect((error as ApiError).message).toBe('Access request not found');
   });
 });

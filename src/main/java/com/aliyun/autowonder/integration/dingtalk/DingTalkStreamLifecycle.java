@@ -82,7 +82,7 @@ public class DingTalkStreamLifecycle implements SmartLifecycle {
             return null;
         }
         try {
-            // 平台已切到其他渠道时返回 null，reconcile 会停掉残留的群聊 Stream 连接。
+            // Return null when the platform has switched to another channel; reconcile stops leftover group-chat Stream connections.
             if (!"DINGTALK".equals(imConfigs.selectedProvider())) {
                 return null;
             }

@@ -69,7 +69,7 @@ class SessionServiceTest {
         assertEquals(SessionService.RenewalOutcome.SESSION_MISSING,
                 svc.extendRefreshSession("rt-1", 31536000));
 
-        // 非数字返回（脚本异常等）也必须保守地视为会话不可用，绝不顺延。
+        // A non-numeric return (script error, etc.) must also be conservatively treated as an unusable session; never extend it.
         when(redis.eval(anyString(), anyList(), anyList())).thenReturn(null);
         assertEquals(SessionService.RenewalOutcome.SESSION_MISSING,
                 svc.extendRefreshSession("rt-1", 31536000));

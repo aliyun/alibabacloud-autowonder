@@ -281,7 +281,7 @@ class StageDurationServiceTest {
     @Test
     void preservesUnknownCoverageReuseSkipAndHistoricalNamesWithoutCurrentDefinitions() {
         var unknownFlow = execution(3, 5, "SUCCEEDED", 40_000); unknownFlow.setSdlcId(null);
-        var done = event(1, 1, 10, "step.completed", 10_000); done.setStepName("User supplied 名称");
+        var done = event(1, 1, 10, "step.completed", 10_000); done.setStepName("User supplied name");
         given(List.of(execution(1, 5, "SUCCEEDED", 30_000), execution(2, 5, "SUCCEEDED", 30_000), unknownFlow),
                 List.of(done, event(2, 1, 11, "step.reused", 20_000), event(3, 1, 12, "step.skipped", 25_000)));
         var report = service.get(9, start, end, null, null, "stage", null);
@@ -289,7 +289,7 @@ class StageDurationServiceTest {
         assertEquals(1, report.getMissingDurationCount());
         assertEquals(3, report.getStages().size());
         var stage = report.getStages().stream().filter(s -> s.getStepId() == 10L).findFirst().orElseThrow();
-        assertEquals("User supplied 名称", stage.getName());
+        assertEquals("User supplied name", stage.getName());
         assertEquals(1, report.getStages().stream().mapToInt(StageDurationVO.Stage::getReusedCount).sum());
         assertEquals(1, report.getStages().stream().mapToInt(StageDurationVO.Stage::getSkippedCount).sum());
     }
@@ -477,7 +477,7 @@ class StageDurationServiceTest {
         for (int i = 0; i < durations.length; i++) {
             var execution = execution(i + 1, 5, "SUCCEEDED", durations[i]);
             execution.setAgentId(i == 3 ? 8L : 7L);
-            execution.setAgentName("Original 员工");
+            execution.setAgentName("Original agent");
             execution.setAgentVersionId(i == 4 ? null : i < 2 ? 70L : i == 2 ? 71L : i == 3 ? 80L : 79L);
             execution.setAgentVersionNo(i >= 4 ? null : i == 2 ? 2 : 1);
             execution.setCurrentAgentVersion(i == 2);
@@ -502,7 +502,7 @@ class StageDurationServiceTest {
         assertEquals(20_000, old.getAverageDurationMs());
         assertEquals(20_000, old.getMedianDurationMs());
         assertEquals(30_000, old.getP90DurationMs());
-        assertEquals("Original 员工", old.getAgentName());
+        assertEquals("Original agent", old.getAgentName());
         assertFalse(old.getCurrentAgentVersion());
         assertTrue(old.getSlowest().stream().allMatch(s -> s.getAgentId() == 7L && s.getAgentVersionId() == 70L
                 && s.getAgentVersionNo() == 1 && !s.isCurrentAgentVersion()));

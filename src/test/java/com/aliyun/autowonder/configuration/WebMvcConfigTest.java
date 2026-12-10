@@ -25,13 +25,13 @@ class WebMvcConfigTest {
             SimpleUrlHandlerMapping mapping = registry.mapping();
             ResourceHttpRequestHandler index = (ResourceHttpRequestHandler)
                     mapping.getUrlMap().get("/index.html");
-            assertNotNull(index, "SPA 入口需要独立的缓存策略，避免旧路由持续跳转登录页");
+            assertNotNull(index, "The SPA entry needs its own cache policy so stale routes do not keep redirecting to the login page");
             assertNotNull(index.getCacheControl());
             assertEquals("no-cache", index.getCacheControl().getHeaderValue());
 
             ResourceHttpRequestHandler assets = (ResourceHttpRequestHandler)
                     mapping.getUrlMap().get("/**");
-            assertNull(assets.getCacheControl(), "保持现有静态资源的缓存策略");
+            assertNull(assets.getCacheControl(), "Keep the existing cache policy for static assets");
         }
     }
 

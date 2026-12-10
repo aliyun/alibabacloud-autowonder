@@ -19,19 +19,19 @@ describe('KpiRow', () => {
     const { container } = render(<KpiRow kpi={sampleKpi} />);
 
     const labels = Array.from(container.querySelectorAll('.insight-kpi-label')).map((node) => node.textContent);
-    expect(labels).toEqual(['今日新建', '正在运行', '今日完成', '本周完成']);
+    expect(labels).toEqual(['Created today', 'Running', 'Completed today', 'Completed this week']);
 
     const values = Array.from(container.querySelectorAll('.insight-kpi-value')).map((node) => node.textContent);
     expect(values).toEqual(['9', '4', '12', '57']);
 
     const hints = Array.from(container.querySelectorAll('.insight-kpi-hint')).map((node) => node.textContent);
-    expect(hints).toEqual(['今日创建工单（不含已取消）', '执行中工单', '工单', '工单']);
+    expect(hints).toEqual(['Created today, excluding canceled', 'Executing work items', 'Work items', 'Work items']);
   });
 
   it('makes all four drill-down KPIs clickable', () => {
     render(<KpiRow kpi={sampleKpi} onKpiClick={() => {}} />);
 
-    for (const label of ['今日新建', '正在运行', '今日完成', '本周完成']) {
+    for (const label of ['Created today', 'Running', 'Completed today', 'Completed this week']) {
       expect(kpiCard(label)).toHaveAttribute('role', 'button');
       expect(kpiCard(label)).toHaveStyle({ cursor: 'pointer' });
     }
@@ -42,16 +42,16 @@ describe('KpiRow', () => {
     render(<KpiRow kpi={sampleKpi} onKpiClick={handleClick} />);
 
     const user = userEvent.setup();
-    await user.click(screen.getByText('今日完成'));
+    await user.click(screen.getByText('Completed today'));
     expect(handleClick).toHaveBeenCalledWith('todayCompletedTasks');
 
-    await user.click(screen.getByText('本周完成'));
+    await user.click(screen.getByText('Completed this week'));
     expect(handleClick).toHaveBeenCalledWith('weekCompletedTasks');
 
-    await user.click(screen.getByText('正在运行'));
+    await user.click(screen.getByText('Running'));
     expect(handleClick).toHaveBeenCalledWith('runningWorkitems');
 
-    await user.click(screen.getByText('今日新建'));
+    await user.click(screen.getByText('Created today'));
     expect(handleClick).toHaveBeenCalledWith('todayCreatedWorkitems');
   });
 
@@ -60,7 +60,7 @@ describe('KpiRow', () => {
     render(<KpiRow kpi={sampleKpi} onKpiClick={handleClick} />);
 
     const user = userEvent.setup();
-    kpiCard('正在运行').focus();
+    kpiCard('Running').focus();
     await user.keyboard('{Enter} ');
     expect(handleClick).toHaveBeenCalledTimes(2);
     expect(handleClick).toHaveBeenNthCalledWith(1, 'runningWorkitems');
@@ -68,7 +68,7 @@ describe('KpiRow', () => {
     await user.keyboard('{a}');
     expect(handleClick).toHaveBeenCalledTimes(2);
 
-    kpiCard('今日新建').focus();
+    kpiCard('Created today').focus();
     await user.keyboard('{Enter}');
     expect(handleClick).toHaveBeenNthCalledWith(3, 'todayCreatedWorkitems');
   });
@@ -76,7 +76,7 @@ describe('KpiRow', () => {
   it('keeps every KPI static when no drill-down owner is provided', () => {
     render(<KpiRow kpi={sampleKpi} />);
 
-    expect(kpiCard('正在运行')).not.toHaveAttribute('role');
-    expect(kpiCard('正在运行')).toHaveStyle({ cursor: 'default' });
+    expect(kpiCard('Running')).not.toHaveAttribute('role');
+    expect(kpiCard('Running')).toHaveStyle({ cursor: 'default' });
   });
 });

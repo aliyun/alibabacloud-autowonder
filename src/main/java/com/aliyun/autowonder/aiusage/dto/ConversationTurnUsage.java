@@ -6,7 +6,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-/** runtime 在 CONVERSATION_TURN_ACK 中上报的单轮对话用量。 */
+/** Single-turn conversation usage reported by the runtime in CONVERSATION_TURN_ACK. */
 @Getter
 @Setter
 public class ConversationTurnUsage {

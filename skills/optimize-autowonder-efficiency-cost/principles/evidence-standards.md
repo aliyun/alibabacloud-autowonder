@@ -1,29 +1,29 @@
-# 证据等级标准
+# Evidence Level Standards
 
-## 三档
+## Three Tiers
 
-### [实证]
-有日志/行为/实物/数据佐证,可复核。
-- 具体的 seq 或时间戳
-- 具体的命令内容
-- agent 的原话(从 message/thinking 事件重组)
-- 文件的实际存在(ls/stat)
+### [Empirical]
+Corroborated by logs/behavior/artifacts/data; re-checkable.
+- a specific seq or timestamp
+- specific command content
+- the agent's exact words (reassembled from message/thinking events)
+- the actual existence of a file (ls/stat)
 
-### [现象实证·根因推断]
-现象有数据支撑,但根因只读代码推断(未经运行时验证)。
-- 需标注"未经运行时验证"
-- 不当定案用,只作参考
+### [Phenomenon empirical · root cause inferred]
+The phenomenon has data support, but the root cause is inferred from reading code only (not runtime-verified).
+- must be labeled "not runtime-verified"
+- not used as a final verdict, only as reference
 
-### [零当前影响]
-缺陷成立但本轮未造成任何可观测后果。
-- 不报为紧急问题
-- 记录为潜在隐患
-- 说明什么条件下会变成真问题
+### [Zero current impact]
+The defect is real but caused no observable consequence this round.
+- not reported as an urgent issue
+- recorded as a latent risk
+- explain under what conditions it becomes a real problem
 
-## 规则
+## Rules
 
-1. 问题归类和优先级**只基于实证**
-2. 推断性结论**必须标注**
-3. "可能有问题"**不进报告** — 要么有证据要么不提
-4. 修复优先级按"是否已造成真实后果"排,不按理论严重程度
-5. **结论终审** — 报告定稿前,每条问题/结论必须挨个回日志复核成立后才能保留;复核发现证据不成立或被反例推翻的,降级为[现象实证·根因推断]或直接剔除
+1. Issue classification and priority are **based only on empirical evidence**
+2. Inferred conclusions **must be labeled**
+3. "There might be a problem" **does not go in the report** — either there is evidence or it is not mentioned
+4. Fix priority is ordered by "whether real consequences have already occurred", not by theoretical severity
+5. **Final conclusion review** — before the report is finalized, each issue/conclusion must be re-checked against the logs one by one and confirmed before it is kept; if re-checking finds the evidence does not hold or is overturned by a counterexample, downgrade it to [Phenomenon empirical · root cause inferred] or remove it outright

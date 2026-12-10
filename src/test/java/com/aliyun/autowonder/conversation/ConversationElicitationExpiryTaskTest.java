@@ -17,7 +17,7 @@ class ConversationElicitationExpiryTaskTest {
     private final ConversationElicitationService elicitationService =
             mock(ConversationElicitationService.class);
 
-    /** 兜底上限存在的理由：永不回答的会话会永久占用执行器槽位与 Qoder 进程。 */
+    /** Why the fallback cap exists: a conversation that is never answered permanently occupies an executor slot and a Qoder process. */
     @Test
     void expiresCardsOlderThanConfiguredTimeout() {
         ConversationElicitationExpiryTask task =
@@ -29,12 +29,12 @@ class ConversationElicitationExpiryTaskTest {
         ArgumentCaptor<Date> cutoff = ArgumentCaptor.forClass(Date.class);
         verify(elicitationService).expirePending(cutoff.capture(), eq(200));
         long expected = before - 30 * 60 * 1000L;
-        // cutoff 必须落在「现在减去超时」附近，早于它的 PENDING 卡片才该被清掉。
+        // The cutoff must land near "now minus the timeout"; only PENDING cards older than it should be cleared.
         assertTrue(Math.abs(cutoff.getValue().getTime() - expected) < 5_000L,
-                "cutoff 应为当前时间减去 30 分钟，实际 " + cutoff.getValue());
+                "cutoff should be the current time minus 30 minutes, actual " + cutoff.getValue());
     }
 
-    /** 定时任务抛出去会被调度器记为失败并可能停掉后续触发，必须自己吞掉。 */
+    /** A scheduled task that throws is recorded as a failure by the scheduler and may stop subsequent triggers; it must swallow the exception itself. */
     @Test
     void swallowsFailureSoTheScheduleKeepsRunning() {
         ConversationElicitationExpiryTask task =

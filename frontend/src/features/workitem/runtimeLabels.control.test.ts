@@ -27,30 +27,30 @@ describe('timelineSystemContent execution control', () => {
     expect(timelineSystemContent(item({
       eventType: 'EXECUTION_CONTROL',
       executionControl: {
-        action: 'PAUSE', phase: 'REQUESTED', dispatchId: 30, requestedByName: '过载', origin: 'USER',
+        action: 'PAUSE', phase: 'REQUESTED', dispatchId: 30, requestedByName: 'Overload', origin: 'USER',
       },
-    }))).toContain('已请求暂停执行');
+    }))).toContain('Pause requested');
     expect(timelineSystemContent(item({
       eventType: 'EXECUTION_CONTROL',
       executionControl: {
-        action: 'CANCEL', phase: 'UNCONFIRMED', dispatchId: 30, requestedByName: '过载',
+        action: 'CANCEL', phase: 'UNCONFIRMED', dispatchId: 30, requestedByName: 'Overload',
         origin: 'USER', forced: true, stopPending: true,
       },
-    }))).toContain('执行器停止未确认');
+    }))).toContain('executor stop is unconfirmed');
     expect(timelineSystemContent(item({
       eventType: 'EXECUTION_CONTROL',
       executionControl: {
-        action: 'PAUSE', phase: 'REQUESTED', dispatchId: 30, requestedByName: '过载', origin: 'USER',
+        action: 'PAUSE', phase: 'REQUESTED', dispatchId: 30, requestedByName: 'Overload', origin: 'USER',
         agentId: 12, agentName: 'Terraform RD',
       },
-    }))).toContain('操作人：过载');
+    }))).toContain('Operator: Overload');
     expect(timelineSystemContent(item({
       eventType: 'EXECUTION_CONTROL',
       executionControl: {
-        action: 'PAUSE', phase: 'REQUESTED', dispatchId: 30, requestedByName: '过载', origin: 'USER',
+        action: 'PAUSE', phase: 'REQUESTED', dispatchId: 30, requestedByName: 'Overload', origin: 'USER',
         agentId: 12, agentName: 'Terraform RD',
       },
-    }))).toContain('数字员工：Terraform RD（#12）');
+    }))).toContain('Agent: Terraform RD (#12)');
   });
 
   it('keeps timeout stop as a system event and renders resume targets', async () => {
@@ -61,13 +61,13 @@ describe('timelineSystemContent execution control', () => {
         action: 'STOP', phase: 'CONFIRMED', dispatchId: 30, requestedById: 0, origin: 'TIMEOUT',
       },
     }));
-    expect(timeout).toContain('执行已超时');
-    expect(timeout).not.toContain('操作人');
+    expect(timeout).toContain('Execution timed out');
+    expect(timeout).not.toContain('Operator');
     const resume = timelineSystemContent(item({
       eventType: 'EXECUTION_CONTROL',
       executionControl: {
         action: 'RESUME', phase: 'CONFIRMED', dispatchId: 30, sourceDispatchId: 30, targetDispatchId: 31,
-        requestedByName: '过载', origin: 'USER',
+        requestedByName: 'Overload', origin: 'USER',
       },
     }));
     expect(resume).toContain('#31');
@@ -102,7 +102,7 @@ describe('timelineSystemContent execution control', () => {
         affectedDispatches: [{ dispatchId: 30, toStatus: 'CANCELED', stopPending: true }],
       },
     }));
-    expect(zh).toContain('已取消');
-    expect(zh).toContain('停止未确认');
+    expect(zh).toContain('Cancelled');
+    expect(zh).toContain('stop unconfirmed');
   });
 });

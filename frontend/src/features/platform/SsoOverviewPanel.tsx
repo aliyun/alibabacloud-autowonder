@@ -14,8 +14,8 @@ import {
 const { Text } = Typography;
 
 /**
- * 非平台管理员的只读 SSO 概览。数据来自独立的白名单端点，
- * 这里不提供任何新增、编辑或启停入口，也不渲染管理面字段。
+ * Read-only SSO overview for non-platform-administrators. Data comes from a separate whitelisted endpoint;
+ * no create, edit or enable/disable entry is offered here, and admin-side fields are not rendered.
  */
 export function SsoOverviewPanel() {
   const { t } = useTranslation('platform');
@@ -100,7 +100,7 @@ export function SsoOverviewPanel() {
       title: t('ssoSecretStatus'),
       key: 'clientSecret',
       width: 180,
-      // SAML 连接不使用客户端密钥，显示占位符而不是误导性的「未配置」。
+      // SAML connections do not use a client secret; show a placeholder instead of a misleading "not configured".
       render: (_, connection) => connection.protocol !== 'OIDC'
         ? t('ssoValueMissing')
         : (

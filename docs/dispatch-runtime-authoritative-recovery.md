@@ -16,7 +16,7 @@ The new contract makes the current Runtime session's complete `ownedDispatchIds`
 - ordinary ACKED/RUNNING work is never made terminal merely because it is absent;
 - startup recovery and inventory overflow fail closed;
 - retryable capacity waits remain PENDING; deterministic release/configuration errors fail immediately;
-- a failed row without `executor_id` is shown as “未派发到客户端”.
+- a failed row without `executor_id` is shown as “Not dispatched to a client”.
 
 The existing `HEARTBEAT` remains backward compatible. A Runtime that advertises
 `dispatch_inventory_v1` supplies authoritative ownership and enables lost stop/pause reconciliation.

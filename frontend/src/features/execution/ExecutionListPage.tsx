@@ -25,7 +25,7 @@ const STATUS_OPTIONS = [
   'PENDING', 'PACKAGING', 'DISPATCHED', 'ACKED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'TIMEOUT', 'CANCELED',
 ].map((s) => ({ label: s, value: s }));
 
-// 原型 .time-cell：日期正文一行 + 时间微字一行（保留秒级精度，与既有行为一致）
+// Prototype .time-cell: date body on one line + time micro-text on another (keeps second precision, consistent with existing behavior)
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
 const TIME_OPTIONS: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false };
 

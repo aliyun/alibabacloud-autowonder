@@ -27,7 +27,7 @@ import java.util.Set;
 @Service
 public class CategoryService {
 
-    /** 原型建议最多 5 层，正式实现沿用该上限。 */
+    /** The prototype suggested at most 5 levels; the production implementation keeps that limit. */
     static final int MAX_CATEGORY_DEPTH = 5;
     static final String ASSET_TYPE_SKILL = "SKILL";
     private static final String PATH_SEPARATOR = " → ";
@@ -71,7 +71,7 @@ public class CategoryService {
         if (parentId != null) {
             int parentDepth = lockAncestorChain(-1L, parentId, tenantId);
             if (parentDepth + 1 > MAX_CATEGORY_DEPTH) {
-                throw BizException.keyed(ErrorCode.CATEGORY_DEPTH_EXCEEDED, "category.depth_exceeded", new Object[]{MAX_CATEGORY_DEPTH}, "分类层级不能超过 " + MAX_CATEGORY_DEPTH + " 层");
+                throw BizException.keyed(ErrorCode.CATEGORY_DEPTH_EXCEEDED, "category.depth_exceeded", new Object[]{MAX_CATEGORY_DEPTH}, "Category depth cannot exceed " + MAX_CATEGORY_DEPTH + " levels");
             }
         }
         requireSiblingNameAvailable(tenantId, parentId, name, null);
@@ -112,7 +112,7 @@ public class CategoryService {
         int rows = categoryDao.update(id, tenantId, parentId, name, description,
                 current.getVersion(), userId);
         if (rows == 0) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "category.changed", new Object[0], "分类已被修改，请刷新后重试");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "category.changed", new Object[0], "The category has changed. Refresh and try again");
         }
         return get(id, tenantId);
     }
@@ -123,23 +123,25 @@ public class CategoryService {
         if (node == null) {
             throw new BizException(ErrorCode.CATEGORY_NOT_FOUND);
         }
-        // 引用/子分类检查用锁定读：与并发打标的 upsert、并发建子分类在行/范围锁上互斥，
-        // 快照读不会漏掉并发提交的关联，删除后不留失效 parent_id / asset_category_ref
+        // Reference/subcategory checks use locking reads: row/range locks exclude concurrent assignment upserts
+        // and concurrent subcategory creation, so no concurrently committed reference is missed (as a snapshot
+        // read could), and no stale parent_id / asset_category_ref remains after deletion
         if (!categoryDao.listChildIdsForUpdate(tenantId, id).isEmpty()) {
-            throw BizException.keyed(ErrorCode.CATEGORY_DELETE_IN_USE, "category.children_in_use", new Object[0], "该分类包含子分类，请先迁移子分类");
+            throw BizException.keyed(ErrorCode.CATEGORY_DELETE_IN_USE, "category.children_in_use", new Object[0], "This category contains subcategories. Move them before deleting it");
         }
         if (!skillCategoryRefDao.listIdsByCategoryForUpdate(tenantId, id).isEmpty()) {
-            throw BizException.keyed(ErrorCode.CATEGORY_DELETE_IN_USE, "category.skills_in_use", new Object[0], "该分类仍被能力引用，请先迁移或取消能力打标");
+            throw BizException.keyed(ErrorCode.CATEGORY_DELETE_IN_USE, "category.skills_in_use", new Object[0], "This category is still referenced by Skills. Move or remove their category assignments first");
         }
         Map<Long, CategoryDO> tree = loadTree(tenantId);
-        // 空节点物理删除不留墓碑，重名可立即复用
+        // Empty nodes are physically deleted without tombstones, so the name can be reused immediately
         categoryDao.delete(id, tenantId);
         audit(tenantId, userId, "category.delete", id, "path", pathOf(node, tree));
     }
 
     /**
-     * 设置或替换能力主分类；categoryId 为 null 表示取消打标。
-     * 缺省与显式取消必须区分，因此“是否传 categoryId”由调用方（REST/MCP 参数层）校验。
+     * Sets or replaces a skill's primary category; a null categoryId removes the assignment.
+     * Omission and explicit removal must be distinguished, so whether categoryId was provided
+     * is validated by the caller (REST/MCP parameter layer).
      */
     @Transactional
     public Long setSkillCategory(long skillId, Long categoryId, long tenantId, long userId) {
@@ -158,8 +160,8 @@ public class CategoryService {
                 doSetSkillCategory(skillId, categoryId, tenantId, userId);
                 item.setSuccess(true);
                 item.setMessage(categoryId == null
-                        ? SystemMessages.render("category.assignment_removed", null, "已取消打标")
-                        : SystemMessages.render("category.assignment_set", null, "已设置分类"));
+                        ? SystemMessages.render("category.assignment_removed", null, "Category assignment removed")
+                        : SystemMessages.render("category.assignment_set", null, "Category assigned"));
             } catch (BizException e) {
                 item.setSuccess(false);
                 item.setMessage(SystemMessages.render(e.getMessageKey(), e.getMessageArgs(), e.getMessage()));
@@ -170,8 +172,9 @@ public class CategoryService {
     }
 
     /**
-     * 打标核心：先锁分类行再写关联，保证“删除与打标并发”串行化——
-     * 删除先拿到行锁则打标重读后报分类不存在；打标先拿到行锁则删除的引用计数看到新关联而拒绝删除。
+     * Assignment core: lock the category row before writing the reference, serializing concurrent delete vs. assign —
+     * if delete gets the row lock first, assignment re-reads and reports the category as missing; if assignment gets
+     * it first, delete's reference check sees the new reference and refuses to delete.
      */
     private Long doSetSkillCategory(long skillId, Long categoryId, long tenantId, long userId) {
         SkillDO skill = skillDao.findByIdForUpdate(skillId);
@@ -185,7 +188,7 @@ public class CategoryService {
             if (categoryDao.findByIdAndTenantForUpdate(categoryId, tenantId) == null) {
                 throw new BizException(ErrorCode.CATEGORY_NOT_FOUND);
             }
-            // upsert 以 uk_tenant_asset 收敛并发写入：重复设置同一分类天然幂等
+            // The upsert converges concurrent writes via uk_tenant_asset: setting the same category repeatedly is naturally idempotent
             skillCategoryRefDao.upsert(tenantId, ASSET_TYPE_SKILL, skillId, categoryId, userId);
         }
         auditSkillCategory(tenantId, userId, skillId,
@@ -193,12 +196,12 @@ public class CategoryService {
         return categoryId;
     }
 
-    /** 调用方持有能力行锁，在能力删除事务内清理关联。 */
+    /** The caller holds the skill row lock; clean up references inside the skill deletion transaction. */
     public void removeSkillCategory(long skillId, long tenantId) {
         skillCategoryRefDao.deleteByAsset(tenantId, ASSET_TYPE_SKILL, skillId);
     }
 
-    /** 批量取资产 → 分类 ID 映射，用于能力列表/详情的 categoryId 回显。 */
+    /** Bulk asset → category ID mapping, used to echo categoryId in skill lists/details. */
     public Map<Long, Long> mapCategoryIdsByAssets(long tenantId, List<Long> assetIds) {
         Map<Long, Long> mapping = new HashMap<>();
         if (assetIds == null || assetIds.isEmpty()) {
@@ -210,7 +213,7 @@ public class CategoryService {
         return mapping;
     }
 
-    /** 分类 ID → 完整路径映射，用于能力列表/详情的 categoryPath 回显。 */
+    /** Category ID → full path mapping, used to echo categoryPath in skill lists/details. */
     public Map<Long, String> mapCategoryPaths(long tenantId) {
         Map<Long, CategoryDO> tree = loadTree(tenantId);
         Map<Long, String> paths = new HashMap<>();
@@ -220,7 +223,7 @@ public class CategoryService {
         return paths;
     }
 
-    /** 分类自身及全部后代 id，供“是否包含子分类”筛选展开。 */
+    /** The category itself plus all descendant ids, for expanding the "has subcategories" filter. */
     public List<Long> categoryAndDescendantIds(long tenantId, long categoryId) {
         Map<Long, CategoryDO> tree = loadTree(tenantId);
         if (tree.get(categoryId) == null) {
@@ -286,7 +289,7 @@ public class CategoryService {
         }
         String name = raw.trim();
         if (name.length() > 128) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "category.name_too_long", new Object[]{128}, "分类名称最长 128 个字符");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "category.name_too_long", new Object[]{128}, "Category names cannot exceed 128 characters");
         }
         return name;
     }
@@ -300,7 +303,7 @@ public class CategoryService {
             return null;
         }
         if (parentId <= 0) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "category.parent_invalid", new Object[0], "上级分类不合法");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "category.parent_invalid", new Object[0], "The parent category is invalid");
         }
         return parentId;
     }
@@ -313,9 +316,9 @@ public class CategoryService {
     }
 
     /**
-     * 移动校验：环检测与上级深度都用锁定读逐级上溯。
-     * 并发的对向移动会在公共行上互斥（或被死锁检测回滚），提交后不会形成环；
-     * 移动节点自身的行锁保证子树高度计算期间子树不被加深。
+     * Move validation: cycle detection and parent depth both walk up the ancestor chain with locking reads.
+     * Concurrent opposite moves exclude each other on the shared rows (or are rolled back by deadlock detection),
+     * so no cycle can form after commit; the moved node's own row lock keeps the subtree from deepening while its height is computed.
      */
     private void requireMoveAllowed(long id, Long newParentId, long tenantId) {
         if (newParentId == null) {
@@ -327,15 +330,15 @@ public class CategoryService {
         int newParentDepth = lockAncestorChain(id, newParentId, tenantId);
         int subtreeHeight = subtreeHeight(id, loadTree(tenantId));
         if (newParentDepth + subtreeHeight > MAX_CATEGORY_DEPTH) {
-            throw BizException.keyed(ErrorCode.CATEGORY_DEPTH_EXCEEDED, "category.move_depth_exceeded", new Object[]{MAX_CATEGORY_DEPTH}, "移动后的分类层级不能超过 " + MAX_CATEGORY_DEPTH + " 层");
+            throw BizException.keyed(ErrorCode.CATEGORY_DEPTH_EXCEEDED, "category.move_depth_exceeded", new Object[]{MAX_CATEGORY_DEPTH}, "Category depth after moving cannot exceed " + MAX_CATEGORY_DEPTH + " levels");
         }
     }
 
-    /** 以当前读逐级上锁统计上级链深度；命中 forbiddenId 视为成环移动。起点缺失按“上级分类不存在”报错。 */
+    /** Walks up the ancestor chain with locking current reads to count its depth; hitting forbiddenId means a cyclic move. A missing start node is reported as "The parent category does not exist". */
     private int lockAncestorChain(long forbiddenId, long startId, long tenantId) {
         CategoryDO node = categoryDao.findByIdAndTenantForUpdate(startId, tenantId);
         if (node == null) {
-            throw BizException.keyed(ErrorCode.CATEGORY_NOT_FOUND, "category.parent_missing", new Object[0], "上级分类不存在");
+            throw BizException.keyed(ErrorCode.CATEGORY_NOT_FOUND, "category.parent_missing", new Object[0], "The parent category does not exist");
         }
         int depth = 0;
         while (node != null) {

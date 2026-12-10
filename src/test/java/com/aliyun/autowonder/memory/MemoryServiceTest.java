@@ -21,7 +21,7 @@ class MemoryServiceTest {
         when(memoryDao.isMigrated(7L, 41L)).thenReturn(true);
         BizException edit = assertThrows(BizException.class,
                 () -> service.update(41L, new UpdateMemoryRequest(), 7L, 9L));
-        assertTrue(edit.getMessage().contains("已迁移"));
+        assertTrue(edit.getMessage().contains("has been migrated"));
         assertThrows(BizException.class, () -> service.delete(41L, 7L, 9L));
         verify(memoryDao, never()).softDelete(anyLong(), anyLong(), anyInt(), anyLong());
     }
@@ -32,11 +32,11 @@ class MemoryServiceTest {
         when(memoryDao.findById(41L)).thenReturn(source);
         var review = new ReviewRequest(); review.setDecision("<b>ADOPT</b>");
         BizException decision = assertThrows(BizException.class, () -> service.review(41L, review, 7L, 9L));
-        assertEquals("decision 必须为 ADOPT 或 REJECT", decision.getMessage());
+        assertEquals("Decision must be ADOPT or REJECT", decision.getMessage());
         assertEquals("10001", decision.getCode()); assertNull(decision.getCause());
         when(memoryDao.isMigrated(7L, 41L)).thenReturn(true);
         BizException migrated = assertThrows(BizException.class, () -> service.update(41L, new UpdateMemoryRequest(), 7L, 9L));
-        assertEquals("该记忆已迁移，请在记忆页面维护正文和索引", migrated.getMessage());
+        assertEquals("This memory has been migrated. Maintain its body and index on the Memory page.", migrated.getMessage());
         assertEquals("10001", migrated.getCode()); assertNull(migrated.getCause());
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
@@ -466,79 +466,79 @@ class MemoryServiceTest {
 
     @Test
     void mcpCreateReusingKeyOnAdoptedMemoryUpdatesImmediately() {
-        MemoryDO existing = stored(500L, 10L, "ADOPTED", "原标题", "原正文");
+        MemoryDO existing = stored(500L, 10L, "ADOPTED", "Original title", "Original body");
         when(memoryDao.findBySourceDedupeKey(10L, "MCP", "dispatch:99:mcp:k1")).thenReturn(existing);
-        when(memoryDao.update(500L, 10L, "被篡改的标题", "未经审阅的新正文", null, 0, 7L)).thenReturn(1);
-        when(memoryDao.findById(500L)).thenReturn(stored(500L, 10L, "ADOPTED", "被篡改的标题", "未经审阅的新正文"));
+        when(memoryDao.update(500L, 10L, "Tampered title", "Unreviewed new body", null, 0, 7L)).thenReturn(1);
+        when(memoryDao.findById(500L)).thenReturn(stored(500L, 10L, "ADOPTED", "Tampered title", "Unreviewed new body"));
         CreateMemoryRequest req = new CreateMemoryRequest();
-        req.setTitle("被篡改的标题");
-        req.setContentMd("未经审阅的新正文");
+        req.setTitle("Tampered title");
+        req.setContentMd("Unreviewed new body");
 
-        assertEquals("被篡改的标题", service.createFromMcp(req, 10L, 99L, 28559L, 40014L, 7L,
+        assertEquals("Tampered title", service.createFromMcp(req, 10L, 99L, 28559L, 40014L, 7L,
                 "dispatch:99:mcp:k1").getTitle());
-        verify(memoryDao).update(500L, 10L, "被篡改的标题", "未经审阅的新正文", null, 0, 7L);
+        verify(memoryDao).update(500L, 10L, "Tampered title", "Unreviewed new body", null, 0, 7L);
     }
 
     @Test
     void mcpCreateReusingKeyOnRejectedLegacyRowCanBeCorrected() {
         when(memoryDao.findBySourceDedupeKey(10L, "MCP", "dispatch:99:mcp:k1"))
-                .thenReturn(stored(500L, 10L, "REJECTED", "原标题", "原正文"));
+                .thenReturn(stored(500L, 10L, "REJECTED", "Original title", "Original body"));
         CreateMemoryRequest req = new CreateMemoryRequest();
-        req.setTitle("复活尝试");
-        req.setContentMd("新正文");
+        req.setTitle("Revival attempt");
+        req.setContentMd("New body");
 
-        when(memoryDao.update(500L, 10L, "复活尝试", "新正文", null, 0, 7L)).thenReturn(1);
-        when(memoryDao.findById(500L)).thenReturn(stored(500L, 10L, "REJECTED", "复活尝试", "新正文"));
-        assertEquals("复活尝试", service.createFromMcp(
+        when(memoryDao.update(500L, 10L, "Revival attempt", "New body", null, 0, 7L)).thenReturn(1);
+        when(memoryDao.findById(500L)).thenReturn(stored(500L, 10L, "REJECTED", "Revival attempt", "New body"));
+        assertEquals("Revival attempt", service.createFromMcp(
                 req, 10L, 99L, 28559L, 40014L, 7L, "dispatch:99:mcp:k1").getTitle());
     }
 
     @Test
     void mcpCreateReusingKeyWithIdenticalContentIsIdempotentAndWritesNothing() {
-        MemoryDO adopted = stored(500L, 10L, "ADOPTED", "原标题", "原正文");
+        MemoryDO adopted = stored(500L, 10L, "ADOPTED", "Original title", "Original body");
         when(memoryDao.findBySourceDedupeKey(10L, "MCP", "dispatch:99:mcp:k1")).thenReturn(adopted);
         CreateMemoryRequest req = new CreateMemoryRequest();
-        req.setTitle("  原标题  ");
-        req.setContentMd("原正文");
+        req.setTitle("  Original title  ");
+        req.setContentMd("Original body");
 
         MemoryVO vo = service.createFromMcp(req, 10L, 99L, 28559L, 40014L, 7L, "dispatch:99:mcp:k1");
 
         assertEquals(500L, vo.getId());
         assertEquals("ADOPTED", vo.getStatus());
-        assertEquals("原标题", vo.getTitle());
+        assertEquals("Original title", vo.getTitle());
         verify(memoryDao, never()).insert(any());
         verify(memoryDao, never()).update(anyLong(), anyLong(), any(), any(), any(), anyInt(), anyLong());
     }
 
     @Test
     void mcpCreateReusingKeyOnPendingMemoryUpdatesContentInPlace() {
-        MemoryDO pending = stored(500L, 10L, "PENDING", "旧标题", "旧正文");
+        MemoryDO pending = stored(500L, 10L, "PENDING", "Old title", "Old body");
         pending.setVersion(2);
         when(memoryDao.findBySourceDedupeKey(10L, "MCP", "dispatch:99:mcp:k1")).thenReturn(pending);
-        when(memoryDao.update(500L, 10L, "新标题", "新正文", "PITFALL", 2, 7L)).thenReturn(1);
-        when(memoryDao.findById(500L)).thenReturn(stored(500L, 10L, "PENDING", "新标题", "新正文"));
+        when(memoryDao.update(500L, 10L, "New title", "New body", "PITFALL", 2, 7L)).thenReturn(1);
+        when(memoryDao.findById(500L)).thenReturn(stored(500L, 10L, "PENDING", "New title", "New body"));
         CreateMemoryRequest req = new CreateMemoryRequest();
-        req.setTitle("新标题");
-        req.setContentMd("新正文");
+        req.setTitle("New title");
+        req.setContentMd("New body");
         req.setType("PITFALL");
 
         MemoryVO vo = service.createFromMcp(req, 10L, 99L, 28559L, 40014L, 7L, "dispatch:99:mcp:k1");
 
-        assertEquals("新标题", vo.getTitle());
+        assertEquals("New title", vo.getTitle());
         assertEquals("PENDING", vo.getStatus());
-        verify(memoryDao).update(500L, 10L, "新标题", "新正文", "PITFALL", 2, 7L);
+        verify(memoryDao).update(500L, 10L, "New title", "New body", "PITFALL", 2, 7L);
         verify(memoryDao, never()).insert(any());
     }
 
     @Test
     void mcpCreateOnPendingMemoryPropagatesOptimisticLockConflict() {
-        MemoryDO pending = stored(500L, 10L, "PENDING", "旧标题", "旧正文");
+        MemoryDO pending = stored(500L, 10L, "PENDING", "Old title", "Old body");
         pending.setVersion(2);
         when(memoryDao.findBySourceDedupeKey(10L, "MCP", "dispatch:99:mcp:k1")).thenReturn(pending);
-        when(memoryDao.update(500L, 10L, "新标题", "新正文", null, 2, 7L)).thenReturn(0);
+        when(memoryDao.update(500L, 10L, "New title", "New body", null, 2, 7L)).thenReturn(0);
         CreateMemoryRequest req = new CreateMemoryRequest();
-        req.setTitle("新标题");
-        req.setContentMd("新正文");
+        req.setTitle("New title");
+        req.setContentMd("New body");
 
         assertEquals(ErrorCode.MEMORY_VERSION_CONFLICT.getCode(),
                 assertThrows(BizException.class, () -> service.createFromMcp(
@@ -567,11 +567,11 @@ class MemoryServiceTest {
         when(memoryDao.findById(1L)).thenReturn(m);
         when(memoryDao.updateStatus(1L, 1L, "REJECTED", null, null, null, 3, 2L)).thenReturn(1);
 
-        service.deprecateFromMcp(1L, "已过时", 1L, 2L);
+        service.deprecateFromMcp(1L, "Outdated", 1L, 2L);
 
         verify(memoryDao).updateStatus(1L, 1L, "REJECTED", null, null, null, 3, 2L);
         verify(memoryReviewDao).insert(argThat(review -> "REJECT".equals(review.getDecision())
-                && "已过时".equals(review.getComment())
+                && "Outdated".equals(review.getComment())
                 && Long.valueOf(2L).equals(review.getReviewerId())));
     }
 
@@ -714,7 +714,7 @@ class MemoryServiceTest {
                         groupedMemory(0L, "ORG", null)));
         AgentDO agent = new AgentDO();
         agent.setId(30L);
-        agent.setName("AW全栈开发");
+        agent.setName("AW Full-stack development");
         when(agentDao.listByIds(eq(1L), anyCollection())).thenReturn(java.util.List.of(agent));
 
         java.util.List<MemoryGroupVO> groups = service.listGrouped(1L, null, null, null, null, 1, 10);
@@ -723,7 +723,7 @@ class MemoryServiceTest {
         MemoryGroupVO first = groups.get(0);
         assertEquals("AGENT", first.getScope());
         assertEquals(30L, first.getOwnerRef());
-        assertEquals("AW全栈开发", first.getOwnerName());
+        assertEquals("AW Full-stack development", first.getOwnerName());
         assertEquals(2L, first.getTotal());
         assertEquals(java.util.List.of(3L, 2L),
                 first.getMemories().stream().map(MemoryVO::getId).toList());
@@ -784,12 +784,12 @@ class MemoryServiceTest {
         m.setScope("AGENT");
         m.setOwnerRef(30L);
         m.setStatus("ADOPTED");
-        m.setTitle("旧标题");
-        m.setContentMd("旧正文");
+        m.setTitle("Old title");
+        m.setContentMd("Old body");
         m.setType("FACT");
         m.setVersion(3);
         when(memoryDao.findById(1L)).thenReturn(m);
-        when(memoryDao.update(1L, 1L, "旧标题", "旧正文", "FACT", 3, 2L)).thenReturn(1);
+        when(memoryDao.update(1L, 1L, "Old title", "Old body", "FACT", 3, 2L)).thenReturn(1);
         when(memoryDao.updateStatus(1L, 1L, "ADOPTED", null, "SQUAD", 9L, 4, 2L)).thenReturn(1);
 
         UpdateMemoryRequest req = new UpdateMemoryRequest();
@@ -817,12 +817,12 @@ class MemoryServiceTest {
         m.setScope("SQUAD");
         m.setOwnerRef(9L);
         m.setStatus("ADOPTED");
-        m.setTitle("标题");
-        m.setContentMd("正文");
+        m.setTitle("Title");
+        m.setContentMd("Body");
         m.setType("RULE");
         m.setVersion(0);
         when(memoryDao.findById(1L)).thenReturn(m);
-        when(memoryDao.update(1L, 1L, "标题", "正文", "RULE", 0, 2L)).thenReturn(1);
+        when(memoryDao.update(1L, 1L, "Title", "Body", "RULE", 0, 2L)).thenReturn(1);
         when(memoryDao.updateStatus(1L, 1L, "ADOPTED", null, "ORG", null, 1, 2L)).thenReturn(1);
 
         UpdateMemoryRequest req = new UpdateMemoryRequest();
@@ -884,19 +884,19 @@ class MemoryServiceTest {
         m.setScope("AGENT");
         m.setOwnerRef(30L);
         m.setStatus("ADOPTED");
-        m.setTitle("旧标题");
-        m.setContentMd("旧正文");
+        m.setTitle("Old title");
+        m.setContentMd("Old body");
         m.setType("FACT");
         m.setVersion(2);
         when(memoryDao.findById(1L)).thenReturn(m);
-        when(memoryDao.update(1L, 1L, "新标题", "旧正文", "FACT", 2, 2L)).thenReturn(1);
+        when(memoryDao.update(1L, 1L, "New title", "Old body", "FACT", 2, 2L)).thenReturn(1);
 
         UpdateMemoryRequest req = new UpdateMemoryRequest();
-        req.setTitle("新标题");
+        req.setTitle("New title");
 
         service.update(1L, req, 1L, 2L);
 
-        verify(memoryDao).update(1L, 1L, "新标题", "旧正文", "FACT", 2, 2L);
+        verify(memoryDao).update(1L, 1L, "New title", "Old body", "FACT", 2, 2L);
         verify(memoryDao, never()).updateStatus(anyLong(), anyLong(), anyString(), any(), any(), any(), anyInt(), anyLong());
         verify(memoryReviewDao, never()).insert(any());
     }
@@ -909,12 +909,12 @@ class MemoryServiceTest {
         m.setScope("AGENT");
         m.setOwnerRef(30L);
         m.setStatus("ADOPTED");
-        m.setTitle("标题");
-        m.setContentMd("正文");
+        m.setTitle("Title");
+        m.setContentMd("Body");
         m.setType("FACT");
         m.setVersion(1);
         when(memoryDao.findById(1L)).thenReturn(m);
-        when(memoryDao.update(1L, 1L, "标题", "正文", "FACT", 1, 2L)).thenReturn(1);
+        when(memoryDao.update(1L, 1L, "Title", "Body", "FACT", 1, 2L)).thenReturn(1);
 
         UpdateMemoryRequest req = new UpdateMemoryRequest();
         req.setScope("agent");
@@ -934,12 +934,12 @@ class MemoryServiceTest {
         m.setScope("AGENT");
         m.setOwnerRef(30L);
         m.setStatus("ADOPTED");
-        m.setTitle("标题");
-        m.setContentMd("正文");
+        m.setTitle("Title");
+        m.setContentMd("Body");
         m.setType("FACT");
         m.setVersion(5);
         when(memoryDao.findById(1L)).thenReturn(m);
-        when(memoryDao.update(1L, 1L, "标题", "正文", "FACT", 5, 2L)).thenReturn(1);
+        when(memoryDao.update(1L, 1L, "Title", "Body", "FACT", 5, 2L)).thenReturn(1);
         when(memoryDao.updateStatus(1L, 1L, "ADOPTED", null, "ORG", null, 6, 2L)).thenReturn(0);
 
         UpdateMemoryRequest req = new UpdateMemoryRequest();

@@ -1,65 +1,65 @@
--- 企业 SSO 联合登录（工单 #55938）：IdP 实例注册、协议连接与外部身份绑定。
--- 存量数据库执行一次本迁移；新建数据库使用 docs/autowonder-schema.sql。
--- 不会自动执行迁移：请在发布代码前手动执行。
+-- Enterprise SSO federated login (work item #55938): IdP instance registration, protocol connections, and external identity binding.
+-- Run this migration once on existing databases; new databases use docs/autowonder-schema.sql.
+-- The migration does not run automatically: execute it manually before releasing the code.
 --
--- 模型：
---   federation_idp        一个实际 AD FS 部署或 Entra 租户（可多个同类实例）；
---   federation_connection 该实例的一条具体协议连接（providerId），协议字段共存在一行里按 protocol 取用；
---   federated_identity    外部身份到 AW 账号的绑定，唯一键 (provider_id, issuer, subject)。
--- 绑定键刻意不含 email/UPN：IdP 侧改邮箱或改 UPN 不得造成误绑定，展示信息只做同步刷新。
+-- Model:
+--   federation_idp        one actual AD FS deployment or Entra tenant (multiple instances of the same kind are allowed);
+--   federation_connection one concrete protocol connection (providerId) of that instance; protocol fields coexist in one row and are used per protocol;
+--   federated_identity    binding of an external identity to an AW account, unique key (provider_id, issuer, subject).
+-- The binding key deliberately excludes email/UPN: changing the email or UPN on the IdP side must not cause mis-binding; display information is only refreshed by sync.
 --
--- 密码字段约束调整：纯 SSO 账号没有本地密码，user.password_hash 由 NOT NULL 放宽为可空。
---   MODIFY COLUMN 本身幂等，重复执行不报错；应用侧登录与过滤器均已对空哈希做判空（纯 SSO 账号
---   无法通过密码登录，停用状态检查不再依赖哈希里的哨兵值）。
+-- Password column constraint change: pure SSO accounts have no local password, so user.password_hash is relaxed from NOT NULL to nullable.
+--   MODIFY COLUMN is itself idempotent and re-running raises no error; application-side login and filters already null-check empty hashes
+--   (pure SSO accounts cannot log in with a password, and the disabled-state check no longer relies on a sentinel value in the hash).
 --
--- 重复执行：三条 CREATE TABLE 带 IF NOT EXISTS，可安全重跑。
+-- Re-runs: the three CREATE TABLE statements have IF NOT EXISTS and can be safely re-run.
 
 CREATE TABLE IF NOT EXISTS `federation_idp` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
-  `name` VARCHAR(64) NOT NULL COMMENT 'IdP 实例名（如「AD FS 生产」「Entra 租户 A」）',
+  `name` VARCHAR(64) NOT NULL COMMENT 'IdP instance name (e.g. "AD FS production", "Entra tenant A")',
   `description` VARCHAR(255) DEFAULT NULL,
-  `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT '0 停用 / 1 启用；停用后其连接不进入登录页',
-  `created_by` BIGINT DEFAULT NULL COMMENT '创建者 user.id',
+  `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT '0 disabled / 1 enabled; once disabled, its connections do not appear on the login page',
+  `created_by` BIGINT DEFAULT NULL COMMENT 'Creator user.id',
   `gmt_create` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `gmt_modified` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='企业 SSO 身份提供方实例';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Enterprise SSO identity provider instance';
 
 CREATE TABLE IF NOT EXISTS `federation_connection` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
-  `idp_id` BIGINT NOT NULL COMMENT '所属 IdP 实例（federation_idp.id）',
-  `name` VARCHAR(64) NOT NULL COMMENT '登录方式名（登录页入口文案）',
+  `idp_id` BIGINT NOT NULL COMMENT 'Owning IdP instance (federation_idp.id)',
+  `name` VARCHAR(64) NOT NULL COMMENT 'Login method name (login page entry copy)',
   `protocol` VARCHAR(16) NOT NULL COMMENT 'SAML2 / OIDC',
-  `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT '0 停用 / 1 启用',
-  `issuer` VARCHAR(255) NOT NULL COMMENT 'idpId 的 Issuer（OIDC 支持 {tid} 模板）',
-  `saml_sso_url` VARCHAR(512) DEFAULT NULL COMMENT 'SAML SSO 地址（HTTP-Redirect 发起）',
-  `saml_cert` TEXT DEFAULT NULL COMMENT 'SAML 签名证书（PEM/Base64 DER）',
+  `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT '0 disabled / 1 enabled',
+  `issuer` VARCHAR(255) NOT NULL COMMENT 'Issuer of the idpId (OIDC supports the {tid} template)',
+  `saml_sso_url` VARCHAR(512) DEFAULT NULL COMMENT 'SAML SSO URL (initiated via HTTP-Redirect)',
+  `saml_cert` TEXT DEFAULT NULL COMMENT 'SAML signing certificate (PEM/Base64 DER)',
   `oidc_authorize_url` VARCHAR(512) DEFAULT NULL,
   `oidc_token_url` VARCHAR(512) DEFAULT NULL,
   `oidc_jwks_url` VARCHAR(512) DEFAULT NULL,
   `client_id` VARCHAR(255) DEFAULT NULL,
-  `client_secret` VARCHAR(1024) DEFAULT NULL COMMENT '客户端密钥密文（SecretCrypto 加密后落库）',
-  `scopes` VARCHAR(255) DEFAULT NULL COMMENT 'OIDC scope，空则默认 openid profile email',
-  `subject_claim` VARCHAR(128) DEFAULT NULL COMMENT '稳定主体声明映射（如 Entra 的 tid:oid；SAML 为属性名，nameid 表示 NameID）',
+  `client_secret` VARCHAR(1024) DEFAULT NULL COMMENT 'Client secret ciphertext (encrypted by SecretCrypto before persistence)',
+  `scopes` VARCHAR(255) DEFAULT NULL COMMENT 'OIDC scopes; defaults to openid profile email when empty',
+  `subject_claim` VARCHAR(128) DEFAULT NULL COMMENT 'Stable subject claim mapping (e.g. tid:oid for Entra; for SAML an attribute name, nameid means NameID)',
   `name_claim` VARCHAR(128) DEFAULT NULL,
   `email_claim` VARCHAR(128) DEFAULT NULL,
-  `allowed_tenants` VARCHAR(1024) DEFAULT NULL COMMENT '逗号分隔的允许租户（Entra tid）清单，空为不限制',
+  `allowed_tenants` VARCHAR(1024) DEFAULT NULL COMMENT 'Comma-separated list of allowed tenants (Entra tid); empty means unrestricted',
   `sort_order` INT NOT NULL DEFAULT 0,
   `gmt_create` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `gmt_modified` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_federation_connection_name` (`name`),
   KEY `idx_federation_connection_idp` (`idp_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='企业 SSO 协议连接（providerId）';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Enterprise SSO protocol connection (providerId)';
 
 CREATE TABLE IF NOT EXISTS `federated_identity` (
   `id` BIGINT NOT NULL AUTO_INCREMENT,
-  `provider_id` BIGINT NOT NULL COMMENT '建立该绑定的连接（federation_connection.id）',
-  `issuer` VARCHAR(255) NOT NULL COMMENT '校验通过的 Issuer',
-  `subject` VARCHAR(255) NOT NULL COMMENT '稳定主体标识（如 Entra tid:oid、SAML NameID/属性）',
-  `user_id` BIGINT NOT NULL COMMENT '绑定的 AW 账号（user.id）',
-  `display_name` VARCHAR(128) DEFAULT NULL COMMENT '最近一次登录同步的展示名',
-  `email` VARCHAR(128) DEFAULT NULL COMMENT '最近一次登录同步的邮箱（仅展示，不参与匹配）',
+  `provider_id` BIGINT NOT NULL COMMENT 'The connection that created this binding (federation_connection.id)',
+  `issuer` VARCHAR(255) NOT NULL COMMENT 'The Issuer that passed validation',
+  `subject` VARCHAR(255) NOT NULL COMMENT 'Stable subject identifier (e.g. Entra tid:oid, SAML NameID/attribute)',
+  `user_id` BIGINT NOT NULL COMMENT 'The bound AW account (user.id)',
+  `display_name` VARCHAR(128) DEFAULT NULL COMMENT 'Display name synced at the most recent login',
+  `email` VARCHAR(128) DEFAULT NULL COMMENT 'Email synced at the most recent login (display only, not used for matching)',
   `last_login_at` DATETIME(3) DEFAULT NULL,
   `gmt_create` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `gmt_modified` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS `federated_identity` (
   UNIQUE KEY `uk_federated_identity_subject` (`provider_id`, `issuer`, `subject`),
   KEY `idx_federated_identity_user` (`user_id`),
   KEY `idx_federated_identity_provider` (`provider_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='企业 SSO 外部身份绑定';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Enterprise SSO external identity binding';
 
 ALTER TABLE `user`
-  MODIFY COLUMN `password_hash` VARCHAR(100) DEFAULT NULL COMMENT 'BCrypt 哈希（含盐）；纯 SSO 账号为空';
+  MODIFY COLUMN `password_hash` VARCHAR(100) DEFAULT NULL COMMENT 'BCrypt hash (salted); empty for pure SSO accounts';

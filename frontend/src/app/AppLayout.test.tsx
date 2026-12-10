@@ -17,7 +17,7 @@ import { refreshCurrentMembership } from '@/shared/auth/refreshCurrentMembership
 vi.mock('@/shared/ui/NotificationBell', () => ({
   NotificationBell: () => <div data-testid="notification-bell">bell</div>,
 }));
-// 提醒宿主自带实时订阅与计时，布局用例不关心它；它有自己的组件测试。
+// The reminder host owns its realtime subscriptions and timers; layout cases don't care about it, and it has its own component tests.
 vi.mock('@/features/notification/NotificationReminderHost', () => ({
   NotificationReminderHost: () => null,
 }));
@@ -53,32 +53,32 @@ describe('AppLayout', () => {
       <MemoryRouter initialEntries={['/help?workspaceId=99']}>
         <Routes>
           <Route element={<AppLayout helpCenter />}>
-            <Route path="/help" element={<h1>帮助正文</h1>} />
+            <Route path="/help" element={<h1>Help body</h1>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { name: '帮助正文' })).toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: /返回工单列表/ })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '帮助中心' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '打开 Chief' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /登\s*录/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Help body' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /back to work items/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Help center' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Chief' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Sign\s*in/ })).toBeInTheDocument();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /菜单/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /menu/ })).not.toBeInTheDocument();
     window.dispatchEvent(new Event('focus'));
     await waitFor(() => expect(refreshCurrentMembership).not.toHaveBeenCalled());
   });
 
   it('refreshes current membership on mount and when the window regains focus', () => {
     useAuthStore.getState().setCurrentWorkspace(
-      { id: 7, name: '星云工坊', description: '' },
+      { id: 7, name: 'Nebula Workshop', description: '' },
       'ADMIN',
     );
     renderWithQueryClient(
       <MemoryRouter initialEntries={['/workitems']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems" element={<div>工单页</div>} />
+            <Route path="/workitems" element={<div>Work items page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
@@ -121,7 +121,7 @@ describe('AppLayout', () => {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="*" element={<div data-testid="page-body">页面</div>} />
+            <Route path="*" element={<div data-testid="page-body">Page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
@@ -140,7 +140,7 @@ describe('AppLayout', () => {
 
   it('aligns the sidebar brand divider with the page header divider', async () => {
     useAuthStore.getState().setCurrentWorkspace(
-      { id: 7, name: '星云工坊', description: '' },
+      { id: 7, name: 'Nebula Workshop', description: '' },
       'READ_ONLY',
     );
 
@@ -148,13 +148,13 @@ describe('AppLayout', () => {
       <MemoryRouter initialEntries={['/workitems']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems" element={<div>工单页</div>} />
+            <Route path="/workitems" element={<div>Work items page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
 
-    const brand = await screen.findByRole('link', { name: /返回工作台/ });
+    const brand = await screen.findByRole('link', { name: /back to workbench/ });
     expect(brand.parentElement).toHaveClass('aw-brand');
   });
 
@@ -162,37 +162,37 @@ describe('AppLayout', () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
-    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '研发工作空间' }, 'ADMIN');
+    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: 'R&D workspace' }, 'ADMIN');
 
     renderWithQueryClient(
       <MemoryRouter initialEntries={['/settings/roles']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/settings/roles" element={<div>角色权限页</div>} />
+            <Route path="/settings/roles" element={<div>Roles & permissions page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getAllByText('星云工坊')).toHaveLength(1);
-    const workspaceInitialMarks = screen.getAllByText('星');
+    expect(screen.getAllByText('Nebula Workshop')).toHaveLength(1);
+    const workspaceInitialMarks = screen.getAllByText('N');
     expect(workspaceInitialMarks).toHaveLength(1);
     workspaceInitialMarks.forEach((mark) => {
       expect(mark).toHaveClass('aw-initial-mark');
     });
-    expect(screen.getByRole('button', { name: '用户菜单' })).toHaveTextContent('爱');
-    // 配置项收进设置的轨道空间，面板列出设置页；「设置」入口保持选中。
-    expect(screen.queryByText('系统设置')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '成员管理' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '设置' })).toHaveAttribute('aria-current', 'true');
-    // 设置页由外壳自带画布，不再套全局 .aw-content-frame。
-    expect(screen.queryByRole('region', { name: '页面内容' })).not.toBeInTheDocument();
-    expect(screen.getByText('角色权限页')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'User menu' })).toHaveTextContent('A');
+    // Configuration entries live in the Settings rail space and the panel lists settings pages; the "Settings" entry stays selected.
+    expect(screen.queryByText('System settings')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Members' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-current', 'true');
+    // Settings pages bring their own canvas from the shell; no global .aw-content-frame wrapper.
+    expect(screen.queryByRole('region', { name: 'Page content' })).not.toBeInTheDocument();
+    expect(screen.getByText('Roles & permissions page')).toBeInTheDocument();
     expect(document.querySelector('.aw-page-header-context')?.textContent).toBe('');
-    expect(screen.queryByText('爱丽丝')).not.toBeInTheDocument();
+    expect(screen.queryByText('Alice')).not.toBeInTheDocument();
     expect(screen.queryByText('alice@example.com')).not.toBeInTheDocument();
   });
 
@@ -200,37 +200,37 @@ describe('AppLayout', () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
-    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '研发工作空间' }, 'READ_ONLY');
+    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: 'R&D workspace' }, 'READ_ONLY');
 
     renderWithQueryClient(
       <MemoryRouter initialEntries={['/workitems']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems" element={<div>工作项页</div>} />
-            <Route path="/profile/settings" element={<div>个人设置页</div>} />
+            <Route path="/workitems" element={<div>Work items page</div>} />
+            <Route path="/profile/settings" element={<div>Personal settings page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: '用户菜单' }));
-    await userEvent.click(await screen.findByText('个人设置'));
+    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+    await userEvent.click(await screen.findByText('Profile settings'));
 
-    expect(await screen.findByText('个人设置页')).toBeInTheDocument();
+    expect(await screen.findByText('Personal settings page')).toBeInTheDocument();
   });
 
   it('switches to the deep-linked workitem workspace and cleans the url', async () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
     useAuthStore.getState().setAccessToken('workspace-7-token');
-    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '研发工作空间' }, 'READ_ONLY');
+    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: 'R&D workspace' }, 'READ_ONLY');
     server.use(
       http.get('/api/workspaces/mine', () => HttpResponse.json({
         success: true,
@@ -238,8 +238,8 @@ describe('AppLayout', () => {
         message: '',
         traceId: null,
         data: [
-          { id: 7, name: '星云工坊', description: '研发工作空间' },
-          { id: 8, name: '平台商业化', description: '私有化工作空间' },
+          { id: 7, name: 'Nebula Workshop', description: 'R&D workspace' },
+          { id: 8, name: 'Platform Commercialization', description: 'Private deployment workspace' },
         ],
       })),
       http.post('/api/workspaces/8/switch', () => HttpResponse.json({
@@ -255,13 +255,13 @@ describe('AppLayout', () => {
       <MemoryRouter initialEntries={['/workitems/42?workspaceId=8']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems/:id" element={<><LocationProbe /><div>工单详情页</div></>} />
+            <Route path="/workitems/:id" element={<><LocationProbe /><div>Work item detail page</div></>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
     queryClient.setQueryData(['workitems', { page: 1 }], { list: [{ id: 101 }] });
-    queryClient.setQueryData(['workitem', '42'], { id: 42, title: '旧工作空间详情缓存' });
+    queryClient.setQueryData(['workitem', '42'], { id: 42, title: 'Old workspace detail cache' });
     queryClient.setQueryData(['workitem', '42', 'unified-timeline'], [{ id: 1 }]);
 
     await waitFor(() => {
@@ -279,11 +279,11 @@ describe('AppLayout', () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
     useAuthStore.getState().setAccessToken('workspace-7-token');
-    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '研发工作空间' }, 'READ_ONLY');
+    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: 'R&D workspace' }, 'READ_ONLY');
     server.use(
       http.get('/api/workspaces/mine', () => HttpResponse.json({
         success: true,
@@ -291,8 +291,8 @@ describe('AppLayout', () => {
         message: '',
         traceId: null,
         data: [
-          { id: 7, name: '星云工坊', description: '研发工作空间' },
-          { id: 8, name: '平台商业化', description: '私有化工作空间' },
+          { id: 7, name: 'Nebula Workshop', description: 'R&D workspace' },
+          { id: 8, name: 'Platform Commercialization', description: 'Private deployment workspace' },
         ],
       })),
     );
@@ -301,28 +301,28 @@ describe('AppLayout', () => {
       <MemoryRouter initialEntries={['/workitems']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems" element={<div>工单页</div>} />
+            <Route path="/workitems" element={<div>Work items page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
 
-    await screen.findByText('星云工坊');
-    await userEvent.click(screen.getByText('星云工坊'));
+    await screen.findByText('Nebula Workshop');
+    await userEvent.click(screen.getByText('Nebula Workshop'));
 
-    expect(await screen.findByText('平台商业化')).toBeInTheDocument();
-    expect(await screen.findByText('管理工作空间...')).toBeInTheDocument();
+    expect(await screen.findByText('Platform Commercialization')).toBeInTheDocument();
+    expect(await screen.findByText('Manage workspaces...')).toBeInTheDocument();
   });
 
   it('switches workspace from the sidebar dropdown without navigating away', async () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
     useAuthStore.getState().setAccessToken('workspace-7-token');
-    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '研发工作空间' }, 'READ_ONLY');
+    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: 'R&D workspace' }, 'READ_ONLY');
     server.use(
       http.get('/api/workspaces/mine', () => HttpResponse.json({
         success: true,
@@ -330,8 +330,8 @@ describe('AppLayout', () => {
         message: '',
         traceId: null,
         data: [
-          { id: 7, name: '星云工坊', description: '研发工作空间' },
-          { id: 8, name: '平台商业化', description: '私有化工作空间' },
+          { id: 7, name: 'Nebula Workshop', description: 'R&D workspace' },
+          { id: 8, name: 'Platform Commercialization', description: 'Private deployment workspace' },
         ],
       })),
       http.post('/api/workspaces/8/switch', () => HttpResponse.json({
@@ -347,8 +347,8 @@ describe('AppLayout', () => {
       <MemoryRouter initialEntries={['/workitems']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems" element={<><LocationProbe /><div>工单页</div></>} />
-            <Route path="/workspaces" element={<div>工作空间选择页</div>} />
+            <Route path="/workitems" element={<><LocationProbe /><div>Work items page</div></>} />
+            <Route path="/workspaces" element={<div>Workspace selection page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
@@ -357,74 +357,74 @@ describe('AppLayout', () => {
     queryClient.setQueryData(['workitems', { page: 1 }], { list: [{ id: 101 }] });
     queryClient.setQueryData(['agents', 1, 10], { list: [{ id: 1, name: 'stale-agent' }] });
 
-    await screen.findByText('星云工坊');
-    await userEvent.click(screen.getByText('星云工坊'));
-    await userEvent.click(await screen.findByText('平台商业化'));
+    await screen.findByText('Nebula Workshop');
+    await userEvent.click(screen.getByText('Nebula Workshop'));
+    await userEvent.click(await screen.findByText('Platform Commercialization'));
 
     await waitFor(() => {
       expect(useAuthStore.getState().currentWorkspace?.id).toBe(8);
     });
     expect(useAuthStore.getState().accessToken).toBe('workspace-8-token');
     expect(await screen.findByTestId('location-probe')).toHaveTextContent('/workitems');
-    expect(screen.queryByText('工作空间选择页')).not.toBeInTheDocument();
+    expect(screen.queryByText('Workspace selection page')).not.toBeInTheDocument();
     expect(queryClient.getQueryData(['workitems', { page: 1 }])).toBeUndefined();
     expect(queryClient.getQueryData(['agents', 1, 10])).toBeUndefined();
   });
 
-  it('removes the legacy "切换工作空间" menu item from the user dropdown', async () => {
+  it('removes the legacy "Switch workspace" menu item from the user dropdown', async () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
     useAuthStore.getState().setAccessToken('workspace-7-token');
-    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '研发工作空间' }, 'READ_ONLY');
+    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: 'R&D workspace' }, 'READ_ONLY');
 
     renderWithQueryClient(
       <MemoryRouter initialEntries={['/workitems']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems" element={<div>工作项页</div>} />
+            <Route path="/workitems" element={<div>Work items page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: '用户菜单' }));
-    expect(screen.queryByText('切换工作空间')).not.toBeInTheDocument();
-    expect(screen.getByText('个人设置')).toBeInTheDocument();
-    expect(screen.getByText('退出登录')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+    expect(screen.queryByText('Switch workspace')).not.toBeInTheDocument();
+    expect(screen.getByText('Profile settings')).toBeInTheDocument();
+    expect(screen.getByText('Sign out')).toBeInTheDocument();
   });
 
   it('clears auth state and the entire query cache on logout', async () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
     useAuthStore.getState().setAccessToken('session-token');
-    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '研发工作空间' }, 'ADMIN');
+    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: 'R&D workspace' }, 'ADMIN');
 
     const { queryClient } = renderWithQueryClient(
       <MemoryRouter initialEntries={['/workitems']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems" element={<div>工作项页</div>} />
+            <Route path="/workitems" element={<div>Work items page</div>} />
           </Route>
-          <Route path="/login" element={<div>登录页</div>} />
+          <Route path="/login" element={<div>Sign-in page</div>} />
         </Routes>
       </MemoryRouter>,
     );
-    queryClient.setQueryData(['workspaces', 'mine', 1], [{ id: 7, name: '星云工坊', description: '研发工作空间' }]);
-    queryClient.setQueryData(['workitems', { page: 1, size: 20 }], { content: [{ id: 101, title: '租户数据' }] });
+    queryClient.setQueryData(['workspaces', 'mine', 1], [{ id: 7, name: 'Nebula Workshop', description: 'R&D workspace' }]);
+    queryClient.setQueryData(['workitems', { page: 1, size: 20 }], { content: [{ id: 101, title: 'Tenant data' }] });
 
-    await userEvent.click(screen.getByRole('button', { name: '用户菜单' }));
-    await userEvent.click(screen.getByText('退出登录'));
+    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+    await userEvent.click(screen.getByText('Sign out'));
 
     await waitFor(() => {
-      expect(screen.getByText('登录页')).toBeInTheDocument();
+      expect(screen.getByText('Sign-in page')).toBeInTheDocument();
     });
     expect(useAuthStore.getState().accessToken).toBeNull();
     expect(useAuthStore.getState().currentWorkspace).toBeNull();
@@ -433,8 +433,8 @@ describe('AppLayout', () => {
   });
 
   it('truncates workspace text and hides long user names and email', () => {
-    const longWorkspaceName = '超长工作空间名称'.repeat(12);
-    const longNickname = '超长昵称'.repeat(12);
+    const longWorkspaceName = 'Very long workspace name'.repeat(12);
+    const longNickname = 'Very long nickname'.repeat(12);
     const longEmail = `${'verylong'.repeat(8)}@example.com`;
 
     useAuthStore.getState().setUser({
@@ -443,13 +443,13 @@ describe('AppLayout', () => {
       nickname: longNickname,
       email: longEmail,
     });
-    useAuthStore.getState().setCurrentWorkspace({ id: 8, name: longWorkspaceName, description: '长工作空间' }, 'READ_ONLY');
+    useAuthStore.getState().setCurrentWorkspace({ id: 8, name: longWorkspaceName, description: 'Long workspace' }, 'READ_ONLY');
 
     renderWithQueryClient(
       <MemoryRouter initialEntries={['/status-templates']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/status-templates" element={<div>状态模版页</div>} />
+            <Route path="/status-templates" element={<div>Status templates page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
@@ -462,56 +462,56 @@ describe('AppLayout', () => {
     expect(workspaceText).toHaveStyle({ textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
     expect(screen.queryByTitle(longNickname)).not.toBeInTheDocument();
     expect(screen.queryByTitle(longEmail)).not.toBeInTheDocument();
-    const userMenu = screen.getByRole('button', { name: '用户菜单' });
+    const userMenu = screen.getByRole('button', { name: 'User menu' });
     expect(userMenu).toHaveStyle({ width: '36px', height: '36px' });
     expect(userMenu.querySelector('.aw-initial-mark')).toHaveStyle({ width: '28px', height: '28px', borderRadius: '50%' });
-    expect(screen.queryByTitle('状态模版')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Status templates')).not.toBeInTheDocument();
   });
 
   it('offers the Chief entry left of the help center only when signed in with a workspace', async () => {
-    useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com' });
-    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '' }, 'READ_ONLY');
+    useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: 'Alice', email: 'alice@example.com' });
+    useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: '' }, 'READ_ONLY');
     renderWithQueryClient(
       <MemoryRouter initialEntries={['/workitems']}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route path="/workitems" element={<div>工单页</div>} />
+            <Route path="/workitems" element={<div>Work items page</div>} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
 
-    const entry = await screen.findByRole('button', { name: '打开 Chief' });
-    const help = screen.getByRole('link', { name: '帮助中心' });
+    const entry = await screen.findByRole('button', { name: 'Open Chief' });
+    const help = screen.getByRole('link', { name: 'Help center' });
     expect(entry.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('falls back to the expanded rail without matchMedia and with unreadable layout preferences', () => {
     const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
     Object.defineProperty(window, 'matchMedia', { writable: true, value: undefined });
-    // Node 26 内置 localStorage 的方法是实例自有属性，需在实例上覆盖而非 spy 原型。
+    // jsdom Storage is a proxy: defining an instance property writes a storage key.
+    // Spy on the method owner, also supporting the plain-object fallback in setup.ts.
     const storage = window.localStorage;
-    const originalGetItem = Object.getOwnPropertyDescriptor(storage, 'getItem');
+    const owner = Object.prototype.hasOwnProperty.call(storage, 'getItem') ? storage : Object.getPrototypeOf(storage);
     let reads = 0;
-    Object.defineProperty(storage, 'getItem', { configurable: true, value: () => { reads += 1; throw new Error('denied'); } });
+    const getItem = vi.spyOn(owner, 'getItem').mockImplementation(() => { reads += 1; throw new Error('denied'); });
     try {
-      useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '' }, 'ADMIN');
+      useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: '' }, 'ADMIN');
       renderWithQueryClient(
         <MemoryRouter initialEntries={['/workitems']}>
           <Routes>
             <Route element={<AppLayout />}>
-              <Route path="/workitems" element={<div>工单页</div>} />
+              <Route path="/workitems" element={<div>Work items page</div>} />
             </Route>
           </Routes>
         </MemoryRouter>,
       );
-      expect(screen.getByText('工单页')).toBeInTheDocument();
+      expect(screen.getByText('Work items page')).toBeInTheDocument();
       expect(document.querySelector('.aw-sider')).not.toHaveClass('collapsed');
-      expect(screen.getByRole('link', { name: '工单' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Work items' })).toBeInTheDocument();
       expect(reads).toBeGreaterThan(0);
     } finally {
-      if (originalGetItem) Object.defineProperty(storage, 'getItem', originalGetItem);
-      else delete (storage as unknown as Record<string, unknown>).getItem;
+      getItem.mockRestore();
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
     }
   });
@@ -527,18 +527,18 @@ describe('AppLayout', () => {
       }),
     });
     try {
-      useAuthStore.getState().setCurrentWorkspace({ id: 7, name: '星云工坊', description: '' }, 'ADMIN');
+      useAuthStore.getState().setCurrentWorkspace({ id: 7, name: 'Nebula Workshop', description: '' }, 'ADMIN');
       renderWithQueryClient(
         <MemoryRouter initialEntries={['/workitems']}>
           <Routes>
             <Route element={<AppLayout />}>
-              <Route path="/workitems" element={<div>工单页</div>} />
+              <Route path="/workitems" element={<div>Work items page</div>} />
             </Route>
           </Routes>
         </MemoryRouter>,
       );
       expect(document.querySelector('.aw-sider')).toHaveClass('collapsed');
-      expect(screen.getByTitle('星云工坊')).toBeInTheDocument();
+      expect(screen.getByTitle('Nebula Workshop')).toBeInTheDocument();
     } finally {
       if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
     }

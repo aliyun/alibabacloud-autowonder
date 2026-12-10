@@ -12,27 +12,27 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class CopySourceSnapshotTest {
 
     private static CopySourceSnapshot.SourceSquad squad() {
-        return new CopySourceSnapshot.SourceSquad(5L, "开发小队", "小队描述", Boolean.TRUE);
+        return new CopySourceSnapshot.SourceSquad(5L, "Development squad", "Squad description", Boolean.TRUE);
     }
 
     private static CopySourceSnapshot.AgentSnapshot agent(long onlineVersionId) {
-        return new CopySourceSnapshot.AgentSnapshot(9L, "后端数字人", "avatar.png", onlineVersionId, 1,
-                "后端工程师", "AW_BE_DEV", "背景", "职责", "{}", 21L, List.of(31L), List.of(41L));
+        return new CopySourceSnapshot.AgentSnapshot(9L, "Backend agent", "avatar.png", onlineVersionId, 1,
+                "Backend engineer", "AW_BE_DEV", "Background", "Responsibilities", "{}", 21L, List.of(31L), List.of(41L));
     }
 
     private static CopySourceSnapshot.SdlcSnapshot sdlc() {
-        return new CopySourceSnapshot.SdlcSnapshot(21L, "标准流程", "流程描述", "REQ", "ENABLED", 1, false, 501L,
-                List.of(new CopySourceSnapshot.StepSnapshot(501L, 0, "分析", "TASK", "instr", null, null,
+        return new CopySourceSnapshot.SdlcSnapshot(21L, "Standard flow", "Flow description", "REQ", "ENABLED", 1, false, 501L,
+                List.of(new CopySourceSnapshot.StepSnapshot(501L, 0, "Analysis", "TASK", "instr", null, null,
                         true, 600, 2, "ANALYZE", "AGENT", "AW_PM", "IN_PROGRESS", "NEXT", "STOP")));
     }
 
     private static CopySourceSnapshot fullSnapshot(String packageMd5, String clientKind,
                                                    String launchConfig, List<String> missing) {
         return new CopySourceSnapshot(squad(), List.of(agent(90L)), List.of(sdlc()),
-                List.of(new CopySourceSnapshot.CapabilitySnapshot(31L, "SKILL", "能力A", "spec-a", "描述",
+                List.of(new CopySourceSnapshot.CapabilitySnapshot(31L, "SKILL", "Capability A", "spec-a", "Description",
                         "LOCAL", "bucket/t/100/pkg.zip", "pkg.zip", 10L, packageMd5)),
-                List.of(new CopySourceSnapshot.EnvVarSnapshot(41L, "API_TOKEN", "令牌", "kc:1")),
-                List.of(new CopySourceSnapshot.ExecutorSnapshot(21L, 9L, "执行器A", clientKind, launchConfig)),
+                List.of(new CopySourceSnapshot.EnvVarSnapshot(41L, "API_TOKEN", "Token", "kc:1")),
+                List.of(new CopySourceSnapshot.ExecutorSnapshot(21L, 9L, "Executor A", clientKind, launchConfig)),
                 missing);
     }
 
@@ -72,10 +72,10 @@ class CopySourceSnapshotTest {
 
     @Test
     void workflowNameCannotImpersonateTheTimingFlag() {
-        String enabled = workflowRef("标准流程", true);
-        assertNotEquals(enabled, workflowRef("标准流程|stageTimingEnabled", false));
-        assertNotEquals(enabled, workflowRef("标准流程", false));
-        assertEquals(CopySourceSnapshot.sha256("squad:5|开发小队;sdlc:21|标准流程"), workflowRef("标准流程", false));
+        String enabled = workflowRef("Standard flow", true);
+        assertNotEquals(enabled, workflowRef("Standard flow|stageTimingEnabled", false));
+        assertNotEquals(enabled, workflowRef("Standard flow", false));
+        assertEquals(CopySourceSnapshot.sha256("squad:5|Development squad;sdlc:21|Standard flow"), workflowRef("Standard flow", false));
     }
 
     private static String workflowRef(String name, boolean timing) {

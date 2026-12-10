@@ -4,13 +4,13 @@ import { CLARIFICATION_THEME } from './theme';
 
 interface SlashCommandPickerProps {
   commands: AcpSlashCommand[];
-  /** null 表示当前不在补全态；空串表示刚敲下 `/`，列出全部候选 */
+  /** null means not currently completing; an empty string means `/` was just typed, listing all candidates */
   query: string | null;
   onSelect: (command: AcpSlashCommand) => void;
 }
 
-/** 只有整段输入是一个还没敲完的斜杠 token 时才补全：敲了空白说明命令已选定，
- *  后面是参数，此时继续弹浮层会挡住正在写的内容。 */
+/** Only complete while the entire input is a single unfinished slash token: typing whitespace means the command is chosen
+ *  and what follows are arguments; keeping the popover open then would cover the content being written. */
 export function slashCommandQuery(input: string): string | null {
   if (!input.startsWith('/')) return null;
   const rest = input.slice(1);

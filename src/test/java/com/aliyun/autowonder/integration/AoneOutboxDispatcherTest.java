@@ -52,7 +52,7 @@ class AoneOutboxDispatcherTest {
         assertEquals(1, dispatcher.dispatchPending(20));
 
         verify(workitemProvider, times(1)).updateContent(any(), eq("59066940"),
-                eq("WORKER_1"), eq("新标题"), eq("新正文"));
+                eq("WORKER_1"), eq("New title"), eq("New body"));
     }
 
     @Test
@@ -177,7 +177,7 @@ class AoneOutboxDispatcherTest {
 
         assertEquals(1, success);
         verify(workitemProvider).updateContent(any(), eq("59066940"), eq("WORKER_1782377321313"),
-                eq("新标题"), eq("新正文"));
+                eq("New title"), eq("New body"));
         verify(outboxDao).markSucceeded(11L, 1L);
     }
 
@@ -204,7 +204,7 @@ class AoneOutboxDispatcherTest {
 
         assertEquals(1, success);
         verify(jiraProvider).updateContent(any(), eq("59066940"), isNull(),
-                eq("新标题"), eq("新正文"));
+                eq("New title"), eq("New body"));
         verify(aoneProvider, never()).updateContent(any(), any(), any(), any(), any());
         verify(outboxDao).markSucceeded(11L, 1L);
     }
@@ -230,7 +230,7 @@ class AoneOutboxDispatcherTest {
 
         assertEquals(1, success);
         verify(genericProvider).updateContent(eq("JIRA"), any(), eq("59066940"),
-                eq("新标题"), eq("新正文"));
+                eq("New title"), eq("New body"));
         verify(aoneProvider, never()).updateContent(any(), any(), any(), any(), any());
         verify(outboxDao).markSucceeded(11L, 1L);
     }
@@ -257,7 +257,7 @@ class AoneOutboxDispatcherTest {
         assertEquals(1, success);
         verify(secretCrypto, never()).decrypt(any());
         verify(genericProvider).updateContent(eq("JIRA"), any(), eq("59066940"),
-                eq("新标题"), eq("新正文"));
+                eq("New title"), eq("New body"));
         verify(outboxDao).markSucceeded(11L, 1L);
     }
 
@@ -278,7 +278,7 @@ class AoneOutboxDispatcherTest {
         ready(outboxDao, outbox);
         when(bindingDao.findById(1L)).thenReturn(binding);
         when(secretCrypto.decrypt("secret-ref")).thenReturn("secret");
-        doThrow(new AoneOpenApiException("状态流转限制,不能将状态置为Closed", true))
+        doThrow(new AoneOpenApiException("Status transition restriction, cannot set the status to Closed", true))
                 .when(workitemProvider).updateContent(any(), eq("59066940"), any(), any(), any());
 
         int success = dispatcher.dispatchPending(20);
@@ -395,7 +395,7 @@ class AoneOutboxDispatcherTest {
         outbox.setWorkitemId(10356L);
         outbox.setEventType("CONTENT_UPDATE");
         outbox.setLockVersion(0L);
-        outbox.setPayloadJson("{\"externalWorkitemId\":\"59066940\",\"title\":\"新标题\",\"contentMd\":\"新正文\"}");
+        outbox.setPayloadJson("{\"externalWorkitemId\":\"59066940\",\"title\":\"New title\",\"contentMd\":\"New body\"}");
         outbox.setStatus("PENDING");
         outbox.setRetryCount(0);
         return outbox;

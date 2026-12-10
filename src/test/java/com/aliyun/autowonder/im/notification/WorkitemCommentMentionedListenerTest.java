@@ -53,9 +53,9 @@ class WorkitemCommentMentionedListenerTest {
         assertEquals(99L, task.getValue().recipientUserId());
         assertEquals("AGENT", task.getValue().actorType());
         assertEquals(40014L, task.getValue().actorRef());
-        assertEquals("AW项目管理员", task.getValue().actorDisplayName());
+        assertEquals("AW Project Administrator", task.getValue().actorDisplayName());
         assertEquals("COMMENT_MENTION", task.getValue().notificationType());
-        assertEquals("@李四 请确认", task.getValue().commentContentMd());
+        assertEquals("@Li Si please confirm", task.getValue().commentContentMd());
         assertFalse(task.getValue().isScheduledTaskRun());
     }
 
@@ -68,14 +68,14 @@ class WorkitemCommentMentionedListenerTest {
         fixture.listener.onWorkitemCommentMentioned(new WorkitemCommentMentionedEvent(
                 100L,
                 500L,
-                "每日增量分析",
+                "Daily increment analysis",
                 7001L,
                 99L,
                 "AGENT",
                 40014L,
-                "功能增量分析员",
+                "Feature Increment Analyst",
                 "rid-1",
-                "@蔡何 分析完成",
+                "@Cai He analysis complete",
                 WorkitemCommentMentionedEvent.SOURCE_SCHEDULED_TASK_RUN));
 
         ArgumentCaptor<ImNotificationTask> task = ArgumentCaptor.forClass(ImNotificationTask.class);
@@ -126,12 +126,12 @@ class WorkitemCommentMentionedListenerTest {
         when(fixture.identityService.find(99L, "DINGTALK")).thenReturn(identity());
         when(fixture.channelConfigService.isReady("DINGTALK")).thenReturn(true);
         fixture.listener.onWorkitemCommentMentioned(new WorkitemCommentMentionedEvent(
-                100, 500, "定时任务运行 #500", 7001, 99, "AGENT", 40014, "系统", "rid-1", "raw",
+                100, 500, "Scheduled task run #500", 7001, 99, "AGENT", 40014, "System", "rid-1", "raw",
                 WorkitemCommentMentionedEvent.SOURCE_SCHEDULED_TASK_RUN,
                 WorkitemCommentMentionedEvent.SCHEDULED_RUN_ID_FALLBACK));
         ArgumentCaptor<ImNotificationTask> task = ArgumentCaptor.forClass(ImNotificationTask.class);
         verify(fixture.queue).enqueue(task.capture());
-        assertEquals("定时任务运行 #500", task.getValue().workitemTitle());
+        assertEquals("Scheduled task run #500", task.getValue().workitemTitle());
         assertEquals("SCHEDULED_TASK_RUN", task.getValue().sourceType());
         assertEquals("SCHEDULED_RUN_ID_FALLBACK", new com.fasterxml.jackson.databind.ObjectMapper()
                 .valueToTree(task.getValue()).path("workitemTitleKind").asText());
@@ -141,14 +141,14 @@ class WorkitemCommentMentionedListenerTest {
         return new WorkitemCommentMentionedEvent(
                 100L,
                 500L,
-                "修复线上缺陷",
+                "Fix production bug",
                 7001L,
                 99L,
                 "AGENT",
                 40014L,
-                "AW项目管理员",
+                "AW Project Administrator",
                 "rid-1",
-                "@李四 请确认");
+                "@Li Si please confirm");
     }
 
     private static UserImIdentityDO identity() {

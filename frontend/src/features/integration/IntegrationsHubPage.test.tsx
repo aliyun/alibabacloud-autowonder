@@ -32,9 +32,9 @@ describe('resolveIntegrationsHubTab', () => {
 describe('IntegrationsHubPage', () => {
   it('hides the workitem integration entry and keeps only the channels tab', () => {
     renderHub();
-    expect(screen.getByRole('heading', { name: '平台集成' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['消息渠道集成']);
-    expect(screen.queryByText('工单平台集成')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Integrations' })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Messaging channels']);
+    expect(screen.queryByText('Work item platforms')).not.toBeInTheDocument();
     expect(screen.getByTestId('channel-integration-pane')).toBeInTheDocument();
   });
 
@@ -46,6 +46,6 @@ describe('IntegrationsHubPage', () => {
   it('falls back to the channels pane for the hidden workitem tab and unknown values', () => {
     renderHub('/integrations?tab=workitem');
     expect(screen.getByTestId('channel-integration-pane')).toBeInTheDocument();
-    expect(screen.queryByText('工单平台集成')).not.toBeInTheDocument();
+    expect(screen.queryByText('Work item platforms')).not.toBeInTheDocument();
   });
 });

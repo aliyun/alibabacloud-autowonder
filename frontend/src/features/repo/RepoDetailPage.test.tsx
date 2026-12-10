@@ -27,12 +27,12 @@ function renderPage(initialEntry = '/repos/1', accessLevel: 'READ_ONLY' | 'READ_
 
 const mockRepo = {
   id: 1, name: 'auto-wonder', url: 'https://github.com/auto-wonder',
-  defaultBranch: 'main', description: '主仓库',
+  defaultBranch: 'main', description: 'Main repository',
   scanStatus: 'CONCLUDED', version: 1, gmtCreate: '2026-07-01',
 };
 
 const mockConclusion = {
-  id: 1, repoId: 1, purpose: '平台主仓库', keyBusiness: '工单系统',
+  id: 1, repoId: 1, purpose: 'Main platform repository', keyBusiness: 'Work item system',
   upstreams: null, downstreams: 'frontend', summaryMd: '# Summary',
   aiSessionId: null, version: 1, gmtCreate: '2026-07-01',
 };
@@ -54,16 +54,16 @@ describe('RepoDetailPage', () => {
       })),
     );
     renderPage();
-    expect(await screen.findByRole('tab', { name: '信息' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '关系' })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: '前端子项目' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Information' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Relationships' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Frontend sub-projects' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(2);
-    expect(screen.queryByRole('tab', { name: '扫描结论' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /发起扫描/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/发起扫描/)).not.toBeInTheDocument();
-    expect(screen.queryByText('扫描状态')).not.toBeInTheDocument();
-    expect(screen.queryByText('上次扫描时间')).not.toBeInTheDocument();
-    expect(screen.queryByText('认证方式')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Scan conclusion' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Start scan/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Start scan/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Scan status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Last scan')).not.toBeInTheDocument();
+    expect(screen.queryByText('Authentication method')).not.toBeInTheDocument();
   });
 
   it('exposes no reachable entry to start a repo scan session', async () => {
@@ -94,10 +94,10 @@ describe('RepoDetailPage', () => {
     );
 
     renderPage();
-    await screen.findByRole('tab', { name: '信息' });
+    await screen.findByRole('tab', { name: 'Information' });
 
-    expect(screen.queryByRole('button', { name: /发起扫描/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /AI 仓库扫描/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Start scan/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /AI repository scan/ })).not.toBeInTheDocument();
     await waitFor(() => {
       expect(aiSessionCreated).toBe(false);
       expect(legacyScanCalled).toBe(false);
@@ -129,7 +129,7 @@ describe('RepoDetailPage', () => {
 
     renderPage(`/repos/${repoId}`);
 
-    expect(await screen.findByRole('tab', { name: '信息' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Information' })).toBeInTheDocument();
     expect(requestedDetailPath).toBe(`/api/repos/${repoId}`);
   });
 
@@ -151,7 +151,7 @@ describe('RepoDetailPage', () => {
           fromRepoId: 10001,
           toRepoId: 10000,
           relationType: 'SERVICE',
-          description: 'auto-wonder是整个SDLC的服务端平台',
+          description: 'auto-wonder is the server-side platform for the entire SDLC',
           aiSessionId: null,
           gmtCreate: '2026-07-11T08:27:22.730+00:00',
         }],
@@ -162,11 +162,11 @@ describe('RepoDetailPage', () => {
     );
 
     renderPage('/repos/10000');
-    await userEvent.click(await screen.findByRole('tab', { name: '关系' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Relationships' }));
 
     expect(await screen.findByText(/client-runtime/)).toBeInTheDocument();
-    // 关系类型 Tag 与图谱边同色系（SERVICE）
-    expect(screen.getByText('服务')).toHaveStyle({ color: '#006d75' });
+    // Relationship type Tags share the graph edge color family (SERVICE)
+    expect(screen.getByText('Service')).toHaveStyle({ color: '#006d75' });
   });
 
   it('locks the source repo to the current repo when adding a relation', async () => {
@@ -199,25 +199,25 @@ describe('RepoDetailPage', () => {
     );
 
     renderPage('/repos/1');
-    await user.click(await screen.findByRole('tab', { name: '关系' }));
-    await user.click(await screen.findByRole('button', { name: /新增关系/ }));
+    await user.click(await screen.findByRole('tab', { name: 'Relationships' }));
+    await user.click(await screen.findByRole('button', { name: /New relationship/ }));
 
-    const dialog = await screen.findByRole('dialog', { name: '新增仓库关系' });
+    const dialog = await screen.findByRole('dialog', { name: 'New repository relationship' });
     const sourceInput = dialog.querySelector('input[disabled]') as HTMLInputElement | null;
     expect(sourceInput?.value).toBe('auto-wonder');
-    // 源仓库固定为当前仓库，弹窗里只剩目标仓库 / 关系类型两个下拉
+    // The source repository is fixed to the current one; the modal only has the target repository / relationship type dropdowns.
     expect(dialog.querySelectorAll('.ant-select')).toHaveLength(2);
 
     const selects = within(dialog).getAllByRole('combobox');
     await user.click(selects[0].closest('.ant-select')!.querySelector('.ant-select-selector') as HTMLElement);
     await user.click(await screen.findByText('aw-e2e-tests', { selector: '.ant-select-item-option-content' }));
     await user.click(selects[1].closest('.ant-select')!.querySelector('.ant-select-selector') as HTMLElement);
-    // 关系类型选项为两行（类型名 + 方向说明），按 title 命中短标签
-    await user.click(await screen.findByTitle('服务'));
+    // Relationship type options have two lines (type name + direction description); match the short label by title.
+    await user.click(await screen.findByTitle('Service'));
     expect(screen.getByTestId('relation-direction-hint')).toHaveTextContent(
-      'auto-wonder 调用 aw-e2e-tests 提供的服务',
+      'auto-wonder calls the service provided by aw-e2e-tests',
     );
-    // 测试未挂 antd 的 zh-CN ConfigProvider，弹窗默认按钮文案是 OK
+    // The test does not wrap antd's zh-CN ConfigProvider, so the modal's default button text is OK.
     await user.click(within(dialog).getByRole('button', { name: /确\s*定|OK/ }));
 
     await waitFor(() => {
@@ -248,10 +248,10 @@ describe('RepoDetailPage', () => {
     );
 
     renderPage('/repos/1', 'READ_ONLY');
-    await screen.findByRole('tab', { name: '信息' });
+    await screen.findByRole('tab', { name: 'Information' });
 
-    expect(screen.queryByRole('button', { name: /发起扫描/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: /AI 仓库扫描/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Start scan/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /AI repository scan/ })).not.toBeInTheDocument();
     expect(errorSpy).not.toHaveBeenCalled();
     expect(sessionRequests).toBe(0);
     errorSpy.mockRestore();
@@ -281,16 +281,16 @@ describe('RepoDetailPage', () => {
     );
 
     renderPage('/repos/1');
-    await screen.findByRole('tab', { name: '信息' });
+    await screen.findByRole('tab', { name: 'Information' });
 
-    await user.click(screen.getByRole('button', { name: /^删除$/ }));
-    expect(await screen.findByText(/确认删除仓库/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Delete$/ }));
+    expect(await screen.findByText(/Delete repository/)).toBeInTheDocument();
     const confirmBtn = document.querySelector('.ant-popconfirm .ant-popconfirm-buttons button:last-child') as HTMLButtonElement;
     expect(confirmBtn).toBeTruthy();
     await user.click(confirmBtn);
 
     await waitFor(() => expect(deleteCalled).toBe(true));
-    expect(successSpy).toHaveBeenCalledWith('仓库已删除');
+    expect(successSpy).toHaveBeenCalledWith('Repository deleted');
     successSpy.mockRestore();
   });
 
@@ -314,26 +314,26 @@ describe('RepoDetailPage', () => {
         putBody = (await request.json()) as Record<string, unknown>;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { ...mockRepo, description: '新的背景描述' },
+          data: { ...mockRepo, description: 'New background description' },
         });
       }),
     );
 
     renderPage('/repos/1');
-    await screen.findByRole('tab', { name: '信息' });
+    await screen.findByRole('tab', { name: 'Information' });
 
-    await user.click(await screen.findByRole('button', { name: /编辑/ }));
-    const descInput = await screen.findByLabelText('描述');
+    await user.click(await screen.findByRole('button', { name: /Edit/ }));
+    const descInput = await screen.findByLabelText('Description');
     await user.clear(descInput);
-    await user.type(descInput, '新的背景描述');
-    await user.click(screen.getByRole('button', { name: /保存/ }));
+    await user.type(descInput, 'New background description');
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => {
       expect(putBody).toEqual({
         name: 'auto-wonder',
         url: 'https://github.com/auto-wonder',
         defaultBranch: 'main',
-        description: '新的背景描述',
+        description: 'New background description',
       });
     });
   });
@@ -364,12 +364,12 @@ describe('RepoDetailPage', () => {
     );
 
     renderPage('/repos/1');
-    await screen.findByRole('tab', { name: '信息' });
+    await screen.findByRole('tab', { name: 'Information' });
 
-    await user.click(await screen.findByRole('button', { name: /编辑/ }));
-    const descInput = await screen.findByLabelText('描述');
+    await user.click(await screen.findByRole('button', { name: /Edit/ }));
+    const descInput = await screen.findByLabelText('Description');
     await user.clear(descInput);
-    await user.click(screen.getByRole('button', { name: /保存/ }));
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => {
       expect(putBody).toEqual({
@@ -404,15 +404,15 @@ describe('RepoDetailPage', () => {
     );
 
     renderPage('/repos/1');
-    await screen.findByRole('tab', { name: '信息' });
+    await screen.findByRole('tab', { name: 'Information' });
 
-    await user.click(await screen.findByRole('button', { name: /编辑/ }));
-    const nameInput = await screen.findByLabelText('仓库名称');
+    await user.click(await screen.findByRole('button', { name: /Edit/ }));
+    const nameInput = await screen.findByLabelText('Repository name');
     await user.clear(nameInput);
     await user.type(nameInput, 'api-tool-agent/terraform-provider-alicloud');
-    await user.click(screen.getByRole('button', { name: /保存/ }));
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
-    expect(await screen.findByText(/仓库名称必须为单级目录名/)).toBeInTheDocument();
+    expect(await screen.findByText(/Repository name must be a single directory segment/)).toBeInTheDocument();
     expect(screen.getByText(/namespace\/repo-name/)).toBeInTheDocument();
     await waitFor(() => expect(putRequests).toBe(0));
   });
@@ -440,17 +440,17 @@ describe('RepoDetailPage', () => {
     );
 
     renderPage('/repos/1');
-    await screen.findByRole('tab', { name: '信息' });
+    await screen.findByRole('tab', { name: 'Information' });
 
-    await user.click(await screen.findByRole('button', { name: /编辑/ }));
-    const nameInput = await screen.findByLabelText('仓库名称');
+    await user.click(await screen.findByRole('button', { name: /Edit/ }));
+    const nameInput = await screen.findByLabelText('Repository name');
     await user.clear(nameInput);
     await user.type(nameInput, 'terraform-provider-alicloud');
-    await user.click(screen.getByRole('button', { name: /保存/ }));
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => {
       expect(putBody).toMatchObject({ name: 'terraform-provider-alicloud' });
     });
-    expect(screen.queryByText(/仓库名称必须为单级目录名/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Repository name must be a single directory segment/)).not.toBeInTheDocument();
   });
 });

@@ -42,11 +42,11 @@ function CreditsBreakdown({ cost, rows }: { cost: CostMetrics; rows: WorkerCost[
   );
 }
 
-// 成本卡是全站唯一只读真实聚合的指标卡：主位只展示 credits，不透出 Token 明细，
-// 只接受后端 metrics.cost，不做 seed 缩放、估值或合成。
-// 前后端独立发布，旧版后端可能还没有 credits 字段：缺失时按 0 / 空趋势兜底，
-// 不能让成本卡的渲染异常波及实时看板其他模块。
-// panel 变体仅用于成本分析版块：保留卡片容器，去掉重复的标题行与趋势线，让三项统计成为视觉中心。
+// The cost card is the only metric card on the site that reads real aggregates read-only: the primary slot shows credits only, no Token breakdown,
+// it accepts only backend metrics.cost, with no seed scaling, estimation or synthesis.
+// Frontend and backend ship independently; older backends may lack the credits field: fall back to 0 / empty trend when missing,
+// and a cost card rendering error must never affect other modules of the realtime dashboard.
+// The panel variant is only for the cost analysis section: keep the card container, drop the duplicate title row and trend line so the three stats become the visual focus.
 export function CreditsCostCard({ cost, variant = 'card' }: CreditsCostCardProps) {
   const { t } = useTranslation('insights');
   const kpis = [
@@ -54,7 +54,7 @@ export function CreditsCostCard({ cost, variant = 'card' }: CreditsCostCardProps
     { label: t('cost.perTask'), value: formatCredits(cost.avgCreditsPerTask) },
     { label: t('cost.dailyAverage'), value: formatCredits(cost.dailyAvgCredits) },
   ];
-  // 旧后端没有 byWorker：此时不挂 hover，保持原样。
+  // Older backends lack byWorker: in that case attach no hover and keep things as they are.
   const workers = (cost.byWorker ?? []).filter(row => row != null && (row.credits ?? 0) > 0);
 
   const card = variant === 'panel' ? (

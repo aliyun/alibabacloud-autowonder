@@ -15,7 +15,7 @@ export function SquadTags({ squadIds, squadNames }: SquadTagsProps) {
     return <Tag color="default">{t('ungrouped')}</Tag>;
   }
   return (
-    // 行间距 4px：小队多时标签垂直换行，没有行距会上下贴死（工单/SDLC 列表复用）
+    // Row gap 4px: with many squads the tags wrap vertically; without row spacing they would stick together (reused by work item/SDLC lists)
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 4px' }}>
       {ids.map((squadId, index) => (
         <Tag key={squadId} color="blue" style={{ marginInlineEnd: 0 }}>

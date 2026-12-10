@@ -15,7 +15,7 @@ function formatTime(value: string): string {
   return formatDateTime(value);
 }
 
-/** 行内居中：-1.5px 补偿 13px 字号的基线偏移，图标略低于基线也不会压到字形。 */
+/** Inline centering: -1.5px compensates for the baseline offset of the 13px font size; even if the icon sits slightly below the baseline it won't press on the glyphs. */
 const badgeStyle = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -23,9 +23,10 @@ const badgeStyle = {
 } as const;
 
 /**
- * 定时执行标识：只要是定时工单就持续展示，覆盖三种状态——
- * 已配置计划时间（待触发）、7×24 定时任务派生（触发时间为工单创建时间）、
- * 计划执行已触发（后端记录的实际触发时间）。
+ * Scheduled execution indicator: shown continuously for any scheduled work item, covering three states —
+ * a planned time is configured (awaiting trigger), derived from a 7×24 scheduled task (trigger time is the
+ * work item creation time), and the planned execution has been triggered (the actual trigger time recorded
+ * by the backend).
  */
 export function ScheduledExecutionBadge({
   scheduledStartAt,

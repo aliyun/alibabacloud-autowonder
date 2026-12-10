@@ -14,8 +14,8 @@
         SELECT * FROM asset_category WHERE id = #{id} AND tenant_id = #{tenantId} AND is_deleted = 0 LIMIT 1
     </select>
 
-    <!-- 删除/打标/移动都先锁分类行本身：写事务之间在行级串行，
-         配合 FOR UPDATE 的当前读，REPEATABLE_READ 快照读不会漏掉并发提交的关联 -->
+    <!-- Delete/tag/move all lock the category row itself first: write transactions serialize at row level,
+         and combined with FOR UPDATE's current read, REPEATABLE_READ snapshot reads cannot miss concurrently committed associations -->
     <select id="findByIdAndTenantForUpdate" resultType="com.aliyun.autowonder.category.CategoryDO">
         SELECT * FROM asset_category WHERE id = #{id} AND tenant_id = #{tenantId} AND is_deleted = 0 LIMIT 1 FOR UPDATE
     </select>
@@ -25,8 +25,8 @@
         ORDER BY name ASC, id ASC
     </select>
 
-    <!-- 同级判重的锁定读：顶级分类 parent_id 为 NULL，uk_tenant_parent_name 对 NULL 不去重，
-         写路径必须靠范围锁串行化并发同名创建 -->
+    <!-- Locking read for sibling duplicate-name checks: top-level categories have parent_id NULL, and uk_tenant_parent_name does not deduplicate NULLs,
+         so the write path must rely on range locks to serialize concurrent same-name creations -->
     <select id="findSiblingByNameForUpdate" resultType="com.aliyun.autowonder.category.CategoryDO">
         SELECT * FROM asset_category
         WHERE tenant_id = #{tenantId} AND is_deleted = 0
@@ -38,8 +38,8 @@
         LIMIT 1 FOR UPDATE
     </select>
 
-    <!-- 锁定读：并发“在待删分类下新建子分类”会被 idx_tenant_parent 上的范围锁阻塞，删除后不再悬挂 parent_id。
-         H2 不允许聚合查询带 FOR UPDATE，改为按 id 锁行，MySQL 语义等价 -->
+    <!-- Locking read: a concurrent "create a child under the category being deleted" is blocked by the range lock on idx_tenant_parent, so no parent_id is left dangling after deletion.
+         H2 does not allow FOR UPDATE on aggregate queries, so lock rows by id instead; semantically equivalent on MySQL -->
     <select id="listChildIdsForUpdate" resultType="long">
         SELECT id FROM asset_category
         WHERE tenant_id = #{tenantId} AND parent_id = #{parentId} AND is_deleted = 0 FOR UPDATE
@@ -52,7 +52,7 @@
         WHERE id = #{id} AND tenant_id = #{tenantId} AND version = #{version} AND is_deleted = 0
     </update>
 
-    <!-- 删除仅允许作用于空节点（无子分类、无资产关联），空节点无墓碑名称占用问题，物理删除即可 -->
+    <!-- Deletion is only allowed on empty nodes (no child categories, no asset associations); empty nodes have no tombstone name-occupation issue, so a physical delete suffices -->
     <delete id="delete">
         DELETE FROM asset_category WHERE id = #{id} AND tenant_id = #{tenantId}
     </delete>

@@ -10,11 +10,11 @@ const member = {
   userId: 2,
   username: 'dev',
   email: 'dev@example.com',
-  nickname: '开发者',
+  nickname: 'Developer',
   joinedAt: '2026-07-01',
   owner: false,
   accessLevel: 'READ_WRITE' as const,
-  identityTags: ['开发'],
+  identityTags: ['Development'],
   readOnlyDomains: [],
   roleId: 12, roleCode: 'READ_WRITE', roleName: null,
 };
@@ -38,14 +38,14 @@ describe('MemberAccessModal', () => {
       expect(reset).not.toHaveBeenCalled();
       await act(async () => { await i18n.changeLanguage('zh-CN'); });
       view.rerender(<MemberAccessModal roles={mockRoles} {...props} open member={member} />);
-      await userEvent.type(screen.getByRole('combobox', { name: '身份标签' }), 'raw 用户{enter}');
-      expect(screen.getAllByText('raw 用户').length).toBeGreaterThan(0);
+      await userEvent.type(screen.getByRole('combobox', { name: 'Identity tags' }), 'raw user{enter}');
+      expect(screen.getAllByText('raw user').length).toBeGreaterThan(0);
       view.rerender(<MemberAccessModal roles={mockRoles} {...props} open={false} member={null} />);
       expect(reset).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      view.rerender(<MemberAccessModal roles={mockRoles} {...props} open member={{ ...member, userId: 3, identityTags: ['另一位'] }} />);
-      expect(screen.getAllByText('另一位').length).toBeGreaterThan(0);
-      expect(screen.queryByText('raw 用户')).not.toBeInTheDocument();
+      view.rerender(<MemberAccessModal roles={mockRoles} {...props} open member={{ ...member, userId: 3, identityTags: ['Another member'] }} />);
+      expect(screen.getAllByText('Another member').length).toBeGreaterThan(0);
+      expect(screen.queryByText('raw user')).not.toBeInTheDocument();
       expect(props.onConfirm).not.toHaveBeenCalled();
     } finally { useForm.mockRestore(); await act(async () => { await i18n.changeLanguage('zh-CN'); }); }
   });
@@ -63,14 +63,14 @@ describe('MemberAccessModal', () => {
       />,
     );
 
-    await user.click(screen.getByRole('combobox', { name: '角色' }));
-    await user.click(screen.getByText('交付协作 / Delivery'));
-    await user.type(screen.getByRole('combobox', { name: '身份标签' }), ' 验收员 {enter}');
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
+    await user.click(screen.getByRole('combobox', { name: 'Role' }));
+    await user.click(screen.getByText('Delivery Collaboration'));
+    await user.type(screen.getByRole('combobox', { name: 'Identity tags' }), ' Acceptance reviewer {enter}');
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => expect(onConfirm).toHaveBeenCalledWith({
       roleId: 14,
-      identityTags: ['开发', '验收员'],
+      identityTags: ['Development', 'Acceptance reviewer'],
     }));
   });
 
@@ -80,16 +80,16 @@ describe('MemberAccessModal', () => {
     const firstRender = render(
       <MemberAccessModal roles={mockRoles}
         open
-        member={{ ...member, identityTags: Array.from({ length: 8 }, (_, i) => `标签${i}`) }}
+        member={{ ...member, identityTags: Array.from({ length: 8 }, (_, i) => `tag${i}`) }}
         loading={false}
         onClose={() => undefined}
         onConfirm={onConfirm}
       />,
     );
 
-    await user.type(screen.getByRole('combobox', { name: '身份标签' }), '第九个{enter}');
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
-    expect(await screen.findByText('身份标签最多 8 项')).toBeInTheDocument();
+    await user.type(screen.getByRole('combobox', { name: 'Identity tags' }), 'ninth{enter}');
+    await user.click(screen.getByRole('button', { name: /Save/ }));
+    expect(await screen.findByText('Use at most 8 identity tags')).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
 
     firstRender.unmount();
@@ -103,11 +103,11 @@ describe('MemberAccessModal', () => {
       />,
     );
     await user.type(
-      screen.getByRole('combobox', { name: '身份标签' }),
-      `${'长'.repeat(33)}{enter}`,
+      screen.getByRole('combobox', { name: 'Identity tags' }),
+      `${'x'.repeat(33)}{enter}`,
     );
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
-    expect(await screen.findByText('每项身份标签最多 32 个字符')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Save/ }));
+    expect(await screen.findByText('Use at most 32 characters per identity tag')).toBeInTheDocument();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 });

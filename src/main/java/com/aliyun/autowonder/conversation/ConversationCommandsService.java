@@ -12,12 +12,15 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * 斜杠命令「按需获取」编排：触发带外探针、缓存命令快照、把结果推给浏览器。
+ * Slash-command "fetch on demand" orchestration: trigger an out-of-band probe, cache the command
+ * snapshot, and push the result to the browser.
  *
- * <p>命令是会话级能力数据、不进轮次事件流；快照走 Redis（不动任何 DB 表）。
- * 探针有进程开销，用 Redis 短锁去重，避免频繁开关会话导致 spawn 风暴。
+ * <p>Commands are conversation-level capability data and do not enter the turn event stream;
+ * snapshots go through Redis (no DB tables are touched). Probes have process overhead, so a short
+ * Redis lock deduplicates them and avoids a spawn storm from frequently opening/closing conversations.
  *
- * <p>日志<b>不</b>打印命令载荷正文（可能很大）：正常路径只记计数/键，异常只记 warn。
+ * <p>Logs do <b>not</b> print command payload bodies (which can be large): the normal path logs only
+ * counts/keys, and failures log only a warn.
  */
 @Service
 public class ConversationCommandsService {
@@ -25,15 +28,15 @@ public class ConversationCommandsService {
     private static final Logger log = LoggerFactory.getLogger(ConversationCommandsService.class);
     static final String SNAPSHOT_KEY_PREFIX = "autowonder:clarification:commands:v1:";
     static final String PROBE_LOCK_PREFIX = "autowonder:clarification:commands:lock:v1:";
-    /** 快照 TTL：命令准静态，1 小时足够；打开会话仍会后台 revalidate。 */
+    /** Snapshot TTL: commands are quasi-static, so 1 hour is enough; opening a conversation still revalidates in the background. */
     static final long SNAPSHOT_TTL_SEC = 3600L;
-    /** 探针去重锁 TTL：略大于执行器探针超时（25s），防止并发重复拉起。 */
+    /** Probe dedup lock TTL: slightly longer than the executor probe timeout (25s) to prevent concurrent duplicate launches. */
     static final long PROBE_LOCK_TTL_SEC = 30L;
 
     private final AgentConversationDao convDao;
     private final ConversationTransport transport;
     private final RedisManager redis;
-    /** 用 setter 注入：与 ConversationElicitationService 一致，publisher 是可选依赖。 */
+    /** Setter injection: as in ConversationElicitationService, the publisher is an optional dependency. */
     private ConversationBrowserEventPublisher browserEventPublisher;
 
     public ConversationCommandsService(AgentConversationDao convDao, ConversationTransport transport,
@@ -48,7 +51,7 @@ public class ConversationCommandsService {
         this.browserEventPublisher = publisher;
     }
 
-    /** 前端打开会话时调用：抢到去重锁才发探针，否则说明已有探针在途。 */
+    /** Called when the frontend opens a conversation: send the probe only if the dedup lock is acquired; otherwise a probe is already in flight. */
     public void refresh(long tenantId, long conversationId) {
         AgentConversationDO conv = convDao.findById(tenantId, conversationId);
         if (conv == null || conv.getExecutorId() == null) {
@@ -60,8 +63,8 @@ public class ConversationCommandsService {
             acquired = redis.setIfAbsent(PROBE_LOCK_PREFIX + conversationId, "1",
                     PROBE_LOCK_TTL_SEC);
         } catch (RuntimeException e) {
-            // Redis 故障时无法判断是否有探针在途，宁可放弃本次探针也不能
-            // 让异常抛穿接口：探针是非关键辅助能力，前端本就是 fire-and-forget。
+            // When Redis fails we cannot tell whether a probe is in flight; better to skip this probe
+            // than let the exception escape the API: probing is a non-critical helper and the frontend is fire-and-forget anyway.
             log.warn("commands refresh lock degraded conversationId={}: {}", conversationId,
                     e.getMessage());
             return;
@@ -78,11 +81,13 @@ public class ConversationCommandsService {
     }
 
     /**
-     * 执行器回传命令结果：OK 才写快照并推浏览器；失败静默（前端下次打开重试）。
+     * Executor returns command results: write the snapshot and push to the browser only on OK; stay
+     * silent on failure (the frontend retries on the next open).
      *
-     * <p>{@code conversationId} 来自执行器帧，属于不可信输入，必须先校验归属再落键/推送
-     * （同 {@code ConversationTurnEventService.persistEvent}）：否则任一在线执行器可伪报
-     * 他人会话 id，把任意命令写进别人的快照与浏览器事件通道。
+     * <p>{@code conversationId} comes from the executor frame and is untrusted input; ownership must be
+     * validated before writing keys / pushing (same as {@code ConversationTurnEventService.persistEvent}):
+     * otherwise any online executor could spoof someone else's conversation id and write arbitrary
+     * commands into another user's snapshot and browser event channel.
      */
     public void onResult(long tenantId, long executorId, long conversationId, String status,
             String commandsJson, String error) {
@@ -104,8 +109,8 @@ public class ConversationCommandsService {
                     status, error);
             return;
         }
-        // 快照缓存与浏览器推送是两个独立的辅助动作，各自降级：
-        // Redis 写失败不该连累浏览器实时收到命令，反之亦然。
+        // Snapshot caching and browser push are two independent helper actions, each degrading on its own:
+        // a Redis write failure must not stop the browser from receiving commands in real time, and vice versa.
         try {
             redis.setWithExpire(SNAPSHOT_KEY_PREFIX + conversationId, commandsJson, SNAPSHOT_TTL_SEC);
         } catch (RuntimeException e) {
@@ -125,10 +130,12 @@ public class ConversationCommandsService {
     }
 
     /**
-     * 会话详情种子：返回上次快照（可能为空），前端打开即秒显。
+     * Conversation-detail seed: return the last snapshot (possibly empty) so the frontend shows it
+     * instantly on open.
      *
-     * <p>Redis 读失败只损失秒显种子，必须降级为空列表而不是把异常抛给会话详情：
-     * 命令快照是非关键辅助信息，不能让它阻断已有历史的返回（工单 55411 修复要求 3）。
+     * <p>A Redis read failure only loses the instant-display seed and must degrade to an empty list
+     * instead of throwing into the conversation detail: the command snapshot is non-critical helper
+     * information and must not block returning existing history (work item 55411 fix requirement 3).
      */
     public List<ClarificationSlashCommandVO> snapshot(long tenantId, long conversationId) {
         String json;

@@ -7,6 +7,6 @@ public class PlatformTurnRequest {
     private String content;
     private java.util.List<String> imageIds;
     private String pagePath;
-    /** 前端生成的幂等键，刷新重发时服务端据此去重。 */
+    /** Frontend-generated idempotency key; the server deduplicates refresh-resends with it. */
     private String clientMessageId;
 }

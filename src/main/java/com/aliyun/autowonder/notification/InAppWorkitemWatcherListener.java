@@ -32,11 +32,12 @@ import java.util.function.Function;
 import com.aliyun.autowonder.common.i18n.SystemMessages;
 
 /**
- * 关注人（watcher）站内通知。关注只是新增的一类收件来源，不改变负责人/@/钉钉的既有通知规则。
+ * In-app notifications for watchers. Watching is just an additional recipient source; it does not change
+ * the existing notification rules for owners/@mentions/DingTalk.
  *
- * <p>去重口径：收件人 = 有效关注人 − 本次事件的操作者（仅真人）− 本次事件已有的专属收件人
- * （评论的 @ 对象、真人指派的新负责人）。因此同时是负责人 + 被 @ + 关注人的用户，
- * 每个事件只会收到一条有效通知。
+ * <p>Deduplication basis: recipients = active watchers − the actor of this event (humans only) − the event's
+ * existing dedicated recipients (the @ targets of a comment, the new owner of a human assignment). So a user who is
+ * simultaneously owner + @mentioned + watcher receives only one effective notification per event.
  */
 @Component
 public class InAppWorkitemWatcherListener {
@@ -84,8 +85,8 @@ public class InAppWorkitemWatcherListener {
             String actor = actorName(event.actorType(), event.actorRef());
             String summary = InAppCommentMentionedListener.truncate(event.contentMd(), MAX_CONTENT_LENGTH);
             String workitemTitle = workitem.getTitle();
-            notifyWatchers(event.tenantId(), event.workitemId(), TYPE_COMMENT, "你关注的工单有新评论",
-                    actor + " 在「" + workitemTitle + "」发表了新评论："
+            notifyWatchers(event.tenantId(), event.workitemId(), TYPE_COMMENT, "New comment on a watched Work item",
+                    actor + " posted a new comment on work item “" + workitemTitle + "”: "
                             + summary,
                     excluded, "notification.watcher.comment", new Object[]{actor, workitemTitle, summary}, null);
         } catch (Exception e) {
@@ -103,9 +104,9 @@ public class InAppWorkitemWatcherListener {
                 excluded.add(event.actorRef());
             }
             String assignee = humanName(event.recipientUserId());
-            notifyWatchers(event.tenantId(), event.workitemId(), TYPE_ASSIGNED, "你关注的工单变更了负责人",
-                    event.actorDisplayName() + " 将「" + event.workitemTitle() + "」指派给了 "
-                            + assignee,
+            notifyWatchers(event.tenantId(), event.workitemId(), TYPE_ASSIGNED, "Owner changed on a watched Work item",
+                    event.actorDisplayName() + " assigned work item “" + event.workitemTitle() + "” to "
+                            + assignee + ".",
                     excluded, "notification.watcher.human_assigned",
                     new Object[]{event.actorDisplayName(), event.workitemTitle(), assignee},
                     event.actorNameKind() == null ? null : locale -> new Object[]{com.aliyun.autowonder.workitem.AssignmentActor.recipientDisplayName(
@@ -128,8 +129,8 @@ public class InAppWorkitemWatcherListener {
             String agent = agentName(event.getAgentId());
             boolean missingAgentId = event.getAgentId() == null;
             String workitemTitle = workitem.getTitle();
-            notifyWatchers(event.getTenantId(), event.getWorkitemId(), TYPE_ASSIGNED, "你关注的工单变更了负责人",
-                    "「" + workitemTitle + "」已指派给数字员工 " + agent,
+            notifyWatchers(event.getTenantId(), event.getWorkitemId(), TYPE_ASSIGNED, "Owner changed on a watched Work item",
+                    "Work item “" + workitemTitle + "” was assigned to Agent " + agent + ".",
                     excluded, "notification.watcher.agent_assigned", new Object[]{workitemTitle, agent},
                     missingAgentId ? locale -> new Object[]{workitemTitle,
                             SystemMessages.render("notification.agent_fallback", null, agent, locale)} : null);
@@ -157,8 +158,8 @@ public class InAppWorkitemWatcherListener {
             String workitemTitle = workitem.getTitle();
             notifyWatchers(event.tenantId(), event.workitemId(),
                     completed ? TYPE_COMPLETED : TYPE_STATUS_CHANGED,
-                    completed ? "你关注的工单已完成/关闭" : "你关注的工单状态有更新",
-                    "「" + workitemTitle + "」状态变更为 " + status,
+                    completed ? "A watched Work item was completed or closed" : "Status updated on a watched Work item",
+                    "The status of work item “" + workitemTitle + "” changed to " + status + ".",
                     excluded, "notification.watcher.status", new Object[]{workitemTitle, status},
                     missingStatus ? locale -> new Object[]{workitemTitle,
                             SystemMessages.render("notification.status_fallback", null, status, locale)} : null);
@@ -197,7 +198,7 @@ public class InAppWorkitemWatcherListener {
                 type, tenantId, workitemId, recipients.size());
     }
 
-    /** 失去工作空间访问权的关注人由 watcherService 过滤，这里只负责按工单租户校验可见性。 */
+    /** Watchers who lost workspace access are filtered by watcherService; this only checks visibility against the work item's tenant. */
     private WorkitemDO findWorkitem(long tenantId, long workitemId) {
         WorkitemDO workitem = workitemDao.findById(workitemId);
         if (workitem == null || workitem.getTenantId() == null || workitem.getTenantId() != tenantId) {
@@ -225,7 +226,7 @@ public class InAppWorkitemWatcherListener {
         return "HUMAN".equals(actorType);
     }
 
-    /** 状态分类为 DONE(完成/发布)或 CANCELED(关闭/取消)视为终态，对应需求的"完成/关闭"通知。 */
+    /** Status categories DONE (completed/released) or CANCELED (closed/canceled) count as terminal, matching the requirement's "completed/closed" notification. */
     private boolean isCompleted(StatusNodeDO node) {
         if (node == null || node.getCategory() == null) {
             return false;
@@ -236,12 +237,12 @@ public class InAppWorkitemWatcherListener {
 
     private String statusName(StatusNodeDO node) {
         if (node == null) {
-            return "未知状态";
+            return "Unknown status";
         }
         if (node.getName() != null && !node.getName().isBlank()) {
             return node.getName();
         }
-        return node.getCode() == null ? "未知状态" : node.getCode();
+        return node.getCode() == null ? "Unknown status" : node.getCode();
     }
 
     private String actorName(String actorType, long actorRef) {
@@ -259,7 +260,7 @@ public class InAppWorkitemWatcherListener {
 
     private String agentName(Long agentId) {
         if (agentId == null) {
-            return "数字员工";
+            return "Agent";
         }
         AgentDO agent = agentDao.findById(agentId);
         if (agent == null || agent.getName() == null || agent.getName().isBlank()) {

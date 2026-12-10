@@ -23,8 +23,8 @@ export function ChiefTurnEvents({ conversationId, turnId, processing, onContentC
 }) {
   const { t } = useTranslation('workitem');
   const viewport = useEventViewport();
-  // 历史工具详情默认收起，点开才读取；运行中展开实时过程，运行转完成随状态立即收起。
-  // 轮次状态变化时丢弃手动选择，避免上一态的选择把完成后的过程留在展开位置。
+  // Historical tool details are collapsed by default and only fetched when opened; while running, the live process is expanded, and it collapses immediately with the status when the run completes.
+  // When the turn status changes, discard the manual choice so a selection from the previous state does not leave the completed process expanded.
   const [manual, setManual] = useState<'open' | 'closed' | null>(null);
   const [runState, setRunState] = useState(processing);
   if (runState !== processing) { setRunState(processing); setManual(null); }
@@ -33,7 +33,7 @@ export function ChiefTurnEvents({ conversationId, turnId, processing, onContentC
     () => createEventDisplaySource(`/api/platform/conversations/${conversationId}`),
     [conversationId],
   );
-  // 已显示过程不因 1000 事件窗口被裁剪或整批替换；完成态一次读完再呈现。
+  // The displayed process is not trimmed or replaced wholesale by the 1000-event window; in the completed state, read everything at once before rendering.
   const feed = useEventSummaryFeed({
     source, conversationId, turnId, enabled: open, processing,
     keepAllEvents: true, atomicHistory: !processing,
@@ -46,7 +46,7 @@ export function ChiefTurnEvents({ conversationId, turnId, processing, onContentC
   const history = useMemo(() => projectQuestionHistory(turnId, questionHistory, nodes), [turnId, questionHistory, nodes]);
   const settledRequestIds = useMemo(() => nodes.filter(node => node.elicitation?.resolved)
     .map(node => node.elicitation!.requestId), [nodes]);
-  // 折叠时不读事件：结算判定以问题历史分页的结论为准，二者取并集，避免回写空集把卡片重新放出。
+  // Do not fetch events while collapsed: settlement decisions rely on the question-history pagination conclusion; take the union of both so writing back an empty set does not re-release the cards.
   const questionSettled = useRef<readonly string[]>([]);
   const recordQuestions = useCallback((id: number, ids: readonly string[]) => {
     if (id === turnId) questionSettled.current = ids;

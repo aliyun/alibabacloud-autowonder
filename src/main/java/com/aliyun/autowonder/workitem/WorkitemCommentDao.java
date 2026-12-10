@@ -29,8 +29,10 @@ public interface WorkitemCommentDao {
                                          @Param("sourceType") String sourceType,
                                          @Param("sourceId") Long sourceId);
     /**
-     * 本人在给定工单下最近一次评论的时间，按工单分组（工单 #55705「我评论过的」列表回填）。
-     * 只统计平台真人成功提交的工单评论；数字人代发与外部同步评论不计入。
+     * Time of the current user's latest comment under each given work item, grouped by work item
+     * (work item #55705 "Commented by me" list backfill).
+     * Counts only work item comments successfully submitted by real people on the platform;
+     * agent-posted and externally synced comments are excluded.
      */
     List<WorkitemCommentDO> listMyLastCommentTimes(@Param("tenantId") Long tenantId,
                                                    @Param("workitemIds") Collection<Long> workitemIds,

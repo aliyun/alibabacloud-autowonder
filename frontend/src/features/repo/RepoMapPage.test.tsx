@@ -121,9 +121,9 @@ describe('RepoMapPage', () => {
       })),
     );
     renderPage();
-    // 页面标题已上移到 /repos hub 的 Tab 栏，卡片内只保留操作按钮。
-    expect(await screen.findByRole('button', { name: /新增关系/ })).toBeInTheDocument();
-    expect(screen.queryByText('仓库关系图')).not.toBeInTheDocument();
+    // The page title has moved up to the /repos hub tab bar; the card keeps only the action buttons.
+    expect(await screen.findByRole('button', { name: /New relationship/ })).toBeInTheDocument();
+    expect(screen.queryByText('Repository relationship graph')).not.toBeInTheDocument();
   });
 
   it('enters fullscreen, fills its height, and restores the view after Escape', async () => {
@@ -132,15 +132,15 @@ describe('RepoMapPage', () => {
       http.get('/api/repos/relations', () => HttpResponse.json({ success: true, data: [] })),
     );
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /全屏查看/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /View fullscreen/ }));
     expect(screen.getByTestId('repo-map-frame')).toHaveStyle({ position: 'fixed', inset: '0', height: 'auto' });
     expect(document.body.style.overflow).toBe('hidden');
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(await screen.findByRole('button', { name: /全屏查看/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /View fullscreen/ })).toBeInTheDocument();
     expect(screen.getByTestId('repo-map-frame').style.position).toBe('');
     expect(document.body.style.overflow).not.toBe('hidden');
-    await userEvent.click(screen.getByRole('button', { name: /全屏查看/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /退出全屏/ }));
+    await userEvent.click(screen.getByRole('button', { name: /View fullscreen/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Exit fullscreen/ }));
     expect(screen.getByTestId('repo-map-frame').style.position).toBe('');
   });
 
@@ -156,8 +156,8 @@ describe('RepoMapPage', () => {
       })),
     );
     renderPage();
-    expect(await screen.findByText('暂无仓库或关系数据')).toBeInTheDocument();
-    expect(screen.getByText('新建仓库并创建关系后，这里会展示调用与依赖关系。')).toBeInTheDocument();
+    expect(await screen.findByText('No repositories or relationships yet')).toBeInTheDocument();
+    expect(screen.getByText('Create repositories and relationships to see calls and dependencies here.')).toBeInTheDocument();
   });
 
   it('adds placeholder nodes for relation endpoints missing from repo list', async () => {
@@ -207,7 +207,7 @@ describe('RepoMapPage', () => {
     renderPage();
 
     await waitFor(() => expect(graphOptions.length).toBeGreaterThan(0));
-    expect(screen.queryByText('暂无仓库数据')).not.toBeInTheDocument();
+    expect(screen.queryByText('No repository data')).not.toBeInTheDocument();
     const options = graphOptions[graphOptions.length - 1] as { data: { nodes: Array<{ id: string }> } };
     expect(options.data.nodes.map((node) => node.id)).toEqual(expect.arrayContaining(['10001', '10000']));
   });
@@ -316,8 +316,8 @@ describe('RepoMapPage', () => {
 
   it('offers explicit client and server relation types', () => {
     expect(RELATION_TYPES).toEqual(expect.arrayContaining([
-      expect.objectContaining({ value: 'CLIENT_SERVER', label: '客户端-服务端' }),
-      expect.objectContaining({ value: 'SERVER_CLIENT', label: '服务端-客户端' }),
+      expect.objectContaining({ value: 'CLIENT_SERVER', label: 'Client–server' }),
+      expect.objectContaining({ value: 'SERVER_CLIENT', label: 'Server–client' }),
     ]));
   });
 
@@ -336,17 +336,17 @@ describe('RepoMapPage', () => {
     await waitFor(() => expect(graph.fitViewCalls).toBe(1));
     graph.nodes[0].style = { ...graph.nodes[0].style, x: 777, y: 333 };
     await act(async () => graph.events.get('node:dragend')?.());
-    await userEvent.click(screen.getByRole('button', { name: /全屏查看/ }));
-    await userEvent.click(screen.getByRole('button', { name: '放大关系图' }));
+    await userEvent.click(screen.getByRole('button', { name: /View fullscreen/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Zoom in relationship map' }));
     await act(async () => graph.events.get('edge:click')?.({ target: { id: 'edge-8' } }));
-    await userEvent.click(screen.getByRole('button', { name: /新增关系/ }));
-    const draft = within(screen.getByRole('dialog', { name: '新增仓库关系' })).getByLabelText('描述');
+    await userEvent.click(screen.getByRole('button', { name: /New relationship/ }));
+    const draft = within(screen.getByRole('dialog', { name: 'New repository relationship' })).getByLabelText('Description');
     fireEvent.change(draft, { target: { value: '<em>草稿</em>' } });
     const fitCount = graph.fitViewCalls;
     const zoom = graph.zoom;
     const options = graphOptions[0] as { plugins: Array<{ getContent: (event: unknown, items: unknown[]) => Promise<HTMLElement> }> };
     const shownTooltip = await options.plugins[0].getContent({}, [{ data: { relationType: 'CLIENT_SERVER' } }]);
-    expect(shownTooltip.textContent).toBe('客户端-服务端');
+    expect(shownTooltip.textContent).toBe('Client–server');
     await act(() => i18n.changeLanguage('en-US'));
     expect(screen.getByRole('button', { name: 'Zoom in relationship map' })).toBeInTheDocument();
     await waitFor(() => expect(graph.edges[0].style?.labelText).toBe('Client–server'));
@@ -369,7 +369,7 @@ describe('RepoMapPage', () => {
     expect(rawTooltip.textContent).toBe(rawName);
     expect(rawTooltip.children).toHaveLength(0);
     await act(() => i18n.changeLanguage('zh-CN'));
-    await waitFor(() => expect(graph.edges[0].style?.labelText).toBe('客户端-服务端'));
+    await waitFor(() => expect(graph.edges[0].style?.labelText).toBe('Client–server'));
     expect(graph.destroyCalls).toBe(0);
     expect(draft).toHaveValue('<em>草稿</em>');
   });
@@ -382,7 +382,7 @@ describe('RepoMapPage', () => {
       http.get('/api/repos/relations', () => HttpResponse.json({ success: true, data: [{ ...bilingualRelation, id: 1, relationType: 'SERVICE' }] })),
     );
     renderPage();
-    expect(await screen.findByText('关系图暂时无法渲染，请刷新页面后重试。')).toBeInTheDocument();
+    expect(await screen.findByText('The relationship map could not be rendered. Refresh the page and try again.')).toBeInTheDocument();
     await act(() => i18n.changeLanguage('en-US'));
     expect(screen.getByText('The relationship map could not be rendered. Refresh the page and try again.')).toBeInTheDocument();
     expect(graphInstances).toHaveLength(1);
@@ -404,9 +404,9 @@ describe('RepoMapPage', () => {
       }),
     );
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: '新增关系' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New relationship' }));
     fireEvent.click(screen.getByRole('button', { name: 'OK' }));
-    expect(await screen.findByText('请选择来源仓库')).toBeInTheDocument();
+    expect(await screen.findByText('Select a source repository')).toBeInTheDocument();
     await act(() => i18n.changeLanguage('en-US'));
     await waitFor(() => expect(screen.getAllByText('Select a source repository').length).toBeGreaterThan(0));
     const dialog = screen.getByRole('dialog', { name: 'New repository relationship' });
@@ -421,7 +421,7 @@ describe('RepoMapPage', () => {
     await waitFor(() => expect(finish).toBeTypeOf('function'));
     await act(() => i18n.changeLanguage('zh-CN'));
     await act(async () => finish());
-    await waitFor(() => expect(success).toHaveBeenCalledWith('关系已创建'));
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Relationship created'));
     expect(payload).toEqual({ fromRepoId: 1, toRepoId: 2, relationType: 'CLIENT_SERVER', description: '<b>关系草稿</b>' });
     success.mockRestore();
   });
@@ -450,10 +450,10 @@ describe('RepoMapPage', () => {
     );
 
     renderPage('READ_ONLY');
-    await userEvent.click(await screen.findByRole('button', { name: /新增关系/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /New relationship/ }));
 
-    expect(errorSpy).toHaveBeenCalledWith('当前为只读权限，新增仓库关系需要读写权限');
-    expect(screen.queryByRole('dialog', { name: /新增仓库关系/ })).not.toBeInTheDocument();
+    expect(errorSpy).toHaveBeenCalledWith('Current access: Read-only access. New repository relationship requires Read and write access.');
+    expect(screen.queryByRole('dialog', { name: /New repository relationship/ })).not.toBeInTheDocument();
     errorSpy.mockRestore();
   });
 
@@ -462,8 +462,8 @@ describe('RepoMapPage', () => {
     await i18n.changeLanguage(locale); renderPage();
     await waitFor(() => expect(graphInstances).toHaveLength(1));
     await act(async () => graphInstances[0].events.get('edge:click')?.({ target: { id: 'edge-8' } }));
-    await userEvent.click(screen.getByRole('button', { name: locale === 'en-US' ? 'Delete relationship' : '删除关系' }));
-    await screen.findByText(locale === 'en-US' ? 'Delete this relationship?' : '确认删除该关系？');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete relationship' }));
+    await screen.findByText('Delete this relationship?');
     expect(screen.queryByRole('img', { name: 'exclamation-circle' })).not.toBeInTheDocument();
     expect(document.querySelector('.ant-popconfirm .anticon-exclamation-circle')).not.toBeNull();
     expect(screen.getByText('<raw>关系')).toBeInTheDocument();
@@ -474,7 +474,7 @@ describe('RepoMapPage', () => {
     await i18n.changeLanguage(locale); renderPage();
     await waitFor(() => expect(graphInstances).toHaveLength(1));
     await act(async () => graphInstances[0].events.get('edge:click')?.({ target: { id: 'edge-8' } }));
-    const label = locale === 'en-US' ? 'Delete relationship' : '删除关系';
+    const label = 'Delete relationship';
     const button = screen.getByRole('button', { name: label }); await userEvent.click(button);
     const popup = await screen.findByRole('tooltip'); await userEvent.click(within(popup).getByRole('button', { name: 'OK' }));
     await waitFor(() => expect(finish).toBeTypeOf('function'));

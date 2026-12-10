@@ -10,7 +10,7 @@ import {
   useChiefPanelOpen,
 } from '@/features/workspaceGuide/bridge';
 
-/** 顶部帮助中心左侧的 Chief 机器人入口：打开 Chief；引导由蒙版内的目标提亮定位，不再依赖该入口。 */
+/** Chief bot entry to the left of the top help center: opens Chief; the guide locates targets by highlighting them inside the overlay and no longer depends on this entry. */
 export function ChiefEntryButton({ standalone = false }: { standalone?: boolean }) {
   const { t } = useTranslation('workspaceGuide');
   const { t: chiefT } = useTranslation('chiefOfStaff');
@@ -54,7 +54,7 @@ export function ChiefEntryButton({ standalone = false }: { standalone?: boolean 
     }
   };
 
-  // 执行器未就绪时把状态挂在 Chief 自己的入口上，不再全站压一条横条。
+  // When executors are not ready, surface the state on Chief's own entry instead of pushing a site-wide banner.
   const issueLabel = issue
     ? chiefT(issue === 'NOT_CONFIGURED' ? 'statusNotConfigured' : 'statusOffline')
     : null;

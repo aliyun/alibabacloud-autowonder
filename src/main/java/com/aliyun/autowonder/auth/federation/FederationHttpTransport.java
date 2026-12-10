@@ -3,7 +3,7 @@ package com.aliyun.autowonder.auth.federation;
 import java.io.IOException;
 import java.util.Map;
 
-/** 出站 HTTP 访问（OIDC token / JWKS 端点）。独立成接口便于在测试中替换为桩实现。 */
+/** Outbound HTTP access (OIDC token / JWKS endpoints). A separate interface so tests can swap in a stub implementation. */
 public interface FederationHttpTransport {
     String get(String url, Map<String, String> headers) throws IOException;
 

@@ -1,5 +1,5 @@
--- Chief 引导式工作空间初始化：引导草稿、稳定步骤、冻结快照、幂等批次与只读就绪检查。
--- 所有表都以 tenant_id 隔离；引导草稿与批次只在同一空间内可见。
+-- Chief-guided workspace initialization: guide drafts, stable steps, frozen snapshots, idempotent batches, and read-only readiness checks.
+-- All tables are isolated by tenant_id; guide drafts and batches are visible only within the same workspace.
 
 CREATE TABLE IF NOT EXISTS `workspace_onboarding` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS `workspace_onboarding` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_onboarding_request` (`tenant_id`, `owner_user_id`, `request_key`),
     KEY `idx_onboarding_owner` (`tenant_id`, `workspace_id`, `owner_user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='工作空间初始化引导草稿';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Workspace initialization guide draft';
 
 CREATE TABLE IF NOT EXISTS `workspace_onboarding_step` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS `workspace_onboarding_step` (
     `gmt_modified` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_onboarding_step` (`tenant_id`, `onboarding_id`, `step_key`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='引导步骤稳定ID与真实完成状态';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Guide step stable IDs and actual completion status';
 
 CREATE TABLE IF NOT EXISTS `harness_snapshot` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS `harness_snapshot` (
     `gmt_create` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     KEY `idx_snapshot_onboarding` (`tenant_id`, `onboarding_id`, `snapshot_type`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='初始化/配置预检冻结快照（30分钟）';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Initialization/config pre-check frozen snapshot (30 minutes)';
 
 CREATE TABLE IF NOT EXISTS `harness_run` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS `harness_run` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_harness_run_snapshot` (`tenant_id`, `snapshot_id`),
     KEY `idx_harness_run_onboarding` (`tenant_id`, `onboarding_id`, `run_type`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='初始化/配置执行批次，一个快照唯一一个批次';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Initialization/config execution batch; exactly one batch per snapshot';
 
 CREATE TABLE IF NOT EXISTS `harness_run_step` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS `harness_run_step` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_harness_run_step` (`tenant_id`, `run_id`, `object_key`),
     KEY `idx_harness_run_step_object` (`tenant_id`, `object_key`, `status`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='批次内对象级幂等记录';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Object-level idempotency records within a batch';
 
 CREATE TABLE IF NOT EXISTS `workspace_readiness_check` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
@@ -114,4 +114,4 @@ CREATE TABLE IF NOT EXISTS `workspace_readiness_check` (
     `gmt_create` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     KEY `idx_readiness_onboarding` (`tenant_id`, `onboarding_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='只读就绪检查结果与证据';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Read-only readiness check results and evidence';

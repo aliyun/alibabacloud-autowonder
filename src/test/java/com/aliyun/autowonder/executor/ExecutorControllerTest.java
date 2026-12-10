@@ -51,7 +51,7 @@ class ExecutorControllerTest {
         assertNull(controller.create(9L, new com.aliyun.autowonder.executor.dto.CreateExecutorRequest())
                 .getData().getToken());
 
-        // 管理员创建仍可一次性拿到明文凭据。
+        // Admin creation can still retrieve the plaintext credentials in one shot.
         AutoWonderContext.get().setWorkspaceAccessLevel(
                 com.aliyun.autowonder.access.WorkspaceAccessLevel.ADMIN);
         assertEquals("exec_secret_token",
@@ -136,7 +136,7 @@ class ExecutorControllerTest {
         verify(updateService).updateOne(7L, 100L, 10000L);
     }
 
-    /** 一键全量更新 means every executor the operator can currently see, so the filter is passed through. */
+    /** One-click update-all means every executor the operator can currently see, so the filter is passed through. */
     @Test
     void updateAllKeepsTheSquadFilterThePanelIsShowing() {
         ExecutorUpdateAllResultVO result = new ExecutorUpdateAllResultVO();

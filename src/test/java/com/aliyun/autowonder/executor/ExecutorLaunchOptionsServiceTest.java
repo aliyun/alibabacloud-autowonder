@@ -134,7 +134,7 @@ class ExecutorLaunchOptionsServiceTest {
             BizException ex = assertThrows(BizException.class, () -> service.launchOptions(WORKSPACE, clientKind),
                     String.valueOf(clientKind));
             assertEquals("27003", ex.getCode(), String.valueOf(clientKind));
-            assertTrue(ex.getMessage().contains("clientKind 仅支持 QODER_CLI/QODER_CN_CLI"), ex.getMessage());
+            assertTrue(ex.getMessage().contains("clientKind only supports QODER_CLI/QODER_CN_CLI"), ex.getMessage());
         }
         verify(modelCatalogService, never()).read(anyLong(), anyString());
     }
@@ -148,9 +148,9 @@ class ExecutorLaunchOptionsServiceTest {
         assertEquals(List.of("platform", "provider-local", "none"), values(vo.getMemoryModes()));
         assertEquals(List.of("1000000", "400000", "260000"), values(vo.getContextWindows()));
         assertEquals(List.of("max", "xhigh", "high", "medium", "low", "none"), values(vo.getReasoningEfforts()));
-        assertEquals("平台记忆（推荐）", vo.getMemoryModes().get(0).getLabel());
+        assertEquals("Platform memory (recommended)", vo.getMemoryModes().get(0).getLabel());
         assertEquals("1M", vo.getContextWindows().get(0).getLabel());
-        assertEquals("极高", vo.getReasoningEfforts().get(1).getLabel());
+        assertEquals("Extra High", vo.getReasoningEfforts().get(1).getLabel());
     }
 
     @Test
@@ -159,7 +159,7 @@ class ExecutorLaunchOptionsServiceTest {
         assertEquals(List.of("Qoder CLI", "Qoder CLI CN"),
                 ExecutorLaunchOptionsService.creatableClientKinds().stream()
                         .map(SelectOptionVO::getLabel).toList());
-        assertEquals("国际版 Qoder CLI 执行器",
+        assertEquals("International Qoder CLI Executor",
                 ExecutorLaunchOptionsService.creatableClientKinds().get(0).getDescription());
     }
 
@@ -210,7 +210,7 @@ class ExecutorLaunchOptionsServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.resolveMemoryMode("hybrid"));
         assertEquals("27003", ex.getCode());
-        assertEquals("memoryMode 仅支持 platform/provider-local/none", ex.getMessage());
+        assertEquals("memoryMode only supports platform/provider-local/none", ex.getMessage());
     }
 
     @Test
@@ -286,7 +286,7 @@ class ExecutorLaunchOptionsServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.resolveContextWindow("128000"));
         assertEquals("27003", ex.getCode());
-        assertEquals("contextWindow 仅支持 1000000/400000/260000", ex.getMessage());
+        assertEquals("contextWindow only supports 1000000/400000/260000", ex.getMessage());
     }
 
     @Test
@@ -297,7 +297,7 @@ class ExecutorLaunchOptionsServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.resolveReasoningEffort("auto", "ultra"));
         assertEquals("27003", ex.getCode());
-        assertEquals("reasoningEffort 仅支持 max/xhigh/high/medium/low/none", ex.getMessage());
+        assertEquals("reasoningEffort only supports max/xhigh/high/medium/low/none", ex.getMessage());
     }
 
     @Test

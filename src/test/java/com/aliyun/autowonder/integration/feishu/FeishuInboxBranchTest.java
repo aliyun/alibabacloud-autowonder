@@ -196,7 +196,7 @@ class FeishuInboxBranchTest {
         verify(conversations).submitTurn(eq(1L), eq(7L), eq("FEISHU"),
                 eq(bindingId + ":oc_chat"), eq("hello"),
                 eq("FEISHU:" + bindingId + ":om_shared_ok"), anyString());
-        assertEquals("路由已变更，消息未处理", f.jdbc.queryForObject(
+        assertEquals("The route has changed; the message was not processed", f.jdbc.queryForObject(
                 "SELECT last_error FROM feishu_message_inbox WHERE message_id='om_bad_payload'",
                 String.class));
 

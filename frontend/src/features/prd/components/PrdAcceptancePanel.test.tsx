@@ -22,7 +22,7 @@ function row(overrides: Partial<RequirementAcceptance> = {}): RequirementAccepta
     dispatchId: 77,
     designVersionId: 5001,
     requirementKey: 'REQ-001',
-    requirementTitle: '上传 CSV',
+    requirementTitle: 'Upload CSV',
     priority: 'P0',
     excluded: false,
     implementation: 'NOT_IMPLEMENTED',
@@ -64,28 +64,28 @@ describe('PrdAcceptancePanel', () => {
     renderPanel(acceptance([row()]));
 
     // The default seeded state must read as "not verified", which is the whole point of seeding.
-    expect(screen.getByText('未验证')).toBeInTheDocument();
-    expect(screen.queryByText('通过')).not.toBeInTheDocument();
+    expect(screen.getByText('Not verified')).toBeInTheDocument();
+    expect(screen.queryByText('Passed')).not.toBeInTheDocument();
     expect(screen.getByText('REQ-001')).toBeInTheDocument();
   });
 
   it('warns that the delivery is not accepted while anything is unverified', () => {
     renderPanel(acceptance([row(), row({ id: 2, requirementKey: 'REQ-002' })]));
 
-    expect(screen.getByText('尚有需求未验证')).toBeInTheDocument();
-    expect(screen.queryByText('全部需求已验收通过')).not.toBeInTheDocument();
+    expect(screen.getByText('Some requirements are not verified')).toBeInTheDocument();
+    expect(screen.queryByText('All requirements passed acceptance')).not.toBeInTheDocument();
   });
 
   it('reports failure separately from not-verified once every row has a verdict', () => {
     const data = acceptance([
       row({ verdict: 'PASSED', verified: true, implementation: 'IMPLEMENTED' }),
-      row({ id: 2, requirementKey: 'REQ-002', verdict: 'FAILED', verified: true, implementation: 'PARTIAL', note: '超过 10MB 未拒绝' }),
+      row({ id: 2, requirementKey: 'REQ-002', verdict: 'FAILED', verified: true, implementation: 'PARTIAL', note: 'Over 10MB was not rejected' }),
     ]);
     renderPanel(data);
 
-    expect(screen.getByText('有 1 条需求未通过')).toBeInTheDocument();
-    expect(screen.getByText('通过')).toBeInTheDocument();
-    expect(screen.getByText('未通过')).toBeInTheDocument();
+    expect(screen.getByText('Some requirements did not pass (1)')).toBeInTheDocument();
+    expect(screen.getByText('Passed')).toBeInTheDocument();
+    expect(screen.getByText('Failed')).toBeInTheDocument();
   });
 
   it('shows all-passed only when complete and nothing failed', () => {
@@ -94,8 +94,8 @@ describe('PrdAcceptancePanel', () => {
     ]);
     renderPanel(data);
 
-    expect(screen.getByText('全部需求已验收通过')).toBeInTheDocument();
-    expect(screen.queryByText('尚有需求未验证')).not.toBeInTheDocument();
+    expect(screen.getByText('All requirements passed acceptance')).toBeInTheDocument();
+    expect(screen.queryByText('Some requirements are not verified')).not.toBeInTheDocument();
   });
 
   it('marks an excluded requirement and renders its design reason rather than the raw marker', async () => {
@@ -105,12 +105,12 @@ describe('PrdAcceptancePanel', () => {
     ]);
     renderPanel(data);
 
-    expect(screen.getByText('本次排除')).toBeInTheDocument();
-    expect(screen.getByText('不适用')).toBeInTheDocument();
+    expect(screen.getByText('Excluded this round')).toBeInTheDocument();
+    expect(screen.getByText('Not applicable')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '展开行' }));
     // The stable marker is an internal token; the user must see the explanation instead.
-    expect(await screen.findByText('确认的设计已将本需求排除在本次交付之外')).toBeInTheDocument();
+    expect(await screen.findByText('The confirmed design excluded this requirement from this delivery round')).toBeInTheDocument();
     expect(screen.queryByText('EXCLUDED_BY_CONFIRMED_DESIGN')).not.toBeInTheDocument();
   });
 
@@ -122,7 +122,7 @@ describe('PrdAcceptancePanel', () => {
         verified: true,
         implementation: 'IMPLEMENTED',
         evidence: [
-          { kind: 'ARTIFACT', ref: '901', title: '验收截图', url: 'https://oss.test/evidence.png?sig=1' },
+          { kind: 'ARTIFACT', ref: '901', title: 'Acceptance screenshot', url: 'https://oss.test/evidence.png?sig=1' },
           { kind: 'MR', ref: 'https://code.test/mr/9', title: null, url: null },
         ],
       }),
@@ -132,7 +132,7 @@ describe('PrdAcceptancePanel', () => {
     await user.click(screen.getByRole('button', { name: '展开行' }));
 
     // Artifact evidence resolves to a presigned link the reviewer can open; other kinds stay as refs.
-    const link = screen.getByRole('link', { name: '验收截图' });
+    const link = screen.getByRole('link', { name: 'Acceptance screenshot' });
     expect(link).toHaveAttribute('href', 'https://oss.test/evidence.png?sig=1');
     expect(screen.getByText('https://code.test/mr/9')).toBeInTheDocument();
   });
@@ -140,6 +140,6 @@ describe('PrdAcceptancePanel', () => {
   it('renders an empty state when there is no acceptance data', () => {
     renderPanel(null);
 
-    expect(screen.getByText('尚无验收结果')).toBeInTheDocument();
+    expect(screen.getByText('No acceptance results yet')).toBeInTheDocument();
   });
 });

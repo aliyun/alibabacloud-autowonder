@@ -18,7 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 终态收敛必须只作用于仍处于活跃状态的同一 attempt，任何迟到回调都不能覆盖已经 READY 的快照。
+ * Terminal convergence must only act on the same attempt while it is still active; no late callback may overwrite a snapshot that is already READY.
  */
 class SquadWorkflowFinalizerTest {
 

@@ -2,7 +2,7 @@ import { apiClient } from '@/shared/api/client';
 
 export type FederationProtocol = 'SAML2' | 'OIDC';
 
-/** 平台管理员视角的 IdP 实例；enabled 为 1/0，与后端字段一致。 */
+/** IdP instance from the platform administrator's view; enabled is 1/0, matching the backend field. */
 export interface FederationIdp {
   id: number;
   name: string;
@@ -10,7 +10,7 @@ export interface FederationIdp {
   enabled: number;
 }
 
-/** 平台管理员视角的协议连接；密钥只以掩码与 configured 标志出现。 */
+/** Protocol connection from the platform administrator's view; secrets appear only as a mask and a configured flag. */
 export interface FederationConnection {
   id: number;
   idpId: number;
@@ -31,21 +31,21 @@ export interface FederationConnection {
   subjectClaim: string | null;
   nameClaim: string | null;
   emailClaim: string | null;
-  /** 认证结果中 AutoWonder 用户名的声明名；空表示沿用随机用户名。 */
+  /** Claim name for the AutoWonder username in the authentication result; empty keeps the random username. */
   usernameClaim: string | null;
-  /** 认证结果中飞书 user_id 的属性名；空表示不同步。 */
+  /** Attribute name for the Feishu user_id in the authentication result; empty means no sync. */
   feishuUserIdClaim: string | null;
-  /** 首次登录未绑定时自动创建内部普通账号。 */
+  /** Automatically create an internal regular account on first login when unbound. */
   autoProvision: boolean;
-  /** 按映射用户名绑定本地已有账号；需同时配置用户名声明。 */
+  /** Bind an existing local account by the mapped username; requires the username claim to be configured as well. */
   bindExistingByUsername: boolean;
-  /** 平台单行配置派生的唯一默认登录入口。 */
+  /** The single default login entry derived from the platform's single-row configuration. */
   defaultLogin: boolean;
   allowedTenants: string | null;
   sortOrder: number | null;
 }
 
-/** 平台认证配置：注册开关与全平台唯一默认连接。 */
+/** Platform authentication configuration: the registration switch and the platform-wide single default connection. */
 export interface PlatformAuthConfig {
   registrationEnabled: boolean;
   defaultProviderId: number | null;
@@ -57,7 +57,7 @@ export interface UpdatePlatformAuthConfigParams {
   clearDefaultProvider?: boolean;
 }
 
-/** 普通用户可见的只读概览：字段由后端白名单投影，不含端点、证书、客户端 ID 或密钥。 */
+/** Read-only overview visible to regular users: fields are projected by a backend whitelist, excluding endpoints, certificates, client IDs and secrets. */
 export interface FederationOverviewIdp {
   id: number;
   name: string;
@@ -115,7 +115,7 @@ export interface CreateConnectionParams {
   allowedTenants?: string | null;
 }
 
-/** idpId 与 protocol 建立后不可修改，更新请求只携带其余字段。 */
+/** idpId and protocol cannot be changed once created; update requests carry only the remaining fields. */
 export interface UpdateConnectionParams {
   name?: string;
   enabled?: number;
@@ -149,7 +149,7 @@ export interface PlatformImSelection {
   provider: string;
 }
 
-/** 当前平台消息通道：飞书映射仅在 FEISHU 时生效。 */
+/** Current platform message channel: the Feishu mapping only takes effect when it is FEISHU. */
 export async function fetchPlatformImSelection(): Promise<PlatformImSelection> {
   const resp = await apiClient.get<PlatformImSelection>('/api/platform/im-channels/selection');
   return resp.data;
@@ -172,7 +172,7 @@ export async function updatePlatformAuthConfig(
   return resp.data;
 }
 
-/** 已登录用户均可读取；仅返回白名单概览，管理面 CRUD 仍走管理员端点。 */
+/** Readable by any signed-in user; returns only the whitelisted overview — admin-side CRUD still goes through the administrator endpoints. */
 export async function fetchFederationOverview(): Promise<FederationOverview> {
   const resp = await apiClient.get<FederationOverview>(OVERVIEW_PATH);
   return resp.data;
@@ -211,7 +211,7 @@ export async function updateFederationConnection(
   return resp.data;
 }
 
-/** 回调地址与后端一致，以部署公网地址为基准，不使用当前访问 origin。 */
+/** The callback URL matches the backend: based on the deployment's public address, not the current access origin. */
 export function federationCallbackUrl(connectionId: number, protocol: string, baseUrl: string): string {
   const suffix = protocol === 'SAML2' ? '/acs' : '/callback';
   return `${baseUrl}/api/auth/sso/${connectionId}${suffix}`;

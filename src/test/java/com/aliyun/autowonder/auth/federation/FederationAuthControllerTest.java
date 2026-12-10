@@ -32,7 +32,7 @@ class FederationAuthControllerTest {
 
     @Test
     void providersAreForwardedVerbatim() {
-        List<SsoProviderVO> providers = List.of(provider(7L, "AD FS 生产", "SAML2"));
+        List<SsoProviderVO> providers = List.of(provider(7L, "AD FS production", "SAML2"));
         when(registryService.listLoginProviders()).thenReturn(providers);
 
         assertSame(providers, controller.providers().getData());

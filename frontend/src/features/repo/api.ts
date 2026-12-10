@@ -96,12 +96,12 @@ const RELATION_HINT_KEYS: Record<string, RelationHintKey> = {
   OTHER: 'relation.hint.other',
 };
 
-/** 关系类型的方向说明键（repo 命名空间）；文案统一以「源仓库 → 目标仓库」描述。 */
+/** Direction description keys for relationship types (repo namespace); copy uniformly describes "source repository → target repository". */
 export function relationHintKey(value: string | null | undefined): RelationHintKey | null {
   return value ? RELATION_HINT_KEYS[value] ?? null : null;
 }
 
-/** 图谱边与详情类型 Tag 共用同一套关系类型色。 */
+/** Graph edges and detail type Tags share the same relationship-type colors. */
 export const RELATION_COLORS: Record<string, string> = {
   FRONTEND: '#1890ff',
   BACKEND: '#52c41a',
@@ -113,7 +113,7 @@ export const RELATION_COLORS: Record<string, string> = {
   OTHER: '#8c8c8c',
 };
 
-/** Tag 用浅底深字：文字取同色系深色，保证白底可读。 */
+/** Tags use a light background with dark text: text takes a darker shade of the same hue to stay readable on white. */
 export const RELATION_TAG_COLORS: Record<string, { fg: string; bg: string }> = {
   FRONTEND: { fg: '#0958d9', bg: 'rgba(24, 144, 255, 0.12)' },
   BACKEND: { fg: '#237804', bg: 'rgba(82, 196, 26, 0.14)' },

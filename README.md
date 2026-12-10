@@ -1,5 +1,5 @@
 <p align="left">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+  <strong>English</strong> · <a href="README.zh-CN.md">Chinese edition</a>
 </p>
 
 <p align="center">
@@ -100,7 +100,7 @@ Use the equivalent model name provided by the selected executor.
   </a>
 </p>
 
-To connect an executor, follow the [client Runtime guide (Chinese)](docs/runtime-usage.md).
+To connect an executor, follow the [client Runtime guide](docs/runtime-usage.md).
 
 See the [changelog](CHANGELOG.md) for release highlights and upgrade notes.
 

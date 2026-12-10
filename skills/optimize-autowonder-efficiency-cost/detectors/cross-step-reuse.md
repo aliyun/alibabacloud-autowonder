@@ -1,17 +1,17 @@
-# 跨步骤复用检测
+# Cross-Step Reuse Detection
 
-## 方法
+## Method
 
-1. 从 `artifact.sealed` 事件获取每步的 sealed fileCount 和路径
-2. 从下一步的 agent 事件中检查:是否有同名文件被 Write 或同样命令被 Bash
-3. 如果是 → 标记为"重做了上一步的工作"
+1. From the `artifact.sealed` event, get each step's sealed `fileCount` and paths
+2. In the next step's agent events, check: is a file with the same name Written again, or the same command run via Bash again
+3. If so → mark as "redid the previous step's work"
 
-## 判据
+## Criteria
 
-- `accepted/` 目录里有文件 X → 下一步又 Write 了文件 X → 重做
-- 上一步跑了 `vitest run src/features/sdlc` → 下一步又跑同一命令 → 重做
+- File X exists in the `accepted/` directory → the next step Writes file X again → redo
+- The previous step ran `vitest run src/features/sdlc` → the next step runs the same command again → redo
 
-## 例外
+## Exceptions
 
-- 下一步需要**验证**上一步的产出(如 QA 验证 DEV 的代码)→ 跑同类型测试是正当的
-- 但 CR 跑测试不是正当的(CR 是评审,不是验证)
+- The next step needs to **verify** the previous step's output (e.g., QA verifying DEV's code) → running the same type of test is legitimate
+- But CR running tests is not legitimate (CR is review, not verification)

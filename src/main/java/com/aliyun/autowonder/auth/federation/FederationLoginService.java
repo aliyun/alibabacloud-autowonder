@@ -18,9 +18,11 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * 联合登录编排：发起（生成 state 并落库一次性状态）→ 回调（适配器校验 + 建立/读取绑定，
- * 必要时自动建号）→ 换发 AW 会话。协议细节收在适配器，绑定语义收在 {@link FederatedIdentityService}，
- * 会话签发与密码登录共用 {@link SessionIssuanceService}，本类只负责流程衔接。
+ * Federation login orchestration: start (generate state and persist the one-time state) → callback
+ * (adapter verification + create/read binding, auto-provision an account when needed) → exchange for an
+ * AW session. Protocol details live in the adapters, binding semantics in {@link FederatedIdentityService},
+ * and session issuance is shared with password login via {@link SessionIssuanceService}; this class only
+ * wires the flow together.
  */
 @Service
 public class FederationLoginService {
@@ -62,25 +64,26 @@ public class FederationLoginService {
         this.attributeSyncService = attributeSyncService;
     }
 
-    /** 登录入口：返回 IdP 授权地址，浏览器直接跳转。 */
+    /** Login entry: returns the IdP authorization URL; the browser redirects to it directly. */
     public String startLogin(Long providerId) {
         return startLogin(providerId, null);
     }
 
-    /** 登录入口（带站内回跳目标）：目标由调用方传入后立即校验并随 state 落库。 */
+    /** Login entry (with a same-site return target): the target is validated immediately after the caller passes it in and persisted with the state. */
     public String startLogin(Long providerId, String returnPath) {
         return start(providerId, FederationLoginState.Purpose.LOGIN, null, returnPath);
     }
 
-    /** 受保护的绑定发起：以当前登录用户为目标，回调时建立新绑定而不是登录。 */
+    /** Protected binding start: targets the current signed-in user; the callback creates a new binding instead of logging in. */
     public String startBinding(Long userId, Long providerId) {
         return start(providerId, FederationLoginState.Purpose.BINDING, userId, null);
     }
 
     /**
-     * 回调落点：state 一次性消费（校验 provider 归属）→ 适配器校验断言 →
-     * 已绑定则发 LOGIN 票据；未绑定且连接开启自动建号则先建号再发 LOGIN 票据，
-     * 否则发 BINDING 票据；绑定态直接完成绑定。返回值为前端完成页的相对地址。
+     * Callback landing: consume the state once (verify provider ownership) → adapter verifies the assertion →
+     * if bound, issue a LOGIN ticket; if unbound and the connection enables auto-provisioning, create the
+     * account first and then issue a LOGIN ticket, otherwise issue a BINDING ticket; in binding mode,
+     * complete the binding directly. The return value is the relative URL of the frontend completion page.
      */
     public String handleCallback(Long providerId, Map<String, String> parameters) {
         String state = parameters == null ? null : parameters.get("state");
@@ -96,7 +99,7 @@ public class FederationLoginService {
         String returnPath = AuthReturnPath.sanitize(loginState.getReturnPath());
         if (loginState.getPurpose() == FederationLoginState.Purpose.BINDING) {
             identityService.createBinding(identity, loginState.getBindUserId());
-            // 手动绑定同样按规则同步飞书身份；核心绑定事务已完成。
+            // Manual binding also syncs the Feishu identity by the same rules; the core binding transaction is already complete.
             attributeSyncService.syncFeishu(loginState.getBindUserId(), connection, identity);
             return completeUrl("?bound=1", returnPath);
         }
@@ -112,34 +115,35 @@ public class FederationLoginService {
                     + issueTicket(identity, FederationTicket.Purpose.BINDING, null, returnPath), returnPath);
         }
         if (!created) {
-            // 已删除账号的绑定记录仍可能残留：必须在任何登录副作用之前确认账号仍存在且可登录，
-            // 否则刷新登录时间和同步资料会把已软删除的关联身份重新激活。
+            // Binding records of deleted accounts may still linger: before any login side effects, confirm the
+            // account still exists and can sign in; otherwise refreshing the login time and syncing the profile
+            // would reactivate associated identities of soft-deleted accounts.
             FederatedIdentityService.requireActiveUser(userDao.findById(binding.getUserId()));
             identityService.touchLogin(binding, identity);
-            // 已有账号（原绑定或按用户名匹配）按映射补齐昵称/邮箱；用户名与绑定键永不自动改写。
+            // Existing accounts (original binding or matched by username) get nickname/email filled in per the mapping; the username and binding key are never rewritten automatically.
             attributeSyncService.syncProfile(binding.getUserId(), identity);
         }
-        // 建号/绑定事务提交后再同步属性；同步失败不阻断登录。
+        // Sync attributes only after the provisioning/binding transaction commits; a sync failure does not block login.
         attributeSyncService.syncFeishu(binding.getUserId(), connection, identity);
         return completeUrl("?ticket="
                 + issueTicket(identity, FederationTicket.Purpose.LOGIN, binding.getUserId(), returnPath),
                 returnPath);
     }
 
-    /** 用一次性 LOGIN 票据换 AW 会话（与密码登录签发完全相同的会话）。 */
+    /** Exchange a one-time LOGIN ticket for an AW session (exactly the same session as password login issues). */
     public LoginResponse completeLogin(String ticket) {
         FederationTicket data = stateStore.consumeTicket(ticket);
         if (data == null || data.getPurpose() != FederationTicket.Purpose.LOGIN) {
             throw new BizException(ErrorCode.FEDERATION_STATE_INVALID);
         }
-        // 停用策略：票据签发后连接/IdP 被停用，未完成的登录立即失效；已签发的 AW 会话不受影响。
+        // Disable policy: if the connection/IdP is disabled after the ticket was issued, unfinished logins expire immediately; already-issued AW sessions are unaffected.
         registryService.requireEnabledConnectionState(data.getProviderId());
         UserDO user = data.getUserId() == null ? null : userDao.findById(data.getUserId());
         FederatedIdentityService.requireActiveUser(user);
         return sessionIssuanceService.issue(user);
     }
 
-    /** 回调地址随连接固定：SAML 用 /acs（HTTP-POST 绑定），OIDC 用 /callback（授权码）。 */
+    /** The callback URL is fixed per connection: SAML uses /acs (HTTP-POST binding), OIDC uses /callback (authorization code). */
     public String callbackUrl(FederationConnectionDO connection) {
         String suffix = protocolOf(connection) == FederationProtocol.SAML2 ? "/acs" : "/callback";
         return brandingService.effectivePublicBaseUrl() + CALLBACK_PATH_PREFIX + connection.getId() + suffix;
@@ -150,7 +154,7 @@ public class FederationLoginService {
         try {
             return provisioningService.provision(identity, connection);
         } catch (SsoAccountProvisioningService.ProvisionRaceException e) {
-            // 并发首次登录：竞争失败方已整体回滚，改为读取胜出方建立的绑定。
+            // Concurrent first logins: the losing side has rolled back entirely, so read the binding created by the winner instead.
             FederatedIdentityDO raced = identityService.findBinding(identity);
             if (raced == null) {
                 throw new BizException(ErrorCode.FEDERATION_IDENTITY_CONFLICT);

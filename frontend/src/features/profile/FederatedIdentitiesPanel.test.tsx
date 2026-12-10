@@ -35,7 +35,7 @@ function identity(overrides: Record<string, unknown> = {}) {
   return {
     id: 11,
     providerId: 7,
-    providerName: '企业 ADFS',
+    providerName: 'Enterprise ADFS',
     protocol: 'SAML2',
     issuer: 'https://adfs.corp.example/adfs',
     subject: 'subject-001',
@@ -48,7 +48,7 @@ function identity(overrides: Record<string, unknown> = {}) {
 }
 
 function provider(overrides: Record<string, unknown> = {}) {
-  return { providerId: 7, name: '企业 ADFS', protocol: 'SAML2', idpName: 'adfs.corp.example', ...overrides };
+  return { providerId: 7, name: 'Enterprise ADFS', protocol: 'SAML2', idpName: 'adfs.corp.example', ...overrides };
 }
 
 function imIdentityPayload() {
@@ -74,9 +74,9 @@ describe('FederatedIdentitiesPanel', () => {
     useAuthStore.getState().clear();
     server.use(
       http.get('/api/users/me/im-identities', () => HttpResponse.json(imIdentityPayload())),
-      // 设置页头部会拉取资料与邮箱验证策略，与本页用例无关但要避免 MSW 未处理请求
+      // The settings page header fetches the profile and email verification policy; unrelated to this page's cases but needed to avoid unhandled MSW requests.
       http.get('/api/users/me/profile', () => HttpResponse.json(payload({
-        id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@corp.example', phone: null, emailVerified: false,
+        id: 1, username: 'alice', nickname: 'Alice', email: 'alice@corp.example', phone: null, emailVerified: false,
       }))),
       http.get('/api/auth/email-verification/policy', () => HttpResponse.json(payload({
         verificationEnabled: false, suffixRestrictionEnabled: false, allowedSuffixes: [],
@@ -96,15 +96,15 @@ describe('FederatedIdentitiesPanel', () => {
 
     renderProfileTab();
 
-    expect(await screen.findByText('企业 ADFS')).toBeInTheDocument();
+    expect(await screen.findByText('Enterprise ADFS')).toBeInTheDocument();
     expect(screen.getByText('alice@corp.example')).toBeInTheDocument();
     expect(screen.getByText('SAML2')).toBeInTheDocument();
     expect(screen.getByTestId('federated-identity-11')).toBeInTheDocument();
     expect(screen.queryByTestId('federated-empty')).not.toBeInTheDocument();
     expect(screen.queryByTestId('federated-bind-7')).not.toBeInTheDocument();
     expect(await screen.findByTestId('federated-bind-9')).toBeInTheDocument();
-    expect(screen.getByText('绑定 Contoso')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /企业身份/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Bind Contoso')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Enterprise identity/ })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('shows the empty hint and still offers every enabled provider', async () => {
@@ -115,21 +115,21 @@ describe('FederatedIdentitiesPanel', () => {
     renderProfileTab();
 
     expect(await screen.findByTestId('federated-empty')).toBeInTheDocument();
-    expect(screen.getByText('尚未绑定企业身份')).toBeInTheDocument();
+    expect(screen.getByText('No enterprise identity is bound yet')).toBeInTheDocument();
     expect(await screen.findByTestId('federated-bind-7')).toBeInTheDocument();
   });
 
   it('surfaces the backend message when identities cannot be loaded', async () => {
     server.use(
       http.get('/api/users/me/federated-identities', () => {
-        return HttpResponse.json(fail('10002', '读取失败，请稍后重试'), { status: 500 });
+        return HttpResponse.json(fail('10002', 'Read failed. Please try again later'), { status: 500 });
       }),
     );
 
     renderProfileTab();
 
-    expect(await screen.findByText('企业身份加载失败')).toBeInTheDocument();
-    expect(screen.getByText('读取失败，请稍后重试')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load enterprise identities')).toBeInTheDocument();
+    expect(screen.getByText('Read failed. Please try again later')).toBeInTheDocument();
     expect(screen.queryByTestId('federated-empty')).not.toBeInTheDocument();
   });
 
@@ -160,7 +160,7 @@ describe('FederatedIdentitiesPanel', () => {
         provider({ providerId: 9, name: 'Contoso', protocol: 'OIDC', idpName: 'entra.example' }),
       ]))),
       http.post('/api/users/me/federated-identities/bind-start', () => {
-        return HttpResponse.json(fail('36009', '企业登录方式不可用'), { status: 400 });
+        return HttpResponse.json(fail('36009', 'Enterprise sign-in method is unavailable'), { status: 400 });
       }),
     );
 
@@ -168,7 +168,7 @@ describe('FederatedIdentitiesPanel', () => {
 
     await userEvent.click(await screen.findByTestId('federated-bind-9'));
 
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('企业登录方式不可用'));
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('Enterprise sign-in method is unavailable'));
     expect(successMock).not.toHaveBeenCalled();
   });
 
@@ -186,7 +186,7 @@ describe('FederatedIdentitiesPanel', () => {
 
     await userEvent.click(await screen.findByTestId('federated-bind-9'));
 
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('无法发起绑定，请稍后重试'));
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('Could not start binding. Please try again later.'));
   });
 
   it('unbinds an identity after confirmation and refreshes the list', async () => {
@@ -209,10 +209,10 @@ describe('FederatedIdentitiesPanel', () => {
     expect(listCalls).toBe(1);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /^解\s*绑$/ }));
-    await user.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await user.click(screen.getByRole('button', { name: /^Unbind$/ }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm unbind' }));
 
-    await waitFor(() => expect(successMock).toHaveBeenCalledWith('企业身份已解绑'));
+    await waitFor(() => expect(successMock).toHaveBeenCalledWith('Enterprise identity unbound'));
     expect(deletedId).toBe('11');
     await waitFor(() => expect(listCalls).toBe(2));
   });
@@ -221,7 +221,7 @@ describe('FederatedIdentitiesPanel', () => {
     server.use(
       http.get('/api/users/me/federated-identities', () => HttpResponse.json(payload([identity()]))),
       http.delete('/api/users/me/federated-identities/:id', () => {
-        return HttpResponse.json(fail('36010', '该身份正在被其他账号使用'), { status: 409 });
+        return HttpResponse.json(fail('36010', 'This identity is already in use by another account'), { status: 409 });
       }),
     );
 
@@ -230,10 +230,10 @@ describe('FederatedIdentitiesPanel', () => {
     await screen.findByTestId('federated-identity-11');
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /^解\s*绑$/ }));
-    await user.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await user.click(screen.getByRole('button', { name: /^Unbind$/ }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm unbind' }));
 
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('该身份正在被其他账号使用'));
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('This identity is already in use by another account'));
     expect(successMock).not.toHaveBeenCalled();
     expect(screen.getByTestId('federated-identity-11')).toBeInTheDocument();
   });

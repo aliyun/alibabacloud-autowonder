@@ -75,7 +75,7 @@ class ConversationTurnEventServiceTest {
         assertTrue(page.rows().get(0).getPayloadFragment().contains("[REDACTED]"));
     }
 
-    /** QA-B1：元数据在预算内，但 JSON 转义膨胀后整页超预算 → 显式 42001。 */
+    /** QA-B1: metadata within budget, but the whole page exceeds the budget after JSON-escape inflation → explicit 42001. */
     @Test
     void encodedEscapesOverflowTheLegacyBudgetWithExplicitTooLarge() {
         var conversation = new AgentConversationDO();
@@ -109,7 +109,7 @@ class ConversationTurnEventServiceTest {
         verify(eventDao).listPayloadsByIds(ids, ConversationEventDisplayBudget.LEGACY_RESPONSE_BYTES);
     }
 
-    /** CR-1：澄清频道保留 thinking 原文与工具 payload，不套平台投影。 */
+    /** CR-1: the clarification channel keeps raw thinking content and tool payloads, without the platform projection. */
     @Test
     void clarificationLegacyReadKeepsTheAuthorisedRawContent() {
         var conversation = new AgentConversationDO();
@@ -120,7 +120,7 @@ class ConversationTurnEventServiceTest {
                 ; meta.setEventSeq(1L); meta.setChunkIndex(0); meta.setChunkCount(1)
                 ; meta.setEventType("thinking"); meta.setPayloadBytes(40L);
         var payload = new AgentConversationTurnEventDO();
-        payload.setId(1L); payload.setPayloadFragment("{\"content\":\"思考原文\",\"token\":\"secret-value\"}");
+        payload.setId(1L); payload.setPayloadFragment("{\"content\":\"raw thinking text\",\"token\":\"secret-value\"}");
         when(eventDao.listByTurnMeta(1L, 10L, 20L, ConversationTurnEventService.MAX_TURN_EVENTS))
                 .thenReturn(List.of(meta));
         when(eventDao.listPayloadsByIds(List.of(1L), ConversationEventDisplayBudget.LEGACY_RESPONSE_BYTES))
@@ -130,11 +130,11 @@ class ConversationTurnEventServiceTest {
 
         assertEquals(1, rows.size());
         assertEquals("thinking", rows.get(0).getEventType());
-        assertEquals("{\"content\":\"思考原文\",\"token\":\"secret-value\"}", rows.get(0).getPayloadFragment());
+        assertEquals("{\"content\":\"raw thinking text\",\"token\":\"secret-value\"}", rows.get(0).getPayloadFragment());
         assertFalse(rows.get(0).getPayloadFragment().contains("PROCESSING"));
     }
 
-    /** CR-1：平台频道仍按既有脱敏投影。 */
+    /** CR-1: the platform channel still uses the existing redacting projection. */
     @Test
     void platformLegacyReadStillProjectsAndRedacts() {
         var conversation = new AgentConversationDO();
@@ -405,8 +405,9 @@ class ConversationTurnEventServiceTest {
     }
 
     /**
-     * S15：历史轮次「查看执行详情」按需拉取。执行器无合并节流，一个 token 级
-     * chunk 就是一行记录，所以查询必须带上限而不是裸 SELECT 全表分区。
+     * S15: on-demand fetch of "view execution details" for historical turns. The executor does no merge
+     * throttling and one token-level chunk is one row, so the query must carry a cap instead of a bare
+     * SELECT over the whole table partition.
      */
     @Test
     void listEventsByTurnDelegatesWithBoundedLimit() {
@@ -420,7 +421,7 @@ class ConversationTurnEventServiceTest {
         assertTrue(ConversationTurnEventService.MAX_TURN_EVENTS > 0);
     }
 
-    /** S17：acp_* 事件走既有分片管道落库；业务控制消息保持原推送，纯展示快照改走有界通知。 */
+    /** S17: acp_* events persist through the existing shard pipeline; business control messages keep their original push, while pure display snapshots switch to bounded notifications. */
     @Test
     void persistsAcpEventTypesAndPushesOnlyControlMessages() {
         activeTurn();
@@ -441,12 +442,12 @@ class ConversationTurnEventServiceTest {
                 anyString(), anyString());
     }
 
-    /** event_type 是 VARCHAR(32)，超长会在插入时被静默截断或直接报错。 */
+    /** event_type is VARCHAR(32); overlong values are silently truncated or error outright on insert. */
     @Test
     void everyNewEventTypeFitsTheEventTypeColumn() {
         for (String eventType : List.of("acp_plan", "acp_commands", "acp_elicitation",
                 "acp_elicitation_resolved")) {
-            assertTrue(eventType.length() <= 32, eventType + " 超出 event_type VARCHAR(32)");
+            assertTrue(eventType.length() <= 32, eventType + " exceeds event_type VARCHAR(32)");
         }
     }
 
@@ -471,8 +472,9 @@ class ConversationTurnEventServiceTest {
     }
 
     /**
-     * 只拦 acp_elicitation* 前缀：plan 与 commands 是纯展示数据，事件表本身就是
-     * 它们的持久化载体，落挂起表毫无意义。既有 7 类事件同样不能被拦（回归保护）。
+     * Intercept only the acp_elicitation* prefix: plan and commands are pure display data whose
+     * persistence carrier is the event table itself, so landing them in the pending table is
+     * meaningless. The existing 7 event types must not be intercepted either (regression protection).
      */
     @Test
     void doesNotDispatchNonElicitationEventsToElicitationService() {
@@ -487,7 +489,7 @@ class ConversationTurnEventServiceTest {
                 anyString());
     }
 
-    /** 分片事件必须重组完整后才分派一次，否则卡片 service 会拿到半截 JSON。 */
+    /** Sharded events must be fully reassembled before a single dispatch, otherwise the card service receives half a JSON. */
     @Test
     void dispatchesChunkedElicitationEventOnlyOnceAfterReassembly() {
         activeTurn();
@@ -509,7 +511,7 @@ class ConversationTurnEventServiceTest {
                 "{\"data\":{\"requestId\":\"req-1\"}}");
     }
 
-    /** 守卫剩余的两个分支：类型缺失会 NPE，载荷缺失会让卡片 service 拿到空内容。 */
+    /** Guard the remaining two branches: a missing type would NPE, and a missing payload would hand the card service empty content. */
     @Test
     void doesNotDispatchWhenEventTypeOrPayloadIsNull() {
         activeTurn();
@@ -520,7 +522,7 @@ class ConversationTurnEventServiceTest {
         verify(elicitationService, never()).onEvent(anyLong(), anyLong(), anyLong(), any(), any());
     }
 
-    /** 卡片落库失败不该拖累事件流：浏览器仍要看到这条事件。 */
+    /** A card persistence failure must not drag down the event stream: the browser still needs to see this event. */
     @Test
     void keepsPublishingWhenElicitationServiceThrows() {
         activeTurn();
@@ -533,7 +535,7 @@ class ConversationTurnEventServiceTest {
         verify(publisher).publish(anyLong(), eq(10L), anyLong(), anyInt(), anyLong(), anyString(), anyString());
     }
 
-    /** 卡片 service 缺失（老部署 / 精简上下文）时事件流照常，沿用既有的空值容忍。 */
+    /** With the card service missing (old deployments / slim contexts), the event stream proceeds as usual, keeping the existing null tolerance. */
     @Test
     void toleratesMissingElicitationService() {
         ConversationTurnEventService bare = new ConversationTurnEventService(eventDao, convDao, turnDao);

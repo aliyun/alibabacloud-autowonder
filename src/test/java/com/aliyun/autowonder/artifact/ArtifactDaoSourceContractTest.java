@@ -43,7 +43,7 @@ class ArtifactDaoSourceContractTest {
         String mark = statement(xml, "update", "markExternalExposed");
         assertTrue(mark.contains("tenant_id = #{tenantId} AND workitem_id = #{workitemId} AND id = #{id}"));
         assertTrue(mark.contains("external_share_ref = #{externalShareRef}"));
-        // 快照只在首次暴露写入，重复暴露不得覆盖既有快照
+        // The snapshot is written only on first exposure; repeated exposures must not overwrite the existing snapshot
         assertTrue(mark.contains("external_share_ref IS NULL"));
         for (String id : new String[]{"listExternalExposed", "findExternalExposed"}) {
             String query = statement(xml, "select", id);

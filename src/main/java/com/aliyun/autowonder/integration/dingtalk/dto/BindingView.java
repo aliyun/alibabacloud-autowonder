@@ -12,7 +12,7 @@ public class BindingView {
     private Long routeVersion;
     private Integer version;
     private String appKey;
-    private String appSecretMasked; // 脱敏,不回传明文
+    private String appSecretMasked; // masked; the plaintext is never returned
     private String robotCode;
     private Long agentId;
     private String transportMode;
@@ -25,5 +25,5 @@ public class BindingView {
     private String status;
     private Date lastSuccessAt;
     private String lastError;
-    private String callbackUrl; // 回调地址提示(含 token)
+    private String callbackUrl; // callback URL hint (includes the token)
 }

@@ -318,7 +318,7 @@ check st_summary 200 any "scheduled-task module enabled by the community default
 
 # --- 7. workspace edit (new this cycle) --------------------------------------
 # The endpoint is optimistic-lock guarded: `version` is mandatory. Omitting it
-# yields 400 "version 不能为空", which reads like a product defect but is a
+# yields 400 "version is required.", which reads like a product defect but is a
 # malformed request, so the version is taken from the read-back above.
 WS_VERSION="$(json_get "$OUT/ws_current.json" data.version)"
 [[ -n "$WS_VERSION" ]] || { echo "FATAL: no workspace version to send"; exit 1; }

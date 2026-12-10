@@ -15,9 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * squad_copy_operation 的迁移脚本、全量 schema 与租户改写白名单必须始终对齐：
- * 复制请求天生跨空间（源空间发起、目标空间回填），一旦被 TenantInterceptor 追加单空间条件，
- * 回放与补偿查询会在运行期直接报未知列/查不到记录。
+ * The migration script, full schema, and tenant-rewriting whitelist for squad_copy_operation must always stay aligned:
+ * copy requests are inherently cross-workspace (initiated in the source workspace, backfilled in the target workspace).
+ * If TenantInterceptor appends a single-workspace condition, replay and compensation queries would fail at runtime
+ * with unknown columns or missing records.
  */
 class SquadCopyOperationSchemaContractTest {
 
@@ -31,7 +32,7 @@ class SquadCopyOperationSchemaContractTest {
         Set<String> schemaColumns = columnsOf(tableDefinition(Files.readString(SCHEMA)));
 
         assertEquals(migrationColumns, schemaColumns,
-                "运维按 migration 建表、排查看全量 schema，两者列不一致会直接误判线上结构");
+                "operations creates tables from the migration while troubleshooting reads the full schema; mismatched columns would directly misjudge the live structure");
         assertEquals(Set.of("id", "source_workspace_id", "source_squad_id", "user_id", "request_id",
                 "target_workspace_id", "request_fingerprint", "source_snapshot_ref", "status",
                 "target_squad_id", "error_code", "error_message", "resource_cleanup_json",
@@ -44,28 +45,28 @@ class SquadCopyOperationSchemaContractTest {
                 + "(source_workspace_id, user_id, request_id, target_workspace_id)";
 
         assertTrue(tableDefinition(Files.readString(MIGRATION)).contains(expected),
-                "重复 (用户, 源空间, 请求标识, 目标空间) 必须被唯一键挡住，实际: "
+                "duplicate (user, source workspace, request id, target workspace) must be blocked by the unique key, actual: "
                         + tableDefinition(Files.readString(MIGRATION)));
         assertTrue(tableDefinition(Files.readString(SCHEMA)).contains(expected),
-                "全量 schema 必须保留同一唯一键");
+                "the full schema must keep the same unique key");
     }
 
     @Test
     void requestIdentityIsCaseSensitive() throws Exception {
-        // request_id 是客户端生成的标识：ascii_bin 排序规则保证大小写不同的标识是不同请求，
-        // 避免 ci 规则把 "AbC" 与 "abc" 判为重复而互相遮蔽幂等结果。
+        // request_id is a client-generated identifier: the ascii_bin collation guarantees that ids differing only in case are different requests,
+        // preventing a ci collation from treating "AbC" and "abc" as duplicates and masking each other's idempotent results.
         assertTrue(tableDefinition(Files.readString(MIGRATION))
                         .contains("COLLATE ascii_bin"),
-                "request_id 与摘要列必须大小写敏感");
+                "request_id and digest columns must be case-sensitive");
         assertTrue(tableDefinition(Files.readString(SCHEMA))
                         .contains("COLLATE ascii_bin"),
-                "request_id 与摘要列必须大小写敏感");
+                "request_id and digest columns must be case-sensitive");
     }
 
     @Test
     void tableStaysOutsideTenantRewriting() throws Exception {
         assertFalse(TenantTables.TABLES.contains("squad_copy_operation"),
-                "复制记录跨空间查询，纳入租户改写会让回放与补偿语句带上错误的单空间条件");
+                "copy records are queried across workspaces; including them in tenant rewriting would give replay and compensation statements a wrong single-workspace condition");
     }
 
     private static String tableDefinition(String sql) {
@@ -76,7 +77,7 @@ class SquadCopyOperationSchemaContractTest {
         return matcher.group(1);
     }
 
-    /** 只取列定义行：索引行以 PRIMARY / UNIQUE / KEY 开头，不会命中行首小写列名。 */
+    /** Takes only column definition lines: index lines start with PRIMARY / UNIQUE / KEY and never match a lowercase column name at line start. */
     private static Set<String> columnsOf(String tableDefinition) {
         Set<String> columns = new LinkedHashSet<>();
         Matcher matcher = Pattern.compile("(?m)^\\s*([a-z][a-z_0-9]*)\\s").matcher(tableDefinition);

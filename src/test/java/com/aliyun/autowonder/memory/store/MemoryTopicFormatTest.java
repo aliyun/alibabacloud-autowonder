@@ -15,17 +15,17 @@ class MemoryTopicFormatTest {
     }
 
     @Test void unsafeTitleCannotBreakIndexAndLongHookKeepsLink() {
-        String index = MemoryTopicFormat.upsertIndex("", "manual_1.md", "发布 [约定]\n下一行",
-                "同步时参考".repeat(100));
+        String index = MemoryTopicFormat.upsertIndex("", "manual_1.md", "Release [convention]\nnext line",
+                "Reference when syncing".repeat(100));
         assertEquals(1, index.lines().count());
         assertTrue(index.contains("](manual_1.md)"));
         assertTrue(MemoryIndexPolicy.validateIndex(index, p -> p.equals("manual_1.md")).isEmpty());
     }
 
     @Test void preservesBodyWhitespaceAndUnknownMetadataOnEdit() {
-        String body = "  前导空格\n正文\n\n";
-        String original = "---\ntype: reference\nsource_memory_id: 41\ntitle: 旧标题\n---\n" + body;
-        String edited = MemoryTopicFormat.render("legacy_41", "feedback", "新标题", "同步时",
+        String body = "  Leading spaces\nBody\n\n";
+        String original = "---\ntype: reference\nsource_memory_id: 41\ntitle: Old title\n---\n" + body;
+        String edited = MemoryTopicFormat.render("legacy_41", "feedback", "New title", "When syncing",
                 body, MemoryTopicFormat.parse(original).metadata());
         assertTrue(edited.endsWith("\n---\n" + body));
         assertEquals(41, MemoryTopicFormat.parse(edited).metadata().get("source_memory_id"));
@@ -34,21 +34,21 @@ class MemoryTopicFormatTest {
     }
 
     @Test void upsertAndRemoveOnlyChangeTargetEntry() {
-        String before = "- [Other](other.md) — 保留说明\n- [Old](legacy_1.md) — old\n";
-        String updated = MemoryTopicFormat.upsertIndex(before, "legacy_1.md", "新标题", "新用途");
-        assertEquals("- [Other](other.md) — 保留说明\n- [新标题](legacy_1.md) — 新用途\n", updated);
-        assertEquals("- [Other](other.md) — 保留说明\n", MemoryTopicFormat.removeIndex(updated, "legacy_1.md"));
+        String before = "- [Other](other.md) — Kept description\n- [Old](legacy_1.md) — old\n";
+        String updated = MemoryTopicFormat.upsertIndex(before, "legacy_1.md", "New title", "New purpose");
+        assertEquals("- [Other](other.md) — Kept description\n- [New title](legacy_1.md) — New purpose\n", updated);
+        assertEquals("- [Other](other.md) — Kept description\n", MemoryTopicFormat.removeIndex(updated, "legacy_1.md"));
     }
 
     @Test void parsesOnlyFrontmatterNotBodyFields() {
-        var parsed = MemoryTopicFormat.parse("---\ntype: project\ntitle: 正确\n---\n标题\ntitle: 错误\n");
-        assertEquals("正确", parsed.metadata().get("title"));
-        assertEquals("标题\ntitle: 错误\n", parsed.body());
+        var parsed = MemoryTopicFormat.parse("---\ntype: project\ntitle: Correct\n---\nTitle\ntitle: Wrong\n");
+        assertEquals("Correct", parsed.metadata().get("title"));
+        assertEquals("Title\ntitle: Wrong\n", parsed.body());
     }
 
     @Test void yamlSpecialCharactersRemainLiteral() {
-        String value = "标题: \"quoted\" # note";
-        String content = MemoryTopicFormat.render("manual_1", "user", value, "当我说 yes: no", "正文", Map.of());
+        String value = "Title: \"quoted\" # note";
+        String content = MemoryTopicFormat.render("manual_1", "user", value, "When I say yes: no", "Body", Map.of());
         assertEquals(value, MemoryTopicFormat.parse(content).metadata().get("title"));
     }
 }

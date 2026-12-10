@@ -10,12 +10,13 @@ import { BRANDING_QUERY_KEY } from '@/features/platform/brandingApi';
 import { i18n } from '@/shared/i18n';
 import { copyTextToClipboard } from '@/shared/lib/clipboard';
 
-/** 为什么单独开一个文件而不是加进 WorkitemDetailPage.test.tsx：
- *  那个文件 57 个用例共用一套 msw handler 与轮询，跑同一提交会随机红 2~21 条
- *  （master 上同样如此），把「右栏白底」这条唯一的守卫放进去等于让它随机失效。
- *  这里只留静态请求、不进 clarify 模式的用例，因此是确定性的。 */
+/** Why this is a separate file instead of being added to WorkitemDetailPage.test.tsx:
+ *  that file's 57 cases share one set of msw handlers and polling, so the same commit
+ *  randomly fails 2~21 of them (same on master); putting the single "right panel white
+ *  background" guard in there would make it randomly ineffective.
+ *  Here we keep only static-request cases that never enter clarify mode, so it is deterministic. */
 
-// 拦库函数而不是 stub navigator.clipboard——降级分支已由 shared/lib/clipboard.test.ts 覆盖。
+// Mock the library function instead of stubbing navigator.clipboard — the fallback branch is already covered by shared/lib/clipboard.test.ts.
 vi.mock('@/shared/lib/clipboard', () => ({
   copyTextToClipboard: vi.fn().mockResolvedValue(true),
 }));
@@ -23,9 +24,9 @@ vi.mock('@/shared/lib/clipboard', () => ({
 const copyMock = vi.mocked(copyTextToClipboard);
 
 const mockWorkitem = {
-  id: '1', workType: 'REQ', title: '跨境支付重构', contentMd: '# 背景',
-  templateId: null, statusNodeId: null, statusName: '开发中', sdlcId: '10',
-  sdlcName: '标准流程', assigneeType: 'AGENT', assigneeRef: '100',
+  id: '1', workType: 'REQ', title: 'Cross-border payment refactoring', contentMd: '# Background',
+  templateId: null, statusNodeId: null, statusName: 'In Development', sdlcId: '10',
+  sdlcName: 'Standard process', assigneeType: 'AGENT', assigneeRef: '100',
   assigneeName: 'Coder-01', priority: 1, version: 3,
   gmtCreate: '2026-07-01T10:00:00Z', gmtModified: '2026-07-09T12:00:00Z',
 };
@@ -34,7 +35,7 @@ function ok<T>(data: T) {
   return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data });
 }
 
-/** 只覆盖详情页首屏发起的请求；返回空集合让轮询条件不成立，避免二轮请求带来时序抖动。 */
+/** Covers only the requests fired on the detail page's first screen; returning empty collections keeps the polling condition false, avoiding timing jitter from a second round of requests. */
 function surfaceHandlers() {
   return [
     http.get('/api/workitems/1/dispatch-requests', () => ok([])),
@@ -46,13 +47,13 @@ function surfaceHandlers() {
     http.get('/api/workitems/1/clarification', () => ok(null)),
     http.get('/api/workitems/1/artifacts', () => ok([])),
     http.get('/api/workitems/1/requirement-documents', () => ok([])),
-    // 详情页首屏会渲染 RecoveryControls，它拉 /recovery；漏了它 msw 会以 error 策略
-    // 抛未处理请求拒绝，vitest 记为 unhandled error 并提示可能造成假阳性。
+    // The detail page's first screen renders RecoveryControls, which fetches /recovery; without it msw's error strategy
+    // throws an unhandled request rejection, which vitest records as an unhandled error and warns may cause false positives.
     http.get('/api/workitems/1/recovery', () => ok({ closed: false, executions: [] })),
   ];
 }
 
-/** 私有化部署的品牌配置：分享链接必须落在这个域名上，而不是代码里的内网默认值。 */
+/** Branding for a private deployment: the share link must land on this domain, not the intranet default in the code. */
 function privateDeploymentBrandingHandler() {
   return http.get('/api/platform/branding/public', () => ok({
     platformName: 'AutoWonder',
@@ -93,9 +94,9 @@ describe('WorkitemDetailPage right panel surface', () => {
     server.use(...surfaceHandlers());
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactoring' })).toBeInTheDocument();
 
-    // 详情容器使用公共外观令牌，随深浅主题一起切换。
+    // The detail container uses shared appearance tokens and switches with the light/dark theme.
     const panel = screen.getByTestId('workitem-right-panel');
     expect(panel).toHaveStyle({ overflowY: 'auto' });
     expect(panel).toHaveStyle({ flexShrink: 0 });
@@ -105,17 +106,17 @@ describe('WorkitemDetailPage right panel surface', () => {
     server.use(...surfaceHandlers(), privateDeploymentBrandingHandler());
     const { queryClient } = renderPage();
 
-    expect(await screen.findByRole('heading', { name: '跨境支付重构' })).toBeInTheDocument();
-    // 品牌数据落缓存后再点：早一步点击会走 origin 兜底，断言就成了时序赌博
+    expect(await screen.findByRole('heading', { name: 'Cross-border payment refactoring' })).toBeInTheDocument();
+    // Click only after the branding data lands in the cache: clicking earlier falls back to origin, making the assertion a timing gamble
     await waitFor(() => expect(queryClient.getQueryData(BRANDING_QUERY_KEY))
       .toMatchObject({ domain: 'https://wonder.example.com' }));
 
     fireEvent.click(screen.getByTestId('workitem-share-button'));
 
-    expect(copyMock).toHaveBeenCalledWith('https://wonder.example.com/workitems/1 《跨境支付重构》');
-    // 把 ✓ 反馈的状态更新冲掉，免得 act 警告漏到下一个用例
+    expect(copyMock).toHaveBeenCalledWith('https://wonder.example.com/workitems/1 《Cross-border payment refactoring》');
+    // Flush the ✓ feedback state update so act warnings don't leak into the next case
     await act(async () => {});
-    expect(screen.getByTestId('workitem-share-button')).toHaveTextContent('已复制');
+    expect(screen.getByTestId('workitem-share-button')).toHaveTextContent('Copied');
   });
 });
 
@@ -125,7 +126,7 @@ it('projects the backend external assignee marker from the held detail response 
   useAuthStore.getState().clear();
   useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
   let calls = 0;
-  const raw = 'JIRA 用户（ID: null）';
+  const raw = 'JIRA user (ID: null)';
   const fixture = { ...mockWorkitem, assigneeType: 'EXTERNAL', assigneeName: raw, assigneeDisplayName: raw,
     assigneeNameFallback: { provider: 'JIRA', subjectId: null, displayName: null } };
   server.use(http.get('/api/workitems/1', () => { calls++; return ok(fixture); }), ...surfaceHandlers());

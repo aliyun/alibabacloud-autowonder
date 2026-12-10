@@ -18,7 +18,7 @@ import {
   type ChiefOpenRequest,
 } from './bridge';
 
-const PROMPT = '请初始化当前工作空间，并引导我完成软件研发交付所需的配置。';
+const PROMPT = 'Please initialize the current workspace and guide me through the configuration required for software delivery.';
 
 function envelope<T>(data: T) {
   return { success: true, code: '0', message: '', data, traceId: null };
@@ -83,7 +83,7 @@ function serveSkip(result: 'ok' | 'fail' = 'ok') {
   }));
 }
 
-/** 模拟真实 Chief 面板的打开门控：讲解条只存在于已打开的面板里。 */
+/** Simulates the real Chief panel's open gating: the explainer strip only exists inside an opened panel. */
 function GuideSurface() {
   const [open, setOpen] = useState(false);
   useEffect(() => subscribeChiefOpenPanel(() => setOpen(true)), []);
@@ -111,7 +111,7 @@ beforeEach(() => {
   subscribeChiefOpenPanel(request => opens.push(request));
   useAuthStore.getState().clear();
   useAuthStore.getState().setUser({ id: 7, username: 'owner', nickname: 'Owner', email: '' });
-  useAuthStore.getState().setCurrentWorkspace({ id: 1, name: '新空间', description: '' }, 'ADMIN');
+  useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'New workspace', description: '' }, 'ADMIN');
   serveAdvance();
 });
 
@@ -125,8 +125,8 @@ describe('WorkspaceGuideHost', () => {
   it('starts the access phase only after clicking the setup button', async () => {
     serveGuide(guide({ status: 'PENDING', stage: 1, substep: 0, version: 0 }));
     mount();
-    const start = await screen.findByRole('button', { name: '开始配置 Chief' });
-    expect(screen.getByText('新空间初始化 · 1/3')).toBeInTheDocument();
+    const start = await screen.findByRole('button', { name: 'Set up Chief' });
+    expect(screen.getByText('New workspace setup · 1/3')).toBeInTheDocument();
     expect(opens).toHaveLength(0);
 
     fireEvent.click(start);
@@ -141,11 +141,11 @@ describe('WorkspaceGuideHost', () => {
     serveGuide(guide({ status: 'IN_PROGRESS', stage: 1, substep: 0, version: 3 }));
     registerGuideSendPreparation(vi.fn().mockResolvedValue({ conversationId: 88, clientMessageId: 'message-1' }));
     mount();
-    await screen.findByText('接入执行器');
+    await screen.findByText('Connect executor');
 
     act(() => emitGuideEvent({ type: 'substep-completed' }));
     await waitFor(() => expect(putBodies[0]).toMatchObject({ stage: 1, substep: 1, version: 3 }));
-    expect(await screen.findByText(/等待执行器上线/)).toBeInTheDocument();
+    expect(await screen.findByText(/Waiting for the executor to come online/)).toBeInTheDocument();
 
     act(() => emitGuideEvent({ type: 'setup-ready' }));
     await waitFor(() => expect(putBodies[1]).toMatchObject({ stage: 2, substep: 0 }));
@@ -155,61 +155,61 @@ describe('WorkspaceGuideHost', () => {
     await waitFor(() => expect(opens[opens.length - 1]).toMatchObject({
       source: 'guide', expanded: false, conversationId: 88, clientMessageId: 'message-1', prefill: PROMPT,
     }));
-    expect(await screen.findByText(/初始化请求已预填到输入框/)).toBeInTheDocument();
+    expect(await screen.findByText(/The initialization request is prefilled/)).toBeInTheDocument();
   });
 
   it('restores a legacy stage 2 as the initialization phase and prefills once', async () => {
     serveGuide(guide({ stage: 2, version: 5 }));
     registerGuideSendPreparation(vi.fn().mockResolvedValue({ conversationId: 88, clientMessageId: 'message-1' }));
     mount();
-    await screen.findByText(/初始化请求已预填到输入框/);
+    await screen.findByText(/The initialization request is prefilled/);
 
     await waitFor(() => expect(putBodies).toHaveLength(1));
     expect(putBodies[0]).toMatchObject({ stage: 3, conversationId: 88, clientMessageId: 'message-1', version: 5 });
     expect(opens.filter(request => request.prefill !== null)).toHaveLength(1);
-    expect(screen.getByText('初始化').closest('.aw-guide-stepper-step')).toHaveClass('is-on');
+    expect(screen.getByText('Initialize').closest('.aw-guide-stepper-step')).toHaveClass('is-on');
   });
 
   it('never overwrites an existing draft and offers retry', async () => {
     serveGuide(stageSend());
     registerGuideSendPreparation(vi.fn().mockResolvedValue({ conversationId: 88, clientMessageId: 'message-1' }));
     mount();
-    await screen.findByText(/初始化请求已预填到输入框/);
+    await screen.findByText(/The initialization request is prefilled/);
     const opened = opens[opens.length - 1];
     act(() => opened.onPrefillResult?.(false));
-    expect(await screen.findByText('已有草稿，未覆盖。请先发送或清理草稿后点击重试。')).toBeInTheDocument();
+    expect(await screen.findByText('An existing draft was left untouched. Send or clear it, then retry.')).toBeInTheDocument();
 
     const before = opens.length;
-    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(opens.length).toBeGreaterThan(before));
-    expect(screen.queryByText('已有草稿，未覆盖。请先发送或清理草稿后点击重试。')).not.toBeInTheDocument();
+    expect(screen.queryByText('An existing draft was left untouched. Send or clear it, then retry.')).not.toBeInTheDocument();
   });
 
   it('blocks the handoff when the initialization capability is missing', async () => {
     serveGuide(stageSend({ capabilityReady: false }));
     registerGuideSendPreparation(vi.fn());
     mount();
-    expect(await screen.findByText('空间初始化能力尚未就绪，暂不能交接。请稍后重试。')).toBeInTheDocument();
+    expect(await screen.findByText('Workspace initialization is not available yet, so it cannot be handed off. Retry later.')).toBeInTheDocument();
     expect(opens[opens.length - 1]).toMatchObject({ expanded: false, conversationId: 88, prefill: PROMPT });
 
     act(() => emitGuideEvent({ type: 'send-succeeded', conversationId: 88, clientMessageId: 'message-1' }));
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(putBodies).toHaveLength(0);
-    expect(screen.getByText(/初始化请求已预填到输入框/)).toBeInTheDocument();
+    expect(screen.getByText(/The initialization request is prefilled/)).toBeInTheDocument();
   });
 
   it('completes the guide as soon as the send is accepted', async () => {
     serveGuide(stageSend());
     registerGuideSendPreparation(vi.fn());
     mount();
-    await screen.findByText(/初始化请求已预填到输入框/);
+    await screen.findByText(/The initialization request is prefilled/);
     act(() => emitGuideEvent({ type: 'send-succeeded', conversationId: 88, clientMessageId: 'message-1' }));
     await waitFor(() => expect(putBodies).toHaveLength(1));
     expect(putBodies[0]).toMatchObject({
       status: 'COMPLETED', stage: 4, conversationId: 88, clientMessageId: 'message-1',
     });
     await waitFor(() => expect(screen.queryByTestId('guide-strip')).not.toBeInTheDocument());
-    expect(await screen.findByText('引导已完成，Chief 已接手初始化，交付见工作台。')).toBeInTheDocument();
+    expect(await screen.findByText('Guide complete. Chief has the setup; see the workspace.')).toBeInTheDocument();
   });
 
   it('keeps a retry path when saving the accepted send fails', async () => {
@@ -217,11 +217,11 @@ describe('WorkspaceGuideHost', () => {
     registerGuideSendPreparation(vi.fn());
     advanceFailure = { status: 500, body: { success: false, code: '50000', message: 'down', traceId: null } };
     mount();
-    await screen.findByText(/初始化请求已预填到输入框/);
+    await screen.findByText(/The initialization request is prefilled/);
     act(() => emitGuideEvent({ type: 'send-succeeded', conversationId: 88, clientMessageId: 'message-1' }));
-    expect(await screen.findByText('引导进度保存失败，请刷新后重试。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not save the guide progress. Refresh and try again.')).toBeInTheDocument();
     advanceFailure = null;
-    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(putBodies[putBodies.length - 1]).toMatchObject({
       status: 'COMPLETED', stage: 4, conversationId: 88, clientMessageId: 'message-1',
     }));
@@ -244,7 +244,7 @@ describe('WorkspaceGuideHost', () => {
     serveSkip('fail');
     mount();
     fireEvent.click(await screen.findByTestId('guide-strip').then(strip => strip.querySelector('.aw-guide-skip') as HTMLElement));
-    expect(await screen.findByText('保存跳过状态失败，请重试。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not save the skip preference. Retry.')).toBeInTheDocument();
     expect(screen.getByTestId('guide-strip')).toBeInTheDocument();
 
     serveSkip('ok');
@@ -256,7 +256,7 @@ describe('WorkspaceGuideHost', () => {
   it('does not skip when the stored progress has no version', async () => {
     serveGuide(guide({ stage: 1, version: null }));
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: '跳过' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip' }));
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(skipCalls).toHaveLength(0);
   });
@@ -265,14 +265,14 @@ describe('WorkspaceGuideHost', () => {
     serveGuide(guide({ stage: 1, version: 4 }));
     mount();
     await screen.findByTestId('guide-strip');
-    fireEvent.click(screen.getByRole('button', { name: '不再提示' }));
-    const dialog = screen.getByRole('dialog', { name: '不再显示新空间引导？' });
-    expect(dialog).toHaveTextContent('确认后，当前及今后新建空间都不再显示此引导');
-    fireEvent.click(screen.getByRole('button', { name: /取\s*消/ }));
-    expect(screen.queryByRole('dialog', { name: '不再显示新空间引导？' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Do not show again' }));
+    const dialog = screen.getByRole('dialog', { name: 'Disable future workspace guides?' });
+    expect(dialog).toHaveTextContent('This guide will no longer appear for this or any future workspace you create');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Disable future workspace guides?' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '不再提示' }));
-    fireEvent.click(screen.getByRole('button', { name: '确认并关闭' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Do not show again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and close' }));
     await waitFor(() => expect(screen.queryByTestId('guide-strip')).not.toBeInTheDocument());
   });
 
@@ -281,45 +281,45 @@ describe('WorkspaceGuideHost', () => {
     server.use(http.put('/api/users/me/settings/:key', () =>
       HttpResponse.json({ success: false, code: '50000', message: 'down', traceId: null }, { status: 500 })));
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: '不再提示' }));
-    fireEvent.click(screen.getByRole('button', { name: '确认并关闭' }));
-    expect(await screen.findByText('偏好保存失败，请重试。引导未关闭。')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '确认并关闭' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Do not show again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and close' }));
+    expect(await screen.findByText('Saving the preference failed. Retry; the guide stays open.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm and close' })).toBeInTheDocument();
   });
 
   it('never forces the overlay when the preference read fails', async () => {
     server.use(http.get('/api/workspace-guide', () =>
       HttpResponse.json({ success: false, code: '40005', message: 'preference down', traceId: null }, { status: 200 })));
     mount();
-    expect(await screen.findByText('无法读取新空间引导偏好，引导未展示。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not read the workspace guide preference, so the guide is hidden.')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     serveGuide(guide({ stage: 1, version: 4 }));
-    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
-    expect(await screen.findByText('接入执行器')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Connect executor')).toBeInTheDocument();
   });
 
   it('does not blame the preference when the guide read fails for another reason', async () => {
     server.use(http.get('/api/workspace-guide', () =>
       HttpResponse.json({ success: false, code: '50000', message: 'guide table missing', traceId: 'trace-1' }, { status: 500 })));
     mount();
-    expect(await screen.findByText('无法加载新空间引导。')).toBeInTheDocument();
-    expect(screen.queryByText('无法读取新空间引导偏好，引导未展示。')).not.toBeInTheDocument();
+    expect(await screen.findByText('Could not load the workspace guide.')).toBeInTheDocument();
+    expect(screen.queryByText('Could not read the workspace guide preference, so the guide is hidden.')).not.toBeInTheDocument();
   });
 
   it('does not blame the preference when the request cannot reach the server', async () => {
     server.use(http.get('/api/workspace-guide', () => HttpResponse.error()));
     mount();
-    expect(await screen.findByText('无法加载新空间引导。')).toBeInTheDocument();
-    expect(screen.queryByText('无法读取新空间引导偏好，引导未展示。')).not.toBeInTheDocument();
+    expect(await screen.findByText('Could not load the workspace guide.')).toBeInTheDocument();
+    expect(screen.queryByText('Could not read the workspace guide preference, so the guide is hidden.')).not.toBeInTheDocument();
   });
 
   it('does not blame the preference when workspace access is denied', async () => {
     server.use(http.get('/api/workspace-guide', () =>
       HttpResponse.json({ success: false, code: '12008', message: 'denied', traceId: null }, { status: 403 })));
     mount();
-    expect(await screen.findByText('无法加载新空间引导。')).toBeInTheDocument();
-    expect(screen.queryByText('无法读取新空间引导偏好，引导未展示。')).not.toBeInTheDocument();
+    expect(await screen.findByText('Could not load the workspace guide.')).toBeInTheDocument();
+    expect(screen.queryByText('Could not read the workspace guide preference, so the guide is hidden.')).not.toBeInTheDocument();
   });
 
   it('clears a failed guide read after switching workspaces', async () => {
@@ -332,12 +332,12 @@ describe('WorkspaceGuideHost', () => {
       return HttpResponse.json(envelope(guide({ stage: 1, version: 4 })));
     }));
     mount();
-    expect(await screen.findByText('无法加载新空间引导。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load the workspace guide.')).toBeInTheDocument();
 
-    act(() => useAuthStore.getState().setCurrentWorkspace({ id: 2, name: '另一个空间', description: '' }, 'ADMIN'));
+    act(() => useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Another workspace', description: '' }, 'ADMIN'));
 
-    expect(await screen.findByText('接入执行器')).toBeInTheDocument();
-    expect(screen.queryByText('无法加载新空间引导。')).not.toBeInTheDocument();
+    expect(await screen.findByText('Connect executor')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load the workspace guide.')).not.toBeInTheDocument();
   });
 
   it('keeps the guide on the current step when a version conflict is reported', async () => {
@@ -346,8 +346,8 @@ describe('WorkspaceGuideHost', () => {
     mount();
     await screen.findByTestId('guide-strip');
     act(() => emitGuideEvent({ type: 'substep-completed' }));
-    expect(await screen.findByText('引导进度已更新，已按最新状态继续。')).toBeInTheDocument();
-    expect(screen.getByText('接入执行器')).toBeInTheDocument();
+    expect(await screen.findByText('The guide progress changed and the latest state is shown.')).toBeInTheDocument();
+    expect(screen.getByText('Connect executor')).toBeInTheDocument();
   });
 
   it('ignores a late response for the workspace that was left', async () => {
@@ -364,7 +364,7 @@ describe('WorkspaceGuideHost', () => {
     }));
     mount();
     await waitFor(() => expect(calls).toBe(1));
-    act(() => useAuthStore.getState().setCurrentWorkspace({ id: 2, name: '另一个空间', description: '' }, 'ADMIN'));
+    act(() => useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Another workspace', description: '' }, 'ADMIN'));
     await waitFor(() => expect(calls).toBe(2));
     await waitFor(() => expect(screen.queryByTestId('guide-strip')).not.toBeInTheDocument());
     act(() => { releaseFirst?.(); });
@@ -373,11 +373,11 @@ describe('WorkspaceGuideHost', () => {
   });
 
   it('reports a failed conversation preparation and stays on the initialization phase', async () => {
-    // 只有还没拿到会话与去重标识时才需要现场准备；带标识的阶段 3 会直接复用。
+    // On-the-spot preparation is only needed when the conversation and dedup key are not yet available; stage 3 with identifiers reuses them directly.
     serveGuide(stageSend({ conversationId: null, clientMessageId: null }));
     registerGuideSendPreparation(vi.fn().mockRejectedValue(new Error('offline')));
     mount();
-    expect(await screen.findByText('无法准备初始化对话，请重试。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not prepare the initialization conversation. Retry.')).toBeInTheDocument();
     expect(putBodies).toHaveLength(0);
     expect(screen.queryByTestId('guide-strip')).not.toBeInTheDocument();
   });
@@ -386,11 +386,11 @@ describe('WorkspaceGuideHost', () => {
     serveGuide(stageSend());
     registerGuideSendPreparation(vi.fn());
     mount();
-    await screen.findByText(/初始化请求已预填到输入框/);
+    await screen.findByText(/The initialization request is prefilled/);
 
     act(() => emitGuideEvent({ type: 'send-failed' }));
 
-    expect(await screen.findByText('发送失败，草稿已保留，请重试。')).toBeInTheDocument();
+    expect(await screen.findByText('Sending failed. Your draft is kept; retry when ready.')).toBeInTheDocument();
     expect(putBodies).toHaveLength(0);
   });
 
@@ -399,17 +399,17 @@ describe('WorkspaceGuideHost', () => {
     registerGuideSendPreparation(vi.fn().mockResolvedValue({ conversationId: 88, clientMessageId: 'message-1' }));
     advanceFailure = { status: 500, body: { success: false, code: '50000', message: 'down', traceId: null } };
     mount();
-    expect(await screen.findByText('引导进度保存失败，请刷新后重试。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not save the guide progress. Refresh and try again.')).toBeInTheDocument();
 
     advanceFailure = null;
-    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(putBodies[putBodies.length - 1]).toMatchObject({
       stage: 3, conversationId: 88, clientMessageId: 'message-1',
     }));
     await waitFor(() => expect(opens[opens.length - 1]).toMatchObject({
       source: 'guide', expanded: false, conversationId: 88,
     }));
-    expect(await screen.findByText(/初始化请求已预填到输入框/)).toBeInTheDocument();
+    expect(await screen.findByText(/The initialization request is prefilled/)).toBeInTheDocument();
   });
 
   it('drops a progress response that arrives after the workspace changed', async () => {
@@ -427,12 +427,12 @@ describe('WorkspaceGuideHost', () => {
     act(() => emitGuideEvent({ type: 'substep-completed' }));
     await waitFor(() => expect(putBodies).toHaveLength(1));
 
-    act(() => useAuthStore.getState().setCurrentWorkspace({ id: 2, name: '另一个空间', description: '' }, 'ADMIN'));
+    act(() => useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Another workspace', description: '' }, 'ADMIN'));
     serveGuide(guide({ eligible: false, status: null, stage: null, substep: null, version: null }));
     act(() => { gateHolder.release?.(); });
     await new Promise(resolve => setTimeout(resolve, 20));
 
-    expect(screen.queryByText('引导进度保存失败，请刷新后重试。')).not.toBeInTheDocument();
+    expect(screen.queryByText('Could not save the guide progress. Refresh and try again.')).not.toBeInTheDocument();
     expect(screen.queryByTestId('guide-strip')).not.toBeInTheDocument();
   });
 
@@ -440,7 +440,7 @@ describe('WorkspaceGuideHost', () => {
     serveGuide(guide({ stage: 1, substep: 5, version: 3 }));
     registerGuideSendPreparation(vi.fn().mockResolvedValue({ conversationId: 88, clientMessageId: 'message-1' }));
     mount();
-    expect(await screen.findByText(/等待执行器上线/)).toBeInTheDocument();
+    expect(await screen.findByText(/Waiting for the executor to come online/)).toBeInTheDocument();
 
     act(() => {
       emitGuideEvent({ type: 'substep-completed' });
@@ -460,10 +460,10 @@ describe('WorkspaceGuideHost', () => {
     serveGuide(guide({ status: 'PENDING', stage: 1, substep: 0, version: 0 }));
     advanceFailure = { status: 500, body: { success: false, code: '50000', message: 'down', traceId: null } };
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: '开始配置 Chief' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up Chief' }));
 
-    expect(await screen.findByText('引导进度保存失败，请刷新后重试。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not save the guide progress. Refresh and try again.')).toBeInTheDocument();
     expect(opens).toHaveLength(0);
-    expect(screen.getByRole('button', { name: '开始配置 Chief' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Set up Chief' })).toBeInTheDocument();
   });
 });

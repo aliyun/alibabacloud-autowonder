@@ -10,8 +10,8 @@
             (#{tenantId}, #{actorId}, #{module}, #{action}, #{targetType}, #{targetId}, #{detailJson})
     </insert>
 
-    <!-- 风险等级口径（查询时派生，非存储列）。审计日志与执行审计共用，禁止前缀匹配，防两处 SQL 漂移。
-         片段要求 audit_log 使用别名 al。 -->
+    <!-- Risk level basis (derived at query time, not a stored column). Shared by audit logs and execution audits;
+         prefix matching is forbidden to prevent the two SQL copies from drifting. This fragment requires audit_log to use the alias al. -->
     <sql id="riskLevelCase">
         CASE
             WHEN al.action IN ('DELETE', 'FORCE_PUBLISH', 'ROLE_CHANGE') THEN 'high'
@@ -28,7 +28,7 @@
             <if test="riskLevel != null and riskLevel != ''">
                 AND <include refid="riskLevelCase"/> = #{riskLevel}
             </if>
-            <!-- 历史数据 detail_json 无 actorType 时按 HUMAN 归集，与执行审计口径一致。 -->
+            <!-- Legacy rows whose detail_json lacks actorType are grouped as HUMAN, consistent with the execution audit basis. -->
             <if test="actorType != null and actorType != ''">
                 AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(al.detail_json) THEN al.detail_json ELSE '{}' END, '$.actorType')), 'HUMAN') = #{actorType}
             </if>

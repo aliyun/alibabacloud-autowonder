@@ -47,7 +47,7 @@ vi.mock('../clarification/WorkitemClarificationPanel', () => ({
   ),
 }));
 
-// jsdom 没有 PointerEvent 构造器，fireEvent.pointer* 会丢失坐标，用 MouseEvent 派生 pointer 事件
+// jsdom has no PointerEvent constructor and fireEvent.pointer* loses coordinates; derive pointer events from MouseEvent
 function firePointer(type: 'pointerdown' | 'pointermove' | 'pointerup', target: HTMLElement, coords: { clientX?: number; clientY?: number } = {}) {
   fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, ...coords }));
 }
@@ -68,7 +68,7 @@ function renderPanel(props: Partial<Parameters<typeof RightPanel>[0]> = {}) {
 }
 
 async function enterClarifyMode() {
-  await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+  await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
   const box = await screen.findByTestId('clarify-resize-box');
   vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ width: 400, height: 500 } as DOMRect);
   vi.spyOn(box.parentElement!, 'getBoundingClientRect').mockReturnValue({ height: 900 } as DOMRect);
@@ -87,7 +87,7 @@ describe('RightPanel resize handles', () => {
   it('does not render resize handles in progress mode', () => {
     renderPanel();
 
-    expect(screen.getByRole('button', { name: /AI 需求澄清/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI clarification/ })).toBeInTheDocument();
     expect(screen.queryByTestId('resize-handle-horizontal')).not.toBeInTheDocument();
     expect(screen.queryByTestId('resize-handle-vertical')).not.toBeInTheDocument();
   });
@@ -95,12 +95,12 @@ describe('RightPanel resize handles', () => {
   it('renders only the height resize handle in clarify mode; the width handle lives at page container level', async () => {
     renderPanel();
 
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
 
     expect(await screen.findByTestId('clarification-panel-stub')).toBeInTheDocument();
     expect(screen.queryByTestId('resize-handle-horizontal')).not.toBeInTheDocument();
     expect(screen.getByTestId('resize-handle-vertical')).toBeInTheDocument();
-    // 底部锚定：变矮时底边不动、顶边下移
+    // Bottom-anchored: when shrinking, the bottom edge stays put and the top edge moves down
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('margin-top: auto');
   });
 
@@ -111,10 +111,10 @@ describe('RightPanel resize handles', () => {
     const heightHandle = screen.getByTestId('resize-handle-vertical');
     firePointer('pointerdown', heightHandle, { clientX: 100, clientY: 300 });
     firePointer('pointermove', heightHandle, { clientX: 100, clientY: 100 });
-    // 向上拖 200px：500 + 200，且不超过内容区满高 900px
+    // Drag up 200px: 500 + 200, without exceeding the content area's full height of 900px
     expect(box.style.height).toBe('700px');
     firePointer('pointermove', heightHandle, { clientX: 100, clientY: 800 });
-    // 拖出范围钳制到下限 280px
+    // Dragging out of range clamps to the 280px minimum
     expect(box.style.height).toBe('280px');
     firePointer('pointerup', heightHandle, { clientX: 100, clientY: 800 });
   });
@@ -131,12 +131,12 @@ describe('RightPanel resize handles', () => {
     firePointer('pointerup', heightHandle, { clientX: 100, clientY: 100 });
     expect(onModeChange).toHaveBeenLastCalledWith('clarify');
 
-    await userEvent.click(screen.getByRole('button', { name: '返回' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.queryByTestId('resize-handle-vertical')).not.toBeInTheDocument();
     expect(screen.queryByTestId('clarify-resize-box')).not.toBeInTheDocument();
     expect(onModeChange).toHaveBeenLastCalledWith('progress');
 
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     const reopened = await screen.findByTestId('clarify-resize-box');
     expect(reopened.style.width).toBe('100%');
     expect(reopened.style.height).toBe('100%');
@@ -159,7 +159,7 @@ describe('RightPanel resize handles', () => {
     }
     expect(box).toHaveStyle({ position: 'relative' });
 
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle({
       position: 'fixed',
     });
@@ -184,16 +184,16 @@ it('replaces recovery diagnostics rather than accumulating them while switching 
   await userEvent.click(screen.getAllByTestId('delivery-agent-row')[0]);
   const workbench = await screen.findByTestId('delivery-workbench');
   await waitFor(() => expect(within(workbench).getByText('recovery-302')).toBeVisible());
-  // 每组默认只显示最近 1 次，更早的执行需先展开（展开状态在回到当前执行后保持）
-  await userEvent.click(within(workbench).getByRole('button', { name: '更早 1 次' }));
+  // Each group shows only the most recent run by default; earlier executions must be expanded first (the expanded state persists after returning to the current execution)
+  await userEvent.click(within(workbench).getByRole('button', { name: '1 earlier' }));
   for (let i = 0; i < 3; i++) {
     await userEvent.click(within(workbench).getByRole('button', { name: /Dispatch 301/ }));
     await waitFor(() => expect(within(workbench).getByText('recovery-301')).toBeVisible());
     expect(within(workbench).queryByText('recovery-302')).not.toBeInTheDocument();
-    await userEvent.click(within(workbench).getByRole('button', { name: '回到当前执行' }));
+    await userEvent.click(within(workbench).getByRole('button', { name: 'Return to current execution' }));
     await waitFor(() => expect(within(workbench).getByText('recovery-302')).toBeVisible());
     expect(within(workbench).queryByText('recovery-301')).not.toBeInTheDocument();
-    await userEvent.click(within(workbench).getByRole('tab', { name: '控制记录' }));
+    await userEvent.click(within(workbench).getByRole('tab', { name: 'Control history' }));
     expect(within(workbench).getByTestId('execution-control-timeline-302')).toBeVisible();
     expect(within(workbench).queryByTestId('execution-control-timeline-301')).not.toBeInTheDocument();
     await act(() => queryClient.invalidateQueries({ queryKey: ['workitem-recovery', '1'] }));
@@ -215,9 +215,9 @@ describe('RightPanel clarify fullscreen', () => {
     renderPanel();
     await enterClarifyMode();
 
-    const backButton = screen.getByRole('button', { name: '返回' });
-    const fullscreenButton = screen.getByRole('button', { name: '全屏' });
-    // 05d：头部「返回/全屏」统一为平台文本图标按钮（type="text" + aw-cl-icon-btn），不带文字
+    const backButton = screen.getByRole('button', { name: 'Back' });
+    const fullscreenButton = screen.getByRole('button', { name: 'Fullscreen' });
+    // 05d: the header "Back/Fullscreen" buttons are unified as platform text icon buttons (type="text" + aw-cl-icon-btn), without text
     expect(backButton).toHaveClass('ant-btn-text', 'aw-cl-icon-btn', 'aw-cl-back');
     expect(fullscreenButton).toHaveClass('ant-btn-text', 'aw-cl-icon-btn');
     expect(backButton).toHaveTextContent('');
@@ -228,41 +228,41 @@ describe('RightPanel clarify fullscreen', () => {
     expect(box).toHaveStyle({ position: 'fixed', zIndex: 1000 });
     expect(screen.queryByTestId('resize-handle-vertical')).not.toBeInTheDocument();
 
-    // 全屏后外层不再渲染独立头行，标题也不再显示：「返回/退出全屏」并入面板头行
-    expect(screen.queryByText('需求澄清')).not.toBeInTheDocument();
-    const exitFullscreenButton = screen.getByRole('button', { name: '退出全屏' });
+    // In fullscreen the outer separate header row is no longer rendered and the title is hidden: "Back/Exit fullscreen" merge into the panel header row
+    expect(screen.queryByText('Requirement clarification')).not.toBeInTheDocument();
+    const exitFullscreenButton = screen.getByRole('button', { name: 'Exit fullscreen' });
     expect(exitFullscreenButton.parentElement).toBe(screen.getByTestId('clarification-panel-stub'));
     expect(exitFullscreenButton).toHaveClass('ant-btn-text', 'aw-cl-icon-btn');
     expect(exitFullscreenButton).toHaveTextContent('');
     await userEvent.click(exitFullscreenButton);
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: relative');
     expect(screen.getByTestId('resize-handle-vertical')).toBeInTheDocument();
-    expect(screen.queryByText('需求澄清')).not.toBeInTheDocument();
+    expect(screen.queryByText('Requirement clarification')).not.toBeInTheDocument();
   });
 
   it('exits fullscreen with the Escape key', async () => {
     renderPanel();
     await enterClarifyMode();
 
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: fixed');
 
     fireEvent.keyDown(window, { key: 'Escape' });
     const box = screen.getByTestId('clarify-resize-box');
     expect(box).toHaveStyle('position: relative');
     expect(screen.getByTestId('resize-handle-vertical')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '全屏' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fullscreen' })).toBeInTheDocument();
   });
 
   it('resets fullscreen state after returning to progress mode and re-entering clarify', async () => {
     renderPanel();
     await enterClarifyMode();
 
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: fixed');
 
-    await userEvent.click(screen.getByRole('button', { name: '返回' }));
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     const reopened = await screen.findByTestId('clarify-resize-box');
     expect(reopened).toHaveStyle('position: relative');
     expect(screen.getByTestId('resize-handle-vertical')).toBeInTheDocument();
@@ -272,16 +272,16 @@ describe('RightPanel clarify fullscreen', () => {
     renderPanel();
     await enterClarifyMode();
 
-    // 选人之前是普通右侧面板
+    // Before picking an agent it is the normal right panel
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: relative');
 
     await userEvent.click(screen.getByRole('button', { name: 'stub-confirm-agent' }));
 
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle({ position: 'fixed', zIndex: 1000 });
     expect(screen.queryByTestId('resize-handle-vertical')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '退出全屏' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toBeInTheDocument();
 
-    // 再次上报（如「切换数字人」后重新选人）应幂等地保持全屏，而不是被切走
+    // Re-reporting (e.g. picking an agent again after "switch agent") should idempotently keep fullscreen instead of switching away
     await userEvent.click(screen.getByRole('button', { name: 'stub-confirm-agent' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: fixed');
   });
@@ -304,16 +304,16 @@ describe('RightPanel clarify fullscreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'stub-confirm-agent' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: fixed');
 
-    // 用户主动退出全屏，想要回到窄面板
+    // The user deliberately exited fullscreen and wants the narrow panel back
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: relative');
 
-    // 重选数字人（或 URL 恢复落定）会让面板的派生身份经过一次 null 再重新确定，
-    // 内部守卫随之复位并再次上报；此时不能把用户硬拽回他刚刚主动退出的全屏
+    // Re-picking the agent (or the URL restore settling) makes the panel's derived identity pass through null once and be re-established;
+    // the internal guard resets and reports again; at that point the user must not be yanked back into the fullscreen they just deliberately exited
     await userEvent.click(screen.getByRole('button', { name: 'stub-confirm-agent' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: relative');
     expect(screen.getByTestId('resize-handle-vertical')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '全屏' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Fullscreen' })).toBeInTheDocument();
   });
 
   it('forgets the deliberate exit after leaving and re-entering clarify mode', async () => {
@@ -325,12 +325,12 @@ describe('RightPanel clarify fullscreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'stub-confirm-agent' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: relative');
 
-    await userEvent.click(screen.getByRole('button', { name: '返回' }));
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     const reopened = await screen.findByTestId('clarify-resize-box');
     expect(reopened).toHaveStyle('position: relative');
 
-    // 退出意图只在本次澄清会话内有效，重入后应重新自动全屏
+    // The exit intent is only valid within this clarification session; re-entering should auto-fullscreen again
     await userEvent.click(screen.getByRole('button', { name: 'stub-confirm-agent' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: fixed');
   });
@@ -343,7 +343,7 @@ describe('RightPanel clarify fullscreen', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: relative');
 
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle({ position: 'fixed', zIndex: 1000 });
   });
 
@@ -353,10 +353,10 @@ describe('RightPanel clarify fullscreen', () => {
     await userEvent.click(screen.getByRole('button', { name: 'stub-confirm-agent' }));
     expect(screen.getByTestId('clarify-resize-box')).toHaveStyle('position: fixed');
 
-    await userEvent.click(screen.getByRole('button', { name: '返回' }));
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     const reopened = await screen.findByTestId('clarify-resize-box');
-    // 重入时全屏状态已重置
+    // Fullscreen state is reset on re-entry
     expect(reopened).toHaveStyle('position: relative');
 
     await userEvent.click(screen.getByRole('button', { name: 'stub-confirm-agent' }));
@@ -377,7 +377,7 @@ describe('RightPanel clarify fullscreen', () => {
   });
 });
 
-describe('RightPanel refresh restore (工单 53035)', () => {
+describe('RightPanel refresh restore (Work item 53035)', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
@@ -387,13 +387,13 @@ describe('RightPanel refresh restore (工单 53035)', () => {
   });
 
   it('opens straight into fullscreen clarify when the URL says so', async () => {
-    // 刷新后必须停在全屏澄清页，而不是先回到进度再让用户点两次
+    // After a refresh the page must land on the fullscreen clarification view, not return to progress first and make the user click twice
     renderPanel({ initialMode: 'clarify', initialFullscreen: true });
 
     const box = await screen.findByTestId('clarify-resize-box');
     expect(box).toHaveStyle({ position: 'fixed', zIndex: 1000 });
     expect(screen.queryByTestId('resize-handle-vertical')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '退出全屏' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toBeInTheDocument();
     expect(screen.getByTestId('clarification-panel-stub')).toHaveAttribute('data-fullscreen', 'true');
   });
 
@@ -409,16 +409,16 @@ describe('RightPanel refresh restore (工单 53035)', () => {
   it('stays on the progress panel when nothing is restored', () => {
     renderPanel({ initialMode: 'progress', initialFullscreen: false });
 
-    expect(screen.getByRole('button', { name: /AI 需求澄清/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI clarification/ })).toBeInTheDocument();
     expect(screen.queryByTestId('clarify-resize-box')).not.toBeInTheDocument();
   });
 
   it('ignores a restored fullscreen flag while in progress mode', () => {
-    // writeClarifyView 会在 progress 下抹掉 fullscreen，这里守住组件侧的同一契约
+    // writeClarifyView wipes fullscreen under progress; this guards the same contract on the component side
     renderPanel({ initialMode: 'progress', initialFullscreen: true });
 
     expect(screen.queryByTestId('clarify-resize-box')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /AI 需求澄清/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI clarification/ })).toBeInTheDocument();
   });
 
   it('passes the restored agent and conversation down to the panel', async () => {
@@ -446,13 +446,13 @@ describe('RightPanel refresh restore (工单 53035)', () => {
     await enterClarifyMode();
     expect(onFullscreenChange).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     expect(onFullscreenChange).toHaveBeenLastCalledWith(true);
 
-    await userEvent.click(screen.getByRole('button', { name: '退出全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }));
     expect(onFullscreenChange).toHaveBeenLastCalledWith(false);
 
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     expect(onFullscreenChange).toHaveBeenLastCalledWith(true);
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -460,7 +460,7 @@ describe('RightPanel refresh restore (工单 53035)', () => {
   });
 
   it('reports the automatic fullscreen entry upward as well', async () => {
-    // 选定数字人后的自动全屏若不上报，刷新回来就退化成窄面板
+    // If the automatic fullscreen after picking an agent is not reported, a refresh degrades back to the narrow panel
     const onFullscreenChange = vi.fn();
     renderPanel({ onFullscreenChange });
     await enterClarifyMode();
@@ -497,13 +497,13 @@ describe('RightPanel refresh restore (工单 53035)', () => {
   });
 
   it('reports progress mode without a separate fullscreen reset', async () => {
-    // 返回进度时由页面按 mode=progress 一次性抹掉 fullscreen/agent/conversation，
-    // 再多发一次 onFullscreenChange(false) 只会让 URL 多写一轮
+    // When returning to progress the page wipes fullscreen/agent/conversation in one go via mode=progress;
+    // emitting one more onFullscreenChange(false) would only cause an extra URL write round
     const onModeChange = vi.fn();
     const onFullscreenChange = vi.fn();
     renderPanel({ initialMode: 'clarify', initialFullscreen: true, onModeChange, onFullscreenChange });
 
-    await userEvent.click(await screen.findByRole('button', { name: '返回' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Back' }));
 
     expect(onModeChange).toHaveBeenLastCalledWith('progress');
     expect(onFullscreenChange).not.toHaveBeenCalled();
@@ -511,10 +511,10 @@ describe('RightPanel refresh restore (工单 53035)', () => {
   });
 });
 
-describe('RightPanel page-driven mode switch (工单 53315)', () => {
+describe('RightPanel page-driven mode switch (Work item 53315)', () => {
   type PanelProps = Parameters<typeof RightPanel>[0];
 
-  /** 页面级入口是通过改 URL（initialMode）驱动面板的，所以要能带着同样的 provider 重渲染。 */
+  /** The page-level entry drives the panel by changing the URL (initialMode), so it must be rerenderable with the same provider. */
   function renderPanelRerenderable(initialProps: Partial<PanelProps> = {}) {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -540,14 +540,14 @@ describe('RightPanel page-driven mode switch (工单 53315)', () => {
   });
 
   it('follows the page into clarify mode after mount', async () => {
-    // 「启动交付」前的澄清引导点确认后只改 URL，面板挂载早于这次点击，必须跟着切过去
+    // Confirming the clarification guide before "Start delivery" only changes the URL; the panel mounted before that click and must follow the switch
     const panel = renderPanelRerenderable({ initialMode: 'progress' });
-    expect(screen.getByRole('button', { name: /AI 需求澄清/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI clarification/ })).toBeInTheDocument();
 
     panel.rerenderWith({ initialMode: 'clarify' });
 
     expect(await screen.findByTestId('clarify-resize-box')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '返回' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
   });
 
   it('leaves clarify and drops fullscreen when the page drives it back to progress', async () => {
@@ -557,33 +557,33 @@ describe('RightPanel page-driven mode switch (工单 53315)', () => {
     panel.rerenderWith({ initialMode: 'progress', initialFullscreen: false });
 
     expect(screen.queryByTestId('clarify-resize-box')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /AI 需求澄清/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /AI clarification/ })).toBeInTheDocument();
   });
 
   it('keeps an internally entered clarify mode when the caller never reports mode changes', async () => {
-    // ref 守卫要守住的回归：没接 onModeChange 的调用方 initialMode 永远不变，
-    // 拿 mode 去比对会在下一次重渲染时把用户从澄清态拽回进度态
+    // The regression the ref guard must hold: for callers that never wire onModeChange, initialMode never changes;
+    // comparing against mode would yank the user from clarify back to progress on the next rerender
     const panel = renderPanelRerenderable();
 
-    await userEvent.click(screen.getByRole('button', { name: /AI 需求澄清/ }));
+    await userEvent.click(screen.getByRole('button', { name: /AI clarification/ }));
     expect(await screen.findByTestId('clarify-resize-box')).toBeInTheDocument();
 
     panel.rerenderWith({ stepsLoading: true });
 
     expect(screen.getByTestId('clarify-resize-box')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /AI 需求澄清/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /AI clarification/ })).not.toBeInTheDocument();
   });
 });
 
-// 详情页右侧面板负责把 WatcherList 装配进来，此前没有断言证明它真的挂载并按
-// 面板的 workitemId 拉取关注人；这里用真实 useWatchers（未 mock hooks）验证装配链路。
-describe('RightPanel 关注人列表装配', () => {
+// The detail page right panel is responsible for assembling WatcherList; previously no assertion proved it really mounts and
+// fetches watchers for the panel's workitemId; this uses the real useWatchers (hooks not mocked) to verify the assembly chain.
+describe('RightPanel watcher list assembly', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
   });
 
-  it('渲染关注人列表并按面板 workitemId 拉取数据', async () => {
+  it('renders the watcher list and fetches data for the panel workitemId', async () => {
     const requested: string[] = [];
     server.use(
       http.get('/api/workitems/:workitemId/watchers', ({ params }) => {
@@ -591,14 +591,14 @@ describe('RightPanel 关注人列表装配', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: [
-            { userId: 200, name: '林一', displayId: '20000', role: 'HUMAN', roleName: '关注人', isAgent: false, online: false, status: '0' },
+            { userId: 200, name: 'Lin Yi', displayId: '20000', role: 'HUMAN', roleName: 'Watcher', isAgent: false, online: false, status: '0' },
           ],
         });
       }),
     );
 
     renderPanel({ workitemId: '77', progress: { agents: [], steps: [], workflowPlan: { revision: 2, targetStepId: 'qa', steps: [] } } });
-    const taskInfo = screen.getByRole('button', { name: '任务信息' });
+    const taskInfo = screen.getByRole('button', { name: 'Task information' });
     expect(taskInfo).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('workitem-watcher-list')).not.toBeInTheDocument();
     expect(screen.queryByTestId('workflow-plan-card')).not.toBeInTheDocument();
@@ -609,7 +609,7 @@ describe('RightPanel 关注人列表装配', () => {
 
     expect(await screen.findByTestId('workitem-watcher-list')).toBeInTheDocument();
     await waitFor(() => expect(requested).toContain('77'));
-    expect(screen.getByText('林一')).toBeInTheDocument();
+    expect(screen.getByText('Lin Yi')).toBeInTheDocument();
   });
 });
 
@@ -617,14 +617,14 @@ describe('delivery progress failures', () => {
   it('shows a retry action after an initial failure', () => {
     const retry = vi.fn();
     renderPanel({ progressError: true, onRetryProgress: retry });
-    expect(screen.getByText('交付进度加载失败，请稍后重试。')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    expect(screen.getByText('Unable to load delivery progress. Please try again later.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
   it('explains that cached progress is stale after a refresh failure', () => {
     renderPanel({ progressError: true, progress: { steps: [], agents: [] } });
-    expect(screen.getByText('交付进度更新失败，当前显示上次成功加载的数据。')).toBeInTheDocument();
+    expect(screen.getByText('Unable to refresh delivery progress. Showing the last successfully loaded data.')).toBeInTheDocument();
     expect(screen.getByTestId('delivery-progress-card')).toBeInTheDocument();
   });
 });

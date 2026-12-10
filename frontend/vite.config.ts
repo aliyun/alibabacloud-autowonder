@@ -40,10 +40,10 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
-      // 本仓基线存在既有失败用例，默认 false 会让覆盖率报告永远不落盘。
+      // This repo's baseline has pre-existing failing tests; the default false would keep the coverage report from ever being written.
       reportOnFailure: true,
-      // 不设全局阈值：存量覆盖率未知，全局门槛会让构建直接红掉。
-      // 增量覆盖率靠 `npm run test:coverage` 的报告逐文件核对。
+      // No global thresholds: legacy coverage is unknown, and a global gate would turn the build red immediately.
+      // Incremental coverage is verified file by file against the `npm run test:coverage` report.
       exclude: [
         'src/test/**',
         '**/*.test.ts',

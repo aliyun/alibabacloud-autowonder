@@ -60,11 +60,11 @@ class MemoryTopicTransactionMySqlTest {
         legacy = session.getMapper(com.aliyun.autowonder.memory.MemoryDao.class);
         var acls = session.getMapper(MemoryStoreAclDao.class);
         var agents = mock(AgentDao.class);
-        var agent = new AgentDO(); agent.setId(42L); agent.setTenantId(7L); agent.setName("发布工程师");
+        var agent = new AgentDO(); agent.setId(42L); agent.setTenantId(7L); agent.setName("Release engineer");
         when(agents.findById(42L)).thenReturn(agent);
         var documentService = tx(new MemoryDocumentService(stores, documents, changes));
         var squads = mock(SquadDao.class);
-        var squad = new com.aliyun.autowonder.squad.SquadDO(); squad.setId(12L); squad.setTenantId(7L); squad.setName("发布小队");
+        var squad = new com.aliyun.autowonder.squad.SquadDO(); squad.setId(12L); squad.setTenantId(7L); squad.setName("Release squad");
         when(squads.findById(12L)).thenReturn(squad);
         service = tx(new MemoryTopicService(stores, documents, changes, acls,
                 documentService,
@@ -87,7 +87,7 @@ class MemoryTopicTransactionMySqlTest {
 
     void seedLegacy(long id, long tenant, String scope, Long owner, String status, String body) {
         jdbc.update("INSERT INTO memory (id,tenant_id,scope,owner_ref,type,title,content_md,status,creator_id) VALUES (?,?,?,?,?,?,?,?,9)",
-                id, tenant, scope, owner, "工程经验", "历史发布约定", body, status);
+                id, tenant, scope, owner, "Engineering experience", "Historical release conventions", body, status);
     }
 
     @Test void concurrentLegacyEditCannotLeaveMigratedBodyStale() throws Exception {
@@ -141,18 +141,18 @@ class MemoryTopicTransactionMySqlTest {
     }
 
     @Test void startupBatchMigratesAcrossSpacesWithoutDispatchAndKeepsBody() {
-        seedLegacy(1, 7, "AGENT", 42L, "ADOPTED", "  原始正文\n\n");
-        seedLegacy(2, 8, "ORG", null, "ADOPTED", "跨空间共享约定");
-        seedLegacy(3, 7, "AGENT", 42L, "PENDING", "未采纳");
-        seedLegacy(4, 7, "AGENT", 42L, "REJECTED", "已拒绝");
-        seedLegacy(5, 7, "AGENT", 42L, "ADOPTED", "已删除");
+        seedLegacy(1, 7, "AGENT", 42L, "ADOPTED", "  Original body\n\n");
+        seedLegacy(2, 8, "ORG", null, "ADOPTED", "Cross-workspace shared conventions");
+        seedLegacy(3, 7, "AGENT", 42L, "PENDING", "Not adopted");
+        seedLegacy(4, 7, "AGENT", 42L, "REJECTED", "Rejected");
+        seedLegacy(5, 7, "AGENT", 42L, "ADOPTED", "Deleted");
         jdbc.update("UPDATE memory SET is_deleted=1 WHERE id=5");
         var task = new LegacyMemoryMigrationTask(legacy, migration);
         task.onReady(); task.migrateBatch();
         var store = stores.findActive(7L, "AGENT", 42L);
         var topic = documents.findByPath(7L, store.getId(), "legacy_1.md", false);
-        assertEquals("  原始正文\n\n", MemoryTopicFormat.parse(topic.getContentMd()).body());
-        assertEquals("工程经验", MemoryTopicFormat.parse(topic.getContentMd()).metadata().get("legacy_type"));
+        assertEquals("  Original body\n\n", MemoryTopicFormat.parse(topic.getContentMd()).body());
+        assertEquals("Engineering experience", MemoryTopicFormat.parse(topic.getContentMd()).metadata().get("legacy_type"));
         assertNotNull(stores.findActive(8L, "ORG", 0L));
         assertEquals(4L, jdbc.queryForObject("SELECT COUNT(*) FROM memory_document", Long.class));
         assertEquals(0, legacy.listAdoptedForMigration(0, 100).size());
@@ -163,8 +163,8 @@ class MemoryTopicTransactionMySqlTest {
     }
 
     @Test void migratedDeletionAndArchivedStoreDoNotReviveSourceOnRescan() {
-        seedLegacy(1, 7, "AGENT", 42L, "ADOPTED", "个人旧记忆");
-        seedLegacy(2, 7, "ORG", null, "ADOPTED", "组织旧记忆");
+        seedLegacy(1, 7, "AGENT", 42L, "ADOPTED", "Personal legacy memory");
+        seedLegacy(2, 7, "ORG", null, "ADOPTED", "Organization legacy memory");
         assertTrue(migration.migrateOne(1)); assertTrue(migration.migrateOne(2));
         var store = stores.findActive(7L, "AGENT", 42L);
         var topic = documents.findByPath(7L, store.getId(), "legacy_1.md", false);
@@ -176,8 +176,8 @@ class MemoryTopicTransactionMySqlTest {
     }
 
     @Test void badOwnerDoesNotStarveLaterSourceAndCanBeRetried() {
-        seedLegacy(1, 7, "AGENT", 99L, "ADOPTED", "等待归属修复");
-        seedLegacy(2, 8, "ORG", null, "ADOPTED", "有效的后续记录");
+        seedLegacy(1, 7, "AGENT", 99L, "ADOPTED", "Awaiting ownership fix");
+        seedLegacy(2, 8, "ORG", null, "ADOPTED", "Valid follow-up record");
         var task = new LegacyMemoryMigrationTask(legacy, migration);
         task.onReady(); task.migrateBatch();
         assertEquals(1, migration.progress(7).pending());
@@ -189,7 +189,7 @@ class MemoryTopicTransactionMySqlTest {
     }
 
     @Test void concurrentMigrationHasOneDurableReceiptAndCorrectSquadGrant() {
-        seedLegacy(1, 7, "SQUAD", 12L, "ADOPTED", "小队共享经验");
+        seedLegacy(1, 7, "SQUAD", 12L, "ADOPTED", "Squad shared experience");
         var one = java.util.concurrent.CompletableFuture.supplyAsync(() -> migration.migrateOne(1));
         var two = java.util.concurrent.CompletableFuture.supplyAsync(() -> migration.migrateOne(1));
         assertNotEquals(one.join(), two.join());
@@ -200,11 +200,11 @@ class MemoryTopicTransactionMySqlTest {
     @Test void failedMigrationIsNotMarkedCompleteAndRollsBackPartialTopic() {
         var existing = service.createForUser(7, 9, true, "AGENT", 42, request("before"));
         jdbc.update("UPDATE memory_document SET content_md='broken index' WHERE path='MEMORY.md'");
-        seedLegacy(1, 7, "AGENT", 42L, "ADOPTED", "不能丢失的源数据");
+        seedLegacy(1, 7, "AGENT", 42L, "ADOPTED", "Source data that must not be lost");
         assertThrows(IllegalArgumentException.class, () -> migration.migrateOne(1));
         assertFalse(legacy.isMigrated(7, 1));
         assertNull(documents.findByPath(7L, existing.getStoreId(), "legacy_1.md", false));
-        assertEquals("不能丢失的源数据", legacy.findById(1L).getContentMd());
+        assertEquals("Source data that must not be lost", legacy.findById(1L).getContentMd());
     }
 
     @Test void overSizeMigrationRemainsPendingWithoutWeakeningDocumentLimit() {
@@ -215,7 +215,7 @@ class MemoryTopicTransactionMySqlTest {
     }
 
     static MemoryTopicRequest request(String key) {
-        return new MemoryTopicRequest(null, "feedback", "发布约定", "社区同步时参考", "保留独特上下文。\n", null, key);
+        return new MemoryTopicRequest(null, "feedback", "Release conventions", "Reference when syncing to the community", "Keep unique context.\n", null, key);
     }
 
     @Test void createRetryEditDeleteKeepIndexAndBodyConsistent() {
@@ -223,11 +223,11 @@ class MemoryTopicTransactionMySqlTest {
         var repeated = service.createForUser(7, 9, true, "AGENT", 42, request("first"));
         assertEquals(created.getId(), repeated.getId());
         assertEquals(2, documents.listLive(7L, created.getStoreId()).size());
-        var update = new MemoryTopicRequest(created.getPath(), "feedback", "修订约定", "新的适用条件", "更新内容。\n", created.getVersion(), "edit");
+        var update = new MemoryTopicRequest(created.getPath(), "feedback", "Revised conventions", "New applicability conditions", "Updated content.\n", created.getVersion(), "edit");
         var edited = service.updateForUser(7, 9, true, created.getStoreId(), update);
-        assertTrue(documents.findByPath(7L, created.getStoreId(), "MEMORY.md", false).getContentMd().contains("修订约定"));
+        assertTrue(documents.findByPath(7L, created.getStoreId(), "MEMORY.md", false).getContentMd().contains("Revised conventions"));
         assertThrows(MemoryDocumentService.MemoryConflictException.class, () -> service.updateForUser(7, 9, true,
-                created.getStoreId(), new MemoryTopicRequest(created.getPath(), "feedback", "过时修改", "旧", "旧正文", created.getVersion(), "stale")));
+                created.getStoreId(), new MemoryTopicRequest(created.getPath(), "feedback", "Stale modification", "Old", "Old body", created.getVersion(), "stale")));
         service.deleteForUser(7, 9, true, created.getStoreId(), created.getPath(), edited.getVersion(), "delete");
         service.deleteForUser(7, 9, true, created.getStoreId(), created.getPath(), edited.getVersion(), "delete");
         assertEquals(1, documents.listLive(7L, created.getStoreId()).size());
@@ -270,26 +270,26 @@ class MemoryTopicTransactionMySqlTest {
                     .standaloneSetup(new MemoryTopicController(service)).build();
             http.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/memory-stores/topics")
                     .contentType("application/json").content("""
-                    {"scope":"AGENT","ownerRef":42,"topic":{"type":"user","title":"语言偏好",
-                    "description":"回复时参考","contentMd":"优先中文解释。","idempotencyKey":"http-create"}}
+                    {"scope":"AGENT","ownerRef":42,"topic":{"type":"user","title":"Locale preference",
+                    "description":"Reference when replying","contentMd":"Prefer Chinese explanations.","idempotencyKey":"http-create"}}
                     """))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.success").value(true));
             var store = stores.findActive(7L, "AGENT", 42L);
             assertEquals(2, documents.listLive(7L, store.getId()).size());
-            assertTrue(documents.findByPath(7L, store.getId(), "MEMORY.md", false).getContentMd().contains("语言偏好"));
+            assertTrue(documents.findByPath(7L, store.getId(), "MEMORY.md", false).getContentMd().contains("Locale preference"));
         } finally { com.aliyun.autowonder.context.AutoWonderContext.destroy(); }
     }
 
     @Test void changedRequestCannotReuseKeyAndUpdateRetryDoesNotOverwriteLaterEdit() {
         var first = service.createForUser(7, 9, true, "AGENT", 42, request("first"));
         assertThrows(MemoryDocumentService.MemoryConflictException.class, () -> service.createForUser(7, 9, true,
-                "AGENT", 42, new MemoryTopicRequest(null, "user", "不同内容", "时机", "正文", null, "first")));
-        var edit = new MemoryTopicRequest(first.getPath(), "feedback", "新标题", "时机", "第二版", first.getVersion(), "edit");
+                "AGENT", 42, new MemoryTopicRequest(null, "user", "Different content", "Timing", "Body", null, "first")));
+        var edit = new MemoryTopicRequest(first.getPath(), "feedback", "New title", "Timing", "Second version", first.getVersion(), "edit");
         var second = service.updateForUser(7, 9, true, first.getStoreId(), edit);
         service.updateForUser(7, 9, true, first.getStoreId(), new MemoryTopicRequest(first.getPath(), "feedback",
-                "最终标题", "时机", "第三版", second.getVersion(), "later"));
+                "Final title", "Timing", "Third version", second.getVersion(), "later"));
         service.updateForUser(7, 9, true, first.getStoreId(), edit);
-        assertTrue(documents.findByPath(7L, first.getStoreId(), first.getPath(), false).getContentMd().contains("第三版"));
+        assertTrue(documents.findByPath(7L, first.getStoreId(), first.getPath(), false).getContentMd().contains("Third version"));
     }
 }

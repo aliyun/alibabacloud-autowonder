@@ -413,7 +413,7 @@
   .awdiff-footer-actions { margin-left: 0; justify-content: flex-end; }
 }
 
-/* 深色：整组件只重定义变量（浅色值见 .awdiff 顶部），规则本身不含主题色 */
+/* Dark theme: the whole component only redefines variables (light values at the top of .awdiff); the rules themselves contain no theme colors */
 html[data-appearance=dark] .awdiff {
   --awdiff-success: var(--aw-success-deep);
   --awdiff-success-bg: rgba(73, 216, 162, .16);

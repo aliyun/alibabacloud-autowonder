@@ -6,7 +6,8 @@ import lombok.Setter;
 import java.util.Date;
 
 /**
- * 工单真人关注关系。非负责人可订阅工单进展，独立于负责人/创建人/@/数字员工指派。
+ * Human watch relationship for work items. Non-owners can subscribe to work item progress,
+ * independent of owner/creator/@/agent assignment.
  */
 @Getter
 @Setter

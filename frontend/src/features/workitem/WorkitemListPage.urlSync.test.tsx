@@ -49,7 +49,7 @@ function captureWorkitemRequests() {
   return requests;
 }
 
-describe('WorkitemListPage 筛选条件与 URL 同步', () => {
+describe('WorkitemListPage filter and URL sync', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     window.localStorage.clear();
@@ -58,20 +58,20 @@ describe('WorkitemListPage 筛选条件与 URL 同步', () => {
 
   it('applies the filters from a shared link on first load', async () => {
     const requests = captureWorkitemRequests();
-    renderPage('/workitems?scope=WATCHED&workType=BUG&statusCategory=IN_PROGRESS&keyword=%E5%B7%A1%E6%A3%80&tag=backend');
+    renderPage('/workitems?scope=WATCHED&workType=BUG&statusCategory=IN_PROGRESS&keyword=inspection&tag=backend');
 
     await waitFor(() => {
       expect(requests.some((query) => query.get('mineScope') === 'WATCHED'
         && query.get('workType') === 'BUG'
         && query.get('statusCategory') === 'IN_PROGRESS'
-        && query.get('keyword') === '巡检'
+        && query.get('keyword') === 'inspection'
         && query.get('tag') === 'backend')).toBe(true);
     });
 
-    expect(screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题')).toHaveValue('巡检');
-    expect(screen.getByPlaceholderText('按标签筛选')).toHaveValue('backend');
+    expect(screen.getByPlaceholderText('Search work item ID, external ID or title')).toHaveValue('inspection');
+    expect(screen.getByPlaceholderText('Filter by tag')).toHaveValue('backend');
     expect(screen.getByTestId('url-search')).toHaveTextContent('keyword=');
-    expect(requests.every((query) => query.get('keyword') === '巡检')).toBe(true);
+    expect(requests.every((query) => query.get('keyword') === 'inspection')).toBe(true);
   });
 
   it('writes filter changes back into the URL and removes cleared conditions', async () => {
@@ -80,12 +80,12 @@ describe('WorkitemListPage 筛选条件与 URL 同步', () => {
 
     await waitFor(() => expect(screen.getByTestId('url-search')).toHaveTextContent('scope=ALL'));
 
-    const searchInput = screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题');
-    await userEvent.type(searchInput, '巡检{enter}');
-    await waitFor(() => expect(screen.getByTestId('url-search')).toHaveTextContent('keyword=%E5%B7%A1%E6%A3%80'));
-    await waitFor(() => expect(requests[requests.length - 1]?.get('keyword')).toBe('巡检'));
+    const searchInput = screen.getByPlaceholderText('Search work item ID, external ID or title');
+    await userEvent.type(searchInput, 'inspection{enter}');
+    await waitFor(() => expect(screen.getByTestId('url-search')).toHaveTextContent('keyword=inspection'));
+    await waitFor(() => expect(requests[requests.length - 1]?.get('keyword')).toBe('inspection'));
 
-    await userEvent.click(screen.getByText('我关注的'));
+    await userEvent.click(screen.getByText('Watched by me'));
     await waitFor(() => expect(screen.getByTestId('url-search')).toHaveTextContent('scope=WATCHED'));
     await waitFor(() => expect(requests.some((query) => query.get('mineScope') === 'WATCHED')).toBe(true));
 
@@ -94,18 +94,18 @@ describe('WorkitemListPage 筛选条件与 URL 同步', () => {
     await waitFor(() => expect(requests[requests.length - 1]?.has('keyword')).toBe(false));
   });
 
-  // E2E 缺陷 URL-1：改范围后不等待 Router 提交就清空关键词，曾把写回误判为外部改址而丢失。
+  // E2E defect URL-1: clearing the keyword right after a scope change without waiting for the Router commit once made the write-back look like an external address change and get lost.
   it('writes scope and removes keyword when the router commit is still pending', async () => {
     const requests = captureWorkitemRequests();
     renderPage();
-    const searchInput = screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题');
+    const searchInput = screen.getByPlaceholderText('Search work item ID, external ID or title');
 
-    await userEvent.type(searchInput, '巡检{enter}');
+    await userEvent.type(searchInput, 'inspection{enter}');
     await waitFor(() => expect(screen.getByTestId('url-search')).toHaveTextContent('keyword='));
 
-    // 两次变更落在同一批更新内：地址栏尚未追上 scope=WATCHED 就清空关键词
+    // Both changes land in the same update batch: the keyword is cleared before the address bar catches up with scope=WATCHED
     await act(async () => {
-      await userEvent.click(screen.getByText('我关注的'));
+      await userEvent.click(screen.getByText('Watched by me'));
       fireEvent.change(searchInput, { target: { value: '' } });
     });
 
@@ -144,7 +144,7 @@ describe('WorkitemListPage 筛选条件与 URL 同步', () => {
     expect(screen.getByTestId('workitem-created-filter-tag')).toBeInTheDocument();
     expect(screen.getByTestId('workitem-creator-filter-tag')).toBeInTheDocument();
     expect(screen.getByTestId('workitem-tag-condition-tag')).toBeInTheDocument();
-    expect(screen.getByTestId('workitem-status-filter-tag')).toHaveTextContent('状态：已完成');
+    expect(screen.getByTestId('workitem-status-filter-tag')).toHaveTextContent('Status: Done');
   });
 
   it('normalizes invalid URL parameters into the fallback address', async () => {
@@ -187,7 +187,7 @@ describe('WorkitemListPage 筛选条件与 URL 同步', () => {
     await waitFor(() => {
       expect(requests.some((query) => query.get('mineScope') === 'WATCHED' && query.get('keyword') === 'abc')).toBe(true);
     });
-    expect(screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题')).toHaveValue('abc');
+    expect(screen.getByPlaceholderText('Search work item ID, external ID or title')).toHaveValue('abc');
     expect(screen.getByTestId('url-search')).toHaveTextContent('scope=WATCHED');
   });
 });

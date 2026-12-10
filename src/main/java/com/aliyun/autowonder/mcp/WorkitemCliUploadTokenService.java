@@ -50,7 +50,7 @@ public class WorkitemCliUploadTokenService {
     private final ConversationMcpTokenService conversationTokens;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ConversationCredentialAuditService executionAudit;
-    /** 已签发的 CLI 令牌每次使用都重新核验邮箱验证门禁。 */
+    /** Every use of an issued CLI token re-verifies the email verification gate. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.aliyun.autowonder.user.UserDao userDao;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -146,7 +146,7 @@ public class WorkitemCliUploadTokenService {
         } catch (Exception e) {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
-        // 门禁在令牌解析之外执行，受限时返回明确的邮箱验证错误而不是笼统的未授权。
+        // The gate runs outside token parsing; when restricted, return a specific email verification error instead of a generic unauthorized.
         requireEmailVerified(userId);
         return userId;
     }
@@ -249,7 +249,7 @@ public class WorkitemCliUploadTokenService {
         if (!WRITE_LEVELS.contains(level)) {
             throw new BizException(ErrorCode.NO_PERMISSION);
         }
-        // 已签发令牌仍按次读取角色的写权限。
+        // Issued tokens still read the role's write permission on every use.
         if (level != WorkspaceAccessLevel.ADMIN
                 && WorkspaceDomain.fromJson(member.getReadOnlyDomains()).contains(domain)) {
             throw new BizException(ErrorCode.NO_PERMISSION);

@@ -10,8 +10,8 @@ import { useAuthStore } from '@/shared/auth/store';
 import type { PageResult, RecycleBinItem } from '@/shared/types/common';
 import { WorkspaceRecycleBinPage } from './WorkspaceRecycleBinPage';
 
-// antd inserts a thin space between exactly two CJK characters in a Button label (`恢复` renders
-// as `恢 复`), so every button lookup goes through a whitespace-tolerant matcher.
+// antd inserts a thin space between exactly two CJK characters in a Button label; labels are now
+// English, but every button lookup still goes through the whitespace-tolerant matcher.
 function buttonName(label: string) {
   return new RegExp(label.split('').join('\\s*'));
 }
@@ -20,19 +20,19 @@ const DELETED_AT = '2026-09-01T08:30:00.000Z';
 
 const RESTORABLE_ITEM: RecycleBinItem = {
   id: 31,
-  name: '星云工坊',
-  description: '多 Agent 研发协作空间',
+  name: 'Nebula Workshop',
+  description: 'Multi-agent R&D collaboration workspace',
   ownerId: 42,
-  ownerName: '爱丽丝',
+  ownerName: 'Alice',
   deletedAt: DELETED_AT,
   deletedBy: 43,
-  deletedByName: '鲍勃',
+  deletedByName: 'Bob',
   restorable: true,
 };
 
 const NAME_TAKEN_ITEM: RecycleBinItem = {
   id: 32,
-  name: '重名空间',
+  name: 'Duplicate-name workspace',
   description: null,
   ownerId: null,
   ownerName: null,
@@ -113,14 +113,14 @@ describe('WorkspaceRecycleBinPage', () => {
     );
 
     renderPage();
-    expect(screen.getAllByRole('button', { name: '切换外观' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Switch appearance' })).toHaveLength(1);
 
     expect(screen.getByTestId('recycle-bin-loading')).toBeInTheDocument();
     expect(screen.queryByTestId('recycle-bin-empty')).not.toBeInTheDocument();
 
     release!();
 
-    expect(await screen.findByText('星云工坊')).toBeInTheDocument();
+    expect(await screen.findByText('Nebula Workshop')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByTestId('recycle-bin-loading')).not.toBeInTheDocument());
   });
 
@@ -129,20 +129,20 @@ describe('WorkspaceRecycleBinPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('星云工坊')).toBeInTheDocument();
+    expect(await screen.findByText('Nebula Workshop')).toBeInTheDocument();
     // F4.4: name, description, former owner, deletion time, deleted by, restorable state, action.
     // Scoped to <thead> so this proves they are column headers, not stray text elsewhere on the page.
     const head = document.querySelector('thead') as HTMLElement;
     expect(head).not.toBeNull();
-    for (const header of ['名称', '描述', '原 Owner', '删除时间', '删除人', '可恢复状态', '操作']) {
+    for (const header of ['Name', 'Description', 'Original owner', 'Deleted at', 'Deleted by', 'Restore status', 'Actions']) {
       expect(within(head).getByText(header)).toBeInTheDocument();
     }
-    expect(screen.getByText('多 Agent 研发协作空间')).toBeInTheDocument();
-    expect(screen.getByText('爱丽丝')).toBeInTheDocument();
-    expect(screen.getByText('鲍勃')).toBeInTheDocument();
-    expect(screen.getByText('可恢复')).toBeInTheDocument();
+    expect(screen.getByText('Multi-agent R&D collaboration workspace')).toBeInTheDocument();
+    expect(screen.getByText('Alice')).toBeInTheDocument();
+    expect(screen.getByText('Bob')).toBeInTheDocument();
+    expect(screen.getByText('Ready to restore')).toBeInTheDocument();
     expect(screen.getByTestId('restore-workspace-31')).toBeInTheDocument();
-    expect(screen.getByText('共 137 个已删除工作空间')).toBeInTheDocument();
+    expect(screen.getByText('137 deleted workspaces')).toBeInTheDocument();
 
     // The timestamp is formatted for a human, not echoed as the raw ISO instant.
     const formatted = new Date(DELETED_AT).toLocaleString('zh-CN');
@@ -156,12 +156,12 @@ describe('WorkspaceRecycleBinPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('重名空间')).toBeInTheDocument();
-    expect(screen.getByText('暂无描述')).toBeInTheDocument();
+    expect(await screen.findByText('Duplicate-name workspace')).toBeInTheDocument();
+    expect(screen.getByText('No description')).toBeInTheDocument();
     // ownerName, deletedByName and deletedAt are all nullable: the former owner may have left and
     // a system-triggered deletion has no actor to name.
     expect(screen.getAllByText('-')).toHaveLength(3);
-    expect(screen.queryByText('暂无删除时间')).not.toBeInTheDocument();
+    expect(screen.queryByText('No deletion time')).not.toBeInTheDocument();
   });
 
   it('flags a row whose name is taken and explains why on hover', async () => {
@@ -170,13 +170,13 @@ describe('WorkspaceRecycleBinPage', () => {
 
     renderPage();
 
-    const taken = await screen.findByText('需改名恢复');
+    const taken = await screen.findByText('Rename to restore');
     expect(taken.className).toContain('ant-tag-orange');
-    expect(screen.getByText('可恢复').className).toContain('ant-tag-green');
+    expect(screen.getByText('Ready to restore').className).toContain('ant-tag-green');
 
     // The tag alone only says what, the tooltip says how to get out of it (F5.5).
     await user.hover(taken);
-    expect(await screen.findByText('已存在同名的在用工作空间，恢复时需要改名')).toBeInTheDocument();
+    expect(await screen.findByText('An active workspace has this name. Rename this workspace when restoring it.')).toBeInTheDocument();
   });
 
   it('shows an empty recycle bin when there is nothing to restore', async () => {
@@ -185,7 +185,7 @@ describe('WorkspaceRecycleBinPage', () => {
     renderPage();
 
     expect(await screen.findByTestId('recycle-bin-empty')).toBeInTheDocument();
-    expect(screen.getByText('回收站是空的')).toBeInTheDocument();
+    expect(screen.getByText('The recycle bin is empty')).toBeInTheDocument();
   });
 
   it('debounces the keyword, sends it trimmed and returns to page one', async () => {
@@ -200,15 +200,17 @@ describe('WorkspaceRecycleBinPage', () => {
     expect(urls).toHaveLength(1);
     expect(urls[0].searchParams.has('keyword')).toBe(false);
 
-    const search = screen.getByLabelText('搜索已删除的工作空间');
-    await user.type(search, '星云');
+    const search = screen.getByLabelText('Search deleted workspaces');
+    await user.type(search, 'Nebula');
 
     // F4.5/D7: the search is server-side and debounced, so two keystrokes collapse into one
     // request that carries the whole keyword.
     await waitFor(() => expect(urls.length).toBe(2), { timeout: 2000 });
-    expect(urls[1].searchParams.get('keyword')).toBe('星云');
-    expect(await screen.findByText('hit-星云')).toBeInTheDocument();
-    expect(screen.getByText('共 1 个已删除工作空间')).toBeInTheDocument();
+    expect(urls[1].searchParams.get('keyword')).toBe('Nebula');
+    expect(await screen.findByText('hit-Nebula')).toBeInTheDocument();
+    // The default test locale is zh-CN, which only has the "other" plural category, so the
+    // mirrored English plural form renders even for a count of one.
+    expect(screen.getByText('1 deleted workspaces')).toBeInTheDocument();
   });
 
   it('returns to page one when the keyword narrows the result set', async () => {
@@ -218,22 +220,22 @@ describe('WorkspaceRecycleBinPage', () => {
       const many = Array.from({ length: 20 }, (_, index) => ({
         ...RESTORABLE_ITEM,
         id: pageNum * 100 + index,
-        name: `空间-${pageNum}-${index}`,
+        name: `Workspace-${pageNum}-${index}`,
       }));
       return { list: many, total: 137, pageNum, pageSize: 20 };
     });
 
     const { container } = renderPage();
-    expect(await screen.findByText('空间-1-0')).toBeInTheDocument();
+    expect(await screen.findByText('Workspace-1-0')).toBeInTheDocument();
 
     await user.click(container.querySelector('li.ant-pagination-item-3')!);
-    await waitFor(() => expect(screen.getByText('空间-3-0')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Workspace-3-0')).toBeInTheDocument());
 
     // Without the reset a user on page 3 who narrows the keyword lands on an empty page.
-    await user.type(screen.getByLabelText('搜索已删除的工作空间'), '空间');
+    await user.type(screen.getByLabelText('Search deleted workspaces'), 'Workspace');
     await waitFor(() => {
       const last = urls[urls.length - 1];
-      expect(last.searchParams.get('keyword')).toBe('空间');
+      expect(last.searchParams.get('keyword')).toBe('Workspace');
       expect(last.searchParams.get('page')).toBe('1');
     }, { timeout: 2000 });
   });
@@ -242,14 +244,14 @@ describe('WorkspaceRecycleBinPage', () => {
     mockRecycleBin(() => listOf([RESTORABLE_ITEM], 20));
     const { container, unmount } = renderPage();
 
-    expect(await screen.findByText('星云工坊')).toBeInTheDocument();
+    expect(await screen.findByText('Nebula Workshop')).toBeInTheDocument();
     expect(container.querySelector('.ant-pagination')).toBeNull();
 
     unmount();
     mockRecycleBin(() => listOf([RESTORABLE_ITEM], 21));
     const second = renderPage();
 
-    expect(await screen.findByText('星云工坊')).toBeInTheDocument();
+    expect(await screen.findByText('Nebula Workshop')).toBeInTheDocument();
     expect(second.container.querySelector('.ant-pagination')).not.toBeNull();
   });
 
@@ -265,7 +267,7 @@ describe('WorkspaceRecycleBinPage', () => {
         stillDeleted = false;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: Number(params.id), name: '星云工坊' },
+          data: { id: Number(params.id), name: 'Nebula Workshop' },
         });
       }),
     );
@@ -274,19 +276,19 @@ describe('WorkspaceRecycleBinPage', () => {
 
     await user.click(await screen.findByTestId('restore-workspace-31'));
 
-    expect(await screen.findByText('恢复「星云工坊」')).toBeInTheDocument();
+    expect(await screen.findByText('Restore Nebula Workshop')).toBeInTheDocument();
     // D6: the dialog is where the operator learns the timers stay paused after a restore.
-    expect(screen.getByText(/被暂停的定时任务不会自动恢复，需要手动重新启用/)).toBeInTheDocument();
-    expect(screen.getByLabelText('恢复后的工作空间名称'))
-      .toHaveAttribute('placeholder', '选填：输入恢复后的新名称，留空则沿用原名称');
-    expect(screen.queryByText('已存在同名的在用工作空间')).not.toBeInTheDocument();
+    expect(screen.getByText(/Paused scheduled tasks must be re-enabled manually/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Restored workspace name'))
+      .toHaveAttribute('placeholder', 'Optional: enter a new name, or leave blank to keep the original');
+    expect(screen.queryByText('An active workspace has this name')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: buttonName('确认恢复') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Confirm restore') }));
 
     await waitFor(() => expect(restored).toEqual([{ id: 31, body: {} }]));
-    await waitFor(() => expect(success).toHaveBeenCalledWith('工作空间「星云工坊」已恢复，请重新进入'));
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Workspace Nebula Workshop restored. Open it again to continue.'));
     // F5: the row leaves the page, so it cannot be restored a second time by a stale click.
-    await waitFor(() => expect(screen.queryByText('恢复「星云工坊」')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Restore Nebula Workshop')).not.toBeInTheDocument());
     expect(await screen.findByTestId('recycle-bin-empty')).toBeInTheDocument();
     success.mockRestore();
   });
@@ -311,23 +313,23 @@ describe('WorkspaceRecycleBinPage', () => {
     await user.click(await screen.findByTestId('restore-workspace-32'));
 
     // F5.5: the rename requirement is stated up front rather than after a failed submit.
-    const alert = await screen.findByText('已存在同名的在用工作空间');
+    const alert = await screen.findByText('An active workspace has this name');
     expect(alert).toBeInTheDocument();
-    expect(screen.getByText('请输入一个新名称，将以新名称恢复该工作空间。')).toBeInTheDocument();
-    const nameInput = screen.getByLabelText('恢复后的工作空间名称');
-    expect(nameInput).toHaveAttribute('placeholder', '必填：输入恢复后的新名称');
+    expect(screen.getByText('Enter a new name to restore this workspace under that name.')).toBeInTheDocument();
+    const nameInput = screen.getByLabelText('Restored workspace name');
+    expect(nameInput).toHaveAttribute('placeholder', 'Required: enter a new workspace name');
 
-    await user.click(screen.getByRole('button', { name: buttonName('确认恢复') }));
+    await user.click(screen.getByRole('button', { name: buttonName('Confirm restore') }));
 
-    await waitFor(() => expect(error).toHaveBeenCalledWith('已存在同名的在用工作空间，请输入新名称后再恢复'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('An active workspace has this name. Enter a new name before restoring it.'));
     expect(restored).toHaveLength(0);
 
-    await user.type(nameInput, '重名空间 2');
-    await user.click(screen.getByRole('button', { name: buttonName('确认恢复') }));
+    await user.type(nameInput, 'Duplicate-name workspace 2');
+    await user.click(screen.getByRole('button', { name: buttonName('Confirm restore') }));
 
-    await waitFor(() => expect(restored).toEqual([{ id: 32, body: { newName: '重名空间 2' } }]));
+    await waitFor(() => expect(restored).toEqual([{ id: 32, body: { newName: 'Duplicate-name workspace 2' } }]));
     // D4: the toast names the workspace as it will actually appear after the restore.
-    await waitFor(() => expect(success).toHaveBeenCalledWith('工作空间「重名空间 2」已恢复，请重新进入'));
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Workspace Duplicate-name workspace 2 restored. Open it again to continue.'));
     error.mockRestore();
     success.mockRestore();
   });
@@ -340,8 +342,8 @@ describe('WorkspaceRecycleBinPage', () => {
     const { queryClient } = renderPage();
 
     await user.click(await screen.findByTestId('restore-workspace-31'));
-    expect(await screen.findByLabelText('恢复后的工作空间名称'))
-      .toHaveAttribute('placeholder', '选填：输入恢复后的新名称，留空则沿用原名称');
+    expect(await screen.findByLabelText('Restored workspace name'))
+      .toHaveAttribute('placeholder', 'Optional: enter a new name, or leave blank to keep the original');
 
     // Somebody else creates a workspace with the same name while this dialog is open. The target
     // is derived from the live page rather than snapshotted, so the dialog has to react.
@@ -350,9 +352,9 @@ describe('WorkspaceRecycleBinPage', () => {
       await queryClient.refetchQueries({ queryKey: ['workspaces', 'recycle-bin'] });
     });
 
-    expect(await screen.findByText('已存在同名的在用工作空间')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: buttonName('确认恢复') }));
-    await waitFor(() => expect(error).toHaveBeenCalledWith('已存在同名的在用工作空间，请输入新名称后再恢复'));
+    expect(await screen.findByText('An active workspace has this name')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: buttonName('Confirm restore') }));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('An active workspace has this name. Enter a new name before restoring it.'));
     error.mockRestore();
   });
 
@@ -367,7 +369,7 @@ describe('WorkspaceRecycleBinPage', () => {
         return HttpResponse.json({
           success: false,
           code: '11007',
-          message: '已存在同名的在用工作空间',
+          message: 'An active workspace with this name already exists. Rename it before restoring',
           data: null,
           traceId: 'trace-name-conflict',
         });
@@ -377,13 +379,13 @@ describe('WorkspaceRecycleBinPage', () => {
     renderPage();
 
     await user.click(await screen.findByTestId('restore-workspace-31'));
-    await user.click(await screen.findByRole('button', { name: buttonName('确认恢复') }));
+    await user.click(await screen.findByRole('button', { name: buttonName('Confirm restore') }));
 
     // The client-side flag can be stale; the server has the last word and the dialog stays open so
     // the operator can type a new name instead of starting over.
-    await waitFor(() => expect(error).toHaveBeenCalledWith('已存在同名的在用工作空间，请改名后再恢复'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('An active workspace has this name. Rename this workspace before restoring it.'));
     expect(restoreCalls).toBe(1);
-    expect(screen.getByText('恢复「星云工坊」')).toBeInTheDocument();
+    expect(screen.getByText('Restore Nebula Workshop')).toBeInTheDocument();
     error.mockRestore();
   });
 
@@ -395,7 +397,7 @@ describe('WorkspaceRecycleBinPage', () => {
       http.post('/api/workspaces/:id/restore', () => HttpResponse.json({
         success: false,
         code: '11006',
-        message: '工作空间不存在或无权操作',
+        message: 'Workspace not found or access denied',
         data: null,
         traceId: 'trace-denied',
       })),
@@ -404,9 +406,9 @@ describe('WorkspaceRecycleBinPage', () => {
     renderPage();
 
     await user.click(await screen.findByTestId('restore-workspace-31'));
-    await user.click(await screen.findByRole('button', { name: buttonName('确认恢复') }));
+    await user.click(await screen.findByRole('button', { name: buttonName('Confirm restore') }));
 
-    await waitFor(() => expect(error).toHaveBeenCalledWith('工作空间不存在或无权操作'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Workspace not found or access denied'));
     error.mockRestore();
   });
 
@@ -421,14 +423,14 @@ describe('WorkspaceRecycleBinPage', () => {
     renderPage();
 
     await user.click(await screen.findByTestId('restore-workspace-31'));
-    await user.click(await screen.findByRole('button', { name: buttonName('确认恢复') }));
+    await user.click(await screen.findByRole('button', { name: buttonName('Confirm restore') }));
 
     // apiClient wraps a transport failure into an ApiError carrying axios's own wording, so the
     // page's generic fallback string is not reachable from here. The contract that matters is
     // that the operator is told, and that the row stays open for a retry instead of vanishing.
     await waitFor(() => expect(error).toHaveBeenCalled());
     expect(error.mock.calls[0][0]).toEqual(expect.any(String));
-    expect(screen.getByText('恢复「星云工坊」')).toBeInTheDocument();
+    expect(screen.getByText('Restore Nebula Workshop')).toBeInTheDocument();
     error.mockRestore();
   });
 
@@ -448,15 +450,15 @@ describe('WorkspaceRecycleBinPage', () => {
     renderPage();
 
     await user.click(await screen.findByTestId('restore-workspace-32'));
-    await user.type(await screen.findByLabelText('恢复后的工作空间名称'), '没提交的名字');
-    await user.click(screen.getByRole('button', { name: buttonName('取消') }));
-    await waitFor(() => expect(screen.queryByText('恢复「重名空间」')).not.toBeInTheDocument());
+    await user.type(await screen.findByLabelText('Restored workspace name'), 'Unsubmitted name');
+    await user.click(screen.getByRole('button', { name: buttonName('Cancel') }));
+    await waitFor(() => expect(screen.queryByText('Restore Duplicate-name workspace')).not.toBeInTheDocument());
     expect(restoreCalls).toBe(0);
 
     // The modal instance survives between openings, so state alone would carry the abandoned name
     // into the next row the operator opens.
     await user.click(screen.getByTestId('restore-workspace-32'));
-    expect(await screen.findByLabelText('恢复后的工作空间名称')).toHaveValue('');
+    expect(await screen.findByLabelText('Restored workspace name')).toHaveValue('');
   });
 
   it('goes back to the workspace list', async () => {
@@ -465,7 +467,7 @@ describe('WorkspaceRecycleBinPage', () => {
 
     renderPage();
 
-    await user.click(await screen.findByRole('button', { name: buttonName('返回工作空间列表') }));
+    await user.click(await screen.findByRole('button', { name: buttonName('Back to workspaces') }));
 
     await waitFor(() => {
       expect(screen.getByTestId('location-path')).toHaveTextContent('/workspaces');
@@ -480,9 +482,9 @@ describe('WorkspaceRecycleBinPage', () => {
     // F4.2: the page is workspace-only and the identity filter is the server's, so the copy has to
     // match what the operator is actually looking at.
     const subtitle = await screen.findByText(
-      '仅展示你有权管理（原 Owner、原管理员或平台管理员）的已删除工作空间',
+      'Only deleted workspaces you can manage are shown: those you owned or administered, or all workspaces if you are a platform administrator.',
     );
     expect(subtitle).toBeInTheDocument();
-    expect(within(document.body).queryByText(/已删除的智能体|已删除的小队/)).not.toBeInTheDocument();
+    expect(within(document.body).queryByText(/deleted agents|deleted squads/)).not.toBeInTheDocument();
   });
 });

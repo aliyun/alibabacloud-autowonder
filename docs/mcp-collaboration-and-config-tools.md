@@ -1,55 +1,55 @@
-# MCP 协作与配置工具
+# MCP collaboration and configuration tools
 
-工单日常协作与配置能力此前只有页面和 REST 入口。本次把它们开放为内置 `autowonder` MCP server 的通用工具，参数与权限沿用对应页面/接口，不新增 REST 路由，不改变数据库结构。
+Day-to-day work item collaboration and configuration capabilities were previously available only through pages and REST endpoints. This change exposes them as general tools of the built-in `autowonder` MCP server; parameters and permissions follow the corresponding pages/APIs, with no new REST routes and no database schema changes.
 
-- Endpoint: `POST <publicBaseUrl>/api/mcp`（JSON-RPC, streamable HTTP）
-- Auth: `Authorization: Bearer <token>` 或 `?token=<token>`
-- 每个工具都要求 `workspaceId`（可用 `autowonder.list_projects` 获取），权限按 `(workspaceId, userId)` 实时解析成员等级。
+- Endpoint: `POST <publicBaseUrl>/api/mcp` (JSON-RPC, streamable HTTP)
+- Auth: `Authorization: Bearer <token>` or `?token=<token>`
+- Every tool requires `workspaceId` (obtainable via `autowonder.list_projects`); permissions resolve the membership level in real time by `(workspaceId, userId)`.
 
-## 工具清单与权限
+## Tool list and permissions
 
-| 域 | 工具 | 最低权限 | 复用服务 |
+| Domain | Tool | Minimum permission | Reused service |
 |---|---|---|---|
-| 工作项协作 | `autowonder.watch_workitem`（`action=watch\|unwatch`） | READ_ONLY | `WorkitemWatcherService` |
-| 工作项协作 | `autowonder.list_workitem_watchers` | READ_ONLY | `WorkitemWatcherService` |
-| 工作项协作 | `autowonder.get_workitem_timeline` | READ_ONLY | `WorkitemService.getUnifiedTimeline` + `GuidanceService` |
-| 工作项协作 | `autowonder.get_workitem_participants` | READ_ONLY | `WorkitemService.getParticipants` |
-| 工作项协作 | `autowonder.get_workitem_delivery_progress` | READ_ONLY | `WorkitemService.getDeliveryProgress` |
-| 环境变量 | `autowonder.list_environment_variables` | READ_ONLY | `EnvironmentVariableService.list` |
-| 环境变量 | `autowonder.create_environment_variable` | ADMIN | `EnvironmentVariableService.create` |
-| 环境变量 | `autowonder.update_environment_variable` | ADMIN | `EnvironmentVariableService.update` |
-| 环境变量挂载 | `autowonder.bind_agent_environment_variables` | READ_WRITE | `AgentService.addEnvironmentVariableRef` |
-| 环境变量挂载 | `autowonder.unbind_agent_environment_variables` | READ_WRITE | `AgentService.removeEnvironmentVariableRef` |
-| 数字员工 | `autowonder.bind_agent_memories` | READ_WRITE | `AgentService.addMemoryRef` |
-| 数字员工 | `autowonder.unbind_agent_memories` | READ_WRITE | `AgentService.removeMemoryRef` |
-| 团队（小队） | `autowonder.update_squad` | READ_WRITE | `SquadService.update` |
-| 能力包 | `autowonder.list_skill_package_files` | READ_ONLY | `SkillPackageService.listPackageFiles` |
-| 能力包 | `autowonder.get_skill_package_file` | READ_ONLY | `SkillPackageService.readPackageFile` |
-| 能力包 | `autowonder.download_skill_package` | READ_ONLY | `SkillPackageService.loadPackage` |
-| 能力包 | `autowonder.test_skill_connection` | READ_WRITE | `SkillConnectionTestService.test` |
-| 执行器 | `autowonder.get_executor_model_upgrade_policy` | READ_ONLY | `ExecutorLaunchConfigService.readStoredConfig` |
-| 执行器 | `autowonder.preview_executor_launch_command` | ADMIN | `ExecutorLaunchCommandService.previewForExecutorRedacted` |
+| Work item collaboration | `autowonder.watch_workitem` (`action=watch\|unwatch`) | READ_ONLY | `WorkitemWatcherService` |
+| Work item collaboration | `autowonder.list_workitem_watchers` | READ_ONLY | `WorkitemWatcherService` |
+| Work item collaboration | `autowonder.get_workitem_timeline` | READ_ONLY | `WorkitemService.getUnifiedTimeline` + `GuidanceService` |
+| Work item collaboration | `autowonder.get_workitem_participants` | READ_ONLY | `WorkitemService.getParticipants` |
+| Work item collaboration | `autowonder.get_workitem_delivery_progress` | READ_ONLY | `WorkitemService.getDeliveryProgress` |
+| Environment variables | `autowonder.list_environment_variables` | READ_ONLY | `EnvironmentVariableService.list` |
+| Environment variables | `autowonder.create_environment_variable` | ADMIN | `EnvironmentVariableService.create` |
+| Environment variables | `autowonder.update_environment_variable` | ADMIN | `EnvironmentVariableService.update` |
+| Environment variable binding | `autowonder.bind_agent_environment_variables` | READ_WRITE | `AgentService.addEnvironmentVariableRef` |
+| Environment variable binding | `autowonder.unbind_agent_environment_variables` | READ_WRITE | `AgentService.removeEnvironmentVariableRef` |
+| Agent | `autowonder.bind_agent_memories` | READ_WRITE | `AgentService.addMemoryRef` |
+| Agent | `autowonder.unbind_agent_memories` | READ_WRITE | `AgentService.removeMemoryRef` |
+| Team (squad) | `autowonder.update_squad` | READ_WRITE | `SquadService.update` |
+| Skill package | `autowonder.list_skill_package_files` | READ_ONLY | `SkillPackageService.listPackageFiles` |
+| Skill package | `autowonder.get_skill_package_file` | READ_ONLY | `SkillPackageService.readPackageFile` |
+| Skill package | `autowonder.download_skill_package` | READ_ONLY | `SkillPackageService.loadPackage` |
+| Skill package | `autowonder.test_skill_connection` | READ_WRITE | `SkillConnectionTestService.test` |
+| Executor | `autowonder.get_executor_model_upgrade_policy` | READ_ONLY | `ExecutorLaunchConfigService.readStoredConfig` |
+| Executor | `autowonder.preview_executor_launch_command` | ADMIN | `ExecutorLaunchCommandService.previewForExecutorRedacted` |
 
-`watch_workitem` 与页面一致按 READ_ONLY 放行：关注是调用者自己的个人订阅，不授予工单写权限。
+`watch_workitem` is allowed at READ_ONLY, consistent with the page: watching is the caller's own personal subscription and grants no write permission on the work item.
 
-## 私密信息边界
+## Sensitive-information boundary
 
-| 工具 | 处理 |
+| Tool | Handling |
 |---|---|
-| `list_environment_variables` / `create_environment_variable` / `update_environment_variable` | 服务层 VO 的 `value` 恒为 `**`。明文只在请求方向出现，落库前加密；MCP 不会回显明文。写操作沿用服务层审计。 |
-| `get_skill_package_file` | 仅返回包内文本文件（二进制由包服务拒绝）。内容经 `RuntimeActionSanitizer.looksSensitive` 检查，仍含可识别凭证则拒绝；单文件上限 256K 字符。 |
-| `download_skill_package` | 包体积上限 1 MiB，超限拒绝并提示到页面下载；返回前逐条扫描文本条目，命中凭证或超出 1 MiB 校验预算即整体拒绝。返回 base64 与 SHA-256，不返回签名 URL。 |
-| `test_skill_connection` | `message` 与发现工具的名称/描述都经 `RuntimeActionSanitizer.sanitizeFull` 脱敏，不返回请求头或令牌。 |
-| `preview_executor_launch_command` | 命令由服务层用占位令牌 `<executor-token>` 生成，任何分支（含 PowerShell 编码）都不包含真实执行器令牌；真实令牌仍只能由管理员通过 `get_executor_token` 或页面获取。该工具同时属于 dispatch 凭据禁用集合。 |
+| `list_environment_variables` / `create_environment_variable` / `update_environment_variable` | The service-layer VO's `value` is always `**`. Plaintext appears only in the request direction and is encrypted before persistence; MCP never echoes plaintext. Write operations reuse service-layer auditing. |
+| `get_skill_package_file` | Returns only text files inside the package (binaries are rejected by the package service). Content is checked by `RuntimeActionSanitizer.looksSensitive` and rejected if recognizable credentials remain; single-file limit 256K characters. |
+| `download_skill_package` | Package size limit 1 MiB; over-limit requests are rejected with a prompt to download from the page. Before returning, text entries are scanned one by one; hitting credentials or exceeding the 1 MiB validation budget rejects the whole package. Returns base64 and SHA-256, not signed URLs. |
+| `test_skill_connection` | `message` and discovered tools' names/descriptions are sanitized via `RuntimeActionSanitizer.sanitizeFull`; request headers and tokens are never returned. |
+| `preview_executor_launch_command` | The command is generated by the service layer with the placeholder token `<executor-token>`; no branch (including PowerShell encoding) contains the real executor token. The real token is still obtainable only by administrators via `get_executor_token` or the page. This tool also belongs to the dispatch-credential disabled set. |
 
-## 行为说明
+## Behavior notes
 
-- 环境变量挂载/解除挂载、记忆绑定/解绑都写入数字员工的**编辑草稿**，只有走完既有的提交评审与发布流程后才对在线版本生效。重复 id 会去重，已存在/不存在的绑定都是幂等 no-op。
-- `update_squad` 采用读改写：只传需要修改的字段，未传字段沿用当前值，避免小队更新 SQL 整体覆盖造成意外清空；至少需要提供一个字段。
-- `update_environment_variable` 与页面一致必须显式传 `updateValue`：`true` 时 `value` 必填，`false` 时只更新名称与说明（`description` 是完整表单字段，省略即清空）。
-- `get_workitem_timeline` 返回详情页的统一时间线（工单事件、评论、澄清对话、交付动态并附带互动状态）；交付步骤与数字人进度请用 `get_workitem_delivery_progress`。
-- `preview_executor_launch_command` 不落库：`config` 中的 `version` 必须是当前启动配置版本，校验规则与 `update_executor_launch_config` 完全一致。
+- Environment variable binding/unbinding and memory binding/unbinding all write to the agent's **edit draft**; they take effect on the online version only after the existing submit-for-review and release flow completes. Duplicate ids are deduplicated; bindings that already exist or do not exist are idempotent no-ops.
+- `update_squad` uses read-modify-write: pass only the fields to change; omitted fields keep their current values, avoiding accidental clearing from a full-overwrite squad update SQL. At least one field is required.
+- `update_environment_variable`, like the page, requires an explicit `updateValue`: when `true`, `value` is mandatory; when `false`, only the name and description are updated (`description` is a full form field — omitting it clears it).
+- `get_workitem_timeline` returns the detail page's unified timeline (work item events, comments, clarification conversations, and delivery activity with interaction states); for delivery steps and agent progress use `get_workitem_delivery_progress`.
+- `preview_executor_launch_command` does not persist: `version` in `config` must be the current launch configuration version, and validation rules are exactly the same as `update_executor_launch_config`.
 
-## 测试
+## Tests
 
-`McpToolServiceTest` 覆盖：工具目录集合与计数、只读/写/管理员权限边界、跨空间与依赖缺失（fail closed）、敏感内容与超限拒绝、命令预览不含令牌、dispatch 凭据禁用、参数校验分支。运行方式见仓库根 `AGENTS.md` 的后端测试命令。
+`McpToolServiceTest` covers: the tool catalog set and count, read-only/write/admin permission boundaries, cross-workspace and missing dependencies (fail closed), sensitive-content and over-limit rejection, token-free command preview, dispatch-credential disabling, and parameter validation branches. For how to run, see the backend test commands in the repository-root `AGENTS.md`.

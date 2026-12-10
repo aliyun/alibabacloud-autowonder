@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 
 const HUMAN_PALETTE = ['#7A8599', '#B45309', '#0E7490', '#6D28D9', '#9F1239', '#3F6212', '#9A3412', '#155E75'];
 
-/** 真人头像底色：按名称取稳定色，成员表用户列等处复用。 */
+/** Human avatar background: a stable color derived from the name, reused in the member table's user column etc. */
 export function humanAvatarColor(name: string): string {
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
@@ -15,15 +15,15 @@ const SIZE: Record<'sm' | 'default' | 'lg', number> = { sm: 20, default: 28, lg:
 
 interface AiIdentityProps {
   name: string | null | undefined;
-  /** 渲染 violet AI 徽标（表内处理人列等紧凑场景） */
+  /** Renders the violet AI badge (compact contexts such as the assignee column in tables) */
   aiBadge?: boolean;
-  /** 渲染圆形头像：AI 用 --aw-ai 底色，真人按名称取稳定色，内容为首字。缺省不渲染头像。 */
+  /** Renders a circular avatar: AI uses the --aw-ai background, humans get a stable color from the name, with the first character as content. No avatar is rendered by default. */
   avatar?: boolean;
-  /** AI 头像用 RobotHeadIcon 图标替代首字 */
+  /** AI avatars use the RobotHeadIcon icon instead of the first character */
   icon?: boolean;
   size?: 'sm' | 'default' | 'lg';
   fallback?: string;
-  /** 悬停完整名（长名截断时的完整信息出口） */
+  /** Full name on hover (the complete-information outlet when long names are truncated) */
   title?: string;
   style?: CSSProperties;
 }

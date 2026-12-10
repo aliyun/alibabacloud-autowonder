@@ -129,8 +129,8 @@ class DashboardServiceTest {
     @Test
     void workstationBusyIsTrueWhenRunningTasksPositive() {
         when(dao.onlineWorkstations(1L)).thenReturn(List.of(
-                Map.of("agentId", 20L, "name", "全栈-A", "avatarUrl", "", "runningTasks", 2L),
-                Map.of("agentId", 21L, "name", "测试-C", "avatarUrl", "", "runningTasks", 0L)
+                Map.of("agentId", 20L, "name", "Full-stack-A", "avatarUrl", "", "runningTasks", 2L),
+                Map.of("agentId", 21L, "name", "QA-C", "avatarUrl", "", "runningTasks", 0L)
         ));
         RealtimeDashboardVO vo = service.getRealtime(1L);
         assertTrue(vo.getWorkstations().get(0).isBusy());
@@ -165,15 +165,15 @@ class DashboardServiceTest {
         RealtimeDashboardVO vo = service.getRealtime(1L);
         Instant after = Instant.now();
         Instant generatedAt = Instant.parse(vo.getGeneratedAt());
-        assertFalse(generatedAt.isBefore(before), "generatedAt 不得早于调用前采样时刻");
-        assertFalse(generatedAt.isAfter(after), "generatedAt 不得晚于调用后采样时刻");
+        assertFalse(generatedAt.isBefore(before), "generatedAt must not be earlier than the sample taken before the call");
+        assertFalse(generatedAt.isAfter(after), "generatedAt must not be later than the sample taken after the call");
     }
 
     @Test
     void generatedAtCarriesExplicitUtcDesignatorInsteadOfBareWallClock() {
         RealtimeDashboardVO vo = service.getRealtime(1L);
         assertTrue(vo.getGeneratedAt().matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z"),
-                "generatedAt 必须是带 Z 明确时区的 ISO-8601 instant，当前值: " + vo.getGeneratedAt());
+                "generatedAt must be an ISO-8601 instant with an explicit Z timezone; current value: " + vo.getGeneratedAt());
     }
 
     @Test
@@ -197,14 +197,14 @@ class DashboardServiceTest {
     void getTodayCreatedWorkitemsDelegatesToTheSharedScopeQuery() {
         TodayCreatedWorkitemVO row = new TodayCreatedWorkitemVO();
         row.setWorkitemId(31L);
-        row.setTitle("今日新建工单");
+        row.setTitle("Workitem created today");
         when(dao.listTodayCreatedWorkitems(1L)).thenReturn(List.of(row));
 
         List<TodayCreatedWorkitemVO> result = service.getTodayCreatedWorkitems(1L);
 
         assertEquals(1, result.size());
         assertEquals(31L, result.get(0).getWorkitemId());
-        assertEquals("今日新建工单", result.get(0).getTitle());
+        assertEquals("Workitem created today", result.get(0).getTitle());
         verify(dao).listTodayCreatedWorkitems(1L);
     }
 
@@ -252,7 +252,7 @@ class DashboardServiceTest {
     void runningWorkitemsDetailKeepsOneRowPerWorkitem() {
         RunningWorkitemVO row = new RunningWorkitemVO();
         row.setWorkitemId(9L);
-        row.setTitle("双执行工单");
+        row.setTitle("Dual-execution workitem");
         row.setRunningDispatchCount(2);
         row.setRunningMinutes(37);
         when(dao.listRunningWorkitems(1L)).thenReturn(List.of(row));
@@ -390,7 +390,7 @@ class DashboardServiceTest {
             assertEquals(0, end.getHour(), ranges.get(i));
             assertEquals(expectedDays.get(i), ChronoUnit.DAYS.between(start, end), ranges.get(i));
         }
-        // 近 N 天不含今日：7d 以上窗口的右界等于今日 00:00，而今日窗口右界是明日 00:00。
+        // Last N days excludes today: for 7d and longer the window's right edge equals today 00:00, while the today window's right edge is tomorrow 00:00.
         assertEquals(ends.getAllValues().get(1), starts.getAllValues().get(0));
         assertEquals(ends.getAllValues().get(2), starts.getAllValues().get(0));
         assertEquals(ends.getAllValues().get(3), starts.getAllValues().get(0));
@@ -484,7 +484,7 @@ class DashboardServiceTest {
         assertEquals(cost.getTotal(), composition.getTotal());
         assertEquals(List.of("WORKITEM_EXECUTION", "CHIEF_OF_STAFF", "REQUIREMENT_CLARIFY"),
                 composition.getSources().stream().map(CostCompositionVO.Source::getKey).toList());
-        assertEquals(List.of("工单执行", "平台管家（Chief Of Staff）", "需求澄清"),
+        assertEquals(List.of("Task execution", "Platform assistant (Chief Of Staff)", "Requirement clarification"),
                 composition.getSources().stream().map(CostCompositionVO.Source::getName).toList());
         assertEquals(new BigDecimal("11469.66"), composition.getSources().get(0).getCredits());
         assertEquals(new BigDecimal("0.9980"), composition.getSources().get(0).getShare());
@@ -512,7 +512,7 @@ class DashboardServiceTest {
         assertEquals(new BigDecimal("82.61"), scoped.getCostComposition().getTotal());
         assertEquals(List.of("WORKITEM_EXECUTION", "IM"),
                 scoped.getCostComposition().getSources().stream().map(CostCompositionVO.Source::getKey).toList());
-        // 来源构成恒定全员口径：与同 range 的 agentId=all 成本 KPI 总数一致。
+        // The source composition always uses the all-agents scope: it matches the agentId=all cost KPI total for the same range.
         assertEquals(all.getKpi().getCost().getTotal(), scoped.getCostComposition().getTotal());
         verify(insightsDao, times(2)).listCreditsBySource(eq(1L), any(Date.class), isNull());
     }
@@ -591,7 +591,7 @@ class DashboardServiceTest {
         assertEquals(2, composition.getSources().size());
         assertEquals(List.of("WORKITEM_EXECUTION", "IM"),
                 composition.getSources().stream().map(CostCompositionVO.Source::getKey).toList());
-        // 分位舍入差 0.01 由最大来源吸收，保持 total = sum(sources) 且份额合计 1。
+        // The 0.01 quantile rounding gap is absorbed by the largest source, keeping total = sum(sources) and shares summing to 1.
         assertEquals(List.of(new BigDecimal("5.00"), new BigDecimal("5.00")),
                 composition.getSources().stream().map(CostCompositionVO.Source::getCredits).toList());
         assertEquals(List.of(new BigDecimal("0.5000"), new BigDecimal("0.5000")),

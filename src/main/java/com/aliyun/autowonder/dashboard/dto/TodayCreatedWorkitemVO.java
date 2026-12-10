@@ -4,8 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 「工单概况-今日新建」下钻明细行，与 {@code countTodayCreatedWorkitems} 共用同一段 SQL 口径，
- * 保证弹窗条数与卡片数字一致。
+ * Drill-down detail rows for "Work item overview - Created today"; shares the same SQL scope as
+ * {@code countTodayCreatedWorkitems} so the modal row count matches the card number.
  */
 @Getter
 @Setter

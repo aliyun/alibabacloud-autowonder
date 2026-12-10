@@ -13,14 +13,14 @@ describe('ExecutionControlTimeline', () => {
   it('shows assignment creation only on its dispatch in both languages', async () => {
     const item: TimelineItem = { ...base, id: 10, executionControl: {
       action: 'START', phase: 'CONFIRMED', origin: 'ASSIGNMENT', dispatchId: 301,
-      requestedByName: '操作者 <b>raw</b>',
+      requestedByName: 'Operator <b>raw</b>',
     } };
     const view = render(<ExecutionControlTimeline dispatchId={301} items={[item]} />);
     try {
-      expect(view.container).toHaveTextContent('操作者 <b>raw</b> · 已指派并创建执行');
+      expect(view.container).toHaveTextContent('Operator <b>raw</b> · Assigned and created execution');
       expect(view.container.querySelector('b')).toBeNull();
       await act(() => i18n.changeLanguage('en-US'));
-      expect(view.container).toHaveTextContent('操作者 <b>raw</b> · Assigned and created execution');
+      expect(view.container).toHaveTextContent('Operator <b>raw</b> · Assigned and created execution');
       view.rerender(<ExecutionControlTimeline key={302} dispatchId={302} items={[item]} />);
       expect(view.container).toBeEmptyDOMElement();
     } finally {
@@ -36,9 +36,9 @@ describe('ExecutionControlTimeline', () => {
     { ...base, id: 6, content: 'unrelated system event' }];
     const view = render(<ExecutionControlTimeline dispatchId={301} items={items} />);
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
-    expect(view.container).toHaveTextContent('已暂停');
-    expect(view.container).toHaveTextContent('已继续至 #302');
-    expect(view.container).toHaveTextContent('已关闭交付');
+    expect(view.container).toHaveTextContent('Execution paused');
+    expect(view.container).toHaveTextContent('Continued as #302');
+    expect(view.container).toHaveTextContent('Delivery closed');
     expect(view.container).not.toHaveTextContent('999');
     expect(view.container).not.toHaveTextContent('not a control event');
     expect(view.container).not.toHaveTextContent('unrelated system event');
@@ -55,21 +55,21 @@ describe('ExecutionControlTimeline', () => {
     expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(
       [expect.stringContaining('operator-5')]);
     expect(view.container).not.toHaveTextContent('operator-2');
-    fireEvent.click(screen.getByRole('button', { name: /加载更早/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Load \d+ earlier/ }));
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
     expect(items.map(item => item.id)).toEqual([5, 4, 3, 2, 1]);
   });
 
   it('switches language while preserving immutable operator/reason text and escaping markup', async () => {
     const item = pause(1, 301);
-    item.executionControl!.requestedByName = '<b>操作者</b>';
-    item.executionControl!.reason = '用户原文';
+    item.executionControl!.requestedByName = '<b>Operator</b>';
+    item.executionControl!.reason = 'User original text';
     const view = render(<ExecutionControlTimeline dispatchId={301} items={[item]} />);
     try {
       await act(() => i18n.changeLanguage('en-US'));
       expect(screen.getByRole('region', { name: 'Control history' })).toBeInTheDocument();
-      expect(within(screen.getByRole('listitem')).getByText(/Execution paused/)).toHaveTextContent('<b>操作者</b>');
-      expect(view.container).toHaveTextContent('Reason: 用户原文');
+      expect(within(screen.getByRole('listitem')).getByText(/Execution paused/)).toHaveTextContent('<b>Operator</b>');
+      expect(view.container).toHaveTextContent('Reason: User original text');
       expect(view.container.querySelector('b')).toBeNull();
       expect(view.container.querySelector('time')).toHaveAttribute('datetime', base.gmtCreate);
     } finally {
@@ -85,12 +85,12 @@ describe('ExecutionControlTimeline', () => {
       { ...base, id: 5, executionControl: { action: 'RESUME', phase: 'CONFIRMED', dispatchId: 302, sourceDispatchId: 300, targetDispatchId: 302 } },
     ];
     const view = render(<ExecutionControlTimeline dispatchId={301} items={items} />);
-    expect(view.container).toHaveTextContent('已请求暂停');
-    expect(view.container).toHaveTextContent('执行超时，已请求停止执行器');
-    expect(view.container).toHaveTextContent('平台已结束，执行器停止未确认');
-    expect(view.container).toHaveTextContent('已关闭交付 · 停止未确认');
+    expect(view.container).toHaveTextContent('Pause requested');
+    expect(view.container).toHaveTextContent('Timed out; executor stop requested');
+    expect(view.container).toHaveTextContent('Ended on platform; executor stop unconfirmed');
+    expect(view.container).toHaveTextContent('Delivery closed · stop unconfirmed');
     view.rerender(<ExecutionControlTimeline key={302} dispatchId={302} items={items} />);
-    expect(view.container).toHaveTextContent('从 #300 继续');
+    expect(view.container).toHaveTextContent('Continued from #300');
     expect(view.container).not.toHaveTextContent('#302');
   });
 

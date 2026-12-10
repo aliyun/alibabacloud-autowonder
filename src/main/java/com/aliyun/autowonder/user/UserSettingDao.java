@@ -11,9 +11,9 @@ public interface UserSettingDao {
     int insert(UserSettingDO setting);
 
     /**
-     * 唯一键定位，故意不过滤 is_deleted：uk_user_setting(user_id, setting_key) 不含 is_deleted，
-     * 软删行仍占着唯一键槽位。upsert 必须能看到它并原地复活，否则重新写入会撞唯一键。
-     * 对外读取一律走 {@link #findLive}。
+     * Located by unique key, deliberately not filtering is_deleted: uk_user_setting(user_id, setting_key) does not
+     * include is_deleted, so soft-deleted rows still occupy the unique-key slot. The upsert must see them and revive
+     * them in place, otherwise a re-write would collide with the unique key. External reads always go through {@link #findLive}.
      */
     UserSettingDO findByUk(@Param("userId") Long userId,
                            @Param("settingKey") String settingKey);
@@ -23,12 +23,12 @@ public interface UserSettingDao {
 
     List<UserSettingDO> listByUser(@Param("userId") Long userId);
 
-    /** 同时把 is_deleted 复位为 0，让软删后的再次写入复活原行而不是插入新行。 */
+    /** Also resets is_deleted to 0, so a re-write after soft deletion revives the original row instead of inserting a new one. */
     int update(@Param("id") Long id,
                @Param("userId") Long userId,
                @Param("valueJson") String valueJson,
                @Param("modifierId") Long modifierId);
 
-    /** 幂等：is_deleted = 0 守卫让重复删除写 0 行。 */
+    /** Idempotent: the is_deleted = 0 guard makes a repeated delete write 0 rows. */
     int softDelete(@Param("id") Long id, @Param("userId") Long userId);
 }

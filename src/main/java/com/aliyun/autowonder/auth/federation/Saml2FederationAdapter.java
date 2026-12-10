@@ -37,9 +37,10 @@ import java.util.UUID;
 import java.util.zip.Deflater;
 
 /**
- * SAML 2.0 适配器（HTTP-Redirect 发起 + HTTP-POST 回调）。
- * 校验：断言签名（enveloped，绑定到被消费的断言/响应的 ID）、Issuer、Audience、
- * 生效窗口、InResponseTo 关联、Recipient、断言 ID 重放占用；全部通过才输出外部身份。
+ * SAML 2.0 adapter (HTTP-Redirect initiation + HTTP-POST callback).
+ * Verification: assertion signature (enveloped, bound to the ID of the consumed assertion/response),
+ * Issuer, Audience, validity window, InResponseTo correlation, Recipient, and assertion ID replay
+ * occupation; the external identity is output only when everything passes.
  */
 @Component
 public class Saml2FederationAdapter implements FederationProtocolAdapter {
@@ -48,7 +49,7 @@ public class Saml2FederationAdapter implements FederationProtocolAdapter {
     static final String DSIG_NS = "http://www.w3.org/2000/09/xmldsig#";
     static final String STATUS_SUCCESS = "urn:oasis:names:tc:SAML:2.0:status:Success";
     static final String BEARER_CONFIRMATION = "urn:oasis:names:tc:SAML:2.0:cm:bearer";
-    /** 声明名取该值（不区分大小写）时读取 Subject/NameID，而不是 AttributeStatement。 */
+    /** When the claim name equals this value (case-insensitive), read Subject/NameID instead of AttributeStatement. */
     static final String NAME_ID_CLAIM = "nameid";
 
     private static final DateTimeFormatter INSTANT =
@@ -177,7 +178,7 @@ public class Saml2FederationAdapter implements FederationProtocolAdapter {
         }
     }
 
-    // SAML 的 ID 属性在无 schema 校验的 DOM 里不是 ID 类型，必须显式注册，否则引用无法解析。
+    // In a DOM without schema validation, SAML's ID attribute is not of ID type and must be registered explicitly, otherwise references cannot be resolved.
     private void registerIdAttributes(Node node, DOMValidateContext context) {
         if (node instanceof Element element && element.hasAttribute("ID")) {
             context.setIdAttributeNS(element, null, "ID");
@@ -257,8 +258,9 @@ public class Saml2FederationAdapter implements FederationProtocolAdapter {
     }
 
     /**
-     * 只接受 bearer 确认方式，且必须携带 SubjectConfirmationData：
-     * holder-of-key 等其他方式缺少承载型约束，不能用于换发会话。
+     * Only the bearer confirmation method is accepted, and it must carry SubjectConfirmationData:
+     * other methods such as holder-of-key lack bearer-style constraints and cannot be used to exchange
+     * for a session.
      */
     private Element bearerConfirmationData(Element subject, FederationConnectionDO connection) {
         if (subject == null) {
@@ -288,7 +290,7 @@ public class Saml2FederationAdapter implements FederationProtocolAdapter {
         }
     }
 
-    // Recipient 是 bearer 断言必填的约束：缺失或空白必须拒绝，不能当作「未配置」放行。
+    // Recipient is a mandatory constraint for bearer assertions: missing or blank must be rejected, not passed as "not configured".
     private void verifyRecipient(Element confirmationData, String callbackUrl, FederationConnectionDO connection) {
         String recipient = confirmationData.getAttribute("Recipient");
         if (recipient.isBlank() || !normalize(recipient).equals(normalize(callbackUrl))) {
@@ -336,8 +338,9 @@ public class Saml2FederationAdapter implements FederationProtocolAdapter {
     }
 
     /**
-     * 声明取值规则：声明名为 {@code nameid} 时只读 Subject/NameID，即使存在同名 Attribute 也不取；
-     * 其他声明名只读 AttributeStatement 中对应属性，不回退到 NameID。未配置或无值时返回 null。
+     * Claim value rules: when the claim name is {@code nameid}, read only Subject/NameID, even if an
+     * Attribute with the same name exists; other claim names read only the corresponding attribute in
+     * AttributeStatement and never fall back to NameID. Returns null when unconfigured or no value.
      */
     private String claimValue(Element assertion, String claim, String nameId) {
         String name = claim == null ? null : claim.trim();

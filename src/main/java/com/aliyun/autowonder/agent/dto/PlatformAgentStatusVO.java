@@ -3,16 +3,16 @@ package com.aliyun.autowonder.agent.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 平台数字人 Chief of Staff 的执行器配置/在线状态快照,供前端对管理员做醒目提醒。 */
+/** Snapshot of the platform agent Chief of Staff's executor configuration/online status, used by the frontend to show a prominent reminder to admins. */
 @Getter
 @Setter
 public class PlatformAgentStatusVO {
 
-    /** 平台数字人已创建且至少有一个执行器在线。 */
+    /** The platform agent exists and at least one executor is online. */
     public static final String STATE_OK = "OK";
-    /** 平台数字人已创建执行器,但没有任何执行器在线。 */
+    /** The platform agent has executors created, but none is online. */
     public static final String STATE_OFFLINE = "OFFLINE";
-    /** 平台数字人不存在或从未配置执行器。 */
+    /** The platform agent does not exist or has never had an executor configured. */
     public static final String STATE_NOT_CONFIGURED = "NOT_CONFIGURED";
 
     private String state;

@@ -23,13 +23,13 @@ function timelineWith(interaction: Partial<CommentInteraction>): TimelineItem[] 
     id: 1,
     type: 'comment',
     authorId: 7,
-    authorName: '淘飞',
+    authorName: 'Taofei',
     authorType: 'HUMAN',
     isAgent: false,
-    content: '请检查接口兼容性',
+    content: 'Please check API compatibility',
     gmtCreate: '2026-10-29T06:00:00Z',
     interactions: [{
-      guidanceId: 9, dispatchId: 91, targetAgentId: 40013, targetAgentName: 'AW全栈开发',
+      guidanceId: 9, dispatchId: 91, targetAgentId: 40013, targetAgentName: 'AW Full-stack Development',
       status: 'DELIVERED', ...interaction,
     }],
   }];
@@ -89,7 +89,7 @@ describe('comment interaction polling cadence', () => {
   it('keeps the slow cadence without any active interaction', async () => {
     vi.useFakeTimers();
     const { unmount, client } = await startPolling(timelineWith({
-      status: 'APPLIED', executionStatus: 'SUCCEEDED', replyContent: '已完成',
+      status: 'APPLIED', executionStatus: 'SUCCEEDED', replyContent: 'Completed',
     }));
 
     await act(async () => { await vi.advanceTimersByTimeAsync(29_000); });

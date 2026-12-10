@@ -2,9 +2,9 @@ import { useCallback, useState } from 'react';
 import { readViewPreference, writeViewPreference } from '@/shared/lib/viewPreference';
 
 /**
- * 浏览器本地记住每页显示条数：刷新/重进页面后保持上次选择。
- * 取值白名单校验（不在 pageSizeOptions 里的脏值回落默认），localStorage
- * 不可用时静默降级为仅内存态。
+ * Remembers the page size locally in the browser: the last choice survives refresh/re-entry.
+ * Values are whitelist-validated (dirty values outside pageSizeOptions fall back to the default);
+ * when localStorage is unavailable it silently degrades to memory-only state.
  */
 export function usePageSizePreference(
   key: string,

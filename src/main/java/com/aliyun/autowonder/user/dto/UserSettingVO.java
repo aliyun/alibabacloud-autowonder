@@ -7,6 +7,6 @@ import lombok.Setter;
 @Setter
 public class UserSettingVO {
     private String key;
-    /** 配置值的 JSON 文本；从未设置过时为 null。 */
+    /** JSON text of the setting value; null when never set. */
     private String valueJson;
 }

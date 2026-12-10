@@ -1,4 +1,4 @@
-/* 详情主栏分块（原型 05c .section）：画布上的并列白卡，块内不再嵌套边框。 */
+/* Detail main-column sections (prototype 05c .section): side-by-side white cards on the canvas; no nested borders inside a section. */
 .aw-wi-section {
   min-width: 0;
   margin: 0;
@@ -31,7 +31,7 @@
 }
 .aw-wi-section-body { min-width: 0; padding: 14px 16px; }
 
-/* 可折叠分块：标题后 6px 跟 14px 箭头，收起 -90° 且去掉头部分隔线 */
+/* Collapsible section: 14px arrow 6px after the title; collapsed rotates -90° and drops the header divider */
 .aw-wi-collapsible > summary.aw-wi-section-head { gap: 6px; cursor: pointer; list-style: none; }
 .aw-wi-collapsible > summary.aw-wi-section-head::marker { content: ""; }
 .aw-wi-collapsible > summary.aw-wi-section-head::-webkit-details-marker { display: none; }
@@ -40,7 +40,7 @@
 .aw-wi-chev { width: 14px; height: 14px; flex-shrink: 0; color: var(--aw-text-3); transform: rotate(-90deg); }
 .aw-wi-collapsible[open] > summary .aw-wi-chev { transform: rotate(0deg); }
 
-/* 需求正文 Markdown（原型 05c .brief-content.md）：13/22，块级间距收紧；0-2-x 特异性压过全局 .aw-markdown 规则 */
+/* Requirement body Markdown (prototype 05c .brief-content.md): 13/22, tightened block spacing; 0-2-x specificity overrides the global .aw-markdown rules */
 .aw-markdown.aw-req-md { min-width: 0; font-size: 13px; line-height: 22px !important; color: var(--aw-text); }
 .aw-markdown.aw-req-md > :first-child { margin-top: 0; }
 .aw-markdown.aw-req-md > :last-child { margin-bottom: 0; }

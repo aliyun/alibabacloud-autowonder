@@ -38,11 +38,11 @@ public class ConversationEventDisplayPreparationService {
     private final TransactionTemplate nestedMark;
     private org.springframework.beans.factory.ObjectProvider<ConversationEventDisplayRecovery> recoveryProvider;
     private final String instanceId = UUID.randomUUID().toString();
-    /** 最近新建的原始事件仍属于实时通道；更早的历史由后台批次按最低优先级处理。 */
+    /** Recently created raw events still belong to the realtime channel; older history is handled by background batches at the lowest priority. */
     static final long RECENT_REALTIME_WINDOW_MS = 30L * 60L * 1000L;
-    /** 完整扫描无补建时顺延的时长：避免 3.56M 规模下每 2 秒重扫一遍主键范围。 */
+    /** Postponement when a full scan produces no backfills: avoids rescanning the primary-key range every 2 seconds at 3.56M scale. */
     static final long QUIET_SCAN_MS = 60_000L;
-    /** 实时认领按轮次取模轮转的桶数；每 tick 偏移一位，跨空间/轮次都能轮到。 */
+    /** Bucket count for modulo rotation of realtime claims by turn; the offset shifts by one each tick so every workspace/turn gets a slot. */
     static final int REALTIME_ROTATION_BUCKETS = 8;
     static final String CLASS_LARGE = "LARGE";
     private static final String SCAN_KEY = ConversationEventDisplayScanDO.SCAN_KEY_RAW;
@@ -190,11 +190,12 @@ public class ConversationEventDisplayPreparationService {
     }
 
     /**
-     * 后台历史发现：按原始主键范围推进的持久 checkpoint 扫描。
+     * Background history discovery: a persistent checkpoint scan advancing over the raw primary-key range.
      *
-     * <p>不 JOIN 派生表、不 GROUP BY、不读 payload：每批只受行数与时间预算约束。
-     * 扫到末尾后回卷到 0 并递增 generation，迟到提交的低 ID 在下一轮有界核对中被补上；
-     * highWater 只增不减，用于区分「尚未发现」与「确实没有可见事件」。
+     * <p>No JOIN on derived tables, no GROUP BY, no payload reads: each batch is bounded only by row
+     * count and time budget. After reaching the end it wraps back to 0 and increments generation, so
+     * late-committed low IDs are backfilled in the next bounded verification pass; highWater only
+     * grows, distinguishing "not yet discovered" from "genuinely no visible events".
      */
     public int scanHistoryBatch(int rowLimit, long timeBudgetMs) {
         int limit = Math.max(1, Math.min(1000, rowLimit));
@@ -210,7 +211,7 @@ public class ConversationEventDisplayPreparationService {
         long generation = scan == null || scan.getGeneration() == null ? 0L : scan.getGeneration();
         Date now = new Date();
         if (scan != null && scan.getQuietUntil() != null && scan.getQuietUntil().after(now)) {
-            // 上一轮完整扫描没有发现任何待补建行：顺延到 quietUntil，避免空转重扫。
+            // The last full scan found no rows to backfill: postpone until quietUntil to avoid idle rescans.
             return 0;
         }
         int created = 0;
@@ -249,7 +250,7 @@ public class ConversationEventDisplayPreparationService {
             cursor = rows.get(rows.size() - 1).getId() == null
                     ? cursor : rows.get(rows.size() - 1).getId();
             if (rows.size() < limit) {
-                // 已到末尾：本批次完成一轮，下一轮从 0 开始做有界核对。
+                // Reached the end: this batch completes one pass; the next pass starts from 0 for bounded verification.
                 cursor = 0L;
                 generation += 1L;
                 break;
@@ -264,7 +265,7 @@ public class ConversationEventDisplayPreparationService {
         return created;
     }
 
-    /** 实时通道：只认领实时与受限交互队列，永不等待历史扫描或历史失败。 */
+    /** Realtime channel: claim only the realtime and bounded interactive queues; never wait for history scans or history failures. */
     public int processRealtimeDue(int limit) {
         if (System.currentTimeMillis() < realtimeFailureUntil) return 0;
         long revision = inboundRevision.get();
@@ -284,7 +285,7 @@ public class ConversationEventDisplayPreparationService {
         return processed;
     }
 
-    /** 历史通道：只认领后台回填队列，使用独立调度与独立预算。 */
+    /** History channel: claim only the background backfill queue, with its own scheduling and budget. */
     public int processHistoryDue(int limit) {
         return claimAndPrepare(List.of(ConversationEventDisplayDO.CLASS_HISTORY), 0, 0, limit);
     }
@@ -347,7 +348,7 @@ public class ConversationEventDisplayPreparationService {
         return processed;
     }
 
-    /** 只含计数，不含正文或凭证；用于观察实时/历史积压与扫描进度。 */
+    /** Counts only, no content or credentials; for observing realtime/history backlog and scan progress. */
     public String queueSnapshot() {
         ConversationEventDisplayScanDO scan = displayDao.findScan(SCAN_KEY);
         return "realtime=" + displayDao.countByQueueClass(ConversationEventDisplayDO.CLASS_REALTIME)

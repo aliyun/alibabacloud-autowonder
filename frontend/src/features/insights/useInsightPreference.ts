@@ -35,7 +35,7 @@ export function useInsightWorkType() {
     value => typeof value === 'string' && (INSIGHT_WORK_TYPES as readonly string[]).includes(value));
 }
 
-// 工单交付统计区的类型筛选与人机协作的全局筛选刻意使用不同偏好键，互不读写。
+// The type filter in the work item delivery stats section and the global filter in Human–Agent collaboration deliberately use different preference keys and never read or write each other.
 export function useInsightDeliveryWorkType() {
   return useInsightPreference<InsightWorkType>('delivery.workType', 'ALL',
     value => typeof value === 'string' && (INSIGHT_WORK_TYPES as readonly string[]).includes(value));

@@ -21,9 +21,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Web（PUT /api/workitems/{id}/content）与 MCP（autowonder.update_workitem）都走
- * {@link WorkitemService#updateContent}，因此这里的 titleChanged 语义同时覆盖两条入口：
- * 只改正文时不能触发任何下游重复检测。
+ * Both Web (PUT /api/workitems/{id}/content) and MCP (autowonder.update_workitem) go through
+ * {@link WorkitemService#updateContent}, so the titleChanged semantics here cover both entries:
+ * content-only edits must not trigger any downstream duplicate check.
  */
 class WorkitemContentUpdateEventTest {
 

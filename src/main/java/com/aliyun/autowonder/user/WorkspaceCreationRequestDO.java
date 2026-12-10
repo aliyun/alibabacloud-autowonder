@@ -5,15 +5,15 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 空间创建权限申请：同一用户同时只允许一条待处理申请（pending_marker 唯一键）。 */
+/** Workspace-creation permission request: a user may have only one pending request at a time (pending_marker unique key). */
 @Getter
 @Setter
 public class WorkspaceCreationRequestDO {
     private Long id;
     private Long userId;
-    /** PENDING / FULFILLED。 */
+    /** PENDING / FULFILLED. */
     private String status;
-    /** 待处理时为 1，处理完成后置 NULL，从而允许日后撤权后再次申请。 */
+    /** 1 while pending, set to NULL once handled, so a later revocation allows requesting again. */
     private Integer pendingMarker;
     private Date gmtCreate;
     private Date gmtModified;

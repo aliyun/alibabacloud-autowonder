@@ -33,8 +33,8 @@ class WorkspaceReadinessServiceTest {
             "AW_AUTO_FS_DEV", 300L, "AW_AUTO_CR", 301L, "AW_AUTO_QA", 302L,
             "AW_AUTO_REQ_CLARIFIER", 303L, "AW_AUTO_PM", 304L);
     private static final Map<String, String> AGENT_NAMES = Map.of(
-            "AW_AUTO_FS_DEV", "全栈开发", "AW_AUTO_CR", "代码评审工程师", "AW_AUTO_QA", "测试与部署工程师",
-            "AW_AUTO_REQ_CLARIFIER", "需求澄清", "AW_AUTO_PM", "项目经理");
+            "AW_AUTO_FS_DEV", "Full-stack development", "AW_AUTO_CR", "Code review engineer", "AW_AUTO_QA", "Test and deployment engineer",
+            "AW_AUTO_REQ_CLARIFIER", "Requirement clarification", "AW_AUTO_PM", "Project manager");
 
     private final InMemoryWorkspaceOnboardingDao dao = new InMemoryWorkspaceOnboardingDao();
     private final HarnessTemplateCatalog catalog = new HarnessTemplateCatalog();
@@ -66,7 +66,7 @@ class WorkspaceReadinessServiceTest {
 
         Map<String, Object> variables = new LinkedHashMap<>();
         for (HarnessVariable variable : catalog.list().get(0).getVariables()) {
-            variables.put(variable.token(), Map.of("notApplicable", true, "reason", "本示例不适用"));
+            variables.put(variable.token(), Map.of("notApplicable", true, "reason", "Not applicable for this example"));
         }
         onboardingService.recordDraftSection(onboarding, 130L, "variables", variables);
         onboardingService.recordDraftSection(onboarding, 130L, "evidence",
@@ -96,8 +96,8 @@ class WorkspaceReadinessServiceTest {
             long agentId = ((Number) invocation.getArgument(0)).longValue();
             String name = AGENT_IDS.entrySet().stream()
                     .filter(entry -> entry.getValue() == agentId)
-                    .map(entry -> AGENT_NAMES.get(entry.getKey()) + "默认执行器")
-                    .findFirst().orElse("unknown默认执行器");
+                    .map(entry -> AGENT_NAMES.get(entry.getKey()) + " Default Executor")
+                    .findFirst().orElse("unknown Default Executor");
             ExecutorVO executor = new ExecutorVO();
             executor.setAgentId(agentId);
             executor.setName(name);
@@ -113,7 +113,7 @@ class WorkspaceReadinessServiceTest {
         assertEquals(WorkspaceReadinessService.PASS, check.get("status"));
         assertEquals(6, ((List<?>) check.get("checks")).size());
         assertEquals(List.of(), check.get("gaps"));
-        // 只读检查不推进阶段、不标记步骤。
+        // The read-only check does not advance the stage or mark steps.
         assertEquals(WorkspaceOnboardingService.STAGE_TEMPLATE_INITIALIZED,
                 onboardingService.require(13L, 130L, onboarding.getId()).getStage());
 
@@ -128,13 +128,13 @@ class WorkspaceReadinessServiceTest {
     void offlineExecutorBlocksReadinessAndConfirmation() {
         when(executorService.listByAgent(anyLong(), anyLong())).thenAnswer(invocation -> {
             ExecutorVO executor = new ExecutorVO();
-            executor.setName("全栈开发默认执行器");
+            executor.setName("Full-stack development Default Executor");
             executor.setStatus("OFFLINE");
             return List.of(executor);
         });
         Map<String, Object> check = service.check(13L, 130L, Map.of("onboardingId", onboarding.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, check.get("status"));
-        assertTrue(String.valueOf(check.get("gaps")).contains("默认执行器"));
+        assertTrue(String.valueOf(check.get("gaps")).contains("default executor"));
         BizException blocked = assertThrows(BizException.class, () -> service.confirm(13L, 130L,
                 onboarding.getId(), String.valueOf(check.get("checkId"))));
         assertEquals(ErrorCode.HARNESS_READINESS_BLOCKED.getCode(), blocked.getCode());
@@ -164,7 +164,7 @@ class WorkspaceReadinessServiceTest {
                 Map.of("draft", Map.of("templateKey", "software-delivery"))).onboarding().id());
         Map<String, Object> check = service.check(13L, 130L, Map.of("onboardingId", draft.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, check.get("status"));
-        assertTrue(String.valueOf(check.get("gaps")).contains("尚未填写"));
+        assertTrue(String.valueOf(check.get("gaps")).contains("is not filled in yet"));
         assertEquals(WorkspaceOnboardingService.STAGE_DRAFT,
                 onboardingService.require(13L, 130L, draft.getId()).getStage());
     }
@@ -183,7 +183,7 @@ class WorkspaceReadinessServiceTest {
                 130L, "repositories", Map.of());
         Map<String, Object> check = service.check(13L, 130L, Map.of("onboardingId", onboarding.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, check.get("status"));
-        assertTrue(String.valueOf(check.get("gaps")).contains("尚未登记项目仓库"));
+        assertTrue(String.valueOf(check.get("gaps")).contains("No project repository registered yet"));
     }
 
     @Test
@@ -193,7 +193,7 @@ class WorkspaceReadinessServiceTest {
                         "squad", 500L, "executors", Map.of()));
         Map<String, Object> missing = service.check(13L, 130L, Map.of("onboardingId", onboarding.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, missing.get("status"));
-        assertTrue(String.valueOf(missing.get("gaps")).contains("尚未创建"));
+        assertTrue(String.valueOf(missing.get("gaps")).contains("has not been created yet"));
 
         when(agentService.get(anyLong(), anyLong())).thenAnswer(invocation -> {
             AgentVO agent = new AgentVO();
@@ -207,7 +207,7 @@ class WorkspaceReadinessServiceTest {
                         "squad", 500L, "executors", Map.of()));
         Map<String, Object> unpublished = service.check(13L, 130L, Map.of("onboardingId", onboarding.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, unpublished.get("status"));
-        assertTrue(String.valueOf(unpublished.get("gaps")).contains("尚未发布在线版本"));
+        assertTrue(String.valueOf(unpublished.get("gaps")).contains("has no published online version yet"));
     }
 
     @Test
@@ -215,7 +215,7 @@ class WorkspaceReadinessServiceTest {
         when(repoPermDao.listByVersion(anyLong())).thenReturn(List.of());
         Map<String, Object> missing = service.check(13L, 130L, Map.of("onboardingId", onboarding.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, missing.get("status"));
-        assertTrue(String.valueOf(missing.get("gaps")).contains("缺少"));
+        assertTrue(String.valueOf(missing.get("gaps")).contains("is missing"));
 
         when(repoPermDao.listByVersion(anyLong())).thenAnswer(invocation -> {
             AgentRepoPermDO perm = new AgentRepoPermDO();
@@ -233,21 +233,21 @@ class WorkspaceReadinessServiceTest {
         String token = catalog.list().get(0).getVariables().get(0).token();
         Map<String, Object> variables = new LinkedHashMap<>();
         for (HarnessVariable variable : catalog.list().get(0).getVariables()) {
-            variables.put(variable.token(), Map.of("notApplicable", true, "reason", "不适用"));
+            variables.put(variable.token(), Map.of("notApplicable", true, "reason", "Not applicable"));
         }
         variables.put(token, Map.of("value", "{{still}}"));
         onboardingService.recordDraftSection(onboardingService.require(13L, 130L, onboarding.getId()),
                 130L, "variables", variables);
         Map<String, Object> unresolved = service.check(13L, 130L, Map.of("onboardingId", onboarding.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, unresolved.get("status"));
-        assertTrue(String.valueOf(unresolved.get("gaps")).contains("占位符"));
+        assertTrue(String.valueOf(unresolved.get("gaps")).contains("placeholders"));
 
         variables.put(token, Map.of("notApplicable", true));
         onboardingService.recordDraftSection(onboardingService.require(13L, 130L, onboarding.getId()),
                 130L, "variables", variables);
         Map<String, Object> noReason = service.check(13L, 130L, Map.of("onboardingId", onboarding.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, noReason.get("status"));
-        assertTrue(String.valueOf(noReason.get("gaps")).contains("不适用缺少理由"));
+        assertTrue(String.valueOf(noReason.get("gaps")).contains("not applicable without a reason"));
     }
 
     @Test
@@ -293,7 +293,7 @@ class WorkspaceReadinessServiceTest {
         onboardingService.advanceStage(fresh, 130L, WorkspaceOnboardingService.STAGE_TEMPLATE_INITIALIZED);
         Map<String, Object> check = service.check(13L, 130L, Map.of("onboardingId", fresh.getId()));
         assertEquals(WorkspaceReadinessService.BLOCKED, check.get("status"));
-        assertTrue(String.valueOf(check.get("gaps")).contains("尚未填写"));
+        assertTrue(String.valueOf(check.get("gaps")).contains("is not filled in yet"));
     }
 
     @Test

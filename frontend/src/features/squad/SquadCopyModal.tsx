@@ -12,8 +12,9 @@ import type { Squad, SquadCopyTarget, SquadCopyTargetResult } from './api';
 const TARGET_PAGE_SIZE = 10;
 const KEYWORD_DEBOUNCE_MS = 300;
 
-// 每个“用户明确的复制意图”绑定一个请求标识：同一意图重发（响应丢失后再次确认）由服务端幂等回放，
-// 关闭弹窗后重新发起才是新操作。
+// Each "explicit user copy intent" is bound to a request identifier: resending the same intent
+// (confirming again after a lost response) is replayed idempotently by the server;
+// only reopening the modal after closing it starts a new operation.
 function newRequestId(): string {
   return typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
@@ -32,9 +33,9 @@ export function SquadCopyModal({ squad, onClose }: SquadCopyModalProps) {
 
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
-  // 已选目标独立于当前页与搜索词保存，翻页/改词不会丢选择。
+  // Selected targets are stored independently of the current page and search term; paging/changing the term never loses the selection.
   const [selected, setSelected] = useState<Map<number, string>>(new Map());
-  // 第二次确认的目标集合与请求标识；非空即确认弹窗打开。
+  // Target set and request identifier for the second confirmation; non-null means the confirm dialog is open.
   const [pending, setPending] = useState<{ requestId: string; ids: number[] } | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [results, setResults] = useState<SquadCopyTargetResult[] | null>(null);
@@ -61,7 +62,7 @@ export function SquadCopyModal({ squad, onClose }: SquadCopyModalProps) {
   const missingOnlineVersions = checkQuery.data?.missingOnlineVersions ?? [];
   const missingDependencies = checkQuery.data?.missingDependencies ?? [];
 
-  // 服务端依赖引用形如 agent#42 / skill#7 / plugin#name，这里转成可读文案；未知种类原样展示。
+  // Server dependency references look like agent#42 / skill#7 / plugin#name; convert them to readable text here; unknown kinds are shown as-is.
   const dependencyLabel = (reference: string) => {
     const separator = reference.indexOf('#');
     const kind = separator < 0 ? '' : reference.slice(0, separator);
@@ -98,7 +99,7 @@ export function SquadCopyModal({ squad, onClose }: SquadCopyModalProps) {
     onSuccess: (resp) => {
       setResults((prev) => {
         if (!prev) return resp.results;
-        // 重试只覆盖本次重试的目标，成功副本的结果保持原样。
+        // Retry only covers the targets of this retry; results of successful copies stay unchanged.
         const fresh = new Map(resp.results.map((item) => [item.workspaceId, item]));
         return prev.map((item) => fresh.get(item.workspaceId) ?? item);
       });
@@ -278,7 +279,7 @@ export function SquadCopyModal({ squad, onClose }: SquadCopyModalProps) {
                 value={keyword}
                 onChange={(event) => {
                   setKeyword(event.target.value);
-                  // 改搜索词后停留在旧页码会落在空页上。
+                  // Staying on the old page number after changing the search term would land on an empty page.
                   setPage(1);
                 }}
               />
@@ -306,7 +307,7 @@ export function SquadCopyModal({ squad, onClose }: SquadCopyModalProps) {
                         checked={checked}
                         onChange={(event) => toggleSelection(target.id, target.name, event.target.checked)}
                       />
-                      {/* 点击行文本同样切换选择；antd Checkbox 自带 label，行容器不能再用 label 包裹。 */}
+                      {/* Clicking the row text also toggles selection; the antd Checkbox has its own label, so the row container must not be wrapped in another label. */}
                       <div
                         className="squad-cp-tx"
                         onClick={() => toggleSelection(target.id, target.name, !checked)}

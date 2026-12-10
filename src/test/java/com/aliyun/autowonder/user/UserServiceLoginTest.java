@@ -59,7 +59,7 @@ class UserServiceLoginTest {
     void pendingAccountWithCorrectCredentialsIsRejectedWithoutIssuingASession() {
         when(userDao.findByUsername("alice")).thenReturn(pendingAccount());
         when(permissions.availableAdministratorContacts())
-                .thenReturn(java.util.List.of(new com.aliyun.autowonder.user.dto.AdministratorContactVO("周宁", "zhou@example.com")));
+                .thenReturn(java.util.List.of(new com.aliyun.autowonder.user.dto.AdministratorContactVO("Zhou Ning", "zhou@example.com")));
         LoginRequest req = new LoginRequest();
         req.setUsername("alice");
         req.setPassword("secret123");
@@ -126,7 +126,7 @@ class UserServiceLoginTest {
         assertEquals("alice", resp.getUser().getUsername());
         assertEquals("Alice Chen", resp.getUser().getNickname());
         assertEquals("alice@example.com", resp.getUser().getEmail());
-        // The frontend renders the 平台配置 entry from this flag instead of re-deriving
+        // The frontend renders the Platform configuration entry from this flag instead of re-deriving
         // "first user" semantics client-side.
         assertEquals(Boolean.TRUE, resp.getUser().getIsAdmin());
         assertNotNull(resp.getAccessToken());
@@ -173,7 +173,7 @@ class UserServiceLoginTest {
         BizException error = assertThrows(BizException.class, () -> service.login(request));
         assertEquals(BizException.class, error.getClass());
         assertEquals("10401", error.getCode());
-        assertEquals("用户名或密码错误", error.getMessage());
+        assertEquals("Incorrect username or password.", error.getMessage());
         assertNull(error.getCause());
         verifyNoInteractions(sessionService);
         var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -187,15 +187,15 @@ class UserServiceLoginTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code").value("10401"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.success").value(false))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.message").value(
-                        language.equals("en-US") ? "Incorrect username or password." : "用户名或密码错误"));
+                        language.equals("en-US") ? "Incorrect username or password." : "Incorrect username or password."));
         verifyNoInteractions(sessionService);
     }
 
     @Test
     void rawSameLookingCredentialDiagnosticHasNoTranslationIntent() {
-        var raw = new BizException(com.aliyun.autowonder.common.error.ErrorCode.UNAUTHORIZED, "用户名或密码错误");
+        var raw = new BizException(com.aliyun.autowonder.common.error.ErrorCode.UNAUTHORIZED, "Incorrect username or password.");
         assertNull(raw.getMessageKey());
-        assertEquals("用户名或密码错误", com.aliyun.autowonder.common.i18n.SystemMessages.render(
+        assertEquals("Incorrect username or password.", com.aliyun.autowonder.common.i18n.SystemMessages.render(
                 raw.getMessageKey(), raw.getMessageArgs(), raw.getMessage(), java.util.Locale.US));
     }
 

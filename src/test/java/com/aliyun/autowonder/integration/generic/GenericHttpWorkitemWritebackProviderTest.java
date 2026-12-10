@@ -30,7 +30,7 @@ class GenericHttpWorkitemWritebackProviderTest {
 
         provider.updateContent("JIRA", new AoneOpenApiConfig("http://example.com/", "auto-wonder",
                         "token-1", "1"),
-                "JIRA-123", "跨系统标题", "跨系统正文");
+                "JIRA-123", "Cross-system title", "Cross-system body");
 
         Request request = captured.get();
         assertEquals("PUT", request.method());
@@ -41,8 +41,8 @@ class GenericHttpWorkitemWritebackProviderTest {
         JSONObject payload = JSON.parseObject(requestBody(request));
         assertEquals("JIRA", payload.getString("provider"));
         assertEquals("JIRA-123", payload.getString("externalWorkitemId"));
-        assertEquals("跨系统标题", payload.getString("title"));
-        assertEquals("跨系统正文", payload.getString("contentMd"));
+        assertEquals("Cross-system title", payload.getString("title"));
+        assertEquals("Cross-system body", payload.getString("contentMd"));
     }
 
     @Test

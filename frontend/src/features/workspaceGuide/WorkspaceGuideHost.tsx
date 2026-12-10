@@ -31,22 +31,22 @@ import { GuideStepper } from './GuideStepper';
 import './workspaceGuide.css';
 
 function visibleGuide(guide: WorkspaceGuide | undefined): guide is WorkspaceGuide {
-  // 阶段 4 只是完成后端收尾点：历史数据若停在 IN_PROGRESS/4，由自动补全 effect 收敛成 COMPLETED，
-  // 期间不再渲染任何引导 UI。
+  // Phase 4 is only the backend wrap-up point: legacy data stuck at IN_PROGRESS/4 is converged to COMPLETED by the auto-complete effect,
+  // and no guide UI renders in the meantime.
   return !!guide && guide.eligible && !guide.globallyDisabled
     && guide.status !== 'SKIPPED' && guide.status !== 'COMPLETED'
     && normalizeStage(guide.stage ?? 1) !== 4;
 }
 
-/** 旧数据可能停在阶段 2（点入口）；三阶段流程把它当作初始化阶段的恢复入口。 */
+/** Legacy data may stop at phase 2 (entry clicked); the three-phase flow treats it as the recovery entry of the initialization phase. */
 function normalizeStage(stage: number): number {
   return stage === 2 ? 3 : Math.min(Math.max(stage, 1), 4);
 }
 
 /**
- * 新空间创建者首次进入时的新手引导：接入执行器（选客户端与系统、生成并复制、等待上线）
- * → 初始化 Chief（自动全屏并预填，用户点发送）。发送受理即完成，用一次性提示收尾。
- * PENDING 用一张居中卡起步；进入 IN_PROGRESS 后不再另开浮层，讲解条与操作都在 Chief 面板内。
+ * Onboarding guide for a new workspace creator's first visit: connect an executor (choose client and OS, generate and copy, wait for online)
+ * → initialize Chief (auto fullscreen and prefill, user clicks send). Acceptance of the send completes it, wrapped up with a one-time toast.
+ * PENDING starts with a centered card; after entering IN_PROGRESS no separate overlay opens — the explainer strip and actions live inside the Chief panel.
  */
 export function WorkspaceGuideHost() {
   const { t } = useTranslation('workspaceGuide');
@@ -80,9 +80,9 @@ export function WorkspaceGuideHost() {
   tRef.current = t;
   const autoOpenedRef = useRef<number | null>(null);
   const stage3OpenedRef = useRef<number | null>(null);
-  // 历史数据可能停在 IN_PROGRESS/4；按空间去重，只自动补全一次。
+  // Legacy data may stop at IN_PROGRESS/4; dedupe per workspace and auto-complete only once.
   const legacyFinishRef = useRef<number | null>(null);
-  // setup-ready 与阶段 3 恢复 effect 可能同时触发；in-flight 守卫保证只预填一次。
+  // setup-ready and the phase-3 recovery effect may fire together; the in-flight guard guarantees a single prefill.
   const stage3EnteringRef = useRef(false);
   const pendingSendRef = useRef<{ conversationId: number; clientMessageId: string } | null>(null);
   const failedAdvanceRef = useRef<UpdateWorkspaceGuideBody | null>(null);
@@ -121,7 +121,7 @@ export function WorkspaceGuideHost() {
 
   useEffect(() => () => { publishGuideRuntime(null); }, []);
 
-  // 蒙版期间锁背景滚动；离开或被跳过时恢复。
+  // Lock background scrolling while the mask is up; restore it on leave or skip.
   useEffect(() => {
     if (!visible) {
       return;
@@ -130,7 +130,7 @@ export function WorkspaceGuideHost() {
     return () => document.body.classList.remove('aw-guide-lock');
   }, [visible]);
 
-  // PENDING 阶段只有居中卡，Chief 面板必须保持关闭；进入 IN_PROGRESS 后再由流程打开。
+  // In the PENDING phase there is only the centered card; the Chief panel must stay closed and is opened by the flow after entering IN_PROGRESS.
   useEffect(() => {
     if (visible && pending) {
       closeChiefPanel();
@@ -180,8 +180,8 @@ export function WorkspaceGuideHost() {
     return true;
   }
 
-  // 同一帧里子步完成与上线就绪会先后推进；串行写入并始终取最新版本号，
-  // 避免两次 PUT 拿同一个旧版本互相顶成 40002。
+  // Substep completion and online-readiness advance one after another within the same frame; write serially and always take the latest version,
+  // so two PUTs do not share the same stale version and bump each other into 40002.
   const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
   function persist(body: UpdateWorkspaceGuideBody): Promise<WorkspaceGuide | null> {
     const run = async (): Promise<WorkspaceGuide | null> => {
@@ -210,8 +210,8 @@ export function WorkspaceGuideHost() {
   const persistRef = useRef(persist);
   persistRef.current = persist;
 
-  // 发送受理即完成：阶段 4 只是后端允许写 COMPLETED 的最小落点，前端不渲染收尾界面，
-  // 成功后用一次性提示告知。返回是否写入成功，供重试路径判断。
+  // Acceptance of the send completes the guide: phase 4 is only the minimal point where the backend allows writing COMPLETED; the frontend renders no wrap-up UI,
+  // and a one-time toast informs after success. Returns whether the write succeeded, for the retry path to decide.
   async function completeGuideAfterSend(
     conversationId?: number | null,
     clientMessageId?: string | null,
@@ -240,16 +240,16 @@ export function WorkspaceGuideHost() {
       return;
     }
     stage3EnteringRef.current = true;
-    // 先落标记再写库：阶段 3 数据回来会立刻触发恢复 effect，必须在它之前对同一空间去重，
-    // 否则正常入口会二次预填并被判成“已有草稿”。
+    // Persist the marker before writing the DB: phase-3 data returning immediately triggers the recovery effect, so dedupe for the same workspace must happen before it,
+    // otherwise the normal entry would prefill twice and be judged as "draft already exists".
     stage3OpenedRef.current = workspaceRef.current ?? null;
     try {
       setBlockedPrefill(false);
       const prepared = current.conversationId !== null && current.clientMessageId !== null
         ? { conversationId: current.conversationId, clientMessageId: current.clientMessageId }
         : await prepareGuideSend(current.conversationId ?? null);
-      // 后端只允许阶段逐级推进（最多 +1）。单面板把旧的阶段 2 合并掉了，
-      // 这里先补落阶段 2 再写阶段 3，否则 1→3 会被判成「引导进度不合法」(40003)。
+      // The backend only allows phase-by-phase advancement (at most +1). The single panel merged away the old phase 2,
+      // so backfill phase 2 here before writing phase 3, otherwise 1→3 is judged "invalid guide progress" (40003).
       let latest = current;
       if ((latest.stage ?? 1) < 2) {
         const bridged = await persist({
@@ -327,7 +327,7 @@ export function WorkspaceGuideHost() {
         if (currentStage !== 3) {
           return;
         }
-        // 能力未就绪时不能宣称已能接力：停在初始化阶段，保留警告与重试入口。
+        // While the capability is not ready we cannot claim relay readiness: stay in the initialization phase, keeping the warning and retry entry.
         if (!current.capabilityReady) {
           return;
         }
@@ -340,7 +340,7 @@ export function WorkspaceGuideHost() {
     });
   }, []);
 
-  // 刷新或换回同一空间时恢复阶段 1：重新打开同一 Chief 实例继续配置。
+  // Restore phase 1 on refresh or when switching back to the same workspace: reopen the same Chief instance to continue configuration.
   useEffect(() => {
     if (!visible || !guide || guide.status !== 'IN_PROGRESS' || normalizeStage(guide.stage ?? 1) !== 1) {
       return;
@@ -352,7 +352,7 @@ export function WorkspaceGuideHost() {
     openChiefPanel({ source: 'guide', conversationId: guide.conversationId });
   }, [visible, guide, workspaceId]);
 
-  // 刷新恢复初始化阶段：复用已保存的会话与去重标识，不会新建会话或重复发送。
+  // Restore the initialization phase on refresh: reuse the saved conversation and dedup key; no new conversation or duplicate send.
   useEffect(() => {
     if (!visible || !guide || guide.status !== 'IN_PROGRESS' || normalizeStage(guide.stage ?? 1) !== 3) {
       return;
@@ -364,8 +364,8 @@ export function WorkspaceGuideHost() {
     void enterStage3Ref.current(guide);
   }, [visible, guide, workspaceId]);
 
-  // 历史数据可能停在 IN_PROGRESS/4（旧版「收尾阶段」）。该阶段已不再渲染，
-  // 这里直接补成 COMPLETED，否则这些空间会永远卡在一个看不见的引导里。
+  // Legacy data may stop at IN_PROGRESS/4 (the old "wrap-up phase"). That phase no longer renders,
+  // so complete it to COMPLETED directly here, otherwise these workspaces would be stuck forever in an invisible guide.
   useEffect(() => {
     if (!guide || guide.status !== 'IN_PROGRESS' || normalizeStage(guide.stage ?? 1) !== 4) {
       return;
@@ -452,7 +452,7 @@ export function WorkspaceGuideHost() {
     } else if (failedAdvanceRef.current) {
       const body = failedAdvanceRef.current;
       failedAdvanceRef.current = null;
-      // 阶段 3 的入口保存失败时，重试要重新走进入流程，否则只补写库、始终打不开面板。
+      // When the phase-3 entry save fails, the retry must re-run the entry flow; otherwise it only backfills the DB and the panel never opens.
       if (body.stage === 3) {
         void enterStage3Ref.current(current);
         return;
@@ -461,7 +461,7 @@ export function WorkspaceGuideHost() {
     }
   }
 
-  // 讲解条在 Chief 面板内渲染，按钮动作通过桥回交给这里执行。
+  // The explainer strip renders inside the Chief panel; button actions are handed back here through the bridge.
   const actionHandlers = useRef<GuideActionHandlers>({});
   actionHandlers.current = {
     skip: () => { void skipNow(); },
@@ -480,7 +480,7 @@ export function WorkspaceGuideHost() {
   }, []);
 
   if (guideQuery.isError) {
-    // 只有账号偏好读取失败才说成偏好问题；引导表、鉴权、网络等失败用中性文案，避免误导排查。
+    // Only account-preference read failures are described as preference problems; guide-table, auth, network etc. failures use neutral copy to avoid misleading troubleshooting.
     const preferenceUnavailable = guideQuery.error instanceof ApiError
       && guideQuery.error.code === GUIDE_PREFERENCE_UNAVAILABLE_CODE;
     return <div className="aw-guide-notice" role="status">
@@ -494,7 +494,7 @@ export function WorkspaceGuideHost() {
   }
 
   const awaitingStart = guide.status === 'PENDING';
-  // 面板没打开（PENDING 起步失败、初始化对话准备失败）时，错误仍需可见，退回独立 notice。
+  // When the panel is not open (PENDING start failure, initialization conversation preparation failure), errors must still be visible; fall back to the standalone notice.
   const fallbackNotice = notice && (awaitingStart || !chiefPanelOpen)
     ? t(notice === 'conflict' ? 'conflict' : `${notice}Failed`)
     : null;

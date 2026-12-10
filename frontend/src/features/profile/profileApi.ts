@@ -48,7 +48,7 @@ export interface MyProfile {
   nickname: string | null;
   email: string | null;
   phone: string | null;
-  /** 当前邮箱是否已完成归属验证。 */
+  /** Whether the current email has completed ownership verification. */
   emailVerified?: boolean;
   emailVerifiedAt?: string | null;
 }
@@ -57,7 +57,7 @@ export interface UpdateMyProfileParams {
   nickname: string;
   email: string;
   phone: string;
-  /** 修改邮箱且验证开启时必填：绑定本人与目标邮箱的一次性 proof。 */
+  /** Required when changing the email with verification enabled: a one-time proof binding the owner to the target email. */
   emailVerificationProof?: string;
 }
 

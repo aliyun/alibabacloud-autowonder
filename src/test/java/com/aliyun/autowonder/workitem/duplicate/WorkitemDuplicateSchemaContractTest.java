@@ -17,10 +17,10 @@ class WorkitemDuplicateSchemaContractTest {
         String schema = Files.readString(Path.of("docs/autowonder-schema.sql"));
         String table = tableDefinition(schema, "platform_feature_switch");
 
-        assertFalse(table.contains("tenant_id"), "全局开关不能按空间隔离");
+        assertFalse(table.contains("tenant_id"), "The global switch must not be scoped per workspace");
         assertFalse(TenantTables.TABLES.contains("platform_feature_switch"),
-                "全局开关表不能进入租户改写白名单");
-        assertTrue(schema.contains("AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='平台级功能开关'"));
+                "The global switch table must not enter the tenant-rewrite whitelist");
+        assertTrue(schema.contains("AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Platform-level feature switch'"));
     }
 
     @Test
@@ -33,7 +33,7 @@ class WorkitemDuplicateSchemaContractTest {
         assertTrue(table.contains("`candidate_since`"));
         assertTrue(table.contains("idx_duplicate_check_scan"));
         assertFalse(TenantTables.TABLES.contains("workitem_duplicate_check"),
-                "检测任务显式传 tenant_id，插入/更新不能依赖 SELECT 改写");
+                "Check tasks pass tenant_id explicitly; inserts/updates must not rely on SELECT rewriting");
     }
 
     @Test
@@ -49,13 +49,13 @@ class WorkitemDuplicateSchemaContractTest {
     @Test
     void singlePassMigrationAddsSnapshotAndCancelColumnsIdempotently() throws Exception {
         Path migration = Path.of("docs/migration/V105__workitem_duplicate_single_pass.sql");
-        assertTrue(Files.exists(migration), "V076 迁移必须存在");
+        assertTrue(Files.exists(migration), "The V076 migration must exist");
 
         String sql = Files.readString(migration);
         assertTrue(sql.contains("`candidate_snapshot_json`"));
         assertTrue(sql.contains("`cancel_pending`"));
         assertTrue(sql.contains("idx_duplicate_check_request"));
-        // MySQL 无 ADD COLUMN IF NOT EXISTS，必须以 information_schema 判存在后执行才能重复运行。
+        // MySQL has no ADD COLUMN IF NOT EXISTS; existence must be checked via information_schema before executing so the migration can run repeatedly.
         assertTrue(sql.contains("information_schema.COLUMNS"));
         assertTrue(sql.contains("information_schema.STATISTICS"));
         assertTrue(sql.contains("PREPARE stmt FROM @sql"));

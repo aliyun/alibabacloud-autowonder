@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from './index';
 
 /**
- * 系统播种/预置文案的有限展示键。服务端只会在系统播种与预置路径写入这些键；
- * 未知键、空键一律回退原文，绝不把任意服务端字符串当作翻译键。
+ * Finite display keys for system-seeded/preset copy. The server writes these keys only on
+ * system seeding and preset paths; unknown or empty keys always fall back to the original
+ * text — never treat an arbitrary server string as a translation key.
  */
 const SYSTEM_LABEL_TRANSLATIONS = {
   'statusTemplate.REQ': 'systemLabels:statusTemplate.REQ',
@@ -39,15 +40,15 @@ function translationFor(key: string | null | undefined): SystemLabelTranslation 
   return SYSTEM_LABEL_TRANSLATIONS[key as SystemLabelKey];
 }
 
-/** 非 React 上下文使用；组件内请用 useSystemLabel 以订阅语言切换。 */
+/** For non-React contexts; inside components use useSystemLabel to subscribe to language changes. */
 export function getSystemLabel(key: string | null | undefined, original: string): string {
   const translation = translationFor(key);
   return translation ? i18n.t(translation) : original;
 }
 
-/** 返回带有语言订阅的系统标签解析函数。 */
+/** Returns a system-label resolver with a language subscription. */
 export function useSystemLabel(): (key: string | null | undefined, original: string) => string {
-  // 订阅语言变化触发重渲染；解析始终读取 i18n 单例的当前语言。
+  // Subscribe to language changes to trigger re-renders; resolution always reads the i18n singleton's current language.
   useTranslation('systemLabels');
   return useCallback((key: string | null | undefined, original: string) => getSystemLabel(key, original), []);
 }

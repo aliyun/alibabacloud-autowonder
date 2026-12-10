@@ -19,7 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看工作项文档", actionKey = "access.action.view_work_item_documents")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view Work item documents", actionKey = "access.action.view_work_item_documents")
 public class ArtifactController {
 
     private final ArtifactService artifactService;
@@ -42,14 +42,14 @@ public class ArtifactController {
     }
 
     @PostMapping("/workitems/{id}/requirement-documents")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "上传需求文档", actionKey = "access.action.upload_requirement_documents")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "upload requirement documents", actionKey = "access.action.upload_requirement_documents")
     public Result<List<ArtifactVO>> uploadRequirementDocuments(@PathVariable("id") Long id,
                                                                @RequestParam("files") MultipartFile[] files) throws Exception {
         return Result.ok(requirementDocumentService.uploadWeb(id, files, currentWorkspaceId(), currentUserId()));
     }
 
     @DeleteMapping("/workitems/{id}/requirement-documents/{artifactId}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "删除需求文档", actionKey = "access.action.delete_requirement_documents")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "delete requirement documents", actionKey = "access.action.delete_requirement_documents")
     public Result<Boolean> deleteRequirementDocument(@PathVariable("id") Long id,
                                                      @PathVariable("artifactId") Long artifactId) {
         requirementDocumentService.delete(id, artifactId, currentWorkspaceId(), currentUserId());
@@ -69,8 +69,9 @@ public class ArtifactController {
                     .contentType(contentType(content.getName()))
                     .header("X-Content-Type-Options", "nosniff");
             if (isHtml(content.getName())) {
-                // 直接访问端点时以 CSP sandbox 渲染（无 allow-* 令牌，脚本与同源访问全部禁用），
-                // 防止任意 HTML 在主站同源环境执行；应用内预览走前端 sandbox iframe + blob URL。
+                // Direct endpoint access renders with a CSP sandbox (no allow-* tokens; scripts and
+                // same-origin access fully disabled) so arbitrary HTML cannot execute in the main site's
+                // same-origin context; in-app previews use a frontend sandbox iframe + blob URL.
                 builder.header("Content-Security-Policy", "sandbox");
             }
             return builder.body(content.getBytes());

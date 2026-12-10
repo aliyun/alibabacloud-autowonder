@@ -43,24 +43,24 @@ describe('useSquadOptions', () => {
 
   it('maps the squad list into select options and a name lookup', async () => {
     server.use(http.get('/api/squads', () => squadsPayload([
-      { id: 7, name: '前端小队' },
-      { id: 8, name: '测试小队' },
+      { id: 7, name: 'Frontend squad' },
+      { id: 8, name: 'Test squad' },
     ])));
 
     renderWithClient(<SquadOptionsProbe />);
 
     await waitFor(() => expect(screen.getByTestId('loading')).toHaveTextContent('false'));
     expect(screen.getByTestId('options')).toHaveTextContent(
-      JSON.stringify([{ value: 7, label: '前端小队' }, { value: 8, label: '测试小队' }]),
+      JSON.stringify([{ value: 7, label: 'Frontend squad' }, { value: 8, label: 'Test squad' }]),
     );
-    expect(screen.getByTestId('name-7')).toHaveTextContent('前端小队');
+    expect(screen.getByTestId('name-7')).toHaveTextContent('Frontend squad');
   });
 
   it('opens with a wide first page and stops when every squad already fits', async () => {
     const seen: string[] = [];
     server.use(http.get('/api/squads', ({ request }) => {
       seen.push(new URL(request.url).search);
-      return squadsPayload([{ id: 7, name: '前端小队' }, { id: 8, name: '测试小队' }]);
+      return squadsPayload([{ id: 7, name: 'Frontend squad' }, { id: 8, name: 'Test squad' }]);
     }));
 
     renderWithClient(<SquadOptionsProbe />);
@@ -74,8 +74,8 @@ describe('useSquadOptions', () => {
 
   it('follows total past the wide page so no squad is truncated out of the filter', async () => {
     const seen: string[] = [];
-    const firstPage = Array.from({ length: 100 }, (_, index) => ({ id: index + 1, name: `小队 ${index + 1}` }));
-    const secondPage = Array.from({ length: 50 }, (_, index) => ({ id: 101 + index, name: `小队 ${101 + index}` }));
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({ id: index + 1, name: `Squad ${index + 1}` }));
+    const secondPage = Array.from({ length: 50 }, (_, index) => ({ id: 101 + index, name: `Squad ${101 + index}` }));
     server.use(http.get('/api/squads', ({ request }) => {
       const url = new URL(request.url);
       const page = Number(url.searchParams.get('page'));
@@ -88,18 +88,18 @@ describe('useSquadOptions', () => {
     await waitFor(() => expect(screen.getByTestId('option-count')).toHaveTextContent('150'));
     expect(seen).toHaveLength(2);
     expect(seen[1]).toContain('page=2');
-    // 越限的第一个小队（id 101 之后的 150）必须进入筛选项，且续页合并不产生重复 id。
-    expect(screen.getByTestId('options')).toHaveTextContent('{"value":150,"label":"小队 150"}');
-    expect(screen.getByTestId('name-7')).toHaveTextContent('小队 7');
+    // The first squad beyond the limit (150, after id 101) must enter the filter options, and merging follow-up pages must not produce duplicate ids.
+    expect(screen.getByTestId('options')).toHaveTextContent('{"value":150,"label":"Squad 150"}');
+    expect(screen.getByTestId('name-7')).toHaveTextContent('Squad 7');
   });
 
   it('stops paging once a page adds no new squad, so an overstated total cannot loop', async () => {
     const seen: string[] = [];
-    const samePage = Array.from({ length: 100 }, (_, index) => ({ id: index + 1, name: `小队 ${index + 1}` }));
+    const samePage = Array.from({ length: 100 }, (_, index) => ({ id: index + 1, name: `Squad ${index + 1}` }));
     server.use(http.get('/api/squads', ({ request }) => {
       const url = new URL(request.url);
       seen.push(url.search);
-      // total 声称 999，但每一页都返回同一批 100 个小队。
+      // total claims 999, but every page returns the same batch of 100 squads.
       return squadsPage(samePage, 999, Number(url.searchParams.get('page')));
     }));
 
@@ -112,17 +112,17 @@ describe('useSquadOptions', () => {
   it('tolerates a raw array response', async () => {
     server.use(http.get('/api/squads', () => HttpResponse.json({
       success: true, code: '0', message: '', traceId: null,
-      data: [{ id: 9, name: '裸数组小队' }],
+      data: [{ id: 9, name: 'Raw array squad' }],
     })));
 
     renderWithClient(<SquadOptionsProbe />);
 
-    await waitFor(() => expect(screen.getByTestId('options')).toHaveTextContent('裸数组小队'));
+    await waitFor(() => expect(screen.getByTestId('options')).toHaveTextContent('Raw array squad'));
   });
 });
 
 describe('SquadFilterBar', () => {
-  const options = [{ value: 7, label: '前端小队' }, { value: 8, label: '测试小队' }];
+  const options = [{ value: 7, label: 'Frontend squad' }, { value: 8, label: 'Test squad' }];
 
   it('reports the selected squad ids', async () => {
     const user = userEvent.setup();
@@ -132,11 +132,11 @@ describe('SquadFilterBar', () => {
         grouped={false} onGroupedChange={vi.fn()} />,
     );
 
-    // antd 把 aria-label 同时挂在外层 div 和内部 combobox input 上；placeholder span 是 pointer-events:none，不可点击。
-    await user.click(screen.getByRole('combobox', { name: '按小队筛选' }));
-    await user.click(await screen.findByText('前端小队', { selector: '.ant-select-item-option-content' }));
+    // antd puts the aria-label on both the outer div and the inner combobox input; the placeholder span is pointer-events:none and cannot be clicked.
+    await user.click(screen.getByRole('combobox', { name: 'Filter by squad' }));
+    await user.click(await screen.findByText('Frontend squad', { selector: '.ant-select-item-option-content' }));
 
-    // antd 的多选 Select 会以 (value, option) 两个参数回调，这里只关心选中的小队 id。
+    // antd's multi-select Select calls back with (value, option); here we only care about the selected squad ids.
     expect(onChange.mock.calls[0][0]).toEqual([7]);
   });
 
@@ -147,19 +147,19 @@ describe('SquadFilterBar', () => {
     );
 
     const items = document.querySelectorAll('.ant-segmented-item');
-    expect(items[0]).toHaveTextContent('分组');
-    expect(items[1]).toHaveTextContent('列表');
+    expect(items[0]).toHaveTextContent('Grouped');
+    expect(items[1]).toHaveTextContent('List');
   });
 
   it('lists the custom grouped label first for pages with per-page labels', () => {
     renderWithClient(
       <SquadFilterBar options={options} value={[]} onChange={vi.fn()} grouped
-        onGroupedChange={vi.fn()} listLabel="按 Agent 分组" groupLabel="按小队分组" />,
+        onGroupedChange={vi.fn()} listLabel="Group by Agent" groupLabel="Group by Squad" />,
     );
 
     const items = document.querySelectorAll('.ant-segmented-item');
-    expect(items[0]).toHaveTextContent('按小队分组');
-    expect(items[1]).toHaveTextContent('按 Agent 分组');
+    expect(items[0]).toHaveTextContent('Group by Squad');
+    expect(items[1]).toHaveTextContent('Group by Agent');
   });
 
   it('toggles between the flat list and the grouped view', async () => {
@@ -170,7 +170,7 @@ describe('SquadFilterBar', () => {
         grouped={false} onGroupedChange={onGroupedChange} />,
     );
 
-    await user.click(screen.getByText('分组'));
+    await user.click(screen.getByText('Grouped'));
 
     expect(onGroupedChange).toHaveBeenCalledWith(true);
   });
@@ -178,24 +178,24 @@ describe('SquadFilterBar', () => {
   it('accepts custom view labels so the toggle reads correctly per page', () => {
     renderWithClient(
       <SquadFilterBar options={options} value={[]} onChange={vi.fn()} grouped
-        onGroupedChange={vi.fn()} listLabel="按 Agent 分组" groupLabel="按小队分组" />,
+        onGroupedChange={vi.fn()} listLabel="Group by Agent" groupLabel="Group by Squad" />,
     );
 
-    expect(screen.getByText('按 Agent 分组')).toBeInTheDocument();
-    expect(screen.getByText('按小队分组')).toBeInTheDocument();
+    expect(screen.getByText('Group by Agent')).toBeInTheDocument();
+    expect(screen.getByText('Group by Squad')).toBeInTheDocument();
   });
 });
 
 it('updates its own labels without resetting selected squad ids', async () => {
   await i18n.changeLanguage('zh-CN');
   const change = vi.fn();
-  renderWithClient(<SquadFilterBar options={[{ value: 7, label: '<b>自定义</b>' }]} value={[7]} onChange={change} grouped onGroupedChange={vi.fn()} />);
+  renderWithClient(<SquadFilterBar options={[{ value: 7, label: '<b>Custom</b>' }]} value={[7]} onChange={change} grouped onGroupedChange={vi.fn()} />);
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByRole('combobox', { name: 'Filter by squad' })).toBeInTheDocument();
   expect(screen.getByText('Grouped')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('combobox', { name: 'Filter by squad' }));
-  expect(await screen.findByText('<b>自定义</b>', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
-  expect(document.querySelector('.ant-select-item-option-selected')).toHaveTextContent('<b>自定义</b>');
+  expect(await screen.findByText('<b>Custom</b>', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
+  expect(document.querySelector('.ant-select-item-option-selected')).toHaveTextContent('<b>Custom</b>');
   expect(change).not.toHaveBeenCalled();
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
 });

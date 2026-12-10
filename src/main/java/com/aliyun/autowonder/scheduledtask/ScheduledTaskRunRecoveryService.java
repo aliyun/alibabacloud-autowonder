@@ -179,7 +179,7 @@ public class ScheduledTaskRunRecoveryService {
         if (notifyService == null || run.getOwnerId() == null) return;
         NotifyEvent event = new NotifyEvent();
         event.setTenantId(run.getWorkspaceId()); event.setType("SCHEDULED_TASK_RESUME_DEGRADED");
-        event.setTitle("定时任务会话已降级恢复"); event.setContent(SOURCE_EXECUTOR_TIMEOUT);
+        event.setTitle("Scheduled task session resumed with reduced continuity"); event.setContent(SOURCE_EXECUTOR_TIMEOUT);
         event.setTitleKey("notification.scheduled_run.degraded.title");
         event.setContentKey("notification.scheduled_run.executor_timeout");
         event.setRefType("SCHEDULED_TASK_RUN"); event.setRefId(run.getId());

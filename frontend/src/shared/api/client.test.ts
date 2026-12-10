@@ -46,7 +46,7 @@ describe('apiClient', () => {
         return HttpResponse.json({
           success: false,
           code: '13003',
-          message: '工单不存在',
+          message: 'Work item not found',
           data: null,
           traceId: 'trace-2',
         });
@@ -60,20 +60,20 @@ describe('apiClient', () => {
       expect(e).toBeInstanceOf(ApiError);
       const err = e as ApiError;
       expect(err.code).toBe('13003');
-      expect(err.message).toBe('工单不存在');
+      expect(err.message).toBe('Work item not found');
       expect(err.traceId).toBe('trace-2');
     }
   });
 
   it('exposes the structured failure payload on ApiError.data in a 200 envelope', async () => {
-    // 13023 的载荷携带归属项目：拦截器必须原样透传，页面才能据此询问是否切换
+    // The 13023 payload carries the owning workspace: the interceptor must pass it through unchanged so the page can ask whether to switch.
     server.use(
       http.get('/api/workitem-owning', () => {
         return HttpResponse.json({
           success: false,
           code: '13023',
-          message: '该工单属于工作空间「项目B」，是否切换到该项目并打开？',
-          data: { workspaceId: 250, workspaceName: '项目B' },
+          message: 'This work item belongs to the workspace "Project B". Switch to it and open the work item?',
+          data: { workspaceId: 250, workspaceName: 'Project B' },
           traceId: 'trace-owning',
         });
       }),
@@ -81,7 +81,7 @@ describe('apiClient', () => {
 
     await expect(apiClient.get('/api/workitem-owning')).rejects.toMatchObject({
       code: '13023',
-      data: { workspaceId: 250, workspaceName: '项目B' },
+      data: { workspaceId: 250, workspaceName: 'Project B' },
     });
   });
 
@@ -91,7 +91,7 @@ describe('apiClient', () => {
         return HttpResponse.json({
           success: false,
           code: '13010',
-          message: '切换项目失败：服务暂时不可用',
+          message: 'Switch failed: Service temporarily unavailable',
           data: { reason: 'UPSTREAM_UNAVAILABLE' },
           traceId: 'trace-http',
         }, { status: 403 });
@@ -109,14 +109,14 @@ describe('apiClient', () => {
     // escaped JSON whose values include a 19-digit checkpointSeq. The big-int guard must
     // not corrupt digits that live inside string values.
     const contentMd =
-      '数据渲染失败示例 {"checkpointSeq": 1784292150410807000, "ok": true}';
+      'Data rendering failure example {"checkpointSeq": 1784292150410807000, "ok": true}';
     server.use(
       http.get('/api/workitems', () => {
         return HttpResponse.json({
           success: true,
           code: '0',
           message: '',
-          data: [{ id: 11773, title: '审计日志页面的数据渲染失败', contentMd }],
+          data: [{ id: 11773, title: 'Data rendering failure on the audit log page', contentMd }],
           traceId: null,
         });
       }),
@@ -189,7 +189,7 @@ describe('apiClient', () => {
         return HttpResponse.json({
           success: false,
           code: '10403',
-          message: '当前权限不足，编辑工单需要读写权限',
+          message: 'Insufficient permissions: editing work items requires read-write access',
           data: null,
           traceId: 'trace-denied',
         }, { status: 403 });
@@ -208,7 +208,7 @@ describe('apiClient', () => {
 
     await expect(apiClient.put('/api/protected-write', {})).rejects.toMatchObject({
       code: '10403',
-      message: '当前权限不足，编辑工单需要读写权限',
+      message: 'Insufficient permissions: editing work items requires read-write access',
       traceId: 'trace-denied',
     });
 
@@ -230,11 +230,11 @@ describe('apiClient', () => {
       http.put('/api/protected-write', () => HttpResponse.json({
         success: false,
         code: '12008',
-        message: '当前为只读权限，编辑工单需要读写权限',
+        message: 'Read-only access: editing work items requires read-write access',
         data: {
           current: 'READ_ONLY',
           required: 'READ_WRITE',
-          action: '编辑工单',
+          action: 'edit work items',
         },
         traceId: 'trace-access-denied',
       }, { status: 403 })),
@@ -252,7 +252,7 @@ describe('apiClient', () => {
 
     await expect(apiClient.put('/api/protected-write', {})).rejects.toMatchObject({
       code: '12008',
-      message: '当前为只读权限，编辑工单需要读写权限',
+      message: 'Read-only access: editing work items requires read-write access',
       traceId: 'trace-access-denied',
     });
 
@@ -273,7 +273,7 @@ describe('apiClient', () => {
       http.get('/api/protected-read', () => HttpResponse.json({
         success: false,
         code: '11001',
-        message: '当前用户不是该工作空间成员',
+        message: 'Not a member of this workspace',
         data: null,
         traceId: 'trace-removed',
       }, { status: 403 })),
@@ -282,7 +282,7 @@ describe('apiClient', () => {
         return HttpResponse.json({
           success: false,
           code: '11001',
-          message: '当前用户不是该工作空间成员',
+          message: 'Not a member of this workspace',
           data: null,
           traceId: null,
         }, { status: 403 });
@@ -312,7 +312,7 @@ describe('apiClient', () => {
       http.post('/api/workspaces/99/switch', () => HttpResponse.json({
         success: false,
         code: '11001',
-        message: '当前用户不是该工作空间成员',
+        message: 'Not a member of this workspace',
         data: null,
         traceId: 'trace-switch-denied',
       }, { status: 403 })),
@@ -350,7 +350,7 @@ describe('apiClient', () => {
       http.get(url, () => HttpResponse.json({
         success: false,
         code: '11005',
-        message: '工作空间已删除或已停用',
+        message: 'Workspace deleted or disabled',
         data: null,
         traceId: 'trace-deleted',
       }, status ? { status } : undefined)),
@@ -440,12 +440,12 @@ describe('apiClient', () => {
         phase += 1;
         if (phase === 1) {
           return HttpResponse.json({
-            success: false, code: '11005', message: '工作空间已删除或已停用',
+            success: false, code: '11005', message: 'Workspace deleted or disabled',
             data: null, traceId: 'trace-deleted',
           }, { status: 403 });
         }
         return HttpResponse.json({
-          success: false, code: '10401', message: '未登录或登录已失效',
+          success: false, code: '10401', message: 'Not signed in or session expired',
           data: null, traceId: null,
         }, { status: 401 });
       }),
@@ -486,7 +486,7 @@ describe('apiClient', () => {
           });
         }
         return HttpResponse.json({
-          success: false, code: '10401', message: '未登录或登录已失效',
+          success: false, code: '10401', message: 'Not signed in or session expired',
           data: null, traceId: 'trace-expired',
         }, { status: 401 });
       }),
@@ -523,7 +523,7 @@ describe('apiClient', () => {
           });
         }
         return HttpResponse.json({
-          success: false, code: '10401', message: '未登录或登录已失效',
+          success: false, code: '10401', message: 'Not signed in or session expired',
           data: null, traceId: null,
         }, { status: 401 });
       }),
@@ -554,7 +554,7 @@ describe('apiClient', () => {
           });
         }
         return HttpResponse.json({
-          success: false, code: '10401', message: '未登录或登录已失效',
+          success: false, code: '10401', message: 'Not signed in or session expired',
           data: null, traceId: null,
         }, { status: 401 });
       }),
@@ -593,7 +593,7 @@ describe('apiClient', () => {
           });
         }
         return HttpResponse.json({
-          success: false, code: '10401', message: '未登录或登录已失效',
+          success: false, code: '10401', message: 'Not signed in or session expired',
           data: null, traceId: null,
         }, { status: 401 });
       }),
@@ -610,7 +610,7 @@ describe('apiClient', () => {
       http.get('/api/workspaces/current/membership', () => {
         membershipCalls += 1;
         return HttpResponse.json({
-          success: false, code: '11001', message: '当前用户不是该工作空间成员',
+          success: false, code: '11001', message: 'Not a member of this workspace',
           data: null, traceId: null,
         }, { status: 403 });
       }),
@@ -632,13 +632,13 @@ describe('apiClient', () => {
 
     server.use(
       http.get('/api/data', () => HttpResponse.json({
-        success: false, code: '10401', message: '未登录或登录已失效',
+        success: false, code: '10401', message: 'Not signed in or session expired',
         data: null, traceId: null,
       }, { status: 401 })),
       http.post('/api/auth/refresh', () => {
         refreshCalls += 1;
         return HttpResponse.json({
-          success: false, code: '10401', message: '刷新令牌无效或已过期',
+          success: false, code: '10401', message: 'Refresh token is invalid or expired.',
           data: null, traceId: null,
         }, { status: 401 });
       }),
@@ -665,7 +665,7 @@ describe('apiClient', () => {
           });
         }
         return HttpResponse.json({
-          success: false, code: '10401', message: '未登录或登录已失效',
+          success: false, code: '10401', message: 'Not signed in or session expired',
           data: null, traceId: null,
         }, { status: 401 });
       }),
@@ -697,7 +697,7 @@ describe('apiClient', () => {
 
     server.use(
       http.get('/api/data', () => HttpResponse.json({
-        success: false, code: '10401', message: '未登录或登录已失效',
+        success: false, code: '10401', message: 'Not signed in or session expired',
         data: null, traceId: null,
       }, { status: 401 })),
     );
@@ -831,7 +831,7 @@ describe('apiClient', () => {
         success: false, code: '10401', message: '', data: null, traceId: null,
       }, { status: 401 })),
       http.post('/api/auth/refresh', () => HttpResponse.json({
-        success: false, code: '10401', message: '刷新令牌无效或已过期', data: null, traceId: null,
+        success: false, code: '10401', message: 'Refresh token is invalid or expired.', data: null, traceId: null,
       })),
     );
 
@@ -849,7 +849,7 @@ describe('apiClient', () => {
         success: false, code: '10401', message: '', data: null, traceId: null,
       }, { status: 401 })),
       http.post('/api/auth/refresh', () => HttpResponse.json({
-        success: false, code: '10002', message: '服务暂时不可用', data: null, traceId: null,
+        success: false, code: '10002', message: 'Service temporarily unavailable', data: null, traceId: null,
       })),
     );
 
@@ -878,7 +878,7 @@ describe('apiClient', () => {
 
     await expect(apiClient.get('/api/data')).rejects.toBeInstanceOf(ApiError);
     expect(window.sessionStorage.getItem('aw-auth-return-path')).toBe('/workitems/88?tab=detail');
-    // 令牌清空，但空间上下文保留，重新登录后才能回到原页面；空间失效再由服务端判定。
+    // Tokens are cleared but the workspace context is kept so the user can return to the original page after signing in again; workspace invalidity is decided by the server later.
     expect(useAuthStore.getState().accessToken).toBeNull();
     expect(useAuthStore.getState().refreshToken).toBeNull();
     expect(useAuthStore.getState().currentWorkspace?.id).toBe(10002);
@@ -922,7 +922,7 @@ describe('apiClient', () => {
 
     server.use(
       http.post('/api/auth/login', () => HttpResponse.json({
-        success: false, code: '10401', message: '用户名或密码错误',
+        success: false, code: '10401', message: 'Incorrect username or password.',
         data: null, traceId: 'trace-login-fail',
       }, { status: 401 })),
       http.post('/api/auth/refresh', () => {
@@ -937,7 +937,7 @@ describe('apiClient', () => {
     await expect(apiClient.post('/api/auth/login', { username: 'bob', password: 'wrong' }))
       .rejects.toMatchObject({
         code: '10401',
-        message: '用户名或密码错误',
+        message: 'Incorrect username or password.',
         traceId: 'trace-login-fail',
       });
 
@@ -949,7 +949,7 @@ describe('apiClient', () => {
   it('login failure envelope with HTTP 200 also surfaces the backend message', async () => {
     server.use(
       http.post('/api/auth/login', () => HttpResponse.json({
-        success: false, code: '10401', message: '用户名或密码错误',
+        success: false, code: '10401', message: 'Incorrect username or password.',
         data: null, traceId: 'trace-envelope',
       })),
     );
@@ -957,7 +957,7 @@ describe('apiClient', () => {
     await expect(apiClient.post('/api/auth/login', { username: 'bob', password: 'wrong' }))
       .rejects.toMatchObject({
         code: '10401',
-        message: '用户名或密码错误',
+        message: 'Incorrect username or password.',
         traceId: 'trace-envelope',
       });
   });

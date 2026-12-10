@@ -16,12 +16,12 @@ public interface SdlcStepDao {
     Integer minNegativeOrderForUpdate(@Param("sdlcId") Long sdlcId, @Param("tenantId") Long tenantId);
     List<Integer> negativeOrdersForUpdate(@Param("sdlcId") Long sdlcId, @Param("tenantId") Long tenantId,
                                          @Param("cursor") long cursor, @Param("pageSize") int pageSize);
-    // 一次拉回多个 SDLC 的完整步骤，工作流输入装配用，避免按成员逐个查询。
+    // Fetch full steps for multiple SDLCs in one query, for workflow input assembly, avoiding per-member queries.
     List<SdlcStepDO> listBySdlcIds(@Param("sdlcIds") Collection<Long> sdlcIds);
-    // 一次聚合出多个 SDLC 的未删除步骤数，供列表页填充 stepCount，避免逐个 count 的 N+1。
+    // Aggregate non-deleted step counts for multiple SDLCs in one query so the list page can fill stepCount, avoiding N+1 per-row counts.
     List<SdlcStepCount> countBySdlcIds(@Param("sdlcIds") Collection<Long> sdlcIds);
-    // 整行覆盖写回：调用方必须先 findById 读出原行、按请求携带情况覆盖后再传入，
-    // 否则未赋值的字段会落成 NULL。
+    // Whole-row overwrite: callers must first findById to read the original row, override fields per the request, then pass it in;
+    // otherwise unassigned fields would be persisted as NULL.
     int update(SdlcStepDO step);
     int softDelete(@Param("id") Long id, @Param("tenantId") Long tenantId,
                    @Param("sdlcId") Long sdlcId, @Param("stepOrder") Integer stepOrder,

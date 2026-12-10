@@ -31,7 +31,7 @@ function profile(overrides: Record<string, unknown> = {}) {
   return {
     id: 1,
     username: 'alice',
-    nickname: '爱丽丝',
+    nickname: 'Alice',
     email: 'alice@example.com',
     phone: '+86 138-0000-0000',
     ...overrides,
@@ -58,7 +58,7 @@ describe('BasicProfilePanel', () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '旧昵称',
+      nickname: 'Old nickname',
       email: 'old@example.com',
       isAdmin: true,
     });
@@ -71,54 +71,54 @@ describe('BasicProfilePanel', () => {
     renderPanel();
 
     expect(await screen.findByText('alice · alice@example.com')).toBeInTheDocument();
-    expect(screen.getByText('用户名是登录标识，不可修改。')).toBeInTheDocument();
-    expect(screen.getByLabelText('昵称')).toHaveValue('爱丽丝');
-    expect(screen.getByLabelText('邮箱')).toHaveValue('alice@example.com');
-    expect(screen.getByLabelText('联系方式')).toHaveValue('+86 138-0000-0000');
+    expect(screen.getByText('Your username is your sign-in ID and cannot be changed.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nickname')).toHaveValue('Alice');
+    expect(screen.getByLabelText('Email')).toHaveValue('alice@example.com');
+    expect(screen.getByLabelText('Phone number')).toHaveValue('+86 138-0000-0000');
   });
 
   it('disables save until the form is dirty and keeps it disabled while loading', async () => {
     renderPanel();
 
-    const saveButton = screen.getByRole('button', { name: /保存修改/ });
+    const saveButton = screen.getByRole('button', { name: /Save changes/ });
     expect(saveButton).toBeDisabled();
 
-    await waitFor(() => expect(screen.getByLabelText('昵称')).toHaveValue('爱丽丝'));
+    await waitFor(() => expect(screen.getByLabelText('Nickname')).toHaveValue('Alice'));
     expect(saveButton).toBeDisabled();
-    expect(screen.getByText('未修改')).toBeInTheDocument();
+    expect(screen.getByText('No changes')).toBeInTheDocument();
 
-    await userEvent.type(screen.getByLabelText('昵称'), '!');
+    await userEvent.type(screen.getByLabelText('Nickname'), '!');
     await waitFor(() => expect(saveButton).toBeEnabled());
   });
 
   it('rejects a blank nickname without calling the api', async () => {
     renderPanel();
 
-    const nicknameInput = await screen.findByLabelText('昵称');
+    const nicknameInput = await screen.findByLabelText('Nickname');
     await waitFor(() => expect(nicknameInput).not.toBeDisabled());
     await userEvent.clear(nicknameInput);
-    await userEvent.click(screen.getByRole('button', { name: /保存修改/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save changes/ }));
 
-    expect(await screen.findByText('请输入昵称')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a nickname')).toBeInTheDocument();
     expect(errorMock).not.toHaveBeenCalled();
   });
 
   it('rejects an invalid email without calling the api', async () => {
     renderPanel();
 
-    const emailInput = await screen.findByLabelText('邮箱');
+    const emailInput = await screen.findByLabelText('Email');
     await waitFor(() => expect(emailInput).not.toBeDisabled());
     await userEvent.clear(emailInput);
     await userEvent.type(emailInput, 'not-an-email');
-    await userEvent.click(screen.getByRole('button', { name: /保存修改/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save changes/ }));
 
-    expect(await screen.findByText('邮箱格式不正确')).toBeInTheDocument();
+    expect(await screen.findByText('Invalid email address')).toBeInTheDocument();
     expect(errorMock).not.toHaveBeenCalled();
   });
 
   it.each([
-    ['zh-CN', '', '请填写邮箱'],
-    ['zh-CN', '   ', '请填写邮箱'],
+    ['zh-CN', '', 'Enter your email address'],
+    ['zh-CN', '   ', 'Enter your email address'],
     ['en-US', '', 'Enter your email address'],
     ['en-US', '   ', 'Enter your email address'],
   ])('requires a nonblank email before saving (%s, %j)', async (locale, value, expected) => {
@@ -138,7 +138,7 @@ describe('BasicProfilePanel', () => {
       await waitFor(() => expect(email).toBeEnabled());
       await userEvent.clear(email);
       if (value) await userEvent.type(email, value);
-      await userEvent.click(screen.getByRole('button', { name: locale === 'zh-CN' ? '保存修改' : 'Save changes' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
       expect(await screen.findByText(expected)).toBeInTheDocument();
       expect(updates).toBe(0);
     } finally {
@@ -149,13 +149,13 @@ describe('BasicProfilePanel', () => {
   it('rejects a phone with letters without calling the api', async () => {
     renderPanel();
 
-    const phoneInput = await screen.findByLabelText('联系方式');
+    const phoneInput = await screen.findByLabelText('Phone number');
     await waitFor(() => expect(phoneInput).not.toBeDisabled());
     await userEvent.clear(phoneInput);
     await userEvent.type(phoneInput, '13800abc');
-    await userEvent.click(screen.getByRole('button', { name: /保存修改/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save changes/ }));
 
-    expect(await screen.findByText(/仅支持数字、空格、连字符/)).toBeInTheDocument();
+    expect(await screen.findByText(/Use only digits, spaces and hyphens/)).toBeInTheDocument();
     expect(errorMock).not.toHaveBeenCalled();
   });
 
@@ -165,7 +165,7 @@ describe('BasicProfilePanel', () => {
       http.put('/api/users/me/profile', async ({ request }) => {
         savedBody = await request.json() as Record<string, unknown>;
         return HttpResponse.json(profilePayload(profile({
-          nickname: '新昵称',
+          nickname: 'New nickname',
           email: 'new@example.com',
           phone: '+44 20 7946-0958',
         })));
@@ -174,31 +174,31 @@ describe('BasicProfilePanel', () => {
 
     renderPanel();
 
-    const nicknameInput = await screen.findByLabelText('昵称');
+    const nicknameInput = await screen.findByLabelText('Nickname');
     await waitFor(() => expect(nicknameInput).not.toBeDisabled());
     await userEvent.clear(nicknameInput);
-    await userEvent.type(nicknameInput, '  新昵称  ');
-    await userEvent.clear(screen.getByLabelText('邮箱'));
-    await userEvent.type(screen.getByLabelText('邮箱'), 'new@example.com');
-    await userEvent.clear(screen.getByLabelText('联系方式'));
-    await userEvent.type(screen.getByLabelText('联系方式'), '+44 20 7946-0958');
-    await userEvent.click(screen.getByRole('button', { name: /保存修改/ }));
+    await userEvent.type(nicknameInput, '  New nickname  ');
+    await userEvent.clear(screen.getByLabelText('Email'));
+    await userEvent.type(screen.getByLabelText('Email'), 'new@example.com');
+    await userEvent.clear(screen.getByLabelText('Phone number'));
+    await userEvent.type(screen.getByLabelText('Phone number'), '+44 20 7946-0958');
+    await userEvent.click(screen.getByRole('button', { name: /Save changes/ }));
 
     await waitFor(() => {
       expect(savedBody).toEqual({
-        nickname: '新昵称',
+        nickname: 'New nickname',
         email: 'new@example.com',
         phone: '+44 20 7946-0958',
       });
-      expect(successMock).toHaveBeenCalledWith('基本信息已保存');
+      expect(successMock).toHaveBeenCalledWith('Basic information saved');
     });
-    await waitFor(() => expect(screen.getByLabelText('昵称')).toHaveValue('新昵称'));
+    await waitFor(() => expect(screen.getByLabelText('Nickname')).toHaveValue('New nickname'));
 
     const user = useAuthStore.getState().user;
     expect(user).toMatchObject({
       id: 1,
       username: 'alice',
-      nickname: '新昵称',
+      nickname: 'New nickname',
       email: 'new@example.com',
       phone: '+44 20 7946-0958',
       isAdmin: true,
@@ -212,7 +212,7 @@ describe('BasicProfilePanel', () => {
       http.put('/api/users/me/profile', () => HttpResponse.json({
         success: false,
         code: '10409',
-        message: '邮箱已被使用',
+        message: 'Email is already in use.',
         traceId: null,
         data: null,
       })),
@@ -220,18 +220,18 @@ describe('BasicProfilePanel', () => {
 
     renderPanel();
 
-    const nicknameInput = await screen.findByLabelText('昵称');
+    const nicknameInput = await screen.findByLabelText('Nickname');
     await waitFor(() => expect(nicknameInput).not.toBeDisabled());
     await userEvent.clear(nicknameInput);
-    await userEvent.type(nicknameInput, '新昵称');
-    await userEvent.clear(screen.getByLabelText('邮箱'));
-    await userEvent.type(screen.getByLabelText('邮箱'), 'taken@example.com');
-    await userEvent.click(screen.getByRole('button', { name: /保存修改/ }));
+    await userEvent.type(nicknameInput, 'New nickname');
+    await userEvent.clear(screen.getByLabelText('Email'));
+    await userEvent.type(screen.getByLabelText('Email'), 'taken@example.com');
+    await userEvent.click(screen.getByRole('button', { name: /Save changes/ }));
 
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('邮箱已被使用'));
-    expect(screen.getByLabelText('昵称')).toHaveValue('新昵称');
-    expect(screen.getByLabelText('邮箱')).toHaveValue('taken@example.com');
-    expect(useAuthStore.getState().user?.nickname).toBe('旧昵称');
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('Email is already in use.'));
+    expect(screen.getByLabelText('Nickname')).toHaveValue('New nickname');
+    expect(screen.getByLabelText('Email')).toHaveValue('taken@example.com');
+    expect(useAuthStore.getState().user?.nickname).toBe('Old nickname');
   });
 
   it('shows a load error with retry and recovers after retry', async () => {
@@ -243,7 +243,7 @@ describe('BasicProfilePanel', () => {
           return HttpResponse.json({
             success: false,
             code: '10000',
-            message: '服务暂不可用',
+            message: 'Service temporarily unavailable',
             traceId: null,
             data: null,
           });
@@ -254,14 +254,14 @@ describe('BasicProfilePanel', () => {
 
     renderPanel();
 
-    expect(await screen.findByText('基本信息加载失败')).toBeInTheDocument();
-    expect(screen.getByText('服务暂不可用')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load basic information')).toBeInTheDocument();
+    expect(screen.getByText('Service temporarily unavailable')).toBeInTheDocument();
     // A failed load must not be presented as an empty profile overwriting the account.
-    expect(useAuthStore.getState().user?.nickname).toBe('旧昵称');
+    expect(useAuthStore.getState().user?.nickname).toBe('Old nickname');
 
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
 
-    await waitFor(() => expect(screen.getByLabelText('昵称')).toHaveValue('爱丽丝'));
+    await waitFor(() => expect(screen.getByLabelText('Nickname')).toHaveValue('Alice'));
   });
 
   it('clears the optional phone while retaining the required email', async () => {
@@ -270,7 +270,7 @@ describe('BasicProfilePanel', () => {
       http.put('/api/users/me/profile', async ({ request }) => {
         savedBody = await request.json() as Record<string, unknown>;
         return HttpResponse.json(profilePayload(profile({
-          nickname: '爱丽丝',
+          nickname: 'Alice',
           phone: null,
         })));
       }),
@@ -278,14 +278,14 @@ describe('BasicProfilePanel', () => {
 
     renderPanel();
 
-    const nicknameInput = await screen.findByLabelText('昵称');
+    const nicknameInput = await screen.findByLabelText('Nickname');
     await waitFor(() => expect(nicknameInput).not.toBeDisabled());
-    await userEvent.clear(screen.getByLabelText('联系方式'));
-    await userEvent.click(screen.getByRole('button', { name: /保存修改/ }));
+    await userEvent.clear(screen.getByLabelText('Phone number'));
+    await userEvent.click(screen.getByRole('button', { name: /Save changes/ }));
 
     await waitFor(() => {
-      expect(savedBody).toEqual({ nickname: '爱丽丝', email: 'alice@example.com', phone: '' });
-      expect(successMock).toHaveBeenCalledWith('基本信息已保存');
+      expect(savedBody).toEqual({ nickname: 'Alice', email: 'alice@example.com', phone: '' });
+      expect(successMock).toHaveBeenCalledWith('Basic information saved');
     });
     await waitFor(() => {
       expect(useAuthStore.getState().user?.email).toBe('alice@example.com');

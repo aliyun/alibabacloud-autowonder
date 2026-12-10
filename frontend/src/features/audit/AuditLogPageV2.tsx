@@ -76,7 +76,7 @@ export function AuditLogPageV2() {
         title={t('title')}
         description={t('headDescription', { subtitle: t('subtitle'), description: t('description') })}
       />
-      {/* 筛选卡独立成块：首行关键词/时间范围/条数/重置，次行维度筛选等宽换行。 */}
+      {/* The filter card is a standalone block: first row keyword/time range/count/reset, second row dimension filters wrapping at equal width. */}
       <div className="audit-filter-card">
         <AuditLogFilterBar
           value={filters}

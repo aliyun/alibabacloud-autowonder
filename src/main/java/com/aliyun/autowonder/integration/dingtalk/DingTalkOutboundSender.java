@@ -12,7 +12,7 @@ public class DingTalkOutboundSender {
 
     public static final String DEFAULT_BASE_URL = "https://api.dingtalk.com";
 
-    /** 窄接口:POST 返回响应体字符串;真实实现对接阿里钉网关。 */
+    /** Narrow interface: POST returns the response body string; the real implementation talks to the DingTalk gateway. */
     public interface HttpExchange {
         String post(String url, String jsonBody, java.util.Map<String, String> headers);
     }
@@ -31,7 +31,7 @@ public class DingTalkOutboundSender {
     }
 
     /**
-     * 获取(并缓存)access token。TODO(#阿里钉): 对齐真实获取 endpoint 与响应字段。
+     * Fetch (and cache) the access token. TODO(#DingTalk): align with the real token endpoint and response fields.
      */
     public String accessToken(String appKey, String appSecret, String baseUrl, long nowMs) {
         String resolvedBaseUrl = resolveBaseUrl(baseUrl);
@@ -59,7 +59,7 @@ public class DingTalkOutboundSender {
     }
 
     /**
-     * 机器人主动发送 markdown 到会话。TODO(#阿里钉): 对齐真实 endpoint / 请求体。
+     * The bot proactively sends markdown to a conversation. TODO(#DingTalk): align with the real endpoint / request body.
      */
     public void sendMarkdown(String appKey, String appSecret, String baseUrl, String robotCode,
             String openConversationId, String markdown, long nowMs) {

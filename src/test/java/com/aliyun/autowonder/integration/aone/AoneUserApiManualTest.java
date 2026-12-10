@@ -10,28 +10,28 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * 手工验证 Aone 评论 userId 能否通过 UserApiFacade 查询到真实身份。
+ * Manually verifies whether an Aone comment userId can be resolved to a real identity through UserApiFacade.
  *
- * <p>不会被普通测试或 CI 自动执行。运行方式：</p>
+ * <p>Not executed automatically by regular tests or CI. Run with:</p>
  * <pre>
  * AONE_ACCESS_SECRET='...' mvn -Dtest=AoneUserApiManualTest \
  *   -Daone.manual.user-api.enabled=true test
  * </pre>
  *
- * <p>可选环境变量：AONE_USER_ID、AONE_BASE_URL、AONE_CLIENT_KEY、AONE_REGION_ID。</p>
+ * <p>Optional environment variables: AONE_USER_ID, AONE_BASE_URL, AONE_CLIENT_KEY, AONE_REGION_ID.</p>
  */
 class AoneUserApiManualTest {
 
     private static final String DEFAULT_BASE_URL = "http://aone-api.alibaba-inc.com";
     private static final String DEFAULT_CLIENT_KEY = "terraform-competition-dashboard";
     private static final String DEFAULT_REGION_ID = "1";
-    // 评论 126034247 的 userId；该评论可通过 A1 验证作者为辰羿。
+    // userId of comment 126034247; the comment's author can be verified as Chenyi via A1.
     private static final String DEFAULT_USER_ID = "48730503";
 
     @Test
     void getByIdReturnsIdentityForCommentAuthor() {
         assumeTrue(Boolean.getBoolean("aone.manual.user-api.enabled"),
-                "仅手工执行：添加 -Daone.manual.user-api.enabled=true");
+                "Manual execution only: add -Daone.manual.user-api.enabled=true");
 
         String accessSecret = requiredEnv("AONE_ACCESS_SECRET");
         String userId = envOrDefault("AONE_USER_ID", DEFAULT_USER_ID);
@@ -50,7 +50,7 @@ class AoneUserApiManualTest {
 
     private static String requiredEnv(String name) {
         String value = System.getenv(name);
-        assumeTrue(value != null && !value.isBlank(), "缺少环境变量 " + name);
+        assumeTrue(value != null && !value.isBlank(), "Missing environment variable " + name);
         return value;
     }
 
@@ -59,7 +59,7 @@ class AoneUserApiManualTest {
         return value == null || value.isBlank() ? defaultValue : value;
     }
 
-    /** 仅打印身份字段，避免把用户资料中的无关字段写入控制台日志。 */
+    /** Print only identity fields to avoid writing unrelated user-profile fields into console logs. */
     private static JSONObject identitySummary(JSONObject result) {
         Map<String, Object> summary = new LinkedHashMap<>();
         for (String field : new String[]{"id", "userId", "staffId", "nickName", "realName", "name", "displayName"}) {

@@ -45,13 +45,13 @@ class MemoryTopicControllerTest {
         context.setWorkspaceAccessLevel(WorkspaceAccessLevel.ADMIN); context.setRequestId("raw-request");
         var validation = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> MemoryPathValidator.requireSafe("../raw.md"));
-        String raw = "<b>记忆已被修改，请刷新后重试</b>";
+        String raw = "<b>Memory has changed. Refresh and try again.</b>";
         RuntimeException[] errors = {validation, new MemoryDocumentService.MemoryConflictException("raw conflict"),
                 new IllegalArgumentException(raw), new MemoryStoreApplicationService.MemoryAccessDeniedException()};
         int[] statuses = {400, 409, 400, 403}; String[] codes = {"10001", "10409", "10001", "10403"};
         String[] messages = language.equals("en-US") ? new String[]{
                 "Unsafe memory path: Empty or traversal segments are not allowed", "Memory has changed. Refresh and try again.", raw, "Permission denied"}
-                : new String[]{"不安全的记忆路径：不允许空路径段或路径穿越", "记忆已被修改，请刷新后重试", raw, "无权限"};
+                : new String[]{"Unsafe memory path: Empty or traversal segments are not allowed", "Memory has changed. Refresh and try again.", raw, "Permission denied"};
         try {
             for (int i = 0; i < errors.length; i++) {
                 doThrow(errors[i]).when(service).createForUser(eq(7L), eq(9L), eq(true), eq("AGENT"), eq(42L), any());

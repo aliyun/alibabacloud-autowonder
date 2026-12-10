@@ -121,7 +121,7 @@ class PlatformBrandingServiceTest {
 
         assertEquals(EXPECTED_RECOMMENDED_RUNTIME_VERSION, yamlDefault);
         assertEquals(constructorRecommendedRuntimeVersionDefault(), yamlDefault,
-                "application.yml 与 PlatformBrandingService @Value 的兜底版本必须一致，否则两处默认值会静默漂移");
+                "The fallback version in application.yml and the PlatformBrandingService @Value default must match, otherwise the two defaults will silently drift");
     }
 
     @Test
@@ -437,15 +437,15 @@ class PlatformBrandingServiceTest {
 
     static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> ownedFailures() {
         return java.util.stream.Stream.of(
-            org.junit.jupiter.params.provider.Arguments.of("name", "10001", "平台名称不能为空", "Platform name is required"),
-            org.junit.jupiter.params.provider.Arguments.of("theme", "10001", "主题配色不合法", "Invalid theme palette"),
-            org.junit.jupiter.params.provider.Arguments.of("color", "10001", "主题颜色格式不合法", "Invalid theme color format"),
-            org.junit.jupiter.params.provider.Arguments.of("domain", "10001", "域名格式不合法", "Invalid domain format"),
-            org.junit.jupiter.params.provider.Arguments.of("empty", "10001", "Logo 文件不能为空", "Logo file is required"),
-            org.junit.jupiter.params.provider.Arguments.of("size", "10001", "Logo 文件不能超过 512 KB", "Logo file must not exceed 512 KB"),
-            org.junit.jupiter.params.provider.Arguments.of("mime", "10001", "Logo 仅支持 PNG、JPG/JPEG、WebP、SVG、GIF、ICO、AVIF", "Logo supports only PNG, JPG/JPEG, WebP, SVG, GIF, ICO, and AVIF"),
-            org.junit.jupiter.params.provider.Arguments.of("svg", "10001", "SVG 必须为有效的静态图形，不支持脚本、外部资源、样式表或动画，请导出为使用行内样式的 SVG", "SVG must be a valid static graphic without scripts, external resources, stylesheets, or animation; export it with inline styles"),
-            org.junit.jupiter.params.provider.Arguments.of("storage", "17021", "Logo 上传失败", "Logo upload failed")
+            org.junit.jupiter.params.provider.Arguments.of("name", "10001", "Platform name is required", "Platform name is required"),
+            org.junit.jupiter.params.provider.Arguments.of("theme", "10001", "Invalid theme palette", "Invalid theme palette"),
+            org.junit.jupiter.params.provider.Arguments.of("color", "10001", "Invalid theme color format", "Invalid theme color format"),
+            org.junit.jupiter.params.provider.Arguments.of("domain", "10001", "Invalid domain format", "Invalid domain format"),
+            org.junit.jupiter.params.provider.Arguments.of("empty", "10001", "Logo file is required", "Logo file is required"),
+            org.junit.jupiter.params.provider.Arguments.of("size", "10001", "Logo file must not exceed 512 KB", "Logo file must not exceed 512 KB"),
+            org.junit.jupiter.params.provider.Arguments.of("mime", "10001", "Logo supports only PNG, JPG/JPEG, WebP, SVG, GIF, ICO, and AVIF", "Logo supports only PNG, JPG/JPEG, WebP, SVG, GIF, ICO, and AVIF"),
+            org.junit.jupiter.params.provider.Arguments.of("svg", "10001", "SVG must be a valid static graphic without scripts, external resources, stylesheets, or animation; export it with inline styles", "SVG must be a valid static graphic without scripts, external resources, stylesheets, or animation; export it with inline styles"),
+            org.junit.jupiter.params.provider.Arguments.of("storage", "17021", "Logo upload failed", "Logo upload failed")
         );
     }
 
@@ -486,7 +486,7 @@ class PlatformBrandingServiceTest {
         verifyNoInteractions(dao);
         if (!branch.equals("storage")) verifyNoInteractions(storage);
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.CHINA);
-        assertEquals(diagnostic, com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
+        assertEquals(english, com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         assertEquals(english, com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
     }
@@ -504,7 +504,7 @@ class PlatformBrandingServiceTest {
                 }
             }
         }
-        assertNotNull(foundDefault, "PlatformBrandingService 构造函数缺少 recommended-version 的 @Value 默认值");
+        assertNotNull(foundDefault, "PlatformBrandingService constructor is missing the @Value default for recommended-version");
         return foundDefault;
     }
 
@@ -512,17 +512,17 @@ class PlatformBrandingServiceTest {
     private static String applicationYmlRecommendedVersionDefault() throws Exception {
         // Community ships src/test/resources/application.yml, which shadows the real config on the test classpath.
         Path mainConfig = Path.of("src/main/resources/application.yml");
-        assertTrue(Files.isRegularFile(mainConfig), "application.yml 必须存在于 src/main/resources");
+        assertTrue(Files.isRegularFile(mainConfig), "application.yml must exist under src/main/resources");
         try (InputStream in = Files.newInputStream(mainConfig)) {
             Map<String, Object> root = new Yaml().loadAs(in, Map.class);
             Map<String, Object> autowonder = childSection(root, "autowonder");
             Map<String, Object> runtime = childSection(autowonder, "runtime");
             Object value = runtime.get("recommended-version");
-            assertNotNull(value, "缺少配置项: autowonder.runtime.recommended-version");
+            assertNotNull(value, "Missing configuration property: autowonder.runtime.recommended-version");
             String placeholder = String.valueOf(value);
             assertTrue(placeholder.startsWith(YAML_RECOMMENDED_VERSION_PLACEHOLDER),
-                    "应保留 AUTOWONDER_RUNTIME_RECOMMENDED_VERSION 环境变量覆盖能力，实际: " + placeholder);
-            assertTrue(placeholder.endsWith("}"), "占位符必须闭合，实际: " + placeholder);
+                    "The AUTOWONDER_RUNTIME_RECOMMENDED_VERSION environment variable override must be preserved, actual: " + placeholder);
+            assertTrue(placeholder.endsWith("}"), "The placeholder must be closed, actual: " + placeholder);
             return placeholder.substring(YAML_RECOMMENDED_VERSION_PLACEHOLDER.length(),
                     placeholder.length() - 1);
         }
@@ -531,7 +531,7 @@ class PlatformBrandingServiceTest {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> childSection(Map<String, Object> parent, String key) {
         Object value = parent.get(key);
-        assertNotNull(value, "缺少配置节: " + key);
+        assertNotNull(value, "Missing configuration section: " + key);
         return (Map<String, Object>) value;
     }
 

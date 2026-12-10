@@ -95,7 +95,7 @@ class DispatchControlEventMySqlTest {
         agentDao = mock(AgentDao.class);
         userDao = mock(UserDao.class);
         when(agentDao.findById(20L)).thenReturn(agentNamed("RD Snapshot"));
-        when(userDao.findByIdIncludingDeleted(7L)).thenReturn(userNamed("过载"));
+        when(userDao.findByIdIncludingDeleted(7L)).thenReturn(userNamed("Overload"));
         writer = new WorkitemControlEventWriter(eventDao);
         writer.setNameResolvers(agentDao, userDao);
         recovery = new DispatchRecoveryService(jdbc, txManager,
@@ -124,7 +124,7 @@ class DispatchControlEventMySqlTest {
         assertEquals("ASSIGNMENT", start.getString("origin"));
         assertEquals(created.getId(), start.getLong("dispatchId"));
         assertEquals(7L, start.getLong("requestedById"));
-        assertEquals("过载", start.getString("requestedByName"));
+        assertEquals("Overload", start.getString("requestedByName"));
         assertEquals("RD Snapshot", start.getString("agentName"));
         assertEquals(0, recovery.controlEventId(1L, created.getId()), "creation must not replace a stop-intent pointer");
     }
@@ -133,10 +133,10 @@ class DispatchControlEventMySqlTest {
     void assignmentControlPreservesAgentActorAndDoesNotUseTokenOwnerAsRequester() {
         DispatchService service = continueService(mock(RedisManager.class));
         DispatchDO created = service.enqueueAssignment(1L, 10L, 30L, 20L, 1, 7L,
-                com.aliyun.autowonder.workitem.AssignmentActor.agent(21L, "PD 原名"));
+                com.aliyun.autowonder.workitem.AssignmentActor.agent(21L, "PD original name"));
 
         JSONObject start = controlEvents(created.getId()).get(0);
-        assertEquals("PD 原名", start.getString("requestedByName"));
+        assertEquals("PD original name", start.getString("requestedByName"));
         assertEquals(null, start.getLong("requestedById"));
         assertEquals("AGENT", jdbc.queryForObject("SELECT actor_type FROM workitem_event", String.class));
         assertEquals(21L, jdbc.queryForObject("SELECT actor_ref FROM workitem_event", Long.class));
@@ -178,7 +178,7 @@ class DispatchControlEventMySqlTest {
         for (JSONObject event : events) {
             assertEquals("PAUSE", event.getString("action"));
             assertEquals(7L, event.getLong("requestedById"));
-            assertEquals("过载", event.getString("requestedByName"));
+            assertEquals("Overload", event.getString("requestedByName"));
             assertEquals("RD Snapshot", event.getString("agentName"));
         }
         long pointer = jdbc.queryForObject(
@@ -314,7 +314,7 @@ class DispatchControlEventMySqlTest {
                 "SELECT detail_json FROM workitem_event WHERE id=?", String.class, deliveryEvent));
         assertEquals("CLOSE", close.getString("action"));
         assertEquals(7L, close.getLong("requestedById"));
-        assertEquals("过载", close.getString("requestedByName"));
+        assertEquals("Overload", close.getString("requestedByName"));
         assertEquals("DELIVERY_CLOSE", close.getString("origin"));
 
         assertTrue(recovery.onStopped(1L, 50L, 100L));

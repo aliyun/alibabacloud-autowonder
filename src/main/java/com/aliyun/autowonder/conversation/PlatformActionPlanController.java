@@ -9,7 +9,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/platform/conversations/{conversationId}/action-plans")
-@RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_ONLY, action="查看平台管家对话", actionKey="access.action.view_platform_assistant_conversations")
+@RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_ONLY, action="view Platform assistant conversations", actionKey="access.action.view_platform_assistant_conversations")
 public class PlatformActionPlanController {
     private final PlatformActionPlanService plans;
     private final McpToolService tools;
@@ -19,7 +19,7 @@ public class PlatformActionPlanController {
     }
     public record Decision(boolean confirm,String payloadHash) {}
     @PostMapping("/{id}/resolve")
-    @RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_WRITE, action="确认 Chief of Staff 操作", actionKey="access.action.confirm_chief_of_staff_actions")
+    @RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_WRITE, action="Confirm Chief of Staff actions", actionKey="access.action.confirm_chief_of_staff_actions")
     public Result<PlatformActionPlanService.Plan> resolve(@PathVariable long conversationId,@PathVariable String id,
             @RequestBody Decision decision) {
         var c=AutoWonderContext.get();

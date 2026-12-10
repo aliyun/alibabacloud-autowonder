@@ -25,14 +25,16 @@ public interface WorkspaceMemberDao {
                    @Param("modifierId") Long modifierId);
 
     /**
-     * 软删除该用户全部有效成员关系（逻辑删除用户时调用，避免空间侧出现幽灵成员/管理员）。
-     * 幂等：is_deleted = 0 守卫使重复调用为 no-op。
+     * Soft-deletes all of the user's active memberships (called on logical user deletion to
+     * avoid ghost members/admins on the workspace side). Idempotent: the is_deleted = 0 guard
+     * makes repeated calls a no-op.
      */
     int softDeleteAllByUser(@Param("userId") Long userId, @Param("modifierId") Long modifierId);
 
     /**
-     * 该用户最早加入的活跃空间（joined_at 升序第一条），用于平台级事件（审计、通知）的空间归属；
-     * 无活跃成员关系时返回 null。
+     * The earliest-joined active workspace of the user (first row by joined_at ascending), used
+     * as the workspace attribution for platform-level events (audit, notifications); returns
+     * null when there is no active membership.
      */
     Long findEarliestActiveWorkspaceId(@Param("userId") Long userId);
 

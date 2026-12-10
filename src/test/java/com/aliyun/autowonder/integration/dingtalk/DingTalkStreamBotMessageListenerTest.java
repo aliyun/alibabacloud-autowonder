@@ -34,10 +34,10 @@ class DingTalkStreamBotMessageListenerTest {
         DingTalkStreamBotMessageListener listener = new DingTalkStreamBotMessageListener(inbound);
         JSONObject sdk = new JSONObject(true);
         sdk.put("conversationId", "cid-1");
-        sdk.put("conversationTitle", "群");
+        sdk.put("conversationTitle", "Group");
         sdk.put("conversationType", "2");
         sdk.put("senderId", "sender");
-        sdk.put("senderNick", "张三");
+        sdk.put("senderNick", "Zhang San");
         sdk.put("senderStaffId", "123456");
         sdk.put("senderCorpId", "ding-corp");
         JSONArray atUsers = new JSONArray();
@@ -56,21 +56,21 @@ class DingTalkStreamBotMessageListenerTest {
         sdk.put("sessionWebhookExpiredTime", 4102444800000L);
         sdk.put("createAt", 1784810000000L);
         JSONObject text = new JSONObject(true);
-        text.put("content", " 需求 ");
+        text.put("content", " requirement ");
         sdk.put("text", text);
 
         Map<String, Object> ack = listener.execute(sdk);
 
         verify(inbound).handle(argThat(msg -> "cid-1".equals(msg.conversationId())
-                && "群".equals(msg.conversationTitle())
+                && "Group".equals(msg.conversationTitle())
                 && "2".equals(msg.conversationType())
                 && "sender".equals(msg.senderId())
-                && "张三".equals(msg.senderNick())
+                && "Zhang San".equals(msg.senderNick())
                 && "123456".equals(msg.senderStaffId())
                 && "ding-robot".equals(msg.robotCode())
                 && "msg-1".equals(msg.msgId())
                 && "text".equals(msg.msgType())
-                && "需求".equals(msg.textContent())
+                && "requirement".equals(msg.textContent())
                 && msg.atUsers().size() == 1
                 && "dt-1".equals(msg.atUsers().get(0).dingtalkId())
                 && "https://oapi.dingtalk.com/robot/sendBySession?session=s1".equals(msg.sessionWebhook())));

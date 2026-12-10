@@ -65,7 +65,7 @@ class WorkitemDuplicateDaoH2Test {
 
         List<WorkitemDO> rows = workitemDao.listByExactTitleCandidate(TENANT, "alpha", 1L, 50);
 
-        // 比较器语义随数据库而定（MySQL 默认不区分大小写），但空间、软删与自身排除必须成立。
+        // Comparator semantics depend on the database (MySQL is case-insensitive by default), but workspace scoping, soft-delete and self-exclusion must hold.
         assertTrue(rows.stream().anyMatch(row -> Long.valueOf(2).equals(row.getId())));
         assertTrue(rows.stream().allMatch(row -> "alpha".equalsIgnoreCase(row.getTitle())));
         assertTrue(rows.stream().allMatch(row -> Long.valueOf(TENANT).equals(row.getTenantId())));
@@ -76,19 +76,19 @@ class WorkitemDuplicateDaoH2Test {
 
     @Test
     void exactCandidateQueryTrimsStoredAndQueryTitle() throws Exception {
-        insertWorkitem(5, TENANT, "  需求标题  ", 0, new Date());
+        insertWorkitem(5, TENANT, "  Requirement title  ", 0, new Date());
 
-        List<WorkitemDO> rows = workitemDao.listByExactTitleCandidate(TENANT, "需求标题", null, 50);
+        List<WorkitemDO> rows = workitemDao.listByExactTitleCandidate(TENANT, "Requirement title", null, 50);
 
         assertEquals(1, rows.size());
-        assertEquals("  需求标题  ", rows.get(0).getTitle());
+        assertEquals("  Requirement title  ", rows.get(0).getTitle());
     }
 
     @Test
     void exactCandidatePrefilterFindsTitlesWithSurroundingTabOrNewline() throws Exception {
-        insertWorkitem(6, TENANT, "\t带空白标题\n", 0, new Date());
+        insertWorkitem(6, TENANT, "\tTitle with whitespace\n", 0, new Date());
 
-        List<WorkitemDO> rows = workitemDao.listByExactTitleCandidate(TENANT, "带空白标题", null, 50);
+        List<WorkitemDO> rows = workitemDao.listByExactTitleCandidate(TENANT, "Title with whitespace", null, 50);
 
         assertEquals(1, rows.size());
     }

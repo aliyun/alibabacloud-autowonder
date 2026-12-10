@@ -27,7 +27,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { useAccessCommand } from '@/shared/auth/useAccessCommand';
 import { listMembers } from '@/features/settings/api';
 
-const checklistExample = '[{"id": "tests-pass", "text": "运行相关测试全部通过"}]';
+const checklistExample = '[{"id": "tests-pass", "text": "All relevant tests pass"}]';
 const policyExample = '{ "evidenceRequired": true, "requiredArtifacts": ["evidence/"] }';
 
 const kindOptions = [
@@ -46,7 +46,7 @@ const statusMeta: Record<string, { colorKey: StatusColorKey; key: 'status.draft'
   DISABLED: { colorKey: 'amber', key: 'status.disabled' as const },
 };
 
-// 与步骤总览流程条 getStepKindTone 的着色语义一致：分析=蓝 · 实现=绿 · 测试=琥珀 · 评审=紫 · 其余中性
+// Same coloring semantics as getStepKindTone in the step overview flow bar: analysis=blue · implementation=green · test=amber · review=violet · others neutral
 export const SDLC_KIND_TAG_COLOR: Record<string, StatusColorKey> = {
   analysis: 'blue',
   implementation: 'green',
@@ -221,7 +221,7 @@ export function SdlcDetailPage() {
     stepValues.gatePolicyJson = JSON.stringify(policy);
     accessCommand('READ_WRITE', editingStep ? t('commands.editStep') : t('commands.addStep'), () => {
       if (editingStep) {
-        // 清空输入框时显式传 null，让后端将超时/重试恢复为未配置
+        // When the input is cleared, pass null explicitly so the backend resets timeout/retry to unconfigured
         updateStepMutation.mutate({
           stepId: editingStep.id,
           data: { ...stepValues, timeoutSeconds: values.timeoutSeconds ?? null, retryBudget: values.retryBudget ?? null },
@@ -308,7 +308,7 @@ export function SdlcDetailPage() {
   return (
     <div className="aw-detail-canvas">
 
-      {/* 原型 14 页头块：画布上的白卡（同工单详情头部卡），back + 名称 + 状态 + 右置操作 */}
+      {/* Prototype 14 header block: white card on the canvas (same as the work item detail header card), back + name + status + right-aligned actions */}
       <section className="aw-detail-head-card">
         <div className="aw-detail-title" style={{ gap: 10 }}>
           <PageBackButton to="/sdlcs" label={t('actions.backList')} />
@@ -647,8 +647,8 @@ export function SdlcDetailPage() {
   );
 }
 
-// 与原型 14 流程条着色一致：分析=主蓝 · 实现=成功绿 · 测试=警示琥珀 · 评审=紫 · 其余中性。
-// 全部用 crystal.css 真实存在的令牌（早前引用了不存在的 --aw-info，color-mix 整体失效导致步骤圈无色）。
+// Matches the prototype 14 flow bar coloring: analysis=primary blue · implementation=success green · test=warning amber · review=violet · others neutral.
+// Use only tokens that actually exist in crystal.css (an earlier version referenced the nonexistent --aw-info, which invalidated the whole color-mix and left the step circles uncolored).
 function getStepKindTone(kind?: string | null) {
   switch (kind) {
     case 'analysis':
@@ -696,7 +696,7 @@ function StepOverviewTooltip({ step }: { step: SdlcStep }) {
 
 const previewStyle: CSSProperties = { maxWidth: 360, whiteSpace: 'pre-wrap', wordBreak: 'break-all', margin: 0 };
 
-// 说明列十六轮定稿：20 行截断（约 360px = 20×18px），hover Popover 全文滚动查看
+// Instruction column finalized after sixteen rounds: clamp to 20 lines (about 360px = 20×18px); hover Popover shows the full text with scrolling
 const instructionClampStyle: CSSProperties = {
   display: '-webkit-box',
   WebkitLineClamp: 20,
@@ -826,7 +826,7 @@ function ChecklistFieldHelp() {
         <pre style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{checklistExample}</pre>
       </div>
       <div><b>{t('help.conditional')}</b>{t('help.checklistConditional')}</div>
-      <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{'[{"id":"code-tests","text":"代码测试通过","allowNotApplicable":true,"notApplicableWhen":"本轮仅澄清需求，未进入代码实施分支"}]'}</pre>
+      <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{'[{"id":"code-tests","text":"Code tests pass","allowNotApplicable":true,"notApplicableWhen":"This round only clarified the requirement; no code implementation branch was entered"}]'}</pre>
     </div>
   );
 }

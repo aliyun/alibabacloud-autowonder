@@ -33,7 +33,7 @@ class DispatchGuidanceServiceTest {
         when(presence.supportsProtocolFeature(33L,"terminal_steer_v1")).thenReturn(true);
     }
     @Test void preservesOriginalCorpusAndIdempotency() {
-        String text="  改为检查 concurrency <script> & 原样\n";
+        String text="  Switch to checking concurrency <script> & as-is\n";
         var rows=service.create(1,11,7,text,"request-1");
         assertEquals(1,rows.size()); assertEquals(text,rows.getFirst().get("content"));
         assertEquals(7L,((Number)rows.getFirst().get("actorId")).longValue());
@@ -69,7 +69,7 @@ class DispatchGuidanceServiceTest {
         String diagnostic=error.getMessage();
         String en=SystemMessages.render("dispatch.guidance.unavailable",new Object[0],diagnostic,Locale.US);
         String zh=SystemMessages.render("dispatch.guidance.unavailable",new Object[0],diagnostic,Locale.SIMPLIFIED_CHINESE);
-        assertTrue(en.startsWith("Steering requires"));assertTrue(zh.contains("在线"));assertEquals(diagnostic,error.getMessage());
+        assertTrue(en.startsWith("Steering requires"));assertTrue(zh.contains("online"));assertEquals(diagnostic,error.getMessage());
     }
     @Test void endedDispatchFailsPendingButKeepsAudit() {
         service.create(1,11,7,"redirect","request-1");

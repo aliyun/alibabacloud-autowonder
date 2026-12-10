@@ -23,12 +23,12 @@ const roster = {
     {
       userId: 10000,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
       active: true,
       self: true,
       removable: false,
-      removeDisabledReason: '平台管理员不可移除自己',
+      removeDisabledReason: 'Platform administrators cannot remove themselves',
     },
     {
       userId: 10001,
@@ -70,7 +70,7 @@ describe('adminApi', () => {
     let search: string | null = null;
     server.use(http.get('/api/platform/admins/candidates', ({ request }) => {
       search = new URL(request.url).searchParams.get('keyword');
-      return ok([{ userId: 10002, username: 'carol', nickname: '卡罗', email: 'carol@example.com' }]);
+      return ok([{ userId: 10002, username: 'carol', nickname: 'Carol', email: 'carol@example.com' }]);
     }));
 
     const candidates = await searchPlatformAdminCandidates('carol');
@@ -129,7 +129,7 @@ describe('adminApi', () => {
     server.use(http.delete('/api/platform/admins/:userId', () => HttpResponse.json({
       success: false,
       code: '31004',
-      message: '平台管理员至少保留一名，无法移除最后一名',
+      message: 'At least one platform administrator must remain; the last administrator cannot be removed',
       traceId: 'trace-last-admin',
       data: null,
     })));
@@ -137,7 +137,7 @@ describe('adminApi', () => {
     // The panel shows this message verbatim, so it must survive the response interceptor rather
     // than being replaced by a generic HTTP error.
     await expect(removePlatformAdmin(10001)).rejects.toMatchObject({
-      message: '平台管理员至少保留一名，无法移除最后一名',
+      message: 'At least one platform administrator must remain; the last administrator cannot be removed',
     });
     await expect(removePlatformAdmin(10001)).rejects.toBeInstanceOf(ApiError);
   });
@@ -146,11 +146,11 @@ describe('adminApi', () => {
     let writes = 0;
     server.use(http.post('/api/platform/admins', () => {
       writes++;
-      return HttpResponse.json({ success: false, code: '31002', message: 'raw target denial <b>原文</b>', traceId: 'target-trace', data: null });
+      return HttpResponse.json({ success: false, code: '31002', message: 'raw target denial <b>original</b>', traceId: 'target-trace', data: null });
     }));
     const failure = await addPlatformAdmin(10002).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ApiError);
-    expect(failure).toMatchObject({ code: '31002', message: 'raw target denial <b>原文</b>', traceId: 'target-trace' });
+    expect(failure).toMatchObject({ code: '31002', message: 'raw target denial <b>original</b>', traceId: 'target-trace' });
     expect(writes).toBe(1);
   });
 
@@ -175,7 +175,7 @@ describe('adminApi', () => {
     const cachedRoster = queryClient.getQueryData(PLATFORM_ADMINS_QUERY_KEY);
     const denial = {
       code: '10401',
-      message: 'raw session denial <b>原文</b>',
+      message: 'raw session denial <b>original</b>',
       traceId: `admin-add-auth-${status}`,
       data: { userId: 10002, reason: 'SYNTHETIC_SESSION_EXPIRED' },
     };

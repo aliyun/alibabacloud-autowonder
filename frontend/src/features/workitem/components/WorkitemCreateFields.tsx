@@ -16,16 +16,16 @@ export interface WorkitemTitleHandlers {
 }
 
 interface WorkitemCreateFieldsProps {
-  /** page=创建页（类型→标题→描述→附件→优先级，原型 11）；modal=新建弹窗（标题→类型+优先级→描述→附件，原型 36）。 */
+  /** page=create page (type→title→description→attachments→priority, prototype 11); modal=create modal (title→type+priority→description→attachments, prototype 36). */
   variant?: 'page' | 'modal';
-  /** 标题查重预检的输入事件；页面与工作台创建弹窗各自持有 hook 实例。 */
+  /** Input event for the title duplicate pre-check; the page and the workbench create modal each hold their own hook instance. */
   titleHandlers?: WorkitemTitleHandlers;
-  /** 待创建的附件；提交时随工单一起上传为需求与设计附件。 */
+  /** Attachments pending creation; uploaded with the work item on submit as requirement and design attachments. */
   attachments: File[];
   onAttachmentsChange: (files: File[]) => void;
 }
 
-/** 新建工单的基础字段，创建页与工作台弹窗共用，保持原有校验与默认值。 */
+/** Basic fields for creating a work item, shared by the create page and the workbench modal, keeping the original validation and defaults. */
 export function WorkitemCreateFields({
   variant = 'page',
   titleHandlers,
@@ -47,7 +47,7 @@ export function WorkitemCreateFields({
   const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
     const pasted = filesFromClipboard(event.clipboardData);
     if (pasted.length === 0) return;
-    // 剪贴板同时带文本时照常粘贴文本，只提取其中的图片/文件。
+    // When the clipboard also carries text, paste the text as usual and only extract images/files from it.
     if (!event.clipboardData.getData('text/plain')) event.preventDefault();
     addFiles(pasted.map((file) => pastedFileForUpload(file)));
   };
@@ -113,5 +113,5 @@ export function WorkitemCreateFields({
   );
 }
 
-/** 与创建页一致的表单初始值：REQ / 优先级 2。 */
+/** Form initial values consistent with the create page: REQ / priority 2. */
 export const WORKITEM_CREATE_INITIAL_VALUES = { workType: 'REQ', priority: 2 };

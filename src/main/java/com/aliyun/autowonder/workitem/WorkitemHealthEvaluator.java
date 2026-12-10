@@ -48,13 +48,13 @@ public final class WorkitemHealthEvaluator {
         }
         String status = latest.getStatus();
         if (FAILED_TERMINAL.contains(status)) {
-            return Result.stuck("最近一次执行" + failureLabel(status) + "，流程已停止且无自动恢复，请人工介入");
+            return Result.stuck("The latest execution " + failureLabel(status) + ". The workflow has stopped without automatic recovery; intervene manually.");
         }
         if (!DispatchStatus.isTerminal(status)) {
             Date modified = latest.getGmtModified();
             if (modified != null && nowMs - modified.getTime() > stuckThresholdMs) {
                 long minutes = (nowMs - modified.getTime()) / 60_000L;
-                return new Result(STUCK, "执行已卡住超过 " + minutes + " 分钟无进展，请人工介入", minutes);
+                return new Result(STUCK, "Execution has stalled for over " + minutes + " minutes without progress; intervene manually.", minutes);
             }
         }
         return Result.ok();
@@ -62,11 +62,11 @@ public final class WorkitemHealthEvaluator {
 
     private static String failureLabel(String status) {
         if (DispatchStatus.TIMEOUT.equals(status)) {
-            return "超时";
+            return "timed out";
         }
         if (DispatchStatus.CANCELED.equals(status)) {
-            return "被取消";
+            return "was canceled";
         }
-        return "失败";
+        return "failed";
     }
 }

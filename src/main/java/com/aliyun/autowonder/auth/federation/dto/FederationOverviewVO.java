@@ -6,8 +6,9 @@ import lombok.Setter;
 import java.util.List;
 
 /**
- * 普通用户可见的 SSO 只读概览：只投影名称、协议、启用态与「是否已配置密钥」。
- * 与 {@link FederationConnectionVO} 分离，避免把管理面字段（端点、证书、客户端 ID、掩码）带出。
+ * Read-only SSO overview visible to regular users: projects only name, protocol, enabled state, and
+ * "whether a secret is configured". Separate from {@link FederationConnectionVO} to avoid leaking
+ * admin-surface fields (endpoints, certificates, client IDs, masks).
  */
 @Getter
 @Setter

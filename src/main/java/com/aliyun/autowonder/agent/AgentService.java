@@ -689,7 +689,7 @@ public class AgentService {
 
     private void updateRepoPermOrThrow(AgentRepoPermDO permission) {
         if (repoPermDao.update(permission) != 1) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "agent.repository_permission_conflict", null, "仓库权限已被修改，请刷新后重试");
+            throw BizException.keyed(ErrorCode.CONFLICT, "agent.repository_permission_conflict", null, "Repository permissions have changed. Refresh and try again");
         }
     }
 
@@ -701,7 +701,7 @@ public class AgentService {
         repoPermDao.deleteByVersionAndRepo(draft.getId(), repoId, tenantId);
     }
 
-    /** 平台智能体默认拥有全量仓库只读权限，仓库配置对页面与 MCP 均不可修改。 */
+    /** Platform agents have read-only access to all repositories by default; repository configuration cannot be modified from the UI or MCP. */
     private void rejectPlatformRepoConfig(AgentDO agent) {
         if (isPlatform(agent)) {
             throw new BizException(ErrorCode.AGENT_PLATFORM_REPO_LOCKED);
@@ -854,7 +854,7 @@ public class AgentService {
             return;
         }
         int rows = versionDao.updateStatus(target.getId(), tenantId, "PENDING_REVIEW",
-                null, "系统自动提交：自动同步已采纳记忆 #" + memoryId,
+                null, "System auto-submit: auto-synced adopted memory #" + memoryId,
                 null, target.getVersion(), userId);
         if (rows == 0) {
             throw new BizException(ErrorCode.AGENT_VERSION_CONFLICT);
@@ -1170,7 +1170,7 @@ public class AgentService {
         return vo;
     }
 
-    /** 能力名称只用于展示：能力已删除、跨租户或依赖缺失时返回 null，由调用方回退为 id。 */
+    /** Skill name is display-only: returns null when the skill is deleted, cross-tenant, or the dependency is missing; the caller falls back to the id. */
     private String capabilityName(Long skillId, Long tenantId) {
         if (capabilityDao == null) {
             return null;
@@ -1182,7 +1182,7 @@ public class AgentService {
         return capability.getName();
     }
 
-    /** 仓库名称只用于展示：仓库已删除、跨租户或依赖缺失时返回 null，由调用方回退为 id。 */
+    /** Repository name is display-only: returns null when the repository is deleted, cross-tenant, or the dependency is missing; the caller falls back to the id. */
     private String repoName(Long repoId, Long tenantId) {
         if (repoDao == null) {
             return null;
@@ -1194,7 +1194,7 @@ public class AgentService {
         return repo.getName();
     }
 
-    /** 记忆标题只用于 diff 展示：记忆已删除、跨租户或依赖缺失时返回 null，由调用方回退为 #id。 */
+    /** Memory title is for diff display only: returns null when the memory is deleted, cross-tenant, or the dependency is missing; the caller falls back to #id. */
     private String memoryTitle(Long memoryId, Long tenantId) {
         if (memoryDao == null || memoryId == null || tenantId == null) {
             return null;
@@ -1206,7 +1206,7 @@ public class AgentService {
         return memory.getTitle();
     }
 
-    /** 提交人展示名：优先昵称，解析不到时返回 null，由前端回退为 #id。 */
+    /** Submitter display name: prefers the nickname; returns null when it cannot be resolved, and the frontend falls back to #id. */
     private String creatorName(Long creatorId) {
         if (userDao == null || creatorId == null) {
             return null;

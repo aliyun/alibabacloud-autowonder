@@ -3,7 +3,7 @@ package com.aliyun.autowonder.auth.federation.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 首次绑定：用已有 AutoWonder 账号的用户名密码认领当前已验证的企业身份。 */
+/** First-time binding: claim the currently verified enterprise identity with the username and password of an existing AutoWonder account. */
 @Getter
 @Setter
 public class SsoBindRequest {

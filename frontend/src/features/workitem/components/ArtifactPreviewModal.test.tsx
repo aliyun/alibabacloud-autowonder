@@ -22,11 +22,11 @@ describe('ArtifactPreviewModal', () => {
     const name = `requirements/${'long-filename-'.repeat(20)}report.md`;
     server.use(http.get('/api/artifacts/7/download', () => HttpResponse.json({ success: true, data: 'https://oss.example/report.md' })));
     render(<ArtifactPreviewModal open artifact={artifact(name)} onClose={() => undefined} />);
-    const download = await screen.findByRole('link', { name: /下载/ });
+    const download = await screen.findByRole('link', { name: /Download/ });
     const header = screen.getByRole('dialog').querySelector('.ant-modal-header')!;
     expect(header).toContainElement(download);
     expect(download.textContent).toBe('');
-    expect(download.compareDocumentPosition(screen.getByRole('button', { name: '全屏' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(download.compareDocumentPosition(screen.getByRole('button', { name: 'Fullscreen' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('dialog').querySelector('.ant-modal-footer')).toBeNull();
     expect(screen.getByText(name)).toHaveAttribute('title', name);
   });
@@ -55,18 +55,18 @@ describe('ArtifactPreviewModal', () => {
     server.use(http.get('/api/artifacts/7/download', () => HttpResponse.json({ success: true, data: 'https://oss.example/report.md' })));
     const { rerender } = render(<ArtifactPreviewModal open artifact={item} onClose={onClose} />);
     const preview = await screen.findByRole('heading', { name: 'Report' });
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     expect(screen.getByRole('dialog')).toHaveClass('is-fullscreen');
-    expect(screen.getByRole('button', { name: '退出全屏' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(screen.getByRole('button', { name: '退出全屏' }));
+    expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }));
     expect(screen.getByRole('dialog')).not.toHaveClass('is-fullscreen');
     expect(screen.getByRole('heading', { name: 'Report' })).toBe(preview);
     expect(fetch).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     await userEvent.keyboard('{Escape}');
     expect(screen.getByRole('dialog')).not.toHaveClass('is-fullscreen');
     expect(onClose).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: '全屏' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
     rerender(<ArtifactPreviewModal open={false} artifact={item} onClose={onClose} />);
     rerender(<ArtifactPreviewModal open artifact={item} onClose={onClose} />);
     expect(screen.getByRole('dialog')).not.toHaveClass('is-fullscreen');
@@ -93,19 +93,19 @@ describe('ArtifactPreviewModal', () => {
 
     expect(await screen.findByRole('heading', { name: 'Report' })).toBeInTheDocument();
     expectPreviewFetch();
-    expect(screen.getByRole('link', { name: /下载/ })).toHaveAttribute('href', 'http://oss.example/report.md');
+    expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', 'http://oss.example/report.md');
   });
 
   it('previews artifacts even when download url loading fails', async () => {
     server.use(http.get('/api/artifacts/7/download', () => HttpResponse.json({
-      success: false, code: '10403', message: '无权限', traceId: null, data: null,
+      success: false, code: '10403', message: 'Permission denied', traceId: null, data: null,
     })));
 
     render(<ArtifactPreviewModal open artifact={artifact('deliverables/report.md')} onClose={() => undefined} />);
 
     expect(await screen.findByRole('heading', { name: 'Report' })).toBeInTheDocument();
     expectPreviewFetch();
-    expect(screen.queryByRole('link', { name: /下载/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Download/ })).not.toBeInTheDocument();
   });
 
   it('fetches and renders jsonl artifacts as text', async () => {
@@ -149,7 +149,7 @@ describe('ArtifactPreviewModal', () => {
     const image = await screen.findByRole('img', { name: 'evidence/screenshot.png' });
     expect(image).toHaveAttribute('src', 'blob:artifact-preview');
     expectPreviewFetch();
-    expect(screen.getByRole('link', { name: /下载/ })).toHaveAttribute('href', 'https://oss.example/screenshot.png');
+    expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', 'https://oss.example/screenshot.png');
   });
 
   it('renders video artifacts from an authenticated preview blob', async () => {
@@ -163,7 +163,7 @@ describe('ArtifactPreviewModal', () => {
     expect(video).toHaveAttribute('src', 'blob:artifact-preview');
     expect(video).toHaveAttribute('controls');
     expectPreviewFetch();
-    expect(screen.getByRole('link', { name: /下载/ })).toHaveAttribute('href', 'https://oss.example/demo.mp4');
+    expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', 'https://oss.example/demo.mp4');
   });
 
   it('revokes preview object urls created after the modal is closed', async () => {
@@ -193,8 +193,8 @@ describe('ArtifactPreviewModal', () => {
 
     render(<ArtifactPreviewModal open artifact={artifact('deliverables/report.md')} onClose={() => undefined} />);
 
-    expect(await screen.findByText('产物预览加载失败')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    expect(await screen.findByText('Could not load artifact preview')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
 
     expect(await screen.findByRole('heading', { name: 'Report' })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -207,7 +207,7 @@ describe('ArtifactPreviewModal', () => {
 
     render(<ArtifactPreviewModal open artifact={{ ...artifact('logs/large.log'), size: 1024 * 1024 + 1 }} onClose={() => undefined} />);
 
-    expect(await screen.findByText('产物过大，请下载后查看')).toBeInTheDocument();
+    expect(await screen.findByText('The artifact is too large to preview. Download it to view it.')).toBeInTheDocument();
     await waitFor(() => expect(fetch).not.toHaveBeenCalled());
   });
 
@@ -230,7 +230,7 @@ describe('ArtifactPreviewModal', () => {
     expect(frame.getAttribute('sandbox')).not.toContain('allow-top-navigation');
     expect(frame.getAttribute('sandbox')).not.toContain('allow-popups');
     expectPreviewFetch();
-    expect(screen.getByRole('link', { name: /下载/ })).toHaveAttribute('href', 'https://oss.example/plan.html');
+    expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', 'https://oss.example/plan.html');
   });
 
   it('previews htm artifacts with uppercase extensions', async () => {
@@ -255,9 +255,9 @@ describe('ArtifactPreviewModal', () => {
 
     render(<ArtifactPreviewModal open artifact={{ ...artifact('requirements/big.html'), size: 1024 * 1024 + 1 }} onClose={() => undefined} />);
 
-    expect(await screen.findByText('产物过大，请下载后查看')).toBeInTheDocument();
+    expect(await screen.findByText('The artifact is too large to preview. Download it to view it.')).toBeInTheDocument();
     await waitFor(() => expect(fetch).not.toHaveBeenCalled());
-    expect(screen.getByRole('link', { name: /下载/ })).toHaveAttribute('href', 'https://oss.example/big.html');
+    expect(screen.getByRole('link', { name: /Download/ })).toHaveAttribute('href', 'https://oss.example/big.html');
   });
 
   it('does not inline preview html artifacts with unknown size', async () => {
@@ -267,7 +267,7 @@ describe('ArtifactPreviewModal', () => {
 
     render(<ArtifactPreviewModal open artifact={{ ...artifact('requirements/unknown.html'), size: null }} onClose={() => undefined} />);
 
-    expect(await screen.findByText('无法确认产物大小，请下载后查看')).toBeInTheDocument();
+    expect(await screen.findByText('The artifact size could not be determined. Download it to view it.')).toBeInTheDocument();
     await waitFor(() => expect(fetch).not.toHaveBeenCalled());
   });
 
@@ -294,7 +294,7 @@ describe('ArtifactPreviewModal', () => {
 
     render(<ArtifactPreviewModal open artifact={{ ...artifact('logs/unknown.log'), size: null }} onClose={() => undefined} />);
 
-    expect(await screen.findByText('无法确认产物大小，请下载后查看')).toBeInTheDocument();
+    expect(await screen.findByText('The artifact size could not be determined. Download it to view it.')).toBeInTheDocument();
     await waitFor(() => expect(fetch).not.toHaveBeenCalled());
   });
 });

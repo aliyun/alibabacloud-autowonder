@@ -46,17 +46,17 @@ interface RightPanelProps {
   artifactsLoading?: boolean;
   onClarifyConfirm?: (result: string) => void;
   onModeChange?: (mode: ClarifyPanelMode) => void;
-  /** 刷新恢复：URL 里记着的初始面板模式（工单 53035）。 */
+  /** Refresh restore: initial panel mode recorded in the URL (work item 53035). */
   initialMode?: ClarifyPanelMode;
-  /** 刷新恢复：URL 里记着的初始全屏态，仅澄清模式下有意义。 */
+  /** Refresh restore: initial fullscreen state recorded in the URL; only meaningful in clarification mode. */
   initialFullscreen?: boolean;
-  /** 刷新恢复：URL 里记着的数字人与会话，原样透传给澄清面板。 */
+  /** Refresh restore: agent and conversation recorded in the URL, passed through to the clarification panel unchanged. */
   clarifyContext?: ClarifyContext;
-  /** 全屏态变化时上报，供页面写回 URL。 */
+  /** Reported when the fullscreen state changes so the page can write it back to the URL. */
   onFullscreenChange?: (fullscreen: boolean) => void;
-  /** 澄清面板的数字人/会话变化时上报，供页面写回 URL。
-   *  入参只保证「已经落定」的字段：恢复还没落定的字段不会带上，
-   *  否则页面会把 URL 里的恢复源自己抹掉（CR53035-001）。 */
+  /** Reported when the clarification panel's agent/conversation changes so the page can write it back to the URL.
+   *  The argument only guarantees fields that have "settled": fields whose restore has not settled yet are omitted,
+   *  otherwise the page would erase its own restore source in the URL (CR53035-001). */
   onClarifyContextChange?: (context: Partial<ClarifyContext>) => void;
 }
 
@@ -87,11 +87,11 @@ export function RightPanel({
   const [clarifyHeight, setClarifyHeight] = useState<number | null>(null);
   const [clarifyFullscreen, setClarifyFullscreen] = useState(initialFullscreen ?? false);
   const clarifyBoxRef = useRef<HTMLDivElement>(null);
-  /** 记录“用户主动退出过全屏”。不要以为它和面板内部的上报守卫重复：
-   *  onAgentConfirmed 在同一次挂载内可以多次触发（URL 恢复落定、重选数字人都会让
-   *  面板的派生身份经过一次 null 后重新确定，内部守卫随之复位），
-   *  没有这个意图记录，用户按 Esc 退出后会被下一次回调硬拽回全屏（违反需求 D4）。
-   *  仅在本次澄清会话内有效：返回进度再次进入澄清时重置，重新享受自动全屏。 */
+  /** Records that "the user actively exited fullscreen". Do not assume this duplicates the panel's internal reporting guard:
+   *  onAgentConfirmed can fire multiple times within a single mount (URL restore settling or reselecting the agent both take
+   *  the panel's derived identity through null and back, resetting the internal guard).
+   *  Without this intent record, the next callback would yank the user back into fullscreen after they press Esc (violating requirement D4).
+   *  Valid only within this clarification session: returning to progress and entering clarification again resets it, restoring auto-fullscreen. */
   const userExitedFullscreenRef = useRef(false);
   const executionControl = useExecutionControl(workitemId);
   const accessCommand = useAccessCommand();
@@ -110,10 +110,10 @@ export function RightPanel({
     onModeChange?.(next);
   };
 
-  /** URL 是澄清视图的唯一真源，页面级入口（「启动交付」前的澄清引导，工单 53315）改的也是 URL。
-   *  initialMode 原本只在挂载时读一次，那种入口就切不动面板，所以这里跟着 prop 变化同步内部态。
-   *  ref 守卫是必须的：只在 prop 真变化时同步。否则内部 switchMode 已经把 mode 改成 clarify、
-   *  而调用方没有接 onModeChange（URL 不动）时，拿 mode 去比对会立刻把用户拽回进度态。 */
+  /** The URL is the single source of truth for the clarification view; page-level entries (the clarification guide before "Start delivery", work item 53315) also change the URL.
+   *  initialMode used to be read only once on mount, so such entries could not switch the panel; here the internal state syncs with prop changes.
+   *  The ref guard is required: sync only when the prop actually changes. Otherwise, when internal switchMode has already set mode to clarify
+   *  but the caller does not handle onModeChange (URL unchanged), comparing against mode would immediately drag the user back to the progress state. */
   const lastInitialModeRef = useRef<ClarifyPanelMode | undefined>(initialMode);
   useEffect(() => {
     if (lastInitialModeRef.current === initialMode) return;
@@ -121,7 +121,7 @@ export function RightPanel({
     applyMode(initialMode ?? 'progress');
   }, [initialMode, applyMode]);
 
-  // 主动退出全屏的唯一入口，保证 Esc 与按钮两条路径不会走偏
+  // The single entry point for actively exiting fullscreen, keeping the Esc and button paths consistent
   const exitFullscreen = useCallback(() => {
     userExitedFullscreenRef.current = true;
     setClarifyFullscreen(false);
@@ -182,8 +182,8 @@ export function RightPanel({
             onChange={(height) => setClarifyHeight(height)}
           />
         )}
-        {/* 头部融合：全屏与停靠都不再渲染外层独立头行。「返回」与
-            「全屏/退出全屏」作为插槽并入澄清面板自己的头部。 */}
+        {/* Header merge: neither fullscreen nor docked renders a separate outer header row anymore. "Back" and
+            "Fullscreen/Exit fullscreen" are merged as slots into the clarification panel's own header. */}
         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
           <WorkitemClarificationPanel
             workitemId={workitemId}
@@ -224,10 +224,10 @@ export function RightPanel({
             initialConversationId={clarifyContext?.conversationId ?? null}
             onContextChange={onClarifyContextChange}
             onAgentConfirmed={() => {
-              // 用户已主动退出过全屏，本次会话内不再自动全屏
+              // The user already exited fullscreen actively; no auto-fullscreen for the rest of this session
               if (userExitedFullscreenRef.current) return;
               setClarifyFullscreen(true);
-              // 自动全屏也要落到 URL，否则刷新后这一态会丢（工单 53035）
+              // Auto-fullscreen must also land in the URL, otherwise this state is lost after a refresh (work item 53035)
               onFullscreenChange?.(true);
             }}
           />

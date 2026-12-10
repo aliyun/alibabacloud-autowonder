@@ -87,12 +87,12 @@ class SquadAttributionServiceTest {
         AgentVO second = agent(2L);
         when(squadMemberDao.listByAgentIds(eq(TENANT), eq(Set.of(1L, 2L))))
                 .thenReturn(List.of(member(1L, 7L), member(1L, 8L)));
-        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "前端小队"), squad(8L, "测试小队")));
+        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "Frontend squad"), squad(8L, "Test squad")));
 
         service.fillAgentSquads(TENANT, new ArrayList<>(List.of(first, second)));
 
         assertEquals(List.of(7L, 8L), first.getSquadIds());
-        assertEquals(List.of("前端小队", "测试小队"), first.getSquadNames());
+        assertEquals(List.of("Frontend squad", "Test squad"), first.getSquadNames());
         assertEquals(List.of(), second.getSquadIds());
         assertEquals(List.of(), second.getSquadNames());
     }
@@ -102,12 +102,12 @@ class SquadAttributionServiceTest {
         AgentVO vo = agent(1L);
         when(squadMemberDao.listByAgentIds(eq(TENANT), any()))
                 .thenReturn(List.of(member(1L, 7L), member(1L, 7L)));
-        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "前端小队")));
+        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "Frontend squad")));
 
         service.fillAgentSquads(TENANT, new ArrayList<>(List.of(vo)));
 
         assertEquals(List.of(7L), vo.getSquadIds());
-        assertEquals(List.of("前端小队"), vo.getSquadNames());
+        assertEquals(List.of("Frontend squad"), vo.getSquadNames());
     }
 
     @Test
@@ -116,19 +116,19 @@ class SquadAttributionServiceTest {
         when(squadMemberDao.listByAgentIds(eq(TENANT), any()))
                 .thenReturn(List.of(member(1L, 7L), member(1L, 9L)));
         // Squad 9 was deleted after the membership row was written, so listByIds no longer returns it.
-        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "前端小队")));
+        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "Frontend squad")));
 
         service.fillAgentSquads(TENANT, new ArrayList<>(List.of(vo)));
 
         assertEquals(List.of(7L), vo.getSquadIds());
-        assertEquals(List.of("前端小队"), vo.getSquadNames());
+        assertEquals(List.of("Frontend squad"), vo.getSquadNames());
     }
 
     @Test
     void fillAgentSquads_batches_the_membership_lookup_once_per_page() {
         when(squadMemberDao.listByAgentIds(eq(TENANT), any()))
                 .thenReturn(List.of(member(1L, 7L), member(2L, 7L), member(3L, 7L)));
-        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "前端小队")));
+        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "Frontend squad")));
 
         service.fillAgentSquads(TENANT, new ArrayList<>(List.of(agent(1L), agent(2L), agent(3L))));
 
@@ -163,12 +163,12 @@ class SquadAttributionServiceTest {
                 .thenReturn(List.of(onlineVersion(1L, 2L), onlineVersion(2L, 2L)));
         when(squadMemberDao.listByAgentIds(eq(TENANT), eq(Set.of(1L, 2L))))
                 .thenReturn(List.of(member(1L, 7L), member(2L, 8L)));
-        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "前端小队"), squad(8L, "测试小队")));
+        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "Frontend squad"), squad(8L, "Test squad")));
 
         service.fillSdlcSquads(TENANT, new ArrayList<>(List.of(shared, unbound)));
 
         assertEquals(List.of(7L, 8L), shared.getSquadIds());
-        assertEquals(List.of("前端小队", "测试小队"), shared.getSquadNames());
+        assertEquals(List.of("Frontend squad", "Test squad"), shared.getSquadNames());
         assertEquals(List.of(), unbound.getSquadIds());
     }
 
@@ -230,12 +230,12 @@ class SquadAttributionServiceTest {
         ExecutorVO orphan = executor(10L, null);
         when(squadMemberDao.listByAgentIds(eq(TENANT), eq(Set.of(1L))))
                 .thenReturn(List.of(member(1L, 7L)));
-        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "前端小队")));
+        when(squadDao.listByIds(any())).thenReturn(List.of(squad(7L, "Frontend squad")));
 
         service.fillExecutorSquads(TENANT, new ArrayList<>(List.of(owned, orphan)));
 
         assertEquals(List.of(7L), owned.getSquadIds());
-        assertEquals(List.of("前端小队"), owned.getSquadNames());
+        assertEquals(List.of("Frontend squad"), owned.getSquadNames());
         assertEquals(List.of(), orphan.getSquadIds());
         assertEquals(List.of(), orphan.getSquadNames());
     }

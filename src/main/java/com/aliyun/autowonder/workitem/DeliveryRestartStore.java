@@ -112,7 +112,7 @@ public class DeliveryRestartStore {
         return jdbc.update("UPDATE workitem_delivery_restart SET status='SUPERSEDED',"
                         + "stop_reason=?,gmt_modified=NOW(3) WHERE tenant_id=? AND workitem_id=? "
                         + "AND restart_round<? AND status IN ('STARTING','STOPPING_OLD')",
-                "已被第 " + round + " 轮重启取代", tenantId, workitemId, round);
+                "Superseded by restart round " + round, tenantId, workitemId, round);
     }
 
     /** True when a restart intent was allocated after the given instant. */

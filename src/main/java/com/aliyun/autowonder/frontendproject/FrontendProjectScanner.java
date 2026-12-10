@@ -152,16 +152,16 @@ public final class FrontendProjectScanner {
                 || Files.exists(repoRoot.resolve("nx.json"))
                 || Files.exists(repoRoot.resolve("turbo.json"));
         if (monorepo) {
-            repoEvidence.add(new Evidence("仓库按 monorepo 组织（存在 workspace 配置）", "."));
+            repoEvidence.add(new Evidence("Repository is organized as a monorepo (workspace configuration present)", "."));
         }
         if (packageJsonFiles.isEmpty()) {
-            unknowns.add("仓库内未找到 package.json，无法确认是否存在前端应用");
+            unknowns.add("No package.json found in the repository; cannot confirm whether a frontend application exists");
         }
 
         List<CandidateApp> candidates = new ArrayList<>();
         for (Path packageJson : packageJsonFiles) {
             if (candidates.size() >= MAX_APP_DIRS) {
-                unknowns.add("前端应用目录超过 " + MAX_APP_DIRS + " 个，仅扫描了前 " + MAX_APP_DIRS + " 个");
+                unknowns.add("More than " + MAX_APP_DIRS + " frontend app directories; only the first " + MAX_APP_DIRS + " were scanned");
                 break;
             }
             CandidateApp candidate = scanApp(repoRoot, packageJson, rootManager);
@@ -188,22 +188,22 @@ public final class FrontendProjectScanner {
         }
 
         List<Evidence> evidence = new ArrayList<>();
-        evidence.add(new Evidence("存在 Node 包描述文件", packageJsonRel));
+        evidence.add(new Evidence("Node package manifest present", packageJsonRel));
 
         String packageName = pkg.getString("name");
         if (packageName != null && !packageName.isBlank()) {
-            evidence.add(new Evidence("包名为 " + packageName, packageJsonRel));
+            evidence.add(new Evidence("Package name is " + packageName, packageJsonRel));
         }
         boolean privatePackage = Boolean.TRUE.equals(pkg.getBoolean("private"));
         List<String> inferences = new ArrayList<>();
         boolean looksLikeLibrary = looksLikeLibrary(pkg, appRoot, privatePackage, inferences);
 
-        List<String> frameworks = match(dependencies, FRAMEWORK_MARKERS, "前端框架", packageJsonRel, evidence);
-        List<String> buildTools = match(dependencies, BUILD_TOOL_MARKERS, "构建工具", packageJsonRel, evidence);
-        List<String> uiLibraries = match(dependencies, UI_LIBRARY_MARKERS, "UI 组件库", packageJsonRel, evidence);
-        List<String> routers = match(dependencies, ROUTER_MARKERS, "路由方案", packageJsonRel, evidence);
-        List<String> i18nLibraries = match(dependencies, I18N_MARKERS, "多语言方案", packageJsonRel, evidence);
-        List<String> testTools = match(dependencies, TEST_MARKERS, "测试框架", packageJsonRel, evidence);
+        List<String> frameworks = match(dependencies, FRAMEWORK_MARKERS, "Frontend framework", packageJsonRel, evidence);
+        List<String> buildTools = match(dependencies, BUILD_TOOL_MARKERS, "Build tool", packageJsonRel, evidence);
+        List<String> uiLibraries = match(dependencies, UI_LIBRARY_MARKERS, "UI component library", packageJsonRel, evidence);
+        List<String> routers = match(dependencies, ROUTER_MARKERS, "Routing solution", packageJsonRel, evidence);
+        List<String> i18nLibraries = match(dependencies, I18N_MARKERS, "i18n solution", packageJsonRel, evidence);
+        List<String> testTools = match(dependencies, TEST_MARKERS, "Test framework", packageJsonRel, evidence);
 
         String appRootRel = relative(repoRoot, appRoot);
         String language = detectLanguage(appRoot, dependencies, evidence, appRootRel);
@@ -211,19 +211,19 @@ public final class FrontendProjectScanner {
         if (manager == null) {
             manager = rootManager;
             if (manager != null) {
-                inferences.add("自身目录没有锁文件，推断沿用仓库根的包管理器 " + manager);
+                inferences.add("No lock file in its own directory; inferred to reuse the repository root's package manager " + manager);
             }
         }
 
         List<String> unknowns = new ArrayList<>();
         if (frameworks.isEmpty()) {
-            unknowns.add("未能从依赖中识别前端框架");
+            unknowns.add("Could not identify a frontend framework from the dependencies");
         }
         if (routers.isEmpty()) {
-            unknowns.add("未能识别路由方案，页面结构需人工确认");
+            unknowns.add("Could not identify the routing solution; page structure needs manual confirmation");
         }
         if (uiLibraries.isEmpty()) {
-            unknowns.add("未能识别 UI 组件库或主题方案");
+            unknowns.add("Could not identify a UI component library or theming solution");
         }
 
         return new CandidateApp(appRootRel, packageName, frameworks, buildTools, uiLibraries,
@@ -243,9 +243,9 @@ public final class FrontendProjectScanner {
         boolean published = !privatePackage && pkg.getString("main") != null;
         boolean isLibrary = published && !hasHtmlEntry;
         if (isLibrary) {
-            inferences.add("声明了 main 入口且无 HTML 页面入口，推断为可复用组件库而非独立应用");
+            inferences.add("Declares a main entry and has no HTML page entry; inferred to be a reusable component library rather than a standalone app");
         } else if (hasHtmlEntry) {
-            inferences.add("存在 HTML 页面入口，推断为可独立部署的前端应用");
+            inferences.add("Has an HTML page entry; inferred to be an independently deployable frontend app");
         }
         return isLibrary;
     }
@@ -288,7 +288,7 @@ public final class FrontendProjectScanner {
             }
         }
         for (String value : found) {
-            evidence.add(new Evidence(label + "为 " + value, filePath));
+            evidence.add(new Evidence(label + " is " + value, filePath));
         }
         return new ArrayList<>(found);
     }
@@ -299,32 +299,32 @@ public final class FrontendProjectScanner {
                 || Files.exists(appRoot.resolve("tsconfig.json"));
         if (typescript) {
             if (Files.exists(appRoot.resolve("tsconfig.json"))) {
-                evidence.add(new Evidence("存在 tsconfig.json，使用 TypeScript", appRootRel + "/tsconfig.json"));
+                evidence.add(new Evidence("tsconfig.json present; uses TypeScript", appRootRel + "/tsconfig.json"));
             } else {
-                evidence.add(new Evidence("依赖 typescript，使用 TypeScript", appRootRel + "/package.json"));
+                evidence.add(new Evidence("Depends on typescript; uses TypeScript", appRootRel + "/package.json"));
             }
             return "TypeScript";
         }
-        evidence.add(new Evidence("未发现 TypeScript 配置，推断为 JavaScript", appRootRel + "/package.json"));
+        evidence.add(new Evidence("No TypeScript configuration found; inferred to be JavaScript", appRootRel + "/package.json"));
         return "JavaScript";
     }
 
     private static String detectPackageManager(Path repoRoot, Path dir, List<Evidence> evidence) {
         String rel = relative(repoRoot, dir);
         if (Files.exists(dir.resolve("pnpm-lock.yaml"))) {
-            evidence.add(new Evidence("存在 pnpm-lock.yaml，包管理器为 pnpm", join(rel, "pnpm-lock.yaml")));
+            evidence.add(new Evidence("pnpm-lock.yaml present; package manager is pnpm", join(rel, "pnpm-lock.yaml")));
             return "pnpm";
         }
         if (Files.exists(dir.resolve("yarn.lock"))) {
-            evidence.add(new Evidence("存在 yarn.lock，包管理器为 yarn", join(rel, "yarn.lock")));
+            evidence.add(new Evidence("yarn.lock present; package manager is yarn", join(rel, "yarn.lock")));
             return "yarn";
         }
         if (Files.exists(dir.resolve("bun.lockb")) || Files.exists(dir.resolve("bun.lock"))) {
-            evidence.add(new Evidence("存在 bun 锁文件，包管理器为 bun", rel));
+            evidence.add(new Evidence("bun lock file present; package manager is bun", rel));
             return "bun";
         }
         if (Files.exists(dir.resolve("package-lock.json"))) {
-            evidence.add(new Evidence("存在 package-lock.json，包管理器为 npm", join(rel, "package-lock.json")));
+            evidence.add(new Evidence("package-lock.json present; package manager is npm", join(rel, "package-lock.json")));
             return "npm";
         }
         return null;
@@ -349,20 +349,20 @@ public final class FrontendProjectScanner {
                 for (int i = 0; i < array.size(); i++) {
                     String glob = String.valueOf(array.get(i));
                     globs.add(glob);
-                    evidence.add(new Evidence("workspace 匹配范围 " + glob, "package.json"));
+                    evidence.add(new Evidence("workspace glob " + glob, "package.json"));
                 }
             }
         }
         Path pnpmWorkspace = repoRoot.resolve("pnpm-workspace.yaml");
         if (Files.exists(pnpmWorkspace)) {
-            evidence.add(new Evidence("存在 pnpm-workspace.yaml", "pnpm-workspace.yaml"));
+            evidence.add(new Evidence("pnpm-workspace.yaml present", "pnpm-workspace.yaml"));
             for (String line : readLines(pnpmWorkspace)) {
                 String trimmed = line.trim();
                 if (trimmed.startsWith("- ")) {
                     String glob = trimmed.substring(2).trim().replace("'", "").replace("\"", "");
                     if (!glob.isEmpty() && !glob.startsWith("#")) {
                         globs.add(glob);
-                        evidence.add(new Evidence("pnpm workspace 匹配范围 " + glob, "pnpm-workspace.yaml"));
+                        evidence.add(new Evidence("pnpm workspace glob " + glob, "pnpm-workspace.yaml"));
                     }
                 }
             }

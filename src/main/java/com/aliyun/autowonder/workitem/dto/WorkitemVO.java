@@ -17,7 +17,7 @@ public class WorkitemVO {
     private Long templateId;
     private Long statusNodeId;
     private String statusName;
-    /** 系统播种状态节点的展示键；用户自建/改名节点为 null，前端按 statusName 原文展示。 */
+    /** Display key of system-seeded status nodes; null for user-created/renamed nodes, which the frontend shows via the raw statusName. */
     private String statusLabelKey;
     /**
      * Server-computed unified kanban classification (WorkitemClassificationEvaluator):
@@ -26,8 +26,9 @@ public class WorkitemVO {
      */
     private String statusCategory;
     /**
-     * 越界流转提示（规格 3.3）：流转成功但不在模板 transitions 推荐范围内时返回
-     * 「该流转不在模板推荐范围内」，页面据此提示；正常流转为 null。
+     * Out-of-template transition hint (spec 3.3): when the transition succeeds but is outside the
+     * template's recommended transitions, returns "This transition is outside the template recommendations."
+     * and the page shows the hint accordingly; null for normal transitions.
      */
     private String transitionWarning;
     private String transitionWarningCode;
@@ -38,13 +39,14 @@ public class WorkitemVO {
     private String assigneeName;
     private String assigneeDisplayName;
     /**
-     * 工作台本轮计时起点：数字员工为当前该员工本轮派发的开始时间，真人为最近一次指派给该真人的时间。
-     * 仅工单列表的「工作台扩展查询」批量回填；普通列表为 null，缺失时调用方不得用其他时间替代。
+     * Workbench round timing start: for an agent, the start time of its current dispatch round; for a
+     * human, the most recent assignment time to that human. Backfilled in bulk only by the work item
+     * list's "workbench extended query"; null in normal lists, and callers must not substitute other times when missing.
      */
     private Date roundStartedAt;
-    /** 数字员工本轮派发的结束时间；仍在执行、尚未开始或真人等待中为 null。 */
+    /** End time of the agent's current dispatch round; null while still executing, not yet started, or waiting on a human. */
     private Date roundEndedAt;
-    /** 数字员工所属小队展示名；无可靠小队关联时为 null。真人恒为 null。 */
+    /** Display name of the agent's squad; null when there is no reliable squad association. Always null for humans. */
     private String assigneeSquadName;
     private Long creatorId;
     private String creatorName;
@@ -64,7 +66,7 @@ public class WorkitemVO {
     /**
      * True when the workitem is waiting for a human decision: in-flight (INIT/IN_PROGRESS), assigned
      * to a human, a dispatch has actually started before, and none is currently active. Identical to
-     * the 待决策 kanban column and the 需人工 tag condition (statusCategory = PENDING_DECISION).
+     * the Pending decision kanban column and the Human action tag condition (statusCategory = PENDING_DECISION).
      */
     private Boolean pendingDecision;
     /** Workitem source for deletion eligibility: "NATIVE" or "EXTERNAL". */
@@ -74,15 +76,15 @@ public class WorkitemVO {
     /** Preferred external workitem URL for list/card presentation. */
     private String sourceUrl;
     /**
-     * MCP 新建/编辑成功后的同名提醒；仅在调用方（MCP 工具）填充时出现，
-     * Web 接口保持原有响应字段不变。
+     * Same-title warnings after a successful MCP create/edit; present only when populated by the
+     * caller (MCP tool); Web endpoints keep their original response fields unchanged.
      */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private List<com.aliyun.autowonder.workitem.duplicate.DuplicateMatchVO> duplicateWarnings;
-    /** 与 duplicateWarnings 同批返回：同名命中总数（可能大于返回条数）。 */
+    /** Returned in the same batch as duplicateWarnings: total same-title hits (may exceed the returned count). */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private Long duplicateWarningTotal;
-    /** 同名候选超过服务端扫描上限时为 true，调用方不得宣称结果完整。 */
+    /** True when same-title candidates exceed the server scan limit; callers must not claim the results are complete. */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private Boolean duplicateWarningTruncated;
     /** Whether the current workitem can be deleted by a human user. */
@@ -100,7 +102,7 @@ public class WorkitemVO {
     /** Actual time the planned scheduled start fired; null when never triggered. */
     private Date scheduledStartTriggeredAt;
     /**
-     * Derived scheduled-workitem phase: PENDING (待触发), READY (待处理), RUNNING (执行中) or DONE (已完成).
+     * Derived scheduled-workitem phase: PENDING (pending trigger), READY (ready), RUNNING (running) or DONE (done).
      * Null for workitems that were never scheduled. See WorkitemScheduledPhase.
      */
     private String scheduledPhase;
@@ -109,8 +111,9 @@ public class WorkitemVO {
     /** Whether the current user watches this workitem's progress. */
     private Boolean watched;
     /**
-     * 当前用户在该工单下最近一次成功提交评论的时间（工单 #55705「我评论过的」参与口径）；
-     * 仅当列表以 mineScope=COMMENTED 查询时回填，其余口径为 null。
+     * Time of the current user's most recent successful comment on this work item (work item #55705,
+     * "commented by me" participation scope); backfilled only when the list is queried with
+     * mineScope=COMMENTED, null for other scopes.
      */
     private Date myLastCommentAt;
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)

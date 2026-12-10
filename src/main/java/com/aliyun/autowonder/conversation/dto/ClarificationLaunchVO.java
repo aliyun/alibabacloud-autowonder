@@ -3,7 +3,7 @@ package com.aliyun.autowonder.conversation.dto;
 import lombok.Builder;
 import lombok.Data;
 
-/** MCP 起始澄清会话的结果：会话身份 + 首条消息是否已投递。 */
+/** Result of starting a clarification conversation via MCP: conversation identity + whether the first message was delivered. */
 @Data
 @Builder
 public class ClarificationLaunchVO {

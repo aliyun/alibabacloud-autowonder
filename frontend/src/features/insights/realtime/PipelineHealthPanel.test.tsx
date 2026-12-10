@@ -35,7 +35,7 @@ function renderPanel() {
 }
 
 async function panelRegion() {
-  return within(await screen.findByRole('region', { name: '流水线健康' }));
+  return within(await screen.findByRole('region', { name: 'Pipeline health' }));
 }
 
 function cards(container: HTMLElement) {
@@ -69,22 +69,22 @@ it('opens on today, renders one-decimal metrics and spells out the Shanghai wind
   await waitFor(() => expect(container.querySelectorAll('.insight-pl-card')).toHaveLength(4));
 
   expect(requests).toEqual(['?range=today']);
-  expect(panel.getByRole('radio', { name: '今日' })).toBeChecked();
-  expect(panel.getByText('所选时间段内有执行行为的工单')).toBeInTheDocument();
-  expect(panel.getByText('切换时间段后以下 4 项指标自动刷新')).toBeInTheDocument();
-  expect(panel.getByText('不受上方实时快照影响')).toBeInTheDocument();
+  expect(panel.getByRole('radio', { name: 'Today' })).toBeChecked();
+  expect(panel.getByText('Work items with executions in the selected range')).toBeInTheDocument();
+  expect(panel.getByText('Switching the range refreshes the 4 metrics below')).toBeInTheDocument();
+  expect(panel.getByText('Unaffected by the realtime snapshot above')).toBeInTheDocument();
 
   const chip = container.querySelector('.insight-pl-chip') as HTMLElement;
-  expect(chip.textContent).toContain('今日');
-  expect(chip).toHaveAttribute('title', '今日窗口：2026-10-13 00:00 — 2026-10-14 00:00（Asia/Shanghai）');
+  expect(chip.textContent).toContain('Today');
+  expect(chip).toHaveAttribute('title', 'Today window: 2026-10-13 00:00 — 2026-10-14 00:00 (Asia/Shanghai)');
 
   expect(cards(container)).toEqual([
-    { label: '成功率', value: '86.7%', sub: '13 / 15 次执行' },
-    { label: '失败/超时', value: '2', sub: '含超时中断的执行' },
-    { label: '返工重试率', value: '12.5%', sub: '1 / 8 工单有返工' },
-    { label: '平均耗时', value: '1h 30m', sub: '工单口径 · 创建→首次完成' },
+    { label: 'Success rate', value: '86.7%', sub: '13 / 15 executions' },
+    { label: 'Failed / timed out', value: '2', sub: 'Includes timed-out executions' },
+    { label: 'Rework rate', value: '12.5%', sub: '1 / 8 work items reworked' },
+    { label: 'Average duration', value: '1h 30m', sub: 'Work item scope · created → first completion' },
   ]);
-  expect(panel.getByText('实时')).toBeInTheDocument();
+  expect(panel.getByText('Live')).toBeInTheDocument();
 });
 
 it('keeps the previous range on screen while the next range loads', async () => {
@@ -103,21 +103,21 @@ it('keeps the previous range on screen while the next range loads', async () => 
   const panel = await panelRegion();
   await waitFor(() => expect(container.querySelector('.insight-pl-value')?.textContent).toBe('86.7%'));
 
-  await user.click(panel.getByText('近7天'));
+  await user.click(panel.getByText('Last 7 days'));
 
   await waitFor(() => expect(requests).toEqual(['?range=today', '?range=7d']));
-  expect(await panel.findByText('更新中…')).toBeInTheDocument();
-  // keepPreviousData：时间段切换期间旧值不闪空
+  expect(await panel.findByText('Updating…')).toBeInTheDocument();
+  // keepPreviousData: old values do not flash empty while the range switches.
   expect(container.querySelector('.insight-pl-value')?.textContent).toBe('86.7%');
   const chip = container.querySelector('.insight-pl-chip') as HTMLElement;
-  expect(chip.textContent).toContain('近7天');
-  expect(chip).toHaveAttribute('title', '近7天窗口：2026-10-06 00:00 — 2026-10-13 00:00（Asia/Shanghai，不含今日）');
-  expect(panel.queryByText('实时')).not.toBeInTheDocument();
+  expect(chip.textContent).toContain('Last 7 days');
+  expect(chip).toHaveAttribute('title', 'Last 7 days window: 2026-10-06 00:00 — 2026-10-13 00:00 (Asia/Shanghai, excluding today)');
+  expect(panel.queryByText('Live')).not.toBeInTheDocument();
 
   await act(async () => { release(); });
 
   expect(await panel.findByText('80.0%')).toBeInTheDocument();
-  expect(panel.queryByText('更新中…')).not.toBeInTheDocument();
+  expect(panel.queryByText('Updating…')).not.toBeInTheDocument();
 });
 
 it('requests every range from the segmented control', async () => {
@@ -132,13 +132,13 @@ it('requests every range from the segmented control', async () => {
   renderPanel();
   const panel = await panelRegion();
 
-  await user.click(panel.getByText('近30天'));
+  await user.click(panel.getByText('Last 30 days'));
   await waitFor(() => expect(requests.at(-1)).toBe('30d'));
 
-  await user.click(panel.getByText('近90天'));
+  await user.click(panel.getByText('Last 90 days'));
   await waitFor(() => expect(requests.at(-1)).toBe('90d'));
 
-  expect(panel.getByRole('radio', { name: '近90天' })).toBeChecked();
+  expect(panel.getByRole('radio', { name: 'Last 90 days' })).toBeChecked();
 });
 
 it('renders em dashes for missing rates and durations', async () => {
@@ -155,10 +155,10 @@ it('renders em dashes for missing rates and durations', async () => {
   await waitFor(() => expect(container.querySelectorAll('.insight-pl-card')).toHaveLength(4));
 
   expect(cards(container)).toEqual([
-    { label: '成功率', value: '—', sub: '0 / 0 次执行' },
-    { label: '失败/超时', value: '0', sub: '含超时中断的执行' },
-    { label: '返工重试率', value: '—', sub: '0 / 0 工单有返工' },
-    { label: '平均耗时', value: '—', sub: '工单口径 · 创建→首次完成' },
+    { label: 'Success rate', value: '—', sub: '0 / 0 executions' },
+    { label: 'Failed / timed out', value: '0', sub: 'Includes timed-out executions' },
+    { label: 'Rework rate', value: '—', sub: '0 / 0 work items reworked' },
+    { label: 'Average duration', value: '—', sub: 'Work item scope · created → first completion' },
   ]);
   expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
 });
@@ -176,14 +176,14 @@ it('explains the rework formula on hover and focus and closes the focused card w
 
   await user.hover(reworkCard);
   const tooltip = await screen.findByRole('tooltip');
-  expect(tooltip).toHaveTextContent('返工重试次数：3 次');
-  expect(tooltip).toHaveTextContent('返工重试率 = 有返工重试的工单 / 今日发起执行的工单（1 / 8）');
-  expect(tooltip).toHaveTextContent('口径说明：按执行发起时间归属区间，与「工单概况 · 今日完成」的工单完成口径不同，两者无需对齐。');
-  expect(tooltip).not.toHaveTextContent('工单交付');
+  expect(tooltip).toHaveTextContent('Rework retries: 3');
+  expect(tooltip).toHaveTextContent('Rework rate = work items reworked / work items that started execution in Today (1 / 8)');
+  expect(tooltip).toHaveTextContent('Caliber: counted by when execution started, independent of "Today completed" in the Overview; the two are not expected to match.');
+  expect(tooltip).not.toHaveTextContent('Work item delivery');
 
   await user.unhover(reworkCard);
   act(() => { reworkCard.focus(); });
-  expect(await screen.findByRole('tooltip')).toHaveTextContent('返工重试次数：3 次');
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('Rework retries: 3');
 
   fireEvent.keyDown(reworkCard, { key: 'Escape' });
   expect(document.activeElement).not.toBe(reworkCard);
@@ -200,15 +200,15 @@ it('keeps the rework denominator tied to the selected range instead of hardcodin
   const panel = await panelRegion();
   await waitFor(() => expect(container.querySelectorAll('.insight-pl-card')).toHaveLength(4));
 
-  await user.click(panel.getByText('近7天'));
+  await user.click(panel.getByText('Last 7 days'));
   await panel.findByText('80.0%');
 
   const reworkCard = container.querySelectorAll('.insight-pl-card')[2] as HTMLElement;
   await user.hover(reworkCard);
   const tooltip = await screen.findByRole('tooltip');
-  expect(tooltip).toHaveTextContent('返工重试率 = 有返工重试的工单 / 近7天发起执行的工单（1 / 8）');
-  expect(tooltip).not.toHaveTextContent('今日发起执行的工单');
-  expect(tooltip).toHaveTextContent('口径说明：按执行发起时间归属区间，与「工单交付」页的工单已完成口径不同，两者无需对齐。');
+  expect(tooltip).toHaveTextContent('Rework rate = work items reworked / work items that started execution in Last 7 days (1 / 8)');
+  expect(tooltip).not.toHaveTextContent('work items that started execution in Today');
+  expect(tooltip).toHaveTextContent('Caliber: counted by when execution started; different from the "Completed" caliber on the Work item delivery page, and the two are not expected to match.');
 });
 
 it('explains the shared completion caliber on the average duration card', async () => {
@@ -223,8 +223,8 @@ it('explains the shared completion caliber on the average duration card', async 
   expect(avgCard).toHaveAttribute('tabindex', '0');
   await user.hover(avgCard);
   const tooltip = await screen.findByRole('tooltip');
-  expect(tooltip).toHaveTextContent('平均耗时 = 首次完成时刻 − 创建时刻，按分钟四舍五入。');
-  expect(tooltip).toHaveTextContent('与人机协作「平均完成时长」同源：共享 T+1 快照事实层，今日窗口使用实时尾数据。');
+  expect(tooltip).toHaveTextContent('Average duration = first completion time − creation time, rounded to the nearest minute.');
+  expect(tooltip).toHaveTextContent('Same source as Average completion duration in Human–Agent participation: a shared T+1 snapshot fact layer, with a live tail for today\'s window.');
 });
 
 it('keeps the panel usable when the query fails and recovers on retry', async () => {
@@ -233,19 +233,19 @@ it('keeps the panel usable when the query fails and recovers on retry', async ()
   server.use(http.get('/api/dashboard/pipeline-health', () => {
     calls += 1;
     return calls === 1
-      ? HttpResponse.json({ success: false, code: '50000', message: 'pipeline 聚合失败', data: null, traceId: null }, { status: 500 })
+      ? HttpResponse.json({ success: false, code: '50000', message: 'pipeline aggregation failed', data: null, traceId: null }, { status: 500 })
       : ok(health('today'));
   }));
   const user = userEvent.setup();
   renderPanel();
 
-  expect(await screen.findByText('流水线健康加载失败')).toBeInTheDocument();
-  expect(screen.getByText('pipeline 聚合失败')).toBeInTheDocument();
-  expect(screen.queryByText('成功率')).not.toBeInTheDocument();
+  expect(await screen.findByText('Failed to load pipeline health')).toBeInTheDocument();
+  expect(screen.getByText('pipeline aggregation failed')).toBeInTheDocument();
+  expect(screen.queryByText('Success rate')).not.toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: /重\s*试/ }));
+  await user.click(screen.getByRole('button', { name: /Retry/ }));
 
-  expect(await screen.findByText('成功率')).toBeInTheDocument();
+  expect(await screen.findByText('Success rate')).toBeInTheDocument();
   expect(calls).toBe(2);
 });
 
@@ -254,8 +254,8 @@ it('shows an empty state when the backend returns no health data', async () => {
   server.use(http.get('/api/dashboard/pipeline-health', () => ok(null)));
   renderPanel();
 
-  expect(await screen.findByText('暂无流水线健康数据')).toBeInTheDocument();
-  expect(screen.queryByText('流水线健康加载失败')).not.toBeInTheDocument();
+  expect(await screen.findByText('No pipeline health data')).toBeInTheDocument();
+  expect(screen.queryByText('Failed to load pipeline health')).not.toBeInTheDocument();
 });
 
 it('switches the whole panel to the current language without losing the range', async () => {
@@ -264,7 +264,7 @@ it('switches the whole panel to the current language without losing the range', 
   const user = userEvent.setup();
   const { container } = renderPanel();
   await panelRegion();
-  await user.click(screen.getByText('近7天'));
+  await user.click(screen.getByText('Last 7 days'));
   await screen.findByText('80.0%');
 
   await act(async () => { await i18n.changeLanguage('en-US'); });

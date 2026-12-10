@@ -71,16 +71,18 @@ public interface ConversationEventDisplayDao {
             @Param("afterAttempt") int afterAttempt);
 
     /**
-     * 只认领指定队列类别的任务：实时与历史由各自的调度器和预算独立推进。
+     * Claim only tasks of the given queue classes: realtime and history advance independently through
+     * their own schedulers and budgets.
      *
-     * <p>{@code rotationBuckets > 0} 时按 {@code MOD(turn_id + rotationOffset, buckets)} 轮转，
-     * 让不同轮次/空间在持续新流量下仍能轮到；历史通道传 0，保持索引顺序避免大集合排序。
+     * <p>When {@code rotationBuckets > 0}, rotate by {@code MOD(turn_id + rotationOffset, buckets)} so
+     * different turns/workspaces still get their turn under continuous new traffic; the history channel
+     * passes 0 to keep index order and avoid sorting large sets.
      */
     List<Long> listClaimableIdsByClass(@Param("now") Date now,
             @Param("classes") List<String> classes, @Param("rotationBuckets") int rotationBuckets,
             @Param("rotationOffset") int rotationOffset, @Param("limit") int limit);
 
-    /** 用户打开一个轮次时把它从后台回填提升为受限交互优先级。 */
+    /** When the user opens a turn, promote it from background backfill to bounded interactive priority. */
     int promoteTurn(@Param("tenantId") long tenantId,
             @Param("conversationId") long conversationId, @Param("turnId") long turnId,
             @Param("fromClass") String fromClass, @Param("toClass") String toClass,
@@ -131,14 +133,17 @@ public interface ConversationEventDisplayDao {
 
     int deleteByIds(@Param("ids") List<Long> ids);
 
-    /** 已见过的最高原始主键；小于某轮次的原始主键说明该轮次尚未被后台发现。 */
+    /** Highest raw primary key seen so far; a turn whose raw primary key is above it has not been discovered by the background yet. */
     Long highWaterRawId();
 
     /**
-     * 该轮是否仍有原始事件没有 display 行；有则返回其一行的主键，没有返回 null。
+     * Whether the turn still has raw events without a display row; returns the primary key of one such
+     * row if any, otherwise null.
      *
-     * <p>只按租户/会话/轮次走唯一键反连接并 LIMIT 1，用于读取路径的「发现完备性」判定：
-     * 比全局扫描水位更精确——实时轮次的原始主键通常超前于后台扫描，用全局水位会误判为未发现。
+     * <p>Anti-join on the unique key by tenant/conversation/turn only, with LIMIT 1, for the read path's
+     * "discovery completeness" check: more precise than the global scan high-water mark — a realtime
+     * turn's raw primary key is usually ahead of the background scan, and the global watermark would
+     * misjudge it as undiscovered.
      */
     Long findMissingLogicalKey(@Param("tenantId") long tenantId,
             @Param("conversationId") long conversationId, @Param("turnId") long turnId);

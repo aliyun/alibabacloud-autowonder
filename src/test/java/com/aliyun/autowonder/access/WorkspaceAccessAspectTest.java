@@ -52,14 +52,14 @@ class WorkspaceAccessAspectTest {
                 () -> controller.create(new com.aliyun.autowonder.sdlc.dto.CreateSdlcRequest()));
 
         assertEquals(WorkspaceDomain.SDLC, error.getDomain());
-        assertEquals("创建SDLC流程", error.getAction());
-        assertEquals("该功能为只读，无法创建SDLC流程", error.getMessage());
+        assertEquals("create an SDLC workflow", error.getAction());
+        assertEquals("This feature is read-only; cannot create an SDLC workflow", error.getMessage());
         assertEquals(error.getMessage(), error.getLocalizedMessage());
         org.mockito.Mockito.verifyNoInteractions(service);
 
         var handler = new com.aliyun.autowonder.common.web.GlobalExceptionHandler();
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.CHINA);
-        assertEquals("当前角色对该功能只有只读权限，无法创建SDLC流程。",
+        assertEquals("Your role has read-only access to this feature and cannot create an SDLC workflow.",
                 handler.handleWorkspaceDomainReadOnly(error).getBody().getMessage());
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         var response = handler.handleWorkspaceDomainReadOnly(error);
@@ -81,7 +81,7 @@ class WorkspaceAccessAspectTest {
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(100L),
                 org.mockito.ArgumentMatchers.eq(7L));
 
-        // 无成员行的请求（如平台管理员跨空间访问）不受功能域限制。
+        // Requests without a member row (e.g. a platform admin crossing workspaces) are not restricted by feature domains.
         AutoWonderContext.get().setWorkspaceMember(null);
         var second = org.mockito.Mockito.mock(com.aliyun.autowonder.sdlc.SdlcService.class);
         var secondController = proxy(new com.aliyun.autowonder.sdlc.SdlcController(second));
@@ -105,10 +105,10 @@ class WorkspaceAccessAspectTest {
         var error = assertThrows(WorkspaceDomainReadOnlyException.class,
                 () -> controller.create(10L, request));
         assertEquals(WorkspaceDomain.EXECUTOR, error.getDomain());
-        assertEquals("创建执行器", error.getAction());
+        assertEquals("create an executor", error.getAction());
         org.mockito.Mockito.verifyNoInteractions(executorService);
 
-        // 同一读写成员在未勾选 EXECUTOR 只读时可按角色权限创建执行器。
+        // The same read-write member can create an executor under role permissions when EXECUTOR is not checked read-only.
         setContextMemberReadOnlyDomains("[]");
         var issued = new com.aliyun.autowonder.executor.dto.IssuedExecutorVO();
         issued.setId(7L);
@@ -118,14 +118,14 @@ class WorkspaceAccessAspectTest {
                 org.mockito.ArgumentMatchers.eq(100L), org.mockito.ArgumentMatchers.eq(7L)))
                 .thenReturn(issued);
         var created = controller.create(10L, request).getData();
-        // 读写成员创建成功但不返回明文令牌。
+        // The read-write member creates successfully but no plaintext token is returned.
         assertEquals(7L, created.getId());
         org.junit.jupiter.api.Assertions.assertNull(created.getToken());
         org.mockito.Mockito.verify(executorService).create(
                 org.mockito.ArgumentMatchers.eq(10L), org.mockito.ArgumentMatchers.same(request),
                 org.mockito.ArgumentMatchers.eq(100L), org.mockito.ArgumentMatchers.eq(7L));
 
-        // 令牌与启动命令携带凭证语义，仍收在管理员边界。
+        // Tokens and launch commands carry credential semantics and stay inside the admin boundary.
         assertThrows(WorkspaceAccessDeniedException.class, () -> controller.getToken(1L));
         assertThrows(WorkspaceAccessDeniedException.class,
                 () -> controller.buildLaunchCommand(1L,
@@ -193,7 +193,7 @@ class WorkspaceAccessAspectTest {
 
         assertEquals(WorkspaceAccessLevel.READ_WRITE, ex.getCurrent());
         assertEquals(WorkspaceAccessLevel.ADMIN, ex.getRequired());
-        assertEquals("管理工作空间", ex.getAction());
+        assertEquals("manage the workspace", ex.getAction());
         assertEquals("", ex.getActionKey());
         assertEquals(0, target.adminCalls);
     }
@@ -261,7 +261,7 @@ class WorkspaceAccessAspectTest {
 
         assertEquals(WorkspaceAccessLevel.READ_WRITE, ex.getCurrent());
         assertEquals(WorkspaceAccessLevel.ADMIN, ex.getRequired());
-        assertEquals("管理接口工作空间", ex.getAction());
+        assertEquals("manage the interface workspace", ex.getAction());
         assertEquals("", ex.getActionKey());
         assertEquals(0, target.adminCalls);
     }
@@ -273,17 +273,17 @@ class WorkspaceAccessAspectTest {
         var controller = proxy(new com.aliyun.autowonder.repo.RepoController(service));
         setContext(7L, 100L, WorkspaceAccessLevel.READ_ONLY);
         var error = assertThrows(WorkspaceAccessDeniedException.class, () -> controller.delete(9007199254740993L));
-        assertEquals("删除代码仓库", error.getAction());
-        assertEquals("工作空间访问级别不足，无法删除代码仓库", error.getMessage());
+        assertEquals("delete a code repository", error.getAction());
+        assertEquals("Insufficient workspace access level; cannot delete a code repository", error.getMessage());
         assertEquals(error.getMessage(), error.getLocalizedMessage());
         org.mockito.Mockito.verifyNoInteractions(service);
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.CHINA);
-        assertEquals("当前角色权限不足，无法删除代码仓库", new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleWorkspaceAccessDenied(error).getBody().getMessage());
+        assertEquals("Your role does not have permission to delete a code repository", new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleWorkspaceAccessDenied(error).getBody().getMessage());
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         var response = new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleWorkspaceAccessDenied(error);
         assertEquals(403, response.getStatusCodeValue());
         assertEquals("12008", response.getBody().getCode());
-        assertEquals("删除代码仓库", response.getBody().getData().getAction());
+        assertEquals("delete a code repository", response.getBody().getData().getAction());
         assertEquals("Your role does not have permission to delete a code repository", response.getBody().getMessage());
     }
 
@@ -293,7 +293,7 @@ class WorkspaceAccessAspectTest {
         setContext(7L, 100L, WorkspaceAccessLevel.READ_WRITE);
         var error = assertThrows(WorkspaceAccessDeniedException.class, () -> controller.dispatchNow(20));
         assertEquals(WorkspaceAccessLevel.ADMIN, error.getRequired());
-        assertEquals("管理Aone集成", error.getAction());
+        assertEquals("manage Aone integration", error.getAction());
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         assertEquals("Your role does not have permission to manage Aone integration",
                 new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleWorkspaceAccessDenied(error).getBody().getMessage());
@@ -308,7 +308,7 @@ class WorkspaceAccessAspectTest {
         org.mockito.Mockito.verifyNoInteractions(service);
         assertEquals("access.action.manage_project_configuration_backups", error.getActionKey());
         assertWorkspaceActionBoundary(error, WorkspaceAccessLevel.READ_WRITE, WorkspaceAccessLevel.ADMIN,
-                "管理项目配置备份", "manage Workspace configuration backups");
+                "manage Workspace configuration backups", "manage Workspace configuration backups");
     }
 
     @Test
@@ -322,12 +322,12 @@ class WorkspaceAccessAspectTest {
         var error = new WorkspaceAccessDeniedException(WorkspaceAccessLevel.READ_ONLY,
                 annotation.value(), annotation.action(), annotation.actionKey());
         assertWorkspaceActionBoundary(error, WorkspaceAccessLevel.READ_ONLY, WorkspaceAccessLevel.READ_ONLY,
-                "查看项目工单交付统计", "view Workspace work item delivery statistics");
+                "view Workspace work item delivery statistics", "view Workspace work item delivery statistics");
     }
 
     private void assertWorkspaceActionBoundary(WorkspaceAccessDeniedException error,
             WorkspaceAccessLevel current, WorkspaceAccessLevel required, String rawAction, String englishAction) {
-        String diagnostic = "工作空间访问级别不足，无法" + rawAction;
+        String diagnostic = "Insufficient workspace access level; cannot " + rawAction;
         assertEquals(rawAction, error.getAction());
         assertEquals(current, error.getCurrent());
         assertEquals(required, error.getRequired());
@@ -336,7 +336,7 @@ class WorkspaceAccessAspectTest {
         org.junit.jupiter.api.Assertions.assertNull(error.getCause());
         var handler = new com.aliyun.autowonder.common.web.GlobalExceptionHandler();
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.CHINA);
-        assertEquals("当前角色权限不足，无法" + rawAction, handler.handleWorkspaceAccessDenied(error).getBody().getMessage());
+        assertEquals("Your role does not have permission to " + englishAction, handler.handleWorkspaceAccessDenied(error).getBody().getMessage());
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         var response = handler.handleWorkspaceAccessDenied(error);
         assertEquals(403, response.getStatusCodeValue());
@@ -356,11 +356,11 @@ class WorkspaceAccessAspectTest {
         var handler = new com.aliyun.autowonder.common.web.GlobalExceptionHandler();
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         for (String key : new String[]{null, "", "future.unknown"}) {
-            for (String action : new String[]{"删除代码仓库", "删除代码仓库 <b>raw</b>"}) {
+            for (String action : new String[]{"delete a code repository", "delete a code repository <b>raw</b>"}) {
                 var raw = new WorkspaceAccessDeniedException(WorkspaceAccessLevel.READ_ONLY, WorkspaceAccessLevel.ADMIN, action, key);
                 assertEquals("Your role does not have permission to " + action, handler.handleWorkspaceAccessDenied(raw).getBody().getMessage());
                 assertEquals(action, handler.handleWorkspaceAccessDenied(raw).getBody().getData().getAction());
-                assertEquals("工作空间访问级别不足，无法" + action, raw.getMessage());
+                assertEquals("Insufficient workspace access level; cannot " + action, raw.getMessage());
             }
         }
     }
@@ -374,7 +374,7 @@ class WorkspaceAccessAspectTest {
         assertEquals("access.action.reorder_sdlc_steps", assertThrows(WorkspaceAccessDeniedException.class, proxy::interfaceMethod).getActionKey());
         var concrete = assertThrows(WorkspaceAccessDeniedException.class, proxy::concreteMethod);
         assertEquals("access.action.delete_a_work_item", concrete.getActionKey());
-        assertEquals("删除工作项", concrete.getAction());
+        assertEquals("delete a Work item", concrete.getAction());
         assertEquals(0, target.calls);
         var typeOnly = jdkMetadataProxy(new MetadataController() {
             public String type() { throw new AssertionError("must not invoke"); }
@@ -397,21 +397,21 @@ class WorkspaceAccessAspectTest {
         var proxy = (MetadataController) factory.getProxy(); assertTrue(AopUtils.isJdkDynamicProxy(proxy)); return proxy;
     }
 
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "管理系统设置", actionKey = "access.action.manage_system_settings")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "manage system settings", actionKey = "access.action.manage_system_settings")
     interface MetadataController {
         String type();
-        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "重排SDLC步骤", actionKey = "access.action.reorder_sdlc_steps")
+        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "reorder SDLC steps", actionKey = "access.action.reorder_sdlc_steps")
         String interfaceMethod();
-        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "重排SDLC步骤", actionKey = "access.action.reorder_sdlc_steps")
+        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "reorder SDLC steps", actionKey = "access.action.reorder_sdlc_steps")
         String concreteMethod();
     }
 
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "查看工作项", actionKey = "access.action.view_work_items")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "view Work items", actionKey = "access.action.view_work_items")
     static class MetadataControllerImpl implements MetadataController {
         int calls;
         public String type() { calls++; return "type"; }
         public String interfaceMethod() { calls++; return "interface"; }
-        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "删除工作项", actionKey = "access.action.delete_a_work_item")
+        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "delete a Work item", actionKey = "access.action.delete_a_work_item")
         public String concreteMethod() { calls++; return "concrete"; }
     }
 
@@ -456,7 +456,7 @@ class WorkspaceAccessAspectTest {
             return "read";
         }
 
-        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "管理工作空间")
+        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "manage the workspace")
         public String administer() {
             adminCalls++;
             return "admin";
@@ -473,11 +473,11 @@ class WorkspaceAccessAspectTest {
         }
     }
 
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "读取接口工作空间")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "read the interface workspace")
     interface JdkAccessController {
         String read();
 
-        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "管理接口工作空间")
+        @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "manage the interface workspace")
         String administer();
     }
 

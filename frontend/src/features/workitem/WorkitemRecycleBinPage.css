@@ -1,11 +1,11 @@
-/* 工单回收站（原型 20）：ID 列等宽微字；删除时间两行由共享 TimeCell 承载，列密度走 ThemedTable 全局。 */
+/* Work item recycle bin (prototype 20): ID column in small monospace text; the two-line deletion time is handled by the shared TimeCell, column density follows the ThemedTable globals. */
 .aw-recycle-bin-id {
   font-family: var(--aw-font-mono);
   font-size: 11px;
   color: var(--aw-text-3);
 }
 
-/* 筛选行与表格之间不画分隔线。 */
+/* No divider between the filter row and the table. */
 .aw-recycle-bin-page .aw-toolbar {
   border-bottom: none;
 }

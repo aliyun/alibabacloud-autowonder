@@ -4,17 +4,17 @@ import lombok.Data;
 
 import java.util.Date;
 
-/** 后台历史发现的有界扫描进度：原始表主键范围 + 已见过的最高原始主键。 */
+/** Bounded scan progress for background history discovery: raw-table primary-key range + highest raw primary key seen. */
 @Data
 public class ConversationEventDisplayScanDO {
 
-    /** 单实例共享的扫描进度行；也用于区分「尚未发现」与「确实没有可见事件」。 */
+    /** Scan progress row shared by a single instance; also distinguishes "not yet discovered" from "genuinely no visible events". */
     public static final String SCAN_KEY_RAW = "RAW";
 
     private String scanKey;
     private Long lastRawId;
     private Long highWaterRawId;
     private Long generation;
-    /** 最近一轮完整扫描没有任何补建时的顺延截止时间；为空表示每轮都要扫描。 */
+    /** Postponed deadline when the last full scan produced no backfills; null means every round must scan. */
     private Date quietUntil;
 }

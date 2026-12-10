@@ -40,7 +40,7 @@ class WorkspaceRoleServiceTest {
         custom = new WorkspaceRoleDO();
         custom.setId(14L);
         custom.setTenantId(7L);
-        custom.setName("交付 / Delivery");
+        custom.setName("Delivery");
         custom.setAccessLevel("READ_WRITE");
         custom.setReadOnlyDomains("[\"SDLC\"]");
         custom.setVersion(2);
@@ -54,7 +54,7 @@ class WorkspaceRoleServiceTest {
     void createsCustomRoleUnderWorkspaceLockWithNormalizedDomainsAndRequiredAudit() {
         doAnswer(invocation -> { ((WorkspaceRoleDO) invocation.getArgument(0)).setId(14L); return null; })
                 .when(dao).insert(any());
-        var result = service.create(7L, request("交付 / Delivery", List.of("sdlc", "SDLC"), null), 9L);
+        var result = service.create(7L, request("Delivery", List.of("sdlc", "SDLC"), null), 9L);
         var order = inOrder(workspaces, dao, audit);
         order.verify(workspaces).findByIdForUpdate(7L);
         order.verify(dao).insert(argThat(role -> role.getTenantId() == 7L
@@ -62,7 +62,7 @@ class WorkspaceRoleServiceTest {
                 && "[\"SDLC\"]".equals(role.getReadOnlyDomains())));
         order.verify(audit).recordRequired(argThat(record -> "WORKSPACE_ROLE_CREATED".equals(record.getAction())
                 && record.getTenantId() == 7L && record.getActorId() == 9L));
-        assertEquals("交付 / Delivery", result.getName());
+        assertEquals("Delivery", result.getName());
         assertFalse(result.isAdministrator());
         assertFalse(result.isBuiltIn());
         assertEquals(List.of(WorkspaceDomain.SDLC), result.getReadOnlyDomains());
@@ -71,9 +71,9 @@ class WorkspaceRoleServiceTest {
     @Test
     void updatesUseSubmittedVersionAndClearOnlyWriteRestrictions() {
         when(dao.update(any())).thenReturn(1);
-        service.update(7L, 14L, request("新名称", List.of(), 2), 9L);
+        service.update(7L, 14L, request("New name", List.of(), 2), 9L);
         verify(dao).update(argThat(role -> role.getVersion() == 2 && role.getReadOnlyDomains() == null
-                && "READ_WRITE".equals(role.getAccessLevel()) && "新名称".equals(role.getName())));
+                && "READ_WRITE".equals(role.getAccessLevel()) && "New name".equals(role.getName())));
         verify(audit).recordRequired(any());
     }
 
@@ -133,7 +133,7 @@ class WorkspaceRoleServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"读写者", "Collaborator", "renamed", ""})
+    @ValueSource(strings = {"Collaborator", "Collaborator", "renamed", ""})
     void collaboratorRejectsEverySubmittedNameWithoutMatchingTranslatedText(String name) {
         custom.setCode("READ_WRITE");
         custom.setName(null);
@@ -143,7 +143,7 @@ class WorkspaceRoleServiceTest {
         LocaleContextHolder.setLocale(Locale.US);
         assertEquals("Built-in role names cannot be changed.", Result.fail(error).getMessage());
         LocaleContextHolder.setLocale(Locale.CHINA);
-        assertEquals("内置角色的名称不能修改。", Result.fail(error).getMessage());
+        assertEquals("Built-in role names cannot be changed.", Result.fail(error).getMessage());
         assertEquals("Built-in role names cannot be changed", error.getMessage());
         assertNull(custom.getName());
         verify(dao, never()).update(any());
@@ -238,7 +238,7 @@ class WorkspaceRoleServiceTest {
         assertNotEquals(diagnostic, Result.fail(error).getMessage());
         assertEquals(diagnostic, error.getMessage());
         when(dao.listByTenant(7L)).thenReturn(List.of(custom));
-        assertEquals("交付 / Delivery", service.list(7L).get(0).getName());
+        assertEquals("Delivery", service.list(7L).get(0).getName());
     }
 
     @Test

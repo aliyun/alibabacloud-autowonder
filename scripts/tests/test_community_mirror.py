@@ -38,6 +38,7 @@ class MirrorTests(unittest.TestCase):
             self.git(repo, 'config', 'core.hooksPath', os.devnull)
             self.git(repo, 'config', 'core.fileMode', 'true')
         (self.internal / 'a.txt').write_text('accepted\n')
+        # Intentional Unicode/whitespace filename fixture: keep the Chinese characters.
         (self.internal / '空 格\t\n.txt').write_text('unicode filename\n')
         (self.internal / 'run.sh').write_text('#!/bin/sh\nexit 0\n')
         (self.internal / 'run.sh').chmod(0o755)
@@ -177,6 +178,7 @@ class MirrorTests(unittest.TestCase):
 
     def test_new_nested_directories_are_discovered_recursively(self):
         for root in (self.internal, self.target):
+            # Intentional Unicode directory-name fixture: keep the Chinese characters.
             folder = root / '新目录 with spaces' / 'nested' / 'deeper'
             folder.mkdir(parents=True)
             (folder / 'file\t\n.txt').write_text('nested payload\n')

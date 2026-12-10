@@ -56,7 +56,7 @@ class ExternalArtifactShareServiceTest {
         WorkitemDO w = new WorkitemDO();
         w.setId(WORKITEM_ID);
         w.setTenantId(WORKSPACE_ID);
-        w.setTitle("【Kering】希望 Flink manage members 支持TF");
+        w.setTitle("[Kering] Want Flink manage members to support TF");
         w.setExternalShareToken(shareToken);
         return w;
     }
@@ -99,21 +99,22 @@ class ExternalArtifactShareServiceTest {
         assertTrue(artifactUrl.startsWith("https://auto-wonder.example.com/api/share/workitems/awshare_"));
         assertTrue(artifactUrl.endsWith("/artifacts/301"));
         assertEquals(directoryUrl + "/artifacts/301", artifactUrl);
-        // 快照落到带随机段的候选 key（独立于 live oss_ref；并发候选互不覆盖）
+        // The snapshot lands on a candidate key with a random segment (independent of the live oss_ref; concurrent candidates never overwrite each other)
         ArgumentCaptor<String> keyCaptor = ArgumentCaptor.forClass(String.class);
         verify(storage).put(eq("test-bucket"), keyCaptor.capture(), eq("content".getBytes()));
         assertTrue(keyCaptor.getValue().matches(
                 "t/100/share/16904/301/deliverables/closure-report\\.[A-Za-z0-9_-]{16}\\.md"),
                 "candidate key must carry a random segment: " + keyCaptor.getValue());
-        // CAS 落库的引用就是刚写入的候选对象
+        // The reference persisted by the CAS is exactly the candidate object just written
         verify(artifactDao).markExternalExposed(WORKSPACE_ID, WORKITEM_ID, 301L,
                 "test-bucket/" + keyCaptor.getValue());
     }
 
     @Test
     void concurrentFirstExposeLoserCannotOverrideWinnersSnapshot() {
-        // 复现评审场景：两个请求同时通过"未暴露"检查，live 对象其间从 v1 更新到 v2。
-        // 竞败方（后写 OSS、DB CAS 失败）绝不能覆盖先选定方（v1）的快照内容。
+        // Reproduce the review scenario: two requests pass the "not exposed" check simultaneously,
+        // and the live object is updated from v1 to v2 in between.
+        // The race loser (writes OSS later, fails the DB CAS) must never overwrite the winner's (v1) snapshot content.
         when(workitemDao.findById(WORKITEM_ID)).thenReturn(workitem("awshare_existing"));
         ArtifactDO artifact = artifact(308L, "deliverables/closure-report.md");
         when(artifactDao.findWorkitemByTenantAndId(WORKSPACE_ID, 308L)).thenReturn(artifact);
@@ -125,7 +126,7 @@ class ExternalArtifactShareServiceTest {
                     candidateKeys.add(inv.getArgument(1));
                     return new StoredObject("test-bucket/" + inv.getArgument(1), "md5", 2L);
                 });
-        // CAS：首调用胜（写引用），次调用败（0 行）
+        // CAS: first call wins (writes the reference), second call loses (0 rows)
         when(artifactDao.markExternalExposed(eq(WORKSPACE_ID), eq(WORKITEM_ID), eq(308L), anyString()))
                 .thenReturn(1, 0);
 
@@ -174,7 +175,7 @@ class ExternalArtifactShareServiceTest {
     @Test
     void exposeByNameWithinDispatchNeverFallsBackToEarlierRounds() {
         when(workitemDao.findById(WORKITEM_ID)).thenReturn(workitem("awshare_existing"));
-        // 上一轮同名产物存在于工单级列表，但本轮派发尚未上传：必须报错而不是静默分享旧报告
+        // A same-named artifact from the previous round exists in the workitem-level list, but this dispatch has not uploaded yet: must fail instead of silently sharing the old report
         when(artifactDao.listByDispatch(WORKSPACE_ID, DISPATCH_ID)).thenReturn(List.of());
         when(artifactDao.listByWorkitem(WORKSPACE_ID, WORKITEM_ID))
                 .thenReturn(List.of(artifact(300L, "deliverables/closure-report.md")));
@@ -194,7 +195,7 @@ class ExternalArtifactShareServiceTest {
         when(workitemDao.findById(WORKITEM_ID)).thenReturn(workitem("awshare_existing"));
         ArtifactDO thisRound = artifact(306L, "deliverables/closure-report.md");
         when(artifactDao.listByDispatch(WORKSPACE_ID, DISPATCH_ID)).thenReturn(List.of(thisRound));
-        // 工单级列表里存在更新 id 的同名产物（另一派发），dispatch 圈定后不应命中
+        // The workitem-level list contains a same-named artifact with a newer id (another dispatch); it must not match once scoped to the dispatch
         when(artifactDao.listByWorkitem(WORKSPACE_ID, WORKITEM_ID)).thenReturn(List.of(
                 artifact(307L, "deliverables/closure-report.md"), thisRound));
         stubSnapshotRoundtrip(thisRound);
@@ -333,11 +334,13 @@ class ExternalArtifactShareServiceTest {
             "en-US,digest"})
     void exposureValidationPreservesSnapshotAndRawDiagnostics(String language,String problem) {
         when(workitemDao.findById(WORKITEM_ID)).thenReturn(workitem("raw-token"));
+        // Production diagnostics are now English; both locales render the same English message,
+        // and the raw exception diagnostic must equal it exactly.
         String diagnostic=switch(problem) {
-            case "selector" -> "artifactId 与 name 至少提供一个";
-            case "dispatch" -> "dispatchId 必须是正整数";
-            case "missing" -> "该派发下未找到此产物（本轮可能尚未上传，请勿回退历史轮次）";
-            default -> "分享内容 SHA-256 不匹配，未公开此版本";
+            case "selector" -> "Provide at least one of artifactId or name";
+            case "dispatch" -> "dispatchId must be a positive integer";
+            case "missing" -> "The artifact was not found in this dispatch. It may not have been uploaded yet; do not fall back to an earlier dispatch";
+            default -> "The shared content SHA-256 does not match. This version has not been published";
         };
         String english=switch(problem) {
             case "selector" -> "Provide at least one of artifactId or name";

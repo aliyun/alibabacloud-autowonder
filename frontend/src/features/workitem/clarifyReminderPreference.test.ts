@@ -1,8 +1,8 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { isClarifyReminderSuppressed, suppressClarifyReminder } from './clarifyReminderPreference';
 
-/** 与 clarifyReminderPreference.ts 内部的 key 保持一致；沿用 WorkitemListPage.test.tsx 直接写字面量的做法，
- *  避免为了测试把存储 key 导出成公共 API。 */
+/** Keep in sync with the key inside clarifyReminderPreference.ts; follow WorkitemListPage.test.tsx's practice of
+ *  writing the literal directly, to avoid exporting the storage key as public API just for tests. */
 const KEY = 'autowonder.workitems.clarifyReminder';
 
 describe('clarifyReminderPreference', () => {

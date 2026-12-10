@@ -14,7 +14,7 @@ interface SlowTailTableProps {
   startDate: string;
   endDate: string;
   workType: string;
-  /** 累计负责时长；缺省时只隐藏占比摘要。 */
+  /** Cumulative responsibility time; when missing, only the share summary is hidden. */
   cumulativeSeconds?: number;
 }
 

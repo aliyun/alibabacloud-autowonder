@@ -25,9 +25,9 @@ public class InsightMetricsVO {
         private BigDecimal avgCreditsPerTask;
         private BigDecimal dailyAvgCredits;
         private List<BigDecimal> creditsTrend;
-        /** 按数字员工的 credits 明细（派发 + 全部对话）；旧前端忽略该字段。 */
+        /** Per-agent credits details (dispatch + all conversations); legacy frontends ignore this field. */
         private List<WorkerCost> byWorker;
-        /** 按来源的 credits 构成（固定五类，过滤 0 值）；旧前端忽略该字段。 */
+        /** Credits composition by source (fixed five categories, zero values filtered out); legacy frontends ignore this field. */
         private List<CreditSource> bySource;
     }
 
@@ -37,7 +37,7 @@ public class InsightMetricsVO {
         private Long agentId;
         private String agentName;
         private BigDecimal credits;
-        /** credits 中来自会话的部分。 */
+        /** The portion of credits coming from conversations. */
         private BigDecimal conversationCredits;
     }
 

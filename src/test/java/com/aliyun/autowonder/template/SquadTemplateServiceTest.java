@@ -91,10 +91,10 @@ class SquadTemplateServiceTest {
         SquadTemplateDO t1 = new SquadTemplateDO();
         t1.setId(1L);
         t1.setName("独立开发者");
-        t1.setDescription("一人全栈");
+        t1.setDescription("One-person full-stack");
         t1.setSquadSize(1);
         t1.setIcon("solo");
-        t1.setTags("推荐,快速");
+        t1.setTags("recommended,fast");
         t1.setTenantId(null);
 
         when(templateDao.listActive(100L)).thenReturn(List.of(t1));
@@ -103,7 +103,7 @@ class SquadTemplateServiceTest {
         assertEquals(1, result.size());
         assertEquals("独立开发者", result.get(0).getName());
         assertEquals(1, result.get(0).getSquadSize());
-        assertEquals(List.of("推荐", "快速"), result.get(0).getTags());
+        assertEquals(List.of("recommended", "fast"), result.get(0).getTags());
         assertTrue(result.get(0).isSystem());
     }
 
@@ -111,7 +111,7 @@ class SquadTemplateServiceTest {
     void list_handles_null_tags() {
         SquadTemplateDO t = new SquadTemplateDO();
         t.setId(2L);
-        t.setName("测试");
+        t.setName("Test");
         t.setDescription("desc");
         t.setSquadSize(2);
         t.setTags(null);
@@ -138,11 +138,11 @@ class SquadTemplateServiceTest {
         SquadTemplateDO template = new SquadTemplateDO();
         template.setId(1L);
         template.setName("独立开发者");
-        template.setContentJson("{\"squad\":{\"name\":\"测试小队\",\"description\":\"描述\"},"
+        template.setContentJson("{\"squad\":{\"name\":\"Test Squad\",\"description\":\"Description\"},"
                 + "\"agents\":[{\"name\":\"Dev\",\"roleCode\":\"FS_DEV\",\"roleName\":\"全栈开发\","
-                + "\"businessBackground\":\"\",\"responsibilities\":\"编码\","
-                + "\"sdlc\":{\"name\":\"DevSDLC\",\"description\":\"开发流程\","
-                + "\"steps\":[{\"order\":1,\"name\":\"编码\",\"kind\":\"WORK\",\"instruction\":\"写代码\"}]}}]}");
+                + "\"businessBackground\":\"\",\"responsibilities\":\"Coding\","
+                + "\"sdlc\":{\"name\":\"DevSDLC\",\"description\":\"Development workflow\","
+                + "\"steps\":[{\"order\":1,\"name\":\"Coding\",\"kind\":\"WORK\",\"instruction\":\"Write code\"}]}}]}");
 
         when(templateDao.findById(1L)).thenReturn(template);
         when(repoDao.list(100L, 0, 200)).thenReturn(List.of(makeRepo(10L), makeRepo(20L)));
@@ -196,18 +196,18 @@ class SquadTemplateServiceTest {
         verify(agentDao).updateStatus(eq(800L), eq(100L), eq("ONLINE"), eq(900L), isNull(), eq(1), eq(0), eq(7L));
     }
 
-    /** 回归：模板创建的数字人必须显式初始化 kind=STANDARD（与 AgentService.create 一致），
-     *  否则 AgentDao.xml 的 INSERT 绑定 SQL NULL 违反 agent.kind NOT NULL（V055）。 */
+    /** Regression: agents created from templates must explicitly initialize kind=STANDARD (consistent with AgentService.create),
+     *  otherwise the INSERT in AgentDao.xml binds SQL NULL and violates agent.kind NOT NULL (V055). */
     @Test
     void apply_inserts_agent_with_standard_kind() {
         SquadTemplateDO template = new SquadTemplateDO();
         template.setId(1L);
         template.setName("独立开发者");
-        template.setContentJson("{\"squad\":{\"name\":\"测试小队\",\"description\":\"描述\"},"
+        template.setContentJson("{\"squad\":{\"name\":\"Test Squad\",\"description\":\"Description\"},"
                 + "\"agents\":[{\"name\":\"Dev\",\"roleCode\":\"FS_DEV\",\"roleName\":\"全栈开发\","
-                + "\"businessBackground\":\"\",\"responsibilities\":\"编码\","
-                + "\"sdlc\":{\"name\":\"DevSDLC\",\"description\":\"开发流程\","
-                + "\"steps\":[{\"order\":1,\"name\":\"编码\",\"kind\":\"WORK\",\"instruction\":\"写代码\"}]}}]}");
+                + "\"businessBackground\":\"\",\"responsibilities\":\"Coding\","
+                + "\"sdlc\":{\"name\":\"DevSDLC\",\"description\":\"Development workflow\","
+                + "\"steps\":[{\"order\":1,\"name\":\"Coding\",\"kind\":\"WORK\",\"instruction\":\"Write code\"}]}}]}");
 
         when(templateDao.findById(1L)).thenReturn(template);
         when(repoDao.list(100L, 0, 200)).thenReturn(List.of());
@@ -256,23 +256,23 @@ class SquadTemplateServiceTest {
         assertEquals(0, inserted.getVersion());
     }
 
-    /** 回归：agent 插入失败（真实库中即 kind NOT NULL 约束违反）必须从 apply 抛出，
-     *  由 @Transactional 回滚已创建的小队/SDLC/步骤，不得吞掉异常造成部分成功。 */
+    /** Regression: an agent insert failure (in a real database, the kind NOT NULL constraint violation) must propagate out of apply,
+     *  letting @Transactional roll back the already-created squad/SDLC/steps; the exception must not be swallowed into a partial success. */
     @Test
     void apply_propagates_agent_insert_failure_for_rollback() {
         SquadTemplateDO template = new SquadTemplateDO();
         template.setId(1L);
         template.setName("独立开发者");
-        template.setContentJson("{\"squad\":{\"name\":\"测试小队\",\"description\":\"描述\"},"
+        template.setContentJson("{\"squad\":{\"name\":\"Test Squad\",\"description\":\"Description\"},"
                 + "\"agents\":[{\"name\":\"Dev\",\"roleCode\":\"FS_DEV\",\"roleName\":\"全栈开发\","
-                + "\"businessBackground\":\"\",\"responsibilities\":\"编码\","
-                + "\"sdlc\":{\"name\":\"DevSDLC\",\"description\":\"开发流程\","
-                + "\"steps\":[{\"order\":1,\"name\":\"编码\",\"kind\":\"WORK\",\"instruction\":\"写代码\"}]}}]}");
+                + "\"businessBackground\":\"\",\"responsibilities\":\"Coding\","
+                + "\"sdlc\":{\"name\":\"DevSDLC\",\"description\":\"Development workflow\","
+                + "\"steps\":[{\"order\":1,\"name\":\"Coding\",\"kind\":\"WORK\",\"instruction\":\"Write code\"}]}}]}");
 
         when(templateDao.findById(1L)).thenReturn(template);
         when(repoDao.list(100L, 0, 200)).thenReturn(List.of());
 
-        // apply 会把 squad.getId() 拆箱成 long 传给 createAgentFromTemplate，需要 mock 回填 id
+        // apply unboxes squad.getId() to long when passing it to createAgentFromTemplate, so the mock must fill in the id
         doAnswer(inv -> {
             SquadDO s = inv.getArgument(0);
             s.setId(500L);
@@ -285,18 +285,18 @@ class SquadTemplateServiceTest {
         assertThrows(DataIntegrityViolationException.class, () -> service.apply(1L, 100L, 7L));
     }
 
-    /** 系统小队模板逐个应用的回归：仓库播种的每个系统模板都必须应用成功，
-     *  且每个模板创建的 agent 都显式带 kind=STANDARD，防止模板内容变更后再次触发 agent.kind NOT NULL。 */
+    /** Regression applying every system squad template one by one: each system template seeded in the repository must apply successfully,
+     *  and every agent it creates must explicitly carry kind=STANDARD, preventing template content changes from triggering agent.kind NOT NULL again. */
     @Test
     void apply_seeds_all_system_templates_with_standard_kind() throws IOException {
         List<String> contents = systemTemplateContents();
         assertEquals(3, contents.size(),
-                "系统小队模板播种数量变化，请同步更新本测试并复核模板应用链路");
+                "The number of seeded system squad templates changed; update this test accordingly and re-review the template apply path");
 
         stubInsertGeneratedIds();
         for (String content : contents) {
             int agentCount = JSON.parseObject(content).getJSONArray("agents").size();
-            assertTrue(agentCount > 0, "系统模板未定义 agents：" + content);
+            assertTrue(agentCount > 0, "System template defines no agents: " + content);
 
             SquadTemplateDO template = new SquadTemplateDO();
             template.setId(1L);
@@ -312,7 +312,7 @@ class SquadTemplateServiceTest {
             verify(agentDao, times(agentCount)).insert(captor.capture());
             for (AgentDO inserted : captor.getAllValues()) {
                 assertEquals("STANDARD", inserted.getKind(),
-                        "模板创建的 agent 必须显式设置 kind: " + inserted.getName());
+                        "Agents created from templates must set kind explicitly: " + inserted.getName());
             }
         }
     }
@@ -349,7 +349,7 @@ class SquadTemplateServiceTest {
         }).when(agentVersionDao).insert(any(AgentVersionDO.class));
     }
 
-    /** 从系统小队模板种子 SQL 提取全部 content_json（原库存储值，反斜杠转义已还原）。 */
+    /** Extracts every content_json from the system squad template seed SQL (the original stored values, with backslash escapes restored). */
     private static List<String> systemTemplateContents() throws IOException {
         String sql = Files.readString(findSystemTemplateSeed(), StandardCharsets.UTF_8);
         Matcher matcher = Pattern.compile("(?s)SET @template_[a-z]+ = '(.*?)';").matcher(sql);
@@ -369,7 +369,7 @@ class SquadTemplateServiceTest {
             }
             dir = dir.getParent();
         }
-        throw new IllegalStateException("未找到系统小队模板种子 SQL: docs/autowonder-community-templates.sql");
+        throw new IllegalStateException("System squad template seed SQL not found: docs/autowonder-community-templates.sql");
     }
 
     private static String unescapeSqlString(String literal) {

@@ -47,9 +47,9 @@ public class EvolutionReleaseRollbackLiteService {
         if (assetId == null) {
             throw new BizException(ErrorCode.CONFLICT);
         }
-        // 回滚同样按 assetType 写入 REPO/SKILL 资源域，在任何写入前校验。
+        // Rollback likewise writes to the REPO/SKILL resource domain per assetType; validate before any write.
         domainGuard.requireWritableDomains(tenantId, userId,
-                "回滚演进变更", "access.action.roll_back_evolution_changes",
+                "roll back evolution changes", "access.action.roll_back_evolution_changes",
                 EvolutionProposalService.assetDomain(proposal.getAssetType()));
         if ("REPO_RELATION".equals(proposal.getAssetType())) {
             repoService.deleteRelation(assetId, tenantId);

@@ -3,7 +3,7 @@ package com.aliyun.autowonder.squad.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 单个目标工作空间的复制结果；失败时只带安全错误码与摘要，不携带私密值或执行器凭证。 */
+/** Copy result for a single target workspace; on failure it carries only a safe error code and summary, never secret values or executor credentials. */
 @Getter
 @Setter
 public class CopyTargetResultVO {

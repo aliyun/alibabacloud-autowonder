@@ -21,9 +21,9 @@ describe('parseSendMode', () => {
   });
 
   it('falls back to the default instead of an undefined mode for anything unrecognisable', () => {
-    // 不是合法 JSON
+    // Not valid JSON
     expect(parseSendMode('enter')).toBe('shift-enter');
-    // 合法 JSON 但不是这两种模式：可能是后续版本写的别的形状
+    // Valid JSON but neither of the two modes: possibly a different shape written by a later version
     expect(parseSendMode('{"mode":"enter"}')).toBe('shift-enter');
     expect(parseSendMode('null')).toBe('shift-enter');
     expect(parseSendMode('123')).toBe('shift-enter');
@@ -52,8 +52,8 @@ describe('shouldSendOnKey', () => {
 describe('send mode presentation', () => {
   it('offers exactly the two modes the requirement names, each labelled with itself', () => {
     expect(SEND_MODE_OPTIONS.map((option) => option.value)).toEqual(['shift-enter', 'enter']);
-    expect(SEND_MODE_LABELS['shift-enter']).toBe('Shift+回车发送');
-    expect(SEND_MODE_LABELS.enter).toBe('回车发送');
+    expect(SEND_MODE_LABELS['shift-enter']).toBe('Shift+Enter to send');
+    expect(SEND_MODE_LABELS.enter).toBe('Enter to send');
   });
 
   it('stores under the documented user_setting key so backend and frontend agree', () => {

@@ -514,7 +514,7 @@ class DaemonArtifactControllerTest {
         assertEquals("file.txt", DaemonArtifactController.sanitizePath("file.txt"));
     }
 
-    // ---- Task 10：debug/ 中转兜底（classify → DEBUG_LOG、canonical key 重排、RELAY 落库） ----
+    // ---- Task 10: debug/ relay fallback (classify → DEBUG_LOG, canonical key rearrangement, RELAY persistence) ----
 
     @Test
     void classifiesDebugPrefixAsDebugLog() {
@@ -553,7 +553,7 @@ class DaemonArtifactControllerTest {
         verify(debugLogService).recordRelayUpload(eq(10L), eq(99L),
                 eq("debug/20/DevAgent-run-1.log.gz"), eq(1), eq(7L), meta.capture());
         assertEquals("a".repeat(64), meta.getValue().getString("sha256"));
-        // DEBUG_LOG 跳过审计（TELEMETRY 先例），但产物行仍按 DEBUG_LOG 类型登记
+        // DEBUG_LOG skips auditing (TELEMETRY precedent), but the artifact row is still registered with type DEBUG_LOG
         verify(auditLogService, never()).record(any());
         ArgumentCaptor<ReportArtifactRequest> artifactCap =
                 ArgumentCaptor.forClass(ReportArtifactRequest.class);
@@ -606,8 +606,9 @@ class DaemonArtifactControllerTest {
 
         assertEquals(200, resp.getStatusCode().value());
         verifyNoInteractions(storage);
-        // 既有 50MB 单文件上限先于 debug 分支生效：中转前置判定根本不该被触达（S10 Minor#3，
-        // 此前该用例桩了 relayTarget 却永不命中，改为显式 verify(never()) 钉住闸门次序）。
+        // The existing 50MB single-file limit takes effect before the debug branch: the relay
+        // pre-check must never be reached (S10 Minor#3; this case previously stubbed relayTarget but
+        // never hit it — changed to an explicit verify(never()) to pin the gate order).
         verify(debugLogService, never()).relayTarget(anyLong(), anyLong());
         @SuppressWarnings("unchecked")
         Map<String, Object> body = (Map<String, Object>) resp.getBody();
@@ -617,7 +618,7 @@ class DaemonArtifactControllerTest {
         assertEquals("FILE_TOO_LARGE", receipts.get(0).get("code"));
     }
 
-    /** best-effort 适配：relayTarget 前置判定异常只 REJECT 该 debug 文件，同批其他产物照常入库。 */
+    /** best-effort adaptation: a relayTarget pre-check failure REJECTs only that debug file; other artifacts in the same batch are persisted as usual. */
     @Test
     void debugRelayLookupFailureRejectsOnlyDebugFileAndKeepsOthers() throws Exception {
         when(authenticator.authenticate(99L, "tok"))
@@ -651,7 +652,7 @@ class DaemonArtifactControllerTest {
                 anyInt(), anyLong(), any());
     }
 
-    /** best-effort 适配：recordRelayUpload 落库失败不得回滚 ACCEPTED 回执（行由对账/TASK_RESULT 收尾）。 */
+    /** best-effort adaptation: a recordRelayUpload persistence failure must not roll back the ACCEPTED receipt (the row is finalized by reconciliation/TASK_RESULT). */
     @Test
     void debugRelayRecordFailureKeepsReceiptAccepted() throws Exception {
         when(authenticator.authenticate(99L, "tok"))
@@ -682,7 +683,7 @@ class DaemonArtifactControllerTest {
         verify(artifactService).record(any(), eq(10L));
     }
 
-    /** 适配：debugLogService bean 缺席（required=false）时 debug/ 文件只 REJECT，不得 500。 */
+    /** Adaptation: when the debugLogService bean is absent (required=false), debug/ files are only REJECTed, never 500. */
     @Test
     void debugRelayIsRejectedWhenDebugLogServiceBeanAbsent() throws Exception {
         when(authenticator.authenticate(99L, "tok"))

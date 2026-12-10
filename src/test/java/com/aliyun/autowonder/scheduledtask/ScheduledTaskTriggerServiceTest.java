@@ -377,12 +377,12 @@ class ScheduledTaskTriggerServiceTest {
     @Test
     void manualAndDocumentValidationKeepRawIdsAndSnapshotTrustChecks() {
         assertBilingual(assertThrows(BizException.class, () -> ScheduledTaskTriggerService.manualKey(9L, " ")),
-                "requestId is required", "requestId 必须提供", "requestId is required");
+                "requestId is required", "requestId is required", "requestId is required");
 
         ArtifactDO artifact = new ArtifactDO(); artifact.setId(81L); artifact.setTenantId(2L);
         when(artifactDao.listBySource(anyLong(), anyString(), anyLong(), anyString())).thenReturn(List.of(artifact));
         assertBilingual(assertThrows(BizException.class, () -> trigger.fireManual(task(), "raw-request")),
-                "requirement document does not belong to scheduled task: 81", "需求文档不属于定时任务：81", "Requirement document does not belong to scheduled task: 81");
+                "requirement document does not belong to scheduled task: 81", "Requirement document does not belong to scheduled task: 81", "Requirement document does not belong to scheduled task: 81");
         verify(runDao, never()).insert(any());
     }
 
@@ -435,7 +435,7 @@ class ScheduledTaskTriggerServiceTest {
             assertEquals(200, response.getStatusCodeValue());
             assertEquals("30005", response.getBody().getCode());
             String prefix = "zh".equals(locale.getLanguage())
-                    ? (unavailable ? "需求文档不可用：" : "需求文档不属于定时任务：")
+                    ? (unavailable ? "Requirement document is unavailable: " : "Requirement document does not belong to scheduled task: ")
                     : (unavailable ? "Requirement document is unavailable: " : "Requirement document does not belong to scheduled task: ");
             assertEquals(prefix + identifier, response.getBody().getMessage());
             assertEquals(diagnostic, com.aliyun.autowonder.common.result.Result.fail(failure.getCode(), diagnostic).getMessage());

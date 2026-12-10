@@ -17,12 +17,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 会话事件到浏览器的推送出口。
+ * Push outlet from conversation events to the browser.
  *
- * <p>单独成一个组件而不是留在 {@link ConversationTurnEventService} 里，是为了
- * 打断一个真实的 Spring 循环依赖：事件服务需要卡片服务来分派 acp_elicitation，
- * 而卡片服务只是想在卡片进终态时推一条事件给浏览器。让两者都依赖这个更小的
- * 出口，依赖方向就是单向的。
+ * <p>Extracted into its own component instead of staying inside {@link ConversationTurnEventService}
+ * to break a real Spring circular dependency: the event service needs the card service to dispatch
+ * acp_elicitation, while the card service only wants to push an event to the browser when a card
+ * reaches a terminal state. Having both depend on this smaller outlet makes the dependency direction
+ * one-way.
  */
 @Component
 public class ConversationBrowserEventPublisher {
@@ -31,8 +32,9 @@ public class ConversationBrowserEventPublisher {
             LoggerFactory.getLogger(ConversationBrowserEventPublisher.class);
 
     /**
-     * 服务端直推事件的序号基于时间，避免与 Runtime 每轮从 1 递增的 eventSeq
-     * 撞号 —— 前端按 (turnId, eventSeq) 去重，撞号会让事件被当成重复丢弃。
+     * Server-pushed event sequence numbers are time-based to avoid colliding with the runtime's
+     * eventSeq, which increments from 1 each turn — the frontend deduplicates by (turnId, eventSeq),
+     * and a collision would make events get dropped as duplicates.
      */
     private static final AtomicLong SERVER_PUSHED_EVENT_SEQ =
             new AtomicLong(System.currentTimeMillis());
@@ -104,7 +106,7 @@ public class ConversationBrowserEventPublisher {
         displaySender.shutdownNow();
     }
 
-    /** 推送一条已落库事件（沿用 Runtime 上报的 eventSeq）。 */
+    /** Push a persisted event (reusing the eventSeq reported by the runtime). */
     public void publish(long tenantId, long conversationId, long turnId, long eventSeq,
             String eventType, String payloadJson) {
         publish(tenantId, conversationId, turnId, 0, eventSeq, eventType, payloadJson);
@@ -163,23 +165,24 @@ public class ConversationBrowserEventPublisher {
     }
 
     /**
-     * 推送一条轮次状态事件（取消等需要前端立即感知终结态的场景）。
+     * Push a turn status event (for scenarios like cancellation where the frontend must learn the
+     * terminal state immediately).
      *
-     * <p>信封在这里统一构造，避免每个调用方各自手拼这段 JSON。
+     * <p>The envelope is built here in one place so callers do not each hand-assemble this JSON.
      */
     public void publishStatusEvent(long tenantId, long conversationId, long turnId, String status) {
         publishServerEvent(tenantId, conversationId, turnId, "status",
                 "{\"type\":\"status\",\"status\":\"" + status + "\"}");
     }
 
-    /** 推送一条服务端直生成、不落库的事件（取消、卡片终态等）。 */
+    /** Push a server-generated event that is not persisted (cancellation, card terminal states, etc.). */
     public void publishServerEvent(long tenantId, long conversationId, long turnId,
             String eventType, String payloadJson) {
         publish(tenantId, conversationId, turnId,
                 SERVER_PUSHED_EVENT_SEQ.incrementAndGet(), eventType, payloadJson);
     }
 
-    /** 业务控制消息保留原有完整推送，不迁入可丢弃的展示通知。 */
+    /** Business control messages keep their original full push and do not migrate to droppable display notifications. */
     public static boolean isBusinessControlType(String eventType) {
         if (eventType == null) {
             return false;
@@ -190,7 +193,8 @@ public class ConversationBrowserEventPublisher {
     }
 
     /**
-     * 有界展示通知：只带引用与状态，客户端按摘要接口串行续读，正文永不走推送通道。
+     * Bounded display notification: carries only references and state; the client continues reading
+     * serially via the summary API, and content never goes through the push channel.
      */
     public void publishDisplayAvailable(long conversationId, long turnId, long eventId,
             long publicationSeq, String state, String preparationStatus, String eventType) {

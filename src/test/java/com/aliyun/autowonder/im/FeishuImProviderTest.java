@@ -37,7 +37,7 @@ class FeishuImProviderTest {
         server.start();
         try {
             var provider = new FeishuImProvider(configs, json, new OkHttpClient(), "http://127.0.0.1:" + server.getAddress().getPort());
-            provider.send(new ImSendCommand("FEISHU", "user-123", "指派提醒", "**新工单**"));
+            provider.send(new ImSendCommand("FEISHU", "user-123", "Assignment reminder", "**Submitted work item**"));
             assertEquals("cli_test", json.readTree(authBody.get()).path("app_id").asText());
             assertEquals("test-secret", json.readTree(authBody.get()).path("app_secret").asText());
             assertEquals("Bearer test-token", authorization.get());
@@ -45,7 +45,7 @@ class FeishuImProviderTest {
             var body = json.readTree(messageBody.get());
             assertEquals("user-123", body.path("receive_id").asText());
             assertEquals("post", body.path("msg_type").asText());
-            assertTrue(body.path("content").asText().contains("新工单"));
+            assertTrue(body.path("content").asText().contains("Submitted work item"));
         } finally { server.stop(0); }
     }
 
@@ -96,7 +96,7 @@ class FeishuImProviderTest {
             // The constructor value stays the fallback; the configured address must win.
             var provider = new FeishuImProvider(configs, new ObjectMapper(), new OkHttpClient(), "http://127.0.0.1:1");
 
-            provider.send(new ImSendCommand("FEISHU", "user-123", "指派提醒", "**新工单**"));
+            provider.send(new ImSendCommand("FEISHU", "user-123", "Assignment reminder", "**Submitted work item**"));
 
             assertEquals(1, authCalls.get());
             assertEquals(1, messageCalls.get());

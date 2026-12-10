@@ -28,7 +28,7 @@ export function TableCard({ children, footer, className, flush }: {
   );
 }
 
-/** Prototype table footer: 「共 N 条」 on the left, small pager on the right.
+/** Prototype table footer: "N items in total" on the left, small pager on the right.
  * `totalText` overrides the default total label for pages whose existing i18n key
  * carries more specific plural wording than the shared `table.total`. */
 export function TableFooter({ total, page, pageSize, onPageChange, onPageSizeChange, totalText }: {

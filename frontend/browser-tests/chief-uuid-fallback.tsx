@@ -9,9 +9,9 @@ import { apiClient } from '../src/shared/api/client';
 import { ChiefOfStaff } from '../src/features/chiefOfStaff/ChiefOfStaff';
 import { DispatchGuidanceInput } from '../src/features/workitem/components/DispatchGuidanceInput';
 
-// 真实 ChiefOfStaff / DispatchGuidanceInput + 内存 stub 后端（真实 Chrome）。
-// 发送前的 id/key 生成完全走产品实现（createUuidV4），stub 只记录请求并返回固定数据；
-// 页面加载时的 Web Crypto 能力由浏览器运行环境决定，运行器只读取不修改（除显式模拟场景的 init script）。
+// Real ChiefOfStaff / DispatchGuidanceInput + in-memory stub backend (real Chrome).
+// Pre-send id/key generation goes entirely through the product implementation (createUuidV4); the stub only records requests and returns fixed data;
+// Web Crypto capabilities at page load are determined by the browser runtime; the runner only reads them and never modifies them (except via init scripts for explicit simulation scenarios).
 const panel = new URLSearchParams(window.location.search).get('panel') || 'chief';
 const DISPATCH_ID = 55;
 const CONVERSATION_ID = 101;

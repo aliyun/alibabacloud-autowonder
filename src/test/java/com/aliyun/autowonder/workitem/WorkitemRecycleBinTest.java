@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/** 回收站（垃圾站）能力：删除 → 回收站查询 → 恢复 → 产物随工单恢复可见。 */
+/** Recycle bin capability: delete -> recycle bin query -> restore -> artifacts become visible again with the work item. */
 class WorkitemRecycleBinTest {
 
     WorkitemDao workitemDao;
@@ -71,7 +71,7 @@ class WorkitemRecycleBinTest {
         WorkitemDO w = new WorkitemDO();
         w.setId(id);
         w.setTenantId(100L);
-        w.setTitle("误删的工单");
+        w.setTitle("Accidentally deleted work item");
         w.setContentMd("body");
         w.setWorkType("REQ");
         w.setVersion(version);
@@ -84,7 +84,7 @@ class WorkitemRecycleBinTest {
 
     @Test
     void deleteRecordsDeletionThenRecycledListReturnsItWithDeletedAt() {
-        // 删除
+        // Delete
         WorkitemDO beforeDelete = workitem(5L, 3, 0);
         when(workitemDao.findById(5L)).thenReturn(beforeDelete);
         when(externalWorkitemLinkDao.listByWorkitem(100L, 5L)).thenReturn(List.of());
@@ -93,7 +93,7 @@ class WorkitemRecycleBinTest {
         service.delete(5L, 100L, 7L);
         verify(workitemDao).softDelete(5L, 100L, 3, 7L);
 
-        // 回收站查询：按删除时间倒序返回，携带 deletedAt 与删除前状态
+        // Recycle bin query: returned by deletion time descending, carrying deletedAt and the pre-deletion status
         Date deletedAt = new Date();
         WorkitemDO recycled = workitem(5L, 4, 1);
         recycled.setDeletedAt(deletedAt);
@@ -158,7 +158,7 @@ class WorkitemRecycleBinTest {
 
     @Test
     void listRecycledBlankKeywordBecomesNullAndPagingIsClamped() {
-        // 空白关键词按无关键词处理；page/size 越界被夹到合法范围
+        // A blank keyword is treated as no keyword; out-of-range page/size are clamped to valid bounds
         when(workitemDao.countRecycled(100L, null, null, null, null, null)).thenReturn(0L);
         when(workitemDao.listRecycled(100L, null, null, null, null, null, 0, 20))
                 .thenReturn(List.of());
@@ -171,7 +171,7 @@ class WorkitemRecycleBinTest {
 
     @Test
     void listRecycledOverflowingNumericKeywordFallsBackToTextMatch() {
-        // 纯数字但超出 long 范围：不能用 ID 等值匹配，退回标题模糊匹配
+        // Numeric but beyond the long range: no ID equality match; fall back to fuzzy title matching
         String keyword = "99999999999999999999";
         when(workitemDao.countRecycled(100L, null, null, null, keyword, null)).thenReturn(0L);
         when(workitemDao.listRecycled(100L, null, null, null, keyword, null, 200, 200))
@@ -185,7 +185,7 @@ class WorkitemRecycleBinTest {
 
     @Test
     void normalListStillExcludesDeletedWorkitems() {
-        // 回归：常规列表查询不走回收站 SQL，仍只返回 is_deleted=0
+        // Regression: the regular list query does not use recycle bin SQL and still returns only is_deleted=0
         when(workitemDao.count(eq(100L), isNull(), isNull(), any(), isNull(), isNull(), eq(false),
                 isNull(), eq(7L), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), eq(false)))
                 .thenReturn(0L);
@@ -239,7 +239,7 @@ class WorkitemRecycleBinTest {
 
     @Test
     void restoreAlreadyRestoredWorkitemThrows13009() {
-        // 重复恢复：工单已 is_deleted=0，返回明确错误而不是静默成功
+        // Repeated restore: the work item already has is_deleted=0; return an explicit error instead of silent success
         when(workitemDao.findByIdIncludingDeleted(5L)).thenReturn(workitem(5L, 5, 0));
 
         BizException ex = assertThrows(BizException.class, () -> service.restore(5L, 100L, 7L));
@@ -263,7 +263,7 @@ class WorkitemRecycleBinTest {
 
     @Test
     void restoreVersionConflictThrows13005() {
-        // 并发恢复：读到 is_deleted=1 但乐观锁更新被抢先恢复方消耗，返回版本冲突
+        // Concurrent restore: is_deleted=1 was read but the optimistic-lock update was consumed by the faster restorer; return a version conflict
         when(workitemDao.findByIdIncludingDeleted(5L)).thenReturn(workitem(5L, 4, 1));
         when(workitemDao.restore(5L, 100L, 4, 7L)).thenReturn(0);
 

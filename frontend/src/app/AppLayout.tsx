@@ -30,7 +30,7 @@ const { Text } = Typography;
 
 const SIDEBAR_COLLAPSED_KEY = 'autowonder.sidebar.collapsed';
 
-/** ≤1080 轨道强制收起为图标轨道（56）；设置面板仍在设置时内联，更窄再由 Sidebar 切浮层。 */
+/** ≤1080 forces the rail to collapse into the icon rail (56); the settings panel stays inline while in Settings, and Sidebar switches it to an overlay at narrower widths. */
 const COMPACT_NAV_QUERY = '(max-width: 1080px)';
 
 function subscribeCompactNav(callback: () => void) {
@@ -50,12 +50,12 @@ function useCompactNav() {
   return useSyncExternalStore(subscribeCompactNav, getCompactNavSnapshot, () => false);
 }
 
-// 原型 05 工单详情 / 12 定时任务运行详情 / 43 个人工作台 / 14 SDLC 详情自带整页画布（内部按块分块）；
-// 数据洞察由多个自带边框的 panel 组成，外层不再套全局页框（2026-11-21 用户要求去掉最外层框）。
+// Prototypes 05 work item detail / 12 scheduled task run detail / 43 personal workbench / 14 SDLC detail bring their own full-page canvas (split into blocks internally);
+// data insights consist of multiple panels with their own borders, so no global page frame wraps them (2026-11-21: user asked to remove the outermost frame).
 const FRAMELESS_ROUTES = [
   /^\/workitems\/[1-9]\d*\/?$/, /^\/scheduled-task-runs\/[1-9]\d*\/?$/, /^\/scheduled-tasks\/[1-9]\d*\/?$/,
   /^\/workbench\/?$/, /^\/sdlcs\/[1-9]\d*\/?$/, /^\/insights\/?$/, /^\/profile\/settings\/?$/,
-  // 设置中心自带二级导航与画布，外层不再套 .aw-content-frame。
+  // The settings center brings its own secondary navigation and canvas; no .aw-content-frame wrapper.
   /^\/settings(?:\/|$)/,
   /^\/agents\/?$/, /^\/agents\/new\/?$/, /^\/agents\/reviews\/?$/,
   /^\/executors\/?$/, /^\/squads\/?$/, /^\/repos\/?$/, /^\/memories\/?$/, /^\/skills\/?$/,
@@ -65,7 +65,7 @@ const FRAMELESS_ROUTES = [
 
 function readCollapsedPref(): boolean {
   try {
-    // 34j：默认展开轨道；仅显式收起过（'1'）才保持收起。
+    // 34j: the rail is expanded by default; it stays collapsed only if explicitly collapsed before ('1').
     return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
   } catch {
     return false;
@@ -285,7 +285,7 @@ export function AppLayout({ helpCenter = false }: { helpCenter?: boolean }) {
             : <section className="aw-content-frame" aria-label={t('navigation.content')}><Outlet /></section>}
         </main>
       </div>
-      {/* 已登录且有当前空间时挂唯一提醒宿主；身份变化由宿主自行重建隔离状态。 */}
+      {/* Mount the single reminder host when signed in with a current workspace; on identity changes the host rebuilds its isolated state itself. */}
       {!helpCenter && user && currentWorkspace && <NotificationReminderHost />}
     </div>
   );

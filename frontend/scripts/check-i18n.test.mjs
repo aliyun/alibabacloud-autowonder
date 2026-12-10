@@ -1,3 +1,6 @@
+// NOTE: Chinese strings in this file are intentional test fixtures for the
+// Han-text detector and resource-pair validator; they must stay Chinese so the
+// checker keeps proving it detects Chinese UI copy. Do not translate them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

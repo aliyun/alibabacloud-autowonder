@@ -1,16 +1,16 @@
--- 会话执行展示：实时/历史队列隔离与持久扫描进度（59314 实时性回归修复）。
--- Additive only: 原始事件表、历史正文与派生的已发布内容都不改写。
+-- Conversation execution display: realtime/history queue isolation and persistent scan progress (59314 realtime regression fix).
+-- Additive only: the raw event table, historical bodies, and derived published content are never rewritten.
 
 ALTER TABLE conversation_event_display
   ADD COLUMN queue_class VARCHAR(16) NOT NULL DEFAULT 'REALTIME';
 
--- 升级已有 PREPARING 时只按年龄做保守二分：gmt_create 在 30 分钟内的视为
--- 「活动轮次或刚终态未排空」，保留实时优先级；更早的进入历史通道。
--- 该 30 分钟窗口只是升级时刻的一次性启发式，不是运行期规则：
---   * 运行期「被打开的轮次」由读取时的 promoteTurn 提升为 INTERACTIVE；
---   * 「刚终态未排空」留在 REALTIME 队列继续被实时 tick 消化；
--- 因此窗口只影响升级瞬间的积压分类，调小窗口只会让更多旧积压进入历史通道，
--- 不会让新会话排到积压之后。A8 升级验证需观察该窗口内的轮次是否及时排空。
+-- When upgrading existing PREPARING rows, apply only a conservative age-based split: rows with gmt_create within 30 minutes are treated as
+-- "an active turn or just reached a terminal state and not yet drained" and keep realtime priority; older ones enter the history channel.
+-- This 30-minute window is a one-time heuristic at upgrade time, not a runtime rule:
+--   * at runtime, "opened turns" are promoted to INTERACTIVE by promoteTurn on read;
+--   * "just terminal, not yet drained" rows stay in the REALTIME queue and continue to be consumed by the realtime tick;
+-- so the window only affects backlog classification at the upgrade instant; shrinking it only sends more old backlog into the history channel
+-- and never queues new conversations behind the backlog. A8 upgrade verification should observe whether turns within this window drain promptly.
 UPDATE conversation_event_display
    SET queue_class = CASE
          WHEN gmt_create >= DATE_SUB(NOW(3), INTERVAL 30 MINUTE) THEN 'REALTIME'
@@ -18,21 +18,21 @@ UPDATE conversation_event_display
        END
  WHERE status = 'PREPARING';
 
--- 认领索引与 listClaimableIdsByClass 的 ORDER BY (turn_id DESC, id ASC) 对齐，
--- 避免在全部 PREPARING 行上 filesort。
+-- The claim index aligns with listClaimableIdsByClass's ORDER BY (turn_id DESC, id ASC),
+-- avoiding a filesort over all PREPARING rows.
 ALTER TABLE conversation_event_display
   ADD KEY idx_display_claim_class (status, queue_class, turn_id, id),
   ADD KEY idx_display_turn_class (tenant_id, conversation_id, turn_id, status, queue_class);
 
--- 后台历史发现的有界扫描 checkpoint：只记录原始表主键范围与高水位，
--- 每个实例共享同一进度行，重启/多实例都不会退回全表扫描。
--- 注意：本迁移发布前若在本地/测试环境执行过草稿版本，CREATE TABLE IF NOT EXISTS
--- 不会为已存在的表补 quiet_until，需要先 DROP TABLE conversation_event_display_scan
--- 再重跑本文件，或手工执行：
+-- Bounded scan checkpoint for background history discovery: records only the raw table primary-key range and high-water mark;
+-- all instances share the same progress row, so restarts/multiple instances never fall back to a full-table scan.
+-- Note: if a draft version of this migration was run in local/test environments before release, CREATE TABLE IF NOT EXISTS
+-- will not add quiet_until to an existing table; you must DROP TABLE conversation_event_display_scan first
+-- and re-run this file, or manually execute:
 --   ALTER TABLE conversation_event_display_scan
 --     ADD COLUMN quiet_until DATETIME(3) NULL AFTER generation;
--- quiet_until：最近一轮完整扫描没有补建任何行时顺延下一次后台扫描，
--- 避免 3.56M 规模下每 2 秒都从 0 做一遍全表主键遍历。
+-- quiet_until: when the latest full scan added no rows, postpone the next background scan,
+-- avoiding a full primary-key traversal from 0 every 2 seconds at the 3.56M scale.
 CREATE TABLE IF NOT EXISTS conversation_event_display_scan (
   scan_key VARCHAR(32) NOT NULL,
   last_raw_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -41,4 +41,4 @@ CREATE TABLE IF NOT EXISTS conversation_event_display_scan (
   quiet_until DATETIME(3) NULL,
   gmt_modified DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (scan_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会话展示历史发现进度';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Conversation display history discovery progress';

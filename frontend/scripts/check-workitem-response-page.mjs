@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react';
 import { chromium } from 'playwright';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const accessibility = process.argv.includes('--accessibility');
+// The non-ASCII (Chinese) marker in the content below is deliberate: it verifies exact Unicode payload roundtrip through real HTTP/Axios/JSON.
 const content = 'Exact payload marker 中文 embedded {"checkpointSeq":17900000000000001}. '.repeat(256);
 const items = Array.from({ length: 120 }, (_, i) => ({ id: `1790000000000${String(120 - i).padStart(4, '0')}`, type: 'comment', authorName: 'Synthetic user', isAgent: false, gmtCreate: '2026-10-26T01:00:00Z', content: `${i}: ${content}`, interactions: [] }));
 const wire = JSON.stringify({ success: true, data: items }).replace(/"id":"(\d+)"/g, '"id":$1');

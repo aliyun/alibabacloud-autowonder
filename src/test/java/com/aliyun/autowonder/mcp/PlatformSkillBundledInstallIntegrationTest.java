@@ -37,17 +37,18 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 官方内置包安装链路的真实服务集成测试：SkillService 与 SkillPackageService 使用真实实现，
- * 只有 DAO 与对象存储用替身，确保安装包类型校验真实参与，而不是被 mock 掩盖。
+ * Real-service integration test of the official bundled-package install path: SkillService and
+ * SkillPackageService use real implementations; only the DAOs and object storage are stand-ins, so
+ * install-package type validation genuinely participates instead of being masked by mocks.
  */
 class PlatformSkillBundledInstallIntegrationTest {
 
     private static final long WORKSPACE_ID = 100L;
     private static final long USER_ID = 7L;
     private static final String SKILL_MD = "---\nname: initialize-autowonder-workspace\n"
-            + "description: AutoWonder 工作空间初始化\n---\n# AutoWonder 工作空间初始化\n";
+            + "description: AutoWonder Workspace Initialization\n---\n# AutoWonder Workspace Initialization\n";
 
-    /** 记录上传次数，用于断言重复安装不会重新打包上传。 */
+    /** Counts uploads, to assert a repeated install does not re-package and re-upload. */
     static class CountingStorage extends InMemoryObjectStorage {
         private int puts;
 
@@ -156,7 +157,7 @@ class PlatformSkillBundledInstallIntegrationTest {
         return installPlatformSkill(PlatformSkillCatalog.ONBOARDING_SKILL_ID);
     }
 
-    /** 模拟空间内同类型技能超过 100 条：列表首页只返回无关记录，目标记录落在分页之外。 */
+    /** Simulates more than 100 same-type skills in the workspace: the first list page returns only unrelated records, so the target record falls outside the page. */
     private ArrayList<SkillDO> unrelatedFirstPage() {
         ArrayList<SkillDO> page = new ArrayList<>();
         for (int i = 0; i < 100; i++) {
@@ -200,7 +201,7 @@ class PlatformSkillBundledInstallIntegrationTest {
         SkillVO second = (SkillVO) installOnboardingSkill();
 
         assertEquals(first.getId(), second.getId());
-        assertEquals(putsAfterFirstInstall, storage.puts, "重复安装不得重新上传安装包");
+        assertEquals(putsAfterFirstInstall, storage.puts, "a repeated install must not re-upload the install package");
         assertEquals(1, rows.size());
         verify(skillDao, times(1)).insert(any(SkillDO.class));
     }
@@ -231,7 +232,7 @@ class PlatformSkillBundledInstallIntegrationTest {
 
         BizException failure = assertThrows(BizException.class, () -> skillPackageService.uploadMcpPackage(
                 "initialize-autowonder-workspace.zip", archive,
-                PlatformSkillCatalog.LEGACY_PLATFORM_SKILL_TYPE, "AutoWonder 工作空间初始化", "desc",
+                PlatformSkillCatalog.LEGACY_PLATFORM_SKILL_TYPE, "AutoWonder Workspace Initialization", "desc",
                 null, null, WORKSPACE_ID));
 
         assertEquals(ErrorCode.PARAM_INVALID.getCode(), failure.getCode());

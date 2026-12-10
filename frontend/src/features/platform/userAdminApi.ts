@@ -109,7 +109,7 @@ export async function getUserAdminList(params: UserAdminListParams): Promise<Use
   return resp.data;
 }
 
-/** 注册审核：通过转正常状态，拒绝复用逻辑删除。 */
+/** Registration review: approval moves the user to normal status; rejection reuses the logical delete. */
 export async function reviewUserRegistration(
   userId: number,
   decision: RegistrationReviewDecision,
@@ -118,7 +118,7 @@ export async function reviewUserRegistration(
   return resp.data;
 }
 
-/** 平台级个人空间创建授权；全局开启时服务端拒绝。 */
+/** Platform-level personal workspace creation permission; the server rejects it when globally enabled. */
 export async function updateUserWorkspaceCreationPermission(
   userId: number,
   allowed: boolean,

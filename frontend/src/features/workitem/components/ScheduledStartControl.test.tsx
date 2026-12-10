@@ -31,19 +31,19 @@ describe('ScheduledStartControl', () => {
   it('shows the planned time with modify/execute-now/cancel actions for scheduled agent workitems', () => {
     renderControl({});
 
-    expect(screen.getByText('计划执行')).toBeInTheDocument();
-    expect(screen.getByText('到点自动开始')).toBeInTheDocument();
+    expect(screen.getByText('Scheduled start')).toBeInTheDocument();
+    expect(screen.getByText('Starts automatically on schedule')).toBeInTheDocument();
     expect(screen.getByTestId('schedule-start-control')).not.toHaveClass('is-overdue');
-    expect(screen.getByRole('button', { name: /修\s*改/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '立即执行' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '取消定时' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Execute now' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancel schedule' })).toBeInTheDocument();
   });
 
   it('flags a schedule whose time has already passed as overdue and not started', () => {
     renderControl({ scheduledStartAt: '2020-09-01T02:00:00Z' });
 
-    expect(screen.getByText('计划执行已到时间')).toBeInTheDocument();
-    expect(screen.getByText('尚未开始')).toBeInTheDocument();
+    expect(screen.getByText('Scheduled time reached')).toBeInTheDocument();
+    expect(screen.getByText('Not started yet')).toBeInTheDocument();
     expect(screen.getByTestId('schedule-start-control')).toHaveClass('is-overdue');
   });
 
@@ -66,7 +66,7 @@ describe('ScheduledStartControl', () => {
     useAuthStore.setState({ accessLevel: 'ADMIN' });
     renderControl({});
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '立即执行' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Execute now' }));
 
     await waitFor(() => expect(body).toMatchObject({ executeNow: true }));
   });
@@ -82,7 +82,7 @@ describe('ScheduledStartControl', () => {
     useAuthStore.setState({ accessLevel: 'ADMIN' });
     renderControl({});
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '取消定时' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Cancel schedule' }));
 
     await waitFor(() => expect(body).toMatchObject({ scheduledStartAt: null }));
   });
@@ -90,9 +90,9 @@ describe('ScheduledStartControl', () => {
   it('opens the edit modal with a time picker when modify is clicked', async () => {
     renderControl({});
 
-    await userEvent.setup().click(screen.getByRole('button', { name: /修\s*改/ }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Edit' }));
 
-    expect(await screen.findByText('修改计划执行时间')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /保\s*存/ })).toBeInTheDocument();
+    expect(await screen.findByText('Edit scheduled start time')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
   });
 });

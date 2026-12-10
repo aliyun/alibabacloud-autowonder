@@ -13,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * 分类维护是管理员操作，必须显式声明 ADMIN；查询端点不声明方法级注解，
- * 继承类级 READ_ONLY（可见性与能力库查看一致）。
+ * Category maintenance is an administrator operation and must explicitly declare ADMIN; query endpoints declare no method-level annotation,
+ * inheriting the class-level READ_ONLY (visibility consistent with viewing the skill library).
  */
 class CategoryControllerPermissionTest {
 
@@ -23,7 +23,7 @@ class CategoryControllerPermissionTest {
         RequireWorkspaceAccess classLevel = CategoryController.class.getAnnotation(RequireWorkspaceAccess.class);
         assertNotNull(classLevel);
         assertEquals(WorkspaceAccessLevel.READ_ONLY, classLevel.value());
-        assertEquals("查看分类", classLevel.action());
+        assertEquals("view categories", classLevel.action());
     }
 
     @Test
@@ -34,21 +34,21 @@ class CategoryControllerPermissionTest {
 
         for (Method endpoint : readEndpoints) {
             assertNull(endpoint.getAnnotation(RequireWorkspaceAccess.class),
-                    endpoint.getName() + " 不应声明方法级权限注解，须继承类级 READ_ONLY");
+                    endpoint.getName() + " must not declare a method-level access annotation; it must inherit the class-level READ_ONLY");
         }
     }
 
     @Test
     void maintenanceEndpointsRequireAdmin() throws NoSuchMethodException {
         assertAdmin(CategoryController.class.getMethod("create",
-                com.aliyun.autowonder.category.dto.CreateCategoryRequest.class), "创建分类");
-        assertAdmin(CategoryController.class.getMethod("update", Long.class, JsonNode.class), "更新分类");
-        assertAdmin(CategoryController.class.getMethod("delete", Long.class), "删除分类");
+                com.aliyun.autowonder.category.dto.CreateCategoryRequest.class), "create a category");
+        assertAdmin(CategoryController.class.getMethod("update", Long.class, JsonNode.class), "update a category");
+        assertAdmin(CategoryController.class.getMethod("delete", Long.class), "delete a category");
     }
 
     private void assertAdmin(Method endpoint, String action) {
         RequireWorkspaceAccess access = endpoint.getAnnotation(RequireWorkspaceAccess.class);
-        assertNotNull(access, endpoint.getName() + " 必须声明方法级权限注解");
+        assertNotNull(access, endpoint.getName() + " must declare a method-level access annotation");
         assertEquals(WorkspaceAccessLevel.ADMIN, access.value(), endpoint.getName());
         assertEquals(action, access.action(), endpoint.getName());
     }

@@ -45,7 +45,7 @@
         WHERE id = #{id} AND status = 'PENDING'
     </update>
 
-    <!-- Physical delete per product requirement (撤销后申请记录删除). The status guard keeps a
+    <!-- Physical delete per product requirement (the request record is deleted after cancellation). The status guard keeps a
          concurrently approved/rejected request alive and reports the lost race as 0 rows. -->
     <delete id="deletePendingById">
         DELETE FROM workspace_access_request

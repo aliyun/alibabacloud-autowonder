@@ -6,9 +6,10 @@ import lombok.Setter;
 import java.io.Serializable;
 
 /**
- * 一次登录发起的服务端状态：回调时必须一次性消费，用于请求关联（SAML InResponseTo）、
- * nonce 与 PKCE 校验（OIDC）。受保护的多身份绑定与登录入口共用本状态，靠 purpose 区分，
- * 绑定态额外携带发起绑定的已登录用户，回调时以该用户为目标建立绑定。
+ * Server-side state of one login initiation: must be consumed exactly once at callback time, used for
+ * request correlation (SAML InResponseTo), nonce, and PKCE verification (OIDC). Protected multi-identity
+ * binding shares this state with the login entry, distinguished by purpose; binding mode additionally
+ * carries the signed-in user who started the binding, and the callback creates the binding for that user.
  */
 @Getter
 @Setter
@@ -24,6 +25,6 @@ public class FederationLoginState implements Serializable {
     private String nonce;
     private String codeVerifier;
     private String redirectUri;
-    /** 已校验的站内回跳目标；为空表示登录后按默认导航。 */
+    /** Validated same-site return target; empty means default navigation after login. */
     private String returnPath;
 }

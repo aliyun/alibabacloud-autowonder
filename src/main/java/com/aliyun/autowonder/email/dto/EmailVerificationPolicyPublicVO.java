@@ -6,7 +6,7 @@ import lombok.Setter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 公开安全投影：不含管理员配置细节，仅启用状态、允许后缀与验证码交互参数。 */
+/** Public safe projection: no admin configuration details, only the enabled state, allowed suffixes and code interaction parameters. */
 @Getter
 @Setter
 public class EmailVerificationPolicyPublicVO {

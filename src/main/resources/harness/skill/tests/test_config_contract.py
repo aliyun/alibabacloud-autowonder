@@ -43,7 +43,7 @@ class ConfigContractTest(unittest.TestCase):
             validator.validate(self.data, instantiated=True)
         def replace(value):
             if isinstance(value, str):
-                return validator.TOKEN.sub("项目配置说明", value)
+                return validator.TOKEN.sub("Project configuration notes", value)
             if isinstance(value, list):
                 return [replace(v) for v in value]
             if isinstance(value, dict):
@@ -63,8 +63,8 @@ class ConfigContractTest(unittest.TestCase):
 
     def test_multiple_templates_with_identical_shared_skills(self):
         other = copy.deepcopy(self.data[0])
-        other["template"]["name"] += "副本"
-        other["squad"]["name"] += "副本"
+        other["template"]["name"] += " Copy"
+        other["squad"]["name"] += " Copy"
         other = json.loads(json.dumps(other, ensure_ascii=False).replace("AW_AUTO_", "AW_AUTO_SECOND_"))
         self.assertEqual(validator.validate(self.data + [other]), 2)
         other["skills"][0]["files"]["SOURCE.md"] += "changed"

@@ -145,7 +145,7 @@ class FeishuSharedInboxTest {
                 eq("FEISHU:" + bindingId + ":om_ok"), anyString());
         assertEquals("DONE", f.jdbc.queryForObject(
                 "SELECT status FROM feishu_message_inbox WHERE message_id='om_config_changed'", String.class));
-        assertEquals("路由已变更，消息未处理", f.jdbc.queryForObject(
+        assertEquals("The route has changed; the message was not processed", f.jdbc.queryForObject(
                 "SELECT last_error FROM feishu_message_inbox WHERE message_id='om_config_changed'", String.class));
         assertEquals("DONE", f.jdbc.queryForObject(
                 "SELECT status FROM feishu_message_inbox WHERE message_id='om_binding_changed'", String.class));

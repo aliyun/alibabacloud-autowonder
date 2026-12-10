@@ -1,4 +1,4 @@
-/* 新空间 Chief 初始化引导：PENDING 居中卡 + 单面板（讲解条在 Chief 面板内）与蒙版（原型 37b）。 */
+/* New-workspace Chief initialization guide: PENDING centered card + single panel (explainer strip inside the Chief panel) with a mask (prototype 37b). */
 
 body.aw-guide-lock { overflow: hidden; }
 
@@ -11,7 +11,7 @@ body.aw-guide-lock { overflow: hidden; }
   -webkit-backdrop-filter: blur(2px);
 }
 
-/* ---------- PENDING 起步卡：唯一的独立浮层，绝不与 Chief 面板同时出现 ---------- */
+/* ---------- PENDING starter card: the only standalone overlay, never shown together with the Chief panel ---------- */
 .aw-guide-card {
   position: fixed;
   top: 50%;
@@ -39,7 +39,7 @@ body.aw-guide-lock { overflow: hidden; }
   color: var(--aw-text-3);
 }
 
-/* ---------- 三段进度：起步卡与讲解条共用 ---------- */
+/* ---------- Three-step progress: shared by the starter card and the explainer strip ---------- */
 .aw-guide-stepper { display: flex; align-items: center; margin: 10px 0 14px; }
 .aw-guide-stepper-part { display: inline-flex; align-items: center; min-width: 0; flex: 0 1 auto; }
 .aw-guide-stepper-line { flex: 1 1 12px; min-width: 10px; height: 1px; margin: 0 8px; background: var(--aw-border); }
@@ -82,7 +82,7 @@ body.aw-guide-lock { overflow: hidden; }
 }
 .aw-guide-stepper-step.is-done .aw-guide-stepper-dot svg { width: 10px; height: 10px; }
 
-/* ---------- 起步卡内容 ---------- */
+/* ---------- Starter card content ---------- */
 .aw-guide-card h2 {
   display: flex;
   align-items: center;
@@ -151,8 +151,8 @@ body.aw-guide-lock { overflow: hidden; }
 .aw-guide-never:hover { color: var(--aw-text-2); text-decoration: underline; }
 .aw-guide-never:focus-visible { outline: 2px solid var(--aw-accent); outline-offset: 2px; border-radius: 3px; }
 
-/* ---------- 单面板：Chief 抬到蒙版之上，讲解条固定在面板顶部 ---------- */
-/* 只有非 PENDING 才抬升；PENDING 的面板由引导层强制关闭，不参与层级竞争。 */
+/* ---------- Single panel: Chief raised above the mask, explainer strip pinned to the panel top ---------- */
+/* Only non-PENDING raises it; the PENDING panel is force-closed by the guide layer and does not compete for z-index. */
 .aw-chief.aw-chief-guide-focus { z-index: 1050; }
 .aw-chief-guide .aw-chief-launch { display: none; }
 .aw-chief-guide .aw-chief-guide-panel { box-shadow: 0 12px 55px #0003; resize: none; }
@@ -191,7 +191,7 @@ body.aw-guide-lock { overflow: hidden; }
 .aw-guide-strip-line.is-warn { color: var(--aw-warning-deep); }
 .aw-guide-strip-line.is-warn > svg { color: var(--aw-warning-deep); }
 
-/* 阶段 3 的输入框徽标 ② 保留；面板徽标 ① 已移除。 */
+/* The phase-3 input badge ② is kept; the panel badge ① has been removed. */
 .aw-chief-composer[data-guide-spot='send'] {
   position: relative;
   border-radius: 8px;
@@ -216,7 +216,7 @@ body.aw-guide-lock { overflow: hidden; }
   box-shadow: 0 0 0 3px var(--aw-panel), 0 4px 10px rgba(0, 0, 0, .22);
 }
 
-/* ---------- Chief 准备区（子步 0 生成并复制 / 子步 1 等待上线） ---------- */
+/* ---------- Chief preparation area (substep 0 generate and copy / substep 1 wait for online) ---------- */
 .aw-chief-setup-guided .ant-btn,
 .aw-chief-setup-guided .ant-select,
 .aw-chief-setup-guided .ant-segmented { margin: 0; }
@@ -322,7 +322,7 @@ body.aw-guide-lock { overflow: hidden; }
 .aw-chief-setup-status .ant-btn { margin-left: auto; }
 .aw-chief-setup-hint { margin: 0; font-size: 11px; line-height: 17px; color: var(--aw-text-3); }
 
-/* ---------- 面板未打开时的独立 notice 与确认弹窗 ---------- */
+/* ---------- Standalone notice and confirmation dialog when the panel is not open ---------- */
 .aw-guide-notice {
   position: fixed;
   left: 18px;
@@ -367,7 +367,7 @@ body.aw-guide-lock { overflow: hidden; }
 .aw-guide-dialog .ant-alert { margin-top: 10px; }
 .aw-guide-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
-/* ---------- 窄屏（≤720）：起步卡下沉为底部面板，引导面板占满可视区 ---------- */
+/* ---------- Narrow screens (≤720): the starter card sinks into a bottom panel, the guide panel fills the viewport ---------- */
 @media (max-width: 720px) {
   .aw-guide-card {
     top: auto;

@@ -12,20 +12,20 @@ Send this exact copyable template. Do not replace the first field with region
 choices and do not add environment, source, tags, or backend questions.
 
 ```text
-请复制下面的模板并填写：
+Copy the template below and fill it in:
 
-请提供部署区域，比如北京、杭州：
-部署拓扑：（多可用区，推荐 / 单可用区）
-阿里云账号 UID：
-公网访问来源 CIDR：（填写“自动识别”或具体 CIDR）
-接入方式：（无域名 / 有域名无证书 / 有域名和证书）
-域名：（无域名时填写“无”）
-网络 CIDR：（填写“自动建议”或 VPC CIDR、两个交换机 CIDR；单区业务仍需双区 ALB 入口）
+Please provide the deployment region, for example Beijing or Hangzhou:
+Deployment topology: (multi-AZ, recommended / single-AZ)
+Alibaba Cloud account UID:
+Public access source CIDR: (enter “auto-detect” or a specific CIDR)
+Access method: (no domain / domain without certificate / domain with certificate)
+Domain: (enter “none” when there is no domain)
+Network CIDR: (enter “auto-suggest” or a VPC CIDR and two vSwitch CIDRs; single-zone business still requires a dual-zone ALB ingress)
 ```
 
 Accept Alibaba Cloud public-cloud region IDs, including domestic and international
 regions. The template's `regionPreset` is advisory, never a supported-region
-allowlist. Map 北京、杭州、上海、张家口、新加坡 to `cn-beijing`, `cn-hangzhou`,
+allowlist. Map Beijing, Hangzhou, Shanghai, Zhangjiakou, and Singapore to `cn-beijing`, `cn-hangzhou`,
 `cn-shanghai`, `cn-zhangjiakou`, `ap-southeast-1`. For other place names, query
 `aliyun ecs DescribeRegions --profile auto-wonder` and match the live catalogue's
 RegionId/LocalName; ambiguous names require correction, never guessing.
@@ -34,7 +34,7 @@ RDS, Redis and ALB inventory, placement and subscription prices there. Do not
 reject a public region merely because it is absent from the examples. Do not
 assume every product, single-zone ALB or subscription offering exists everywhere.
 
-When 公网访问来源 CIDR is “自动识别”, run the public-IP helper and copy all
+When the public access source CIDR is “auto-detect”, run the public-IP helper and copy all
 returned `publicSourceCidrs` into the manifest without asking for confirmation.
 Use every distinct detected address as a `/32`, even if only one service succeeds
 or services report different addresses. Retry or request manual input only when
@@ -43,8 +43,8 @@ no valid public IPv4 is returned.
 ## Topology Choice And Fixed Decisions
 
 - `environment` and its required tag are always `auto-wonder-prod`.
-- Collect topology explicitly: recommend 多可用区 (`multi-az-ha`), with two ECS
-  instances in separate zones, HA RDS and cross-zone Redis. 单可用区 (`single-az`)
+- Collect topology explicitly: recommend multi-AZ (`multi-az-ha`), with two ECS
+  instances in separate zones, HA RDS and cross-zone Redis. Single-AZ (`single-az`)
   uses one ECS and same-zone RDS primary/standby and Redis primary/replica,
   retaining the same product shapes and small sizing. Explain that single-zone
   business placement has no cross-zone disaster recovery. In both modes the
@@ -113,7 +113,7 @@ or administrator credentials.
 
 Show one review covering answers, fixed values, risks, cost drivers, and phases
 as an informational progress update, then continue unattended without waiting for
-a reply. Do not ask “请确认是否按此方案开始部署” or require “确认”. Request only
+a reply. Do not ask “Please confirm whether to start deployment with this plan” or require “confirm”. Request only
 missing or ambiguous required inputs. Respect an explicit user request for a
 review-only plan or approval checkpoint, and retain the Skill's Safety Rules.
 

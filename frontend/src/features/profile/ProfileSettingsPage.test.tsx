@@ -148,7 +148,7 @@ describe('ProfileSettingsPage', () => {
         data: {
           id: 1,
           username: 'alice',
-          nickname: '爱丽丝',
+          nickname: 'Alice',
           email: 'alice@example.com',
           phone: '+86 138-0000-0000',
         },
@@ -159,17 +159,17 @@ describe('ProfileSettingsPage', () => {
   it('opens the basic info tab by default and keeps the legacy tabs reachable', async () => {
     renderPage('/profile/settings');
 
-    expect(await screen.findByText('用户名是登录标识，不可修改。')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText('昵称')).toHaveValue('爱丽丝'));
+    expect(await screen.findByText('Your username is your sign-in ID and cannot be changed.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Nickname')).toHaveValue('Alice'));
 
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((tab) => tab.getAttribute('data-prof-tab'))).toEqual(['basic', 'im', 'federated', 'mcp', 'password', 'deactivate']);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
 
-    await userEvent.click(screen.getByRole('tab', { name: /IM 工号/ }));
-    expect(await screen.findByLabelText('钉钉工号')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /IM identity/ }));
+    expect(await screen.findByLabelText('DingTalk user ID')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('tab', { name: /企业身份/ }));
+    await userEvent.click(screen.getByRole('tab', { name: /Enterprise identity/ }));
     expect(await screen.findByTestId('federated-empty')).toBeInTheDocument();
   });
 
@@ -188,7 +188,7 @@ describe('ProfileSettingsPage', () => {
 
     renderPage();
 
-    const staffInput = await screen.findByLabelText('钉钉工号');
+    const staffInput = await screen.findByLabelText('DingTalk user ID');
     await waitFor(() => {
       expect(staffInput).toHaveValue('staff-42');
       expect(staffInput).not.toBeDisabled();
@@ -196,11 +196,11 @@ describe('ProfileSettingsPage', () => {
 
     await userEvent.clear(staffInput);
     await userEvent.type(staffInput, 'staff-99');
-    await userEvent.click(screen.getByRole('button', { name: /保存/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => {
       expect(savedBody).toEqual({ externalUserId: 'staff-99' });
-      expect(successMock).toHaveBeenCalledWith('IM 工号已保存');
+      expect(successMock).toHaveBeenCalledWith('IM identity saved');
     });
   });
 
@@ -213,7 +213,7 @@ describe('ProfileSettingsPage', () => {
     );
     const { queryClient } = renderPage();
 
-    const staffInput = await screen.findByLabelText('钉钉工号');
+    const staffInput = await screen.findByLabelText('DingTalk user ID');
     await waitFor(() => {
       expect(staffInput).toHaveValue('staff-42');
       expect(staffInput).not.toBeDisabled();
@@ -240,8 +240,8 @@ describe('ProfileSettingsPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('系统统一钉钉机器人未配置')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /发送测试/ })).toBeDisabled();
+    expect(await screen.findByText('The platform DingTalk bot is not configured')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Send test/ })).toBeDisabled();
   });
 
   it('shows save staff id hint instead of robot hint when personal identity is not configured', async () => {
@@ -256,14 +256,14 @@ describe('ProfileSettingsPage', () => {
 
     renderPage();
 
-    const staffInput = await screen.findByLabelText('钉钉工号');
+    const staffInput = await screen.findByLabelText('DingTalk user ID');
     await waitFor(() => {
       expect(staffInput).toHaveValue('');
       expect(staffInput).not.toBeDisabled();
     });
-    expect(screen.getByText('请先保存钉钉工号后再测试')).toBeInTheDocument();
-    expect(screen.queryByText('系统统一钉钉机器人未配置')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /发送测试/ })).toBeDisabled();
+    expect(screen.getByText('Save your DingTalk user ID before testing')).toBeInTheDocument();
+    expect(screen.queryByText('The platform DingTalk bot is not configured')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Send test/ })).toBeDisabled();
   });
 
   it('shows save staff id hint instead of robot hint when identities list is empty', async () => {
@@ -276,14 +276,14 @@ describe('ProfileSettingsPage', () => {
 
     renderPage();
 
-    const staffInput = await screen.findByLabelText('钉钉工号');
+    const staffInput = await screen.findByLabelText('DingTalk user ID');
     await waitFor(() => {
       expect(staffInput).toHaveValue('');
       expect(staffInput).not.toBeDisabled();
     });
-    expect(screen.getByText('请先保存钉钉工号后再测试')).toBeInTheDocument();
-    expect(screen.queryByText('系统统一钉钉机器人未配置')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /发送测试/ })).toBeDisabled();
+    expect(screen.getByText('Save your DingTalk user ID before testing')).toBeInTheDocument();
+    expect(screen.queryByText('The platform DingTalk bot is not configured')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Send test/ })).toBeDisabled();
   });
 
   it('sends one-click test when test is available and staff id is saved', async () => {
@@ -304,11 +304,11 @@ describe('ProfileSettingsPage', () => {
     renderPage();
 
     await screen.findByDisplayValue('staff-42');
-    await userEvent.click(screen.getByRole('button', { name: /发送测试/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Send test/ }));
 
     await waitFor(() => {
       expect(testCalled).toBe(true);
-      expect(successMock).toHaveBeenCalledWith('测试消息已发送');
+      expect(successMock).toHaveBeenCalledWith('Test message sent');
     });
   });
 
@@ -326,17 +326,17 @@ describe('ProfileSettingsPage', () => {
 
     renderPage();
 
-    const staffInput = await screen.findByLabelText('钉钉工号');
+    const staffInput = await screen.findByLabelText('DingTalk user ID');
     await waitFor(() => {
       expect(staffInput).toHaveValue('staff-42');
       expect(staffInput).not.toBeDisabled();
     });
     await userEvent.clear(staffInput);
-    await userEvent.click(screen.getByRole('button', { name: /保存/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }));
 
     await waitFor(() => {
       expect(savedBody).toEqual({ externalUserId: '' });
-      expect(successMock).toHaveBeenCalledWith('IM 工号已保存');
+      expect(successMock).toHaveBeenCalledWith('IM identity saved');
     });
   });
 
@@ -345,7 +345,7 @@ describe('ProfileSettingsPage', () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
     server.use(
@@ -371,7 +371,7 @@ describe('ProfileSettingsPage', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/profile/settings');
     });
-    expect(await screen.findByRole('heading', { name: '个人设置' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Personal settings' })).toBeInTheDocument();
   });
 
   it('renders MCP token management inside personal settings', async () => {
@@ -407,8 +407,8 @@ describe('ProfileSettingsPage', () => {
     renderPage('/profile/settings?tab=mcp');
 
     await screen.findByText('local-codex');
-    expect(screen.queryByText('配置权限')).not.toBeInTheDocument();
-    expect(screen.queryByText('生效权限')).not.toBeInTheDocument();
+    expect(screen.queryByText('Configured access')).not.toBeInTheDocument();
+    expect(screen.queryByText('Effective access')).not.toBeInTheDocument();
   });
 
   it('creates a token with only a name in the request body', async () => {
@@ -428,14 +428,14 @@ describe('ProfileSettingsPage', () => {
 
     renderPage('/profile/settings?tab=mcp');
 
-    const createButton = await screen.findByRole('button', { name: /新建令牌/ });
+    const createButton = await screen.findByRole('button', { name: /New token/ });
     await waitFor(() => expect(createButton).toBeEnabled());
     await userEvent.click(createButton);
-    expect(await screen.findByText('新建 MCP 令牌')).toBeInTheDocument();
-    const nameInput = await screen.findByLabelText('名称');
+    expect(await screen.findByText('New MCP token')).toBeInTheDocument();
+    const nameInput = await screen.findByLabelText('Name');
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, 'local-codex');
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
     await waitFor(() => {
       expect(createdBody).toEqual({ name: 'local-codex' });
@@ -447,11 +447,11 @@ describe('ProfileSettingsPage', () => {
 
     renderPage('/profile/settings?tab=mcp');
 
-    await userEvent.click(await screen.findByText('工具', { selector: '.ant-segmented-item-label' }));
-    await userEvent.click(await screen.findByRole('button', { name: /工单管理/ }));
+    await userEvent.click(await screen.findByText('Tools', { selector: '.ant-segmented-item-label' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Work item management/ }));
 
     const toolRow = (await screen.findByText('autowonder.get_workitem')).closest('tr') as HTMLElement;
-    await userEvent.click(within(toolRow).getByRole('button', { name: '展开行' }));
+    await userEvent.click(within(toolRow).getByRole('button', { name: 'Expand row' }));
 
     expect(await screen.findByText('workspaceId')).toBeInTheDocument();
   });
@@ -461,14 +461,14 @@ describe('ProfileSettingsPage', () => {
 
     renderPage('/profile/settings?tab=mcp');
 
-    await userEvent.click(await screen.findByText('工具', { selector: '.ant-segmented-item-label' }));
+    await userEvent.click(await screen.findByText('Tools', { selector: '.ant-segmented-item-label' }));
 
-    expect(await screen.findByText('记忆管理')).toBeInTheDocument();
+    expect(await screen.findByText('Memory management')).toBeInTheDocument();
     expect(screen.queryByText('autowonder.create_memory')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /记忆管理/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Memory management/ }));
     expect(screen.getByText('autowonder.create_memory')).toBeInTheDocument();
     expect(screen.getByText('autowonder.search_memories')).toBeInTheDocument();
-    expect(screen.queryByText('其他能力')).not.toBeInTheDocument();
+    expect(screen.queryByText('Other capabilities')).not.toBeInTheDocument();
   });
 
   it('groups executor MCP tools under executor management', async () => {
@@ -476,19 +476,21 @@ describe('ProfileSettingsPage', () => {
 
     renderPage('/profile/settings?tab=mcp');
 
-    await userEvent.click(await screen.findByText('工具', { selector: '.ant-segmented-item-label' }));
+    await userEvent.click(await screen.findByText('Tools', { selector: '.ant-segmented-item-label' }));
 
-    expect(await screen.findByText('执行器管理')).toBeInTheDocument();
-    expect(screen.getByText('8 个工具')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /执行器管理/ }));
+    expect(await screen.findByText('Executor management')).toBeInTheDocument();
+    expect(screen.getByText('8 tools')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Executor management/ }));
     expect(screen.getByText('autowonder.list_executors')).toBeInTheDocument();
     expect(screen.getByText('autowonder.create_executor')).toBeInTheDocument();
     expect(screen.getByText('autowonder.get_executor_launch_options')).toBeInTheDocument();
     expect(screen.getByText('autowonder.build_executor_launch_command')).toBeInTheDocument();
 
-    expect(screen.getByText('其他能力')).toBeInTheDocument();
-    expect(screen.getByText('1 个工具')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /其他能力/ }));
+    expect(screen.getByText('Other capabilities')).toBeInTheDocument();
+    // The default test locale is zh-CN, which only has the "other" plural category, so the
+    // mirrored English plural form renders even for a count of one.
+    expect(screen.getByText('1 tools')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Other capabilities/ }));
     expect(screen.getByText('autowonder.list_repos')).toBeInTheDocument();
   });
 
@@ -512,14 +514,14 @@ describe('ProfileSettingsPage', () => {
 
     renderPage('/profile/settings?tab=mcp');
 
-    await userEvent.click(await screen.findByText('工具', { selector: '.ant-segmented-item-label' }));
-    await userEvent.click(await screen.findByRole('button', { name: /工单管理/ }));
+    await userEvent.click(await screen.findByText('Tools', { selector: '.ant-segmented-item-label' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Work item management/ }));
 
     expect(await screen.findByText('autowonder.get_workitem')).toBeInTheDocument();
     expect(screen.getByTestId('mcp-tools-table')).toBeInTheDocument();
 
     const toolRow = screen.getByText('autowonder.get_workitem').closest('tr') as HTMLElement;
-    await userEvent.click(within(toolRow).getByRole('button', { name: '展开行' }));
+    await userEvent.click(within(toolRow).getByRole('button', { name: 'Expand row' }));
 
     expect(await screen.findByText('workspaceId')).toBeInTheDocument();
     expect(screen.getByTestId('mcp-input-schema-table')).toBeInTheDocument();
@@ -531,7 +533,7 @@ describe('ProfileSettingsPage', () => {
     useAuthStore.getState().setUser({
       id: 1,
       username: 'alice',
-      nickname: '爱丽丝',
+      nickname: 'Alice',
       email: 'alice@example.com',
     });
     stubMcpEndpoints();
@@ -563,19 +565,19 @@ it('edits and tests the platform-selected Feishu identity', async () => {
       return HttpResponse.json({ ...identityPayload(), data: { provider: 'FEISHU', ...saved } });
     }),
     http.post('/api/users/me/im-identities/feishu/test', () => { tests++; return HttpResponse.json(mcpPayload(null)); }),
-    http.get('/api/users/me/profile', () => HttpResponse.json(mcpPayload({ id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com', phone: '' }))),
+    http.get('/api/users/me/profile', () => HttpResponse.json(mcpPayload({ id: 1, username: 'alice', nickname: 'Alice', email: 'alice@example.com', phone: '' }))),
   );
   const { queryClient } = renderPage();
-  // 页面挂载即拉取个人资料；标签页只看 IM 时也要等它落地，否则请求会在用例结束后才发出而被 MSW 判为未处理。
+  // The page fetches the profile on mount; even when a test only looks at the IM tab, wait for it to land, otherwise the request fires after the test ends and MSW treats it as unhandled.
   await waitFor(() => expect(queryClient.getQueryState(USER_PROFILE_QUERY_KEY)?.status).toBe('success'));
-  const input = await screen.findByLabelText('飞书工号');
-  expect(screen.queryByLabelText('钉钉工号')).not.toBeInTheDocument();
-  expect(screen.getByText(/不是员工编号或 open_id/)).toBeInTheDocument();
+  const input = await screen.findByLabelText('Feishu user ID');
+  expect(screen.queryByLabelText('DingTalk user ID')).not.toBeInTheDocument();
+  expect(screen.getByText(/not an employee number or open_id/)).toBeInTheDocument();
   await userEvent.clear(input); await userEvent.type(input, 'fs-new');
-  expect(screen.getByRole('button', { name: /发送测试/ })).toBeDisabled();
-  await userEvent.click(screen.getByRole('button', { name: /保存/ }));
+  expect(screen.getByRole('button', { name: /Send test/ })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: /Save/ }));
   await waitFor(() => expect(saved).toEqual({ externalUserId: 'fs-new' }));
-  await waitFor(() => expect(screen.getByRole('button', { name: /发送测试/ })).toBeEnabled());
-  await userEvent.click(screen.getByRole('button', { name: /发送测试/ }));
+  await waitFor(() => expect(screen.getByRole('button', { name: /Send test/ })).toBeEnabled());
+  await userEvent.click(screen.getByRole('button', { name: /Send test/ }));
   await waitFor(() => expect(tests).toBe(1));
 });

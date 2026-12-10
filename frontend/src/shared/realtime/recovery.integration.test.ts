@@ -57,7 +57,7 @@ it('merges HTTP and socket refresh, authenticates the socket with the renewed to
       request.headers.get('Authorization') === `Bearer ${fresh}`
         ? { success: true, data: 'ok' }
         : { success: false, code: ErrorCodes.UNAUTHORIZED, message: 'expired' })),
-    // 活动流恢复已迁到摘要 feed（event-summaries）；旧数组接口保留仅用于断言不再被调用。
+    // Activity-stream recovery has migrated to the summary feed (event-summaries); the old array endpoint is kept only to assert it is no longer called.
     http.get('/api/workitems/100/clarification-conversations/362/turns/1927/events', () => {
       legacyCalls += 1;
       return HttpResponse.json({ success: true, code: '0', data: [] });
@@ -79,7 +79,7 @@ it('merges HTTP and socket refresh, authenticates the socket with the renewed to
       },
     })),
   );
-  // 用户正在前台使用：该 HTTP 请求触发的续期应保留顺延机会。
+  // The user is active in the foreground: the renewal triggered by this HTTP request should keep the extension opportunity.
   markUserActivity();
   const request = apiClient.get('/api/recovery-probe');
   const { result, unmount } = renderHook(() => useClarificationEvents('100', 362, 1927), { wrapper });
@@ -88,7 +88,7 @@ it('merges HTTP and socket refresh, authenticates the socket with the renewed to
   act(() => Socket.instances[0].open());
   expect(Socket.instances[0].frames).toContainEqual({ type: 'auth', token: fresh });
   expect(Socket.instances[0].frames).toContainEqual({ type: 'subscribe', channel: 'conversation:362' });
-  // 后台重连的续期可能与前台 401 合并；合并时不能吞掉前台顺延机会，因此可能补一次前台续期。
+  // A background reconnect renewal may merge with a foreground 401; merging must not swallow the foreground extension opportunity, so an extra foreground renewal may occur.
   expect(refreshes).toBeGreaterThanOrEqual(1);
   expect(refreshBodies.some((body) => body.userActivity === true)).toBe(true);
   const afterHandshake = refreshes;
@@ -97,9 +97,9 @@ it('merges HTTP and socket refresh, authenticates the socket with the renewed to
   await waitFor(() => expect(Socket.instances).toHaveLength(2), { timeout: 2500 });
   act(() => Socket.instances[1].open());
   await waitFor(() => expect(result.current.timeline.some(node => node.text === 'restored process')).toBe(true));
-  // 重连时令牌仍有效，不再重复续期。
+  // The token is still valid at reconnect time; no repeated renewal.
   expect(refreshes).toBe(afterHandshake);
-  // 恢复路径只走摘要 feed，不再回退旧数组接口。
+  // The recovery path uses only the summary feed and no longer falls back to the old array endpoint.
   expect(legacyCalls).toBe(0);
   unmount();
 });

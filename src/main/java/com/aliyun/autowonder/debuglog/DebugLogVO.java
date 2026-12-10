@@ -23,7 +23,7 @@ public class DebugLogVO {
     private String status;
     private String errorMessage;
     private Date gmtCreate;
-    /** 仅 UPLOADED 行非空：presignGet 出的临时下载 URL（TTL 10 分钟）。 */
+    /** Non-null only for UPLOADED rows: the temporary download URL from presignGet (TTL 10 minutes). */
     private String downloadUrl;
 
     public static DebugLogVO from(DebugLogDO row, String downloadUrl) {

@@ -23,7 +23,7 @@ class PrdDesignCodecTest {
 
     @Test
     void preservesLiteralWhitespaceInModelGeneratedMockHtml() {
-        String html = "<pre>first\n第二行\r\n\tlast</pre>";
+        String html = "<pre>first\nsecond line\r\n\tlast</pre>";
         String raw = "{\"title\":\"Report\",\"pages\":[{\"mockHtml\":\"" + html + "\"}]}";
         PrdDesignData data = PrdDesignCodec.parse(raw);
         assertEquals(html, data.getPages().get(0).getMockHtml());
@@ -63,11 +63,11 @@ class PrdDesignCodecTest {
         assertEquals(original.getRisks(), parsed.getRisks());
         assertEquals(2, parsed.getRequirements().size());
         assertEquals("REQ-001", parsed.getRequirements().get(0).getKey());
-        assertEquals(List.of("超过 10MB 时拒绝并说明原因"),
+        assertEquals(List.of("Reject files over 10MB and explain why"),
                 parsed.getRequirements().get(0).getAcceptanceCriteria());
         assertTrue(parsed.getRequirements().get(1).isExcluded());
         assertEquals(1, parsed.getPages().size());
-        assertEquals("只读成员不显示入口", parsed.getPages().get(0).getForbiddenState());
+        assertEquals("Read-only members do not see the entry point", parsed.getPages().get(0).getForbiddenState());
         assertEquals(2, parsed.getInterfaces().size());
         assertEquals("PLANNED", parsed.getInterfaces().get(1).getStatus());
         assertTrue(parsed.getOpenQuestions().get(0).isBlocking());
@@ -103,7 +103,7 @@ class PrdDesignCodecTest {
     void digestIsStableAndContentSensitive() {
         String first = PrdDesignCodec.serialize(PrdHtmlRendererTest.sample());
         PrdDesignData changed = PrdHtmlRendererTest.sample();
-        changed.setTitle("另一个标题");
+        changed.setTitle("Another title");
         String second = PrdDesignCodec.serialize(changed);
 
         String digest = PrdDesignCodec.digest(first);
@@ -118,12 +118,12 @@ class PrdDesignCodecTest {
     void assignsMissingKeysAndKeepsExistingOnes() {
         PrdDesignData data = new PrdDesignData();
         data.setTitle("T");
-        PrdDesignData.Requirement named = requirement("REQ-042", "已有编号", "标准");
-        PrdDesignData.Requirement anonymous = requirement(null, "模型未编号", "标准");
-        PrdDesignData.Requirement anotherAnonymous = requirement("  ", "空白编号", "标准");
+        PrdDesignData.Requirement named = requirement("REQ-042", "Already numbered", "Criterion");
+        PrdDesignData.Requirement anonymous = requirement(null, "Not numbered by the model", "Criterion");
+        PrdDesignData.Requirement anotherAnonymous = requirement("  ", "Blank key", "Criterion");
         data.setRequirements(new ArrayList<>(List.of(named, anonymous, anotherAnonymous)));
         PrdDesignData.OpenQuestion question = new PrdDesignData.OpenQuestion();
-        question.setQuestion("未编号的问题");
+        question.setQuestion("Unnumbered question");
         data.setOpenQuestions(new ArrayList<>(List.of(question)));
 
         List<String> problems = PrdDesignCodec.normalizeKeys(data);
@@ -141,8 +141,8 @@ class PrdDesignCodecTest {
         PrdDesignData data = new PrdDesignData();
         data.setTitle("T");
         data.setRequirements(new ArrayList<>(List.of(
-                requirement("REQ-001", "占用第一个编号", "标准"),
-                requirement(null, "需要分配", "标准"))));
+                requirement("REQ-001", "Occupies the first key", "Criterion"),
+                requirement(null, "Needs assignment", "Criterion"))));
 
         PrdDesignCodec.normalizeKeys(data);
 
@@ -156,8 +156,8 @@ class PrdDesignCodecTest {
         PrdDesignData data = new PrdDesignData();
         data.setTitle("T");
         data.setRequirements(new ArrayList<>(List.of(
-                requirement("REQ-001", "第一个", "标准"),
-                requirement("REQ-001", "重复编号", "标准"))));
+                requirement("REQ-001", "First", "Criterion"),
+                requirement("REQ-001", "Duplicate key", "Criterion"))));
 
         List<String> problems = PrdDesignCodec.normalizeKeys(data);
 
@@ -169,14 +169,14 @@ class PrdDesignCodecTest {
     void confirmationRequiresRequirementsWithCriteria() {
         PrdDesignData empty = new PrdDesignData();
         List<String> noTitle = PrdDesignCodec.validateForConfirmation(empty);
-        assertTrue(noTitle.stream().anyMatch(p -> p.contains("标题")));
-        assertTrue(noTitle.stream().anyMatch(p -> p.contains("需求项")));
+        assertTrue(noTitle.stream().anyMatch(p -> p.contains("title")));
+        assertTrue(noTitle.stream().anyMatch(p -> p.contains("requirement")));
 
         PrdDesignData missingCriteria = new PrdDesignData();
         missingCriteria.setTitle("T");
-        missingCriteria.setRequirements(new ArrayList<>(List.of(requirement("REQ-001", "无验收标准", null))));
+        missingCriteria.setRequirements(new ArrayList<>(List.of(requirement("REQ-001", "No acceptance criteria", null))));
         List<String> problems = PrdDesignCodec.validateForConfirmation(missingCriteria);
-        assertTrue(problems.stream().anyMatch(p -> p.contains("REQ-001") && p.contains("验收标准")));
+        assertTrue(problems.stream().anyMatch(p -> p.contains("REQ-001") && p.contains("acceptance criteria")));
     }
 
     @Test
@@ -184,13 +184,13 @@ class PrdDesignCodecTest {
         PrdDesignData data = confirmable();
         PrdDesignData.OpenQuestion blocking = new PrdDesignData.OpenQuestion();
         blocking.setKey("Q-001");
-        blocking.setQuestion("权限模型如何定义？");
+        blocking.setQuestion("How is the permission model defined?");
         blocking.setBlocking(true);
         data.setOpenQuestions(new ArrayList<>(List.of(blocking)));
 
         List<String> problems = PrdDesignCodec.validateForConfirmation(data);
 
-        assertTrue(problems.stream().anyMatch(p -> p.contains("阻塞") && p.contains("Q-001")),
+        assertTrue(problems.stream().anyMatch(p -> p.contains("Blocking question") && p.contains("Q-001")),
                 "blocking question must gate confirmation: " + problems);
     }
 
@@ -199,17 +199,17 @@ class PrdDesignCodecTest {
         PrdDesignData resolved = confirmable();
         PrdDesignData.OpenQuestion question = new PrdDesignData.OpenQuestion();
         question.setKey("Q-001");
-        question.setQuestion("已解决的阻塞问题");
+        question.setQuestion("Resolved blocking question");
         question.setBlocking(true);
         question.setResolved(true);
-        question.setResolution("沿用现有权限模型");
+        question.setResolution("Keep the existing permission model");
         resolved.setOpenQuestions(new ArrayList<>(List.of(question)));
         assertTrue(PrdDesignCodec.validateForConfirmation(resolved).isEmpty());
 
         PrdDesignData nonBlocking = confirmable();
         PrdDesignData.OpenQuestion open = new PrdDesignData.OpenQuestion();
         open.setKey("Q-002");
-        open.setQuestion("非阻塞问题");
+        open.setQuestion("Non-blocking question");
         nonBlocking.setOpenQuestions(new ArrayList<>(List.of(open)));
         assertTrue(PrdDesignCodec.validateForConfirmation(nonBlocking).isEmpty());
     }
@@ -217,7 +217,7 @@ class PrdDesignCodecTest {
     @Test
     void excludedRequirementsDoNotGateConfirmation() {
         PrdDesignData data = confirmable();
-        data.getRequirements().add(requirement("REQ-002", "本次排除", null));
+        data.getRequirements().add(requirement("REQ-002", "Excluded this round", null));
         data.getRequirements().get(1).setExcluded(true);
 
         assertTrue(PrdDesignCodec.validateForConfirmation(data).isEmpty());
@@ -240,7 +240,7 @@ class PrdDesignCodecTest {
     private static PrdDesignData confirmable() {
         PrdDesignData data = new PrdDesignData();
         data.setTitle("T");
-        data.setRequirements(new ArrayList<>(List.of(requirement("REQ-001", "需求", "标准"))));
+        data.setRequirements(new ArrayList<>(List.of(requirement("REQ-001", "Requirement", "Criterion"))));
         return data;
     }
 

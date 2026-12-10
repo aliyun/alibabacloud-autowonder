@@ -6,6 +6,6 @@ import lombok.Setter;
 @Getter
 @Setter
 public class RegistrationReviewRequest {
-    /** APPROVE 或 REJECT。 */
+    /** APPROVE or REJECT. */
     private String decision;
 }

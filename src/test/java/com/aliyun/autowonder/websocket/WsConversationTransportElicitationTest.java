@@ -25,8 +25,8 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 
 /**
- * 与执行器 daemon/wsclient.ConversationElicitationReplyFrame 的字段契约。
- * 任何一侧改字段名都必须在这里断掉。
+ * Field contract with the executor's daemon/wsclient.ConversationElicitationReplyFrame.
+ * Renaming a field on either side must break here.
  */
 class WsConversationTransportElicitationTest {
 
@@ -87,7 +87,7 @@ class WsConversationTransportElicitationTest {
 
         assertEquals("decline", frame.getString("action"));
         assertFalse(frame.containsKey("content"),
-                "decline 不该带 content，执行器会忽略但契约要干净");
+                "decline must not carry content; the executor would ignore it but the contract must stay clean");
     }
 
     @Test
@@ -97,12 +97,12 @@ class WsConversationTransportElicitationTest {
 
         assertEquals("cancel", frame.getString("action"));
         assertFalse(frame.containsKey("content"),
-                "空白 answerJson 等同于没有答案，不能塞出一个畸形 content");
+                "a blank answerJson means there is no answer; it must not produce a malformed content");
     }
 
     /**
-     * Redis 广播兜底靠 NodeMailboxListener 按 executorId 找本机会话，
-     * 帧里没有 executorId 时跨节点投递会被静默丢弃。
+     * The Redis broadcast fallback relies on NodeMailboxListener finding the local session by
+     * executorId; without executorId in the frame, cross-node delivery is silently dropped.
      */
     @Test
     void frameCarriesExecutorIdForCrossNodeBroadcastRouting() {
@@ -127,11 +127,11 @@ class WsConversationTransportElicitationTest {
         assertTrue(sent.contains("\"type\":\"CONVERSATION_ELICITATION_REPLY\""));
         assertTrue(sent.contains("\"requestId\":\"deadbeef\""));
         assertTrue(sent.contains("\"content\":{\"q0\":\"A\"}"));
-        // 卡片回答不重新协商能力快照，不该触碰 capabilityService。
+        // A card answer does not renegotiate the capability snapshot and must not touch capabilityService.
         verifyNoInteractions(capabilityService);
     }
 
-    /** 没有绑定执行器就没有投递目标，不能盲发一个无处可去的帧。 */
+    /** Without a bound executor there is no delivery target; do not blindly send a frame with nowhere to go. */
     @Test
     void sendElicitationReplyRejectsConversationWithoutExecutor() {
         AgentConversationDO conv = new AgentConversationDO();
@@ -143,11 +143,11 @@ class WsConversationTransportElicitationTest {
     }
 
     /**
-     * 字段集封闭契约。执行器那侧有一份对称的断言
-     * （daemon/wsclient TestConversationElicitationReplyFieldSetIsClosed）。
+     * Closed field-set contract. The executor side has a symmetric assertion
+     * (daemon/wsclient TestConversationElicitationReplyFieldSetIsClosed).
      *
-     * <p>跨仓库的帧是唯一没有编译器保护的接口，任何一方悄悄加字段都会在这里
-     * 断掉，迫使新增是有意为之。
+     * <p>The cross-repository frame is the only interface without compiler protection; a field
+     * quietly added on either side breaks here, forcing additions to be deliberate.
      */
     @Test
     void frameFieldSetStaysClosed() {
@@ -157,12 +157,12 @@ class WsConversationTransportElicitationTest {
         Set<String> expected = new HashSet<>(Arrays.asList(
                 "type", "executorId", "conversationId", "turnId", "requestId", "action", "content"));
         assertEquals(expected, frame.keySet(),
-                "帧字段集变了；请同时更新执行器侧的对称契约测试");
+                "the frame field set changed; update the symmetric contract test on the executor side as well");
     }
 
     /**
-     * executorId 不是执行器读取的业务字段，但 Redis 跨节点广播兜底靠它定位
-     * 本机会话，缺失会让跨节点投递被静默丢弃。
+     * executorId is not a business field the executor reads, but the Redis cross-node broadcast
+     * fallback uses it to locate the local session; without it, cross-node delivery is silently dropped.
      */
     @Test
     void frameCarriesExecutorIdForCrossNodeDelivery() {

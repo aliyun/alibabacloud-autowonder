@@ -21,12 +21,12 @@ import { useUpdateWorkitemContent } from './hooks';
 function ok(data: unknown) {
   return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data });
 }
-const authoredName = '需求 <strong>Alice</strong>';
+const authoredName = 'Requirement <strong>Alice</strong>';
 const item = {
-  id: 42, title: '工单标题', contentMd: 'AI 原文', workType: 'REQ', priority: 0,
-  statusCategory: 'NEW', statusName: '待处理 <em>custom</em>', statusNodeId: 1, templateId: 1,
+  id: 42, title: 'Work item title', contentMd: 'AI original text', workType: 'REQ', priority: 0,
+  statusCategory: 'NEW', statusName: 'New <em>custom</em>', statusNodeId: 1, templateId: 1,
   assigneeType: 'HUMAN', assigneeRef: 1, assigneeDisplayName: authoredName,
-  creatorDisplayName: authoredName, version: 1, sdlcName: '需求',
+  creatorDisplayName: authoredName, version: 1, sdlcName: 'Custom requirement',
   gmtCreate: '2026-07-01T10:20:30Z', gmtModified: '2026-07-01T10:20:30Z',
 } as Workitem;
 
@@ -64,36 +64,36 @@ it('updates a cached create route and selected options in place, submitting unch
     { path: '/workitems/:id', element: <div data-testid="created" /> },
   ], { initialEntries: ['/new'] });
   render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
-  const title = screen.getByLabelText('标题');
-  const description = screen.getByLabelText('描述');
-  fireEvent.change(title, { target: { value: '需求' } });
+  const title = screen.getByLabelText('Title');
+  const description = screen.getByLabelText('Description');
+  fireEvent.change(title, { target: { value: 'Requirement' } });
   fireEvent.change(description, { target: { value: authoredName } });
   await language('en-US');
   expect(screen.getByText('New work item')).toBeInTheDocument();
   expect(screen.getByLabelText('Title')).toBe(title);
   expect(screen.getByLabelText('Description')).toBe(description);
-  expect(title).toHaveValue('需求');
+  expect(title).toHaveValue('Requirement');
   expect(description).toHaveValue(authoredName);
   expect(screen.getByText('Requirement')).toBeInTheDocument();
   expect(screen.getByText('P2 - Medium')).toBeInTheDocument();
   await language('zh-CN');
-  expect(screen.getByLabelText('标题')).toBe(title);
-  expect(screen.getByText('P2 - 中')).toBeInTheDocument();
+  expect(screen.getByLabelText('Title')).toBe(title);
+  expect(screen.getByText('P2 - Medium')).toBeInTheDocument();
   await language('en-US');
   await userEvent.click(screen.getByRole('button', { name: 'Create' }));
   await screen.findByTestId('created');
-  expect(submitted).toEqual({ workType: 'REQ', title: '需求', contentMd: authoredName, priority: 2 });
+  expect(submitted).toEqual({ workType: 'REQ', title: 'Requirement', contentMd: authoredName, priority: 2 });
   expect(success).toHaveBeenCalledWith('Work item created.');
 });
 
 it('refreshes a displayed create validation error without validating pristine fields or clearing input', async () => {
   route(<WorkitemCreatePage />);
-  const title = screen.getByLabelText('标题');
-  const description = screen.getByLabelText('描述');
+  const title = screen.getByLabelText('Title');
+  const description = screen.getByLabelText('Description');
   fireEvent.change(title, { target: { value: 'draft' } });
   fireEvent.change(title, { target: { value: '' } });
-  expect(await screen.findByText('标题不能为空')).toBeInTheDocument();
-  expect(screen.queryByText('描述不能为空')).not.toBeInTheDocument();
+  expect(await screen.findByText('Enter a title.')).toBeInTheDocument();
+  expect(screen.queryByText('Enter a description.')).not.toBeInTheDocument();
   await language('en-US');
   expect(await screen.findByText('Enter a title.')).toBeInTheDocument();
   expect(screen.queryByText('Enter a description.')).not.toBeInTheDocument();
@@ -104,37 +104,37 @@ it('refreshes a displayed create validation error without validating pristine fi
 it('updates routed list columns and selected filters while preserving authored status, names and search draft', async () => {
   localStorage.setItem('autowonder.workitems.view', 'table');
   route(<WorkitemListPage />);
-  await screen.findByText('工单标题');
-  const search = screen.getByPlaceholderText('搜索工单ID、外部工单ID或标题');
-  fireEvent.change(search, { target: { value: '需求' } });
+  await screen.findByText('Work item title');
+  const search = screen.getByPlaceholderText('Search work item ID, external ID or title');
+  fireEvent.change(search, { target: { value: 'Requirement' } });
 
-  await userEvent.click(screen.getByRole('button', { name: /高级筛选/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Advanced filters' }));
   const dialog = await screen.findByRole('dialog');
-  await userEvent.click(within(dialog).getByRole('combobox', { name: '状态' }));
-  await userEvent.click(await screen.findByText('待处理', { selector: '.ant-select-item-option-content' }));
-  await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+  await userEvent.click(within(dialog).getByRole('combobox', { name: 'Status' }));
+  await userEvent.click(await screen.findByText('New', { selector: '.ant-select-item-option-content' }));
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
 
-  expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('状态：待处理');
+  expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('Status: New');
   await language('en-US');
   expect(screen.getByRole('columnheader', { name: 'Title' })).toBeInTheDocument();
   expect(screen.getByText('Urgent')).toBeInTheDocument();
   expect(screen.getByText('Requirement')).toBeInTheDocument();
   expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('Status: New');
   expect(screen.getByPlaceholderText('Search work item ID, external ID or title')).toBe(search);
-  expect(search).toHaveValue('需求');
+  expect(search).toHaveValue('Requirement');
   expect(screen.getByText(item.statusName!)).toBeInTheDocument();
   expect(screen.getAllByText(authoredName)).toHaveLength(2);
   expect(screen.getByText('7/1/2026')).toBeInTheDocument();
   await language('zh-CN');
-  expect(screen.getByRole('columnheader', { name: '标题' })).toBeInTheDocument();
-  expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('状态：待处理');
-  expect(search).toHaveValue('需求');
+  expect(screen.getByRole('columnheader', { name: 'Title' })).toBeInTheDocument();
+  expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('Status: New');
+  expect(search).toHaveValue('Requirement');
 });
 
 it('updates independently routed Kanban cards, headers and load-more text without rewriting business names', async () => {
   const external = { ...item, sourceType: 'EXTERNAL', sourceProvider: 'AONE', sourceCreator: { displayName: authoredName }, assigneeDisplayName: null } as Workitem;
   route(<WorkitemKanban items={[external]} columnHasMore={{ NEW: true }} columnTotals={{ NEW: 2 }} onLoadMore={() => {}} />);
-  expect(screen.getByText('待处理')).toBeInTheDocument();
+  expect(screen.getByText('New')).toBeInTheDocument();
   await language('en-US');
   expect(within(screen.getByTestId('kanban-column-NEW')).getByText('New')).toBeInTheDocument();
   expect(screen.getByText('Requirement')).toBeInTheDocument();
@@ -147,7 +147,7 @@ it('updates independently routed Kanban cards, headers and load-more text withou
 
 it('updates the mandatory metadata caller with safe rich placeholders and unchanged authored names', async () => {
   route(<>
-    <WorkitemMeta assigneeName={authoredName} assigneeType="HUMAN" creatorDisplayName={authoredName} sdlcName="需求" tags={['需求']} />
+    <WorkitemMeta assigneeName={authoredName} assigneeType="HUMAN" creatorDisplayName={authoredName} sdlcName="Custom requirement" tags={['Custom requirement']} />
     <WorkitemActionBar workType="REQ" priority={0} statusName={item.statusName!} />
   </>);
   await language('en-US');
@@ -155,14 +155,14 @@ it('updates the mandatory metadata caller with safe rich placeholders and unchan
   expect(screen.getByText('Urgent')).toBeInTheDocument();
   expect(screen.getAllByText(authoredName)).toHaveLength(2);
   expect(screen.getByText(item.statusName!)).toBeInTheDocument();
-  expect(screen.getAllByText('需求')).toHaveLength(2);
+  expect(screen.getAllByText('Custom requirement')).toHaveLength(2);
   expect(document.querySelector('em')).toBeNull();
   expect(document.querySelector('strong')).toBeNull();
 });
 
 it('updates the mandatory agent-list caller and its independent filter labels', async () => {
   route(<AgentWorkitemList agentId={1} />);
-  await screen.findByText('工单标题');
+  await screen.findByText('Work item title');
   await language('en-US');
   expect(screen.getByRole('columnheader', { name: 'Updated' })).toBeInTheDocument();
   expect(screen.getByText('Requirement')).toBeInTheDocument();
@@ -185,9 +185,9 @@ it('resolves previously cached enum objects in the current locale, preserving id
   expect(column.key).toBe('NEW');
   expect(CANCELED_STATUS_COLUMN.title).toBe('Canceled');
   await i18n.changeLanguage('zh-CN');
-  expect(requirement.label).toBe('需求');
-  expect(unknown.label).toBe('未知优先级');
-  expect(CANCELED_STATUS_COLUMN.title).toBe('已取消');
+  expect(requirement.label).toBe('Requirement');
+  expect(unknown.label).toBe('Unknown priority');
+  expect(CANCELED_STATUS_COLUMN.title).toBe('Canceled');
 });
 
 function SaveContent() {

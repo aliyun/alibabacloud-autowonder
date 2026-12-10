@@ -25,7 +25,7 @@ describe('automatic durable question history', () => {
       : { message: 'Complete original question', requestedSchema: '{"properties":{}}', answerJson: null, hasMore: false, nextCursor: null } }) as never);
     render(<AutoConversationQuestionHistory base="/restore" conversationId={2} turnId={3} entries={[]} canContinue onContinue={onContinue} />);
     expect(await screen.findByText('Complete original question')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Continue answering|继续回答/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue answering/ }));
     expect(onContinue).toHaveBeenCalledWith(expect.objectContaining({ message: 'Complete original question', requestedSchema: { properties: {} } }));
   });
   it('cancels and releases incomplete card reads when the page becomes hidden', async () => {

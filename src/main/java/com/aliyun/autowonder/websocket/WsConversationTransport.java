@@ -185,14 +185,16 @@ public class WsConversationTransport implements ConversationTransport {
     }
 
     /**
-     * 与执行器 daemon/wsclient.ConversationElicitationReplyFrame 逐字段对齐的帧构造。
-     * 抽成静态方法是为了让契约测试不必搭 WS 环境就能断言字段名。
+     * Frame construction aligned field-by-field with the executor's daemon/wsclient.ConversationElicitationReplyFrame.
+     * Extracted as a static method so contract tests can assert field names without standing up a WS environment.
      *
-     * <p>{@code executorId} 不属于执行器读取的业务字段，但 Redis 广播兜底靠
-     * {@link NodeMailboxListener} 按它找本机会话，缺失会导致跨节点投递被静默丢弃。
+     * <p>{@code executorId} is not a business field the executor reads, but the Redis broadcast fallback
+     * relies on {@link NodeMailboxListener} using it to find the local session; if it is missing,
+     * cross-node delivery is silently dropped.
      *
-     * <p>{@code answerJson} 为 null 或空白时不放 {@code content} 键 —— decline 与
-     * cancel 本就没有答案，塞一个空对象会让执行器误以为用户答了空表单。
+     * <p>When {@code answerJson} is null or blank the {@code content} key is omitted — decline and
+     * cancel have no answer to begin with, and inserting an empty object would make the executor
+     * think the user answered with an empty form.
      */
     static JSONObject buildElicitationReplyFrame(long executorId, long conversationId, long turnId,
             String requestId, String action, String answerJson) {
@@ -209,7 +211,7 @@ public class WsConversationTransport implements ConversationTransport {
         return frame;
     }
 
-    /** 静态、可单测：探针帧只带路由所需的 executorId + conversationId（cwd 由执行器派生）。 */
+    /** Static and unit-testable: the probe frame carries only the executorId + conversationId needed for routing (cwd is derived by the executor). */
     public static JSONObject buildCommandsProbeFrame(Long executorId, Long conversationId) {
         JSONObject frame = new JSONObject(true);
         frame.put("type", "CONVERSATION_COMMANDS_PROBE");

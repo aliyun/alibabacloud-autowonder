@@ -17,11 +17,14 @@ import java.util.Date;
 import java.util.Objects;
 
 /**
- * 账号删除（= 注销）与恢复的唯一实现：个人中心自助注销与平台用户管理删除必须走同一入口，
- * 保证校验、确认方式与落库动作完全一致。
+ * The single implementation of account deletion (= deactivation) and restoration: personal-center self-deactivation
+ * and platform user-management deletion must go through the same entry point so validation, confirmation and the
+ * persisted actions are exactly identical.
  *
- * <p>删除为立即逻辑删除：user 行保留全部资料、原用户名/邮箱转入 deleted_* 快照并释放唯一键占用，
- * 同时软删除该用户的全部空间成员关系与 IM 工号；恢复是唯一反悔路径（不自动恢复空间权限与工号）。
+ * <p>Deletion is an immediate logical delete: the user row keeps all profile data, the original username/email move
+ * into the deleted_* snapshots and release their unique keys, and all of the user's workspace memberships and IM
+ * employee IDs are soft-deleted; restoration is the only way back (workspace permissions and employee IDs are not
+ * restored automatically).
  */
 @Service
 public class UserDeletionService {
@@ -47,8 +50,9 @@ public class UserDeletionService {
     }
 
     /**
-     * @param adminInitiated 管理端（平台用户管理）为 true，此时额外禁止删除自己；
-     *                       个人中心为 false，本人即操作人，允许自助注销。
+     * @param adminInitiated true for the admin side (platform user management), which additionally forbids deleting
+     *                       yourself; false for the personal center, where the user is the operator and
+     *                       self-deactivation is allowed.
      */
     @Transactional
     public void delete(Long targetUserId, Long operatorId, String confirmUsername, boolean adminInitiated) {
@@ -64,12 +68,12 @@ public class UserDeletionService {
         if (activeWorkitems > 0) {
             throw BizException.keyed(ErrorCode.DEACTIVATION_BLOCKED_BY_WORKITEMS,
                     "user.deactivation_unfinished_workitems", new Object[]{activeWorkitems},
-                    "存在 " + activeWorkitems + " 个未完结的工单，请先处理后再申请注销");
+                    activeWorkitems + " unfinished Work items exist. Resolve them before requesting account deactivation.");
         }
         if (workspaceMemberDao.isSoleAdminOfAnyWorkspace(targetUserId)) {
             throw new BizException(ErrorCode.DEACTIVATION_BLOCKED_BY_SOLE_ADMIN);
         }
-        // owner 转让仅限本人操作，删除 owner 会把空间所有权永久锁死。
+        // Owner transfer is self-service only; deleting an owner would lock the workspace ownership permanently.
         if (workspaceDao.countOwnedByUser(targetUserId) > 0) {
             throw new BizException(ErrorCode.USER_ADMIN_OWNER_BLOCKED);
         }
@@ -77,7 +81,7 @@ public class UserDeletionService {
             throw new BizException(ErrorCode.USER_ADMIN_SOLE_PLATFORM_ADMIN_BLOCKED);
         }
 
-        // 必须在其成员关系被软删除前解析审计归属空间。
+        // The audit's owning workspace must be resolved before the memberships are soft-deleted.
         Long auditTenantId = UserPlatformAudit.resolveTenantId(
                 workspaceMemberDao, targetUserId, operatorId);
         try {
@@ -85,8 +89,9 @@ public class UserDeletionService {
                 throw new BizException(ErrorCode.USER_ADMIN_ALREADY_DELETED);
             }
         } catch (DuplicateKeyException e) {
-            // 注册侧已保留 # 命名空间，此处兜底历史/旁路写入的占位名冲突：稳定业务错误而非 500，
-            // 事务随之回滚，成员关系与工号不会被半删除。
+            // Registration already reserves the # namespace; this is the fallback for placeholder-name collisions
+            // from legacy/bypass writes: a stable business error instead of a 500, the transaction rolls back, and
+            // memberships and employee IDs are never half-deleted.
             throw new BizException(ErrorCode.USER_ADMIN_DELETE_CONFLICT);
         }
         workspaceMemberDao.softDeleteAllByUser(targetUserId, operatorId);
@@ -97,21 +102,22 @@ public class UserDeletionService {
                 targetUserId, operatorId, adminInitiated);
     }
 
-    /** 逻辑删除后的关联清理：空间成员关系与 IM 工号一律软删除（恢复不自动带回）。 */
+    /** Relation cleanup after logical deletion: workspace memberships and IM employee IDs are all soft-deleted (restoration does not bring them back automatically). */
     private void releaseUserRelations(Long targetUserId, Long operatorId) {
         workspaceMemberDao.softDeleteAllByUser(targetUserId, operatorId);
         userImIdentityDao.softDeleteAllByUser(targetUserId, operatorId);
     }
 
     /**
-     * 拒绝注册申请：复用逻辑删除的身份释放与关联清理，但只允许未删除且待审核的记录转换，
-     * 并与并发通过/拒绝/常规删除竞争时只认先成功的一笔。
+     * Reject a registration request: reuses logical deletion's identity release and relation cleanup, but only
+     * non-deleted pending-review records may transition, and when racing concurrent approve/reject/regular deletes
+     * only the first successful one counts.
      */
     @Transactional
     public void rejectPendingRegistration(Long targetUserId, Long operatorId) {
         UserDO user = userDao.findByIdIncludingDeleted(targetUserId);
         if (user == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "用户不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "User does not exist.");
         }
         if (!UserAccountStates.isPendingReview(user)) {
             throw new BizException(ErrorCode.USER_REGISTRATION_REVIEW_ALREADY_HANDLED);
@@ -127,21 +133,22 @@ public class UserDeletionService {
         LOGGER.info("Registration rejected targetId={} operatorId={}", targetUserId, operatorId);
     }
 
-    /** 仅平台管理员可调用（控制器已鉴权）；存量已注销用户不可恢复。 */
+    /** Platform administrators only (the controller already authorized); legacy-deactivated users cannot be restored. */
     @Transactional
     public void restore(Long targetUserId, Long operatorId) {
         UserDO user = userDao.findByIdIncludingDeleted(targetUserId);
         if (user == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "用户不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "User does not exist.");
         }
         if (!UserAccountStates.isDeleted(user)) {
             throw new BizException(ErrorCode.USER_ADMIN_NOT_DELETED);
         }
-        // 快照缺失只可能来自该功能之外的手工写入，此时无法还原用户名，按冲突拒绝。
+        // A missing snapshot can only come from manual writes outside this feature; the username cannot be restored
+        // then, so reject as a conflict.
         if (user.getDeletedUsername() == null || user.getDeletedUsername().isBlank()) {
             throw new BizException(ErrorCode.USER_ADMIN_RESTORE_CONFLICT);
         }
-        // 只与其他活跃用户比较：已删除用户之间的快照互不冲突。
+        // Compare only against other active users: snapshots of deleted users never conflict with each other.
         if (userDao.findByUsername(user.getDeletedUsername()) != null) {
             throw new BizException(ErrorCode.USER_ADMIN_RESTORE_CONFLICT);
         }
@@ -156,7 +163,7 @@ public class UserDeletionService {
                 throw new BizException(ErrorCode.USER_ADMIN_NOT_DELETED);
             }
         } catch (DuplicateKeyException e) {
-            // 并发撞唯一键：先查后写之间他人占用了同名/同邮箱。
+            // Concurrent unique-key collision: someone claimed the same username/email between the check and the write.
             throw new BizException(ErrorCode.USER_ADMIN_RESTORE_CONFLICT);
         }
         UserPlatformAudit.record(auditLogService, auditTenantId, operatorId,
@@ -171,7 +178,7 @@ public class UserDeletionService {
             if (existing != null) {
                 throw new BizException(ErrorCode.USER_ADMIN_ALREADY_DELETED);
             }
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "用户不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "User does not exist.");
         }
         if (UserAccountStates.isLegacyDeactivated(user)) {
             throw new BizException(ErrorCode.USER_ADMIN_READONLY);

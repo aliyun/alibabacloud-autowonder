@@ -38,8 +38,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 工作台列表扩展查询：多分类/关系并集/最近更新排序与原查询保持向后兼容，
- * 并按页批量投影本轮计时字段。
+ * Workbench list extended query: multi-category/relationship union/last-updated sorting stay backward compatible with the original query,
+ * and this round's timing fields are projected in bulk per page.
  */
 class WorkitemServiceWorkbenchListTest {
 
@@ -68,7 +68,7 @@ class WorkitemServiceWorkbenchListTest {
         service.setSquadNameResolver(squadNameResolver);
     }
 
-    /** workitemDao.listExtended 共 24 个参数（旧 list 21 + 3 个扩展参数）。 */
+    /** workitemDao.listExtended has 24 parameters in total (the old list's 21 + 3 extension parameters). */
     @SuppressWarnings("unchecked")
     private void stubExtendedRows(List<WorkitemDO> rows) {
         when(workitemDao.listExtended(
@@ -160,7 +160,7 @@ class WorkitemServiceWorkbenchListTest {
         when(dispatchDao.listByWorkitemIds(anyLong(), any())).thenReturn(List.of(otherAgent, currentAgent));
         when(dispatchDao.listLatestByWorkitemIds(anyLong(), any())).thenReturn(List.of(currentAgent));
         when(squadNameResolver.resolve(anyLong(), any(), any()))
-                .thenReturn(Map.of(40013L, new SquadNameResolver.SquadLabel("交付小队", true)));
+                .thenReturn(Map.of(40013L, new SquadNameResolver.SquadLabel("Delivery squad", true)));
 
         PageResult<WorkitemVO> page = service.list(null, null, null, null, null, false, null, 100L, 7L,
                 null, null, null, null, null, null, null, null, false, null, "CREATED", "UPDATED", 1, 5);
@@ -168,7 +168,7 @@ class WorkitemServiceWorkbenchListTest {
         WorkitemVO vo = page.getList().get(0);
         assertEquals(started, vo.getRoundStartedAt());
         assertNull(vo.getRoundEndedAt());
-        assertEquals("交付小队", vo.getAssigneeSquadName());
+        assertEquals("Delivery squad", vo.getAssigneeSquadName());
     }
 
     @Test
@@ -222,7 +222,7 @@ class WorkitemServiceWorkbenchListTest {
         assertEquals(latestAssign, page.getList().get(0).getRoundStartedAt());
     }
 
-    /** E2E-WB-1：MySQL json 列取回的详情带空格，必须按 JSON 解析而非序列化文本字面量匹配。 */
+    /** E2E-WB-1: details fetched from MySQL json columns contain spaces; parse as JSON instead of literal matching on serialized text. */
     @Test
     void human_round_start_accepts_mysql_normalized_detail_json() {
         stubExtendedRows(List.of(humanRow(1L, 7L, 100L)));
@@ -240,7 +240,7 @@ class WorkitemServiceWorkbenchListTest {
         assertEquals(assignedAt, page.getList().get(0).getRoundStartedAt());
     }
 
-    /** 事件详情非法时按不匹配处理，不得抛异常影响列表。 */
+    /** Invalid event details are treated as no match; no exception may escape and affect the list. */
     @Test
     void malformed_assignment_detail_is_ignored() {
         stubExtendedRows(List.of(humanRow(1L, 7L, 100L)));
@@ -341,7 +341,7 @@ class WorkitemServiceWorkbenchListTest {
         assertEquals(identified, page.getList().get(0).getRoundStartedAt());
     }
 
-    /** QA-F1：同一数字员工多次派发时按派发 id 取最新一次，不能被更早的轮次覆盖。 */
+    /** QA-F1: with multiple dispatches of the same agent, take the latest by dispatch id; earlier rounds must not override it. */
     @Test
     void latest_agent_dispatch_wins_the_round_timing() {
         Date earlier = new Date(1_700_000_000_000L);
@@ -357,7 +357,7 @@ class WorkitemServiceWorkbenchListTest {
         assertEquals(later, page.getList().get(0).getRoundStartedAt());
     }
 
-    /** QA-F1：id 更大者先出现时，后出现的小 id 派发不得替换当前轮次。 */
+    /** QA-F1: when the larger id appears first, a later smaller-id dispatch must not replace the current round. */
     @Test
     void smaller_dispatch_id_does_not_replace_the_newer_round() {
         Date identified = new Date(1_700_000_000_000L);
@@ -373,7 +373,7 @@ class WorkitemServiceWorkbenchListTest {
         assertEquals(identified, page.getList().get(0).getRoundStartedAt());
     }
 
-    /** NB2：仅 sortBy=UPDATED 一个扩展参数也应走扩展查询，而不是回落旧查询。 */
+    /** NB2: even only sortBy=UPDATED as a single extension parameter should use the extended query, not fall back to the old one. */
     @Test
     void updated_sort_alone_triggers_the_extended_query() {
         when(workitemDao.countExtended(

@@ -180,7 +180,7 @@ class ConversationEventBoundedResponseTest {
         verify(async, atLeastOnce()).complete();
     }
 
-    /** QA-B4：异步 onError（客户端中断/异常）与 onComplete 并发时名额只释放一次。 */
+    /** QA-B4: when async onError (client abort/exception) races with onComplete, the slot is released only once. */
     @Test
     void asyncErrorReleasesTheSlotExactlyOnce() throws Exception {
         HttpServletRequest request = mock(HttpServletRequest.class);
@@ -205,7 +205,7 @@ class ConversationEventBoundedResponseTest {
         assertEquals(1, releases.get());
     }
 
-    /** P1：整个响应只在容器缓冲内写一次，避免跨缓冲写与刷出交错。 */
+    /** P1: the whole response is written once within the container buffer, avoiding interleaved cross-buffer writes and flushes. */
     @Test
     void writesTheWholeBodyInOneBoundedWrite() throws Exception {
         HttpServletRequest request = mock(HttpServletRequest.class);
@@ -236,7 +236,7 @@ class ConversationEventBoundedResponseTest {
                         org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
     }
 
-    /** P1：容器回调重入时不得把同一段字节写两次。 */
+    /** P1: container callback reentry must not write the same bytes twice. */
     @Test
     void reentrantWriteCallbacksDoNotDuplicateBytes() throws Exception {
         HttpServletRequest request = mock(HttpServletRequest.class);
@@ -286,7 +286,7 @@ class ConversationEventBoundedResponseTest {
         assertTrue(total > 0);
     }
 
-    /** P2：onComplete 缺失时由短路兜底释放名额，不再等 grace timer。 */
+    /** P2: when onComplete is missing, the short-circuit fallback releases the slot instead of waiting for the grace timer. */
     @Test
     void completionFallbackReleasesTheSlotWhenOnCompleteNeverArrives() throws Exception {
         var configuration = new ConversationEventReadConfiguration(8, true, 1_000, 5_000);
@@ -317,7 +317,7 @@ class ConversationEventBoundedResponseTest {
         assertEquals(1, releases.get());
     }
 
-    /** P4：写完成时取消准入安全定时器，正常请求不再留下 grace-timer WARN。 */
+    /** P4: cancel the admission safety timer when the write completes; normal requests no longer leave grace-timer WARNs. */
     @Test
     void finishCancelsTheAdmissionSafetyTimer() throws Exception {
         HttpServletRequest request = mock(HttpServletRequest.class);

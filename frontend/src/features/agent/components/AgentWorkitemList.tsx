@@ -24,15 +24,15 @@ type FilterKey = 'ALL' | 'IN_PROGRESS' | 'PENDING_DECISION' | 'DONE';
 
 const PAGE_SIZE_STORAGE_KEY = 'autowonder.agentDetail.workitems.pageSize';
 
-/** priorityMap 的 antd 色名 → StatusTag 色板键（与工单列表页一致）。 */
+/** Maps priorityMap's antd color names to StatusTag palette keys (consistent with the work item list page). */
 export const PRIORITY_TAG_COLOR: Record<string, StatusColorKey> = {
   red: 'red', orange: 'amber', blue: 'blue', default: 'gray',
 };
 
-/** 缺失值的占位符，语言无关。 */
+/** Placeholder for missing values; locale-independent. */
 const MISSING = '-';
 
-/** 服务端分页查询该数字员工名下的工单（与工单列表页同一接口），筛选也下推到服务端。 */
+/** Server-side paginated query of work items assigned to this agent (same API as the work item list page); filters are pushed down to the server too. */
 function useAgentWorkitemPage(agentId: number, page: number, size: number, filter: FilterKey) {
   return useQuery({
     queryKey: ['agent', agentId, 'workitems', page, size, filter],
@@ -47,7 +47,7 @@ function useAgentWorkitemPage(agentId: number, page: number, size: number, filte
   });
 }
 
-/** 各筛选项的总数：size=1 只取 total，与看板每列独立查询同一模式。 */
+/** Totals per filter option: size=1 fetches only total, the same pattern as the dashboard's independent per-column queries. */
 function useAgentWorkitemCounts(agentId: number) {
   const all = useQuery({
     queryKey: ['agent', agentId, 'workitems', 'count', 'ALL'],
@@ -134,7 +134,7 @@ export function AgentWorkitemList({ agentId }: AgentWorkitemListProps) {
   ];
 
   return (
-    // 原型 13 任务列表 Tab：筛选行 + 表格 + 分页直接落在内容框，不套卡片
+    // Prototype 13 work item list tab: filter row + table + pagination sit directly in the content box, no card wrapper
     <TableCard
       flush
       className="aw-agent-tab-table"

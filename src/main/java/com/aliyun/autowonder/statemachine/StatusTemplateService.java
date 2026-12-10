@@ -155,8 +155,9 @@ public class StatusTemplateService {
         String name = (req.getName() != null) ? req.getName().trim() : n.getName();
         String category = (req.getCategory() != null) ? req.getCategory().trim() : n.getCategory();
         Integer sort = (req.getSort() != null) ? req.getSort() : n.getSort();
-        // 名称或 code 被用户修改后，原系统播种标识不再代表该节点，清除来源键；
-        // 分类、排序等结构编辑不影响名称，保留来源键。
+        // Once the user changes the name or code, the original system-seeded label no longer represents
+        // this node, so clear the source key; structural edits such as category or sort do not affect
+        // the name, so keep the source key.
         String systemLabelKey = code.equals(n.getCode()) && name.equals(n.getName()) ? n.getSystemLabelKey() : null;
         if (!code.equals(n.getCode())) {
             if (nodeDao.findByTemplateAndCode(n.getTemplateId(), code) != null) {
@@ -218,7 +219,8 @@ public class StatusTemplateService {
         Long fromNodeId = (req.getFromNodeId() != null) ? req.getFromNodeId() : tr.getFromNodeId();
         Long toNodeId = (req.getToNodeId() != null) ? req.getToNodeId() : tr.getToNodeId();
         String name = (req.getName() != null) ? req.getName().trim() : tr.getName();
-        // 仅名称变更使系统播种标识失效；调整起止节点不改动名称，保留来源键。
+        // Only a name change invalidates the system-seeded label; adjusting the from/to nodes does not
+        // change the name, so keep the source key.
         String systemLabelKey = name.equals(tr.getName()) ? tr.getSystemLabelKey() : null;
         transitionDao.update(transitionId, fromNodeId, toNodeId, name, systemLabelKey);
         return toTransitionVO(transitionDao.findById(transitionId));

@@ -13,15 +13,15 @@ import {
 import { copyTextToClipboard } from '@/shared/lib/clipboard';
 import { SHARE_FEEDBACK_MS, ShareWorkitemButton } from './ShareWorkitemButton';
 
-// follow 仓库既有模式（clarification/CopyMessageButton.test.tsx）：拦库函数而不是
-// stub navigator.clipboard——降级分支已由 shared/lib/clipboard.test.ts 覆盖。
+// Follow the repo's existing pattern (clarification/CopyMessageButton.test.tsx): mock the library function instead of
+// stubbing navigator.clipboard — the fallback branch is already covered by shared/lib/clipboard.test.ts.
 vi.mock('@/shared/lib/clipboard', () => ({
   copyTextToClipboard: vi.fn(),
 }));
 
 const copyMock = vi.mocked(copyTextToClipboard);
 
-// AwStrokeIcon 不在 DOM 上暴露图标名，用描边路径特征区分 share / check 两个字形。
+// AwStrokeIcon does not expose the icon name in the DOM; distinguish the share / check glyphs by stroke-path features.
 const shareGlyph = (container: HTMLElement) => container.querySelector('.aw-stroke-icon circle');
 const checkGlyph = (container: HTMLElement) => container.querySelector('.aw-stroke-icon path[d^="M20 6"]');
 
@@ -29,8 +29,8 @@ function branding(overrides: Partial<PlatformBranding> = {}): PlatformBranding {
   return { ...DEFAULT_BRANDING, ...overrides };
 }
 
-/** 品牌数据直接塞进缓存：分享文案依赖它，走网络会让「点一下」和「数据到了没」赛跑。
- *  staleTime 关掉挂载时的后台 refetch，免得默认 handler 把种子数据盖掉。 */
+/** Seed branding data straight into the cache: the share text depends on it, and going through the network would race "the click" against "has the data arrived".
+ *  staleTime disables the background refetch on mount so the default handler cannot overwrite the seeded data. */
 function renderButton(seed: PlatformBranding | null, props: Partial<React.ComponentProps<typeof ShareWorkitemButton>> = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -38,16 +38,16 @@ function renderButton(seed: PlatformBranding | null, props: Partial<React.Compon
   if (seed) queryClient.setQueryData(BRANDING_QUERY_KEY, seed);
   return render(
     <QueryClientProvider client={queryClient}>
-      <ShareWorkitemButton workitemId={54863} title="工单标题" {...props} />
+      <ShareWorkitemButton workitemId={54863} title="Work item title" {...props} />
     </QueryClientProvider>,
   );
 }
 
 describe('ShareWorkitemButton', () => {
   afterEach(() => {
-    // 先还原所有 spy 再切回真时钟：用例中途断言失败时，setTimeout/clearTimeout 的
-    // spy 会留在 globalThis 上，此时 useRealTimers 卸载假时钟会把全局掏空，
-    // 后续用例一卸载组件就抛 "setTimeout is not defined"。
+    // Restore all spies before switching back to real timers: if an assertion fails mid-test, the setTimeout/clearTimeout
+    // spies would remain on globalThis, and useRealTimers tearing down the fake clocks would then hollow out the globals,
+    // making later tests throw "setTimeout is not defined" as soon as a component unmounts.
     vi.restoreAllMocks();
     vi.useRealTimers();
     copyMock.mockReset();
@@ -58,7 +58,7 @@ describe('ShareWorkitemButton', () => {
 
     expect(screen.queryAllByRole('img')).toHaveLength(0);
     const button = screen.getByTestId('workitem-share-button');
-    expect(button).toHaveTextContent('分享');
+    expect(button).toHaveTextContent('Share');
     expect(button).toHaveClass('ant-btn-text');
     expect(shareGlyph(container)).not.toBeNull();
     expect(checkGlyph(container)).toBeNull();
@@ -68,24 +68,24 @@ describe('ShareWorkitemButton', () => {
     copyMock.mockResolvedValue(true);
     renderButton(branding({ domain: 'https://wonder.example.com' }));
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await act(async () => {});
 
-    expect(copyMock).toHaveBeenCalledWith('https://wonder.example.com/workitems/54863 《工单标题》');
+    expect(copyMock).toHaveBeenCalledWith('https://wonder.example.com/workitems/54863 《Work item title》');
   });
 
   it('uses the per-deployment endpoint instead of the seeded internal domain', async () => {
-    // 私有化部署：domain 还是种子的内网地址，链接必须落到 public-base-url 上
+    // Private deployment: domain is still the seeded intranet address; the link must land on public-base-url
     copyMock.mockResolvedValue(true);
     renderButton(branding({
       domain: DEFAULT_BRANDING.domain,
       mcpBaseUrl: 'https://aw.customer.internal/api/mcp',
     }));
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await act(async () => {});
 
-    expect(copyMock).toHaveBeenCalledWith('https://aw.customer.internal/workitems/54863 《工单标题》');
+    expect(copyMock).toHaveBeenCalledWith('https://aw.customer.internal/workitems/54863 《Work item title》');
   });
 
   it('falls back to the current origin when the branding endpoint is unavailable', async () => {
@@ -93,10 +93,10 @@ describe('ShareWorkitemButton', () => {
     copyMock.mockResolvedValue(true);
     renderButton(null);
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await act(async () => {});
 
-    expect(copyMock).toHaveBeenCalledWith(`${window.location.origin}/workitems/54863 《工单标题》`);
+    expect(copyMock).toHaveBeenCalledWith(`${window.location.origin}/workitems/54863 《Work item title》`);
   });
 
   it('switches to a copied state and reverts after 1.5s', async () => {
@@ -104,19 +104,19 @@ describe('ShareWorkitemButton', () => {
     copyMock.mockResolvedValue(true);
     const { container } = renderButton(branding({ domain: null }));
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
-    // findBy* 在假时钟下会挂死，显式冲一次微任务队列把剪贴板 Promise 落地
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    // findBy* would hang under fake timers; flush the microtask queue once explicitly to settle the clipboard Promise
     await act(async () => {});
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
     expect(checkGlyph(container)).not.toBeNull();
     expect(shareGlyph(container)).toBeNull();
 
-    // 卡住 1.5s 这个边界：早于它不复原、到点才复原
+    // Pin the 1.5s boundary: no revert before it, revert only when it is reached
     act(() => { vi.advanceTimersByTime(SHARE_FEEDBACK_MS - 1); });
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
 
     act(() => { vi.advanceTimersByTime(1); });
-    expect(screen.getByRole('button', { name: '分享' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
     expect(shareGlyph(container)).not.toBeNull();
   });
 
@@ -125,22 +125,22 @@ describe('ShareWorkitemButton', () => {
     copyMock.mockResolvedValue(true);
     renderButton(branding({ domain: null }));
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await act(async () => {});
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
 
-    // 距首次点击 1000ms，首个计时器还剩 500ms
+    // 1000ms since the first click; the first timer still has 500ms left
     act(() => { vi.advanceTimersByTime(1000); });
-    fireEvent.click(screen.getByRole('button', { name: '已复制' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copied' }));
     await act(async () => {});
     expect(copyMock).toHaveBeenCalledTimes(2);
 
-    // 距首次点击已 2000ms：若第二次点击没清掉旧计时器，✓ 会被提前收回，这里就会挂
+    // 2000ms since the first click: if the second click had not cleared the old timer, ✓ would be retracted early and this would fail
     act(() => { vi.advanceTimersByTime(1000); });
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
 
     act(() => { vi.advanceTimersByTime(500); });
-    expect(screen.getByRole('button', { name: '分享' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
   });
 
   it('reports failure and stays in the idle state when the clipboard write fails', async () => {
@@ -148,18 +148,18 @@ describe('ShareWorkitemButton', () => {
     const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => ({}) as never);
     renderButton(branding({ domain: null }));
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await act(async () => {});
 
     expect(errorSpy).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: '分享' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '已复制' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull();
     errorSpy.mockRestore();
   });
 
   it('still reports success after a StrictMode remount', async () => {
-    // 应用跑在 React.StrictMode 下（main.tsx），开发态会挂载→卸载→再挂载一次。
-    // mountedRef 只清不复位的话，它会被永久钉在 false，复制成功也不再切 ✓。
+    // The app runs under React.StrictMode (main.tsx); in dev it mounts → unmounts → mounts again.
+    // If mountedRef were only cleared and never reset, it would be pinned to false forever and a successful copy would no longer flip to ✓.
     copyMock.mockResolvedValue(true);
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -168,16 +168,16 @@ describe('ShareWorkitemButton', () => {
     render(
       <StrictMode>
         <QueryClientProvider client={queryClient}>
-          <ShareWorkitemButton workitemId={54863} title="工单标题" />
+          <ShareWorkitemButton workitemId={54863} title="Work item title" />
         </QueryClientProvider>
       </StrictMode>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await act(async () => {});
 
-    expect(copyMock).toHaveBeenCalledWith('https://wonder.example.com/workitems/54863 《工单标题》');
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    expect(copyMock).toHaveBeenCalledWith('https://wonder.example.com/workitems/54863 《Work item title》');
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
 
   it('clears its feedback timer on unmount so it never sets state afterwards', async () => {
@@ -186,10 +186,10 @@ describe('ShareWorkitemButton', () => {
     const setSpy = vi.spyOn(globalThis, 'setTimeout');
     const view = renderButton(branding({ domain: null }));
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
     await act(async () => {});
-    // 先证明反馈计时器真的挂上了，否则下面的「已清理」断言是空洞的
-    expect(screen.getByRole('button', { name: '已复制' })).toBeInTheDocument();
+    // First prove the feedback timer was actually scheduled; otherwise the "cleaned up" assertion below would be vacuous
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
     const feedbackTimerIndex = setSpy.mock.calls.findIndex((args) => args[1] === SHARE_FEEDBACK_MS);
     expect(feedbackTimerIndex).toBeGreaterThanOrEqual(0);
     const feedbackTimerId = setSpy.mock.results[feedbackTimerIndex].value;
@@ -204,14 +204,14 @@ describe('ShareWorkitemButton', () => {
 
   it('schedules no timer at all when unmounted while the clipboard write is still pending', async () => {
     vi.useFakeTimers();
-    // 卸载发生在 await 期间：清理函数早已跑完，此后挂上的计时器再也没人清
+    // The unmount happened during the await: cleanup already ran, so any timer scheduled afterwards can never be cleared
     let settleCopy: (ok: boolean) => void = () => {};
     copyMock.mockReturnValue(new Promise<boolean>((resolve) => { settleCopy = resolve; }));
     const setSpy = vi.spyOn(globalThis, 'setTimeout');
     const view = renderButton(branding({ domain: null }));
 
-    fireEvent.click(screen.getByRole('button', { name: '分享' }));
-    expect(copyMock).toHaveBeenCalledWith(`${window.location.origin}/workitems/54863 《工单标题》`);
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    expect(copyMock).toHaveBeenCalledWith(`${window.location.origin}/workitems/54863 《Work item title》`);
     const hasFeedbackTimer = () => setSpy.mock.calls.some((args) => args[1] === SHARE_FEEDBACK_MS);
     expect(hasFeedbackTimer()).toBe(false);
 
@@ -220,7 +220,7 @@ describe('ShareWorkitemButton', () => {
     await act(async () => {});
 
     expect(hasFeedbackTimer()).toBe(false);
-    // 就算真漏了一个，也在这里烧掉它，免得污染后续用例
+    // Even if one did leak, burn it down here so it cannot pollute later tests
     act(() => { vi.advanceTimersByTime(SHARE_FEEDBACK_MS * 2); });
     setSpy.mockRestore();
   });

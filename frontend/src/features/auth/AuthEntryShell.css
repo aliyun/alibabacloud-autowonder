@@ -110,11 +110,11 @@
 .auth-entry-card .ant-card-body { padding: 32px; }
 .auth-entry-title { margin: 0 0 4px !important; color: var(--aw-text) !important; font-size: 20px !important; font-weight: 600 !important; line-height: 28px !important; text-align: left !important; }
 .auth-entry-hint { margin: 0; color: var(--aw-text-3); font-size: 12px; line-height: 20px; }
-/* 有 SSO 时本地账号表单需要分组标签：紧跟「或」分隔线，并与表单收紧距离（原型 01）。 */
+/* With SSO, the local account form needs a group label: it follows the "or" divider and sits close to the form (prototype 01). */
 .auth-entry-card .auth-local-hint { margin-top: 16px; }
 .auth-sso-section { margin-top: 20px; }
 .auth-entry-card .auth-sso-btn { height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; }
-/* SSO 是企业用户的首选入口：主色弱底 + 主色文字，与下方实心「登录」保持主次（原型 01 方案 C）。 */
+/* SSO is the preferred entry for enterprise users: weak primary background + primary-colored text, keeping the visual hierarchy against the solid "Sign in" button below (prototype 01, option C). */
 html .auth-entry-card .auth-sso-btn.ant-btn:not(:disabled) {
   font-weight: 600;
   color: var(--aw-primary);
@@ -144,7 +144,7 @@ html .auth-entry-card input.ant-input:is(:autofill, :-webkit-autofill) {
 .auth-entry-link { text-align: center; }
 .auth-entry-link a { color: var(--aw-primary); font-weight: 500; }
 .auth-entry-card .auth-login-form { margin-top: 20px; }
-/* 本地账号标签与表单是一组：标签紧跟分隔线，表单与标签只留 8px。 */
+/* The local account label and form are one group: the label follows the divider, and only 8px separates the form from the label. */
 .auth-entry-card .auth-local-hint + .auth-login-form { margin-top: 8px; }
 .auth-login-form .ant-form-item { margin-bottom: 24px; }
 .auth-login-form .auth-login-submit { margin-bottom: 16px; }

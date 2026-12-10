@@ -76,14 +76,14 @@ class McpCommentDeliveryClosedTransactionTest {
         closeDelivery(fixture);
 
         BizException failure = assertThrows(BizException.class, () -> fixture.service.call(personal(),
-                "autowonder.add_workitem_comment", commentArgs("@AW全栈开发 看下", List.of(AGENT_ID))));
+                "autowonder.add_workitem_comment", commentArgs("@AW Full-stack Development please take a look", List.of(AGENT_ID))));
 
         assertEquals(ErrorCode.WORKITEM_DELIVERY_CLOSED.getCode(), failure.getCode());
         assertEquals("workitem.comment.delivery_closed", failure.getMessageKey());
-        assertEquals(0, fixture.comments(), "整笔回滚后不得残留已保存的评论");
+        assertEquals(0, fixture.comments(), "no saved comment may remain after the whole transaction rolls back");
 
         assertThrows(BizException.class, () -> fixture.service.call(personal(),
-                "autowonder.add_workitem_comment", commentArgs("@AW全栈开发 看下", List.of(AGENT_ID))));
+                "autowonder.add_workitem_comment", commentArgs("@AW Full-stack Development please take a look", List.of(AGENT_ID))));
         assertEquals(0, fixture.comments());
     }
 
@@ -94,12 +94,12 @@ class McpCommentDeliveryClosedTransactionTest {
 
         Object result = fixture.service.call(dispatchPrincipal(),
                 "autowonder.add_workitem_comment", Map.of("workspaceId", WORKSPACE_ID, "id", WORKITEM_ID,
-                        "contentMd", "@tester 看下", "targetAgentIds", List.of(40015L),
+                        "contentMd", "@tester please take a look", "targetAgentIds", List.of(40015L),
                         "targetHumanIds", List.of(77L)));
 
         CommentVO comment = assertInstanceOf(CommentVO.class, result);
         assertNotNull(comment.getId());
-        assertEquals(1, fixture.comments(), "数字人评论 @数字人 不触发交互，也不因交付关闭回滚");
+        assertEquals(1, fixture.comments(), "an agent comment mentioning another agent triggers no interaction and is not rolled back when the delivery is closed");
     }
 
     @Test
@@ -108,10 +108,10 @@ class McpCommentDeliveryClosedTransactionTest {
         closeDelivery(fixture);
 
         Object result = fixture.service.call(personal(), "autowonder.add_workitem_comment",
-                Map.of("workspaceId", WORKSPACE_ID, "id", WORKITEM_ID, "contentMd", "普通评论"));
+                Map.of("workspaceId", WORKSPACE_ID, "id", WORKITEM_ID, "contentMd", "Plain comment"));
 
         assertNotNull(result);
-        assertEquals(1, fixture.comments(), "没有 @ 数字员工的普通评论不受关闭交付影响");
+        assertEquals(1, fixture.comments(), "a plain comment without an @ agent mention is unaffected by a closed delivery");
     }
 
     @Test
@@ -120,7 +120,7 @@ class McpCommentDeliveryClosedTransactionTest {
         fixture.jdbc.update("INSERT INTO workitem_execution_control VALUES(?,?,0)", WORKSPACE_ID, WORKITEM_ID);
 
         Object result = fixture.service.call(personal(), "autowonder.add_workitem_comment",
-                commentArgs("@AW全栈开发 看下", List.of(AGENT_ID)));
+                commentArgs("@AW Full-stack Development please take a look", List.of(AGENT_ID)));
 
         CommentVO comment = assertInstanceOf(CommentVO.class, result);
         assertEquals(1L, comment.getId().longValue());
@@ -166,7 +166,7 @@ class McpCommentDeliveryClosedTransactionTest {
                 + "closed INT DEFAULT 0, PRIMARY KEY(tenant_id, workitem_id))");
         var txManager = new DataSourceTransactionManager(dataSource);
 
-        // 真实关闭判定：requireOpen 读 workitem_execution_control，与生产一致。
+        // Real closed check: requireOpen reads workitem_execution_control, same as production.
         DispatchRecoveryService recovery = new DispatchRecoveryService(jdbc, txManager,
                 mock(DispatchDao.class), mock(WorkitemDao.class), mock(DispatchControlTransport.class));
 
@@ -206,7 +206,7 @@ class McpCommentDeliveryClosedTransactionTest {
             AgentDO agent = new AgentDO();
             agent.setId(call.getArgument(0));
             agent.setTenantId(WORKSPACE_ID);
-            agent.setName("AW全栈开发");
+            agent.setName("AW Full-stack Development");
             agent.setOnlineVersionId(1L);
             return agent;
         });

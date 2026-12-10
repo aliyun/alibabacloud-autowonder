@@ -22,27 +22,31 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 小队级 debug 日志收集的服务端领域逻辑（设计文档 §4）。
+ * Server-side domain logic for squad-level debug log collection (design doc §4).
  *
- * <p>不变量：debug 收集是纯辅助能力，本类任何方法失败都不得影响派发/结果链路——
- * 调用方（DispatchService.runPending、InboundFrameRouter、DaemonArtifactController）
- * 要么显式 gate，要么包 try/catch。
+ * <p>Invariant: debug collection is a purely auxiliary capability; no method failure in this class
+ * may affect the dispatch/result path — callers (DispatchService.runPending, InboundFrameRouter,
+ * DaemonArtifactController) either gate explicitly or wrap in try/catch.
  *
- * <p>legacy schema（未应用 V037，mapper 模式 autowonder-legacy）下功能整体关闭：
- * dispatch.debug_log_enabled 列与相关语句只注册在 source-aware 方言。
+ * <p>On the legacy schema (V037 not applied, mapper mode autowonder-legacy) the feature is disabled
+ * entirely: the dispatch.debug_log_enabled column and related statements are registered only in the
+ * source-aware dialect.
  *
- * <p>{@code debug_log} 以 uk_dispatch 保证每个 dispatch 至多一行：并发签发会让 insert 抛
- * {@link org.springframework.dao.DuplicateKeyException}，签发路径需先 findByDispatchId、
- * 命中则改走 updateOnIssue 兜底（Task 6 实现）。
+ * <p>{@code debug_log} uses uk_dispatch to guarantee at most one row per dispatch: concurrent
+ * issuance makes insert throw {@link org.springframework.dao.DuplicateKeyException}, so the issuance
+ * path must findByDispatchId first and fall back to updateOnIssue on a hit (Task 6 implementation).
  *
- * <p>run_no / canonical objectKey / roleCode 归一化（naming/key 集群）已抽到
- * {@link DebugLogObjectNamer}（S10 质量审查决策）：签发、TASK_RESULT 补插与中转重排三条链路
- * 共享同一套命名规则，本类只负责开关判定、签发、落库收敛与对账。
+ * <p>run_no / canonical objectKey / roleCode normalization (the naming/key cluster) has been
+ * extracted to {@link DebugLogObjectNamer} (S10 quality review decision): the three paths —
+ * issuance, TASK_RESULT backfill insert, and relay rearrangement — share the same naming rules;
+ * this class is only responsible for enablement checks, issuance, persistence convergence, and
+ * reconciliation.
  *
- * <p>不含日志的纯列宽消毒集群（sha256/error_message，S11 自审决策）已抽到
- * {@link DebugLogColumnSanitizer}；日志行防注入的 {@code loggedChannel}（S12 评审 advisory 回移，
- * 截断原语复用 sanitizer 的 {@code truncateAndStripControl}）与带日志、白名单策略的
- * {@code sanitizeChannel} 留在本类。
+ * <p>The log-free pure column-width sanitization cluster (sha256/error_message, S11 self-review
+ * decision) has been extracted to {@link DebugLogColumnSanitizer}; {@code loggedChannel} for
+ * log-line injection prevention (moved back per the S12 review advisory, reusing the sanitizer's
+ * {@code truncateAndStripControl} truncation primitive) and {@code sanitizeChannel} with its
+ * logging and whitelist policy stay in this class.
  */
 @Service
 public class DebugLogService {
@@ -52,29 +56,30 @@ public class DebugLogService {
     private static final String FALLBACK_ARTIFACT_BUCKET = "autowonder-artifact-daily";
 
     /**
-     * upload_channel 白名单（协议契约：channel ∈ DIRECT/RELAY）。upload_channel 列宽 VARCHAR(16)，
-     * 非法超长值会让整条 updateOnResult 抛 DataIntegrityViolation——连本已收敛的 status 一起丢，
-     * 故入库前先白名单过滤，其他值（含超长）一律存 null。
+     * upload_channel whitelist (protocol contract: channel ∈ DIRECT/RELAY). The upload_channel column
+     * is VARCHAR(16); an illegal overlong value makes the whole updateOnResult throw
+     * DataIntegrityViolation — losing the already-converged status along with it — so filter through
+     * the whitelist before persistence; any other value (including overlong ones) is stored as null.
      */
     private static final java.util.Set<String> ALLOWED_UPLOAD_CHANNELS =
             java.util.Set.of("DIRECT", "RELAY");
 
-    /** presign TTL 20 分钟：上传时刻按需申请，不在派发时预签（设计文档 §1 决策表）。 */
+    /** presign TTL 20 minutes: requested on demand at upload time, not pre-signed at dispatch (design doc §1 decision table). */
     private static final Duration UPLOAD_URL_TTL = Duration.ofMinutes(20);
 
-    /** 查询 API 下载 URL TTL（秒）：前端即点即下，10 分钟足够。 */
+    /** Query API download URL TTL (seconds): the frontend downloads on click; 10 minutes is enough. */
     private static final int DOWNLOAD_URL_TTL_SECONDS = 600;
 
-    /** 对账窗口：PENDING 超 24h 才收敛（覆盖 outbox 重发窗口，设计文档 §4.7）。 */
+    /** Reconciliation window: converge only after PENDING exceeds 24h (covers the outbox resend window, design doc §4.7). */
     private static final long PENDING_RECONCILE_AGE_MS = 24 * 60 * 60 * 1000L;
 
-    /** 单次对账扫描上限（与 DispatchCompensationTask 的 BATCH 同量级），配合 idx_pending_reconcile。 */
+    /** Per-sweep reconciliation scan cap (same order of magnitude as DispatchCompensationTask's BATCH), paired with idx_pending_reconcile. */
     private static final int RECONCILE_BATCH = 200;
 
-    /** 对象始终没落地时的收敛原因，写入 error_message（前端 S14 展示为 warning）。 */
+    /** Convergence reason when the object never landed; written to error_message (frontend S14 displays it as a warning). */
     private static final String PENDING_TIMEOUT_ERROR = "PENDING_TIMEOUT: object missing after 24h";
 
-    /** 非法 channel 值入日志前截断到此长度，防日志注入/刷屏（S12 评审 advisory：随 loggedChannel 回移本类）。 */
+    /** Illegal channel values are truncated to this length before logging, preventing log injection/flooding (S12 review advisory: moved back to this class with loggedChannel). */
     private static final int MAX_LOGGED_CHANNEL_CHARS = 32;
 
     private final DebugLogDao debugLogDao;
@@ -98,8 +103,9 @@ public class DebugLogService {
     }
 
     /**
-     * agent 属于任一 debug_log_enabled=1 的小队即开启（设计文档 §4.1 判定规则）。
-     * 派发打包时调用一次，结果冻结到 dispatch 行；此后开关变更不影响已创建的 dispatch。
+     * Enabled if the agent belongs to any squad with debug_log_enabled=1 (design doc §4.1 decision
+     * rule). Called once at dispatch packaging; the result is frozen into the dispatch row, so later
+     * switch changes do not affect already-created dispatches.
      */
     public boolean enabledForAgent(long tenantId, long agentId) {
         if (v037Capability.mapperMode() != V037MapperMode.SOURCE_AWARE) {
@@ -108,19 +114,21 @@ public class DebugLogService {
         return squadDao.countDebugEnabledByAgent(tenantId, agentId) > 0;
     }
 
-    /** debug 日志与产物同 bucket；bucket 名在 OSS/S3 两后端间共享 oss.* 配置（见 S3Properties 注释）。 */
+    /** Debug logs share the artifact bucket; the bucket name shares oss.* configuration across the OSS/S3 backends (see the S3Properties comments). */
     String bucket() {
         return ossProperties.getArtifactBucket() != null
                 ? ossProperties.getArtifactBucket() : FALLBACK_ARTIFACT_BUCKET;
     }
 
-    /** 签发结果；alreadyUploaded=true 时 uploadUrl/expiresAt 为 null（协议契约）。 */
+    /** Issuance result; when alreadyUploaded=true, uploadUrl/expiresAt are null (protocol contract). */
     public record IssueResult(String objectKey, String uploadUrl, Instant expiresAt,
                               boolean alreadyUploaded) {}
 
     /**
-     * 签发直传（设计文档 §4.4）：调用前 controller 已完成 token/归属、终态与开关校验。
-     * 已 UPLOADED 的行直接返回既有 objectKey（幂等）；PENDING/FAILED 行刷新申请快照并重新 presign。
+     * Issue a direct upload (design doc §4.4): before the call, the controller has completed
+     * token/ownership, terminal-state, and enablement checks.
+     * Rows already UPLOADED return the existing objectKey directly (idempotent); PENDING/FAILED rows
+     * refresh the request snapshot and re-presign.
      */
     public IssueResult issueUpload(DispatchDO dispatch, Long sizeBytes, String sha256,
             boolean truncated, String dispatchStatus) {
@@ -134,7 +142,7 @@ public class DebugLogService {
         String objectKey = objectNamer.canonicalObjectKey(dispatch, runNo);
         upsertPending(dispatch, existing, runNo, objectKey, sizeBytes, sha256, truncated,
                 dispatchStatus);
-        // 先取时点再 presign：对外承诺的 expiresAt 不得晚于 URL 自身的签名有效期（M1）。
+        // Take the timestamp before presigning: the externally promised expiresAt must not be later than the URL's own signature validity (M1).
         Instant expiresAt = Instant.now().plus(UPLOAD_URL_TTL);
         String uploadUrl = storage.presignPut(bucket(), objectKey, UPLOAD_URL_TTL);
         return new IssueResult(objectKey, uploadUrl, expiresAt, false);
@@ -168,8 +176,9 @@ public class DebugLogService {
     }
 
     /**
-     * 刷新申请快照。rows==0 意味着 {@code status <> 'UPLOADED'} 守卫落空——并发窗口里另一条链路
-     * 已把该行标成 UPLOADED，本次签发的 presign 会被浪费；只告警不改行为（幂等重签发无害）。
+     * Refresh the request snapshot. rows==0 means the {@code status <> 'UPLOADED'} guard missed —
+     * within the concurrency window another path already marked the row UPLOADED, so this issuance's
+     * presign is wasted; warn only, no behavior change (idempotent re-issuance is harmless).
      */
     private void refreshOnIssue(DispatchDO dispatch, Long debugLogId, int runNo, String objectKey,
             Long sizeBytes, String sha256, boolean truncated, String dispatchStatus) {
@@ -198,23 +207,33 @@ public class DebugLogService {
     }
 
     /**
-     * TASK_RESULT 帧 debugLog 段收尾（协议契约：status ∈ UPLOADED/FAILED，channel ∈ DIRECT/RELAY）。
-     * insert-or-update（设计文档 §4.6）：直传路径行已由签发端点建为 PENDING，此处收敛终值；
-     * 行缺失且 dispatch 已终态时补插（覆盖「签发 409/403 后 runtime 仍上报」与中转未登记场景）。
-     * 调用方（InboundFrameRouter）已包 best-effort 边界；本方法内部对非法输入静默忽略。
+     * Finalization of the debugLog section of a TASK_RESULT frame (protocol contract: status ∈
+     * UPLOADED/FAILED, channel ∈ DIRECT/RELAY).
+     * insert-or-update (design doc §4.6): on the direct-upload path the row was already created as
+     * PENDING by the issuance endpoint, and the final value converges here; when the row is missing
+     * and the dispatch is terminal, backfill-insert (covers "runtime still reports after issuance
+     * 409/403" and unregistered relay scenarios).
+     * The caller (InboundFrameRouter) already wraps a best-effort boundary; this method silently
+     * ignores illegal input internally.
      *
-     * <p>channel 走 {@link #ALLOWED_UPLOAD_CHANNELS} 白名单：仅 DIRECT/RELAY 透传，其他值（含超长）
-     * 存 null 并 warn（{@code reason=DEBUG_LOG_REPORT_BAD_CHANNEL}）——upload_channel VARCHAR(16)，
-     * 脏值会让整条 update 抛 DataIntegrityViolation 连 status 收敛一起丢。sha256（VARCHAR(80)）
-     * 同一类风险，走 {@link DebugLogColumnSanitizer#sanitizeSha256} 降级保存。
+     * <p>channel goes through the {@link #ALLOWED_UPLOAD_CHANNELS} whitelist: only DIRECT/RELAY pass
+     * through; other values (including overlong ones) are stored as null with a warn
+     * ({@code reason=DEBUG_LOG_REPORT_BAD_CHANNEL}) — upload_channel is VARCHAR(16), and dirty values
+     * make the whole update throw DataIntegrityViolation, losing the status convergence along with
+     * it. sha256 (VARCHAR(80)) carries the same class of risk and goes through
+     * {@link DebugLogColumnSanitizer#sanitizeSha256} for degrade-and-save.
      *
-     * <p>error_message 无条件覆写且 UPLOADED 时可非空（Writer Close 收尾注记，runtime 侧已脱敏）；
-     * 消费方不得以 error 非空推断失败（协议契约注记，S14 前端展示为 warning）。
+     * <p>error_message is overwritten unconditionally and may be non-null even for UPLOADED (Writer
+     * Close finalization note, already redacted on the runtime side); consumers must not infer
+     * failure from a non-null error (protocol contract note; S14 frontend displays it as a warning).
      *
-     * <p>补插竞态（{@link DuplicateKeyException}）回退策略与签发路径 {@link #upsertPending} 刻意不同：
-     * 签发路径读不到 winner 行时 rethrow，让端点调用方看见签发失败；本方法是 best-effort 结果收尾，
-     * router 层已有 catch-all——rethrow 只会变成另一条 warn，故读不到 winner 时直接留
-     * {@code reason=DEBUG_LOG_INSERT_RACE_UNREADABLE} 痕迹并正常返回，更可诊断。
+     * <p>The backfill-insert race ({@link DuplicateKeyException}) fallback strategy deliberately
+     * differs from the issuance path {@link #upsertPending}: the issuance path rethrows when the
+     * winner row is unreadable so the endpoint caller sees the issuance failure; this method is
+     * best-effort result finalization and the router layer already has a catch-all — a rethrow would
+     * only become another warn, so when the winner is unreadable it simply leaves a
+     * {@code reason=DEBUG_LOG_INSERT_RACE_UNREADABLE} trace and returns normally, which is more
+     * diagnosable.
      */
     public void recordTaskResultReport(long tenantId, long executorId, long dispatchId,
             JSONObject debugLog) {
@@ -234,10 +253,12 @@ public class DebugLogService {
         String dispatchStatus = DispatchStatus.isTerminal(dispatch.getStatus())
                 ? dispatch.getStatus() : null;
         if (existing == null && dispatchStatus == null) {
-            // dispatch 仍处非终态（如 RUNNING）且无既有行：不落新行，避免 dispatch_status 写入
-            // 非终态值（协调者决策 S9-4：warn 带 reason token）。注意 router 的 PAUSED/REJECTED
-            // 完成态在调用本方法之前就 break，其 debugLog 段被直接丢弃、靠 Task 11 对账兜底，
-            // 并不经过这里；本 guard 兜的是「dispatch 行本身尚未转终态」这一类。
+            // dispatch is still non-terminal (e.g. RUNNING) and no existing row: do not insert a new
+            // row, to avoid writing a non-terminal value into dispatch_status (coordinator decision
+            // S9-4: warn with a reason token). Note the router's PAUSED/REJECTED completion states
+            // break before calling this method; their debugLog sections are dropped outright and
+            // rely on the Task 11 reconciliation fallback, never passing through here; this guard
+            // covers the "dispatch row itself has not turned terminal yet" class.
             log.warn("debug log report skipped dispatchId={} dispatchStatus={} "
                             + "reason=DEBUG_LOG_REPORT_DISPATCH_NOT_TERMINAL",
                     dispatchId, dispatch.getStatus());
@@ -281,9 +302,10 @@ public class DebugLogService {
     }
 
     /**
-     * 收敛 updateOnResult 调用。rows==0 意味着 {@code status <> 'UPLOADED'} 终态单调守卫命中
-     * （协调者决策 S9-1）：迟到的重复 TASK_RESULT 或并发对账已把行定为 UPLOADED——重复投递
-     * 已收敛，非错误，只记 info 供 grep。
+     * Converged updateOnResult call. rows==0 means the {@code status <> 'UPLOADED'} terminal
+     * monotonic guard hit (coordinator decision S9-1): a late duplicate TASK_RESULT or concurrent
+     * reconciliation already settled the row as UPLOADED — the duplicate delivery has converged,
+     * which is not an error; log info only, for grep.
      */
     private void applyResultUpdate(long dispatchId, Long debugLogId, String status, String channel,
             Long sizeBytes, String sha256, Boolean truncated, String dispatchStatus, String error) {
@@ -297,13 +319,16 @@ public class DebugLogService {
     }
 
     /**
-     * channel 白名单（Issue 3）：仅接受 {@link #ALLOWED_UPLOAD_CHANNELS}（DIRECT/RELAY）。null 或
-     * 合法值原样透传；其他值（含超长）返回 null 并 warn 带 {@code reason=DEBUG_LOG_REPORT_BAD_CHANNEL}，
-     * channel 值经 {@link #loggedChannel} 消毒（截断 + 控制字符剥离）再入日志防日志注入。
+     * channel whitelist (Issue 3): accept only {@link #ALLOWED_UPLOAD_CHANNELS} (DIRECT/RELAY). null
+     * or legal values pass through unchanged; other values (including overlong ones) return null
+     * with a warn carrying {@code reason=DEBUG_LOG_REPORT_BAD_CHANNEL}; the channel value is
+     * sanitized via {@link #loggedChannel} (truncation + control-character stripping) before logging
+     * to prevent log injection.
      *
-     * <p>必须入库前过滤：upload_channel 是 VARCHAR(16)，非法超长值会让整条 updateOnResult 抛
-     * DataIntegrityViolation，把本已收敛的 status 一起丢——best-effort 辅助路径不得因脏 channel
-     * 拖垮主收尾。
+     * <p>Must filter before persistence: upload_channel is VARCHAR(16); an illegal overlong value
+     * makes the whole updateOnResult throw DataIntegrityViolation, losing the already-converged
+     * status along with it — best-effort auxiliary paths must not drag down the main finalization
+     * over a dirty channel.
      */
     private String sanitizeChannel(long dispatchId, String channel) {
         if (channel == null || ALLOWED_UPLOAD_CHANNELS.contains(channel)) {
@@ -315,21 +340,25 @@ public class DebugLogService {
     }
 
     /**
-     * 脏 channel 入日志前的消毒（S9 复审顺手项）：截断到 {@value #MAX_LOGGED_CHANNEL_CHARS} 并把
-     * ISO 控制字符替换为 '-'，防日志注入伪造行。S12 评审 advisory：这是「日志行防注入」不是「列宽
-     * 消毒」，故留在唯一调用方 {@link #sanitizeChannel} 旁边；截断原语复用
-     * {@link DebugLogColumnSanitizer#truncateAndStripControl}（与 sanitizeSha256 同款手法）。
+     * Sanitization of dirty channel values before logging (S9 re-review drive-by item): truncate to
+     * {@value #MAX_LOGGED_CHANNEL_CHARS} and replace ISO control characters with '-', preventing
+     * forged log lines via injection. S12 review advisory: this is "log-line injection prevention",
+     * not "column-width sanitization", so it stays next to its only caller {@link #sanitizeChannel};
+     * the truncation primitive reuses {@link DebugLogColumnSanitizer#truncateAndStripControl} (same
+     * technique as sanitizeSha256).
      */
     static String loggedChannel(String channel) {
         return DebugLogColumnSanitizer.truncateAndStripControl(channel, MAX_LOGGED_CHANNEL_CHARS);
     }
 
-    /** 中转目标：canonical objectKey 与直传签发完全一致（由 dispatchId 反查），保证两条通道产物同址。 */
+    /** Relay target: the canonical objectKey is exactly the same as direct-upload issuance (looked up from dispatchId), guaranteeing both channels land artifacts at the same address. */
     public record RelayTarget(String objectKey, int runNo) {}
 
     /**
-     * 中转兜底前置判定（设计文档 §4.6）：dispatch 归属租户且打包时冻结开关为 true 才接受
-     * debug/ 文件；否则返回 null，由 controller 回 REJECTED 回执（逐文件机制，不影响同批其他文件）。
+     * Relay fallback pre-check (design doc §4.6): accept debug/ files only when the dispatch belongs
+     * to the tenant and the switch frozen at packaging time is true; otherwise return null and the
+     * controller replies with a REJECTED receipt (per-file mechanism, not affecting other files in
+     * the same batch).
      */
     public RelayTarget relayTarget(long tenantId, long dispatchId) {
         DispatchDO dispatch = dispatchDao.findById(dispatchId);
@@ -342,19 +371,23 @@ public class DebugLogService {
     }
 
     /**
-     * 中转成功入库：行标 UPLOADED、channel=RELAY，size/sha256 取自 multipart filesMetadata
-     * （sha256 经 {@link DebugLogColumnSanitizer#sanitizeSha256} 收敛到 VARCHAR(80) 列宽）；
-     * dispatch_status/truncated 以 TASK_RESULT 回报收尾（insert-or-update，设计文档 §4.6）。
+     * Relay success persistence: mark the row UPLOADED with channel=RELAY; size/sha256 come from the
+     * multipart filesMetadata (sha256 converged to the VARCHAR(80) column width via
+     * {@link DebugLogColumnSanitizer#sanitizeSha256}); dispatch_status/truncated are finalized by the
+     * TASK_RESULT report (insert-or-update, design doc §4.6).
      *
-     * <p>消费方语义重申（S4 评审注记）：upload_channel 仅在 status=UPLOADED 时有效——
-     * updateOnIssue（重复签发）会把 error_message 置 NULL 但保留旧 upload_channel，故
-     * PENDING/FAILED 行可能携带上一轮的 channel 残值；本方法只在标 UPLOADED 的同时写 RELAY，
-     * 与该约定一致，不额外清理非 UPLOADED 行的 channel。
+     * <p>Consumer semantics restated (S4 review note): upload_channel is valid only when
+     * status=UPLOADED — updateOnIssue (repeated issuance) sets error_message to NULL but keeps the
+     * old upload_channel, so PENDING/FAILED rows may carry a residual channel from the previous
+     * round; this method writes RELAY only while marking UPLOADED, consistent with that convention,
+     * and does not additionally clean the channel of non-UPLOADED rows.
      *
-     * <p>补插竞态与结果路径 {@link #recordTaskResultReport} 同款留痕（S9 Issue 1 先例）：
-     * winner 可读 → updateOnResult 收敛 + {@code DEBUG_LOG_INSERT_RACE} warn；winner 不可读 →
-     * {@code DEBUG_LOG_INSERT_RACE_UNREADABLE} warn 后正常返回（best-effort 中转登记，
-     * controller 侧另有 catch-all，rethrow 只会变成一条泛化 warn），行由对账/TASK_RESULT 收尾。
+     * <p>The backfill-insert race leaves the same traces as the result path
+     * {@link #recordTaskResultReport} (S9 Issue 1 precedent): winner readable → updateOnResult
+     * convergence + {@code DEBUG_LOG_INSERT_RACE} warn; winner unreadable →
+     * {@code DEBUG_LOG_INSERT_RACE_UNREADABLE} warn then return normally (best-effort relay
+     * registration; the controller side has its own catch-all, and a rethrow would only become a
+     * generic warn); the row is finalized by reconciliation/TASK_RESULT.
      */
     public void recordRelayUpload(long tenantId, long dispatchId, String objectKey, int runNo,
             long sizeBytes, JSONObject filesMetadataEntry) {
@@ -378,7 +411,7 @@ public class DebugLogService {
         row.setUploadChannel("RELAY");
         row.setSizeBytes(sizeBytes);
         row.setSha256(sha256);
-        // 中转可先于 TASK_RESULT 到达：未终态时先记当前状态，TASK_RESULT 回报收尾为终态
+        // The relay may arrive before TASK_RESULT: when not terminal, record the current status first; the TASK_RESULT report finalizes it to terminal
         row.setDispatchStatus(dispatchStatus != null ? dispatchStatus : dispatch.getStatus());
         try {
             debugLogDao.insert(row);
@@ -397,34 +430,43 @@ public class DebugLogService {
     }
 
     /**
-     * 对账（设计文档 §4.7）：PENDING 超 24h 的行，storage.exists 为真补标 UPLOADED
-     * （覆盖「PUT 成功但 TASK_RESULT 未达」窗口，含 router 丢弃 PAUSED/REJECTED 段的场景），
-     * 否则标 FAILED 并写入 {@link #PENDING_TIMEOUT_ERROR}。返回本轮收敛行数。
+     * Reconciliation (design doc §4.7): for rows PENDING longer than 24h, mark UPLOADED when
+     * storage.exists is true (covers the "PUT succeeded but TASK_RESULT never arrived" window,
+     * including the router dropping PAUSED/REJECTED sections); otherwise mark FAILED and write
+     * {@link #PENDING_TIMEOUT_ERROR}. Returns the number of rows converged this round.
      *
-     * <p>每轮恰打一条汇总 INFO（{@code reason=DEBUG_LOG_RECONCILE_SWEEP}），{@code scanned=0}
-     * 的空扫也打——idle 心跳，运维需要「任务确实跑过」的证据（S11 评审 I1，对照
-     * {@code DispatchCompensationTask.sweep} 的无条件汇总先例）。breakdown 刻意不做闭环等式：
-     * rows==0 的并发收敛（见下）只计入 scanned。实际写 FAILED 的行逐条留
-     * {@code reason=DEBUG_LOG_RECONCILE_MARK_FAILED} INFO（批量上限 {@link #RECONCILE_BATCH}，
-     * 量可控）；rows==0 的行没有写 FAILED，不留该痕迹。
+     * <p>Exactly one summary INFO per round ({@code reason=DEBUG_LOG_RECONCILE_SWEEP}), emitted even
+     * for empty sweeps with {@code scanned=0} — an idle heartbeat; operations needs evidence that
+     * "the task really ran" (S11 review I1, following the unconditional summary precedent of
+     * {@code DispatchCompensationTask.sweep}). The breakdown deliberately does not form a closed
+     * equation: concurrent convergence with rows==0 (see below) counts only into scanned. Rows
+     * actually written as FAILED each leave a {@code reason=DEBUG_LOG_RECONCILE_MARK_FAILED} INFO
+     * (batch cap {@link #RECONCILE_BATCH}, volume controlled); rows with rows==0 were not written as
+     * FAILED and leave no such trace.
      *
-     * <p>{@code oss.artifact-bucket} 未配置（null/blank）时整轮放弃并打 ERROR
-     * （{@code reason=DEBUG_LOG_RECONCILE_BUCKET_UNCONFIGURED}，S11 评审 I2）：{@link #bucket()}
-     * 会回落到 {@link #FALLBACK_ARTIFACT_BUCKET}，该字面量不匹配任何环境配置，而 OSS
-     * doesObjectExist 对 NoSuchBucket 返回 false 不抛（S3 404 同理）——继续扫会把全部过期
-     * PENDING 行批量误标 FAILED 且零诊断。刻意不做「全部 false 即可疑」启发式：24h 后仍
-     * PENDING 的行预期就是真缺失，全 false 是正常形态，不可与配置回归区分。签发/下载路径
-     * 不经此守卫（写路径失败会显式抛错，无静默批量风险）。
+     * <p>When {@code oss.artifact-bucket} is unconfigured (null/blank), abandon the whole round and
+     * log ERROR ({@code reason=DEBUG_LOG_RECONCILE_BUCKET_UNCONFIGURED}, S11 review I2):
+     * {@link #bucket()} would fall back to {@link #FALLBACK_ARTIFACT_BUCKET}, a literal matching no
+     * environment configuration, and OSS doesObjectExist returns false without throwing for
+     * NoSuchBucket (same for S3 404) — continuing the sweep would mass-mismark every stale PENDING
+     * row as FAILED with zero diagnostics. Deliberately no "all false is suspicious" heuristic:
+     * rows still PENDING after 24h are expected to be genuinely missing, all-false is the normal
+     * shape and cannot be distinguished from a configuration regression. The issuance/download
+     * paths do not go through this guard (write-path failures throw explicitly, no silent mass
+     * risk).
      *
-     * <p>best-effort 逐行隔离：单行的 storage/DB 失败只 warn 跳过（{@code
-     * reason=DEBUG_LOG_RECONCILE_ROW_FAILED}）并计入 breakdown 的 skipped，不中止整批——
-     * 对账本身是兜底能力，不得成为新的故障放大器；未收敛的行下一轮仍会被扫到（PENDING 状态未变）。
+     * <p>Best-effort per-row isolation: a single row's storage/DB failure only warns and skips
+     * ({@code reason=DEBUG_LOG_RECONCILE_ROW_FAILED}), counting into the breakdown's skipped, without
+     * aborting the batch — reconciliation is itself a fallback capability and must not become a new
+     * failure amplifier; unconverged rows are still scanned next round (PENDING status unchanged).
      *
-     * <p>{@code markReconciled} 带 {@code status = 'PENDING'} 守卫：rows==0 表示该行已被并发的
-     * TASK_RESULT/中转登记收敛，属正常竞态，按非错误计入 0（不额外告警）。
+     * <p>{@code markReconciled} carries a {@code status = 'PENDING'} guard: rows==0 means the row was
+     * already converged by a concurrent TASK_RESULT/relay registration, a normal race, counted as 0
+     * without error (no extra warning).
      *
-     * <p>legacy schema（未应用 V037）整体跳过、不打 sweep 行：debug_log 的读写只注册在
-     * source-aware 方言，功能关闭时不构成「跑过一轮对账」。
+     * <p>On the legacy schema (V037 not applied) skip entirely without a sweep line: debug_log
+     * reads/writes are registered only in the source-aware dialect; with the feature disabled there
+     * is no "reconciliation round ran".
      */
     public int reconcilePendingOnce() {
         if (v037Capability.mapperMode() != V037MapperMode.SOURCE_AWARE) {
@@ -472,7 +514,7 @@ public class DebugLogService {
         return markedUploaded + markedFailed;
     }
 
-    /** 只读查询（设计文档 §4.7）：按 source/agent/时间过滤，租户显式隔离 + TenantTables 双保险。 */
+    /** Read-only query (design doc §4.7): filter by source/agent/time, explicit tenant isolation + TenantTables double insurance. */
     public List<DebugLogDO> query(long tenantId, ExecutionSourceType sourceType, long sourceId,
             Long agentId, Date since, int page, int size) {
         if (v037Capability.mapperMode() != V037MapperMode.SOURCE_AWARE) {
@@ -484,7 +526,7 @@ public class DebugLogService {
                 s, (p - 1) * s);
     }
 
-    /** UPLOADED 行才 presignGet 出临时下载 URL；bucket 私有，日志不脱敏（设计文档 §4.8）。 */
+    /** Only UPLOADED rows get a temporary download URL via presignGet; the bucket is private and logs are not redacted (design doc §4.8). */
     public String downloadUrl(DebugLogDO row) {
         if (!DebugLogStatus.UPLOADED.equals(row.getStatus())) {
             return null;

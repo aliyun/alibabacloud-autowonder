@@ -41,7 +41,7 @@ class WorkspaceGuideControllerTest {
     void mapsGuideRoutesUnderTheCurrentWorkspace() throws Exception {
         assertArrayEquals(new String[]{"/api/workspace-guide"},
                 WorkspaceGuideController.class.getAnnotation(RequestMapping.class).value());
-        // GET 只声明方法级映射，路径由类级 @RequestMapping 提供。
+        // GET declares only a method-level mapping; the path comes from the class-level @RequestMapping.
         assertArrayEquals(new String[0], method("get").getAnnotation(GetMapping.class).value());
         assertArrayEquals(new String[0], method("advance", UpdateWorkspaceGuideRequest.class)
                 .getAnnotation(PutMapping.class).value());

@@ -11,26 +11,26 @@ import java.util.List;
 public class PlatformConversationVO {
     private boolean questionHistoryPaged;
     private Long id;
-    /** 不可变更的会话归属人，前端据此决定是否显示写操作入口。 */
+    /** The immutable conversation owner; the frontend decides whether to show write-operation entries based on this. */
     private Long ownerUserId;
-    /** 当前调用者是否为 Owner；被分享人这里是 false，只能读。 */
+    /** Whether the current caller is the Owner; false for grantees, who can only read. */
     private boolean owner;
     private Long agentId;
     private String agentName;
     private String channelConversationId;
     private String title;
-    /** AUTO 表示服务端按首条消息生成，USER 表示用户改过名、不再被自动覆盖。 */
+    /** AUTO means the server generated it from the first message; USER means the user renamed it and it will no longer be auto-overwritten. */
     private String titleSource;
     private String status;
     private boolean executorOnline;
     private boolean streamingSupported;
     private boolean cancelSupported;
     private boolean acpInteractionSupported;
-    /** Runtime 能否接收 Owner 选中的文件清单。 */
+    /** Whether the runtime can receive the Owner's selected file manifest. */
     private boolean attachmentManifestSupported;
-    /** Runtime 能否回传生成的文件供预览下载。 */
+    /** Whether the runtime can return generated files for preview and download. */
     private boolean artifactOutputSupported;
-    /** Runtime 能否承接参数冻结的行动计划；为 false 时前端必须隐藏所有写操作。 */
+    /** Whether the runtime can accept a parameter-frozen action plan; when false the frontend must hide all write operations. */
     private boolean actionPlanSupported;
     private String cliSessionRef;
     private String processingStatus;
@@ -38,18 +38,18 @@ public class PlatformConversationVO {
     private Date archivedAt;
     private Date lastTurnAt;
     private Date gmtCreate;
-    /** 仅详情接口填充。 */
+    /** Populated only by the detail API. */
     private List<PlatformTurnVO> turns;
     private boolean turnsHasMore;
     private Long nextBeforeTurnId;
-    /** 仅详情接口且仅 Owner 可见：分享名单本身就是隐私。 */
+    /** Detail API only, and visible only to the Owner: the share list itself is private. */
     private List<PlatformShareVO> shares;
-    /** 仅详情接口填充：刷新页面后据此恢复未解决的问答卡片。 */
+    /** Populated only by the detail API: restores unresolved question cards after a page refresh. */
     private List<ClarificationElicitationVO> pendingElicitations;
     private List<ClarificationElicitationVO> answerDeliveries;
     /** Bounded settled questions, including expired and legacy answers; detail only. */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private List<ClarificationElicitationVO> questionHistory;
-    /** 仅详情接口填充：斜杠命令快照。 */
+    /** Populated only by the detail API: the slash-command snapshot. */
     private List<ClarificationSlashCommandVO> availableCommands;
 }

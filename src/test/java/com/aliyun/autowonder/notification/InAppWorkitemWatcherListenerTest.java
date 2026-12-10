@@ -27,8 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * 关注人站内通知监听器：收件人 = 有效关注人 − 操作者（真人）− 事件专属收件人。
- * 覆盖需求要求的去重口径（同时是负责人 + 被@ + 关注人只收到一条）与租户可见性。
+ * Watcher in-app notification listener: recipients = active watchers − actor (humans) − the event's dedicated recipients.
+ * Covers the deduplication basis required by the spec (owner + @mentioned + watcher receives only one) and tenant visibility.
  */
 class InAppWorkitemWatcherListenerTest {
 
@@ -95,7 +95,7 @@ class InAppWorkitemWatcherListenerTest {
     @Test
     void commentNotifiesWatchersExcludingHumanActorAndMentioned() {
         stubWorkitem(TENANT);
-        // 关注人 10/20/30：10 是评论作者，20 被@，只有 30 应收到关注通知
+        // Watchers 10/20/30: 10 is the comment author, 20 is @mentioned; only 30 should receive the watcher notification
         stubWatchers(10L, 20L, 30L);
         stubHuman(10L, "Alice");
         when(commentMentionDao.listByWorkitem(TENANT, WORKITEM))
@@ -105,7 +105,7 @@ class InAppWorkitemWatcherListenerTest {
 
         NotifyEvent sent = captureNotify();
         assertEquals("WATCHED_COMMENT", sent.getType());
-        assertEquals("你关注的工单有新评论", sent.getTitle());
+        assertEquals("New comment on a watched Work item", sent.getTitle());
         assertEquals("/workitems/42", sent.getLink());
         assertEquals("WORKITEM", sent.getRefType());
         assertEquals(WORKITEM, sent.getRefId());
@@ -119,15 +119,15 @@ class InAppWorkitemWatcherListenerTest {
         stubWorkitem(TENANT);
         stubWatchers(30L, 40L);
         AgentDO agent = new AgentDO();
-        agent.setName("功能增量分析员");
+        agent.setName("Feature Increment Analyst");
         when(agentDao.findById(40013L)).thenReturn(agent);
         when(commentMentionDao.listByWorkitem(TENANT, WORKITEM)).thenReturn(Collections.emptyList());
 
-        listener.onCommentCreated(new WorkitemCommentCreatedEvent(TENANT, WORKITEM, COMMENT, "AGENT", 40013L, "分析完成"));
+        listener.onCommentCreated(new WorkitemCommentCreatedEvent(TENANT, WORKITEM, COMMENT, "AGENT", 40013L, "Analysis complete"));
 
         NotifyEvent sent = captureNotify();
         assertEquals(Arrays.asList(30L, 40L), sent.getRecipientIds());
-        assertTrue(sent.getContent().contains("功能增量分析员"));
+        assertTrue(sent.getContent().contains("Feature Increment Analyst"));
     }
 
     @Test
@@ -163,7 +163,7 @@ class InAppWorkitemWatcherListenerTest {
 
     @Test
     void humanAssignmentExcludesNewOwnerEvenWhenAlsoWatcher() {
-        // 关注人 50/60：50 正是新负责人，已通过指派通知获知，这里排除，只剩 60
+        // Watchers 50/60: 50 is the new owner, already informed via the assignment notification; excluded here, leaving only 60
         stubWatchers(50L, 60L);
         stubHuman(50L, "Bob");
 
@@ -172,7 +172,7 @@ class InAppWorkitemWatcherListenerTest {
 
         NotifyEvent sent = captureNotify();
         assertEquals("WATCHED_ASSIGNED", sent.getType());
-        assertEquals("你关注的工单变更了负责人", sent.getTitle());
+        assertEquals("Owner changed on a watched Work item", sent.getTitle());
         assertEquals(Collections.singletonList(60L), sent.getRecipientIds());
     }
 
@@ -181,7 +181,7 @@ class InAppWorkitemWatcherListenerTest {
         stubWatchers(70L, 60L);
         stubHuman(50L, "Bob");
 
-        // 操作者 70 同时是关注人，排除后只剩 60
+        // Actor 70 is also a watcher; after exclusion only 60 remains
         listener.onHumanAssigned(new WorkitemHumanAssignedEvent(
                 TENANT, WORKITEM, "Fix login bug", 555L, 50L, "HUMAN", 70L, "Carol", "req-1"));
 
@@ -193,16 +193,16 @@ class InAppWorkitemWatcherListenerTest {
         stubWorkitem(TENANT);
         stubWatchers(80L, 90L);
         AgentDO agent = new AgentDO();
-        agent.setName("全栈开发");
+        agent.setName("Full-stack Development");
         when(agentDao.findById(40013L)).thenReturn(agent);
 
-        // userId=80 触发指派且是关注人，排除后只剩 90
+        // userId=80 triggered the assignment and is a watcher; after exclusion only 90 remains
         listener.onAgentAssigned(new WorkitemAssignedEvent(TENANT, WORKITEM, null, 40013L, 1, 80L));
 
         NotifyEvent sent = captureNotify();
         assertEquals("WATCHED_ASSIGNED", sent.getType());
         assertEquals(Collections.singletonList(90L), sent.getRecipientIds());
-        assertTrue(sent.getContent().contains("全栈开发"));
+        assertTrue(sent.getContent().contains("Full-stack Development"));
     }
 
     @Test
@@ -220,17 +220,17 @@ class InAppWorkitemWatcherListenerTest {
         stubWatchers(10L, 30L);
         StatusNodeDO node = new StatusNodeDO();
         node.setCategory("IN_PROGRESS");
-        node.setName("开发中");
+        node.setName("In Development");
         when(statusNodeDao.findById(300L)).thenReturn(node);
 
-        // 4 参构造默认真人操作者，userId=10 是关注人也是操作者，排除后只剩 30
+        // The 4-arg constructor defaults to a human actor; userId=10 is both watcher and actor, so after exclusion only 30 remains
         listener.onStatusChanged(new WorkitemStatusChangedEvent(TENANT, WORKITEM, 300L, 10L));
 
         NotifyEvent sent = captureNotify();
         assertEquals("WATCHED_STATUS_CHANGED", sent.getType());
-        assertEquals("你关注的工单状态有更新", sent.getTitle());
+        assertEquals("Status updated on a watched Work item", sent.getTitle());
         assertEquals(Collections.singletonList(30L), sent.getRecipientIds());
-        assertTrue(sent.getContent().contains("开发中"));
+        assertTrue(sent.getContent().contains("In Development"));
     }
 
     @Test
@@ -239,14 +239,14 @@ class InAppWorkitemWatcherListenerTest {
         stubWatchers(30L);
         StatusNodeDO node = new StatusNodeDO();
         node.setCategory("DONE");
-        node.setName("已完成");
+        node.setName("Done");
         when(statusNodeDao.findById(301L)).thenReturn(node);
 
         listener.onStatusChanged(new WorkitemStatusChangedEvent(TENANT, WORKITEM, 301L, 10L));
 
         NotifyEvent sent = captureNotify();
         assertEquals("WATCHED_COMPLETED", sent.getType());
-        assertEquals("你关注的工单已完成/关闭", sent.getTitle());
+        assertEquals("A watched Work item was completed or closed", sent.getTitle());
         assertEquals(Collections.singletonList(30L), sent.getRecipientIds());
     }
 
@@ -256,7 +256,7 @@ class InAppWorkitemWatcherListenerTest {
         stubWatchers(30L);
         StatusNodeDO node = new StatusNodeDO();
         node.setCategory("CANCELED");
-        node.setName("已关闭");
+        node.setName("Closed");
         when(statusNodeDao.findById(302L)).thenReturn(node);
 
         listener.onStatusChanged(new WorkitemStatusChangedEvent(TENANT, WORKITEM, 302L, 10L));
@@ -270,10 +270,10 @@ class InAppWorkitemWatcherListenerTest {
         stubWatchers(10L, 30L);
         StatusNodeDO node = new StatusNodeDO();
         node.setCategory("IN_PROGRESS");
-        node.setName("开发中");
+        node.setName("In Development");
         when(statusNodeDao.findById(300L)).thenReturn(node);
 
-        // 数字员工流转：userId=10 是 agent 关联用户，但操作者是 AGENT，不按真人排除
+        // Agent-driven transition: userId=10 is the agent's linked user, but the actor is AGENT, so no human exclusion applies
         listener.onStatusChanged(new WorkitemStatusChangedEvent(
                 WorkitemStatusChangedEvent.ACTOR_AGENT, TENANT, WORKITEM, 300L, 10L));
 
@@ -288,7 +288,7 @@ class InAppWorkitemWatcherListenerTest {
         node.setCategory("IN_PROGRESS");
         when(statusNodeDao.findById(300L)).thenReturn(node);
 
-        // 唯一关注人就是操作者本人，排除后无收件人
+        // The only watcher is the actor themselves; after exclusion there are no recipients
         listener.onStatusChanged(new WorkitemStatusChangedEvent(TENANT, WORKITEM, 300L, 10L));
 
         verify(notifyService, never()).notify(any());
@@ -296,7 +296,7 @@ class InAppWorkitemWatcherListenerTest {
 
     @Test
     void notifiedOnceWhenUserIsOwnerMentionedAndWatcher() {
-        // 用户 20 同时被@且是关注人：评论事件里作为@对象已单独通知，关注通知必须排除，避免重复
+        // User 20 is both @mentioned and a watcher: already notified separately as an @ target in the comment event, so the watcher notification must exclude them to avoid duplicates
         stubWorkitem(TENANT);
         stubWatchers(20L, 30L);
         stubHuman(10L, "Alice");
@@ -310,7 +310,7 @@ class InAppWorkitemWatcherListenerTest {
         assertEquals(Collections.singletonList(30L), recipients);
     }
 
-    // ---- NB-QA-1：onStatusChanged 的租户不匹配早退分支（4 个事件入口中此前唯一未覆盖处） ----
+    // ---- NB-QA-1: onStatusChanged tenant-mismatch early-return branch (the only previously uncovered spot among the 4 event entries) ----
 
     @Test
     void statusChangeIgnoredWhenWorkitemTenantMismatch() {
@@ -321,18 +321,18 @@ class InAppWorkitemWatcherListenerTest {
         verify(notifyService, never()).notify(any());
     }
 
-    // ---- NB-QA-2：名称回退分支（humanName / agentName / statusName） ----
+    // ---- NB-QA-2: name fallback branches (humanName / agentName / statusName) ----
 
     @Test
     void commentActorNameFallsBackToUserIdWhenUserMissing() {
         stubWorkitem(TENANT);
         stubWatchers(30L);
-        // 不 stub userDao.findByIdIncludingDeleted(10) → 返回 null，humanName 回退为字符串形式的 userId
+        // Do not stub userDao.findByIdIncludingDeleted(10) → returns null, humanName falls back to the userId as a string
         when(commentMentionDao.listByWorkitem(TENANT, WORKITEM)).thenReturn(Collections.emptyList());
 
         listener.onCommentCreated(new WorkitemCommentCreatedEvent(TENANT, WORKITEM, COMMENT, "HUMAN", 10L, "hello"));
 
-        assertTrue(captureNotify().getContent().startsWith("10 在「"));
+        assertTrue(captureNotify().getContent().startsWith("10 posted a new comment on work item “"));
     }
 
     @Test
@@ -340,11 +340,11 @@ class InAppWorkitemWatcherListenerTest {
         stubWorkitem(TENANT);
         stubWatchers(90L);
 
-        // agentId=null → agentName 回退 "数字员工"；模板本身已含一次，故断言连出两次以定位回退分支
+        // agentId=null → agentName falls back to "Agent"; the template already contains it once, so assert two consecutive occurrences to pinpoint the fallback branch
         listener.onAgentAssigned(new WorkitemAssignedEvent(TENANT, WORKITEM, null, null, 1, 80L));
 
         NotifyEvent sent = captureNotify();
-        assertTrue(sent.getContent().contains("数字员工 数字员工"));
+        assertTrue(sent.getContent().contains("Agent Agent"));
         assertEquals(Collections.singletonList(90L), sent.getRecipientIds());
     }
 
@@ -352,7 +352,7 @@ class InAppWorkitemWatcherListenerTest {
     void agentAssignmentNameFallsBackToIdWhenAgentMissing() {
         stubWorkitem(TENANT);
         stubWatchers(90L);
-        // 不 stub agentDao.findById(40013) → 返回 null，agentName 回退为 id 字符串
+        // Do not stub agentDao.findById(40013) → returns null, agentName falls back to the id string
 
         listener.onAgentAssigned(new WorkitemAssignedEvent(TENANT, WORKITEM, null, 40013L, 1, 80L));
 
@@ -363,13 +363,13 @@ class InAppWorkitemWatcherListenerTest {
     void statusNameFallsBackToPlaceholderWhenNodeMissing() {
         stubWorkitem(TENANT);
         stubWatchers(30L);
-        // 不 stub statusNodeDao.findById(300) → node=null，非终态且 statusName 回退 "未知状态"
+        // Do not stub statusNodeDao.findById(300) → node=null, non-terminal and statusName falls back to "Unknown status"
 
         listener.onStatusChanged(new WorkitemStatusChangedEvent(TENANT, WORKITEM, 300L, 10L));
 
         NotifyEvent sent = captureNotify();
         assertEquals("WATCHED_STATUS_CHANGED", sent.getType());
-        assertTrue(sent.getContent().contains("未知状态"));
+        assertTrue(sent.getContent().contains("Unknown status"));
     }
 
     @Test
@@ -379,7 +379,7 @@ class InAppWorkitemWatcherListenerTest {
         StatusNodeDO node = new StatusNodeDO();
         node.setCategory("IN_PROGRESS");
         node.setCode("DEV_NODE");
-        // name 留空 → statusName 回退到 code
+        // name left blank → statusName falls back to the code
         when(statusNodeDao.findById(300L)).thenReturn(node);
 
         listener.onStatusChanged(new WorkitemStatusChangedEvent(TENANT, WORKITEM, 300L, 10L));

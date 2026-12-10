@@ -10,7 +10,7 @@ import java.util.Date;
 public class ExternalComment {
     private String externalId;
     private String externalWorkitemId;
-    /** 来源系统中的用户内部 ID，仅用于在 Provider 内换取稳定身份 ID，不落库。 */
+    /** Internal user ID in the source system; only used inside the Provider to exchange for a stable identity ID, never persisted. */
     private String authorInternalUserId;
     private String authorStaffId;
     private String authorName;

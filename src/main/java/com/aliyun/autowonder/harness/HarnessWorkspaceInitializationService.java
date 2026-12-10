@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 一个冻结意图、一个父批次；业务写入仍由既有初始化和配置服务完成。 */
+/** One frozen intent, one parent batch; business writes are still performed by the existing initialization and configuration services. */
 @Service
 public class HarnessWorkspaceInitializationService {
     public static final String TYPE = "WORKSPACE_INITIALIZATION";
@@ -120,7 +120,7 @@ public class HarnessWorkspaceInitializationService {
             return created;
             });
         } catch (RuntimeException failure) {
-            // 另一调用可能刚完成同一快照的原子消费；返回其唯一父批次。
+            // Another call may have just completed the atomic consumption of the same snapshot; return its single parent batch.
             HarnessRunDO concurrent = dao.findRunBySnapshot(workspaceId, snapshotId);
             if (concurrent != null) {
                 return view(requireRun(workspaceId, userId, concurrent.getId()));
@@ -161,7 +161,7 @@ public class HarnessWorkspaceInitializationService {
                         if (frozen == null || !content.getString("initializationSnapshotHash").equals(frozen.getContentSha256())) {
                             throw new BizException(ErrorCode.HARNESS_SNAPSHOT_EXPIRED);
                         }
-                        // 父意图已在有效期内确认；尚未提交子批次的回滚允许使用相同冻结内容恢复。
+                        // The parent intent was confirmed within its validity window; a rollback before the child batch committed allows recovery with the same frozen content.
                         if (frozen.getExpiresAt().before(new Date())) {
                             frozen.setId(null);
                             frozen.setConsumedAt(null);
@@ -220,7 +220,7 @@ public class HarnessWorkspaceInitializationService {
         }
     }
 
-    /** UPDATE 获取父批次行锁；在同一事务内读取 checkpoint 后调用子服务，串行化并发恢复。 */
+    /** UPDATE acquires the parent batch row lock; the checkpoint is read and child services invoked within the same transaction, serializing concurrent recovery. */
     private void lockRun(HarnessRunDO run) {
         if (dao.updateRun(run.getId(), run.getTenantId(), "RUNNING", null, null) != 1) {
             throw new BizException(ErrorCode.NOT_FOUND);
@@ -247,7 +247,7 @@ public class HarnessWorkspaceInitializationService {
     }
 
     private Map<String, Object> fail(HarnessRunDO run, String phase, Object failure) {
-        // 外层事务失败或回滚后独立保存失败；只有已提交的 checkpoint 才会出现在返回中。
+        // The failure is saved independently after the outer transaction fails or rolls back; only committed checkpoints appear in the return value.
         return transactions.execute(status -> {
             lockRun(run);
             HarnessRunStepDO initialized = dao.findRunStep(run.getTenantId(), run.getId(), "initialization");

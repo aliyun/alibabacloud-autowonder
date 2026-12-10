@@ -39,8 +39,8 @@ function renderLogin(initialEntry: string | { pathname: string; state?: unknown 
 function serveSso(defaultProviderId: number | null, registrationEnabled = true) {
   server.use(
     http.get('/api/auth/sso/providers', () => HttpResponse.json(ok([
-      { providerId: 3, name: '统一认证', protocol: 'SAML2', idpName: 'SANY' },
-      { providerId: 5, name: '备用认证', protocol: 'SAML2', idpName: 'SANY' },
+      { providerId: 3, name: 'Unified Authentication', protocol: 'SAML2', idpName: 'SANY' },
+      { providerId: 5, name: 'Backup Authentication', protocol: 'SAML2', idpName: 'SANY' },
     ]))),
     http.get('/api/auth/sso/config', () => HttpResponse.json(ok({
       registrationEnabled,
@@ -72,7 +72,7 @@ describe('LoginPage SSO auto start', () => {
     await waitFor(() => expect(beginSsoLoginMock).toHaveBeenCalledWith(
       '/api/auth/sso/3/start?next=%2Fworkitems%2F42%3Ftab%3Ddiscussion',
     ));
-    expect(await screen.findByText(/正在跳转到企业登录/)).toBeInTheDocument();
+    expect(await screen.findByText(/Redirecting to enterprise sign-in/)).toBeInTheDocument();
     expect(beginSsoLogin).toBe(beginSsoLoginMock);
   });
 
@@ -81,7 +81,7 @@ describe('LoginPage SSO auto start', () => {
 
     renderLogin();
 
-    await screen.findByRole('link', { name: '使用统一认证登录' });
+    await screen.findByRole('link', { name: 'Sign in with Unified Authentication' });
     await act(async () => { await Promise.resolve(); });
     expect(beginSsoLoginMock).not.toHaveBeenCalled();
   });
@@ -91,8 +91,8 @@ describe('LoginPage SSO auto start', () => {
 
     renderLogin('/login?local=1');
 
-    expect(await screen.findByLabelText(/用户名/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('link', { name: '使用统一认证登录' })).toBeInTheDocument());
+    expect(await screen.findByLabelText(/Username/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Sign in with Unified Authentication' })).toBeInTheDocument());
     expect(beginSsoLoginMock).not.toHaveBeenCalled();
   });
 
@@ -109,14 +109,14 @@ describe('LoginPage SSO auto start', () => {
 
     renderLogin();
 
-    await screen.findByRole('link', { name: '使用统一认证登录' });
-    expect(screen.queryByRole('link', { name: '去注册' })).not.toBeInTheDocument();
+    await screen.findByRole('link', { name: 'Sign in with Unified Authentication' });
+    expect(screen.queryByRole('link', { name: 'Sign up' })).not.toBeInTheDocument();
   });
 
   it('keeps the registration entry when the platform config cannot be loaded', async () => {
     server.use(
       http.get('/api/auth/sso/providers', () => HttpResponse.json(ok([
-        { providerId: 3, name: '统一认证', protocol: 'SAML2', idpName: 'SANY' },
+        { providerId: 3, name: 'Unified Authentication', protocol: 'SAML2', idpName: 'SANY' },
       ]))),
       http.get('/api/auth/sso/config', () => HttpResponse.json(
         { success: false, code: '10000', message: 'boom', data: null, traceId: null },
@@ -126,7 +126,7 @@ describe('LoginPage SSO auto start', () => {
 
     renderLogin();
 
-    expect(await screen.findByRole('link', { name: '去注册' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Sign up' })).toBeInTheDocument();
     expect(beginSsoLoginMock).not.toHaveBeenCalled();
   });
 });

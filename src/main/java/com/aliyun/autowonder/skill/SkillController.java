@@ -32,7 +32,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/skills")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看技能", actionKey = "access.action.view_skills")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view Skills", actionKey = "access.action.view_skills")
 public class SkillController {
 
     private final SkillService skillService;
@@ -43,7 +43,7 @@ public class SkillController {
     private com.aliyun.autowonder.prd.PrdBrowserService prdBrowsers;
 
     @PostMapping("/browser")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "创建技能", actionKey = "access.action.create_a_skill")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "create a Skill", actionKey = "access.action.create_a_skill")
     public Result<SkillVO> createBrowser(@RequestBody com.aliyun.autowonder.prd.PrdBrowserService.Create request) {
         return Result.ok(prdBrowsers.create(request, currentWorkspaceId(), currentUserId()));
     }
@@ -58,7 +58,7 @@ public class SkillController {
     }
 
     @PostMapping
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "创建技能", actionKey = "access.action.create_a_skill")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "create a Skill", actionKey = "access.action.create_a_skill")
     public Result<SkillVO> create(@RequestBody CreateSkillRequest req) {
         return Result.ok(skillService.create(req, currentWorkspaceId(), currentUserId()));
     }
@@ -69,7 +69,7 @@ public class SkillController {
     }
 
     @PostMapping("/package")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "从技能包创建技能", actionKey = "access.action.create_a_skill_from_a_package")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "create a Skill from a package", actionKey = "access.action.create_a_skill_from_a_package")
     public Result<SkillVO> createFromPackage(@RequestParam("file") MultipartFile file,
 			@RequestParam(value = "type", defaultValue = "SKILL") String type,
 			@RequestParam(value = "name", required = false) String name,
@@ -83,8 +83,8 @@ public class SkillController {
         return Result.ok(skillService.get(id));
     }
 
-    // 以下三个包内容端点不加方法级 @RequireWorkspaceAccess：
-    // 刻意继承类级 READ_ONLY，使"能看到技能详情"与"能看到包内容"的可见性完全一致。
+    // The three package-content endpoints below deliberately omit method-level @RequireWorkspaceAccess:
+    // they inherit the class-level READ_ONLY so "can see skill details" and "can see package content" have identical visibility.
 
     @GetMapping("/{id}/package/files")
     public Result<SkillPackageFilesVO> packageFiles(@PathVariable("id") Long id) {
@@ -110,8 +110,9 @@ public class SkillController {
             headers.set("X-Content-Type-Options", "nosniff");
             return new ResponseEntity<>(download.bytes(), headers, HttpStatus.OK);
         } catch (BizException ex) {
-            // 响应体是裸字节而非 Result，全局异常处理器给出的 JSON 拿不到正确的 Content-Type，
-            // 前端用原生 fetch 下载时必须能读到 message，所以这里自己组装错误体。
+            // The response body is raw bytes rather than Result, so the JSON produced by the global exception
+            // handler would not get the right Content-Type; the frontend downloads with native fetch and must
+            // be able to read message, so assemble the error body here.
             byte[] body = JSON.toJSONString(Result.fail(ex))
                     .getBytes(StandardCharsets.UTF_8);
             return ResponseEntity.status(downloadStatusFor(ex.getCode()))
@@ -131,13 +132,13 @@ public class SkillController {
         if (ErrorCode.SKILL_NOT_FOUND.getCode().equals(code)) {
             return HttpStatus.NOT_FOUND;
         }
-        // 未登录/越权由 @Around 切面在方法体之外抛出，进不了 downloadPackage 的 catch，
-        // 因此这里无需处理 UNAUTHORIZED——它由 GlobalExceptionHandler 统一响应。
+        // Unauthenticated/forbidden requests are thrown by the @Around aspect outside the method body and never
+        // reach downloadPackage's catch, so UNAUTHORIZED needs no handling here — GlobalExceptionHandler responds uniformly.
         return HttpStatus.BAD_REQUEST;
     }
 
     @PostMapping("/{id}/connection-test")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "测试技能连接", actionKey = "access.action.test_a_skill_connection")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "test a Skill connection", actionKey = "access.action.test_a_skill_connection")
     public Result<SkillConnectionTestVO> testConnection(@PathVariable("id") Long id,
             @RequestParam(value = "executorId", required = false) Long executorId) {
         return Result.ok(skillConnectionTestService.test(id, currentWorkspaceId(), executorId));
@@ -155,28 +156,29 @@ public class SkillController {
                 includeDescendants, uncategorized, page, size));
     }
 
-    // 打标是独立于技能内容的关联操作：请求体必须显式携带 categoryId 字段，
-    // JSON null 表示取消打标，字段缺失视为参数错误（与 MCP set_skill_category 语义一致）
+    // Category assignment is an association operation independent of skill content: the request body must carry
+    // the categoryId field explicitly; JSON null means unassign, and a missing field is a parameter error
+    // (consistent with MCP set_skill_category semantics)
     @PutMapping("/{id}/category")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "设置能力分类", actionKey = "access.action.set_a_capability_category")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "set a capability category", actionKey = "access.action.set_a_capability_category")
     public Result<Long> setCategory(@PathVariable("id") Long id, @RequestBody JsonNode body) {
         if (body == null || !body.has("categoryId")) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_id_required", new Object[]{}, "缺少 categoryId 参数");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_id_required", new Object[]{}, "The categoryId parameter is required");
         }
         Long categoryId = requireCategoryId(body);
         return Result.ok(categoryService.setSkillCategory(id, categoryId, currentWorkspaceId(), currentUserId()));
     }
 
     @PostMapping("/category/batch")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "批量设置能力分类", actionKey = "access.action.set_capability_categories_in_bulk")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "set capability categories in bulk", actionKey = "access.action.set_capability_categories_in_bulk")
     public Result<List<BatchSkillCategoryResultVO>> batchSetCategory(@RequestBody JsonNode body) {
         if (body == null || !body.has("skillIds") || !body.get("skillIds").isArray()) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.skill_ids_required", new Object[]{}, "缺少 skillIds 参数");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.skill_ids_required", new Object[]{}, "The skillIds parameter is required");
         }
         List<Long> skillIds = new ArrayList<>();
         for (JsonNode node : body.get("skillIds")) {
             if (!node.isIntegralNumber() || !node.canConvertToLong() || node.asLong() <= 0) {
-                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.skill_ids_invalid", new Object[]{}, "skillIds 必须是数字数组");
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.skill_ids_invalid", new Object[]{}, "skillIds must be an array of numbers");
             }
             skillIds.add(node.asLong());
         }
@@ -187,24 +189,24 @@ public class SkillController {
 
     private Long requireCategoryId(JsonNode body) {
         if (body == null || !body.has("categoryId")) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_id_required", new Object[]{}, "缺少 categoryId 参数");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_id_required", new Object[]{}, "The categoryId parameter is required");
         }
         JsonNode node = body.get("categoryId");
         if (node.isNull()) return null;
         if (!node.isIntegralNumber() || !node.canConvertToLong() || node.asLong() <= 0) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_id_type_invalid", new Object[]{}, "categoryId 必须是正整数或 null");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_id_type_invalid", new Object[]{}, "categoryId must be a positive integer or null");
         }
         return node.asLong();
     }
 
     @PutMapping("/{id}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "更新技能", actionKey = "access.action.update_a_skill")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "update a Skill", actionKey = "access.action.update_a_skill")
     public Result<SkillVO> update(@PathVariable("id") Long id, @RequestBody UpdateSkillRequest req) {
         return Result.ok(skillService.update(id, req, currentWorkspaceId(), currentUserId()));
     }
 
     @PutMapping("/{id}/package")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "更新技能包", actionKey = "access.action.update_a_skill_package")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "update a Skill package", actionKey = "access.action.update_a_skill_package")
     public Result<SkillVO> updatePackage(@PathVariable("id") Long id, @RequestParam("file") MultipartFile file,
 			@RequestParam(value = "name", required = false) String name,
 			@RequestParam(value = "description", required = false) String description,
@@ -213,7 +215,7 @@ public class SkillController {
     }
 
     @DeleteMapping("/{id}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "删除技能", actionKey = "access.action.delete_a_skill")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "delete a Skill", actionKey = "access.action.delete_a_skill")
     public Result<Void> delete(@PathVariable("id") Long id) {
         skillService.delete(id, currentWorkspaceId(), currentUserId());
         return Result.ok(null);

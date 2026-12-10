@@ -21,7 +21,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** V040 启动自愈：缺失对象补齐、并发重复容忍、既有对象不动，且任何失败都不阻塞启动。 */
+/** V040 startup self-heal: missing objects are added, concurrent duplicates tolerated, existing objects untouched, and no failure blocks startup. */
 class WorkitemRecycleBinSchemaBootstrapTest {
 
     private Connection connection;

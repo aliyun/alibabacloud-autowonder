@@ -57,14 +57,14 @@ describe('realtime credentials', () => {
 
     const background = getRealtimeAccessToken();
     await started;
-    // 模拟用户仍在前台使用应用：此后到达的 401 才能要求顺延机会。
+    // Simulate the user still actively using the app in the foreground: only then can a later-arriving 401 claim a session-extension opportunity.
     markUserActivity();
     const foreground = apiClient.get('/api/data');
     release();
 
     await expect(foreground).resolves.toMatchObject({ data: { ok: true } });
     await background;
-    // 后台续期不顺延；前台合并请求必须补一次带 userActivity 的续期，机会不能被吞掉。
+    // Background refreshes never extend the session; the merged foreground request must add a refresh with userActivity, and the opportunity must not be swallowed.
     expect(bodies.map((body) => body.userActivity)).toEqual([false, true]);
     expect(useAuthStore.getState().accessToken).toBe('user-refreshed');
   });
@@ -85,7 +85,7 @@ describe('realtime credentials', () => {
 
     expect(await getRealtimeAccessToken()).toBeNull();
     expect(calls).toBe(0);
-    // 没有刷新凭据就无法建立实时连接，按失效会话清理。
+    // Without a refresh credential no realtime connection can be established; clean up as an invalid session.
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
 

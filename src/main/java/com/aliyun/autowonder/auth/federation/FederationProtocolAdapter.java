@@ -3,8 +3,8 @@ package com.aliyun.autowonder.auth.federation;
 import java.util.Map;
 
 /**
- * 协议适配器：把一条连接的协议细节封在注册表之外，只输出统一的外部身份。
- * 校验不通过时抛出带 35xxx 错误码的 BizException。
+ * Protocol adapter: encapsulates a connection's protocol details outside the registry and outputs only
+ * the unified external identity. Throws a BizException with a 35xxx error code when verification fails.
  */
 public interface FederationProtocolAdapter {
     FederationProtocol protocol();

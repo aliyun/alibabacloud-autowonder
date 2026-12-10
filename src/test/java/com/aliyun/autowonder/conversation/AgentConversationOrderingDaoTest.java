@@ -21,9 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * 工单澄清面板的默认会话与列表首项由这条排序决定：有对话记录（last_turn_at 非空）的会话
- * 必须排在新建未发言的空会话之前，否则「新建后没说过话」的会话会抢占默认选中。
- * 排序只体现在 SQL 里，XML 文本无法证明行为，这里用真实 H2 行数据回归。
+ * The work item clarification panel's default conversation and first list item are decided by this
+ * ordering: conversations with dialogue records (non-null last_turn_at) must sort before newly created
+ * empty conversations that never spoke, otherwise a "created but never used" conversation would grab
+ * the default selection. The ordering lives only in SQL and XML text cannot prove behavior, so regress
+ * against real H2 row data here.
  */
 class AgentConversationOrderingDaoTest {
 
@@ -51,7 +53,7 @@ class AgentConversationOrderingDaoTest {
         exec("DELETE FROM agent_conversation_turn", "DELETE FROM agent_conversation");
     }
 
-    /** AC-2：新建未发言的空会话即使创建时间最新，也不能排在最近对话过的会话之前。 */
+    /** AC-2: a newly created empty conversation that never spoke must not sort before recently active conversations, even with the newest creation time. */
     @Test
     void emptyConversationStaysBehindConversedOnesEvenWhenCreatedLater() throws Exception {
         long conversedOlder = insertConversation("conversed-older");
@@ -66,7 +68,7 @@ class AgentConversationOrderingDaoTest {
         assertEquals(Long.valueOf(conversedNewer), latestId());
     }
 
-    /** 全是空会话时退回创建时间倒序：没有对话记录可依，只能按最近创建给出候选。 */
+    /** With only empty conversations, fall back to creation time descending: no dialogue records to rely on, so candidates come from the most recently created. */
     @Test
     void emptyConversationsFallBackToNewestCreation() throws Exception {
         long emptyOlder = insertConversation("empty-older");
@@ -80,7 +82,7 @@ class AgentConversationOrderingDaoTest {
         assertEquals(Long.valueOf(emptyNewer), latestId());
     }
 
-    /** 活跃时间相同再按 id 倒序，列表首项与 /latest 必须落在同一条。 */
+    /** Equal activity times break ties by id descending; the first list item and /latest must land on the same row. */
     @Test
     void equalActivityBreaksByConversationIdDescending() throws Exception {
         long first = insertConversation("tie-first");
@@ -92,7 +94,7 @@ class AgentConversationOrderingDaoTest {
         assertEquals(Long.valueOf(second), latestId());
     }
 
-    /** 刷新活跃时间只改动目标会话，并保证同租户边界。 */
+    /** Refreshing activity time touches only the target conversation and respects the tenant boundary. */
     @Test
     void updateLastTurnAtOnlyTouchesTargetConversation() {
         long target = insertConversation("target");

@@ -450,9 +450,9 @@ public class RequirementDocumentService {
         }
         switch (type.contextKind()) {
             case MARKDOWN, TEXT, CODE -> validateTextBytes(bytes);
-            case PDF -> requireSignature(hasPdfSignature(bytes), "artifact.document.signature_pdf", "文件内容与 PDF 格式不符");
+            case PDF -> requireSignature(hasPdfSignature(bytes), "artifact.document.signature_pdf", "File content does not match the PDF format");
             case VISUAL -> requireSignature(hasImageSignature(type.contentType(), bytes),
-                    "artifact.document.signature_image", "文件内容与图片格式不符");
+                    "artifact.document.signature_image", "File content does not match the image format");
             case WORD -> validateWordBytes(bytes, type.contentType());
             case ARCHIVE -> validateZipBytes(bytes, null);
             case BINARY -> {
@@ -476,7 +476,7 @@ public class RequirementDocumentService {
             validateZipBytes(bytes, DOCX_REQUIRED_ENTRY);
             return;
         }
-        requireSignature(hasOle2Signature(bytes), "artifact.document.signature_doc", "文件内容与 .doc 格式不符");
+        requireSignature(hasOle2Signature(bytes), "artifact.document.signature_doc", "File content does not match the .doc format");
     }
 
     private static void requireSignature(boolean valid, String key, String message) {
@@ -486,7 +486,7 @@ public class RequirementDocumentService {
     }
 
     private void validateZipBytes(byte[] bytes, String requiredEntry) {
-        requireSignature(hasZipSignature(bytes), "artifact.document.signature_zip", "文件内容与 ZIP 格式不符");
+        requireSignature(hasZipSignature(bytes), "artifact.document.signature_zip", "File content does not match the ZIP format");
         int entries = 0;
         long inflated = 0;
         boolean foundRequired = requiredEntry == null;
@@ -497,7 +497,7 @@ public class RequirementDocumentService {
                 if (++entries > MAX_ZIP_ENTRIES) {
                     throw BizException.keyed(ErrorCode.PARAM_INVALID,
                             "artifact.document.zip_entries_limit", new Object[]{MAX_ZIP_ENTRIES},
-                            "压缩包条目数超过上限 " + MAX_ZIP_ENTRIES);
+                            "Archive entry count exceeds the limit of " + MAX_ZIP_ENTRIES);
                 }
                 validateZipEntryName(entry.getName());
                 if (requiredEntry != null && requiredEntry.equals(entry.getName())) {
@@ -512,19 +512,19 @@ public class RequirementDocumentService {
                     if (inflated > MAX_ZIP_INFLATED_BYTES) {
                         throw BizException.keyed(ErrorCode.PARAM_INVALID,
                                 "artifact.document.zip_inflated_limit", new Object[]{MAX_ZIP_INFLATED_BYTES / 1024L / 1024L},
-                                "压缩包解压后大小超过上限 " + (MAX_ZIP_INFLATED_BYTES / 1024L / 1024L) + "MB");
+                                "Archive uncompressed size exceeds the limit of " + (MAX_ZIP_INFLATED_BYTES / 1024L / 1024L) + "MB");
                     }
                 }
             }
         } catch (IOException | IllegalArgumentException e) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.document.zip_unparseable", null,
-                    "压缩包无法解析");
+                    "The archive cannot be parsed");
         }
         if (!foundRequired) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.document.docx_content_invalid", null,
-                    "文件内容与 .docx 格式不符");
+                    "File content does not match the .docx format");
         }
     }
 
@@ -535,7 +535,7 @@ public class RequirementDocumentService {
                 || DRIVE_LETTER_ENTRY.matcher(name).find()) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.document.zip_path_invalid", null,
-                    "压缩包条目名非法，疑似路径穿越");
+                    "Invalid archive entry name; possible path traversal");
         }
         int depth = 0;
         for (String segment : name.split("/")) {
@@ -546,7 +546,7 @@ public class RequirementDocumentService {
         if (depth > MAX_ZIP_PATH_DEPTH) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.document.zip_depth_limit", new Object[]{MAX_ZIP_PATH_DEPTH},
-                    "压缩包目录层级超过上限 " + MAX_ZIP_PATH_DEPTH);
+                    "Archive directory depth exceeds the limit of " + MAX_ZIP_PATH_DEPTH);
         }
     }
 

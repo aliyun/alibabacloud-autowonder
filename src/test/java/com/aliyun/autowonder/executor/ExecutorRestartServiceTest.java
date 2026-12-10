@@ -147,18 +147,18 @@ class ExecutorRestartServiceTest {
         assertEquals("SYSTEM", request.getString("messageOrigin"));
         assertEquals("Request sent. Waiting for the client response.", request.getString("message"));
         JSONObject stored = JSONObject.parseObject(values.get(ExecutorRestartService.key(7)));
-        assertEquals("已发送，等待客户端响应", stored.getString("message"));
+        assertEquals("Request sent. Waiting for the client response.", stored.getString("message"));
         var payload = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(redis).publish(eq(WsDispatchTransport.BROADCAST_CHANNEL), payload.capture());
         JSONObject wire = JSONObject.parseObject(payload.getValue());
-        assertEquals("已发送，等待客户端响应", wire.getString("message"));
+        assertEquals("Request sent. Waiting for the client response.", wire.getString("message"));
         assertFalse(wire.containsKey("messageOrigin"));
         JSONObject hb = new JSONObject(); hb.put("startedAt", Instant.now().toString());
         hb.put("restartRequestId", request.getString("requestId")); service.onHeartbeat(session, hb);
         assertEquals("The client has restarted and is online.", service.status(7).getString("message"));
-        assertEquals("客户端已重新启动并上线", JSONObject.parseObject(values.get(ExecutorRestartService.key(7))).getString("message"));
+        assertEquals("The client has restarted and is online.", JSONObject.parseObject(values.get(ExecutorRestartService.key(7))).getString("message"));
         org.springframework.context.i18n.LocaleContextHolder.setLocale(Locale.CHINA);
-        assertEquals("客户端已重新启动并上线", service.status(7).getString("message"));
+        assertEquals("The client has restarted and is online.", service.status(7).getString("message"));
     }
     @Test void sendFailureAndTimeoutAreOwnedButLegacyAndUnknownOriginsRemainRaw() {
         org.springframework.context.i18n.LocaleContextHolder.setLocale(Locale.US);
@@ -166,12 +166,12 @@ class ExecutorRestartServiceTest {
         JSONObject failed = service.request(7, 1, 3, false);
         assertEquals("FAILED", failed.getString("status"));
         assertEquals("Send failed. Try again later.", failed.getString("message"));
-        assertEquals("发送失败，请稍后重试", JSONObject.parseObject(values.get(ExecutorRestartService.key(7))).getString("message"));
+        assertEquals("Send failed. Try again later.", JSONObject.parseObject(values.get(ExecutorRestartService.key(7))).getString("message"));
         for (String origin : new String[]{null, "CLIENT", "UNKNOWN", "__proto__"}) {
             JSONObject legacy = new JSONObject(); legacy.put("status", "FAILED");
-            legacy.put("message", "发送失败，请稍后重试"); if (origin != null) legacy.put("messageOrigin", origin);
+            legacy.put("message", "Send failed. Try again later."); if (origin != null) legacy.put("messageOrigin", origin);
             String raw = legacy.toJSONString(); values.put(ExecutorRestartService.key(7), raw);
-            assertEquals("发送失败，请稍后重试", service.status(7).getString("message"));
+            assertEquals("Send failed. Try again later.", service.status(7).getString("message"));
             assertEquals(raw, values.get(ExecutorRestartService.key(7)));
         }
         JSONObject active = new JSONObject(); active.put("status", "REQUESTED"); active.put("message", "<b>client old text</b>");
@@ -187,7 +187,7 @@ class ExecutorRestartServiceTest {
     }
     @Test void clientCannotDeclareSystemOriginEvenWithSameStatusAndSameLookingText() {
         org.springframework.context.i18n.LocaleContextHolder.setLocale(Locale.US);
-        for (String text : List.of("发送失败，请稍后重试", "<b>客户端原文</b>", "x".repeat(1100))) {
+        for (String text : List.of("Send failed. Try again later.", "<b>client raw text</b>", "x".repeat(1100))) {
             JSONObject request = service.request(7, 1, 3, false);
             JSONObject frame = new JSONObject(); frame.put("requestId", request.getString("requestId"));
             frame.put("status", "FAILED"); frame.put("message", text); frame.put("messageOrigin", "SYSTEM");
@@ -206,13 +206,13 @@ class ExecutorRestartServiceTest {
         var response = new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleBiz(error);
         assertEquals(400, response.getStatusCodeValue());
         assertEquals("The Executor is offline and cannot be restarted remotely.", response.getBody().getMessage());
-        assertEquals("执行器离线，无法远程重启", error.getMessage());
+        assertEquals("The Executor is offline and cannot be restarted remotely.", error.getMessage());
         org.springframework.context.i18n.LocaleContextHolder.setLocale(Locale.CHINA);
         assertEquals(error.getMessage(), com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
     }
     @Test void restartAndOnlineApplyAreRoleGovernedWhileSavedCommandStaysAdministrator() throws Exception {
-        // 重启与在线应用（按保存配置重启）由读写级 + 角色 EXECUTOR 只读域治理；
-        // 生成/保存自定义启动命令携带令牌语义，仍要求管理员。
+        // Restart and online apply (restart per the saved configuration) are governed by the read-write level plus the EXECUTOR-role read-only domain;
+        // generating/saving a custom startup command carries token semantics, so it still requires an administrator.
         var method = ExecutorController.class.getMethod("restart", Long.class, ExecutorController.RestartRequest.class);
         assertEquals(WorkspaceAccessLevel.READ_WRITE, method.getAnnotation(RequireWorkspaceAccess.class).value());
         var applyMethod = ExecutorController.class.getMethod("applyLaunchCommand", Long.class,

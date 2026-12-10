@@ -87,36 +87,36 @@ class FeishuChannelSinkSharedTest {
         var conv = conversation(source);
 
         when(imConfigs.findGroupChatById(50L)).thenReturn(null);
-        assertTargetChanged(sink, conv, source, "共享群聊飞书机器人配置已删除");
+        assertTargetChanged(sink, conv, source, "Shared group-chat Feishu bot configuration has been deleted");
 
         var wrongProvider = config();
         wrongProvider.setProvider("DINGTALK");
         when(imConfigs.findGroupChatById(50L)).thenReturn(wrongProvider);
-        assertTargetChanged(sink, conv, source, "共享群聊渠道已变更");
+        assertTargetChanged(sink, conv, source, "Shared group-chat channel has changed");
 
         var disabled = config();
         disabled.setEnabled(0);
         when(imConfigs.findGroupChatById(50L)).thenReturn(disabled);
-        assertTargetChanged(sink, conv, source, "共享群聊飞书机器人已停用");
+        assertTargetChanged(sink, conv, source, "Shared group-chat Feishu bot has been disabled");
 
         when(imConfigs.findGroupChatById(50L)).thenReturn(config(3));
-        assertTargetChanged(sink, conv, source, "共享群聊飞书机器人路由已变更");
+        assertTargetChanged(sink, conv, source, "Shared group-chat Feishu bot route has changed");
         verify(api, never()).replyForConfig(any(), anyString(), anyString(), anyString());
 
         var changedGroup = source(binding, new ImRouteSnapshot("FEISHU", binding.getId(), "SHARED",
                 50L, 2L, 4L, 1L, 7L, "oc_other", 0L, System.currentTimeMillis()));
         when(imConfigs.findGroupChatById(50L)).thenReturn(config());
         restub(turns, f, changedGroup);
-        assertTargetChanged(sink, conversation(changedGroup), changedGroup, "共享群聊目标群已变更");
+        assertTargetChanged(sink, conversation(changedGroup), changedGroup, "Shared group-chat target group has changed");
 
         var changedConfig = source(binding, new ImRouteSnapshot("FEISHU", binding.getId(), "SHARED",
                 51L, 2L, 4L, 1L, 7L, "oc_chat", 0L, System.currentTimeMillis()));
         restub(turns, f, changedConfig);
-        assertTargetChanged(sink, conversation(changedConfig), changedConfig, "共享群聊配置已变更");
+        assertTargetChanged(sink, conversation(changedConfig), changedConfig, "Shared group-chat configuration has changed");
 
         var legacySnapshot = source(binding, ImRouteSnapshot.legacy("FEISHU", binding.getId(), 2, 1L, 7L, 0, 0));
         restub(turns, f, legacySnapshot);
-        assertTargetChanged(sink, conversation(legacySnapshot), legacySnapshot, "飞书绑定模式已变更");
+        assertTargetChanged(sink, conversation(legacySnapshot), legacySnapshot, "Feishu binding mode has changed");
 
     }
 
@@ -131,7 +131,7 @@ class FeishuChannelSinkSharedTest {
 
         var failure = assertThrows(ImDeliveryTargetChangedException.class,
                 () -> sink.deliverReply(conversation(source), "hello", source.externalId()));
-        assertEquals("共享群聊绑定缺少路由快照，未投递", failure.getMessage());
+        assertEquals("Shared group-chat binding is missing a route snapshot; not delivered", failure.getMessage());
     }
 
     @Test
@@ -145,7 +145,7 @@ class FeishuChannelSinkSharedTest {
                 mock(PlatformImChannelConfigService.class));
         var failure = assertThrows(ImDeliveryTargetChangedException.class,
                 () -> sink.deliverReply(conversation(foreign), "hello", foreign.externalId()));
-        assertEquals("飞书应用已变更", failure.getMessage());
+        assertEquals("Feishu application has changed", failure.getMessage());
 
         var own = new FeishuSourceContext(binding.getId(), "cli_test", "oc_chat", "om_message",
                 "ou_user", "", null);
@@ -183,13 +183,13 @@ class FeishuChannelSinkSharedTest {
                 ImDeliveryUnknownException.class);
         assertClassified(sink, api, source, new IllegalArgumentException("bad payload"),
                 ImDeliveryFailedException.class);
-        assertClassified(sink, api, source, new IllegalStateException("共享群聊飞书机器人配置已变更"),
+        assertClassified(sink, api, source, new IllegalStateException("Shared group-chat Feishu bot configuration has changed"),
                 ImDeliveryTargetChangedException.class);
-        assertClassified(sink, api, source, new IllegalStateException("无法读取飞书凭据"),
+        assertClassified(sink, api, source, new IllegalStateException("Unable to read Feishu credentials"),
                 ImDeliveryFailedException.class);
         assertClassified(sink, api, source, new RuntimeException("boom"), ImDeliveryUnknownException.class);
 
-        assertEquals("飞书回复失败，请检查应用权限、网络及原消息是否仍可回复",
+        assertEquals("Feishu reply failed; check the application permissions, network, and whether the original message can still be replied to",
                 f.dao.find(1L, binding.getId()).getLastError());
     }
 

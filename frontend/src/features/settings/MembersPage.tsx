@@ -88,7 +88,7 @@ export function MembersPage() {
     }
     return (
       <Tooltip title={t('adminOnly')}>
-        {/* antd Tooltip 对 disabled 控件不触发鼠标事件，须用 span 包裹 */}
+        {/* antd Tooltip does not receive mouse events on disabled controls, so wrap them in a span */}
         <span>{control}</span>
       </Tooltip>
     );

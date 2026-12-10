@@ -40,7 +40,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/workitems")
 @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY,
-        action = "查看 PRD 设计", actionKey = "access.action.view_prd_design")
+        action = "view the PRD design", actionKey = "access.action.view_prd_design")
 public class PrdDesignController {
 
     private final PrdDesignService designService;
@@ -74,7 +74,7 @@ public class PrdDesignController {
     /** Bind the target frontend application detected by probing. */
     @PutMapping("/{workitemId}/prd/target")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "设计 PRD", actionKey = "access.action.design_prd")
+            action = "design a PRD", actionKey = "access.action.design_prd")
     public Result<PrdDesignVO> selectTarget(@PathVariable("workitemId") Long workitemId,
                                             @RequestBody SelectTargetRequest request) {
         requireProfileId(request);
@@ -84,7 +84,7 @@ public class PrdDesignController {
     /** Save a design draft. A null versionId appends a new version; otherwise that draft is rewritten. */
     @PostMapping("/{workitemId}/prd/versions")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "设计 PRD", actionKey = "access.action.design_prd")
+            action = "design a PRD", actionKey = "access.action.design_prd")
     public Result<PrdDesignVersionVO> saveDraft(@PathVariable("workitemId") Long workitemId,
                                                 @RequestBody SaveDesignRequest request) {
         if (request.getDesignJson() == null || request.getDesignJson().isBlank()) {
@@ -96,7 +96,7 @@ public class PrdDesignController {
     /** Create a new draft derived from an existing version, used when editing a confirmed one. */
     @PostMapping("/{workitemId}/prd/versions/{versionId}/draft")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "设计 PRD", actionKey = "access.action.design_prd")
+            action = "design a PRD", actionKey = "access.action.design_prd")
     public Result<PrdDesignVersionVO> createDraft(@PathVariable("workitemId") Long workitemId,
                                                   @PathVariable("versionId") Long versionId,
                                                   @RequestParam(value = "changeSummary", required = false)
@@ -120,7 +120,7 @@ public class PrdDesignController {
     /** Move a draft to pending review. */
     @PostMapping("/{workitemId}/prd/versions/{versionId}/review")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "设计 PRD", actionKey = "access.action.design_prd")
+            action = "design a PRD", actionKey = "access.action.design_prd")
     public Result<PrdDesignVersionVO> submitForReview(@PathVariable("workitemId") Long workitemId,
                                                       @PathVariable("versionId") Long versionId) {
         requireSameWorkitem(workitemId, versionId);
@@ -130,7 +130,7 @@ public class PrdDesignController {
     /** Confirm a reviewed version; unresolved questions require explicit acknowledgement. */
     @PostMapping("/{workitemId}/prd/confirm")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "设计 PRD", actionKey = "access.action.design_prd")
+            action = "design a PRD", actionKey = "access.action.design_prd")
     public Result<PrdDesignVersionVO> confirm(@PathVariable("workitemId") Long workitemId,
                                               @RequestBody ConfirmVersionRequest request) {
         if (request.getVersionId() == null) {

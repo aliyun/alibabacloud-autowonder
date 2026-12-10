@@ -26,7 +26,7 @@ describe('appendCreateAttachments', () => {
     const current = [file('a.txt')];
     const result = appendCreateAttachments(current, [file('A.TXT')]);
 
-    expect(result.error).toBe('附件已存在：A.TXT');
+    expect(result.error).toBe('An attachment named A.TXT already exists.');
     expect(result.files).toBe(current);
   });
 
@@ -34,7 +34,7 @@ describe('appendCreateAttachments', () => {
     const current = Array.from({ length: 10 }, (_, index) => file(`file-${index}.txt`));
     const result = appendCreateAttachments(current, [file('extra.txt')]);
 
-    expect(result.error).toBe('最多上传 10 个需求/设计上下文附件');
+    expect(result.error).toBe('Upload up to 10 requirement and design attachments.');
     expect(result.files).toBe(current);
   });
 });
@@ -45,8 +45,8 @@ describe('WorkitemCreateAttachments', () => {
     const onRemove = vi.fn();
     render(<WorkitemCreateAttachments files={[]} onAdd={onAdd} onRemove={onRemove} />);
 
-    expect(screen.getByText('支持粘贴截图或选择文件；单个最大 5 MB，最多 10 个、总计 20 MB。')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '移除附件 note.txt' })).not.toBeInTheDocument();
+    expect(screen.getByText('Paste screenshots or choose files; up to 5 MB each, 10 files and 20 MB total.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove attachment note.txt' })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByTestId('workitem-create-file-input'), {
       target: { files: [file('note.txt')] },
@@ -59,10 +59,10 @@ describe('WorkitemCreateAttachments', () => {
   it('keeps the native file input hidden so the button is the only attach control', () => {
     render(<WorkitemCreateAttachments files={[]} onAdd={vi.fn()} onRemove={vi.fn()} />);
 
-    // antd Form 的 `.ant-form input[type="file"] { display: block }` 会覆盖 hidden，必须用内联样式兜底。
+    // antd Form's `.ant-form input[type="file"] { display: block }` overrides hidden, so an inline style fallback is required.
     expect(screen.getByTestId('workitem-create-file-input')).toHaveStyle({ display: 'none' });
-    // 按钮可访问名含图标（paper-clip 添加文件或图片），按文本片段匹配。
-    expect(screen.getAllByRole('button', { name: /添加文件或图片/ })).toHaveLength(1);
+    // The button's accessible name includes the icon (paper-clip Add files or images); match by text fragment.
+    expect(screen.getAllByRole('button', { name: /Add files or images/ })).toHaveLength(1);
   });
 
   it('does not report an empty file selection', () => {
@@ -80,10 +80,10 @@ describe('WorkitemCreateAttachments', () => {
     render(<WorkitemCreateAttachments files={[file('note.txt')]} onAdd={vi.fn()} onRemove={onRemove} />);
 
     expect(screen.getByText('note.txt')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /添加文件或图片/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Add files or images/ }));
     expect(clickSpy).toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: '移除附件 note.txt' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove attachment note.txt' }));
     expect(onRemove).toHaveBeenCalledWith(0);
 
     clickSpy.mockRestore();
@@ -98,7 +98,7 @@ describe('WorkitemCreateAttachments', () => {
       />,
     );
 
-    expect(screen.getByText('已选 2 / 10')).toBeInTheDocument();
+    expect(screen.getByText('2 / 10 selected')).toBeInTheDocument();
     const chips = container.querySelectorAll('.aw-file-chip');
     expect(chips).toHaveLength(2);
     const name = screen.getByText('note.txt');
@@ -109,21 +109,21 @@ describe('WorkitemCreateAttachments', () => {
 
   it('hides the count when nothing is selected', () => {
     render(<WorkitemCreateAttachments files={[]} onAdd={vi.fn()} onRemove={vi.fn()} />);
-    expect(screen.queryByText(/已选/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/selected/)).not.toBeInTheDocument();
   });
 
   it('replaces the quota hint with an inline alert when validation fails', () => {
     render(
       <WorkitemCreateAttachments
         files={[file('a.txt')]}
-        error="附件已存在：A.TXT"
+        error="An attachment named A.TXT already exists."
         onAdd={vi.fn()}
         onRemove={vi.fn()}
       />,
     );
 
-    expect(screen.getByRole('alert')).toHaveTextContent('附件已存在：A.TXT');
-    expect(screen.queryByText('支持粘贴截图或选择文件；单个最大 5 MB，最多 10 个、总计 20 MB。')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('An attachment named A.TXT already exists.');
+    expect(screen.queryByText('Paste screenshots or choose files; up to 5 MB each, 10 files and 20 MB total.')).not.toBeInTheDocument();
     expect(screen.getByText('a.txt')).toBeInTheDocument();
   });
 });

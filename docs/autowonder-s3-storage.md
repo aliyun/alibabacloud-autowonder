@@ -1,63 +1,64 @@
-# AutoWonder S3 对象存储使用与配置说明
+# AutoWonder S3 object storage usage and configuration
 
-- 版本:v1.0
-- 日期:2026-08-09
-- 适用范围:标准 S3 协议对象存储(AWS S3 / MinIO / 其它 S3 兼容自建服务)。
-- 定位:S3 是与阿里云 OSS **并列的可插拔对象存储后端**。除配置外,S3 为**完全独立的模块**,不侵入现有 OSS 代码链路;二者**互斥**,同一时刻只启用一个。
+- Version: v1.0
+- Date: 2026-08-09
+- Scope: object storage speaking the standard S3 protocol (AWS S3 / MinIO / other S3-compatible self-hosted services).
+- Positioning: S3 is a **pluggable object storage backend alongside Alibaba Cloud OSS**. Apart from configuration, S3 is a **fully independent module** that does not intrude on the existing OSS code path; the two are **mutually exclusive** — only one is enabled at a time.
 
 ---
 
-## 1. 何时使用 S3
+## 1. When to use S3
 
-| 场景 | 推荐后端 |
+| Scenario | Recommended backend |
 |---|---|
-| 阿里云内网部署,已有 OSS bucket | `oss`(默认) |
-| 私有化 / 本地 / 非阿里云环境 | `s3`(对接自建 MinIO 或云厂商 S3) |
-| 本地开发联调对象存储链路 | `s3` + 本地 MinIO |
+| Deployment inside Alibaba Cloud's network with an existing OSS bucket | `oss` (default) |
+| Private / local / non-Alibaba-Cloud environments | `s3` (against self-hosted MinIO or a cloud provider's S3) |
+| Local development against the object storage path | `s3` + local MinIO |
 
-> Community 应用默认仍走 OSS。阿里云部署 Skill 只交付 OSS 架构；S3
-> 适用于自行管理的非阿里云部署，切换时无需改代码。
-
----
-
-## 2. 架构与隔离约定
-
-- **抽象层**:所有业务代码只依赖 `ObjectStorage` 接口(`put/get/presignGet/exists/delete`),不感知具体后端。
-- **可插拔装配**(`storage/ObjectStorageConfig.java`):
-  - `oss.enabled=true` → 装配 `AliyunOssObjectStorage`;
-  - `s3.enabled=true` → 装配 `S3ObjectStorage`;
-  - 两者都未启用 → 回退 `InMemoryObjectStorage`(仅测试/占位)。
-- **互斥保护**:`oss.enabled` 与 `s3.enabled` 同时为 `true` 时,启动即抛 `IllegalStateException` 快速失败。
-- **模块独立**:`S3ObjectStorage` / `S3Properties` 为新增独立类;OSS 相关类零改动,已运行的 OSS 链路不受影响。
-- **双客户端拆分**(与 OSS 实现一致):
-  - service client 使用**内网 `endpoint`** 做 put/get/head/delete;
-  - presigner 使用**外部可达 `public-endpoint`** 签发下载 URL,保证 VPC 外客户端能解析签名地址。
+> The Community application still defaults to OSS. The Alibaba Cloud deployment
+> Skill delivers only the OSS architecture; S3 is for self-managed
+> non-Alibaba-Cloud deployments, and switching requires no code changes.
 
 ---
 
-## 3. 配置项参考(`s3.*`)
+## 2. Architecture and isolation conventions
 
-| 配置键 | 说明 | 默认值 |
+- **Abstraction layer**: all business code depends only on the `ObjectStorage` interface (`put/get/presignGet/exists/delete`) and is unaware of the concrete backend.
+- **Pluggable assembly** (`storage/ObjectStorageConfig.java`):
+  - `oss.enabled=true` → assembles `AliyunOssObjectStorage`;
+  - `s3.enabled=true` → assembles `S3ObjectStorage`;
+  - neither enabled → falls back to `InMemoryObjectStorage` (test/placeholder only).
+- **Mutual-exclusion guard**: when both `oss.enabled` and `s3.enabled` are `true`, startup throws `IllegalStateException` and fails fast.
+- **Module independence**: `S3ObjectStorage` / `S3Properties` are new, independent classes; OSS-related classes have zero changes, and running OSS paths are unaffected.
+- **Dual-client split** (consistent with the OSS implementation):
+  - the service client uses the **internal `endpoint`** for put/get/head/delete;
+  - the presigner uses the **externally reachable `public-endpoint`** to sign download URLs, ensuring clients outside the VPC can resolve the signed address.
+
+---
+
+## 3. Configuration reference (`s3.*`)
+
+| Key | Description | Default |
 |---|---|---|
-| `s3.enabled` | 是否启用 S3 后端(与 `oss.enabled` 互斥) | `false` |
-| `s3.endpoint` | 服务端读写用的内网 endpoint | 无(启用时必填) |
-| `s3.public-endpoint` | 签发下载 URL 用的外部可达 endpoint;留空则回退用 `endpoint` | 空 |
-| `s3.region` | SigV4 region;MinIO 用占位值即可 | `us-east-1` |
-| `s3.access-key-id` | Access Key | 无(启用时必填) |
-| `s3.access-key-secret` | Secret Key | 无(启用时必填) |
-| `s3.force-path-style` | 路径风格寻址;MinIO/多数自建服务需为 `true` | `true` |
+| `s3.enabled` | Whether to enable the S3 backend (mutually exclusive with `oss.enabled`) | `false` |
+| `s3.endpoint` | Internal endpoint for server-side reads/writes | none (required when enabled) |
+| `s3.public-endpoint` | Externally reachable endpoint for signing download URLs; falls back to `endpoint` when blank | empty |
+| `s3.region` | SigV4 region; a placeholder value suffices for MinIO | `us-east-1` |
+| `s3.access-key-id` | Access Key | none (required when enabled) |
+| `s3.access-key-secret` | Secret Key | none (required when enabled) |
+| `s3.force-path-style` | Path-style addressing; must be `true` for MinIO/most self-hosted services | `true` |
 
-> **桶名不在 `s3.*` 下配置。** 桶名与后端无关,统一复用 `oss.*`:`oss.task-pkg-bucket`(任务包)、`oss.artifact-bucket`(产物)。启用 S3 时这些 `oss.*` 桶名依然生效,由 `TaskPackager`(经 `ObjectStorageConfig`)与产物服务消费。`oss.skill-bucket` 为可选的 skill 物理隔离桶,留空时回退到 `oss.artifact-bucket`。
+> **Bucket names are not configured under `s3.*`.** Bucket names are backend-agnostic and uniformly reuse `oss.*`: `oss.task-pkg-bucket` (task packages), `oss.artifact-bucket` (artifacts). These `oss.*` bucket names remain in effect when S3 is enabled, consumed by `TaskPackager` (via `ObjectStorageConfig`) and the artifact services. `oss.skill-bucket` is an optional physically isolated skill bucket; when blank it falls back to `oss.artifact-bucket`.
 
-### 启动校验(fail-fast)
+### Startup validation (fail-fast)
 
-`s3.enabled=true` 时,`S3Properties.validate()` 会校验 `endpoint / region / access-key-id / access-key-secret` 均非空,缺失则启动失败。
+When `s3.enabled=true`, `S3Properties.validate()` checks that `endpoint / region / access-key-id / access-key-secret` are all non-empty; startup fails if any is missing.
 
 ---
 
-## 4. 配置示例
+## 4. Configuration examples
 
-### 4.1 环境变量（默认关闭）
+### 4.1 Environment variables (disabled by default)
 
 ```bash
 OSS_ENABLED=false
@@ -70,24 +71,25 @@ S3_ACCESS_KEY_SECRET=yyyy
 S3_FORCE_PATH_STYLE=true
 ```
 
-### 4.2 本地 MinIO 联调(`application-local.yml`)
+### 4.2 Local MinIO integration (`application-local.yml`)
 
 ```yaml
 oss:
-  enabled: false            # 关闭 OSS,避免与 s3 互斥冲突
+  enabled: false            # Disable OSS to avoid the mutual-exclusion conflict with s3
   task-pkg-bucket: autowonder-pkg
   artifact-bucket: autowonder-artifact
   skill-bucket: ""
 
 s3:
-  enabled: true             # endpoint/keys 继承 application.yml 的 s3 块或环境变量
+  enabled: true             # endpoint/keys inherit the s3 block from application.yml or environment variables
 ```
 
-> Community 基础配置默认把 `oss.enabled` 设为 `true`。启用 S3 时必须将
-> `OSS_ENABLED=false` 与 `S3_ENABLED=true` 同时写入运行环境，否则启动会因
-> 两个后端同时启用而快速失败。
+> The Community base configuration sets `oss.enabled` to `true` by default. When
+> enabling S3 you must write both `OSS_ENABLED=false` and `S3_ENABLED=true` into
+> the runtime environment, otherwise startup fails fast because both backends
+> are enabled at once.
 
-### 4.3 环境变量注入(推荐,不落明文)
+### 4.3 Environment variable injection (recommended; no plaintext on disk)
 
 ```bash
 export S3_ENDPOINT=http://minio.internal:9000
@@ -99,51 +101,51 @@ export S3_ACCESS_KEY_SECRET=yyyy
 
 ---
 
-## 5. Bucket 准备
+## 5. Bucket preparation
 
-S3 后端复用 `oss.*` 的 bucket 配置，最小集合为:
+The S3 backend reuses the `oss.*` bucket configuration; the minimal set is:
 
-- **task-package**:调度任务包 zip(服务端写 / 执行器读)。
-- **artifact**:执行产物、用户上传 skill zip(执行器写 / 服务端+前端读)。
+- **task-package**: dispatch task package zips (server writes / executor reads).
+- **artifact**: execution artifacts, user-uploaded skill zips (executor writes / server + frontend read).
 
-在 MinIO 上按 `oss.task-pkg-bucket` / `oss.artifact-bucket` 配置的名字**预先创建同名 bucket**即可(如 `autowonder-pkg`、`autowonder-artifact`)。对象 Key 布局继续使用租户前缀 `t/{tenantId}/...`。
-
----
-
-## 6. MinIO / S3 兼容性说明
-
-`S3ObjectStorage` 已针对自建 S3 服务做如下适配(`storage/S3ObjectStorage.java`):
-
-- **路径风格寻址**:`force-path-style=true`,避免 virtual-hosted 风格域名解析失败。
-- **校验和策略**:`RequestChecksumCalculation.WHEN_REQUIRED` + `ResponseChecksumValidation.WHEN_REQUIRED`,兼容早于 AWS SDK v2 2.30.0(默认由 MD5 改为 CRC32)之前的 MinIO 版本,规避 `x-amz-checksum` 不识别导致的上传失败。
-- **HTTP 客户端**:使用 `UrlConnectionHttpClient`(轻量,无 Netty/Apache5 传递依赖)。
-- **依赖**:AWS SDK for Java **v2**(`software.amazon.awssdk:s3`,版本见 `pom.xml` `aws-sdk-version`),已排除 `apache5-client`、`netty-nio-client`,`S3Presigner` 随 `s3` 构件提供。
+On MinIO, simply **pre-create buckets with the same names** configured in `oss.task-pkg-bucket` / `oss.artifact-bucket` (e.g. `autowonder-pkg`, `autowonder-artifact`). The object key layout continues to use the tenant prefix `t/{tenantId}/...`.
 
 ---
 
-## 7. 本地联调步骤(MinIO)
+## 6. MinIO / S3 compatibility notes
 
-1. 启动 MinIO(API `:9000`,Console `:9001`),创建 bucket `autowonder-pkg`、`autowonder-artift`。
-2. 按 §4.2 配置 `application-local.yml`;endpoint/AK/SK 走环境变量。
-3. 以 `local` profile 启动(端口 7001)。
-4. 验证:触发一次任务打包/产物上传链路,确认对象写入 MinIO,且下载签名 URL 可访问。
+`S3ObjectStorage` includes the following adaptations for self-hosted S3 services (`storage/S3ObjectStorage.java`):
+
+- **Path-style addressing**: `force-path-style=true`, avoiding virtual-hosted-style DNS resolution failures.
+- **Checksum policy**: `RequestChecksumCalculation.WHEN_REQUIRED` + `ResponseChecksumValidation.WHEN_REQUIRED`, compatible with MinIO versions older than AWS SDK v2 2.30.0 (which switched the default from MD5 to CRC32), avoiding upload failures caused by unrecognized `x-amz-checksum`.
+- **HTTP client**: uses `UrlConnectionHttpClient` (lightweight, no Netty/Apache5 transitive dependencies).
+- **Dependencies**: AWS SDK for Java **v2** (`software.amazon.awssdk:s3`; version in `pom.xml` `aws-sdk-version`), with `apache5-client` and `netty-nio-client` excluded; `S3Presigner` ships with the `s3` artifact.
 
 ---
 
-## 8. 常见问题(Troubleshooting)
+## 7. Local integration steps (MinIO)
 
-| 现象 | 原因 / 处理 |
+1. Start MinIO (API `:9000`, Console `:9001`) and create buckets `autowonder-pkg`, `autowonder-artift`.
+2. Configure `application-local.yml` per §4.2; endpoint/AK/SK come from environment variables.
+3. Start with the `local` profile (port 7001).
+4. Verify: trigger one task-packaging/artifact-upload path, confirm objects are written to MinIO, and confirm signed download URLs are accessible.
+
+---
+
+## 8. FAQ (Troubleshooting)
+
+| Symptom | Cause / remedy |
 |---|---|
-| 启动报 `oss.enabled and s3.enabled are mutually exclusive` | 两个后端同时启用;检查生效 profile(尤其 `daily`/`local`)里的 `oss.enabled`,确保只留一个为 `true`。 |
-| 启动报 `s3.endpoint/region/access-key-id/... is required` | `s3.enabled=true` 但必填项为空;补齐 endpoint 与 AK/SK。 |
-| 上传报 checksum / `x-amz-checksum` 相关错误 | 老版本 MinIO;升级 MinIO,或确认已使用本模块(已设 `WHEN_REQUIRED`)。 |
-| 下载签名 URL 在 VPC 外无法访问 | `public-endpoint` 配成了内网地址;改为外部可达域名。 |
-| bucket not found | 未在 MinIO 预建与 `oss.*` 桶名一致的 bucket。 |
+| Startup reports `oss.enabled and s3.enabled are mutually exclusive` | Both backends enabled; check `oss.enabled` in the effective profile (especially `daily`/`local`) and ensure only one is `true`. |
+| Startup reports `s3.endpoint/region/access-key-id/... is required` | `s3.enabled=true` but required fields are empty; fill in the endpoint and AK/SK. |
+| Upload reports checksum / `x-amz-checksum` errors | Old MinIO version; upgrade MinIO, or confirm this module is in use (it sets `WHEN_REQUIRED`). |
+| Signed download URL unreachable outside the VPC | `public-endpoint` was set to an internal address; change it to an externally reachable domain. |
+| bucket not found | No bucket matching the `oss.*` bucket names was pre-created in MinIO. |
 
 ---
 
-## 9. 安全约定
+## 9. Security conventions
 
-- 生产环境 AK/SK **不落明文**,统一走环境变量或外部密钥管理注入；`application-local.yml` 中不得提交真实凭据。
-- 下载统一走**签名 URL + TTL**,不暴露长期 AK。
-- 与 OSS 一致遵循租户 Key 前缀隔离(`t/{tenantId}/`)。
+- Production AK/SK are **never stored in plaintext**; inject them uniformly via environment variables or external secret management. Real credentials must not be committed in `application-local.yml`.
+- Downloads uniformly use **signed URLs + TTL**; long-lived AKs are never exposed.
+- Like OSS, tenant key-prefix isolation (`t/{tenantId}/`) is enforced.

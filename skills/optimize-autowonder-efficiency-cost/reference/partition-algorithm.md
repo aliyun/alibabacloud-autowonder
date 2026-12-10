@@ -1,16 +1,16 @@
-# 三分法精确算法
+# Three-Way Partition Precise Algorithm
 
-## 事件行正则
+## Event-line regex
 ```
 ^\[(\d\d:\d\d:\d\d\.\d{3}) \+[\d.]+s\] d=(\S+) agent (\S+) (.*)$
 ```
 
-或从 events.jsonl:
+Or from events.jsonl:
 ```json
 {"type": "agent.tool_use|agent.tool_result|agent.message|llm.thinking_started|llm.thinking_completed", ...}
 ```
 
-## 分类规则(伪代码)
+## Classification rules (pseudocode)
 
 ```python
 MODEL_EVENTS = {"thinking", "text", "tool_use", "message"}
@@ -20,19 +20,19 @@ for i in range(1, len(events)):
     interval = events[i].time - events[i-1].time
     
     if prev_kind == "tool_result" and curr_kind in MODEL_EVENTS:
-        bucket = "WAIT"      # 模型收到工具结果后的思考延迟
+        bucket = "WAIT"      # thinking delay after the model receives a tool result
     elif prev_kind == "tool_use" and curr_kind == "tool_result":
-        bucket = "TOOL"      # 工具真实执行时间
+        bucket = "TOOL"      # actual tool execution time
     elif prev_kind in MODEL_EVENTS and curr_kind in MODEL_EVENTS:
-        bucket = "STREAM"    # token 生成中
+        bucket = "STREAM"    # token generation in progress
     elif prev_kind == "tool_result" and curr_kind == "tool_result":
-        bucket = "TOOL"      # 并行批次排空
+        bucket = "TOOL"      # parallel batch draining
     else:
-        bucket = "STREAM"    # 兜底
+        bucket = "STREAM"    # fallback
 ```
 
-## 已知边界
+## Known boundaries
 
-1. **子代理运行中** — 主线 WAIT 会被人为抬高(并发额度争抢),不代表模型真的在思考
-2. **resume 首轮** — 前一事件是 `agent status` 而非 `tool_result`,朴素分类器会误归 STREAM
-3. **`durationMs` 字段** — 是"每批累计"不是"每次调用",绝不可求和
+1. **While a subagent runs** — the main line's WAIT is artificially elevated (concurrency-quota contention); it does not mean the model is really thinking
+2. **First turn after resume** — the previous event is `agent status`, not `tool_result`; a naive classifier misattributes it to STREAM
+3. **The `durationMs` field** — it is "per-batch cumulative", not "per-call"; it must never be summed

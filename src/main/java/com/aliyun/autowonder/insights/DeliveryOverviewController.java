@@ -18,11 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 /**
- * 交付总览：近期任务统计（新增工单、交付吞吐）、新建工单明细与当前登录人待处理工单，只读。
+ * Delivery overview: recent task statistics (new work items, delivery throughput), new-work-item details and the
+ * current user's pending work items. Read-only.
  */
 @RestController
 @RequestMapping("/api/insights/delivery-overview")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看交付总览", actionKey = "access.action.view_delivery_overview")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view delivery overview", actionKey = "access.action.view_delivery_overview")
 public class DeliveryOverviewController {
 
     private final DeliveryOverviewService service;

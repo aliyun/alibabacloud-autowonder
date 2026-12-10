@@ -35,11 +35,11 @@ class SdlcExecutionSnapshotServiceTest {
         reordered.put("sdlcId", "999");
         assertEquals(snapshot(original).getContentHash(), snapshot(reordered).getContentHash());
         var changes = JSON.parseObject(JSON.toJSONString(original));
-        changes.getJSONArray("steps").getJSONObject(0).put("instruction", "Updated 原文");
+        changes.getJSONArray("steps").getJSONObject(0).put("instruction", "Updated original text");
         assertNotEquals(snapshot(original).getContentHash(), snapshot(changes).getContentHash());
         Collections.reverse(changes.getJSONArray("steps"));
         assertNotEquals(snapshot(original).getContentHash(), snapshot(changes).getContentHash());
-        assertEquals("User 指令", JSON.parseObject(snapshot(original).getConfigurationJson())
+        assertEquals("User instruction", JSON.parseObject(snapshot(original).getConfigurationJson())
                 .getJSONArray("steps").getJSONObject(0).getString("instruction"));
     }
 
@@ -211,8 +211,8 @@ class SdlcExecutionSnapshotServiceTest {
 
     private JSONObject configuration() {
         return new JSONObject(Map.of("sdlcId", "5", "currentStepId", "10", "workflow", "agent-internal-workflow", "steps", List.of(
-                Map.of("id", "10", "name", "设计", "instruction", "User 指令", "required", true, "checklist", List.of("Check A")),
-                Map.of("id", "11", "name", "交付", "required", true))));
+                Map.of("id", "10", "name", "Design", "instruction", "User instruction", "required", true, "checklist", List.of("Check A")),
+                Map.of("id", "11", "name", "Delivery", "required", true))));
     }
 
     private JSONObject manifest() {

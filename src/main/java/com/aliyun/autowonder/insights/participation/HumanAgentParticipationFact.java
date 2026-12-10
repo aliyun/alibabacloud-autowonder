@@ -39,7 +39,7 @@ public class HumanAgentParticipationFact {
     public String exclusionReason() { return exclusionReason; }
     public void setExclusionReason(String value) {
         exclusionReason = value;
-        // 被排除的链本身就有缺陷，质量标记不能停留在 OK。
+        // An excluded chain is itself defective; the quality marker must not stay OK.
         if (value != null && !value.isBlank() && (chainQuality == null || "OK".equals(chainQuality))) {
             chainQuality = value;
         }
@@ -55,7 +55,7 @@ public class HumanAgentParticipationFact {
         return title;
     }
 
-    /** 旧快照没有该字段时为 null，按匹配所有工单类型处理。 */
+    /** Null when legacy snapshots lack this field; treated as matching all work item types. */
     public String workType() {
         return workType;
     }

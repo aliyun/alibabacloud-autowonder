@@ -3,58 +3,72 @@ package com.aliyun.autowonder.debuglog;
 import java.util.regex.Pattern;
 
 /**
- * {@code debug_log} 的 DB 列宽消毒集群（S11 自审建议，从 {@link DebugLogService} 纯移动抽出）：
- * 入库前按列宽收敛脏值的纯函数——不含日志、不含策略判断，方法语义与 reason token 全部未变。
+ * DB column-width sanitization cluster for {@code debug_log} (S11 self-review suggestion, purely
+ * moved out of {@link DebugLogService}): pure functions that converge dirty values to column width
+ * before persistence — no logging, no policy decisions; method semantics and reason tokens are all
+ * unchanged.
  *
- * <p>带日志与白名单策略的 {@code sanitizeChannel}（含 {@code ALLOWED_UPLOAD_CHANNELS}）刻意留在
- * {@link DebugLogService}：那里需要 dispatchId 上下文与 warn 决策。日志行防注入的
- * {@code loggedChannel}（含 {@code MAX_LOGGED_CHANNEL_CHARS}）也已回移 {@link DebugLogService}
- * （S12 评审 advisory：那是「日志行防注入」不是「列宽消毒」），只复用本类的
- * {@link #truncateAndStripControl} 截断原语——本类范围还原为纯列宽消毒。
+ * <p>{@code sanitizeChannel} (with {@code ALLOWED_UPLOAD_CHANNELS}), which carries logging and
+ * whitelist policy, deliberately stays in {@link DebugLogService}: it needs dispatchId context and
+ * warn decisions there. {@code loggedChannel} (with {@code MAX_LOGGED_CHANNEL_CHARS}) for log-line
+ * injection prevention was also moved back to {@link DebugLogService} (S12 review advisory: that is
+ * "log-line injection prevention", not "column-width sanitization") and only reuses this class's
+ * {@link #truncateAndStripControl} truncation primitive — this class's scope is restored to pure
+ * column-width sanitization.
  *
- * <p>存在理由：脏值会让整条 update/insert 抛 DataIntegrityViolation，把本已收敛的 status 一起丢——
- * best-effort 辅助路径不得因脏列值拖垮主收尾。S9/S10 评审确立的消毒向量
- * （{@code DebugLogServiceResultReportTest#sha256Vectors} 等）经服务方法间接钉住本类行为。
+ * <p>Rationale: dirty values make the whole update/insert throw DataIntegrityViolation, losing the
+ * already-converged status along with it — best-effort auxiliary paths must not drag down the main
+ * finalization over dirty column values. The sanitization vectors established by the S9/S10 reviews
+ * ({@code DebugLogServiceResultReportTest#sha256Vectors} etc.) pin this class's behavior indirectly
+ * through the service methods.
  */
 final class DebugLogColumnSanitizer {
 
-    /** error_message 列宽 VARCHAR(1024)，MySQL 按 code point 计数；截断必须 code-point 安全（S9）。 */
+    /** error_message column width VARCHAR(1024); MySQL counts by code point; truncation must be code-point safe (S9). */
     private static final int MAX_ERROR_MESSAGE_CHARS = 1024;
 
     /**
-     * sha256 列宽 VARCHAR(80)（V049：存裸 64 位 hex，也可能吸收 {@code sha256:} 前缀形态，
-     * 先例 dispatch_recovery_checkpoint.sha256）。脏值会让整条 update/insert 抛
-     * DataIntegrityViolation 连 status 收敛一起丢，故入库前走 {@link #sanitizeSha256}。
+     * sha256 column width VARCHAR(80) (V049: stores bare 64-character hex, but may also absorb the
+     * {@code sha256:} prefixed form; precedent dispatch_recovery_checkpoint.sha256). Dirty values make
+     * the whole update/insert throw DataIntegrityViolation, losing the status convergence along with
+     * it, so run {@link #sanitizeSha256} before persistence.
      */
     private static final int MAX_SHA256_CHARS = 80;
 
     /**
-     * 裸 sha256 hex 形态（协议契约：64 位十六进制，大小写均可，透传不做归一）。S11 评审 M7：
-     * 与签发端点 {@link DebugLogUploadController} 的 400 校验共用本常量（原先两处各持一份
-     * 语义等价的正则——{@code matches()} 下锚定与否同义，现显式保持 {@code ^...$} 锚定一致）。
+     * Bare sha256 hex form (protocol contract: 64 hex digits, any case, passed through without
+     * normalization). S11 review M7: shares this constant with the 400 validation in the issuance
+     * endpoint {@link DebugLogUploadController} (previously two places each held a semantically
+     * equivalent regex — anchored or not is equivalent under {@code matches()}; now explicitly kept
+     * consistent with {@code ^...$} anchors).
      */
     static final Pattern SHA256_HEX = Pattern.compile("^[0-9a-fA-F]{64}$");
 
-    /** 上游可能携带的前缀形态，剥掉后是裸 hex 才接受。 */
+    /** Prefix form upstream may carry; accepted only if stripping it yields bare hex. */
     private static final String SHA256_PREFIX = "sha256:";
 
     private DebugLogColumnSanitizer() {
     }
 
     /**
-     * sha256 入库前消毒（S10 Important#1），两个消费点共用：TASK_RESULT 报告
-     * （{@link DebugLogService#recordTaskResultReport}）与中转 filesMetadata
-     * （{@link DebugLogService#recordRelayUpload}）。
-     * 规则：null/空白 → null（列可空）；裸 64 位 hex → 原样（大小写不归一，与签发端点
-     * {@link #SHA256_HEX} 校验后的透传行为一致）；带 {@code sha256:} 前缀
-     * 且剥掉后是裸 hex → 剥前缀；其他一律 {@link #truncateAndStripControl} 到
-     * {@value #MAX_SHA256_CHARS}（{@code DebugLogService#loggedChannel} 同款手法）。
+     * Pre-persistence sha256 sanitization (S10 Important#1), shared by two consumption points:
+     * TASK_RESULT reports ({@link DebugLogService#recordTaskResultReport}) and relay filesMetadata
+     * ({@link DebugLogService#recordRelayUpload}).
+     * Rules: null/blank → null (column is nullable); bare 64-character hex → as-is (case not
+     * normalized, consistent with the pass-through behavior after {@link #SHA256_HEX} validation at
+     * the issuance endpoint); with a {@code sha256:} prefix that yields bare hex after stripping →
+     * strip the prefix; everything else goes through {@link #truncateAndStripControl} to
+     * {@value #MAX_SHA256_CHARS} (same technique as {@code DebugLogService#loggedChannel}).
      *
-     * <p>必须在写库前收敛：sha256 是 VARCHAR(80)，脏值会让整条 updateOnResult/insert 抛
-     * DataIntegrityViolation，把本已收敛的 status 一起丢——best-effort 辅助路径不得因脏 sha256
-     * 拖垮主收尾。与 {@code DebugLogService#sanitizeChannel} 的「丢弃 + warn」刻意不同：此处降级
-     * 保存且不告警，因为 sha256 只用于校验与排障，残值仍比 null 有信息量，消毒后的值本身就是痕迹，
-     * 且不影响 status 收敛。签发路径不经此 helper——端点已用同一 {@link #SHA256_HEX} 正则把非法值挡成 400。
+     * <p>Must converge before the DB write: sha256 is VARCHAR(80); dirty values make the whole
+     * updateOnResult/insert throw DataIntegrityViolation, losing the already-converged status along
+     * with it — best-effort auxiliary paths must not drag down the main finalization over a dirty
+     * sha256. Deliberately different from {@code DebugLogService#sanitizeChannel}'s "discard + warn":
+     * here we degrade-and-save without warning, because sha256 is only used for verification and
+     * troubleshooting — a residual value is still more informative than null, the sanitized value
+     * itself is a trace, and it does not affect status convergence. The issuance path does not go
+     * through this helper — the endpoint already blocks invalid values with a 400 using the same
+     * {@link #SHA256_HEX} regex.
      */
     static String sanitizeSha256(String sha256) {
         if (sha256 == null || sha256.isBlank()) {
@@ -73,11 +87,13 @@ final class DebugLogColumnSanitizer {
     }
 
     /**
-     * 按 code point 截断到 {@code maxCodePoints}，并把 ISO 控制字符（\n\r\t 等）逐个替换为 '-'：
-     * 绝不切断代理对产生悬空 high surrogate（{@code offsetByCodePoints} 同款思路见
-     * {@link #truncateErrorMessage}；替换手法参照 {@link DebugLogObjectNamer#sanitizeRoleCode}
-     * 对非法字符的处理先例）。包内可见：除本类的列宽消毒外，还供
-     * {@code DebugLogService#loggedChannel}（日志行防注入，S12 评审 advisory 回移）复用。
+     * Truncate to {@code maxCodePoints} by code point, replacing each ISO control character (\n\r\t
+     * etc.) with '-': never cut a surrogate pair and leave a dangling high surrogate (same
+     * {@code offsetByCodePoints} idea as {@link #truncateErrorMessage}; the replacement technique
+     * follows the precedent of {@link DebugLogObjectNamer#sanitizeRoleCode}'s handling of illegal
+     * characters). Package-visible: besides this class's column-width sanitization, also reused by
+     * {@code DebugLogService#loggedChannel} (log-line injection prevention, moved back per the S12
+     * review advisory).
      */
     static String truncateAndStripControl(String value, int maxCodePoints) {
         StringBuilder sb = new StringBuilder(Math.min(value.length(), maxCodePoints));
@@ -92,9 +108,10 @@ final class DebugLogColumnSanitizer {
     }
 
     /**
-     * error 截断到 {@value #MAX_ERROR_MESSAGE_CHARS}，code-point 安全（协调者决策 S9-3：
-     * 不用裸 substring——那会切断代理对产生悬空 high surrogate）。MySQL VARCHAR(1024) 按
-     * code point 计数，astral 字符算 1：仅当 code point 数超限才截，UTF-16 长度超限不截。
+     * Truncate error to {@value #MAX_ERROR_MESSAGE_CHARS}, code-point safe (coordinator decision
+     * S9-3: no bare substring — that would cut surrogate pairs and leave a dangling high surrogate).
+     * MySQL VARCHAR(1024) counts by code point, astral characters count as 1: truncate only when the
+     * code-point count exceeds the limit, not when the UTF-16 length exceeds it.
      */
     static String truncateErrorMessage(String error) {
         if (error == null || error.codePointCount(0, error.length()) <= MAX_ERROR_MESSAGE_CHARS) {

@@ -19,26 +19,34 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * debug 日志直传签发端点（设计文档 §4.4）。executor token 鉴权（DaemonUploadAuthenticator 同款链），
- * 校验顺序与协议契约一致：404 → 403 → 409（未终态且不满足收尾阶段签发）→ 422（未开启 debug）→
- * 400（请求体非法）。
- * runtime 侧对 4xx 一律 best-effort：记录错误、不重试直传。
+ * Direct-upload issuance endpoint for debug logs (design doc §4.4). Executor token authentication
+ * (same chain as DaemonUploadAuthenticator); validation order matches the protocol contract:
+ * 404 → 403 → 409 (not terminal and not eligible for closing-phase issuance) → 422 (debug not
+ * enabled) → 400 (invalid request body).
+ * The runtime side treats all 4xx as best-effort: record the error, do not retry the direct upload.
  *
- * <p>404 先于 403 的次序是契约要求（runtime 对 4xx 的分类依赖该次序），不可重排。已评估由此
- * 暴露的 dispatchId 存在性 oracle：本端点仅限 daemon 前缀、executor token 鉴权在前置层完成、
- * 且 dispatchId 顺序递增本就可枚举——接受该权衡，暴露面与 checkpoint/artifact 端点同级别。
+ * <p>The 404-before-403 order is a contract requirement (the runtime's 4xx classification depends on
+ * it) and must not be rearranged. The dispatchId-existence oracle this exposes has been evaluated:
+ * the endpoint is limited to the daemon prefix, executor token authentication happens in a front
+ * layer, and dispatchIds increase sequentially and are enumerable anyway — the trade-off is
+ * accepted; the exposure surface is at the same level as the checkpoint/artifact endpoints.
  *
- * <p>收尾阶段签发（2026-09-21 修复，工单 55510）：runtime 的协议顺序是先申请上传、后发送
- * TASK_RESULT，而数据库终态恰恰由 TASK_RESULT 驱动（InboundFrameRouter → DispatchService.onResult），
- * 所以「RUNNING 派发先上传后上报」是协议固有顺序而非异常时序，旧闸门对该顺序必然 409
- * dispatch_not_terminal，且 runtime 将 4xx 判为永久失败（不重试、不中转），日志即永久丢失。
- * 放行条件（三项同时满足）：鉴权已绑定当前执行器归属（403 前置）；派发已交付执行器
- * （DISPATCHED/ACKED/RUNNING，见 {@link #CLOSING_PHASE_STATUSES}）；请求体申报合法终态
- * dispatchStatus（执行器本地执行结果）。签发只把 debug_log 行 upsert 为 PENDING 快照，
- * 不改派发状态、不伪造终态；终值仍由 TASK_RESULT 的 recordTaskResultReport 或 24h 对账收敛，
- * 与 artifacts 中转通道（relayTarget 不检查终态）语义对齐。暂停族
- * （PAUSING/PAUSED/PAUSE_FAILED/WAITING_FOR_PAUSE）与未交付态（PENDING/PACKAGING）不构成
- * 收尾阶段，维持 409——暂停路径不得被当作终态上传，未交付的派发不存在可申报的本地执行结果。
+ * <p>Closing-phase issuance (2026-09-21 fix, work item 55510): the runtime's protocol order is to
+ * request the upload first and send TASK_RESULT afterwards, while the database terminal state is
+ * driven precisely by TASK_RESULT (InboundFrameRouter → DispatchService.onResult). So "a RUNNING
+ * dispatch uploads first and reports afterwards" is the protocol's inherent order, not abnormal
+ * timing; the old gate would inevitably return 409 dispatch_not_terminal for this order, and the
+ * runtime treats 4xx as permanent failure (no retry, no relay), so the log would be lost permanently.
+ * Release conditions (all three must hold): authentication has bound the current executor ownership
+ * (403 front check); the dispatch has been delivered to the executor (DISPATCHED/ACKED/RUNNING, see
+ * {@link #CLOSING_PHASE_STATUSES}); the request body declares a legal terminal dispatchStatus (the
+ * executor's local execution result). Issuance only upserts the debug_log row as a PENDING snapshot;
+ * it does not change the dispatch status or fabricate a terminal state; the final value still
+ * converges via TASK_RESULT's recordTaskResultReport or the 24h reconciliation, semantically aligned
+ * with the artifacts relay channel (relayTarget does not check terminal state). The pause family
+ * (PAUSING/PAUSED/PAUSE_FAILED/WAITING_FOR_PAUSE) and undelivered states (PENDING/PACKAGING) do not
+ * constitute the closing phase and keep 409 — the pause path must not be treated as a terminal
+ * upload, and an undelivered dispatch has no local execution result to declare.
  */
 @RestController
 @RequestMapping("/api/daemon")
@@ -49,7 +57,7 @@ public class DebugLogUploadController {
             DispatchStatus.SUCCEEDED, DispatchStatus.FAILED,
             DispatchStatus.TIMEOUT, DispatchStatus.CANCELED);
 
-    /** 已交付执行器、可申报本地终态收尾的派发状态族（协议契约：收尾阶段签发的放行面）。 */
+    /** Dispatch status family already delivered to the executor and able to declare a local terminal state for closing (protocol contract: the release surface for closing-phase issuance). */
     private static final Set<String> CLOSING_PHASE_STATUSES = Set.of(
             DispatchStatus.DISPATCHED, DispatchStatus.ACKED, DispatchStatus.RUNNING);
 
@@ -92,7 +100,7 @@ public class DebugLogUploadController {
         }
         String sha256 = request.getSha256() == null || request.getSha256().isBlank()
                 ? null : request.getSha256();
-        // M7：与落库消毒（DebugLogColumnSanitizer.sanitizeSha256）共用同一正则常量，两处形态不再各自维护。
+        // M7: shares the same regex constant with the persistence sanitizer (DebugLogColumnSanitizer.sanitizeSha256); the two forms are no longer maintained separately.
         if (sha256 != null && !DebugLogColumnSanitizer.SHA256_HEX.matcher(sha256).matches()) {
             return ResponseEntity.badRequest().body(Map.of("error", "invalid_sha256"));
         }
@@ -110,8 +118,9 @@ public class DebugLogUploadController {
                     dispatchId, issued.objectKey(), issued.alreadyUploaded());
             return ResponseEntity.ok(body);
         } catch (RuntimeException issueFailure) {
-            // issueUpload 先做 DB 操作再 presignPut：DB/OSS 任一失败都归为签发失败，
-            // 不得误报 storage_unavailable 把排障引向 OSS（S7 评审跟进项 1）
+            // issueUpload does DB operations before presignPut: any DB/OSS failure counts as an
+            // issuance failure; do not misreport storage_unavailable and send troubleshooting toward
+            // OSS (S7 review follow-up item 1)
             log.error("debug log issue failed dispatchId={} error={}", dispatchId,
                     issueFailure.getClass().getName() + ": " + issueFailure.getMessage(),
                     issueFailure);
@@ -120,12 +129,16 @@ public class DebugLogUploadController {
     }
 
     /**
-     * 收尾阶段签发判定：派发行尚未落库终态，但本轮已交付执行器（DISPATCHED/ACKED/RUNNING）
-     * 且请求体申报合法终态 dispatchStatus（执行器本地执行结果）时，允许在 TASK_RESULT 之前签发。
-     * 请求体为 null 或申报非终态/非法状态返回 false—— premature 请求维持 409，
-     * 契约「409 先于请求体 400 校验」的次序由此保留。
-     * 暂停族与未交付态（PENDING/PACKAGING）恒为 false：暂停路径不得被当作终态上传，
-     * 未交付的派发不存在可申报的本地执行结果。本判定不修改派发状态、不伪造终态。
+     * Closing-phase issuance decision: the dispatch row has not yet persisted a terminal state, but
+     * this round has been delivered to the executor (DISPATCHED/ACKED/RUNNING) and the request body
+     * declares a legal terminal dispatchStatus (the executor's local execution result), so issuance
+     * before TASK_RESULT is allowed.
+     * A null request body or a declared non-terminal/illegal status returns false — premature
+     * requests keep 409, preserving the contract's "409 before request-body 400 validation" order.
+     * The pause family and undelivered states (PENDING/PACKAGING) are always false: the pause path
+     * must not be treated as a terminal upload, and an undelivered dispatch has no local execution
+     * result to declare. This decision does not modify the dispatch status or fabricate a terminal
+     * state.
      */
     private boolean closingPhaseIssuance(DispatchDO dispatch, DebugLogUploadRequest request) {
         if (dispatch.getStatus() == null || !CLOSING_PHASE_STATUSES.contains(dispatch.getStatus())) {

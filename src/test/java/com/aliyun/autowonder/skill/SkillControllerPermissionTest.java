@@ -22,7 +22,7 @@ class SkillControllerPermissionTest {
 
         assertNotNull(access);
         assertEquals(WorkspaceAccessLevel.READ_WRITE, access.value());
-        assertEquals("测试技能连接", access.action());
+        assertEquals("test a Skill connection", access.action());
     }
 
     @Test
@@ -30,10 +30,10 @@ class SkillControllerPermissionTest {
         RequireWorkspaceAccess classLevel = SkillController.class.getAnnotation(RequireWorkspaceAccess.class);
         assertNotNull(classLevel);
         assertEquals(WorkspaceAccessLevel.READ_ONLY, classLevel.value());
-        assertEquals("查看技能", classLevel.action());
+        assertEquals("view Skills", classLevel.action());
 
-        // WorkspaceAccessAspect 先取方法级注解，取不到才回落到类级；
-        // 三个包内容端点与技能详情端点都不声明方法级注解，可见性因此完全一致（AC-6）。
+        // WorkspaceAccessAspect takes the method-level annotation first and falls back to the class level only when absent;
+        // neither the three package-content endpoints nor the skill-detail endpoint declares a method-level annotation, so their visibility is identical (AC-6).
         List<Method> readEndpoints = List.of(
                 SkillController.class.getMethod("get", Long.class),
                 SkillController.class.getMethod("packageFiles", Long.class),
@@ -42,7 +42,7 @@ class SkillControllerPermissionTest {
 
         for (Method endpoint : readEndpoints) {
             assertNull(endpoint.getAnnotation(RequireWorkspaceAccess.class),
-                    endpoint.getName() + " 不应声明方法级权限注解，须继承类级 READ_ONLY");
+                    endpoint.getName() + " must not declare a method-level permission annotation; it must inherit the class-level READ_ONLY");
         }
 
         assertEquals(ResponseEntity.class, SkillController.class.getMethod("downloadPackage", Long.class).getReturnType());

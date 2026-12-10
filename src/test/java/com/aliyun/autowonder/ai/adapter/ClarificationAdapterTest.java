@@ -86,8 +86,8 @@ class ClarificationAdapterTest {
         session.setBizRefId(9L);
         WorkitemDO workitem = new WorkitemDO();
         workitem.setId(9L);
-        workitem.setTitle("原始标题");
-        workitem.setContentMd("工单正文");
+        workitem.setTitle("Original title");
+        workitem.setContentMd("Work item body");
         when(workitemDao.findById(9L)).thenReturn(workitem);
         when(workitemCommentDao.listByWorkitem(100L, 9L)).thenReturn(List.of());
         RepoDO repo = new RepoDO();
@@ -97,7 +97,7 @@ class ClarificationAdapterTest {
 
         String prompt = adapter.buildSystemPrompt(session);
 
-        assertTrue(prompt.contains("原始标题"));
+        assertTrue(prompt.contains("Original title"));
         assertTrue(prompt.contains("auto-wonder"));
     }
 
@@ -165,22 +165,22 @@ class ClarificationAdapterTest {
 
         WorkitemDO workitem = new WorkitemDO();
         workitem.setId(10L);
-        workitem.setTitle("实现用户登录");
-        workitem.setContentMd("需要支持手机号和邮箱登录");
+        workitem.setTitle("Implement user login");
+        workitem.setContentMd("Must support login with phone number and email");
         when(workitemDao.findById(10L)).thenReturn(workitem);
 
         WorkitemCommentDO comment = new WorkitemCommentDO();
         comment.setAuthorRef(1L);
-        comment.setContentMd("还需要考虑第三方登录");
+        comment.setContentMd("Also need to consider third-party login");
         when(workitemCommentDao.listByWorkitem(100L, 10L)).thenReturn(List.of(comment));
         when(repoDao.list(100L, 0, 100)).thenReturn(List.of());
 
         String prompt = adapter.buildSystemPrompt(session);
 
-        assertTrue(prompt.contains("需求澄清专家"));
-        assertTrue(prompt.contains("实现用户登录"));
-        assertTrue(prompt.contains("需要支持手机号和邮箱登录"));
-        assertTrue(prompt.contains("还需要考虑第三方登录"));
+        assertTrue(prompt.contains("requirement clarification expert"));
+        assertTrue(prompt.contains("Implement user login"));
+        assertTrue(prompt.contains("Must support login with phone number and email"));
+        assertTrue(prompt.contains("Also need to consider third-party login"));
     }
 
     @Test
@@ -197,12 +197,12 @@ class ClarificationAdapterTest {
         repo.setId(1L);
         repo.setName("auto-wonder");
         repo.setUrl("git@github.com:example/auto-wonder.git");
-        repo.setDescription("SDLC平台");
+        repo.setDescription("SDLC platform");
         when(repoDao.list(100L, 0, 100)).thenReturn(List.of(repo));
 
         RepoConclusionDO conclusion = new RepoConclusionDO();
-        conclusion.setPurpose("SDLC全生命周期管理平台");
-        conclusion.setKeyBusiness("需求管理、仓库扫描");
+        conclusion.setPurpose("SDLC full-lifecycle management platform");
+        conclusion.setKeyBusiness("requirement management, repository scanning");
         conclusion.setUpstreams("GitLab");
         conclusion.setDownstreams("CI/CD");
         when(repoConclusionDao.findByRepoId(1L)).thenReturn(conclusion);
@@ -210,8 +210,8 @@ class ClarificationAdapterTest {
         String prompt = adapter.buildSystemPrompt(session);
 
         assertTrue(prompt.contains("auto-wonder"));
-        assertTrue(prompt.contains("SDLC全生命周期管理平台"));
-        assertTrue(prompt.contains("需求管理、仓库扫描"));
+        assertTrue(prompt.contains("SDLC full-lifecycle management platform"));
+        assertTrue(prompt.contains("requirement management, repository scanning"));
         assertTrue(prompt.contains("GitLab"));
         assertTrue(prompt.contains("CI/CD"));
     }
@@ -227,8 +227,8 @@ class ClarificationAdapterTest {
         when(repoDao.list(100L, 0, 100)).thenReturn(List.of());
 
         String prompt = adapter.buildSystemPrompt(session);
-        assertTrue(prompt.contains("需求澄清专家"));
-        assertFalse(prompt.contains("需求信息"));
+        assertTrue(prompt.contains("requirement clarification expert"));
+        assertFalse(prompt.contains("Requirement info"));
     }
 
     @Test

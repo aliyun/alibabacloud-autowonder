@@ -14,8 +14,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 外部系统触发工单澄清的入口：创建（或复用）澄清会话并按需投递首条消息。
- * 只负责「起会话 + 首条消息」，不派发交付、不接管后续答疑。
+ * Entry point for external systems to trigger work item clarification: create (or reuse) a
+ * clarification conversation and deliver the first message on demand. Only responsible for
+ * "start conversation + first message"; it does not dispatch delivery or take over follow-up Q&A.
  */
 @Service
 public class WorkitemClarificationLaunchService {
@@ -32,8 +33,9 @@ public class WorkitemClarificationLaunchService {
     }
 
     /**
-     * 工单与数字员工都必须属于调用方工作空间，避免跨空间猜 id 起会话。
-     * 会话复用「该工单 + 该数字员工」最近一条，因此重试同一 clientMessageId 不会新建会话或重复投递。
+     * Both the work item and the agent must belong to the caller's workspace, preventing cross-workspace
+     * id guessing to start conversations. The conversation reuses the latest one for "this work item +
+     * this agent", so retrying the same clientMessageId neither creates a new conversation nor double-delivers.
      */
     public ClarificationLaunchVO start(long tenantId, long workitemId, long agentId, long userId,
             String content, String clientMessageId, List<Long> attachmentIds) {

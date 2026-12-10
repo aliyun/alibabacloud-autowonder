@@ -57,7 +57,7 @@ class ConversationEventDisplayWorkerTest {
         verify(preparation).processHistoryDue(30);
     }
 
-    /** 历史扫描慢或抛错时，历史回填自己失败，实时消费仍然推进。 */
+    /** When the history scan is slow or throws, only the history backfill fails; realtime consumption keeps advancing. */
     @Test
     void historyScanFailureStillRunsTheHistoryPreparationAndKeepsTheWorkerAlive() {
         doThrow(new IllegalStateException("db down")).when(preparation).scanHistoryBatch(200, 300L);
@@ -93,7 +93,7 @@ class ConversationEventDisplayWorkerTest {
         for (int i = 0; i < ConversationEventDisplayWorker.OBSERVABILITY_EVERY_TICKS; i++) {
             worker.historyTick();
         }
-        // 15 个 tick 只采样一次队列快照，避免每 2s 三次计数查询压 DB。
+        // Sample the queue snapshot only once every 15 ticks, avoiding three count queries every 2s hammering the DB.
         verify(preparation).queueSnapshot();
         for (int i = 0; i < ConversationEventDisplayWorker.OBSERVABILITY_EVERY_TICKS - 1; i++) {
             worker.historyTick();

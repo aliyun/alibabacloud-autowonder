@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS `feishu_robot_binding` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_feishu_app` (`app_id`),
   KEY `idx_feishu_tenant_agent` (`tenant_id`, `agent_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='飞书企业自建应用绑定';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Feishu enterprise custom app binding';
 
 CREATE TABLE IF NOT EXISTS `feishu_message_inbox` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -33,4 +33,4 @@ CREATE TABLE IF NOT EXISTS `feishu_message_inbox` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_feishu_inbound` (`binding_id`, `message_id`),
   KEY `idx_feishu_inbox_poll` (`status`, `available_at`, `id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='飞书回调持久化收件箱';
+) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Persistent inbox for Feishu callbacks';

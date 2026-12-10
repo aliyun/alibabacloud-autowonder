@@ -102,8 +102,8 @@ public class SkillService {
     }
 
     /**
-     * 按 (类型, 名称) 精确查找未删除记录。安装幂等判断必须用它，不能按类型分页扫描：
-     * 类型是高基数时目标记录可能落在分页之外，导致重复安装被判重或重复上传。
+     * Exact lookup of a non-deleted record by (type, name). Install idempotency checks must use it instead of
+     * paging through a type: with high-cardinality types the target record may fall outside the page, causing duplicate installs to be flagged or re-uploaded.
      */
     public SkillVO findByTypeAndName(long tenantId, String type, String name) {
         SkillDO s = skillDao.findByTypeAndName(tenantId, type, name);
@@ -122,8 +122,8 @@ public class SkillService {
     }
 
     /**
-     * 分类检索：categoryId 与 uncategorized 互斥；includeDescendants 为 true 时展开子分类；
-     * 两者都不传时保持原有查询行为。
+     * Category search: categoryId and uncategorized are mutually exclusive; includeDescendants=true expands child categories;
+     * when neither is provided the original query behavior is preserved.
      */
     public List<SkillVO> list(long tenantId, String type, Long categoryId, boolean includeDescendants,
                               boolean uncategorized, int page, int size) {
@@ -162,13 +162,13 @@ public class SkillService {
     private List<Long> resolveCategoryFilter(long tenantId, Long categoryId, boolean includeDescendants,
                                              boolean uncategorized) {
         if (categoryId != null && uncategorized) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_filters_conflict", new Object[]{}, "分类筛选与未分类筛选互斥，不能同时使用");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_filters_conflict", new Object[]{}, "Category and uncategorized filters cannot be used together");
         }
         if (categoryId == null) {
             return null;
         }
         if (categoryId <= 0) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_id_invalid", new Object[]{}, "分类 ID 不合法");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.category_id_invalid", new Object[]{}, "The category ID is invalid");
         }
         return includeDescendants
                 ? categoryService.categoryAndDescendantIds(tenantId, categoryId)
@@ -197,7 +197,7 @@ public class SkillService {
                 }
             }
         } catch (DataAccessException ex) {
-            // 分类是展示附加信息；仅兼容 MySQL 分类表尚未创建，不吞掉其他数据库错误。
+            // Categories are display-only extras; tolerate only the MySQL case where the category tables do not exist yet, never swallow other database errors.
             for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
                 if (cause instanceof SQLException sql && sql.getErrorCode() == 1146
                         && "42S02".equals(sql.getSQLState())
@@ -349,7 +349,7 @@ public class SkillService {
         String displayName;
         boolean fallback = false;
         if (resolved == null || resolved.isBlank()) {
-            displayName = "用户 #" + userId;
+            displayName = "User #" + userId;
             fallback = true;
         } else {
             displayName = resolved;
@@ -371,7 +371,7 @@ public class SkillService {
             Object parsed = JSON.parse(trimmed);
             if ("MCP".equalsIgnoreCase(type)) {
                 if (!(parsed instanceof JSONObject)) {
-                    throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_object_required", new Object[]{}, "MCP 配置必须是 JSON 对象");
+                    throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_object_required", new Object[]{}, "MCP configuration must be a JSON object");
                 }
                 return normalizeMcpConfig((JSONObject) parsed, parseMcpConfig(previousInstallSpec)).toJSONString();
             }
@@ -392,22 +392,22 @@ public class SkillService {
         }
         transport = transport.trim().toLowerCase();
         if (!Set.of("http", "sse", "stdio").contains(transport)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_transport_invalid", new Object[]{}, "MCP 连接方式仅支持 HTTP、SSE 或 stdio");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_transport_invalid", new Object[]{}, "MCP transport must be HTTP, SSE or stdio");
         }
         config.put("transport", transport);
         if ("stdio".equals(transport)) {
             if (config.getString("command") == null || config.getString("command").isBlank()) {
-                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_command_required", new Object[]{}, "MCP 本地命令不能为空");
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_command_required", new Object[]{}, "The local MCP command cannot be empty");
             }
             if (config.get("headers") != null || config.get("timeoutSeconds") != null) {
-                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_stdio_options_unsupported", new Object[]{}, "stdio MCP 不支持请求头或超时配置");
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_stdio_options_unsupported", new Object[]{}, "stdio MCP does not support headers or timeout configuration");
             }
             config.put("env", normalizeEnv(config.get("env"), previous == null ? null : previous.get("env")));
             return config;
         }
         String url = config.getString("url");
         if (url == null || !url.matches("^https?://[^\\s]+$")) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_url_invalid", new Object[]{}, "MCP 地址必须是 HTTP/HTTPS URL");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_url_invalid", new Object[]{}, "The MCP address must be an HTTP/HTTPS URL");
         }
         config.put("url", url.trim());
         config.put("headers", normalizeHeaders(config.get("headers"), previous == null ? null : previous.get("headers")));
@@ -416,7 +416,7 @@ public class SkillService {
             timeout = 60;
         }
         if (timeout < 1 || timeout > 600) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_timeout_invalid", new Object[]{}, "MCP 超时时间必须在 1 到 600 秒之间");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.mcp_timeout_invalid", new Object[]{}, "MCP timeout must be between 1 and 600 seconds");
         }
         config.put("timeoutSeconds", timeout);
         return config;
@@ -438,11 +438,11 @@ public class SkillService {
             return headers;
         }
         if (!(source instanceof Map)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_object_required", new Object[]{label}, label + " 必须是键值对象");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_object_required", new Object[]{label}, label + " must be a key-value object");
         }
         Map<?, ?> raw = (Map<?, ?>) source;
         if (raw.size() > 32) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_limit", new Object[]{label, 32}, label + " 最多支持 32 项");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_limit", new Object[]{label, 32}, label + " supports at most 32 entries");
         }
         Set<String> names = new java.util.HashSet<>();
         for (Map.Entry<?, ?> entry : raw.entrySet()) {
@@ -450,16 +450,16 @@ public class SkillService {
             Object rawValue = entry.getValue();
             String normalizedName = name.toLowerCase();
             if (!namePattern.matcher(name).matches() || (header && RESERVED_HEADER_NAMES.contains(normalizedName))) {
-                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_name_invalid", new Object[]{label, name}, label + " 名称不合法: " + name);
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_name_invalid", new Object[]{label, name}, label + " has an invalid name: " + name);
             }
             if (!names.add(normalizedName)) {
-                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_name_duplicate", new Object[]{label, name}, label + " 名称不能重复: " + name);
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_name_duplicate", new Object[]{label, name}, label + " has a duplicate name: " + name);
             }
             Object value = normalizeSecretValue(rawValue, previousValue(previous, name));
             if (value instanceof JSONObject) { headers.put(name, value); continue; }
             String literal = String.valueOf(value);
             if (literal.indexOf('\r') >= 0 || literal.indexOf('\n') >= 0 || literal.length() > 4096) {
-                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_value_invalid", new Object[]{label, name}, label + " 值不合法: " + name);
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.values_value_invalid", new Object[]{label, name}, label + " has an invalid value: " + name);
             }
             headers.put(name, literal);
         }
@@ -478,11 +478,11 @@ public class SkillService {
             if (previous instanceof Map && "secretRef".equals(String.valueOf(((Map<?, ?>) previous).get("kind")))) {
                 return previous;
             }
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.secret_initial_value_required", new Object[]{}, "私密配置首次保存时必须填写值");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.secret_initial_value_required", new Object[]{}, "A value is required when first saving private configuration");
         }
-        if (secretCrypto == null) throw new IllegalStateException("密文存储未配置，无法保存私密 MCP 配置");
+        if (secretCrypto == null) throw new IllegalStateException("Secret encryption not configured; cannot save private MCP configuration");
         String ref = secretCrypto.encrypt(plain);
-        if (ref == null || ref.isBlank()) throw new IllegalStateException("密文存储未返回私密配置引用");
+        if (ref == null || ref.isBlank()) throw new IllegalStateException("Secret encryption returned nothing; no private configuration reference");
         JSONObject stored = new JSONObject(true);
         stored.put("kind", "secretRef");
         stored.put("ref", ref);
@@ -539,7 +539,7 @@ public class SkillService {
     private static void rejectGenericPackagedCapabilityWrite(String type) {
         String normalized = type == null ? "" : type.trim();
         if ("PLUGIN".equalsIgnoreCase(normalized) || "HOOK".equalsIgnoreCase(normalized)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_install_required", new Object[]{}, "插件和 Runtime Hook 必须通过安装包入口配置");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_install_required", new Object[]{}, "Plugins and Runtime Hooks must be configured through package installation");
         }
     }
 }

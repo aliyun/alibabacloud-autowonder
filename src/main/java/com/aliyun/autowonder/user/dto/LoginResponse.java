@@ -12,9 +12,9 @@ public class LoginResponse {
     private String accessToken;
     private String refreshToken;
     private UserVO user;
-    /** 普通会话为 null；需要先验证邮箱时为 EMAIL_VERIFICATION，此时只下发受限凭证。 */
+    /** null for a normal session; EMAIL_VERIFICATION when the email must be verified first, in which case only restricted credentials are issued. */
     private String sessionPurpose;
-    /** 15 分钟受限验证凭证；不能刷新成普通会话。 */
+    /** 15-minute restricted verification credential; cannot be refreshed into a normal session. */
     private String restrictedToken;
     private Date restrictedExpiresAt;
 

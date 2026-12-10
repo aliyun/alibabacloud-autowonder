@@ -27,9 +27,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * OIDC 适配器（授权码 + PKCE）。校验：state 一次性消费、授权码换取 id_token、
- * 签名（JWKS 按 kid 取公钥，仅接受 RS* 算法）、Issuer（支持 {tid} 模板）、Audience、
- * nonce、有效期与允许租户清单；subject 由连接配置的 claim（如 Entra 的 tid:oid）拼出。
+ * OIDC adapter (authorization code + PKCE). Verification: one-time state consumption, authorization code
+ * exchange for id_token, signature (JWKS public key by kid, RS* algorithms only), Issuer (supports the
+ * {tid} template), Audience, nonce, validity period, and the allowed tenant list; the subject is assembled
+ * from the claim configured on the connection (e.g. Entra's tid:oid).
  */
 @Component
 public class OidcFederationAdapter implements FederationProtocolAdapter {
@@ -172,8 +173,9 @@ public class OidcFederationAdapter implements FederationProtocolAdapter {
     }
 
     /**
-     * JJWT 只在 exp 存在时校验，缺失 exp 的令牌会被当作永不过期；必须显式拒绝。
-     * iat 不在未来是 OIDC 的推荐约束，同样显式校验（含时钟偏移容忍）。
+     * JJWT only validates exp when present; a token without exp would be treated as never expiring, so it
+     * must be rejected explicitly. iat not being in the future is an OIDC recommended constraint and is
+     * also validated explicitly (with clock skew tolerance).
      */
     private void requireFreshness(FederationConnectionDO connection, Claims claims) {
         Date expiration;
@@ -314,8 +316,10 @@ public class OidcFederationAdapter implements FederationProtocolAdapter {
     }
 
     /**
-     * 可选属性声明（如飞书工号）：IdP 可能返回数组等非字符串类型。只有合法非空字符串参与后续同步，
-     * 其余情况跳过并记录不含属性原值的诊断，不能因此中断一次其余校验都已通过的登录。
+     * Optional attribute claims (e.g. the Feishu employee ID): the IdP may return non-string types such as
+     * arrays. Only valid non-empty strings participate in later sync; other cases are skipped with a
+     * diagnostic that does not contain the raw attribute value, and must not abort a login whose other
+     * verifications all passed.
      */
     private String optionalStringClaim(FederationConnectionDO connection, Claims claims, String configured) {
         if (configured == null || configured.isBlank()) {

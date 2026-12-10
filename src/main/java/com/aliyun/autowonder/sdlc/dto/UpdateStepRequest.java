@@ -22,10 +22,10 @@ public class UpdateStepRequest {
     private String onSuccess;
     private String onFail;
 
-    /** 请求体是否显式携带 timeoutSeconds（含显式 null，用于恢复未配置） */
+    /** Whether the request body explicitly carries timeoutSeconds (including an explicit null, used to restore "unconfigured") */
     @Setter(AccessLevel.NONE)
     private boolean timeoutSecondsPresent;
-    /** 请求体是否显式携带 retryBudget（含显式 null，用于恢复未配置） */
+    /** Whether the request body explicitly carries retryBudget (including an explicit null, used to restore "unconfigured") */
     @Setter(AccessLevel.NONE)
     private boolean retryBudgetPresent;
 

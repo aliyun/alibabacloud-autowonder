@@ -6,8 +6,8 @@ import { WorkitemHealthBadge } from './WorkitemHealthBadge';
 
 describe('WorkitemHealthBadge', () => {
   it('renders warning tag when health is STUCK', () => {
-    render(<WorkitemHealthBadge item={{ health: 'STUCK', healthReason: '执行超时' }} />);
-    expect(screen.getByText('异常')).toBeInTheDocument();
+    render(<WorkitemHealthBadge item={{ health: 'STUCK', healthReason: 'Timed out' }} />);
+    expect(screen.getByText('Stuck')).toBeInTheDocument();
   });
 
   it('renders nothing when health is OK', () => {
@@ -22,7 +22,7 @@ describe('WorkitemHealthBadge', () => {
 });
 
 it('updates a held terminal health tooltip from finite status while unknown reasons remain raw', async () => {
-  const item = { health: 'STUCK' as const, healthReason: '最近一次执行超时，流程已停止且无自动恢复，请人工介入', executionStatus: 'TIMEOUT' };
+  const item = { health: 'STUCK' as const, healthReason: 'The latest execution timed out. The workflow has stopped without automatic recovery; intervene manually.', executionStatus: 'TIMEOUT' };
   render(<WorkitemHealthBadge item={item} />);
   await act(async () => { await i18n.changeLanguage('en-US'); });
   await userEvent.hover(screen.getByText('Stuck'));

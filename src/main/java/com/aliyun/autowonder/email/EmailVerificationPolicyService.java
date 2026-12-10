@@ -21,14 +21,14 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * 邮箱验证策略的唯一口径：启用周期、后缀白名单、验证状态与访问门禁都在这里计算，
- * 调用方不得各自实现不同条件。
+ * The single source of truth for the email verification policy: the enablement period, suffix allowlist,
+ * verification state and access gate are all computed here; callers must not implement their own conditions.
  *
- * <p>关键语义：
+ * <p>Key semantics:
  * <ul>
- *   <li>总开关开启前的账号为存量；开启后注册或 SSO 首次建号的账号须先完成首次验证。</li>
- *   <li>首次验证成功后，邮箱失效或管理员改邮箱按存量强制开关处理。</li>
- *   <li>后缀变更按最新版本即时判定，不等待批处理；失效标记持久化，重新加入后缀不自动恢复。</li>
+ *   <li>Accounts created before the master switch was enabled are existing users; accounts registered or first created via SSO after enablement must complete first-time verification.</li>
+ *   <li>After first-time verification succeeds, an invalidated email or an admin-changed email is handled by the force-existing switch.</li>
+ *   <li>Suffix changes are evaluated immediately against the latest version without waiting for batch processing; invalidation marks are persisted, and re-adding a suffix does not automatically restore verification.</li>
  * </ul>
  */
 @Service
@@ -56,7 +56,7 @@ public class EmailVerificationPolicyService {
         this.eventPublisher = eventPublisher;
     }
 
-    // ---- 读取 ----
+    // ---- Read ----
 
     public EmailVerificationPolicyVO getPolicy() {
         PlatformEmailPolicyDO row = policyDao.find();
@@ -104,9 +104,9 @@ public class EmailVerificationPolicyService {
         return parseSuffixes(row == null ? null : row.getAllowedSuffixes());
     }
 
-    // ---- 判定 ----
+    // ---- Evaluation ----
 
-    /** 后缀精确匹配：规范化完整域名，不做通配或尾部字符串匹配；未开启约束时一律合规。 */
+    /** Exact suffix matching: normalized full domains only, no wildcard or trailing-string matching; always compliant when the restriction is off. */
     public boolean isEmailCompliant(String email) {
         PlatformEmailPolicyDO row = policyDao.find();
         if (row == null || !isEnabled(row.getSuffixRestrictionEnabled())) {
@@ -128,8 +128,8 @@ public class EmailVerificationPolicyService {
     }
 
     /**
-     * 是否必须完成邮箱验证才能使用平台。账号停用、待审核等原有限制由各自守卫处理，
-     * 这里只回答邮箱验证本身的要求。
+     * Whether email verification must be completed to use the platform. Existing restrictions such as disabled
+     * or pending-review accounts are handled by their own guards; this only answers the email verification requirement itself.
      */
     public boolean requiresVerification(UserDO user) {
         if (user == null) {
@@ -157,17 +157,17 @@ public class EmailVerificationPolicyService {
     private boolean isNewAccountInCurrentPeriod(UserDO user, PlatformEmailPolicyDO row) {
         Date periodStart = row.getPeriodStartedAt();
         Date created = user.getGmtCreate();
-        // 缺少启用周期或创建时间时按存量处理，避免把历史账号误判为新账号而锁死平台。
+        // When the enablement period or creation time is missing, treat the account as existing to avoid misclassifying legacy accounts as new and locking them out of the platform.
         return periodStart != null && created != null && !created.before(periodStart);
     }
 
-    // ---- 更新 ----
+    // ---- Update ----
 
     @Transactional
     public EmailVerificationPolicyVO update(long userId, UpdateEmailVerificationPolicyRequest request) {
         if (request == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "email.policy_request_required", null,
-                    "邮箱验证策略请求不能为空");
+                    "The email verification policy request is required");
         }
         PlatformEmailPolicyDO current = policyDao.find();
         boolean currentVerification = current != null && isEnabled(current.getVerificationEnabled());
@@ -193,7 +193,7 @@ public class EmailVerificationPolicyService {
                 && !Boolean.TRUE.equals(request.getConfirmDisableVerification())) {
             throw new BizException(ErrorCode.EMAIL_POLICY_DISABLE_CONFIRM_REQUIRED);
         }
-        // 总开关关闭同时关闭存量强制；显式要求开启强制但没有开启总开关则拒绝。
+        // Turning off the master switch also turns off force-existing; explicitly requesting force without the master switch enabled is rejected.
         if (Boolean.TRUE.equals(request.getForceExistingEnabled()) && !newVerification) {
             throw new BizException(ErrorCode.EMAIL_POLICY_FORCE_REQUIRES_VERIFICATION);
         }
@@ -238,13 +238,13 @@ public class EmailVerificationPolicyService {
             invalidateNonCompliantVerifications(newSuffixes);
         }
         if (!currentForce && newForce) {
-            // 事务提交后按接收者语言发送；去重按策略版本。
+            // Sent in each recipient's language after the transaction commits; deduplicated by policy version.
             eventPublisher.publishEvent(new EmailVerificationBroadcastRequestedEvent(row.getPolicyVersion()));
         }
         return getPolicy();
     }
 
-    /** 后缀策略生效后，此前已验证但不合规的邮箱持久化标记需重新验证。 */
+    /** Once the suffix policy takes effect, previously verified but non-compliant emails are persistently marked as needing re-verification. */
     void invalidateNonCompliantVerifications(List<String> suffixes) {
         for (UserDO user : userDao.listUsersForVerificationPolicy()) {
             if (Integer.valueOf(1).equals(user.getVerificationInvalidated())) {
@@ -257,11 +257,11 @@ public class EmailVerificationPolicyService {
         }
     }
 
-    // ---- 规范化 ----
+    // ---- Normalization ----
 
     /**
-     * 后缀规范化：去空白、去一个可选前导 @、忽略大小写、按域名去重；
-     * 拒绝空列表、通配符、完整邮箱与非法域名。
+     * Suffix normalization: trim whitespace, strip one optional leading @, ignore case, deduplicate by domain;
+     * rejects empty lists, wildcards, full email addresses and invalid domains.
      */
     public List<String> normalizeSuffixes(List<String> raw) {
         Set<String> unique = new LinkedHashSet<>();

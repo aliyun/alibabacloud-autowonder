@@ -67,7 +67,7 @@ export function ScheduledTaskRunDetailPage() {
   const isSkipResult = !data.resultSummary && !data.error && !!data.skipReason;
   const realtimeChannel = `scheduled-run:${data.id}`;
   const paused = data.status === 'PAUSED';
-  // 未结束时用省略号表示仍在计时。
+  // While not finished, an ellipsis indicates the timer is still running.
   const durationValue = data.startedAt
     ? data.finishedAt
       ? formatDuration(new Date(data.finishedAt).getTime() - new Date(data.startedAt).getTime())
@@ -87,7 +87,7 @@ export function ScheduledTaskRunDetailPage() {
 
   return (
     <div className="aw-detail-page" style={{ height: '100%' }}>
-      {/* 原型 12：与工单详情同构的画布分块（头部白卡 / 汇总·结果·时间线 / 右 360 静态列） */}
+      {/* Prototype 12: canvas blocks isomorphic to the work item detail (white header card / summary · results · timeline / right 360 static column) */}
       <section className="aw-detail-main aw-run-main">
         <div
           data-testid="scheduled-run-scroll-region"
@@ -97,7 +97,7 @@ export function ScheduledTaskRunDetailPage() {
           <section className="aw-detail-head-card aw-run-head">
           <div className="aw-detail-title" style={{ gap: 10 }}>
             <PageBackButton to={`/scheduled-tasks/${data.scheduledTaskId}`} label={t('actions.backToTasks')} />
-            {/* 原型 12 run-head 标题 16px/600；level=5 保住 heading role 供测试定位 */}
+            {/* Prototype 12 run-head title 16px/600; level=5 keeps the heading role for test targeting */}
             <Typography.Title level={5} ellipsis style={{ margin: 0, fontSize: 16, lineHeight: '24px', minWidth: 0, maxWidth: '100%' }}>{data.snapshot?.task?.name || t('labels.runId', { id: data.id })}</Typography.Title>
             <span style={{ fontFamily: 'var(--aw-font-mono)', fontSize: 12, color: 'var(--aw-text-3)' }}>{t('run.rid', { id: data.id })}</span>
             <RunStatusTag status={data.status} />
@@ -140,7 +140,7 @@ export function ScheduledTaskRunDetailPage() {
               ) : null}
             </Space>
           }>
-            {/* 原型 12 desc-grid：标签上、值下，两列栅格 */}
+            {/* Prototype 12 desc-grid: label on top, value below, two-column grid */}
             <div className="aw-desc-grid">
               <div className="aw-desc-item"><div className="aw-dk">{t('run.startedAt')}</div><div className="aw-dv">{formatTime(data.startedAt)}</div></div>
               <div className="aw-desc-item"><div className="aw-dk">{t('run.finishedAt')}</div><div className="aw-dv">{formatTime(data.finishedAt)}</div></div>
@@ -178,7 +178,7 @@ export function ScheduledTaskRunDetailPage() {
               )}
             />
             </div>
-            {/* split · col-side：原型 12 右列 360 静态面板（随主栏一起滚动） */}
+            {/* split · col-side: prototype 12 right column 360 static panel (scrolls with the main column) */}
             <div style={{ width: 360, flexShrink: 0 }}>
               <Space direction="vertical" style={{ width: '100%' }} size={12}>
                 {participantsLoading || participants.length > 0 ? (

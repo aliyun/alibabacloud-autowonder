@@ -14,7 +14,7 @@ import type { Artifact } from '@/shared/types/workitem';
 export interface TimelineArtifactContext {
   artifacts: Artifact[];
   onArtifactClick: (artifact: Artifact) => void;
-  /** 大事件摘要节点打开分段全文抽屉。 */
+  /** Opening a large event summary node opens the segmented full-text drawer. */
   onOpenEventContent?: (eventId: number, summary: string) => void;
 }
 
@@ -54,10 +54,10 @@ export const timelineRenderers: Readonly<Record<string, TimelineNodeRenderer>> =
 
   plan: (node) => (node.plan ? <PlanCard entries={node.plan.entries} /> : null),
 
-  // 命令快照只喂斜杠补全，画到时间线上纯属噪音。
+  // Command snapshots only feed slash completion; drawing them on the timeline would be pure noise.
   commands: () => null,
 
-  // 轮次状态由面板顶层的回复指示统一承担，时间线里不重复一份。
+  // Turn status is handled uniformly by the reply indicator at the top of the panel; no duplicate copy in the timeline.
   status: () => null,
 
   error: (node) => (
@@ -75,7 +75,7 @@ export const timelineRenderers: Readonly<Record<string, TimelineNodeRenderer>> =
     </PersistentFold>
   ),
 
-  // 进行中的问题交给面板里的 ElicitationWizard 停靠卡片；时间线只内联已回答的历史卡片。
+  // In-progress questions go to the ElicitationWizard docked card in the panel; the timeline only inlines answered history cards.
   elicitation: (node) => {
     const card = node.elicitation;
     if (!card || !card.resolved) return null;

@@ -26,7 +26,7 @@ public class ConversationMcpTokenService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ConversationMcpTokenService.class);
     static final String PREFIX = "awconversation_";
     public static final String TURN_PURPOSE = "conversation-turn-mcp";
-    /** 依赖或内部异常时的稳定文案键，绝不能复用“未登录或登录已失效”。 */
+    /** Stable message key for dependency or internal failures; never reuse "Not signed in or session expired". */
     static final String CREDENTIAL_CHECK_UNAVAILABLE_KEY = "conversation.credential_check_unavailable";
     private static final String PURPOSE = "conversation-mcp";
     private static final long TTL_SECONDS = 24 * 60 * 60;
@@ -53,8 +53,9 @@ public class ConversationMcpTokenService {
     }
 
     /**
-     * 签出的令牌代表 conversation 的归属人本人，而不是 Agent 的创建者或修改者；
-     * agent / agentVersion 一起写进声明，会话切版本后旧令牌立刻失效。
+     * The issued token represents the conversation's owner, not the agent's creator or modifier;
+     * agent / agentVersion are written into the claims together, so old tokens become invalid
+     * immediately once the conversation switches versions.
      */
     public String issue(AgentConversationDO conversation, long userId) {
         if (conversation == null || conversation.getId() == null || conversation.getTenantId() == null
@@ -64,7 +65,7 @@ public class ConversationMcpTokenService {
         }
         if (isOwnerBound(conversation)
                 && !Objects.equals(conversation.getOwnerUserId(), userId)) {
-            // 平台会话与工作流会话的 Owner 不可变更，签给任何其他人都是身份冒用。
+            // The owner of platform and workflow conversations cannot change; issuing to anyone else is identity impersonation.
             throw new IllegalArgumentException("conversation MCP identity does not match the owner");
         }
         return PREFIX + jwtService.signConversation(userId, conversation.getTenantId(), PURPOSE,
@@ -102,7 +103,7 @@ public class ConversationMcpTokenService {
             if (isOwnerBound(conversation)) {
                 Long owner = conversation.getOwnerUserId();
                 if (owner == null || owner != claims.userId()) {
-                    // Owner 缺失或不相等都必须拒绝：跨用户重放令牌不能拿到任何权限。
+                    // Reject when the owner is missing or does not match: a token replayed across users must gain no access.
                     throw new IllegalArgumentException("token owner does not match the conversation owner");
                 }
             }
@@ -121,15 +122,16 @@ public class ConversationMcpTokenService {
                     ceilingFor(conversation),
                     McpAccessTokenService.CredentialType.CONVERSATION);
         } catch (BizException e) {
-            // 执行绑定校验已经给出明确分类，不要覆盖成别的原因。
+            // The execution binding check already gave a precise classification; do not override it with another reason.
             auditFailure(signedIdentity, e);
             throw e;
         } catch (JwtException | IllegalArgumentException e) {
-            // 签名、有效期、声明缺失、前缀/用途不符都属于凭据本身无效。
+            // Signature, expiry, missing claims, and prefix/purpose mismatches all mean the credential itself is invalid.
             auditFailure(signedIdentity, e);
             throw new BizException(ErrorCode.UNAUTHORIZED);
         } catch (RuntimeException e) {
-            // 数据库等鉴权依赖或内部异常不能伪装成凭据失效，否则会诱导调用方重新登录并掩盖真实故障。
+            // Authentication dependency failures (e.g. database) or internal errors must not masquerade as credential expiry,
+            // which would mislead callers into signing in again and hide the real fault.
             auditFailure(signedIdentity, e);
             LOGGER.warn("conversation MCP credential dependency failure", e);
             throw BizException.keyed(ErrorCode.SYSTEM_ERROR, CREDENTIAL_CHECK_UNAVAILABLE_KEY, null,
@@ -137,7 +139,7 @@ public class ConversationMcpTokenService {
         }
     }
 
-    /** 审计写入失败只能丢失审计行，不能改变本次鉴权失败的原因分类。 */
+    /** An audit write failure may only lose the audit row; it must not change the classification of this authentication failure. */
     private void auditFailure(McpAccessTokenService.Principal principal, Throwable failure) {
         if (executionAudit == null) return;
         try {
@@ -199,10 +201,13 @@ public class ConversationMcpTokenService {
     }
 
     /**
-     * 平台管家会话的令牌只有只读上限：通用写工具在权限闸门处就走不通，写操作只能经
-     * Owner 显式确认的行动计划通路，令牌级别再高也抬不动。
-     * 后台一次性调用（PLATFORM_INTERNAL）只判断文本，同样封顶只读，且不要求 Owner。
-     * 遗留澄清渠道要能上传确认稿并推进工单状态，读写上限保持不变。
+     * Tokens for Platform assistant conversations have a read-only ceiling: generic write tools are
+     * blocked at the permission gate, and writes may only go through action plans explicitly confirmed
+     * by the owner; no token level can raise this ceiling.
+     * One-off background calls (PLATFORM_INTERNAL) only evaluate text, are likewise capped at read-only,
+     * and do not require an owner.
+     * The legacy clarification channel must be able to upload confirmation drafts and advance work item
+     * status, so its read-write ceiling stays unchanged.
      */
     private static WorkspaceAccessLevel ceilingFor(AgentConversationDO conversation) {
         if (PlatformIntelligenceChannelSink.CHANNEL.equals(conversation.getChannel())) {

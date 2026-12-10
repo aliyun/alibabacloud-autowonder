@@ -7,7 +7,7 @@ import java.util.Date;
 
 /**
  * One in-flight or finished upgrade instruction for a single executor. Persisted (rather than kept in
- * Redis like the restart state) because the panel has to show offline executors as 待升级 and retry
+ * Redis like the restart state) because the panel has to show offline executors as Pending update and retry
  * failures across restarts of the server itself.
  */
 @Getter

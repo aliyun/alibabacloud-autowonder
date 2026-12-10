@@ -23,11 +23,11 @@ afterEach(async () => { cleanup(); vi.useRealTimers(); await i18n.changeLanguage
 it('translates the five insight tabs without retired execution audit and requirement delivery entries', async () => {
  server.use(http.get('/api/insights/delivery-analysis', () => ok({status:'COMPUTING',report:null,errorCode:null})), http.get('/api/dashboard/realtime', () => ok(null)), http.get('/api/dashboard/overview', () => ok(null)), http.get('/api/dashboard/pipeline-health', () => ok(null)), http.get('/api/insights/metrics', () => ok(metrics)), http.get('/api/insights/workers', () => ok([])), http.get('/api/insights/audit', () => ok({ items: [], total: 0 })));
  routed(<InsightsPage />);
- const zh = ['交付数据分析', '实时看板', '人机协作', '工单交付', '阶段耗时'];
+ const zh = ['Delivery analytics', 'Realtime dashboard', 'Human–Agent participation', 'Work item delivery', 'Stage duration'];
  await screen.findByRole('tab', { name: zh[0] });
  for (const label of zh) expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
- expect(screen.queryByRole('tab', { name: '执行审计' })).toBeNull();
- expect(screen.queryByRole('tab', { name: '需求交付' })).toBeNull();
+ expect(screen.queryByRole('tab', { name: 'Execution audit' })).toBeNull();
+ expect(screen.queryByRole('tab', { name: 'Requirement delivery' })).toBeNull();
  await act(async () => { await i18n.changeLanguage('en-US'); });
  for (const label of ['Delivery analytics', 'Realtime dashboard', 'Human–Agent participation', 'Work item delivery', 'Stage duration']) expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
  expect(screen.queryByRole('tab', { name: 'Execution audit' })).toBeNull();
@@ -35,19 +35,19 @@ it('translates the five insight tabs without retired execution audit and require
 });
 it('keeps member search and dates on a cached independent consumer', async () => {
  const requests: string[] = [];
- server.use(http.get('/api/insights/member-delivery', ({ request }) => { requests.push(new URL(request.url).search); return ok({ summary: { created: 4, total: 8, completed: 5, inProgress: 3, notStarted: 0, pendingDecision: 0, requirements: 4 }, members: [{ memberId: 1, memberName: '<em>成员甲</em>', created: 4, total: 8, completed: 5, inProgress: 3, notStarted: 0, pendingDecision: 0, requirements: 4 }, { memberId: 2, memberName: '成员乙', created: 0, total: 0, completed: 0, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 }] }); }));
- const { container, client } = routed(<MemberDeliveryTab />); await screen.findByText('<em>成员甲</em>'); const user = userEvent.setup();
- await user.type(screen.getByPlaceholderText('搜索项目成员'), '成员甲');
- const input = screen.getByPlaceholderText('搜索项目成员'); const table = container.querySelector('table'); const dates = container.querySelectorAll('.ant-picker-input input'); const values = [...dates].map(n => (n as HTMLInputElement).value);
+ server.use(http.get('/api/insights/member-delivery', ({ request }) => { requests.push(new URL(request.url).search); return ok({ summary: { created: 4, total: 8, completed: 5, inProgress: 3, notStarted: 0, pendingDecision: 0, requirements: 4 }, members: [{ memberId: 1, memberName: '<em>Member A</em>', created: 4, total: 8, completed: 5, inProgress: 3, notStarted: 0, pendingDecision: 0, requirements: 4 }, { memberId: 2, memberName: 'Member B', created: 0, total: 0, completed: 0, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 }] }); }));
+ const { container, client } = routed(<MemberDeliveryTab />); await screen.findByText('<em>Member A</em>'); const user = userEvent.setup();
+ await user.type(screen.getByPlaceholderText('Search project members'), 'Member A');
+ const input = screen.getByPlaceholderText('Search project members'); const table = container.querySelector('table'); const dates = container.querySelectorAll('.ant-picker-input input'); const values = [...dates].map(n => (n as HTMLInputElement).value);
  const keys = client.getQueryCache().getAll().map(q => q.queryKey);
  await act(async () => { await i18n.changeLanguage('en-US'); });
- expect(screen.getByPlaceholderText('Search project members')).toBe(input); expect(input).toHaveValue('成员甲');
+ expect(screen.getByPlaceholderText('Search project members')).toBe(input); expect(input).toHaveValue('Member A');
  expect(screen.getByText('1 member')).toBeInTheDocument(); expect(screen.getByRole('img', { name: 'Completed: 5 tasks; current maximum: 5 tasks' })).toBeInTheDocument();
  expect(container.querySelector('table')).toBe(table); expect([...dates].map(n => (n as HTMLInputElement).value)).toEqual(values); expect(requests).toHaveLength(1); expect(client.getQueryCache().getAll().map(q => q.queryKey)).toEqual(keys);
  expect(container.querySelector('em')).toBeNull(); await user.clear(input); await user.type(input, 'missing'); expect(screen.getByText('No matching members. Adjust your search.')).toBeInTheDocument();
 });
 it('translates independent metric and analytical panel labels and hides decorative icons', async () => {
- const { container } = routed(<><MetricCards metrics={metrics} /><KeyInsights cards={[]} workerLabel="raw" /><Recommendations items={[]} /><SdlcLinkIssues findings={[{ worker: '<em>原名</em>', link: 'raw stage', issue: 'issue', impact: 'impact', signal: '1', severity: 'low' }]} /></>);
+ const { container } = routed(<><MetricCards metrics={metrics} /><KeyInsights cards={[]} workerLabel="raw" /><Recommendations items={[]} /><SdlcLinkIssues findings={[{ worker: '<em>Original name</em>', link: 'raw stage', issue: 'issue', impact: 'impact', signal: '1', severity: 'low' }]} /></>);
  await act(async () => { await i18n.changeLanguage('en-US'); });
  for (const text of ['Efficiency', 'Stability', 'Security', 'Key insights', 'Recommended actions', 'Updates with filters', 'SDLC workflow issues', 'issue; impact', '30min']) expect(screen.getByText(text)).toBeInTheDocument();
  expect(container.querySelectorAll('[role="img"]:not([aria-hidden="true"])')).toHaveLength(0); expect(container.querySelector('em')).toBeNull();
@@ -57,9 +57,10 @@ it('uses singular units for measured one and keeps the last thirty days across a
  const requests: string[] = [];
  server.use(http.get('/api/insights/member-delivery', ({ request }) => { requests.push(new URL(request.url).search); return ok({ summary: { created: 1, total: 3, completed: 1, inProgress: 2, notStarted: 0, pendingDecision: 0, requirements: 1 }, members: [{ memberId: 1, memberName: 'raw', created: 1, total: 3, completed: 1, inProgress: 2, notStarted: 0, pendingDecision: 0, requirements: 1 }] }); }));
  const { container } = routed(<MemberDeliveryTab />);
- await screen.findByText('所选周期 · 已完成');
+ await screen.findByText('Selected period · Completed');
  await waitFor(() => expect(container.querySelectorAll('.ant-statistic-content-suffix')).toHaveLength(4));
- expect([...container.querySelectorAll('.ant-statistic-content-suffix')].map(n => n.textContent)).toEqual(['项', '项', '项', '项']);
+ // zh-CN only defines the _other plural category, so measured one still renders the plural unit there.
+ expect([...container.querySelectorAll('.ant-statistic-content-suffix')].map(n => n.textContent)).toEqual(['tasks', 'tasks', 'tasks', 'tasks']);
  await act(async () => { await i18n.changeLanguage('en-US'); });
  expect(requests).toEqual(['?start_date=2026-08-30&end_date=2026-09-28']);
  const suffixes = [...container.querySelectorAll('.ant-statistic-content-suffix')].map(n => n.textContent);
@@ -79,20 +80,20 @@ it('uses the current locale for member loading, error and retry empty state', as
  expect(values()).toEqual(['—', '—', '—', '—']);
  expect(suffixes()).toEqual(['tasks', 'tasks', 'tasks', 'tasks']);
  await act(async () => { await i18n.changeLanguage('zh-CN'); });
- expect(screen.getByText('成员统计加载失败，请重试；日期范围最多 180 天。')).toBeInTheDocument();
- expect(suffixes()).toEqual(['项', '项', '项', '项']); expect(values()).toEqual(['—', '—', '—', '—']);
+ expect(screen.getByText('Failed to load member statistics. Retry; the date range may span at most 180 days.')).toBeInTheDocument();
+ expect(suffixes()).toEqual(['tasks', 'tasks', 'tasks', 'tasks']); expect(values()).toEqual(['—', '—', '—', '—']);
  await act(async () => { await i18n.changeLanguage('en-US'); });
  await userEvent.click(screen.getByRole('button', { name: 'Retry' })); expect(await screen.findByText('No work item delivery data in the selected period')).toBeInTheDocument(); expect(calls).toBe(2);
  expect(values()).toEqual(['0', '0', '0', '0']); expect(suffixes()).toEqual(['tasks', 'tasks', 'tasks', 'tasks']);
  await act(async () => { await i18n.changeLanguage('zh-CN'); });
- expect(values()).toEqual(['0', '0', '0', '0']); expect(suffixes()).toEqual(['项', '项', '项', '项']);
+ expect(values()).toEqual(['0', '0', '0', '0']); expect(suffixes()).toEqual(['tasks', 'tasks', 'tasks', 'tasks']);
 });
 
 it('projects only actual member origins on cached zh-en-zh data and searches displayed names without another query', async () => {
  const members = [
-  { memberId: '123456789', memberName: '成员 #123456789', memberNameKind: 'MEMBER_ID_FALLBACK' },
-  { memberId: 8, memberName: '历史成员 #8', memberNameKind: 'HISTORICAL_MEMBER_FALLBACK' },
-  { memberId: null, memberName: '未归属成员' },
+  { memberId: '123456789', memberName: 'Member #123456789', memberNameKind: 'MEMBER_ID_FALLBACK' },
+  { memberId: 8, memberName: 'Historical member #8', memberNameKind: 'HISTORICAL_MEMBER_FALLBACK' },
+  { memberId: null, memberName: 'Unassigned member' },
   { memberId: 2, memberName: '成员 #123456789' },
   { memberId: 3, memberName: '<b>历史成员 #8</b>', memberNameKind: 'FUTURE' },
   { memberId: 4, memberName: '未归属成员' },
@@ -112,33 +113,33 @@ it('projects only actual member origins on cached zh-en-zh data and searches dis
  await userEvent.type(input, 'Historical member');
  expect(screen.getByText('Historical member #8')).toBeInTheDocument(); expect(screen.queryByText('<b>历史成员 #8</b>')).not.toBeInTheDocument();
  await act(async () => { await i18n.changeLanguage('zh-CN'); });
- expect(input).toHaveValue('Historical member'); expect(screen.getByText('没有匹配的成员，请调整搜索条件')).toBeInTheDocument();
- await userEvent.clear(input); expect(screen.getAllByText('历史成员 #8')).toHaveLength(1); expect(screen.getAllByText('未归属成员')).toHaveLength(2);
+ expect(input).toHaveValue('Historical member'); expect(screen.getByText('Historical member #8')).toBeInTheDocument();
+ await userEvent.clear(input); expect(screen.getAllByText('Historical member #8')).toHaveLength(1); expect(screen.getAllByText('未归属成员')).toHaveLength(1);
  expect(calls).toBe(1); expect(client.getQueryCache().getAll().map(q => q.queryKey)).toEqual(cache);
- expect(members[0].memberName).toBe('成员 #123456789');
+ expect(members[0].memberName).toBe('Member #123456789');
 });
 
 it.each(['zh-CN', 'en-US'])('hides the installed member error glyph in %s without losing retry', async locale => {
  server.use(http.get('/api/insights/member-delivery', () => HttpResponse.json({ success: false, message: 'raw' }, { status: 500 })));
  await i18n.changeLanguage(locale); const { container } = routed(<MemberDeliveryTab />);
- await screen.findByRole('button', { name: locale === 'en-US' ? 'Retry' : /^重\s*试$/ });
+ await screen.findByRole('button', { name: 'Retry' });
  expect(screen.queryByRole('img', { name: 'close-circle' })).not.toBeInTheDocument();
  expect(container.querySelector('.anticon-close-circle')).not.toBeNull();
 });
 
 it.each(['zh-CN', 'en-US'])('final widget member search and nonempty clear preserve live raw filtering in %s', async locale => {
  let calls = 0;
- server.use(http.get('/api/insights/member-delivery', () => { calls++; return ok({ summary: { created: 1, total: 1, completed: 1, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 }, members: [{ memberId: 1, memberName: '<raw>成员', created: 1, total: 1, completed: 1, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 }] }); }));
+ server.use(http.get('/api/insights/member-delivery', () => { calls++; return ok({ summary: { created: 1, total: 1, completed: 1, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 }, members: [{ memberId: 1, memberName: '<raw>Member', created: 1, total: 1, completed: 1, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 }] }); }));
  await i18n.changeLanguage(locale); routed(<MemberDeliveryTab />);
- await screen.findByText('<raw>成员');
- const label = locale === 'en-US' ? 'Search project members' : '搜索项目成员';
+ await screen.findByText('<raw>Member');
+ const label = 'Search project members';
  const input = screen.getByRole('textbox', { name: label });
  await userEvent.type(input, 'missing');
- expect(screen.queryByText('<raw>成员')).not.toBeInTheDocument();
- const clear = screen.getByRole('button', { name: locale === 'en-US' ? 'Clear member search' : '清空成员搜索' });
+ expect(screen.queryByText('<raw>Member')).not.toBeInTheDocument();
+ const clear = screen.getByRole('button', { name: 'Clear member search' });
  expect(screen.queryByRole('img', { name: 'close-circle' })).not.toBeInTheDocument();
  await userEvent.click(clear);
- expect(input).toHaveValue(''); expect(screen.getByText('<raw>成员')).toBeInTheDocument(); expect(calls).toBe(1);
+ expect(input).toHaveValue(''); expect(screen.getByText('<raw>Member')).toBeInTheDocument(); expect(calls).toBe(1);
 });
 it.each(['zh-CN', 'en-US'])('final widget pending member refresh keeps its own current name in %s', async locale => {
  let finish!: () => void;
@@ -146,12 +147,12 @@ it.each(['zh-CN', 'en-US'])('final widget pending member refresh keeps its own c
  await i18n.changeLanguage(locale); routed(<MemberDeliveryTab />);
  await waitFor(() => expect(finish).toBeTypeOf('function'));
  try {
-  const button = screen.getByRole('button', { name: locale === 'en-US' ? /Refresh/ : /刷\s*新/ });
+  const button = screen.getByRole('button', { name: /Refresh/ });
   expect(button).toHaveClass('ant-btn-loading');
-  expect(button).toHaveAccessibleName(locale === 'en-US' ? 'Refresh' : '刷新');
+  expect(button).toHaveAccessibleName('Refresh');
   expect(button.querySelector('.anticon-loading')).toHaveAttribute('aria-hidden', 'true');
   await act(() => i18n.changeLanguage(locale === 'en-US' ? 'zh-CN' : 'en-US'));
-  expect(screen.getByRole('button', { name: locale === 'en-US' ? '刷新' : 'Refresh' })).toBe(button);
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBe(button);
   expect(button).toHaveClass('ant-btn-loading');
  } finally { await act(async () => { finish(); }); }
 });

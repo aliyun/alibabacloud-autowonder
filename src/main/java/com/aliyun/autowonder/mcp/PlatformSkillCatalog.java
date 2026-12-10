@@ -17,11 +17,11 @@ public class PlatformSkillCatalog {
     public static final String USER_DIRECTORY_SKILL_ID = "autowonder-user-directory";
     public static final String WORKBENCH_CREATE_SKILL_ID = "autowonder-workbench-create-workitem";
     /**
-     * 平台官方 Skill 的标准业务类型。installSpec 内的 kind=codex-skill 属于执行器协议字段，
-     * 与落库的业务类型不是同一字段，不能混用。
+     * The standard business type for official platform Skills. kind=codex-skill inside installSpec is an executor
+     * protocol field, not the same field as the persisted business type; do not mix them.
      */
     public static final String PLATFORM_SKILL_TYPE = "SKILL";
-    /** 历史遗留的落库类型，仅用于识别并复用客户已有记录；新安装一律写入 PLATFORM_SKILL_TYPE。 */
+    /** Legacy persisted type, used only to recognize and reuse existing customer records; new installations always write PLATFORM_SKILL_TYPE. */
     public static final String LEGACY_PLATFORM_SKILL_TYPE = "CODEX_SKILL";
     private final List<PlatformSkillVO> skills = List.of(
             skill("autowonder-workitem-operator", PLATFORM_SKILL_TYPE, "AutoWonder Workitem Operator",
@@ -58,7 +58,7 @@ public class PlatformSkillCatalog {
             skill("autowonder-project-navigator", PLATFORM_SKILL_TYPE, "AutoWonder Project Navigator",
                     "List AutoWonder projects available to the token owner before selecting an MCP workspace.",
                     List.of("autowonder.list_projects")),
-            skill(USER_DIRECTORY_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder 用户与成员信息",
+            skill(USER_DIRECTORY_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder User and Member Information",
                     "Query the token owner's personal profile and workspace membership, and list the human "
                             + "members of a workspace through MCP tools.",
                     List.of("autowonder.get_current_user", "autowonder.get_workspace_membership",
@@ -85,17 +85,17 @@ public class PlatformSkillCatalog {
                             "autowonder.transition_scheduled_task", "autowonder.delete_scheduled_task",
                             "autowonder.get_scheduled_task_run", "autowonder.list_scheduled_task_runs",
                             "autowonder.add_scheduled_task_run_comment")),
-            skill(WORKBENCH_CREATE_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder 工作台智能新建工单",
-                    "在个人工作台通过 Chief 对话完成工单创建：收集目标、检索并查重、按需核对代码、生成草稿，"
-                            + "经一次冻结参数确认后按既有 create_workitem 能力创建并可选指派与启动。",
+            skill(WORKBENCH_CREATE_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder Workbench Smart Workitem Creation",
+                    "Create work items through Chief conversations in the personal workbench: collect goals, search and check for duplicates, "
+                            + "verify code as needed, generate a draft, then after a single frozen-parameter confirmation create via the existing create_workitem capability, with optional assignment and launch.",
                     List.of("autowonder.create_workitem", "autowonder.list_workitems",
                             "autowonder.get_workitem", "autowonder.list_workitem_comments",
                             "autowonder.add_workitem_comment", "autowonder.assign_workitem",
                             "autowonder.list_squads", "autowonder.get_squad",
                             "autowonder.list_agents", "autowonder.get_agent",
                             "autowonder.list_repos", "autowonder.get_repo")),
-            skill(OPTIMIZER_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder 小队效率与成本优化",
-                    "Use when optimizing squad workflow efficiency, credits cost, repeated failures, conflicting configuration or stale memory. 小队效率、成本与异常优化。",
+            skill(OPTIMIZER_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder Squad Efficiency and Cost Optimization",
+                    "Use when optimizing squad workflow efficiency, credits cost, repeated failures, conflicting configuration or stale memory. Squad efficiency, cost, and anomaly optimization.",
                     List.of("autowonder.list_squads", "autowonder.get_squad", "autowonder.list_workitems",
                             "autowonder.get_workitem", "autowonder.get_delivery_recovery",
                             "autowonder.get_dispatch_activities", "autowonder.get_dispatch_runtime_trace",
@@ -107,9 +107,9 @@ public class PlatformSkillCatalog {
                             "autowonder.get_workitem_delivery_progress", "autowonder.get_workitem_timeline",
                             "autowonder.get_workitem_participants",
                             "autowonder.get_executor_model_upgrade_policy")),
-            skill(ONBOARDING_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder 工作空间初始化",
-                    "在 AutoWonder Chief 中完成当前工作空间的初始化配置：初始化交付模板，引导配置项目变量、部署 Skill、"
-                            + "仓库权限及执行器，直到具备创建工单交付的条件。",
+            skill(ONBOARDING_SKILL_ID, PLATFORM_SKILL_TYPE, "AutoWonder Workspace Initialization",
+                    "Complete the current workspace's initialization in AutoWonder Chief: initialize delivery templates, guide configuration of project variables, "
+                            + "deploy Skills, repository permissions and executors, until the workspace is ready to create work item deliveries.",
                     List.of("autowonder.list_harness_templates", "autowonder.get_harness_template",
                             "autowonder.prepare_workspace_onboarding", "autowonder.get_workspace_onboarding",
                             "autowonder.preview_workspace_initialization", "autowonder.initialize_workspace",
@@ -122,7 +122,7 @@ public class PlatformSkillCatalog {
                             "autowonder.check_workspace_readiness"))
     );
 
-    /** 官方多文件 Skill 的包资源由服务端资源目录提供，安装时走现有包上传能力。 */
+    /** Package resources for official multi-file Skills come from the server-side resource directory; installation goes through the existing package upload capability. */
     private static final Set<String> BUNDLED_PACKAGE_SKILLS = Set.of(ONBOARDING_SKILL_ID);
 
     public static boolean hasBundledPackage(String id) {
@@ -131,12 +131,12 @@ public class PlatformSkillCatalog {
 
     /** Same source documents are embedded into Chief's generated skill; no local links are left unresolved. */
     private static String optimizerInstructions() {
-        StringBuilder instructions = new StringBuilder("本 Skill 的完整正文及引用文档如下。\n");
+        StringBuilder instructions = new StringBuilder("The full body and referenced documents of this Skill follow.\n");
         for (String path : List.of("SKILL.md", "references/collect.md", "references/analyze.md",
                 "references/report-and-apply.md")) {
             try (var input = new org.springframework.core.io.ClassPathResource(
                     "skills/optimize-squad-workflow/" + path).getInputStream()) {
-                instructions.append("\n## 内嵌文档：").append(path).append("\n\n")
+                instructions.append("\n## Embedded document: ").append(path).append("\n\n")
                         .append(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException failure) {
                 throw new IllegalStateException("Chief optimizer instructions unavailable: " + path, failure);
@@ -156,15 +156,15 @@ public class PlatformSkillCatalog {
                 .orElseThrow(() -> new BizException(ErrorCode.SKILL_NOT_FOUND));
     }
 
-    /** Chief 的官方能力直接生成 Skill；必须携带正文，不能只下发目录简介。 */
+    /** Chief's official capabilities generate the Skill directly; it must carry the body, not just a catalog summary. */
     private static String onboardingInstructions() {
         StringBuilder instructions = new StringBuilder(
-                "本 Skill 的规则及引用文档全文如下。相对文档链接对应下方同名章节，无需从本地另行读取。\n");
+                "The full rules and referenced documents of this Skill follow. Relative document links correspond to the same-named sections below; no additional local reads are needed.\n");
         for (String path : List.of("SKILL.md", "var.md", "references/repository-intake.md",
                 "references/platform-contract.md")) {
             try (var input = new org.springframework.core.io.ClassPathResource("harness/skill/" + path)
                     .getInputStream()) {
-                instructions.append("\n## 内嵌文档：").append(path).append("\n\n")
+                instructions.append("\n## Embedded document: ").append(path).append("\n\n")
                         .append(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
             } catch (java.io.IOException failure) {
                 throw new IllegalStateException("Chief onboarding instructions unavailable: " + path, failure);
@@ -173,7 +173,7 @@ public class PlatformSkillCatalog {
         return instructions.toString();
     }
 
-    /** 工作台智能新建正文：只做有边界的检索与确认，写操作全部复用现有 MCP 工具。 */
+    /** Workbench smart-create body: only bounded search and confirmation; all writes reuse existing MCP tools. */
     private static String workbenchCreateInstructions() {
         try (var input = new org.springframework.core.io.ClassPathResource(
                 "skills/autowonder-workbench-create-workitem/SKILL.md").getInputStream()) {

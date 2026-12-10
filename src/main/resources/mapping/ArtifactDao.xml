@@ -24,8 +24,9 @@
         id, tenant_id, 'WORKITEM' AS source_type, workitem_id, dispatch_id, name, type, oss_ref, size, meta_json,
         gmt_create
     </sql>
-    <!-- 分享查询显式列出 external_share_ref：新列不进共享 cols，避免未执行 V056 的冻结库
-         （pre-V037 兼容模式）连核心产物查询都失败；分享功能本身要求已迁移。 -->
+    <!-- Share queries list external_share_ref explicitly: the new column stays out of the shared
+         cols so frozen databases without V056 (pre-V037 compatibility mode) do not fail even core
+         artifact queries; the share feature itself requires the migration. -->
     <sql id="shareCols" databaseId="autowonder-source-aware">
         id, tenant_id, source_type, workitem_id, dispatch_id, name, type, oss_ref, size, meta_json,
         external_share_ref, gmt_create

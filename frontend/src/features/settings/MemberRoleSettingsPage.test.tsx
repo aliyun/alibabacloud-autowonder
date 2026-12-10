@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MemberRoleSettingsPage } from './MemberRoleSettingsPage';
 
 vi.mock('./MembersPage', () => ({
-  MembersPage: () => <div>成员管理内容</div>,
+  MembersPage: () => <div>Member management content</div>,
 }));
 
 describe('MemberRoleSettingsPage', () => {
@@ -15,8 +15,8 @@ describe('MemberRoleSettingsPage', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('成员管理内容')).toBeInTheDocument();
-    expect(screen.queryByText('角色管理')).not.toBeInTheDocument();
+    expect(screen.getByText('Member management content')).toBeInTheDocument();
+    expect(screen.queryByText('Roles')).not.toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });
 });

@@ -21,11 +21,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * 用 H2 MySQL 模式直接执行生产 WorkspaceGuideProgressDao.xml 的真实 SQL，锁死：
- * 1) 旧空间没有登记记录时查询返回 null，资格判定不依赖账号偏好；
- * 2) uk_workspace_guide 保证重复登记只留一条；
- * 3) 乐观锁版本不匹配时不覆盖新进度；
- * 4) V077 未执行（缺表）时 DAO 直接失败，不会被吞成 eligible=false。
+ * Runs the real SQL from the production WorkspaceGuideProgressDao.xml directly on H2 in MySQL
+ * mode, locking down:
+ * 1) the query returns null when a legacy workspace has no registration record; eligibility does not depend on account preferences;
+ * 2) uk_workspace_guide keeps exactly one row for repeated registrations;
+ * 3) a stale optimistic-lock version never overwrites newer progress;
+ * 4) when V077 has not run (missing table) the DAO fails outright instead of being swallowed into eligible=false.
  */
 class WorkspaceGuideProgressDaoTest {
 
@@ -81,7 +82,7 @@ class WorkspaceGuideProgressDaoTest {
         assertEquals(1, updated.getVersion());
     }
 
-    /** V077 未执行时必须显式失败，不能伪装成“旧空间没有资格”。 */
+    /** When V077 has not run, fail explicitly; never disguise it as "the legacy workspace is not eligible". */
     @Test
     void missingMigrationSurfacesAsDataAccessException() throws Exception {
         exec("DROP TABLE workspace_guide_progress");

@@ -18,7 +18,7 @@
              COALESCE(#{bindExistingByUsername,jdbcType=TINYINT}, 0), #{allowedTenants}, #{sortOrder})
     </insert>
 
-    <!-- idp_id 与 protocol 不可改：改动会让已建立的绑定记录指向另一条连接语义。 -->
+    <!-- idp_id and protocol are immutable: changing them would make established binding records point to different connection semantics. -->
     <update id="update" parameterType="com.aliyun.autowonder.auth.federation.FederationConnectionDO">
         UPDATE federation_connection
         SET name = #{name},

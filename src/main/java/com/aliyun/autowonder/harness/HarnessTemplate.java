@@ -2,7 +2,7 @@ package com.aliyun.autowonder.harness;
 
 import java.util.List;
 
-/** 服务端可信发布包中的模板快照；模板正文只来自资源文件，不接受调用方输入。 */
+/** A template snapshot from the server-trusted release package; template bodies come only from resource files, never from caller input. */
 public final class HarnessTemplate {
 
     private final String key;
@@ -63,7 +63,7 @@ public final class HarnessTemplate {
         return agents.stream().filter(agent -> agent.roleCode().equals(roleCode)).findFirst().orElse(null);
     }
 
-    /** 初始化固定保留全部变量，因此变量数直接由模板声明决定。 */
+    /** Initialization always keeps all variables, so the variable count is determined directly by the template declaration. */
     public List<String> variableTokens() {
         return variables.stream().map(HarnessVariable::token).toList();
     }

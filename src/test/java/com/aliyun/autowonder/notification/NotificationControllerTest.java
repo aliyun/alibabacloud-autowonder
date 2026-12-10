@@ -25,8 +25,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 锁死通知中心页面的列表契约：items 与 total 必须同源同筛选条件，租户与用户取自
- * AutoWonderContext 而非常量，分页参数越界要被收敛，删除要带上下文归属。
+ * Pins down the notification center page's list contract: items and total must share the same source and filters,
+ * tenant and user come from AutoWonderContext rather than constants, out-of-range pagination is clamped,
+ * and deletion carries the context ownership.
  */
 class NotificationControllerTest {
 
@@ -71,7 +72,7 @@ class NotificationControllerTest {
         NotificationPageVO page = result.getData();
         assertNotNull(page);
         assertEquals(2, page.getItems().size());
-        // total 可以远大于当前页条数，前端分页器靠它渲染总页数
+        // total can be far larger than the current page size; the frontend paginator renders the total page count from it
         assertEquals(45L, page.getTotal());
         assertEquals(1L, page.getItems().get(0).getId());
         verify(notificationDao).listByRecipient(WORKSPACE_ID, USER_ID, null, 0, 10);
@@ -94,7 +95,7 @@ class NotificationControllerTest {
     void listMapsEveryVoFieldTheDrawerNeeds() {
         NotificationDO record = notification(9L, "UNREAD");
         record.setType("WORKITEM_ASSIGNED");
-        record.setTitle("有新工单指派给你");
+        record.setTitle("A work item was assigned to you");
         record.setContent("Fix login bug");
         record.setLink("/workitems/42");
         record.setRefType("WORKITEM");
@@ -106,7 +107,7 @@ class NotificationControllerTest {
 
         assertEquals(9L, vo.getId());
         assertEquals("WORKITEM_ASSIGNED", vo.getType());
-        assertEquals("有新工单指派给你", vo.getTitle());
+        assertEquals("A work item was assigned to you", vo.getTitle());
         assertEquals("Fix login bug", vo.getContent());
         assertEquals("/workitems/42", vo.getLink());
         assertEquals("WORKITEM", vo.getRefType());
@@ -130,7 +131,7 @@ class NotificationControllerTest {
         when(notificationDao.listByRecipient(WORKSPACE_ID, USER_ID, null, 0, 100)).thenReturn(List.of());
         when(notificationDao.countByRecipient(WORKSPACE_ID, USER_ID, null)).thenReturn(0);
 
-        // page=0 会算出负 offset，size=1000 会一次拉爆内存，两者都必须在控制器收敛
+        // page=0 would compute a negative offset and size=1000 would blow up memory in one pull; both must be clamped in the controller
         controller.list(null, 0, 1000);
 
         verify(notificationDao).listByRecipient(WORKSPACE_ID, USER_ID, null, 0, 100);
@@ -144,7 +145,7 @@ class NotificationControllerTest {
 
         controller.list(null, 1, 10);
 
-        // 无空间时不下发跨租户查询，只按本人可见的平台范围查询（DAO 内部过滤 scope）。
+        // Without a workspace, no cross-tenant query is issued; only the platform scope visible to the user is queried (the DAO filters scope internally).
         verify(notificationDao).listByRecipient(null, USER_ID, null, 0, 10);
         verify(notificationDao).countByRecipient(null, USER_ID, null);
     }
@@ -172,22 +173,22 @@ class NotificationControllerTest {
 
         controller.delete(77L);
 
-        // 归属条件始终包含 recipient_id；tenantId 为空时只能命中本人可见的平台通知。
+        // Ownership conditions always include recipient_id; with a null tenantId only platform notifications visible to the user can match.
         verify(notifyService).delete(77L, null, USER_ID);
     }
 
     @Test
     void detailReturnsTheNotificationOwnedByTheCurrentRecipient() {
         NotificationDO record = notification(31L, "UNREAD");
-        record.setTitle("工单有新评论");
-        record.setContent("请查看评论");
+        record.setTitle("New comment on the work item");
+        record.setContent("Please review the comment");
         when(notificationDao.findByIdAndRecipient(31L, WORKSPACE_ID, USER_ID)).thenReturn(record);
 
         NotificationVO vo = controller.detail(31L).getData();
 
         assertEquals(31L, vo.getId());
-        assertEquals("工单有新评论", vo.getTitle());
-        assertEquals("请查看评论", vo.getContent());
+        assertEquals("New comment on the work item", vo.getTitle());
+        assertEquals("Please review the comment", vo.getContent());
         verify(notificationDao).findByIdAndRecipient(31L, WORKSPACE_ID, USER_ID);
     }
 
@@ -195,12 +196,12 @@ class NotificationControllerTest {
     void detailMapsRelatedLinksFromPersistedJson() {
         NotificationDO record = notification(31L, "UNREAD");
         record.setRelatedLinksJson(
-                "[{\"kind\":\"SUBMITTED\",\"title\":\"新工单\",\"url\":\"/workitems/55?workspaceId=10002\"}]");
+                "[{\"kind\":\"SUBMITTED\",\"title\":\"New work item\",\"url\":\"/workitems/55?workspaceId=10002\"}]");
         when(notificationDao.findByIdAndRecipient(31L, WORKSPACE_ID, USER_ID)).thenReturn(record);
 
         NotificationVO vo = controller.detail(31L).getData();
 
-        assertEquals(List.of(new NotificationLink("SUBMITTED", "新工单", "/workitems/55?workspaceId=10002")),
+        assertEquals(List.of(new NotificationLink("SUBMITTED", "New work item", "/workitems/55?workspaceId=10002")),
                 vo.getRelatedLinks());
     }
 
@@ -208,8 +209,8 @@ class NotificationControllerTest {
     void listMapsRelatedLinksForDuplicateNotifications() {
         NotificationDO record = notification(32L, "UNREAD");
         record.setType("DUPLICATE_INTENT");
-        record.setRelatedLinksJson("[{\"kind\":\"SUBMITTED\",\"title\":\"新\",\"url\":\"/workitems/55?workspaceId=10002\"},"
-                + "{\"kind\":\"DUPLICATE\",\"title\":\"旧\",\"url\":\"/workitems/2?workspaceId=10002\"}]");
+        record.setRelatedLinksJson("[{\"kind\":\"SUBMITTED\",\"title\":\"New\",\"url\":\"/workitems/55?workspaceId=10002\"},"
+                + "{\"kind\":\"DUPLICATE\",\"title\":\"Old\",\"url\":\"/workitems/2?workspaceId=10002\"}]");
         when(notificationDao.listByRecipient(WORKSPACE_ID, USER_ID, null, 0, 10)).thenReturn(List.of(record));
         when(notificationDao.countByRecipient(WORKSPACE_ID, USER_ID, null)).thenReturn(1);
 

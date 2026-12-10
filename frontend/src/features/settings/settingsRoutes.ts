@@ -1,4 +1,4 @@
-/** 仍由设置中心外壳承载的配置页；/agents 等页面归入导航的设置空间（面板项）。 */
+/** Config pages still hosted by the settings center shell; pages like /agents belong to the settings space in navigation (panel items). */
 export const SETTINGS_NAV_PREFIXES = [
   '/status-templates',
   '/integrations',

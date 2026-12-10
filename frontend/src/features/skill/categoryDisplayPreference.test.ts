@@ -21,7 +21,7 @@ describe('isCategoryGroupingEnabled', () => {
     window.localStorage.setItem(KEY_USER_10002_7, 'on');
 
     expect(isCategoryGroupingEnabled(10002, 7)).toBe(true);
-    // 换用户或换项目都读不到对方的偏好
+    // Switching the user or the project never reads the other scope's preference
     expect(isCategoryGroupingEnabled(10002, 8)).toBe(false);
     expect(isCategoryGroupingEnabled(10003, 7)).toBe(false);
   });

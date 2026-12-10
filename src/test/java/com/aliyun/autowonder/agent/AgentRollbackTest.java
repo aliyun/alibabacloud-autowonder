@@ -207,7 +207,7 @@ class AgentRollbackTest {
         var rows = new java.util.ArrayList<AgentVersionDO>();
         for (String code : java.util.Arrays.asList("BACKEND_DEV", "QA", "constructor", null)) {
             AgentVersionDO row = new AgentVersionDO(); row.setId((long) rows.size()); row.setVersionNo(rows.size()+1);
-            row.setRoleCode(code); row.setRoleName("后端开发工程师"); rows.add(row);
+            row.setRoleCode(code); row.setRoleName("backend developer"); rows.add(row);
         }
         when(versionDao.listByAgent(10L)).thenReturn(rows);
         var json = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(service.listVersions(10L, 100L));
@@ -215,7 +215,7 @@ class AgentRollbackTest {
         assertEquals("QA", json.get(1).path("roleCode").asText());
         assertEquals("constructor", json.get(2).path("roleCode").asText());
         assertTrue(json.get(3).path("roleCode").isNull());
-        for (var row : json) assertEquals("后端开发工程师", row.path("roleName").asText());
+        for (var row : json) assertEquals("backend developer", row.path("roleName").asText());
         verify(versionDao, never()).findById(99L);
     }
 

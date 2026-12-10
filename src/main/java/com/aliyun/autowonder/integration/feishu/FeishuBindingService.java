@@ -59,12 +59,12 @@ public class FeishuBindingService {
     public List<FeishuBinding> list(Long tenantId) { return dao.list(tenantId); }
     public FeishuBinding get(Long tenantId, Long id) {
         var row = dao.find(tenantId, id);
-        if (row == null) throw BizException.keyed(ErrorCode.NOT_FOUND, "integration.feishu_binding_missing", new Object[0], "飞书绑定不存在");
+        if (row == null) throw BizException.keyed(ErrorCode.NOT_FOUND, "integration.feishu_binding_missing", new Object[0], "Feishu binding does not exist");
         return row;
     }
     @Transactional
     public FeishuBinding save(Long tenantId, Long userId, Long id, Request req) {
-        if (req == null) throw invalid("integration.feishu_agent_required", new Object[0], "请选择数字人");
+        if (req == null) throw invalid("integration.feishu_agent_required", new Object[0], "Select an Agent");
         if (id == null) {
             requireAvailableAgent(tenantId, req.agentId());
             // Legacy payloads are only reachable through internal callers; the REST endpoint rejects them.
@@ -86,23 +86,23 @@ public class FeishuBindingService {
             identityGuard.assertLegacyIdentityAvailable("FEISHU", req.appId(), null);
         }
         String appId = required(req.appId(), "App ID", 128);
-        if (!appId.matches("cli_[A-Za-z0-9]+")) throw invalid("integration.feishu_app_id_invalid", new Object[0], "App ID 格式不正确");
+        if (!appId.matches("cli_[A-Za-z0-9]+")) throw invalid("integration.feishu_app_id_invalid", new Object[0], "App ID has an invalid format");
         String status = normalizeStatus(req.status(), "ENABLED");
         var secret = new Secrets(
                 required(req.appSecret(), "App Secret", 512),
                 required(req.verificationToken(), "Verification Token", 512),
                 req.clearEncryptKey() ? null : trim(req.encryptKey()));
-        if (secret.encryptKey() != null && secret.encryptKey().length() > 512) throw invalid("integration.feishu_encrypt_key_too_long", new Object[0], "Encrypt Key 过长");
+        if (secret.encryptKey() != null && secret.encryptKey().length() > 512) throw invalid("integration.feishu_encrypt_key_too_long", new Object[0], "Encrypt Key is too long");
         var row = new FeishuBinding();
         row.setAppId(appId); row.setTenantId(tenantId); row.setAgentId(req.agentId()); row.setStatus(status);
         row.setBindingMode(MODE_LEGACY);
         row.setRouteVersion(0L);
         row.setModifierId(userId);
         try { row.setCredentialRef(keys.encrypt(json.writeValueAsString(secret))); }
-        catch (Exception e) { throw new IllegalStateException("无法保存飞书凭据", e); }
+        catch (Exception e) { throw new IllegalStateException("Unable to save Feishu credentials", e); }
         row.setCreatorId(userId);
         try { dao.insert(row); }
-        catch (DuplicateKeyException e) { throw BizException.keyed(ErrorCode.CONFLICT, "integration.feishu_app_bound", new Object[0], "该飞书应用已绑定，请使用其他应用"); }
+        catch (DuplicateKeyException e) { throw BizException.keyed(ErrorCode.CONFLICT, "integration.feishu_app_bound", new Object[0], "This Feishu application is already bound; use another application"); }
         return row;
     }
 
@@ -112,22 +112,22 @@ public class FeishuBindingService {
             identityGuard.assertLegacyIdentityAvailable("FEISHU", req.appId(), null);
         }
         String appId = required(req.appId(), "App ID", 128);
-        if (!appId.matches("cli_[A-Za-z0-9]+")) throw invalid("integration.feishu_app_id_invalid", new Object[0], "App ID 格式不正确");
-        if (!appId.equals(row.getAppId())) throw invalid("integration.feishu_app_id_immutable", new Object[0], "App ID 不支持修改，请新建绑定");
+        if (!appId.matches("cli_[A-Za-z0-9]+")) throw invalid("integration.feishu_app_id_invalid", new Object[0], "App ID has an invalid format");
+        if (!appId.equals(row.getAppId())) throw invalid("integration.feishu_app_id_immutable", new Object[0], "App ID cannot be changed; create a new binding");
         String status = normalizeStatus(req.status(), row.getStatus());
         Secrets old = secrets(row);
         var secret = new Secrets(
                 required(select(req.appSecret(), old.appSecret()), "App Secret", 512),
                 required(select(req.verificationToken(), old.verificationToken()), "Verification Token", 512),
                 req.clearEncryptKey() ? null : select(req.encryptKey(), old.encryptKey()));
-        if (secret.encryptKey() != null && secret.encryptKey().length() > 512) throw invalid("integration.feishu_encrypt_key_too_long", new Object[0], "Encrypt Key 过长");
+        if (secret.encryptKey() != null && secret.encryptKey().length() > 512) throw invalid("integration.feishu_encrypt_key_too_long", new Object[0], "Encrypt Key is too long");
         boolean routingChanged = !Objects.equals(row.getAgentId(), req.agentId())
                 || !Objects.equals(row.getStatus(), status);
         row.setAgentId(req.agentId()); row.setStatus(status);
         row.setRouteVersion(nextRouteVersion(row.getRouteVersion(), routingChanged));
         row.setModifierId(userId);
         try { row.setCredentialRef(keys.encrypt(json.writeValueAsString(secret))); }
-        catch (Exception e) { throw new IllegalStateException("无法保存飞书凭据", e); }
+        catch (Exception e) { throw new IllegalStateException("Unable to save Feishu credentials", e); }
         if (req.version() == null || !req.version().equals(row.getVersion())) throw conflict();
         if (dao.update(row) != 1) throw conflict();
         row.setVersion(row.getVersion() + 1);
@@ -196,18 +196,18 @@ public class FeishuBindingService {
     public Secrets secrets(FeishuBinding row) {
         if (!isShared(row)) {
             try { return json.readValue(keys.decrypt(row.getCredentialRef()), Secrets.class); }
-            catch (Exception e) { throw new IllegalStateException("无法读取飞书凭据", e); }
+            catch (Exception e) { throw new IllegalStateException("Unable to read Feishu credentials", e); }
         }
         PlatformImChannelConfigDO config = imConfigs == null ? null
                 : imConfigs.findGroupChatById(row.getPlatformConfigId());
         // A shared binding follows the platform configuration: the stored app id is only the
         // snapshot taken at creation, so an in-place identity change must not break it.
         if (config == null || !"FEISHU".equals(config.getProvider())) {
-            throw new IllegalStateException("共享群聊飞书机器人配置已变更，请在平台渠道集成中检查配置");
+            throw new IllegalStateException("Shared group-chat Feishu bot configuration has changed; check the configuration in the platform channel integration");
         }
         ImGroupChatCredentials credentials = imConfigs.decryptGroupChatCredentials(config);
         if (credentials == null) {
-            throw new IllegalStateException("共享群聊飞书机器人凭据不可用");
+            throw new IllegalStateException("Shared group-chat Feishu bot credentials are unavailable");
         }
         return new Secrets(credentials.appSecret(), credentials.verificationToken(), credentials.encryptKey());
     }
@@ -215,11 +215,11 @@ public class FeishuBindingService {
     /** Resolves the platform GROUP_CHAT credentials used by shared group callbacks and replies. */
     public Secrets secrets(PlatformImChannelConfigDO config) {
         if (config == null || !"FEISHU".equals(config.getProvider())) {
-            throw new IllegalStateException("共享群聊飞书机器人配置不可用");
+            throw new IllegalStateException("Shared group-chat Feishu bot configuration is unavailable");
         }
         ImGroupChatCredentials credentials = imConfigs == null ? null : imConfigs.decryptGroupChatCredentials(config);
         if (credentials == null) {
-            throw new IllegalStateException("共享群聊飞书机器人凭据不可用");
+            throw new IllegalStateException("Shared group-chat Feishu bot credentials are unavailable");
         }
         return new Secrets(credentials.appSecret(), credentials.verificationToken(), credentials.encryptKey());
     }
@@ -253,28 +253,28 @@ public class FeishuBindingService {
 
     private PlatformImChannelConfigDO requireGroupChatConfig() {
         if (imConfigs == null || identityGuard == null) {
-            throw invalid("integration.group_chat_not_configured", new Object[0], "平台尚未配置可用的共享群聊机器人");
+            throw invalid("integration.group_chat_not_configured", new Object[0], "No shared group-chat bot has been configured for the platform");
         }
         PlatformImChannelConfigDO config = imConfigs.findGroupChat("FEISHU");
         if (config == null || !Integer.valueOf(1).equals(config.getEnabled())
                 || !StringUtils.hasText(config.getAppKey())
                 || !StringUtils.hasText(config.getCredentialRef())) {
-            throw invalid("integration.group_chat_not_configured", new Object[0], "平台尚未配置可用的共享群聊机器人");
+            throw invalid("integration.group_chat_not_configured", new Object[0], "No shared group-chat bot has been configured for the platform");
         }
         return config;
     }
 
     private void requireAvailableAgent(Long tenantId, Long agentId) {
-        if (agentId == null) throw invalid("integration.feishu_agent_required", new Object[0], "请选择数字人");
+        if (agentId == null) throw invalid("integration.feishu_agent_required", new Object[0], "Select an Agent");
         var agent = agents.findById(agentId);
         if (agent == null || !tenantId.equals(agent.getTenantId()) || Integer.valueOf(1).equals(agent.getIsDeleted())) {
-            throw invalid("integration.feishu_agent_unavailable", new Object[0], "数字人不属于当前项目或已删除");
+            throw invalid("integration.feishu_agent_unavailable", new Object[0], "The Agent does not belong to the current Workspace or has been deleted");
         }
     }
 
     private void rejectLegacyPayload(Request req) {
         if (req == null) {
-            throw invalid("integration.shared_fields_forbidden", new Object[0], "共享群聊绑定不接受独立机器人凭据或旧模式参数");
+            throw invalid("integration.shared_fields_forbidden", new Object[0], "Shared group-chat bindings do not accept independent bot credentials or legacy parameters");
         }
         boolean legacyMode = StringUtils.hasText(req.bindingMode())
                 && !MODE_SHARED.equalsIgnoreCase(req.bindingMode().trim());
@@ -282,7 +282,7 @@ public class FeishuBindingService {
                 || StringUtils.hasText(req.appId()) || StringUtils.hasText(req.appSecret())
                 || StringUtils.hasText(req.verificationToken()) || StringUtils.hasText(req.encryptKey())
                 || req.clearEncryptKey()) {
-            throw invalid("integration.shared_fields_forbidden", new Object[0], "共享群聊绑定不接受独立机器人凭据或旧模式参数");
+            throw invalid("integration.shared_fields_forbidden", new Object[0], "Shared group-chat bindings do not accept independent bot credentials or legacy parameters");
         }
     }
 
@@ -294,13 +294,13 @@ public class FeishuBindingService {
 
     private String normalizeStatus(String status, String fallback) {
         String value = StringUtils.hasText(status) ? status : fallback;
-        if (!List.of("ENABLED", "DISABLED").contains(value)) throw invalid("integration.feishu_status_invalid", new Object[0], "绑定状态不正确");
+        if (!List.of("ENABLED", "DISABLED").contains(value)) throw invalid("integration.feishu_status_invalid", new Object[0], "Binding status is invalid");
         return value;
     }
     private static String select(String next, String old) { return StringUtils.hasText(next) ? next.trim() : old; }
     private static String trim(String value) { return StringUtils.hasText(value) ? value.trim() : null; }
     private static String required(String value, String name, int limit) {
-        if (!StringUtils.hasText(value) || value.length() > limit) throw invalid("integration.feishu_field_invalid", new Object[]{name}, "请填写有效的 " + name);
+        if (!StringUtils.hasText(value) || value.length() > limit) throw invalid("integration.feishu_field_invalid", new Object[]{name}, "Enter a valid " + name);
         return value.trim();
     }
     private static long nextRouteVersion(Long current, boolean changed) {
@@ -310,8 +310,8 @@ public class FeishuBindingService {
     private static BizException invalid(String key, Object[] args, String diagnostic) {
         return BizException.keyed(ErrorCode.PARAM_INVALID, key, args, diagnostic);
     }
-    private static BizException conflict() { return BizException.keyed(ErrorCode.CONFLICT, "integration.feishu_binding_changed", new Object[0], "绑定已被修改，请刷新后重试"); }
+    private static BizException conflict() { return BizException.keyed(ErrorCode.CONFLICT, "integration.feishu_binding_changed", new Object[0], "The binding has changed; refresh and try again"); }
     private static BizException groupConflict() {
-        return BizException.keyed(ErrorCode.CONFLICT, "integration.group_already_bound", new Object[0], "该群已绑定到数字人，请先解除原绑定");
+        return BizException.keyed(ErrorCode.CONFLICT, "integration.group_already_bound", new Object[0], "This group is already bound to an Agent; remove the existing binding first");
     }
 }

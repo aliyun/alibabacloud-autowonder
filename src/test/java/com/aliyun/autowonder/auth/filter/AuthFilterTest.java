@@ -179,7 +179,7 @@ class AuthFilterTest {
         filter.doFilter(req, resp, chain);
 
         assertEquals(200, resp.getStatus());
-        assertNotNull(chain.getRequest()); // 链继续
+        assertNotNull(chain.getRequest()); // chain continues
         verifyNoInteractions(workspaceMemberDao);
     }
 
@@ -263,7 +263,7 @@ class AuthFilterTest {
             assertNotNull(chain.getRequest(), probe[1]);
         }
 
-        // 非 GET、令牌形态不符（长度/前缀）、未知子路径都不放行
+        // Non-GET requests, malformed tokens (length/prefix), and unknown subpaths are all rejected
         for (String[] probe : new String[][]{
                 {"POST", "/api/share/workitems/" + token},
                 {"GET", "/api/share/workitems/awshare_short"},
@@ -620,7 +620,7 @@ class AuthFilterTest {
         assertSame(activeMember, seenMember.get());
         assertNotNull(seenTraceId.get());
         verify(workspaceMemberDao, times(1)).findByWorkspaceAndUser(100L, 42L);
-        // 过滤器结束后上下文已清理
+        // The context is cleaned up after the filter finishes
         assertNull(AutoWonderContext.get().getUserId());
         assertNull(AutoWonderContext.get().getCurrentWorkspaceId());
         assertNull(AutoWonderContext.get().getWorkspaceAccessLevel());
@@ -891,7 +891,7 @@ class AuthFilterTest {
         assertEquals(401, resp.getStatus());
         assertTrue(resp.getContentAsString().contains("10401"));
         assertTrue(resp.getContentAsString().contains("\"request_id\":\"rid-auth-fail\""));
-        assertNull(chain.getRequest()); // 链未继续
+        assertNull(chain.getRequest()); // chain did not continue
     }
 
     @Test
@@ -1058,7 +1058,7 @@ class AuthFilterTest {
             assertNotNull(chain.getRequest(), path);
         }
 
-        // 只有列表豁免：具体空间与工单仍按 token 绑定空间校验权限。
+        // Only the list endpoint is exempt: specific workspaces and work items still check permissions against the token-bound workspace.
         for (String path : new String[]{"/api/workitems", "/api/workitems/1"}) {
             MockHttpServletRequest req = new MockHttpServletRequest("GET", path);
             req.addHeader("Authorization", "Bearer " + token);
@@ -1227,7 +1227,7 @@ class AuthFilterTest {
         return member;
     }
 
-    // ---- 邮箱验证门禁与受限凭证 ----
+    // ---- Email verification gate and restricted credentials ----
 
     private AuthFilter verificationFilter(EmailVerificationPolicyService policy,
                                           EmailVerificationTokenService tokens, UserDao userDao) {

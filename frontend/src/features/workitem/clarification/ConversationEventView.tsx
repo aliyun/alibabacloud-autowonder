@@ -9,13 +9,13 @@ import { EventWindowBoundary, EventWindowLatest } from './eventContentWindows';
 import { FoldScopeContext } from './PersistentFold';
 
 interface ConversationEventViewProps {
-  /** 时间线由 useClarificationEvents 产出，这里只负责渲染，不重复归并一遍。 */
+  /** The timeline is produced by useClarificationEvents; this component only renders it and does not merge again. */
   nodes: TimelineNode[];
   isProcessing: boolean;
   artifacts?: Artifact[];
   onArtifactClick?: (artifact: Artifact) => void;
   onOpenEventContent?: (eventId: number, summary: string) => void;
-  /** 折叠状态作用域（入口+会话），避免不同会话的同名节点串展开状态。 */
+  /** Fold-state scope (entry + conversation) so identically named nodes in different conversations don't share expanded state. */
   foldScope?: string;
 }
 
@@ -23,7 +23,7 @@ export function ConversationEventView({
   nodes, isProcessing, artifacts, onArtifactClick, onOpenEventContent, foldScope,
 }: ConversationEventViewProps) {
   const { t } = useTranslation('workitem');
-  // null 表示跟随尾部：新节点到达时窗口随之前移，不依赖与旧长度的比较（异步提交下会滞后卡住）。
+  // null means follow the tail: the window advances as new nodes arrive, without comparing against the old length (which lags and stalls under async commits).
   const [windowEnd, setWindowEnd] = useState<number | null>(null);
   const earlier = useRef<HTMLDivElement>(null);
   const later = useRef<HTMLDivElement>(null);

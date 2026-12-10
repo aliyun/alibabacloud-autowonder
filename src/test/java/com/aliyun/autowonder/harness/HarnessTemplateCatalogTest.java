@@ -30,7 +30,7 @@ class HarnessTemplateCatalogTest {
         assertEquals(3, template.getAgents().stream().filter(agent -> agent.sdlc() != null).count());
         assertTrue(template.getAgents().stream().anyMatch(agent -> "AW_AUTO_FS_DEV".equals(agent.roleCode())));
         assertEquals(64, template.getSha256().length());
-        assertTrue(template.getSquadName().contains("交付小队"));
+        assertTrue(template.getSquadName().contains("Delivery Squad"));
     }
 
     @Test
@@ -74,11 +74,11 @@ class HarnessTemplateCatalogTest {
         String[] tail = blocks[1].split("\\n```", -1);
         assertEquals(2, tail.length);
         String template = tail[0];
-        for (String section : java.util.List.of("1. 代码仓库", "2. 构建与测试", "3. 数据库脚本", "4. 数据库配置", "5. 部署")) {
+        for (String section : java.util.List.of("1. Code repositories", "2. Build and test", "3. Database scripts", "4. Database configuration", "5. Deployment")) {
             assertTrue(template.contains(section), section);
         }
         for (String example : java.util.List.of("git@CUSTOMER_REPOSITORY_HOST:CUSTOMER_REPOSITORY_PATH/console.git", "git@CUSTOMER_REPOSITORY_HOST:CUSTOMER_REPOSITORY_PATH/server.git",
-                "npm ci && npm run build", "./mvnw -B test", "V日期_序号__说明.sql",
+                "npm ci && npm run build", "./mvnw -B test", "Vdate_sequence__description.sql",
                 "DB_PASSWORD", "config/application-test.yml", "CUSTOMER_DEPLOY_SCRIPT", "CUSTOMER_DEPLOY_SKILL",
                 "CUSTOMER_CONSOLE_DEPLOY_BRANCH", "CUSTOMER_SERVER_DEPLOY_BRANCH",
                 "CUSTOMER_PROJECT_ID", "CUSTOMER_JOB_ID")) {
@@ -86,9 +86,9 @@ class HarnessTemplateCatalogTest {
         }
         assertFalse(template.contains("git@gitlab.xxx.com"));
         assertFalse(template.contains("jekins-deploy"));
-        assertFalse(template.contains("Chief 内部处理规则"));
-        assertFalse(template.contains("请复制下面的模板"));
-        assertTrue(tail[1].contains("Chief 内部处理规则"));
+        assertFalse(template.contains("Chief internal processing rules"));
+        assertFalse(template.contains("Copy the template below"));
+        assertTrue(tail[1].contains("Chief internal processing rules"));
     }
 
     @Test
@@ -112,6 +112,6 @@ class HarnessTemplateCatalogTest {
         assertEquals("medium", defaults.reasoningEffort());
         assertEquals(10, defaults.maxConcurrentDispatches());
         assertEquals("platform", defaults.memoryMode());
-        assertEquals("默认执行器", defaults.nameSuffix());
+        assertEquals(" Default Executor", defaults.nameSuffix());
     }
 }

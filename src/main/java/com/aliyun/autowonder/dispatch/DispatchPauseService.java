@@ -102,7 +102,7 @@ public class DispatchPauseService {
                 throw new BizException(ErrorCode.DISPATCH_NOT_FOUND);
             }
             if (recovery.cancelRequested(tenantId, dispatch.getId())) {
-                throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.pause.invalid_state", new Object[0], "正在结束本次执行，不能暂停");
+                throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.pause.invalid_state", new Object[0], "The execution is being ended and cannot be paused");
             }
             if (DispatchStatus.PAUSED.equals(dispatch.getStatus())) {
                 return dispatch;
@@ -128,7 +128,7 @@ public class DispatchPauseService {
             int rows = dispatchDao.updateStatus(dispatch.getId(), tenantId, DispatchStatus.PAUSING,
                     null, null, null, null, clearedError, dispatch.getVersion(), userId);
             if (rows != 1) {
-                throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.state_changed", new Object[0], "执行状态已变化，请刷新后重试");
+                throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.state_changed", new Object[0], "The execution state changed. Refresh and retry.");
             }
             dispatch.setStatus(DispatchStatus.PAUSING);
             dispatch.setError(null);
@@ -153,7 +153,7 @@ public class DispatchPauseService {
     private DispatchDO requestLegacyPause(DispatchDO dispatch, long tenantId, long userId) {
         if (recovery != null && dispatch.executionSourceType() == ExecutionSourceType.WORKITEM
                 && recovery.cancelRequested(tenantId, dispatch.getId())) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.pause.invalid_state", new Object[0], "当前执行状态不能暂停");
+            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.pause.invalid_state", new Object[0], "The current execution cannot be paused in this state.");
         }
         if (DispatchStatus.PAUSED.equals(dispatch.getStatus())) {
             return dispatch;
@@ -165,7 +165,7 @@ public class DispatchPauseService {
         }
         if (!DispatchStatus.isPauseable(dispatch.getStatus())
                 && !DispatchStatus.PAUSE_FAILED.equals(dispatch.getStatus())) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.pause.invalid_state", new Object[0], "当前执行状态不能暂停");
+            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.pause.invalid_state", new Object[0], "The current execution cannot be paused in this state.");
         }
         DispatchDO updated = inTransaction(() -> {
             if (recovery != null && dispatch.executionSourceType() == ExecutionSourceType.WORKITEM) {
@@ -175,7 +175,7 @@ public class DispatchPauseService {
             int rows = dispatchDao.updateStatus(dispatch.getId(), tenantId, DispatchStatus.PAUSING,
                     null, null, null, null, clearedError, dispatch.getVersion(), userId);
             if (rows != 1) {
-                throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.state_changed", new Object[0], "执行状态已变化，请刷新后重试");
+                throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.state_changed", new Object[0], "The execution state changed. Refresh and retry.");
             }
             dispatch.setStatus(DispatchStatus.PAUSING);
             dispatch.setError(null);
@@ -297,7 +297,7 @@ public class DispatchPauseService {
             if (recovery != null) recovery.lockWorkitemControl(stale);
             if (recovery != null && recovery.cancelRequested(stale.getTenantId(), stale.getId())) return false;
             String error = DispatchFailureReason.PAUSE_CONFIRMATION_MISSING
-                    + ": 暂停确认超时，平台未收到有效暂停检查点";
+                    + ": Pause confirmation timed out; the platform did not receive a valid pause checkpoint";
             if (dispatchDao.failStalePausing(stale.getId(), stale.getTenantId(), beforeEpochMillis,
                     error, SYSTEM_USER_ID) != 1) return false;
             if (recovery != null) recovery.recordPauseOutcome(stale, "FAILED", error);
@@ -338,7 +338,7 @@ public class DispatchPauseService {
             long userId, RuntimeException sendFailed) {
         String message = sendFailed.getMessage();
         if (message == null || message.isBlank()) {
-            message = "暂停请求发送失败，请重试暂停";
+            message = "Failed to send the pause request. Retry the pause.";
         }
         String finalMessage = message;
         inTransaction(() -> {

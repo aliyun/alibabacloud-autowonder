@@ -4,7 +4,7 @@ import { Button } from 'antd';
 import type { EventContentWindow } from './types';
 
 export const EVENT_WINDOW_SEGMENTS = 8;
-/** 真实阅读输入之后这段时间内产生的同向滚动才算阅读意图。 */
+/** Only same-direction scrolling within this interval after real reading input counts as reading intent. */
 const READ_INTENT_MS = 400;
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar']);
 const restorers = new Map<string, (first: number) => Promise<void>>();
@@ -40,7 +40,7 @@ export function EventWindowBoundary({ window, direction }: {
       active = false; armed = false; intentUntil = 0;
       const pending = restorers.get(window.key)?.(cursor);
       void Promise.resolve(pending).finally(() => {
-        // 一次阅读手势只导航一次：批次自身造成的布局滚动不得再次 re-arm。
+        // One reading gesture navigates only once: layout scrolling caused by the batch itself must not re-arm.
         armed = false; active = true;
       });
     };
@@ -52,8 +52,9 @@ export function EventWindowBoundary({ window, direction }: {
       const next = target.scrollTop;
       const moved = direction === 'earlier' ? next < lastTop : next > lastTop;
       lastTop = next;
-      // 窗口替换、内容高度变化和浏览器滚动锚定同样会产生 scroll；只有紧跟真实输入
-      // （滚轮、键盘、滚动条拖动、触控）的同向滚动才代表阅读意图。
+      // Window replacement, content height changes and browser scroll anchoring also produce scroll events;
+      // only same-direction scrolling immediately following real input (wheel, keyboard, scrollbar drag, touch)
+      // represents reading intent.
       if (!moved || Date.now() > intentUntil) return;
       armed = true; restore();
     };
@@ -62,7 +63,7 @@ export function EventWindowBoundary({ window, direction }: {
       restore();
     };
     const keydown = (event: KeyboardEvent) => { if (SCROLL_KEYS.has(event.key)) markIntent(); };
-    // 滚动条拖动只会在滚动条上按下，拖动过程中持续产生 mousemove/touchmove。
+    // Scrollbar dragging only presses down on the scrollbar; mousemove/touchmove keep firing during the drag.
     const press = (event: MouseEvent) => {
       const rect = target.getBoundingClientRect();
       if (event.clientX - rect.left > target.clientWidth) markIntent();

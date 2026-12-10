@@ -31,7 +31,7 @@ describe('SquadAgentSelector', () => {
           message: '',
           traceId: null,
           data: {
-            list: [{ id: 11, name: 'Alpha 小队', description: '', memberCount: 1, gmtCreate: '' }],
+            list: [{ id: 11, name: 'Alpha squad', description: '', memberCount: 1, gmtCreate: '' }],
             total: 1,
             pageNum: 1,
             pageSize: 100,
@@ -42,7 +42,7 @@ describe('SquadAgentSelector', () => {
 
     renderSelector(null);
     expect(getComboboxes()).toHaveLength(1);
-    expect(screen.getByText('请先选择小队')).toBeInTheDocument();
+    expect(screen.getByText('Select a squad first')).toBeInTheDocument();
     await waitFor(() => expect(getComboboxes()[0]).not.toBeDisabled());
   });
 
@@ -55,7 +55,7 @@ describe('SquadAgentSelector', () => {
           message: '',
           traceId: null,
           data: {
-            list: [{ id: 11, name: 'Alpha 小队', description: '', memberCount: 1, gmtCreate: '' }],
+            list: [{ id: 11, name: 'Alpha squad', description: '', memberCount: 1, gmtCreate: '' }],
             total: 1,
             pageNum: 1,
             pageSize: 100,
@@ -118,7 +118,7 @@ describe('SquadAgentSelector', () => {
   });
 });
 
-/** 全量小队列表分页：把列表数据补齐成 Squad 的必填字段。 */
+/** Full squad list pagination: pad the list data into the required Squad fields. */
 function squadsPage(list: Array<{ id: number; name: string }>, total: number) {
   return HttpResponse.json({
     success: true,
@@ -134,7 +134,7 @@ function squadsPage(list: Array<{ id: number; name: string }>, total: number) {
   });
 }
 
-describe('findSquadIdForAgent (URL 恢复的小队归属, 工单 56281)', () => {
+describe('findSquadIdForAgent (squad membership restored from the URL, work item 56281)', () => {
   it('resolves the squad that lists the agent as a member', async () => {
     server.use(
       http.get('/api/squads', () =>

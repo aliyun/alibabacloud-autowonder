@@ -6,8 +6,8 @@ import lombok.Setter;
 import java.util.Date;
 
 /**
- * 平台管理员视角的协议连接。clientSecret 只回显掩码，
- * 明文与密文都不出接口；更新时留空表示沿用已存值。
+ * Protocol connection from the platform administrator's perspective. clientSecret is echoed only as a mask;
+ * neither plaintext nor ciphertext leaves the API; leaving it empty on update keeps the stored value.
  */
 @Getter
 @Setter
@@ -35,7 +35,7 @@ public class FederationConnectionVO {
     private String feishuUserIdClaim;
     private Boolean autoProvision;
     private Boolean bindExistingByUsername;
-    /** 由平台单行配置的默认连接 ID 派生，连接自身不持久化该标记。 */
+    /** Derived from the default connection ID in the platform's single-row config; the connection itself does not persist this flag. */
     private Boolean defaultLogin;
     private String allowedTenants;
     private Integer sortOrder;

@@ -6,29 +6,30 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * 工单真人关注关系 DAO。关注/取消关注必须幂等：重复关注不新增行，取消不存在的关注返回 0。
+ * DAO for human watch relationships on work items. Watch/unwatch must be idempotent:
+ * repeated watching adds no row, and unwatching a non-existent watch returns 0.
  */
 @Mapper
 public interface WorkitemWatcherDao {
 
-    /** 幂等写入关注关系：已存在时不做任何变更。 */
+    /** Idempotently insert a watch relationship: no change if it already exists. */
     void insertIgnore(WorkitemWatcherDO watcher);
 
-    /** 幂等删除关注关系，返回受影响行数（0 表示本就未关注）。 */
+    /** Idempotently delete a watch relationship; returns affected rows (0 means not watching). */
     int delete(@Param("tenantId") Long tenantId,
                @Param("workitemId") Long workitemId,
                @Param("userId") Long userId);
 
-    /** 列出某工单的全部关注人，按关注时间升序。 */
+    /** List all watchers of a work item, ordered by watch time ascending. */
     List<WorkitemWatcherDO> listByWorkitem(@Param("tenantId") Long tenantId,
                                            @Param("workitemId") Long workitemId);
 
-    /** 查询单个用户对某工单的关注关系，未关注返回 null。 */
+    /** Look up one user's watch relationship for a work item; null when not watching. */
     WorkitemWatcherDO find(@Param("tenantId") Long tenantId,
                            @Param("workitemId") Long workitemId,
                            @Param("userId") Long userId);
 
-    /** 列出某用户在工作空间内关注的全部工单，供列表页一次性回填关注态。 */
+    /** List all work items a user watches in the workspace, for one-shot watch-state backfill on the list page. */
     List<WorkitemWatcherDO> listByUser(@Param("tenantId") Long tenantId,
                                        @Param("userId") Long userId);
 }

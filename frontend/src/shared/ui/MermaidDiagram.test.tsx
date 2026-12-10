@@ -44,7 +44,7 @@ describe('MermaidDiagram', () => {
 
     render(<MermaidDiagram code="not a diagram" />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Mermaid 图形渲染失败');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mermaid diagram failed to render; showing source');
     expect(screen.getByTestId('mermaid-diagram')).toHaveAttribute('data-status', 'error');
     expect(screen.getByText('not a diagram')).toBeInTheDocument();
     expect(mermaidMock.render).not.toHaveBeenCalled();

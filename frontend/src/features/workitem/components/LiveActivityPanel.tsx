@@ -99,7 +99,7 @@ export function LiveActivityPanel({ dispatchId, enabled = true, summaryOnly = fa
   const [, setTick] = useState(0);
   const { actions, currentAction, lastUpdatedAt, loading, truncated, runtimeState } = useLiveActivity(dispatchId, enabled);
 
-  // Periodic re-render so "最近更新于" / relative timestamps keep advancing while the panel is open.
+  // Periodic re-render so "Last updated" / relative timestamps keep advancing while the panel is open.
   useEffect(() => {
     if (!dispatchId) return;
     const id = setInterval(() => setTick((t) => t + 1), RELATIVE_TIME_TICK_MS);

@@ -31,23 +31,23 @@ import type { Artifact, Participant } from '@/shared/types/workitem';
 function buildCandidates(count: number): Participant[] {
   return Array.from({ length: count }, (_, index) => ({
     userId: index + 1,
-    name: `成员${index + 1}`,
+    name: `Member${index + 1}`,
     role: 'DEV',
-    roleName: '开发',
+    roleName: 'Development',
     isAgent: index % 2 === 0,
     online: true,
   }));
 }
 
 function openMentionMenu() {
-  const textarea = screen.getByPlaceholderText('输入评论，键入 @ 选择成员...') as HTMLTextAreaElement;
+  const textarea = screen.getByPlaceholderText('Write a comment; type @ to choose a member…') as HTMLTextAreaElement;
   fireEvent.change(textarea, { target: { value: '@', selectionStart: 1 } });
   fireEvent.keyUp(textarea);
   return screen.getByRole('menu');
 }
 
 function composer() {
-  return screen.getByPlaceholderText('输入评论，键入 @ 选择成员...') as HTMLTextAreaElement;
+  return screen.getByPlaceholderText('Write a comment; type @ to choose a member…') as HTMLTextAreaElement;
 }
 
 function insertAgentMention() {
@@ -58,7 +58,7 @@ function insertAgentMention() {
 }
 
 function clickSend() {
-  fireEvent.click(screen.getByRole('button', { name: /发\s*送/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Send/ }));
 }
 
 function latestMutationOptions(): { onSuccess: () => void; onError: (error: unknown) => void } {
@@ -98,7 +98,7 @@ describe('CommentInput mention menu', () => {
         name: null as unknown as string,
         displayId: '40013',
         role: 'AGENT',
-        roleName: '开发小队成员',
+        roleName: 'Development squad member',
         isAgent: true,
         online: false,
       },
@@ -112,35 +112,35 @@ describe('CommentInput mention menu', () => {
 
   it('groups the current delivery squad first and labels every squad name', () => {
     const candidates: Participant[] = [
-      { userId: 42, name: '优化测试-全栈开发工程师', role: 'AGENT', roleName: '全栈', isAgent: true, online: true, squadName: '优化测试', currentSquad: true },
-      { userId: 43, name: '优化测试-代码评审', role: 'AGENT', roleName: '评审', isAgent: true, online: true, squadName: '优化测试', currentSquad: true },
-      { userId: 44, name: '另一名数字员工', role: 'AGENT', roleName: '开发', isAgent: true, online: true, squadName: '其他小队', currentSquad: false },
+      { userId: 42, name: 'Optimization Test-Full-stack Developer', role: 'AGENT', roleName: '全栈', isAgent: true, online: true, squadName: 'Optimization Test', currentSquad: true },
+      { userId: 43, name: 'Optimization Test-Code Review', role: 'AGENT', roleName: 'Review', isAgent: true, online: true, squadName: 'Optimization Test', currentSquad: true },
+      { userId: 44, name: 'Another agent', role: 'AGENT', roleName: 'Development', isAgent: true, online: true, squadName: 'Other squad', currentSquad: false },
     ];
     mentionCandidatesMock.mockReturnValue(candidates);
     render(<CommentInput workitemId="1" />);
     const menu = openMentionMenu();
 
-    expect(menu.querySelector('.aw-mm-group-label')?.textContent).toBe('当前交付小队优化测试');
-    expect(within(menu).getByText('其他小队成员')).toBeInTheDocument();
+    expect(menu.querySelector('.aw-mm-group-label')?.textContent).toBe('Current delivery squadOptimization Test');
+    expect(within(menu).getByText('Other squad members')).toBeInTheDocument();
 
     const items = screen.getAllByRole('menuitem');
     expect(items).toHaveLength(3);
-    expect(items[0]).toHaveTextContent('优化测试-全栈开发工程师');
-    expect(items[0]).toHaveTextContent('优化测试');
-    expect(items[2]).toHaveTextContent('另一名数字员工');
-    expect(items[2]).toHaveTextContent('其他小队');
+    expect(items[0]).toHaveTextContent('Optimization Test-Full-stack Developer');
+    expect(items[0]).toHaveTextContent('Optimization Test');
+    expect(items[2]).toHaveTextContent('Another agent');
+    expect(items[2]).toHaveTextContent('Other squad');
 
     fireEvent.click(items[0]);
-    expect(composer().value).toBe('@优化测试-全栈开发工程师 ');
+    expect(composer().value).toBe('@Optimization Test-Full-stack Developer ');
   });
 
   it('falls back to a bare current-squad header when the squad name is missing', () => {
     mentionCandidatesMock.mockReturnValue([
-      { userId: 42, name: '匿名小队员工', role: 'AGENT', roleName: '开发', isAgent: true, online: true, currentSquad: true, squadName: null },
+      { userId: 42, name: 'Anonymous squad agent', role: 'AGENT', roleName: 'Development', isAgent: true, online: true, currentSquad: true, squadName: null },
     ]);
     render(<CommentInput workitemId="1" />);
     const menu = openMentionMenu();
-    expect(menu.querySelector('.aw-mm-group-label')?.textContent).toBe('当前交付小队');
+    expect(menu.querySelector('.aw-mm-group-label')?.textContent).toBe('Current delivery squad');
     expect(screen.getAllByRole('menuitem')).toHaveLength(1);
   });
 
@@ -148,8 +148,8 @@ describe('CommentInput mention menu', () => {
     mentionCandidatesMock.mockReturnValue(buildCandidates(2));
     render(<CommentInput workitemId="1" />);
     const menu = openMentionMenu();
-    expect(within(menu).queryByText(/当前交付小队/)).not.toBeInTheDocument();
-    expect(within(menu).queryByText('其他小队成员')).not.toBeInTheDocument();
+    expect(within(menu).queryByText(/Current delivery squad/)).not.toBeInTheDocument();
+    expect(within(menu).queryByText('Other squad members')).not.toBeInTheDocument();
     expect(screen.getAllByRole('menuitem')).toHaveLength(2);
   });
 });
@@ -170,11 +170,11 @@ describe('CommentInput mention candidate loading', () => {
     render(<CommentInput workitemId="1" />);
     const textarea = composer();
 
-    fireEvent.change(textarea, { target: { value: '@成员', selectionStart: 3 } });
+    fireEvent.change(textarea, { target: { value: '@Member', selectionStart: 7 } });
     expect(screen.getAllByRole('menuitem')).toHaveLength(3);
     expect(mentionQueries.filter((query) => query !== null)).toEqual([]);
 
-    fireEvent.change(textarea, { target: { value: '@成员1', selectionStart: 4 } });
+    fireEvent.change(textarea, { target: { value: '@Member1', selectionStart: 8 } });
     expect(mentionQueries.filter((query) => query !== null)).toEqual([]);
     expect(screen.getAllByRole('menuitem')).toHaveLength(1);
 
@@ -182,7 +182,7 @@ describe('CommentInput mention candidate loading', () => {
     expect(mentionQueries.filter((query) => query !== null)).toEqual([]);
 
     act(() => { vi.advanceTimersByTime(1); });
-    expect(mentionQueries.filter((query) => query !== null)).toEqual(['成员1']);
+    expect(mentionQueries.filter((query) => query !== null)).toEqual(['Member1']);
   });
 
   it('coalesces rapid keystrokes into the final query', () => {
@@ -190,14 +190,14 @@ describe('CommentInput mention candidate loading', () => {
     render(<CommentInput workitemId="1" />);
     const textarea = composer();
 
-    for (const [value, caret] of [['@', 1], ['@成', 2], ['@成员', 3]] as const) {
+    for (const [value, caret] of [['@', 1], ['@Mem', 4], ['@Member', 7]] as const) {
       fireEvent.change(textarea, { target: { value, selectionStart: caret } });
       act(() => { vi.advanceTimersByTime(120); });
     }
     expect(mentionQueries.filter((query) => query !== null)).toEqual([]);
 
     act(() => { vi.advanceTimersByTime(200); });
-    expect(mentionQueries.filter((query) => query !== null)).toEqual(['成员']);
+    expect(mentionQueries.filter((query) => query !== null)).toEqual(['Member']);
   });
 
   it('skips state updates when keyup and click derive the same mention query', () => {
@@ -206,7 +206,7 @@ describe('CommentInput mention candidate loading', () => {
     const textarea = composer();
 
     fireEvent.focus(textarea);
-    fireEvent.change(textarea, { target: { value: '@成员', selectionStart: 3 } });
+    fireEvent.change(textarea, { target: { value: '@Member', selectionStart: 7 } });
     act(() => { vi.advanceTimersByTime(200); });
     const renderedAfterQuery = mentionQueries.length;
 
@@ -221,7 +221,7 @@ describe('CommentInput mention candidate loading', () => {
   it('falls back to loaded participants before the first remote candidate result arrives', () => {
     mentionCandidatesMock.mockReturnValue(undefined);
     render(<CommentInput workitemId="1" participants={buildCandidates(2)} />);
-    fireEvent.change(composer(), { target: { value: '@成员', selectionStart: 3 } });
+    fireEvent.change(composer(), { target: { value: '@Member', selectionStart: 7 } });
     expect(screen.getAllByRole('menuitem')).toHaveLength(2);
   });
 });
@@ -245,20 +245,20 @@ describe('CommentInput delivery-closed feedback', () => {
     clickSend();
 
     expect(mutateMock).toHaveBeenCalledWith(
-      { workitemId: '1', contentMd: '@成员1', targetAgentIds: [1], targetHumanIds: [] },
+      { workitemId: '1', contentMd: '@Member1', targetAgentIds: [1], targetHumanIds: [] },
       expect.any(Object),
     );
 
     act(() => {
       latestMutationOptions().onError(
-        new ApiError('13024', '评论未发送：该工单的交付已关闭', null),
+        new ApiError('13024', 'Comment not sent: delivery for this work item is closed', null),
       );
     });
 
     const alert = screen.getByRole('alert');
-    expect(within(alert).getByText('评论未发送：交付已关闭')).toBeInTheDocument();
-    expect(within(alert).getByText(/请先重新打开交付/)).toBeInTheDocument();
-    expect(composer().value).toBe('@成员1 ');
+    expect(within(alert).getByText('Comment not sent: delivery is closed')).toBeInTheDocument();
+    expect(within(alert).getByText(/reopen delivery and send the comment again/)).toBeInTheDocument();
+    expect(composer().value).toBe('@Member1 ');
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
@@ -270,13 +270,13 @@ describe('CommentInput delivery-closed feedback', () => {
 
     act(() => {
       latestMutationOptions().onError(
-        new ApiError('10409', '该 Worker 正在处理评论交互，请稍后再试', null),
+        new ApiError('10409', 'This Worker is processing a comment interaction. Try again later.', null),
       );
     });
 
-    expect(errorSpy).toHaveBeenCalledWith('该 Worker 正在处理评论交互，请稍后再试');
+    expect(errorSpy).toHaveBeenCalledWith('This Worker is processing a comment interaction. Try again later.');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(composer().value).toBe('@成员1 ');
+    expect(composer().value).toBe('@Member1 ');
   });
 
   it('falls back to the retry hint for unknown failures', () => {
@@ -289,7 +289,7 @@ describe('CommentInput delivery-closed feedback', () => {
       latestMutationOptions().onError(new Error('network down'));
     });
 
-    expect(errorSpy).toHaveBeenCalledWith('评论发送失败，请重试');
+    expect(errorSpy).toHaveBeenCalledWith('Failed to send the comment. Try again.');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -300,14 +300,14 @@ describe('CommentInput delivery-closed feedback', () => {
     insertAgentMention();
     clickSend();
     act(() => {
-      latestMutationOptions().onError(new ApiError('13024', '评论未发送：该工单的交付已关闭', null));
+      latestMutationOptions().onError(new ApiError('13024', 'Comment not sent: delivery for this work item is closed', null));
     });
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
-    fireEvent.change(composer(), { target: { value: '移除提及后的普通评论', selectionStart: 10 } });
+    fireEvent.change(composer(), { target: { value: 'A normal comment after removing the mention', selectionStart: 43 } });
     clickSend();
     expect(mutateMock.mock.calls.at(-1)?.[0]).toMatchObject({
-      contentMd: '移除提及后的普通评论',
+      contentMd: 'A normal comment after removing the mention',
       targetAgentIds: [],
       targetHumanIds: [],
     });
@@ -318,7 +318,7 @@ describe('CommentInput delivery-closed feedback', () => {
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(composer().value).toBe('');
-    expect(successSpy).toHaveBeenCalledWith('评论已发送');
+    expect(successSpy).toHaveBeenCalledWith('Comment sent.');
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
@@ -328,20 +328,20 @@ describe('CommentInput delivery-closed feedback', () => {
     insertAgentMention();
     clickSend();
     act(() => {
-      latestMutationOptions().onError(new ApiError('13024', '评论未发送：该工单的交付已关闭', null));
+      latestMutationOptions().onError(new ApiError('13024', 'Comment not sent: delivery for this work item is closed', null));
     });
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
     clickSend();
     act(() => {
       latestMutationOptions().onError(
-        new ApiError('10409', '该 Worker 正在处理评论交互，请稍后再试', null),
+        new ApiError('10409', 'This Worker is processing a comment interaction. Try again later.', null),
       );
     });
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(errorSpy).toHaveBeenCalledWith('该 Worker 正在处理评论交互，请稍后再试');
-    expect(composer().value).toBe('@成员1 ');
+    expect(errorSpy).toHaveBeenCalledWith('This Worker is processing a comment interaction. Try again later.');
+    expect(composer().value).toBe('@Member1 ');
   });
 });
 
@@ -372,14 +372,14 @@ describe('CommentInput attachments', () => {
     render(<CommentInput workitemId="1" />);
     select(file(), file('notes.txt', 'text/plain'));
     expect(uploadMock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: '移除附件 notes.txt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove attachment notes.txt' }));
     clickSend();
     await waitFor(() => expect(mutateMock).toHaveBeenCalledTimes(1));
     expect(uploadMock.mock.calls[0][0].files.map((f: File) => f.name)).toEqual(['spec.md']);
     expect(mutateMock.mock.calls[0][0]).toMatchObject({ contentMd: '` requirements/spec.md `', targetAgentIds: [] });
     act(() => latestMutationOptions().onSuccess());
-    expect(screen.queryByRole('button', { name: '移除附件 spec.md' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /发\s*送/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Remove attachment spec.md' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Send/ })).toBeDisabled();
   });
 
   it('waits for upload before sending, blocks duplicate sends, and keeps mention targets', async () => {
@@ -392,7 +392,7 @@ describe('CommentInput attachments', () => {
     expect(mutateMock).not.toHaveBeenCalled();
     expect(composer()).toBeDisabled();
     await act(async () => finish([artifact()]));
-    expect(mutateMock.mock.calls[0][0]).toEqual({ workitemId: '1', contentMd: '@成员1\n\n` requirements/spec.md `', targetAgentIds: [1], targetHumanIds: [] });
+    expect(mutateMock.mock.calls[0][0]).toEqual({ workitemId: '1', contentMd: '@Member1\n\n` requirements/spec.md `', targetAgentIds: [1], targetHumanIds: [] });
   });
 
   it('retains a failed upload draft and retries it without sending a broken reference', async () => {
@@ -402,8 +402,8 @@ describe('CommentInput attachments', () => {
     pendingUploads.add(release);
     const { container } = render(<CommentInput workitemId="1" />);
     const page = within(container);
-    const textarea = page.getByPlaceholderText('输入评论，键入 @ 选择成员...');
-    const send = page.getByRole('button', { name: /发\s*送/ });
+    const textarea = page.getByPlaceholderText('Write a comment; type @ to choose a member…');
+    const send = page.getByRole('button', { name: /Send/ });
     try {
       fireEvent.change(textarea, { target: { value: 'please review' } });
       fireEvent.change(page.getByTestId('comment-file-input'), { target: { files: [file()] } });
@@ -420,7 +420,7 @@ describe('CommentInput attachments', () => {
       });
       expect(mutateMock).not.toHaveBeenCalled();
       expect(textarea).toHaveValue('please review');
-      expect(page.getByRole('button', { name: '移除附件 spec.md' })).toBeInTheDocument();
+      expect(page.getByRole('button', { name: 'Remove attachment spec.md' })).toBeInTheDocument();
       fireEvent.click(send);
       await waitFor(() => expect(mutateMock).toHaveBeenCalledTimes(1));
       expect(uploadMock).toHaveBeenCalledTimes(2);
@@ -467,15 +467,15 @@ describe('CommentInput attachments', () => {
     expect(message.error).toHaveBeenCalledTimes(2);
     rerender(<CommentInput workitemId="1" documents={Array.from({ length: 10 }, (_, index) => artifact(`${index}.md`, index))} />);
     select(file()); expect(message.error).toHaveBeenCalledTimes(3);
-    expect(screen.queryByRole('button', { name: '移除附件 spec.md' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove attachment spec.md' })).not.toBeInTheDocument();
     expect(uploadMock).not.toHaveBeenCalled();
   });
 
   it.each(['sheet.xlsx', 'legacy.xls', 'data.csv', 'custom.backup', 'README'])('stages and sends %s as a comment attachment', async (name) => {
     render(<CommentInput workitemId="1" />);
     select(file(name));
-    expect(screen.getByRole('button', { name: `移除附件 ${name}` })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /发\s*送/ }));
+    expect(screen.getByRole('button', { name: `Remove attachment ${name}` })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Send/ }));
     await waitFor(() => expect(uploadMock).toHaveBeenCalled());
     expect(uploadMock.mock.calls[0][0].files[0].name).toBe(name);
   });
@@ -492,7 +492,7 @@ describe('CommentInput attachments', () => {
 });
 
 
-it.each(['需求 [v2].pdf', 'image.png', 'a`b``c.md', '<img src=x onerror=alert(1)>.txt', 'two words.docx'])(
+it.each(['Requirement [v2].pdf', 'image.png', 'a`b``c.md', '<img src=x onerror=alert(1)>.txt', 'two words.docx'])(
   'renders an attachment path safely and opens the matching artifact: %s', (name) => {
     const artifact: Artifact = { id: 10, name: `requirements/${name}`, workitemId: 1,
       dispatchId: null, type: 'REQUIREMENT_DOC', size: 4, gmtCreate: '2026-10-14T00:00:00Z' };

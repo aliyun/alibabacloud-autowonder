@@ -166,7 +166,7 @@ class ConversationEventReadAdmissionFilterTest {
         assertEquals(1, reached.get());
     }
 
-    /** P4：正常异步完成并释放名额后，安全定时器不得再 WARN/释放。 */
+    /** P4: after a normal async completion releases the slot, the safety timer must no longer WARN or release. */
     @Test
     void normalAsyncCompletionNeverFallsBackToTheGraceTimer() throws Exception {
         var filter = new ConversationEventReadAdmissionFilter(
@@ -181,7 +181,7 @@ class ConversationEventReadAdmissionFilterTest {
         var slot = (ConversationEventReadAdmissionFilter.Slot)
                 request.getAttribute(ConversationEventReadAdmissionFilter.SLOT_ATTRIBUTE);
         assertTrue(slot != null && !slot.isReleased());
-        slot.release(); // 模拟写出行 onComplete
+        slot.release(); // Simulate the write path's onComplete
 
         Thread.sleep(1_300L);
 
@@ -189,7 +189,7 @@ class ConversationEventReadAdmissionFilterTest {
         assertTrue(slot.isReleased());
     }
 
-    /** P4：真正卡住（未释放）的名额仍由安全定时器兜底释放且只记一次。 */
+    /** P4: a genuinely stuck (unreleased) slot is still released by the safety timer as a fallback, and logged only once. */
     @Test
     void overdueSlotIsStillReleasedByTheGraceTimerOnce() throws Exception {
         var filter = new ConversationEventReadAdmissionFilter(

@@ -33,7 +33,7 @@ public interface AgentConversationElicitationDao {
     int finishAnswerDelivery(@Param("id") long id, @Param("answerId") String answerId);
     int saveAnswerIfPending(AgentConversationElicitationDO row);
 
-    /** 事件可能因分片重投而重复到达，用唯一键做幂等插入。 */
+    /** Events may arrive more than once due to shard redelivery; use the unique key for an idempotent insert. */
     int insertIfAbsent(AgentConversationElicitationDO record);
 
     AgentConversationElicitationDO findByRequestId(@Param("tenantId") long tenantId,
@@ -47,8 +47,8 @@ public interface AgentConversationElicitationDao {
             @Param("conversationId") long conversationId);
 
     /**
-     * 仅当当前仍为 PENDING 时才落终态。返回受影响行数，供调用方判断
-     * 是否抢到了这次状态转移（并发回答 / 回答与过期竞争）。
+     * Settles to a terminal state only while still PENDING. Returns the affected row count so
+     * the caller can tell whether it won this state transition (concurrent answers / answer racing expiry).
      */
     int settleIfPending(@Param("tenantId") long tenantId,
             @Param("conversationId") long conversationId,
@@ -57,10 +57,11 @@ public interface AgentConversationElicitationDao {
             @Param("answerJson") String answerJson);
 
     /**
-     * 把记录补偿回 PENDING，仅当它仍停在 {@code expectedStatus} 时才生效。
+     * Compensates the record back to PENDING, effective only while it is still in {@code expectedStatus}.
      *
-     * <p>回答已落终态但投递失败时用它回滚，否则卡片永远是 ANSWERED，用户拿到
-     * 错误却再也无法重答。限定当前状态是为了不覆盖并发赢家（过期 / 取消）。
+     * <p>Used to roll back when the answer reached a terminal state but delivery failed; otherwise the
+     * card stays ANSWERED forever and the user gets an error with no way to answer again. Constraining
+     * the current state avoids overwriting a concurrent winner (expiry / cancellation).
      */
     int restorePendingIfStatus(@Param("tenantId") long tenantId,
             @Param("conversationId") long conversationId,

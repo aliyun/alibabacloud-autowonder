@@ -8,14 +8,14 @@ describe('AgentTagList', () => {
     render(
       <AgentTagList
         systemTags={['REQ_CLARIFY', 'PROTOTYPE_DESIGN']}
-        customTags={['报表', 'React']}
+        customTags={['Reports', 'React']}
         maxVisible={3}
       />,
     );
 
-    expect(screen.getByText('需求澄清')).toBeInTheDocument();
-    expect(screen.getByText('原型设计')).toBeInTheDocument();
-    expect(screen.getByText('报表')).toBeInTheDocument();
+    expect(screen.getByText('Requirement Clarification')).toBeInTheDocument();
+    expect(screen.getByText('Prototype Design')).toBeInTheDocument();
+    expect(screen.getByText('Reports')).toBeInTheDocument();
     expect(screen.queryByText('React')).not.toBeInTheDocument();
 
     await userEvent.hover(screen.getByText('+1'));
@@ -25,7 +25,7 @@ describe('AgentTagList', () => {
   it('shows every tag when maxVisible is null', () => {
     render(<AgentTagList systemTags={['REQ_CLARIFY']} customTags={['a', 'b', 'c']} maxVisible={null} />);
 
-    for (const label of ['需求澄清', 'a', 'b', 'c']) {
+    for (const label of ['Requirement Clarification', 'a', 'b', 'c']) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
     expect(screen.queryByText(/^\+/)).not.toBeInTheDocument();
@@ -45,9 +45,9 @@ describe('AgentTagList', () => {
   });
 
   it('uses the provided empty text for the detail page', () => {
-    render(<AgentTagList emptyText="暂无标签" testId="detail-tags" />);
+    render(<AgentTagList emptyText="No tags" testId="detail-tags" />);
 
-    expect(screen.getByTestId('detail-tags')).toHaveTextContent('暂无标签');
+    expect(screen.getByTestId('detail-tags')).toHaveTextContent('No tags');
   });
 
   it('falls back to the raw code for an unknown system tag', () => {

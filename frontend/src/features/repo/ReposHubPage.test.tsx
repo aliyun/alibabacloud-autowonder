@@ -43,9 +43,9 @@ describe('resolveReposHubTab', () => {
 describe('ReposHubPage', () => {
   it('renders the merged hub with list and map tabs', () => {
     renderHub();
-    expect(screen.getByRole('heading', { name: '仓库' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '仓库列表' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '关系图谱' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Repositories' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Repositories' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Relationship graph' })).toBeInTheDocument();
     expect(screen.getByTestId('repo-list-pane')).toBeInTheDocument();
     expect(screen.queryByTestId('repo-map-pane')).not.toBeInTheDocument();
   });
@@ -66,11 +66,11 @@ describe('ReposHubPage', () => {
     renderHub();
     expect(screen.getByTestId('hub-location')).toHaveTextContent('/repos(empty)');
 
-    await user.click(screen.getByRole('tab', { name: '关系图谱' }));
+    await user.click(screen.getByRole('tab', { name: 'Relationship graph' }));
     expect(await screen.findByTestId('repo-map-pane')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('hub-location')).toHaveTextContent('/repos?tab=map'));
 
-    await user.click(screen.getByRole('tab', { name: '仓库列表' }));
+    await user.click(screen.getByRole('tab', { name: 'Repositories' }));
     await waitFor(() => expect(screen.getByTestId('hub-location')).toHaveTextContent('/repos(empty)'));
   });
 });

@@ -5,7 +5,7 @@ import { WorkspaceRankCard, RANK_DISPLAY_LIMIT, type RankEntry } from './Workspa
 
 const entries: RankEntry[] = Array.from({ length: 12 }, (_, index) => ({
   id: index + 1,
-  name: `空间${index + 1}`,
+  name: `Workspace ${index + 1}`,
   value: '0',
 }));
 
@@ -14,10 +14,10 @@ function renderCard(props: Partial<Parameters<typeof WorkspaceRankCard>[0]> = {}
   const view = render(
     <WorkspaceRankCard
       testId="rank"
-      title="已完成工单最多的空间"
+      title="Workspace with the most completed workitems"
       entries={entries}
       total={entries.length}
-      emptyText="暂无数据"
+      emptyText="No data"
       onSelect={onSelect}
       {...props}
     />,
@@ -31,19 +31,19 @@ describe('WorkspaceRankCard', () => {
 
     expect(screen.getAllByTestId(/^rank-item-/)).toHaveLength(RANK_DISPLAY_LIMIT);
     expect(screen.queryByTestId('rank-item-11')).toBeNull();
-    expect(screen.getByTestId('rank-more')).toHaveTextContent('等 12 个空间');
+    expect(screen.getByTestId('rank-more')).toHaveTextContent('and 12 more workspaces');
 
     await userEvent.hover(screen.getByTestId('rank-more'));
-    const tooltip = await screen.findByText(/并列共 12 个空间/);
-    expect(tooltip).toHaveTextContent('空间1');
-    expect(tooltip).toHaveTextContent('空间12');
+    const tooltip = await screen.findByText(/12 workspaces tie/);
+    expect(tooltip).toHaveTextContent('Workspace 1');
+    expect(tooltip).toHaveTextContent('Workspace 12');
   });
 
   it('prefers the backend tie total over the rendered rows', () => {
     renderCard({ entries: entries.slice(0, 2), total: 7 });
 
     expect(screen.getAllByTestId(/^rank-item-/)).toHaveLength(2);
-    expect(screen.getByTestId('rank-more')).toHaveTextContent('等 7 个空间');
+    expect(screen.getByTestId('rank-more')).toHaveTextContent('and 7 more workspaces');
   });
 
   it('drills into the workspace on click', async () => {
@@ -57,20 +57,20 @@ describe('WorkspaceRankCard', () => {
   it('renders the empty text and no summary when nothing ties', () => {
     renderCard({ entries: [], total: 0 });
 
-    expect(screen.getByText('暂无数据')).toBeInTheDocument();
+    expect(screen.getByText('No data')).toBeInTheDocument();
     expect(screen.queryByTestId('rank-more')).toBeNull();
   });
 
   it('formats each chip as name plus value', () => {
-    renderCard({ entries: [{ id: 9, name: '数据中台', value: '1,234' }], total: 1 });
+    renderCard({ entries: [{ id: 9, name: 'Data platform', value: '1,234' }], total: 1 });
 
     const chip = screen.getByTestId('rank-item-9');
-    expect(within(chip).getByText('数据中台')).toBeInTheDocument();
+    expect(within(chip).getByText('Data platform')).toBeInTheDocument();
     expect(within(chip).getByText('1,234')).toBeInTheDocument();
   });
 
   it('exposes the complete long raw name and numeric value in titles and the tooltip', async () => {
-    const name = 'Long workspace <script>original</script> 名称'.repeat(4);
+    const name = 'Long workspace <script>original</script> name'.repeat(4);
     const value = '123,456,789,012,345.67';
     renderCard({ entries: [{ id: 9, name, value }], total: 1 });
     const chip = screen.getByTestId('rank-item-9');
@@ -92,15 +92,15 @@ describe('WorkspaceRankCard', () => {
     await userEvent.hover(screen.getByTestId('rank-more'));
     const tooltip = await screen.findByRole('tooltip');
     for (const entry of entries) expect(tooltip).toHaveTextContent(entry.name);
-    expect(tooltip).toHaveTextContent('并列共 12 个空间，仅展示前 10 个');
+    expect(tooltip).toHaveTextContent('12 workspaces tie; only the first 10 are shown');
   });
 
   it('scales bar widths against the largest value in the card', () => {
     renderCard({
       entries: [
-        { id: 1, name: '空间一', value: '100', num: 100 },
-        { id: 2, name: '空间二', value: '25', num: 25 },
-        { id: 3, name: '空间三', value: '0', num: 0 },
+        { id: 1, name: 'Workspace One', value: '100', num: 100 },
+        { id: 2, name: 'Workspace Two', value: '25', num: 25 },
+        { id: 3, name: 'Workspace Three', value: '0', num: 0 },
       ],
       total: 3,
     });
@@ -114,7 +114,7 @@ describe('WorkspaceRankCard', () => {
   });
 
   it('keeps every bar at zero width when all tied values are zero or missing', () => {
-    renderCard({ entries: [{ id: 1, name: '空间一', value: '0' }, { id: 2, name: '空间二', value: '0', num: 0 }], total: 2 });
+    renderCard({ entries: [{ id: 1, name: 'Workspace One', value: '0' }, { id: 2, name: 'Workspace Two', value: '0', num: 0 }], total: 2 });
 
     for (const row of screen.getAllByTestId(/^rank-item-/)) {
       expect(row.querySelector<HTMLElement>('.space-dashboard-rank-fill')?.style.width).toBe('0%');
@@ -122,7 +122,7 @@ describe('WorkspaceRankCard', () => {
   });
 
   it('marks the bottom-rank card with the low tone for the neutral bar colour', () => {
-    renderCard({ entries: [{ id: 9, name: '数据中台', value: '1,234', num: 1234 }], total: 1, tone: 'low' });
+    renderCard({ entries: [{ id: 9, name: 'Data platform', value: '1,234', num: 1234 }], total: 1, tone: 'low' });
 
     expect(screen.getByTestId('rank').closest('.space-dashboard-rank--low')).not.toBeNull();
   });

@@ -1,4 +1,4 @@
-/* 原型 30 定时任务详情：头部 / meta / 健康度 / 失败连续条 / 主栏 + 右栏 360 */
+/* Prototype 30 scheduled task detail: header / meta / health / failure streak bar / main column + right column 360 */
 .aw-sched-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .aw-sched-name { font-size: 16px; font-weight: 600; line-height: 24px; color: var(--aw-text); min-width: 0; overflow-wrap: anywhere; margin: 0; }
 .aw-sched-tid { font-family: var(--aw-font-mono); font-size: 12px; color: var(--aw-text-3); }

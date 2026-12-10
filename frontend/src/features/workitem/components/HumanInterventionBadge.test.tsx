@@ -12,11 +12,11 @@ import { stripAssigneeIdSuffix } from '../nameDisplay';
 afterEach(async () => { cleanup(); await act(async () => { await i18n.changeLanguage('zh-CN'); }); });
 
 it('keeps human guidance and raw names readable across languages without decorative image names', async () => {
-  const item = { statusCategory: 'PENDING_DECISION', assigneeType: 'HUMAN' as const, assigneeRef: 1, assigneeName: '<raw 用户>' };
+  const item = { statusCategory: 'PENDING_DECISION', assigneeType: 'HUMAN' as const, assigneeRef: 1, assigneeName: '<raw user>' };
   render(<><HumanInterventionBadge item={item} /><HumanInterventionAlert item={item} /></>);
   expect(screen.queryAllByRole('img')).toHaveLength(0);
   await act(async () => { await i18n.changeLanguage('en-US'); });
-  expect(screen.getAllByText(/<raw 用户>/)).toHaveLength(1);
+  expect(screen.getAllByText(/<raw user>/)).toHaveLength(1);
   expect(screen.getByText('Human action')).toBeInTheDocument();
   expect(screen.queryAllByRole('img')).toHaveLength(0);
 });
@@ -24,15 +24,15 @@ it('keeps human guidance and raw names readable across languages without decorat
 describe('getHumanInterventionName', () => {
   it('marks external pending decisions as unclaimed without naming a local owner', () => {
     const item = { statusCategory: 'PENDING_DECISION', assigneeType: 'EXTERNAL' as const,
-      assigneeRef: 0, assigneeName: '来源负责人' };
-    expect(getHumanInterventionName(item)).toBe('待认领');
+      assigneeRef: 0, assigneeName: 'Source owner' };
+    expect(getHumanInterventionName(item)).toBe('Unclaimed');
     expect(getHumanInterventionName({ ...item, statusCategory: 'IN_PROGRESS' })).toBeNull();
   });
   it('returns display name for a pending-decision workitem assigned to a human', () => {
     expect(getHumanInterventionName({
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何',
-    })).toBe('蔡何');
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
+    })).toBe('Cai He');
   });
 
   it('falls back to assigneeName when display name is missing', () => {
@@ -46,7 +46,7 @@ describe('getHumanInterventionName', () => {
     expect(getHumanInterventionName({
       statusCategory: 'PENDING_DECISION',
       assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: null, assigneeDisplayName: null,
-    })).toBe('用户 10000');
+    })).toBe('User 10000');
   });
 
   it('shows a pending human answer while preserving the agent assignee', async () => {
@@ -54,7 +54,7 @@ describe('getHumanInterventionName', () => {
       statusCategory: 'PENDING_DECISION',
       assigneeType: 'AGENT' as const, assigneeRef: 40013, assigneeName: 'Coder-01', assigneeDisplayName: 'Coder-01',
     };
-    expect(getHumanInterventionName(item)).toBe('待回答');
+    expect(getHumanInterventionName(item)).toBe('Awaiting an answer');
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(getHumanInterventionName(item)).toBe('Awaiting an answer');
   });
@@ -66,10 +66,10 @@ describe('getHumanInterventionName', () => {
     })).toBeNull();
   });
 
-  it('returns null outside the pending-decision category even for human assignees（规格 3.2）', () => {
+  it('returns null outside the pending-decision category even for human assignees (spec 3.2)', () => {
     const base = {
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN' as const, assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何',
+      assigneeType: 'HUMAN' as const, assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
     };
     expect(getHumanInterventionName({ ...base, statusCategory: 'NEW' })).toBeNull();
     expect(getHumanInterventionName({ ...base, statusCategory: 'IN_PROGRESS' })).toBeNull();
@@ -78,26 +78,26 @@ describe('getHumanInterventionName', () => {
     expect(getHumanInterventionName({ ...base, statusCategory: null })).toBeNull();
   });
 
-  it('ignores status names entirely（名称仅展示，规格 3.1/3.2）', () => {
+  it('ignores status names entirely (names are display-only, spec 3.1/3.2)', () => {
     expect(getHumanInterventionName({
-      statusCategory: 'PENDING_DECISION', statusName: '已完成',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何',
-    } as Parameters<typeof getHumanInterventionName>[0])).toBe('蔡何');
+      statusCategory: 'PENDING_DECISION', statusName: 'Done',
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
+    } as Parameters<typeof getHumanInterventionName>[0])).toBe('Cai He');
     expect(getHumanInterventionName({
-      statusCategory: 'DONE', statusName: '开发中',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何',
+      statusCategory: 'DONE', statusName: 'In Development',
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
     } as Parameters<typeof getHumanInterventionName>[0])).toBeNull();
   });
 
   it('drops a trailing employee-id suffix from the display name', () => {
     expect(getHumanInterventionName({
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何(10000)',
-    })).toBe('蔡何');
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He(10000)',
+    })).toBe('Cai He');
     expect(getHumanInterventionName({
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何（10000）',
-    })).toBe('蔡何');
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He（10000）',
+    })).toBe('Cai He');
   });
 
   it('drops the employee-id suffix from the assigneeName fallback too', () => {
@@ -109,7 +109,7 @@ describe('getHumanInterventionName', () => {
 });
 
 describe('isHumanInterventionRequired', () => {
-  it('is true only for the pending-decision category（与「待决策」同条件）', () => {
+  it('is true only for the pending-decision category (same condition as "Pending decision")', () => {
     expect(isHumanInterventionRequired({ statusCategory: 'PENDING_DECISION' })).toBe(true);
     expect(isHumanInterventionRequired({ statusCategory: 'NEW' })).toBe(false);
     expect(isHumanInterventionRequired({ statusCategory: 'IN_PROGRESS' })).toBe(false);
@@ -122,15 +122,15 @@ describe('isHumanInterventionRequired', () => {
 
 describe('stripAssigneeIdSuffix', () => {
   it('strips trailing parenthesized numeric ids (half/full-width)', () => {
-    expect(stripAssigneeIdSuffix('蔡何(10000)')).toBe('蔡何');
-    expect(stripAssigneeIdSuffix('蔡何（10000）')).toBe('蔡何');
-    expect(stripAssigneeIdSuffix('真人 (10000)')).toBe('真人');
+    expect(stripAssigneeIdSuffix('Cai He(10000)')).toBe('Cai He');
+    expect(stripAssigneeIdSuffix('Cai He（10000）')).toBe('Cai He');
+    expect(stripAssigneeIdSuffix('Human (10000)')).toBe('Human');
   });
 
   it('keeps names without a numeric id suffix untouched', () => {
-    expect(stripAssigneeIdSuffix('蔡何')).toBe('蔡何');
+    expect(stripAssigneeIdSuffix('Cai He')).toBe('Cai He');
     expect(stripAssigneeIdSuffix('Coder-01')).toBe('Coder-01');
-    expect(stripAssigneeIdSuffix('蔡何(产品)')).toBe('蔡何(产品)');
+    expect(stripAssigneeIdSuffix('Cai He(product)')).toBe('Cai He(product)');
   });
 
   it('keeps the original value when stripping would leave it empty', () => {
@@ -142,18 +142,18 @@ describe('HumanInterventionBadge', () => {
   it('renders the warning tag without the assignee name for a pending-decision workitem', () => {
     render(<HumanInterventionBadge item={{
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何',
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
     }} />);
-    expect(screen.getByText('需要人工')).toBeInTheDocument();
+    expect(screen.getByText('Human action')).toBeInTheDocument();
   });
 
   it('renders the tag without the employee id when the display name carries one', () => {
     render(<HumanInterventionBadge item={{
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何(10000)',
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He(10000)',
     }} />);
-    expect(screen.getByText('需要人工')).toBeInTheDocument();
-    expect(screen.queryByText(/需人工（蔡何\(10000\)）/)).not.toBeInTheDocument();
+    expect(screen.getByText('Human action')).toBeInTheDocument();
+    expect(screen.queryByText(/Cai He\(10000\)/)).not.toBeInTheDocument();
   });
 
   it('shows pending input without pretending the agent is a human assignee', () => {
@@ -161,7 +161,7 @@ describe('HumanInterventionBadge', () => {
       statusCategory: 'PENDING_DECISION',
       assigneeType: 'AGENT', assigneeRef: 40013, assigneeName: 'Coder-01',
     }} />);
-    expect(screen.getByText('需要人工')).toBeInTheDocument();
+    expect(screen.getByText('Human action')).toBeInTheDocument();
     expect(screen.queryByText('Coder-01')).not.toBeInTheDocument();
   });
 
@@ -176,11 +176,11 @@ describe('HumanInterventionBadge', () => {
   it('renders nothing for human assignees outside the pending-decision category', () => {
     const base = {
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN' as const, assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何',
+      assigneeType: 'HUMAN' as const, assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
     };
     const created = render(<HumanInterventionBadge item={{ ...base, statusCategory: 'NEW' }} />);
     expect(created.container).toBeEmptyDOMElement();
-    const done = render(<HumanInterventionBadge item={{ ...base, statusCategory: 'DONE', statusName: '开发中' }} />);
+    const done = render(<HumanInterventionBadge item={{ ...base, statusCategory: 'DONE', statusName: 'In Development' }} />);
     expect(done.container).toBeEmptyDOMElement();
     const canceled = render(<HumanInterventionBadge item={{ ...base, statusCategory: 'CANCELED' }} />);
     expect(canceled.container).toBeEmptyDOMElement();
@@ -192,26 +192,26 @@ describe('HumanInterventionAlert', () => {
     const item = { statusCategory: 'PENDING_DECISION', assigneeType: 'EXTERNAL' as const,
       assigneeRef: 0, assigneeName: null };
     render(<><HumanInterventionBadge item={item} /><HumanInterventionAlert item={item} /></>);
-    expect(screen.getByText('需要人工')).toBeInTheDocument();
-    expect(screen.getByText('需人工介入：待认领')).toBeInTheDocument();
-    expect(screen.getByText('当前工单尚未指派本地负责人，请指派真人接手，或指派数字员工继续交付。')).toBeInTheDocument();
+    expect(screen.getByText('Human action')).toBeInTheDocument();
+    expect(screen.getByText('Human intervention required: Unclaimed')).toBeInTheDocument();
+    expect(screen.getByText('This work item has no local owner. Assign a person to take over or an agent to continue delivery.')).toBeInTheDocument();
   });
   it('renders the alert with name and guidance for a pending-decision workitem', () => {
     render(<HumanInterventionAlert item={{
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何',
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
     }} />);
-    expect(screen.getByText('需人工介入：蔡何')).toBeInTheDocument();
-    expect(screen.getByText('当前工单已指派给真人，请人工处理、补充决策，或重新指派给数字员工继续交付。')).toBeInTheDocument();
+    expect(screen.getByText('Human intervention required: Cai He')).toBeInTheDocument();
+    expect(screen.getByText('This work item is assigned to a person. Handle it, provide decisions, or reassign it to an agent to continue delivery.')).toBeInTheDocument();
   });
 
   it('renders the alert without the employee id when the display name carries one', () => {
     render(<HumanInterventionAlert item={{
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何(10000)',
+      assigneeType: 'HUMAN', assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He(10000)',
     }} />);
-    expect(screen.getByText('需人工介入：蔡何')).toBeInTheDocument();
-    expect(screen.queryByText(/蔡何\(10000\)/)).not.toBeInTheDocument();
+    expect(screen.getByText('Human intervention required: Cai He')).toBeInTheDocument();
+    expect(screen.queryByText(/Cai He\(10000\)/)).not.toBeInTheDocument();
   });
 
   it('guides the user to answer the running agent instead of reassigning it', () => {
@@ -219,7 +219,7 @@ describe('HumanInterventionAlert', () => {
       statusCategory: 'PENDING_DECISION',
       assigneeType: 'AGENT', assigneeRef: 40013, assigneeName: 'Coder-01',
     }} />);
-    expect(screen.getByText(/数字员工正在等待人工回答/)).toBeInTheDocument();
+    expect(screen.getByText(/The agent is waiting for a human answer/)).toBeInTheDocument();
   });
 
   it('renders nothing when assigneeRef is null', () => {
@@ -233,7 +233,7 @@ describe('HumanInterventionAlert', () => {
   it('renders nothing for human assignees outside the pending-decision category', () => {
     const base = {
       statusCategory: 'PENDING_DECISION',
-      assigneeType: 'HUMAN' as const, assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: '蔡何',
+      assigneeType: 'HUMAN' as const, assigneeRef: 10000, assigneeName: 'caihe', assigneeDisplayName: 'Cai He',
     };
     const created = render(<HumanInterventionAlert item={{ ...base, statusCategory: 'NEW' }} />);
     expect(created.container).toBeEmptyDOMElement();

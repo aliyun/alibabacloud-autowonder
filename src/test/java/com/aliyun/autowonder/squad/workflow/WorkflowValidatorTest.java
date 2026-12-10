@@ -15,8 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 独立校验器必须能拒绝 Agent 自审通过但实际违约的结果；每一条断言对应一个会直接污染
- * 图谱的契约缺口（引用、证据、主路径、缺失配置披露）。
+ * The independent validator must reject results that pass the Agent's self-review but actually violate the contract;
+ * each assertion corresponds to a contract gap that would directly pollute the graph (references, evidence, main path,
+ * missing-configuration disclosure).
  */
 class WorkflowValidatorTest {
 
@@ -163,7 +164,7 @@ class WorkflowValidatorTest {
         ObjectNode finding = findings(result).addObject();
         finding.put("id", "f1");
         finding.put("kind", "CONFLICT");
-        finding.put("summary", "冲突");
+        finding.put("summary", "Conflict");
         finding.putArray("nodeIds");
         finding.putArray("edgeIds");
         finding.putArray("evidenceRefs");
@@ -204,7 +205,7 @@ class WorkflowValidatorTest {
                 .contains(WorkflowValidator.EVIDENCE_FIELD_NOT_FOUND));
 
         ObjectNode paraphrased = validResult(input);
-        evidence(node(paraphrased, 0), 0).put("quote", "负责开发");
+        evidence(node(paraphrased, 0), 0).put("quote", "Responsible for development");
         assertTrue(codes(validator.validate(input, paraphrased))
                 .contains(WorkflowValidator.EVIDENCE_QUOTE_NOT_FOUND));
 
@@ -223,8 +224,8 @@ class WorkflowValidatorTest {
         ObjectNode human = workflow(uncovered).withArray("nodes").addObject();
         human.put("id", "n2");
         human.put("kind", "HUMAN");
-        human.put("label", "验收人");
-        human.put("responsibility", "验收");
+        human.put("label", "Acceptor");
+        human.put("responsibility", "Acceptance");
         human.putArray("stepSummaries");
         human.putArray("evidenceRefs");
         workflow(uncovered).putArray("edges");
@@ -271,8 +272,8 @@ class WorkflowValidatorTest {
         ObjectNode human = humanNode(forbidden);
         ObjectNode humanSummary = human.withArray("stepSummaries").addObject();
         humanSummary.put("stepId", "21");
-        humanSummary.put("label", "越权摘要");
-        humanSummary.put("description", "HUMAN 节点不应带步骤摘要");
+        humanSummary.put("label", "Out-of-scope summary");
+        humanSummary.put("description", "HUMAN nodes must not carry step summaries");
         humanSummary.putArray("evidenceRefs");
         assertTrue(codes(validator.validate(input, forbidden))
                 .contains(WorkflowValidator.STEP_SUMMARY_FORBIDDEN));
@@ -305,7 +306,7 @@ class WorkflowValidatorTest {
         ObjectNode finding = findings(unsupported).addObject();
         finding.put("id", "f1");
         finding.put("kind", "MISSING_CONFIGURATION");
-        finding.put("summary", "缺少 Soul.md");
+        finding.put("summary", "Missing Soul.md");
         finding.putArray("nodeIds").add("n2");
         finding.putArray("edgeIds");
         finding.putArray("evidenceRefs");
@@ -316,7 +317,7 @@ class WorkflowValidatorTest {
         ObjectNode missingFinding = findings(disclosed).addObject();
         missingFinding.put("id", "f1");
         missingFinding.put("kind", "MISSING_CONFIGURATION");
-        missingFinding.put("summary", "缺少 Soul.md");
+        missingFinding.put("summary", "Missing Soul.md");
         missingFinding.putArray("nodeIds").add("n1");
         missingFinding.putArray("edgeIds");
         missingFinding.putArray("evidenceRefs");
@@ -331,7 +332,7 @@ class WorkflowValidatorTest {
         ObjectNode finding = findings(result).addObject();
         finding.put("id", "f1");
         finding.put("kind", "AMBIGUOUS_TARGET");
-        finding.put("summary", "目标不明确");
+        finding.put("summary", "Ambiguous target");
         finding.putArray("nodeIds").add("nope");
         finding.putArray("edgeIds").add("nada");
         finding.putArray("evidenceRefs");
@@ -348,7 +349,7 @@ class WorkflowValidatorTest {
         ObjectNode finding = findings(result).addObject();
         finding.put("id", "f1");
         finding.put("kind", "MISSING_CONFIGURATION");
-        finding.put("summary", "无依据的缺失声明");
+        finding.put("summary", "Unsupported missing-configuration claim");
         finding.putArray("nodeIds");
         finding.putArray("edgeIds");
         finding.putArray("evidenceRefs");
@@ -424,22 +425,22 @@ class WorkflowValidatorTest {
     }
 
     private WorkflowInput input(List<String> missingConfiguration) {
-        WorkflowInput.Member member = new WorkflowInput.Member("11", "实现者", "开发", "AW_FS_DEV",
-                "88", "7", "交付流程", "REQ",
-                List.of(new WorkflowInput.Step("21", 1, "实现", "EXECUTE", true)),
+        WorkflowInput.Member member = new WorkflowInput.Member("11", "Implementer", "Development", "AW_FS_DEV",
+                "88", "7", "Delivery flow", "REQ",
+                List.of(new WorkflowInput.Step("21", 1, "Implementation", "EXECUTE", true)),
                 List.copyOf(missingConfiguration));
         List<WorkflowInput.Source> sources = List.of(
                 new WorkflowInput.Source("agent:11:agent-md", "11", "88",
                         WorkflowInputAssembler.DOCUMENT_AGENT_MD, "responsibilities", null, null,
-                        "负责实现需求"),
+                        "Responsible for implementing the requirement"),
                 new WorkflowInput.Source("agent:11:soul-md", "11", "88",
                         WorkflowInputAssembler.DOCUMENT_SOUL_MD, "businessBackground", null, null,
-                        "业务背景"),
+                        "Business background"),
                 new WorkflowInput.Source("agent:11:sdlc:name", "11", "88",
-                        WorkflowInputAssembler.DOCUMENT_SDLC, "name", null, null, "交付流程"),
+                        WorkflowInputAssembler.DOCUMENT_SDLC, "name", null, null, "Delivery flow"),
                 new WorkflowInput.Source("agent:11:sdlc:step:21:instructionMd", "11", "88",
                         WorkflowInputAssembler.DOCUMENT_SDLC_STEP, "instructionMd", "21", 1,
-                        "实现并自测"));
+                        "Implement and self-test"));
         String payload = "{\"analysisVersion\":\"squad-workflow-v1\"}";
         return new WorkflowInput(100L, 5L, WorkflowInput.ANALYSIS_VERSION, payload,
                 WorkflowInputAssembler.sha256Hex(payload), List.of(member), sources);
@@ -458,7 +459,7 @@ class WorkflowValidatorTest {
         workflow.putArray("findings");
         ObjectNode review = root.putObject("review");
         review.put("status", "PASSED");
-        review.put("summary", "逐项自审通过");
+        review.put("summary", "Item-by-item self-review passed");
         ObjectNode checks = review.putObject("checks");
         for (String check : CHECKS) {
             checks.put(check, "PASSED");
@@ -470,21 +471,21 @@ class WorkflowValidatorTest {
         ObjectNode node = MAPPER.createObjectNode();
         node.put("id", "n1");
         node.put("kind", "MEMBER");
-        node.put("label", "实现者");
+        node.put("label", "Implementer");
         node.put("agentId", "11");
-        node.put("responsibility", "负责实现");
+        node.put("responsibility", "Responsible for implementation");
         ObjectNode summary = node.putArray("stepSummaries").addObject();
         summary.put("stepId", "21");
-        summary.put("label", "实现");
-        summary.put("description", "完成实现并自测");
+        summary.put("label", "Implementation");
+        summary.put("description", "Complete implementation and self-test");
         summary.putArray("evidenceRefs").addObject()
                 .put("sourceId", "agent:11:sdlc:step:21:instructionMd")
                 .put("fieldPath", "instructionMd")
-                .put("quote", "实现并自测");
+                .put("quote", "Implement and self-test");
         node.putArray("evidenceRefs").addObject()
                 .put("sourceId", "agent:11:agent-md")
                 .put("fieldPath", "responsibilities")
-                .put("quote", "负责实现需求");
+                .put("quote", "Responsible for implementing the requirement");
         return node;
     }
 
@@ -492,14 +493,14 @@ class WorkflowValidatorTest {
         ObjectNode node = MAPPER.createObjectNode();
         node.put("id", "n2");
         node.put("kind", "HUMAN");
-        node.put("label", "验收人");
+        node.put("label", "Acceptor");
         node.putNull("agentId");
-        node.put("responsibility", "验收");
+        node.put("responsibility", "Acceptance");
         node.putArray("stepSummaries");
         node.putArray("evidenceRefs").addObject()
                 .put("sourceId", "agent:11:soul-md")
                 .put("fieldPath", "businessBackground")
-                .put("quote", "业务背景");
+                .put("quote", "Business background");
         return node;
     }
 
@@ -514,12 +515,12 @@ class WorkflowValidatorTest {
         edge.put("source", "n1");
         edge.put("target", "n2");
         edge.put("kind", "HANDOFF");
-        edge.put("condition", "完成后移交");
+        edge.put("condition", "Hand off after completion");
         edge.put("isMainPath", true);
         edge.putArray("evidenceRefs").addObject()
                 .put("sourceId", "agent:11:sdlc:name")
                 .put("fieldPath", "name")
-                .put("quote", "交付流程");
+                .put("quote", "Delivery flow");
         return edge;
     }
 
@@ -533,7 +534,7 @@ class WorkflowValidatorTest {
         target.putArray("evidenceRefs").addObject()
                 .put("sourceId", "agent:11:agent-md")
                 .put("fieldPath", "responsibilities")
-                .put("quote", "负责实现需求");
+                .put("quote", "Responsible for implementing the requirement");
     }
 
     private ObjectNode workflow(ObjectNode root) {

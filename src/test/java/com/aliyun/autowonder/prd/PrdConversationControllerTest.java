@@ -153,7 +153,7 @@ class PrdConversationControllerTest {
                 "/html[1]/body[1]/button[1]", "button", "Save");
         controller.send(10L, new PrdConversationController.Input(3L, "make it blue", "message-2", null, null, element));
         verify(execution).submitTurn(eq(1L), eq(3L), eq("WORKITEM_PRD"), anyString(),
-                argThat(prompt -> prompt.contains("【用户选中的原型元素】") && prompt.contains("#save")),
+                argThat(prompt -> prompt.contains("[Prototype element selected by the user]") && prompt.contains("#save")),
                 eq("web-prd:5:7:message-2"),
                 argThat(context -> context.contains("\"element\"") && context.contains("\"selector\":\"#save\"")), eq(7L));
     }

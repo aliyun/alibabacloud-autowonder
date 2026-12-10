@@ -80,8 +80,8 @@ class V037CoreMapperContractTest {
         assertEquals(1, elements(mapper, "listByOrigin").size());
         assertNotNull(element(mapper, "listByOrigin", SOURCE_AWARE));
 
-        // 「待我决策」过滤是单一共享片段：分类规则复用 kanbanCategoryExpr，
-        // legacy/source-aware 差异由 dispatchStarted/dispatchActive 的 databaseId 变体承担。
+        // The "Awaiting my decision" filter is a single shared fragment: classification rules reuse kanbanCategoryExpr,
+        // and the legacy/source-aware differences are carried by the databaseId variants of dispatchStarted/dispatchActive.
         List<Element> pendingFilters = elements(mapper, "pendingDecisionDispatchFilter");
         assertEquals(1, pendingFilters.size(), "pendingDecisionDispatchFilter must be a single shared fragment");
         assertFalse(pendingFilters.get(0).hasAttribute("databaseId"),
@@ -97,7 +97,7 @@ class V037CoreMapperContractTest {
         assertTrue(sourceAwareActive.contains("d.source_type = 'WORKITEM'"));
         assertTrue(sourceAwareActive.contains("'DISPATCHED'"));
         assertFalse(sourceAwareActive.contains("'PACKAGING'"),
-                "排队/打包中不算活跃派发（与 WorkitemClassificationEvaluator.dispatchActive 同语义）");
+                "Queued/packaging does not count as an active dispatch (same semantics as WorkitemClassificationEvaluator.dispatchActive)");
     }
 
     @Test
@@ -158,7 +158,7 @@ class V037CoreMapperContractTest {
         assertTrue(sourceStatusSql.contains("CASE"));
         assertTrue(sourceStatusSql.contains("d.tenant_id = w.tenant_id"));
 
-        // 「待我决策」共享片段在两种 databaseId 下都展开为正确的分类表达式。
+        // The "Awaiting my decision" shared fragment expands to the correct classification expression under both databaseIds.
         Map<String, Object> mineFilter = new HashMap<>();
         mineFilter.put("workspaceId", 1L);
         mineFilter.put("pendingDecisionOnly", true);

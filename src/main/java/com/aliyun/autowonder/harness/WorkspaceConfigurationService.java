@@ -37,8 +37,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * 分组配置：变量、仓库、依赖边、角色权限、Skill 绑定与 SDLC 指令差异。
- * 只接受精确 changes，拒绝未知变量与任意覆盖；共享对象先隔离副本再改。
+ * Grouped configuration: variables, repositories, dependency edges, role permissions, Skill bindings and SDLC instruction diffs.
+ * Only exact changes are accepted; unknown variables and arbitrary overrides are rejected; shared objects are isolated into copies before editing.
  */
 @Service
 public class WorkspaceConfigurationService {
@@ -70,7 +70,7 @@ public class WorkspaceConfigurationService {
         this.skillService = skillService;
     }
 
-    /** 初始化前只校验冻结的配置意图，数字人 ID 在模板初始化后由原配置入口解析。 */
+    /** Before initialization only the frozen configuration intent is validated; agent IDs are resolved by the original configuration entry point after template initialization. */
     public Map<String, Object> normalizeInitializationChanges(long workspaceId, long userId,
             WorkspaceOnboardingDO onboarding, Map<String, Object> changes) {
         onboardingService.require(workspaceId, userId, onboarding.getId());
@@ -89,7 +89,7 @@ public class WorkspaceConfigurationService {
         JSONArray repositories = normalized.getJSONArray("repositories");
         if (repositories == null || repositories.isEmpty()) {
             conflicts.add(keyedConflict("REPOSITORY_REQUIRED", "repositories",
-                            "harness.initialization.repository_required", "初始化必须配置至少一个仓库"));
+                            "harness.initialization.repository_required", "Initialization requires at least one repository."));
         }
         Set<String> repoNames = new LinkedHashSet<>();
         if (repositories != null) {
@@ -97,7 +97,7 @@ public class WorkspaceConfigurationService {
                 JSONObject repo = (JSONObject) value;
                 if (!repoNames.add(repo.getString("name"))) {
                     conflicts.add(keyedConflict("REPOSITORY_DUPLICATE", repo.getString("name"),
-                            "harness.initialization.repository_duplicate", "仓库名重复"));
+                            "harness.initialization.repository_duplicate", "Repository names must be unique."));
                 }
             }
         }
@@ -109,7 +109,7 @@ public class WorkspaceConfigurationService {
                 String key = permission.getString("roleCode") + ":" + permission.getString("repo");
                 if (!permissionKeys.add(key)) {
                     conflicts.add(keyedConflict("PERMISSION_DUPLICATE", key,
-                            "harness.initialization.permission_duplicate", "角色仓库权限重复"));
+                            "harness.initialization.permission_duplicate", "Repository permissions for a role must not be duplicated."));
                 }
             }
         }
@@ -118,7 +118,7 @@ public class WorkspaceConfigurationService {
                 if (catalog.repoPermissionFor(agent.roleCode()) != null
                         && !permissionKeys.contains(agent.roleCode() + ":" + repo)) {
                     conflicts.add(keyedConflict("PERMISSION_REQUIRED", agent.roleCode() + ":" + repo,
-                            "harness.initialization.permission_required", "初始化缺少角色仓库权限"));
+                            "harness.initialization.permission_required", "Initialization is missing required repository permissions for a role."));
                 }
             }
         }
@@ -131,7 +131,7 @@ public class WorkspaceConfigurationService {
                 if (Objects.equals(relation.getString("from"), relation.getString("to"))
                         || !relationKeys.add(key)) {
                     conflicts.add(keyedConflict("RELATION_INVALID", key,
-                            "harness.initialization.relation_invalid", "仓库依赖不能自引用或重复"));
+                            "harness.initialization.relation_invalid", "Repository dependencies must not reference themselves or be duplicated."));
                 }
             }
         }
@@ -144,13 +144,13 @@ public class WorkspaceConfigurationService {
                 String name = binding.getString("skillName");
                 if (!bindingKeys.add(role + ":" + name)) {
                     conflicts.add(keyedConflict("SKILL_BINDING_DUPLICATE", role + ":" + name,
-                            "harness.initialization.skill_binding_duplicate", "Skill 绑定重复"));
+                            "harness.initialization.skill_binding_duplicate", "Skill bindings for a role must not be duplicated."));
                 }
                 try {
                     ensureSkillId(name, workspaceId);
                 } catch (BizException missing) {
                     conflicts.add(keyedConflict("SKILL_BINDING_MISSING", name,
-                            "harness.initialization.skill_binding_missing", "Skill 不在当前空间"));
+                            "harness.initialization.skill_binding_missing", "Skill is not in the current workspace"));
                 }
             }
         }
@@ -173,7 +173,7 @@ public class WorkspaceConfigurationService {
         for (String key : changes.keySet()) {
             if (!CHANGE_KEYS.contains(key)) {
                 throw BizException.keyed(ErrorCode.HARNESS_CONFIGURATION_INVALID, "harness.config.variable_unknown",
-                        new Object[]{key}, "配置差异包含不支持的字段");
+                        new Object[]{key}, "The configuration changes contain an unsupported field");
             }
         }
         Map<String, Object> knownRepos = knownRepos(onboarding);
@@ -473,8 +473,9 @@ public class WorkspaceConfigurationService {
     }
 
     /**
-     * 首次应用替换占位符；修订时只改「此前记录过该变量的步骤」，且要求旧值在该步骤内唯一，
-     * 无法唯一定位时拒绝并提示重新预检，避免全局替换旧值破坏无关文本。
+     * The first application replaces placeholders; revisions only touch steps that previously recorded the variable,
+     * and require the old value to be unique within that step. When it cannot be uniquely located, reject and ask
+     * for a new preview, so globally replacing old values never corrupts unrelated text.
      */
     private String revise(String text, long stepId, Map<String, String> replacements,
             Map<String, String> previousValues, JSONObject appliedSteps) {
@@ -503,14 +504,14 @@ public class WorkspaceConfigurationService {
                 if (!result.contains(value)) {
                     throw BizException.keyed(ErrorCode.HARNESS_CONFIGURATION_INVALID,
                             "harness.config.applied_value_missing", new Object[]{token},
-                            "无法定位上次应用的变量值，请重新预检");
+                            "Cannot locate the previously applied variable value; preview again");
                 }
                 continue;
             }
             if (occurrences > 1) {
                 throw BizException.keyed(ErrorCode.HARNESS_CONFIGURATION_INVALID,
                         "harness.config.applied_value_ambiguous", new Object[]{token},
-                        "上次应用的变量值在该步骤中不唯一，请重新预检");
+                        "The previously applied variable value is not unique in that step; preview again");
             }
             int index = result.indexOf(previous);
             result = result.substring(0, index) + value + result.substring(index + previous.length());
@@ -585,8 +586,9 @@ public class WorkspaceConfigurationService {
     }
 
     /**
-     * 配置写入只允许作用于本引导创建的流程；复用到的是同空间共享对象时，先复制成本实例副本、
-     * 重绑对应数字人并发布，再修改副本。复制结果与 owned 标记同步落库，后续批次不会重复复制。
+     * Configuration writes may only affect flows created by this guide; when a workspace-shared object was reused,
+     * first copy it into an instance copy, rebind the corresponding agent and publish, then edit the copy.
+     * The copy result and the owned flag are persisted together, so later batches never copy again.
      */
     private long ensureOwnedSdlc(WorkspaceOnboardingDO onboarding, JSONObject objects, Set<String> reusedSdcls,
             Set<String> ownedSdcls, String roleCode, long sdlcId, long workspaceId, long userId) {
@@ -600,10 +602,10 @@ public class WorkspaceConfigurationService {
         SdlcVO current = sdlcService.get(sdlcId);
         if (current == null) {
             throw BizException.keyed(ErrorCode.HARNESS_CONFIGURATION_INVALID, "harness.config.step_unknown",
-                    new Object[]{sdlcId}, "流程不存在，请重新预检");
+                    new Object[]{sdlcId}, "The flow does not exist; preview again");
         }
         if (current.getName() != null && current.getName().endsWith(instanceSuffix)) {
-            // 兼容上一版遗留：对象已指向实例副本，只补写标记。
+            // Compatibility with the previous version's leftovers: the object already points at an instance copy; only backfill the flag.
             markOwned(onboarding, objects, reusedSdcls, ownedSdcls, roleCode);
             return sdlcId;
         }
@@ -682,7 +684,7 @@ public class WorkspaceConfigurationService {
         if (existing != null) {
             if (!Objects.equals(existing.getUrl(), repo.getString("url"))) {
                 throw BizException.keyed(ErrorCode.HARNESS_CONFIGURATION_INVALID, "harness.config.repo_invalid",
-                        new Object[]{name}, "同名仓库地址不一致");
+                        new Object[]{name}, "The repository with the same name has a different URL");
             }
             return existing.getId();
         }
@@ -734,7 +736,7 @@ public class WorkspaceConfigurationService {
         StepVO step = (sdlc.getSteps() == null ? List.<StepVO>of() : sdlc.getSteps()).stream()
                 .filter(item -> stepCode.equals(item.getCode()))
                 .findFirst().orElseThrow(() -> BizException.keyed(ErrorCode.HARNESS_CONFIGURATION_INVALID,
-                        "harness.config.step_unknown", new Object[]{stepCode}, "SDLC 步骤不存在"));
+                        "harness.config.step_unknown", new Object[]{stepCode}, "SDLC step does not exist"));
         UpdateStepRequest request = new UpdateStepRequest();
         request.setInstructionMd(instruction);
         sdlcService.updateStep(ownedSdlcId, step.getId(), request, workspaceId, userId);
@@ -761,7 +763,7 @@ public class WorkspaceConfigurationService {
                 .findFirst().orElse(null);
         if (skill == null) {
             throw BizException.keyed(ErrorCode.HARNESS_CONFIGURATION_INVALID, "harness.readiness.skill_missing",
-                    new Object[]{"-", skillName}, "Skill 不在当前空间");
+                    new Object[]{"-", skillName}, "Skill is not in the current workspace");
         }
         return skill.getId();
     }
@@ -848,21 +850,21 @@ public class WorkspaceConfigurationService {
             JSONObject variable = new JSONObject(map);
             String token = variable.getString("token");
             if (token == null || !tokens.contains(token)) {
-                conflicts.add(conflict("VARIABLE_UNKNOWN", token, "模板未声明该变量"));
+                conflicts.add(conflict("VARIABLE_UNKNOWN", token, "The template does not declare this variable"));
                 continue;
             }
             boolean notApplicable = Boolean.TRUE.equals(variable.getBoolean("notApplicable"));
             String value = variable.getString("value");
             if (notApplicable) {
                 if (variable.getString("reason") == null || variable.getString("reason").isBlank()) {
-                    conflicts.add(conflict("VARIABLE_REASON_REQUIRED", token, "不适用必须说明理由"));
+                    conflicts.add(conflict("VARIABLE_REASON_REQUIRED", token, "Not applicable requires a reason"));
                     continue;
                 }
             } else if (value == null || value.isBlank()) {
-                conflicts.add(conflict("VARIABLE_VALUE_REQUIRED", token, "变量取值不能为空"));
+                conflicts.add(conflict("VARIABLE_VALUE_REQUIRED", token, "Variable value must not be empty"));
                 continue;
             } else if (value.contains("{{")) {
-                conflicts.add(conflict("VARIABLE_UNRESOLVED", token, "取值仍包含未解析占位符"));
+                conflicts.add(conflict("VARIABLE_UNRESOLVED", token, "The value still contains unresolved placeholders"));
                 continue;
             }
             normalizedVariables.add(variable);
@@ -885,12 +887,12 @@ public class WorkspaceConfigurationService {
             String name = repo.getString("name");
             if (name == null || name.isBlank() || name.contains("/") || name.contains("\\")
                     || ".".equals(name) || "..".equals(name)) {
-                conflicts.add(conflict("REPOSITORY_NAME_INVALID", name, "仓库名必须是单段路径"));
+                conflicts.add(conflict("REPOSITORY_NAME_INVALID", name, "Repository name must be a single path segment"));
                 continue;
             }
             if (repo.getString("url") == null || repo.getString("url").isBlank()
                     || repo.getString("defaultBranch") == null || repo.getString("defaultBranch").isBlank()) {
-                conflicts.add(conflict("REPOSITORY_INCOMPLETE", name, "仓库缺少地址或默认分支"));
+                conflicts.add(conflict("REPOSITORY_INCOMPLETE", name, "Repository is missing its URL or default branch"));
                 continue;
             }
             repositories.add(repo);
@@ -914,7 +916,7 @@ public class WorkspaceConfigurationService {
             String from = relation.getString("from");
             String to = relation.getString("to");
             if (from == null || to == null || !knownRepos.containsKey(from) || !knownRepos.containsKey(to)) {
-                conflicts.add(conflict("RELATION_ENDPOINT_UNKNOWN", from, "依赖关系引用了未登记的仓库"));
+                conflicts.add(conflict("RELATION_ENDPOINT_UNKNOWN", from, "The dependency references an unregistered repository"));
                 continue;
             }
             relations.add(relation);
@@ -945,21 +947,21 @@ public class WorkspaceConfigurationService {
             String repoName = permission.getString("repo");
             String permLevel = permission.getString("permLevel");
             if (template.agent(roleCode) == null) {
-                conflicts.add(conflict("PERMISSION_ROLE_UNKNOWN", roleCode, "角色不在模板小队中"));
+                conflicts.add(conflict("PERMISSION_ROLE_UNKNOWN", roleCode, "The role is not in the template squad"));
                 continue;
             }
             if (!knownRepos.containsKey(repoName)) {
-                conflicts.add(conflict("PERMISSION_REPO_UNKNOWN", repoName, "仓库未登记"));
+                conflicts.add(conflict("PERMISSION_REPO_UNKNOWN", repoName, "Repository is not registered"));
                 continue;
             }
             String expected = catalog.repoPermissionFor(roleCode);
             if (expected == null || !expected.equalsIgnoreCase(permLevel)) {
                 conflicts.add(conflict("PERMISSION_LEVEL_MISMATCH", roleCode,
-                        "角色权限应为 " + expected + "，不允许授予更高权限"));
+                        "Role permission must be " + expected + "; higher permissions are not allowed"));
                 continue;
             }
             if (requireAgent && objectId(objects, "agents", roleCode) == null) {
-                conflicts.add(conflict("PERMISSION_AGENT_MISSING", roleCode, "模板尚未创建该数字人"));
+                conflicts.add(conflict("PERMISSION_AGENT_MISSING", roleCode, "The template has not created this agent yet"));
                 continue;
             }
             permission.put("permLevel", expected);
@@ -982,11 +984,11 @@ public class WorkspaceConfigurationService {
             JSONObject binding = new JSONObject(asMap(item));
             String roleCode = binding.getString("roleCode");
             if (template.agent(roleCode) == null) {
-                conflicts.add(conflict("SKILL_BINDING_ROLE_UNKNOWN", roleCode, "角色不在模板小队中"));
+                conflicts.add(conflict("SKILL_BINDING_ROLE_UNKNOWN", roleCode, "The role is not in the template squad"));
                 continue;
             }
             if (binding.getString("skillName") == null || binding.getString("skillName").isBlank()) {
-                conflicts.add(conflict("SKILL_BINDING_NAME_REQUIRED", roleCode, "Skill 名称不能为空"));
+                conflicts.add(conflict("SKILL_BINDING_NAME_REQUIRED", roleCode, "Skill name must not be empty"));
                 continue;
             }
             bindings.add(binding);
@@ -1011,12 +1013,12 @@ public class WorkspaceConfigurationService {
             HarnessAgent agent = template.agent(roleCode);
             if (agent == null || agent.sdlc() == null
                     || agent.sdlc().steps().stream().noneMatch(step -> step.code().equals(stepCode))) {
-                conflicts.add(conflict("SDLC_STEP_UNKNOWN", roleCode, "SDLC 步骤不存在"));
+                conflicts.add(conflict("SDLC_STEP_UNKNOWN", roleCode, "SDLC step does not exist"));
                 continue;
             }
             if (instruction.getString("instructionMd") == null
                     || instruction.getString("instructionMd").isBlank()) {
-                conflicts.add(conflict("SDLC_INSTRUCTION_REQUIRED", roleCode, "SDLC 指令不能为空"));
+                conflicts.add(conflict("SDLC_INSTRUCTION_REQUIRED", roleCode, "SDLC instruction must not be empty"));
                 continue;
             }
             instructions.add(instruction);

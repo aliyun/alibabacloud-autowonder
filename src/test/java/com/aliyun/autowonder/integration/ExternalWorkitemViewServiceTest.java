@@ -30,11 +30,11 @@ class ExternalWorkitemViewServiceTest {
         link.setProvider("AONE");
         link.setExternalProjectId("2087214");
         link.setExternalWorkitemId("84877007");
-        link.setSourceStatusName("处理中");
+        link.setSourceStatusName("In Progress");
         link.setReporterPrincipalId(101L);
         link.setBusinessOwnerPrincipalId(102L);
         link.setPrincipalRelationsJson("""
-                [{"source_key":"collaborators","display_name":"协作者","principal_ids":[103]}]
+                [{"source_key":"collaborators","display_name":"Collaborator","principal_ids":[103]}]
                 """);
         link.setSyncStatus("HEALTHY");
 
@@ -48,11 +48,11 @@ class ExternalWorkitemViewServiceTest {
 
         assertEquals("AONE", result.getProvider());
         assertEquals("84877007", result.getExternalWorkitemId());
-        assertEquals("用户-101", result.getReporter().getDisplayName());
-        assertEquals("用户-102", result.getBusinessOwner().getDisplayName());
+        assertEquals("User-101", result.getReporter().getDisplayName());
+        assertEquals("User-102", result.getBusinessOwner().getDisplayName());
         assertEquals(1, result.getPrincipalRelations().size());
         assertEquals("collaborators", result.getPrincipalRelations().get(0).getSourceKey());
-        assertEquals("用户-103", result.getPrincipalRelations().get(0).getPrincipals().get(0).getDisplayName());
+        assertEquals("User-103", result.getPrincipalRelations().get(0).getPrincipals().get(0).getDisplayName());
     }
 
     @Test
@@ -81,7 +81,7 @@ class ExternalWorkitemViewServiceTest {
         principal.setDisplayName(null);
         when(principalDao.findById(101L)).thenReturn(principal);
 
-        assertEquals("Aone 用户（staffId: 320687）",
+        assertEquals("Aone user (staffId: 320687)",
                 new ExternalWorkitemViewService(linkDao, principalDao).principalName(101L));
     }
 
@@ -91,10 +91,10 @@ class ExternalWorkitemViewServiceTest {
         ExternalPrincipalDao principalDao = mock(ExternalPrincipalDao.class);
         ExternalPrincipalDO principal = principal(101L);
         principal.setSubjectId("320687");
-        principal.setDisplayName("外部用户");
+        principal.setDisplayName("External user");
         when(principalDao.findById(101L)).thenReturn(principal);
 
-        assertEquals("外部用户（Aone · 320687）",
+        assertEquals("External user (Aone · 320687)",
                 new ExternalWorkitemViewService(linkDao, principalDao).principalDisplayName(101L));
     }
 
@@ -119,13 +119,13 @@ class ExternalWorkitemViewServiceTest {
 
         ExternalPrincipalDO reporter = principal(101L);
         reporter.setSubjectId("440501");
-        reporter.setDisplayName("煊童");
+        reporter.setDisplayName("Xuantong");
         when(principalDao.listByIds(anyCollection())).thenReturn(List.of(reporter));
 
         Map<Long, ExternalPrincipalVO> result = new ExternalWorkitemViewService(linkDao, principalDao)
                 .reportersByWorkitem(List.of(anotherProviderLink, withoutReporter, aoneLink));
 
-        assertEquals("煊童", result.get(500L).getDisplayName());
+        assertEquals("Xuantong", result.get(500L).getDisplayName());
         assertEquals("440501", result.get(500L).getSubjectId());
         assertFalse(result.containsKey(501L));
     }
@@ -135,7 +135,7 @@ class ExternalWorkitemViewServiceTest {
         principal.setId(id);
         principal.setProvider("AONE");
         principal.setSubjectId("staff-" + id);
-        principal.setDisplayName("用户-" + id);
+        principal.setDisplayName("User-" + id);
         return principal;
     }
 }

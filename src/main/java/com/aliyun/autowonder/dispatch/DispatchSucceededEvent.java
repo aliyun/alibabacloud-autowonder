@@ -1,6 +1,6 @@
 package com.aliyun.autowonder.dispatch;
 
-/** 派发成功终态后发布（AFTER_COMMIT）；产物上传已完成，监听者可安全固化分享快照。 */
+/** Published after dispatch reaches the succeeded terminal state (AFTER_COMMIT); artifact upload is complete, so listeners can safely finalize the share snapshot. */
 public class DispatchSucceededEvent {
     private final long tenantId;
     private final long workitemId;

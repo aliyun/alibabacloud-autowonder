@@ -87,9 +87,9 @@ describe('chiefOfStaff image rules', () => {
     expect(IMAGE_UPLOAD_MESSAGES.tooMany).toBe('Add up to 10 images.');
     expect(IMAGE_UPLOAD_MESSAGES.totalTooLarge).toBe('Total image size cannot exceed 20 MB.');
     await i18n.changeLanguage('zh-CN');
-    expect(IMAGE_UPLOAD_MESSAGES.unsupportedType).toBe('支持 PNG、JPEG 和 WebP 图片。');
-    expect(IMAGE_UPLOAD_MESSAGES.fileTooLarge).toBe('单张图片不能超过 5 MB');
-    expect(IMAGE_UPLOAD_MESSAGES.tooMany).toBe('最多添加 10 张图片');
-    expect(IMAGE_UPLOAD_MESSAGES.totalTooLarge).toBe('图片总大小不能超过 20 MB');
+    expect(IMAGE_UPLOAD_MESSAGES.unsupportedType).toBe('PNG, JPEG, and WebP images are supported.');
+    expect(IMAGE_UPLOAD_MESSAGES.fileTooLarge).toBe('Each image cannot exceed 5 MB.');
+    expect(IMAGE_UPLOAD_MESSAGES.tooMany).toBe('Add up to 10 images.');
+    expect(IMAGE_UPLOAD_MESSAGES.totalTooLarge).toBe('Total image size cannot exceed 20 MB.');
   });
 });

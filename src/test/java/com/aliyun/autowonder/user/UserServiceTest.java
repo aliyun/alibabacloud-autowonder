@@ -130,7 +130,7 @@ class UserServiceTest {
         if (expired) when(session.getUserIdByRefresh("expired-rt")).thenReturn(null);
         BizException error = assertThrows(BizException.class,
                 () -> svc.refreshAccessToken(expired ? "expired-rt" : " ", 99L));
-        String diagnostic = expired ? "刷新令牌无效或已过期" : "refreshToken 不能为空";
+        String diagnostic = expired ? "Refresh token is invalid or expired." : "refreshToken is required.";
         assertEquals(BizException.class, error.getClass());
         assertEquals(expired ? "10401" : "10001", error.getCode());
         assertEquals(diagnostic, error.getMessage());

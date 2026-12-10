@@ -107,7 +107,7 @@ export async function getHumanAgentSlowTail(params: {
   return resp.data;
 }
 
-/** 仅选中具体类型时才加入 work_type 键；ALL/缺省时 params 与改动前逐键一致。 */
+/** Only add the work_type key when a specific type is selected; for ALL/default the params stay key-for-key identical to before the change. */
 function participationParams(params: { startDate: string; endDate: string; workType?: string }) {
   const query: Record<string, string> = { start_date: params.startDate, end_date: params.endDate };
   if (params.workType && params.workType !== 'ALL') {
@@ -116,7 +116,7 @@ function participationParams(params: { startDate: string; endDate: string; workT
   return query;
 }
 
-/** summary 的工单类型只收敛统计卡；members 明细由后端保持全类型，表格不随类型变化。 */
+/** The workitem type in summary only narrows the stat cards; the backend keeps all types for the members detail, so the table does not change with the type. */
 export async function getMemberDelivery(params: {
   startDate: string;
   endDate: string;

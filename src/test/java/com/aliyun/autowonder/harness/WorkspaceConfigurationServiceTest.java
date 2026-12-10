@@ -101,7 +101,7 @@ class WorkspaceConfigurationServiceTest {
 
     @Test
     void initializationConflictsRenderBothLanguagesWithoutChangingRawFields() {
-        String rawName = "用户's <raw>{0}";
+        String rawName = "User's <raw>{0}";
         Map<String, Object> repo = Map.of("name", "app", "url", "git@example/app", "defaultBranch", "main");
         Map<String, String> permission = Map.of("roleCode", "AW_AUTO_QA", "repo", "app", "permLevel", "WRITE");
         Map<String, String> binding = Map.of("roleCode", "AW_AUTO_QA", "skillName", rawName);
@@ -117,12 +117,12 @@ class WorkspaceConfigurationServiceTest {
                 "SKILL_BINDING_DUPLICATE", "Skill bindings for a role must not be duplicated.",
                 "SKILL_BINDING_MISSING", "The specified Skill does not exist in the current workspace.");
         Map<String, String> chinese = Map.of(
-                "REPOSITORY_DUPLICATE", "仓库名不能重复。",
-                "PERMISSION_DUPLICATE", "角色的仓库权限配置不能重复。",
-                "PERMISSION_REQUIRED", "初始化缺少必需的角色仓库权限。",
-                "RELATION_INVALID", "仓库依赖不能自引用或重复。",
-                "SKILL_BINDING_DUPLICATE", "角色的 Skill 绑定不能重复。",
-                "SKILL_BINDING_MISSING", "指定的 Skill 不在当前空间。");
+                "REPOSITORY_DUPLICATE", "Repository names must be unique.",
+                "PERMISSION_DUPLICATE", "Repository permissions for a role must not be duplicated.",
+                "PERMISSION_REQUIRED", "Initialization is missing required repository permissions for a role.",
+                "RELATION_INVALID", "Repository dependencies must not reference themselves or be duplicated.",
+                "SKILL_BINDING_DUPLICATE", "Skill bindings for a role must not be duplicated.",
+                "SKILL_BINDING_MISSING", "The specified Skill does not exist in the current workspace.");
         try {
             for (java.util.Locale locale : List.of(java.util.Locale.US, java.util.Locale.CHINA)) {
                 org.springframework.context.i18n.LocaleContextHolder.setLocale(locale);
@@ -143,7 +143,7 @@ class WorkspaceConfigurationServiceTest {
                 List<?> empty = (List<?>) service.normalizeInitializationChanges(11L, 110L, onboarding,
                         Map.of("repositories", List.of())).get("conflicts");
                 assertEquals(locale.equals(java.util.Locale.US) ? "Initialization requires at least one repository."
-                        : "初始化必须配置至少一个仓库。", ((Map<?, ?>) empty.get(0)).get("message"));
+                        : "Initialization requires at least one repository.", ((Map<?, ?>) empty.get(0)).get("message"));
             }
         } finally {
             org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();
@@ -229,7 +229,7 @@ class WorkspaceConfigurationServiceTest {
         step.setId(900L);
         step.setSdlcId(400L);
         step.setCode("dev_test_prepare");
-        step.setInstructionMd("执行 " + token + " 完成测试");
+        step.setInstructionMd("Run " + token + " to complete tests");
         sdlc.setSteps(List.of(step));
         when(sdlcService.get(400L)).thenReturn(sdlc);
 
@@ -238,7 +238,7 @@ class WorkspaceConfigurationServiceTest {
                         "changes", Map.of(
                                 "variables", List.of(Map.of("token", token, "value", "mvn -q test")),
                                 "repositories", List.of(Map.of("name", "server", "url", "https://git/x.git",
-                                        "defaultBranch", "master", "description", "服务端")),
+                                        "defaultBranch", "master", "description", "Backend")),
                                 "repoPermissions", List.of(Map.of("roleCode", "AW_AUTO_FS_DEV",
                                         "repo", "server", "permLevel", "WRITE")))));
         assertEquals(List.of(), preview.get("conflicts"));
@@ -250,7 +250,7 @@ class WorkspaceConfigurationServiceTest {
 
         ArgumentCaptor<UpdateStepRequest> captor = ArgumentCaptor.forClass(UpdateStepRequest.class);
         verify(sdlcService).updateStep(eq(400L), eq(900L), captor.capture(), eq(11L), eq(110L));
-        assertEquals("执行 mvn -q test 完成测试", captor.getValue().getInstructionMd());
+        assertEquals("Run mvn -q test to complete tests", captor.getValue().getInstructionMd());
 
         verify(repoService).create(any(), eq(11L), eq(110L));
         verify(agentService).addRepoPerm(eq(300L), any(), eq(11L), eq(110L));
@@ -278,12 +278,12 @@ class WorkspaceConfigurationServiceTest {
 
         SdlcVO reused = new SdlcVO();
         reused.setId(400L);
-        reused.setName("共享全栈流程");
+        reused.setName("Shared full-stack flow");
         StepVO step = new StepVO();
         step.setId(900L);
         step.setSdlcId(400L);
         step.setCode("dev_test_prepare");
-        step.setInstructionMd("执行 " + token + " 完成测试");
+        step.setInstructionMd("Run " + token + " to complete tests");
         reused.setSteps(List.of(step));
         when(sdlcService.get(400L)).thenReturn(reused);
         when(sdlcService.get(800L)).thenReturn(reused);
@@ -317,7 +317,7 @@ class WorkspaceConfigurationServiceTest {
         step.setId(900L);
         step.setSdlcId(400L);
         step.setCode("dev_test_prepare");
-        step.setInstructionMd("执行 mvn -q test 完成测试");
+        step.setInstructionMd("Run mvn -q test to complete tests");
         sdlc.setSteps(List.of(step));
         when(sdlcService.get(400L)).thenReturn(sdlc);
 
@@ -331,7 +331,7 @@ class WorkspaceConfigurationServiceTest {
 
         ArgumentCaptor<UpdateStepRequest> captor = ArgumentCaptor.forClass(UpdateStepRequest.class);
         verify(sdlcService).updateStep(eq(400L), eq(900L), captor.capture(), eq(11L), eq(110L));
-        assertEquals("执行 gradle test 完成测试", captor.getValue().getInstructionMd());
+        assertEquals("Run gradle test to complete tests", captor.getValue().getInstructionMd());
         assertEquals(WorkspaceOnboardingService.STAGE_RUNTIME_PENDING,
                 onboardingService.require(11L, 110L, onboarding.getId()).getStage());
     }
@@ -349,7 +349,7 @@ class WorkspaceConfigurationServiceTest {
         step.setId(900L);
         step.setSdlcId(400L);
         step.setCode("dev_test_prepare");
-        step.setInstructionMd("执行 test 后再跑 test 完成测试");
+        step.setInstructionMd("Run test and then run test again to complete the check");
         sdlc.setSteps(List.of(step));
         when(sdlcService.get(400L)).thenReturn(sdlc);
 
@@ -359,7 +359,7 @@ class WorkspaceConfigurationServiceTest {
         Map<String, Object> run = service.apply(11L, 110L, Map.of(
                 "snapshotId", preview.get("snapshotId"), "snapshotHash", preview.get("snapshotHash")));
         assertEquals("FAILED", run.get("status"));
-        assertTrue(String.valueOf(run.get("failure")).contains("不唯一"));
+        assertTrue(String.valueOf(run.get("failure")).contains("not unique"));
         verify(sdlcService, org.mockito.Mockito.never())
                 .updateStep(eq(400L), eq(900L), any(UpdateStepRequest.class), eq(11L), eq(110L));
     }
@@ -378,25 +378,25 @@ class WorkspaceConfigurationServiceTest {
 
         SdlcVO shared = new SdlcVO();
         shared.setId(400L);
-        shared.setName("共享全栈流程");
+        shared.setName("Shared full-stack flow");
         shared.setStageTimingEnabled(true);
         StepVO sharedStep = new StepVO();
         sharedStep.setId(900L);
         sharedStep.setSdlcId(400L);
         sharedStep.setCode("dev_test_prepare");
-        sharedStep.setInstructionMd("执行 " + token + " 完成测试");
+        sharedStep.setInstructionMd("Run " + token + " to complete tests");
         shared.setSteps(List.of(sharedStep));
         when(sdlcService.get(400L)).thenReturn(shared);
 
         java.util.concurrent.atomic.AtomicReference<SdlcVO> copyView = new java.util.concurrent.atomic.AtomicReference<>();
         SdlcVO copy = new SdlcVO();
         copy.setId(800L);
-        copy.setName("共享全栈流程（实例 " + onboarding.getId() + "）");
+        copy.setName("Shared full-stack flow（实例 " + onboarding.getId() + "）");
         StepVO copyStep = new StepVO();
         copyStep.setId(900L);
         copyStep.setSdlcId(800L);
         copyStep.setCode("dev_test_prepare");
-        copyStep.setInstructionMd("执行 " + token + " 完成测试");
+        copyStep.setInstructionMd("Run " + token + " to complete tests");
         copy.setSteps(List.of(copyStep));
         copyView.set(copy);
         when(sdlcService.get(800L)).thenAnswer(invocation -> copyView.get());
@@ -404,16 +404,16 @@ class WorkspaceConfigurationServiceTest {
         Map<String, Object> first = service.preview(11L, 110L,
                 Map.of("onboardingId", onboarding.getId(),
                         "expectedVersion", onboardingService.require(11L, 110L, onboarding.getId()).getVersion(),
-                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "第一批")))));
+                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "First batch")))));
         Map<String, Object> firstRun = service.apply(11L, 110L, Map.of(
                 "snapshotId", first.get("snapshotId"), "snapshotHash", first.get("snapshotHash")));
         assertEquals("SUCCEEDED", firstRun.get("status"));
-        copyStep.setInstructionMd("执行 第一批 完成测试");
+        copyStep.setInstructionMd("Run First batch to complete tests");
 
         Map<String, Object> second = service.preview(11L, 110L,
                 Map.of("onboardingId", onboarding.getId(),
                         "expectedVersion", onboardingService.require(11L, 110L, onboarding.getId()).getVersion(),
-                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "第二批")))));
+                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "Second batch")))));
         Map<String, Object> secondRun = service.apply(11L, 110L, Map.of(
                 "snapshotId", second.get("snapshotId"), "snapshotHash", second.get("snapshotHash")));
         assertEquals("SUCCEEDED", secondRun.get("status"));
@@ -424,7 +424,7 @@ class WorkspaceConfigurationServiceTest {
         ArgumentCaptor<UpdateStepRequest> captor = ArgumentCaptor.forClass(UpdateStepRequest.class);
         verify(sdlcService, org.mockito.Mockito.times(2))
                 .updateStep(eq(800L), eq(900L), captor.capture(), eq(11L), eq(110L));
-        assertEquals("执行 第二批 完成测试", captor.getAllValues().get(1).getInstructionMd());
+        assertEquals("Run Second batch to complete tests", captor.getAllValues().get(1).getInstructionMd());
         com.aliyun.autowonder.json.JSONObject stored = com.aliyun.autowonder.json.JSON
                 .parseObject(onboardingService.require(11L, 110L, onboarding.getId()).getDraftJson())
                 .getJSONObject("objects");
@@ -555,7 +555,7 @@ class WorkspaceConfigurationServiceTest {
         step.setId(900L);
         step.setSdlcId(400L);
         step.setCode("dev_test_prepare");
-        step.setInstructionMd("原指令");
+        step.setInstructionMd("Original instruction");
         sdlc.setSteps(List.of(step));
         when(sdlcService.get(400L)).thenReturn(sdlc);
         SkillVO skill = new SkillVO();
@@ -577,7 +577,7 @@ class WorkspaceConfigurationServiceTest {
                                 "skillBindings", List.of(Map.of("roleCode", "AW_AUTO_FS_DEV",
                                         "skillName", "deploy-skill")),
                                 "sdlcInstructions", List.of(Map.of("roleCode", "AW_AUTO_FS_DEV",
-                                        "stepCode", "dev_test_prepare", "instructionMd", "自定义指令")))));
+                                        "stepCode", "dev_test_prepare", "instructionMd", "Custom instruction")))));
         assertEquals(List.of(), preview.get("conflicts"));
         Map<String, Object> run = service.apply(11L, 110L,
                 Map.of("snapshotId", preview.get("snapshotId"), "snapshotHash", preview.get("snapshotHash")));
@@ -593,7 +593,7 @@ class WorkspaceConfigurationServiceTest {
         verify(agentService).addSkill(eq(300L), any(), eq(11L), eq(110L));
         ArgumentCaptor<UpdateStepRequest> instruction = ArgumentCaptor.forClass(UpdateStepRequest.class);
         verify(sdlcService).updateStep(eq(400L), eq(900L), instruction.capture(), eq(11L), eq(110L));
-        assertEquals("自定义指令", instruction.getValue().getInstructionMd());
+        assertEquals("Custom instruction", instruction.getValue().getInstructionMd());
     }
 
     @Test
@@ -621,7 +621,7 @@ class WorkspaceConfigurationServiceTest {
         Map<String, Object> failed = service.apply(11L, 110L,
                 Map.of("snapshotId", conflict.get("snapshotId"), "snapshotHash", conflict.get("snapshotHash")));
         assertEquals("FAILED", failed.get("status"));
-        assertTrue(String.valueOf(failed.get("failure")).contains("同名仓库地址不一致"));
+        assertTrue(String.valueOf(failed.get("failure")).contains("has a different URL"));
     }
 
     @Test
@@ -667,19 +667,19 @@ class WorkspaceConfigurationServiceTest {
                 110L, "objects", objects);
         SdlcVO copy = new SdlcVO();
         copy.setId(800L);
-        copy.setName("共享流程（实例 " + onboarding.getId() + "）");
+        copy.setName("Shared flow（实例 " + onboarding.getId() + "）");
         StepVO step = new StepVO();
         step.setId(900L);
         step.setSdlcId(800L);
         step.setCode("dev_test_prepare");
-        step.setInstructionMd("执行 " + token + " 完成测试");
+        step.setInstructionMd("Run " + token + " to complete tests");
         copy.setSteps(List.of(step));
         when(sdlcService.get(800L)).thenReturn(copy);
 
         Map<String, Object> preview = service.preview(11L, 110L,
                 Map.of("onboardingId", onboarding.getId(),
                         "expectedVersion", onboardingService.require(11L, 110L, onboarding.getId()).getVersion(),
-                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "已应用")))));
+                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "Applied")))));
         Map<String, Object> run = service.apply(11L, 110L,
                 Map.of("snapshotId", preview.get("snapshotId"), "snapshotHash", preview.get("snapshotHash")));
         assertEquals("SUCCEEDED", run.get("status"));
@@ -690,9 +690,9 @@ class WorkspaceConfigurationServiceTest {
     @Test
     void appliedValueMissingIsRejected() {
         onboardingService.recordDraftSection(onboardingService.require(11L, 110L, onboarding.getId()),
-                110L, "variables", Map.of(token, Map.of("value", "旧值不存在")));
+                110L, "variables", Map.of(token, Map.of("value", "Old value absent")));
         onboardingService.recordDraftSection(onboardingService.require(11L, 110L, onboarding.getId()),
-                110L, "appliedVariables", Map.of(token, Map.of("value", "旧值不存在",
+                110L, "appliedVariables", Map.of(token, Map.of("value", "Old value absent",
                         "steps", List.of("900"))));
         SdlcVO sdlc = new SdlcVO();
         sdlc.setId(400L);
@@ -700,18 +700,18 @@ class WorkspaceConfigurationServiceTest {
         step.setId(900L);
         step.setSdlcId(400L);
         step.setCode("dev_test_prepare");
-        step.setInstructionMd("执行 与变量无关的指令");
+        step.setInstructionMd("Run an instruction unrelated to the variable");
         sdlc.setSteps(List.of(step));
         when(sdlcService.get(400L)).thenReturn(sdlc);
 
         Map<String, Object> preview = service.preview(11L, 110L,
                 Map.of("onboardingId", onboarding.getId(),
                         "expectedVersion", onboardingService.require(11L, 110L, onboarding.getId()).getVersion(),
-                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "新值")))));
+                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "New value")))));
         Map<String, Object> run = service.apply(11L, 110L,
                 Map.of("snapshotId", preview.get("snapshotId"), "snapshotHash", preview.get("snapshotHash")));
         assertEquals("FAILED", run.get("status"));
-        assertTrue(String.valueOf(run.get("failure")).contains("无法定位"));
+        assertTrue(String.valueOf(run.get("failure")).contains("Cannot locate"));
     }
 
     @Test
@@ -737,7 +737,7 @@ class WorkspaceConfigurationServiceTest {
         Map<String, Object> run = service.apply(11L, 110L,
                 Map.of("snapshotId", preview.get("snapshotId"), "snapshotHash", preview.get("snapshotHash")));
         assertEquals("FAILED", run.get("status"));
-        assertTrue(String.valueOf(run.get("failure")).contains("SDLC 步骤"));
+        assertTrue(String.valueOf(run.get("failure")).contains("SDLC step"));
     }
 
     @Test
@@ -769,23 +769,23 @@ class WorkspaceConfigurationServiceTest {
         onboardingService.recordDraftSection(onboardingService.require(11L, 110L, onboarding.getId()),
                 110L, "objects", objects);
         onboardingService.recordDraftSection(onboardingService.require(11L, 110L, onboarding.getId()),
-                110L, "variables", Map.of(token, Map.of("value", "旧")));
+                110L, "variables", Map.of(token, Map.of("value", "Old")));
         onboardingService.recordDraftSection(onboardingService.require(11L, 110L, onboarding.getId()),
-                110L, "appliedVariables", Map.of(token, Map.of("value", "旧", "steps", "not-a-list")));
+                110L, "appliedVariables", Map.of(token, Map.of("value", "Old", "steps", "not-a-list")));
         SdlcVO sdlc = new SdlcVO();
         sdlc.setId(400L);
         StepVO step = new StepVO();
         step.setId(900L);
         step.setSdlcId(400L);
         step.setCode("dev_test_prepare");
-        step.setInstructionMd("旧 与 旧");
+        step.setInstructionMd("Old and Old");
         sdlc.setSteps(List.of(step));
         when(sdlcService.get(400L)).thenReturn(sdlc);
 
         Map<String, Object> preview = service.preview(11L, 110L,
                 Map.of("onboardingId", onboarding.getId(),
                         "expectedVersion", onboardingService.require(11L, 110L, onboarding.getId()).getVersion(),
-                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "新")))));
+                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "New")))));
         Map<String, Object> run = service.apply(11L, 110L,
                 Map.of("snapshotId", preview.get("snapshotId"), "snapshotHash", preview.get("snapshotHash")));
         assertEquals("SUCCEEDED", run.get("status"));
@@ -810,11 +810,11 @@ class WorkspaceConfigurationServiceTest {
         Map<String, Object> preview = service.preview(11L, 110L,
                 Map.of("onboardingId", onboarding.getId(),
                         "expectedVersion", onboardingService.require(11L, 110L, onboarding.getId()).getVersion(),
-                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "新")))));
+                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "New")))));
         Map<String, Object> run = service.apply(11L, 110L,
                 Map.of("snapshotId", preview.get("snapshotId"), "snapshotHash", preview.get("snapshotHash")));
         assertEquals("FAILED", run.get("status"));
-        assertTrue(String.valueOf(run.get("failure")).contains("流程不存在"));
+        assertTrue(String.valueOf(run.get("failure")).contains("The flow does not exist"));
     }
 
     @Test
@@ -851,7 +851,7 @@ class WorkspaceConfigurationServiceTest {
         Map<String, Object> preview = service.preview(11L, 110L,
                 Map.of("onboardingId", onboarding.getId(),
                         "expectedVersion", onboardingService.require(11L, 110L, onboarding.getId()).getVersion(),
-                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "新")))));
+                        "changes", Map.of("variables", List.of(Map.of("token", token, "value", "New")))));
         Map<String, Object> run = service.apply(11L, 110L,
                 Map.of("snapshotId", preview.get("snapshotId"), "snapshotHash", preview.get("snapshotHash")));
         assertEquals("SUCCEEDED", run.get("status"));
@@ -875,7 +875,7 @@ class WorkspaceConfigurationServiceTest {
         return conflicts.get(0);
     }
 
-    /** 小工具：只读草稿 JSON 中的标志位，避免测试直接依赖完整结构。 */
+    /** Helper: reads flag bits from the draft JSON so tests do not depend on the full structure directly. */
     private static final class JSONObjectView {
         private final com.aliyun.autowonder.json.JSONObject draft;
 

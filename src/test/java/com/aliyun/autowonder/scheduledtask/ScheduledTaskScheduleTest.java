@@ -209,10 +209,10 @@ class ScheduledTaskScheduleTest {
                 t -> t.setMisfirePolicy("UNKNOWN"), t -> t.setStartDeadlineSeconds(0),
                 t -> t.setAffinityTimeoutSeconds(null),
                 t -> { t.setSessionMode("CONTINUOUS"); t.setAffinityTimeoutSeconds(0); });
-        String[] diagnostics = {"任务名称不能为空且不能超过 256 个字符", "任务指令不能为空或过长", "小队和初始 Agent ID 必须为正数",
-                "timezone 不能为空", "ONCE 必须且只能设置 runAt", "CRON 必须且只能设置 cronExpression", "scheduleType 仅支持 ONCE/CRON",
-                "sessionMode 不合法", "overlapPolicy 不合法", "CONTINUOUS 模式不能并行执行", "misfirePolicy 不合法",
-                "startDeadlineSeconds 必须为正数", "affinityTimeoutSeconds 不能为空", "CONTINUOUS 模式的 affinityTimeoutSeconds 必须为正数"};
+        String[] diagnostics = {"Task name is required and must not exceed 256 characters", "Task instruction is required and must not exceed the size limit", "Squad and initial Agent IDs must be positive",
+                "timezone is required", "ONCE requires only runAt", "CRON requires only cronExpression", "scheduleType supports only ONCE/CRON",
+                "sessionMode is invalid", "overlapPolicy is invalid", "CONTINUOUS mode cannot run in parallel", "misfirePolicy is invalid",
+                "startDeadlineSeconds must be positive", "affinityTimeoutSeconds is required", "affinityTimeoutSeconds must be positive in CONTINUOUS mode"};
         String[] english = {"Task name is required and must not exceed 256 characters", "Task instruction is required and must not exceed the size limit",
                 "Squad and initial Agent IDs must be positive", "timezone is required", "ONCE requires only runAt", "CRON requires only cronExpression",
                 "scheduleType supports only ONCE/CRON", "sessionMode is invalid", "overlapPolicy is invalid", "CONTINUOUS mode cannot run in parallel",
@@ -228,13 +228,13 @@ class ScheduledTaskScheduleTest {
     @Test
     void nullDefinitionAndPreviewCountRenderSpecificBoundaryReasons() {
         assertBilingual(assertThrows(BizException.class, () -> ScheduledTaskValidator.validateDefinition(null, schedule)),
-                "任务定义不能为空", "Task definition is required");
+                "Task definition is required", "Task definition is required");
     }
 
     @Test
     void previewCountKeepsItsSpecificBounds() {
         assertBilingual(assertThrows(BizException.class, () -> schedule.preview("0 0 2 * * *", "UTC", Instant.EPOCH, 101)),
-                "预览次数必须在 1 到 100 之间", "Preview count must be between 1 and 100");
+                "Preview count must be between 1 and 100", "Preview count must be between 1 and 100");
     }
 
     private void assertBilingual(BizException failure, String diagnostic, String english) {

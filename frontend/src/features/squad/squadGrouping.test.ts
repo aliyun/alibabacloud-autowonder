@@ -17,20 +17,20 @@ const readSquadIds = (row: Row) => row.squadIds;
 describe('buildSquadNameById', () => {
   it('indexes squads by id', () => {
     const nameById = buildSquadNameById([
-      { value: 7, label: '前端小队' },
-      { value: 8, label: '测试小队' },
+      { value: 7, label: 'Frontend squad' },
+      { value: 8, label: 'Test squad' },
     ]);
 
-    expect(nameById.get(7)).toBe('前端小队');
-    expect(nameById.get(8)).toBe('测试小队');
+    expect(nameById.get(7)).toBe('Frontend squad');
+    expect(nameById.get(8)).toBe('Test squad');
     expect(nameById.size).toBe(2);
   });
 
   it('skips entries without a usable id or label', () => {
     const nameById = buildSquadNameById([
       { value: 7, label: '' },
-      { value: null as unknown as number, label: '无 id' },
-      { value: 9, label: '有效' },
+      { value: null as unknown as number, label: 'No id' },
+      { value: 9, label: 'Valid' },
     ]);
 
     expect([...nameById.keys()]).toEqual([9]);
@@ -67,7 +67,7 @@ describe('groupBySquad', () => {
     const groups = groupBySquad(
       [{ id: 1, squadIds: [7, 7, 7] }],
       readSquadIds,
-      buildSquadNameById([{ value: 7, label: '前端小队' }]),
+      buildSquadNameById([{ value: 7, label: 'Frontend squad' }]),
     );
 
     expect(groups).toHaveLength(1);
@@ -77,7 +77,7 @@ describe('groupBySquad', () => {
   it('keeps a squad whose name could not be resolved instead of hiding it', () => {
     const groups = groupBySquad([{ id: 1, squadIds: [42] }], readSquadIds, new Map());
 
-    expect(groups[0].label).toBe('小队 #42');
+    expect(groups[0].label).toBe('Squad #42');
     expect(groups[0].squadId).toBe(42);
     expect(groups[0].key).toBe('squad-42');
   });
@@ -86,10 +86,10 @@ describe('groupBySquad', () => {
     const groups = groupBySquad(
       [{ id: 1 }, { id: 2, squadIds: [8] }, { id: 3, squadIds: [7] }],
       readSquadIds,
-      buildSquadNameById([{ value: 7, label: 'B 队' }, { value: 8, label: 'A 队' }]),
+      buildSquadNameById([{ value: 7, label: 'Squad B' }, { value: 8, label: 'Squad A' }]),
     );
 
-    expect(groups.map((group) => group.label)).toEqual(['A 队', 'B 队', getUnsquadedLabel()]);
+    expect(groups.map((group) => group.label)).toEqual(['Squad A', 'Squad B', getUnsquadedLabel()]);
     expect(groups[2].items.map((row) => row.id)).toEqual([1]);
   });
 
@@ -109,12 +109,12 @@ describe('groupBySquad', () => {
 it('uses the current locale without changing keys, memberships or authored names', async () => {
   const rows = [{ id: 1 }, { id: 2, squadIds: [42] }, { id: 3, squadIds: [7] }];
   await i18n.changeLanguage('zh-CN');
-  const zh = groupBySquad(rows, readSquadIds, new Map([[7, '<b>自定义小队</b>']]));
+  const zh = groupBySquad(rows, readSquadIds, new Map([[7, '<b>Custom squad</b>']]));
   await i18n.changeLanguage('en-US');
-  const en = groupBySquad(rows, readSquadIds, new Map([[7, '<b>自定义小队</b>']]));
+  const en = groupBySquad(rows, readSquadIds, new Map([[7, '<b>Custom squad</b>']]));
   expect(en.find(group => group.key === 'squad-unsquaded')?.label).toBe('Ungrouped');
   expect(en.find(group => group.key === 'squad-42')?.label).toBe('Squad #42');
-  expect(en.find(group => group.key === 'squad-7')?.label).toBe('<b>自定义小队</b>');
+  expect(en.find(group => group.key === 'squad-7')?.label).toBe('<b>Custom squad</b>');
   expect(en.map(({ key, items }) => [key, items])).toEqual(zh.map(({ key, items }) => [key, items]));
   await i18n.changeLanguage('zh-CN');
 });

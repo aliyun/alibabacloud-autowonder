@@ -41,7 +41,7 @@ export function WorkitemActionBar({
   const priorityMeta = getPriorityMeta(priority);
   const menuLabel = (label: string, pending?: boolean, reason?: string | null) => (
     reason ? <Tooltip title={reason} trigger={['hover', 'focus']}>
-      {/* 提示可聚焦但不参与菜单按键激活，避免 Enter 触发禁用项。 */}
+      {/* The hint is focusable but does not participate in menu key activation, avoiding Enter triggering a disabled item. */}
       <span tabIndex={0} aria-label={reason} onKeyDown={(event) => event.stopPropagation()}>{label}</span>
     </Tooltip> : <span>{pending ? <Spin size="small" /> : null}{label}</span>
   );

@@ -12,10 +12,10 @@ public interface WorkitemDuplicateCheckDao {
 
     WorkitemDuplicateCheckDO findById(@Param("tenantId") long tenantId, @Param("id") long id);
 
-    /** 后台任务扫描按 id 取行，行自带 tenant_id，不再叠加租户条件。 */
+    /** Background task scans fetch rows by id; the row carries tenant_id, so no extra tenant condition is applied. */
     WorkitemDuplicateCheckDO findByIdGlobal(@Param("id") long id);
 
-    /** 同一操作者、同一表单会话、同一标题指纹的最近一条记录，用于请求去重。 */
+    /** Latest record for the same operator, form session and title fingerprint, used for request deduplication. */
     WorkitemDuplicateCheckDO findLive(@Param("tenantId") long tenantId,
             @Param("operatorId") long operatorId,
             @Param("formRequestId") String formRequestId,
@@ -23,47 +23,47 @@ public interface WorkitemDuplicateCheckDao {
 
     long countActiveByTenant(@Param("tenantId") long tenantId);
 
-    /** 全局在途任务数；准入在开关行互斥区内检查，避免并发突破上限。 */
+    /** Global in-flight task count; admission is checked inside the switch-row mutex to avoid concurrent overshoot of the limit. */
     long countActiveGlobal();
 
-    /** 锁定全局开关行并返回 enabled；缺行返回 null（等价关闭）。 */
+    /** Lock the global switch row and return enabled; null when the row is missing (equivalent to off). */
     Integer lockSwitchEnabled(@Param("switchKey") String switchKey);
 
-    /** 待处理或租约已过期的任务；从 afterId 之后继续，跨轮游标避免低 id 长期占用。 */
+    /** Pending tasks or tasks whose lease expired; continue after afterId, with a cross-round cursor so low ids do not hog the queue. */
     List<Long> listDueIds(@Param("afterId") long afterId, @Param("now") Date now,
             @Param("limit") int limit);
 
     List<Long> listExpiredIds(@Param("now") Date now, @Param("limit") int limit);
 
-    /** CAS 领取：只有持有当前领取代次且 PENDING/租约过期的 RUNNING 行能被领取。 */
+    /** CAS claim: only rows holding the current claim attempt that are PENDING or RUNNING with an expired lease can be claimed. */
     int claim(@Param("id") long id, @Param("expectedAttempt") int expectedAttempt,
             @Param("leaseUntil") Date leaseUntil, @Param("now") Date now);
 
-    /** CAS 持久化固定快照；快照一旦存在不可替换。 */
+    /** CAS persist the fixed snapshot; once a snapshot exists it cannot be replaced. */
     int saveSnapshot(@Param("id") long id, @Param("expectedAttempt") int expectedAttempt,
             @Param("candidateSnapshotJson") String candidateSnapshotJson,
             @Param("candidateTotal") int candidateTotal, @Param("now") Date now);
 
-    /** 释放租约等待下一次轮询；仍要求持有当前领取代次。 */
+    /** Release the lease and wait for the next poll; still requires holding the current claim attempt. */
     int releaseLease(@Param("id") long id, @Param("expectedAttempt") int expectedAttempt);
 
-    /** 终态 CAS：必须持有当前领取代次；SUCCEEDED 还要求未到总截止。 */
+    /** Terminal-state CAS: must hold the current claim attempt; SUCCEEDED additionally requires the overall deadline not passed. */
     int finish(@Param("id") long id, @Param("expectedAttempt") int expectedAttempt,
             @Param("status") String status, @Param("matchJson") String matchJson,
             @Param("error") String error, @Param("now") Date now);
 
-    /** 超时终态：只收敛已到期活跃行，不要求调用方持有领取代次。 */
+    /** Timeout terminal state: only converges active rows past their deadline; does not require the caller to hold the claim attempt. */
     int expire(@Param("id") long id, @Param("error") String error, @Param("now") Date now);
 
     List<Long> listCancelPendingIds(@Param("limit") int limit);
 
-    /** 条件领取一次取消待办；返回 1 的实例负责尽力取消。 */
+    /** Conditionally claim a cancel-pending item once; the instance that gets 1 is responsible for best-effort cancellation. */
     int claimCancelPending(@Param("id") long id);
 
     int cancelActiveByWorkitem(@Param("tenantId") long tenantId,
             @Param("workitemId") long workitemId, @Param("operatorId") long operatorId);
 
-    /** 同一表单会话内标题已变化：旧标题的在途检测作废。 */
+    /** Title changed within the same form session: in-flight checks for the old title are voided. */
     int cancelActiveByForm(@Param("tenantId") long tenantId, @Param("operatorId") long operatorId,
             @Param("formRequestId") String formRequestId, @Param("exceptId") long exceptId);
 
@@ -71,7 +71,7 @@ public interface WorkitemDuplicateCheckDao {
 
     int deleteByIds(@Param("ids") java.util.Collection<Long> ids);
 
-    /** 检测会话识别：平台内部会话且其 channel_conversation_id 关联本空间的任务 request_id。 */
+    /** Check-session identification: a platform-internal conversation whose channel_conversation_id links to a task request_id in this workspace. */
     long countIntentConversations(@Param("tenantId") long tenantId,
             @Param("conversationId") long conversationId);
 }

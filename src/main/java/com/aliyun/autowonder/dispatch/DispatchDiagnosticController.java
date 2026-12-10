@@ -12,7 +12,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/dispatches/{dispatchId}/diagnostics")
 @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY,
-        action = "查看调度运行轨迹", actionKey = "access.action.view_dispatch_runtime_traces")
+        action = "view dispatch runtime traces", actionKey = "access.action.view_dispatch_runtime_traces")
 public class DispatchDiagnosticController {
     private final DispatchDiagnosticService service;
     public DispatchDiagnosticController(DispatchDiagnosticService service) { this.service = service; }

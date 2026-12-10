@@ -82,7 +82,7 @@ public class ScheduledTaskRunDeliveryProgressService {
 
         // 7. Calculate total duration: sum of pure agent dispatch durations.
         // Run wall-clock (startedAt→finishedAt) includes non-agent gaps between steps
-        // and must not be displayed as "Agents耗时".
+        // and must not be displayed as "Agents duration".
         long totalDurationMs = 0;
         boolean hasAnyDuration = false;
         for (DispatchDO dispatch : dispatches) {
@@ -157,15 +157,15 @@ public class ScheduledTaskRunDeliveryProgressService {
         return Math.max(0L, dispatch.getGmtModified().getTime() - dispatch.getGmtCreate().getTime());
     }
 
-    // 交互型 dispatch 不承载 SDLC 阶段，不产出阶段快照（口径同 WorkitemService.isInteractionDispatch）。
+    // Interaction dispatches carry no SDLC stages and produce no stage snapshot (same scope as WorkitemService.isInteractionDispatch).
     private boolean isInteractionDispatch(DispatchDO dispatch) {
         return dispatch != null && ("SIDE_INTERACTION".equals(dispatch.getResumeMode())
                 || "CANONICAL_INTERACTION".equals(dispatch.getResumeMode())
                 || "COMMENT_INTERACTION".equals(dispatch.getResumeMode()));
     }
 
-    // 前端仅识别小写展示态（见 WorkitemService.resolveAgentProgressStatus 同口径），
-    // 直接透传 run 状态枚举会导致已完成数字人被回退显示为「未执行」。
+    // The frontend only recognizes lowercase display states (same scope as WorkitemService.resolveAgentProgressStatus);
+    // passing the run status enum through directly would make finished agents fall back to displaying as "Not run".
     private String resolveAgentProgressStatus(List<DeliveryStepVO> steps) {
         boolean hasPaused = steps.stream().anyMatch(s -> "paused".equals(s.getStatus()));
         if (hasPaused) {
@@ -366,7 +366,7 @@ public class ScheduledTaskRunDeliveryProgressService {
                                             def.setId(stepObj.getLong("id"));
                                             def.setCode(stepObj.getString("code"));
                                             def.setName(stepObj.getString("name"));
-                                            // 快照里的步骤没有 stepOrder，事件只能按 id/code/name 归位；补序号保证顺序稳定。
+                                            // Steps in the snapshot have no stepOrder; events can only be matched by id/code/name. Fill in sequence numbers to keep the order stable.
                                             def.setStepOrder(i + 1);
                                             defs.add(def);
                                         }

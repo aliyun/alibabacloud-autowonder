@@ -13,15 +13,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 用户级偏好读写。userId 一律由调用方从登录上下文传入、且参与每一条 DAO 语句的过滤，
- * 因此单个用户无法读写到他人的配置。
+ * Reads and writes user-level preferences. userId is always passed in by the caller from the login context and
+ * participates in the filter of every DAO statement, so a user cannot read or write anyone else's settings.
  */
 @Service
 public class UserSettingService {
 
-    /** 与 user_setting.setting_key VARCHAR(128) 对齐。 */
+    /** Aligned with user_setting.setting_key VARCHAR(128). */
     static final int MAX_KEY_LENGTH = 128;
-    /** 偏好是轻量值；给上限以免 JSON 列被当成通用对象存储塞入超大内容。 */
+    /** Preferences are lightweight values; cap the size so the JSON column is not abused as general object storage for huge content. */
     static final int MAX_VALUE_JSON_LENGTH = 65536;
 
     private final UserSettingDao userSettingDao;
@@ -44,7 +44,7 @@ public class UserSettingService {
         return Locale.CHINA;
     }
 
-    /** 未设置过时返回 key 有值、valueJson 为 null 的 VO，调用方无需区分「无记录」与「无响应」。 */
+    /** When never set, returns a VO with the key populated and valueJson null, so callers need not distinguish "no record" from "no response". */
     public UserSettingVO get(long userId, String key) {
         validateKey(key);
         return toVO(key, userSettingDao.findLive(userId, key));
@@ -73,9 +73,10 @@ public class UserSettingService {
             try {
                 userSettingDao.insert(row);
             } catch (DuplicateKeyException e) {
-                // 并发首写：两个请求同时查不到已有行、都走 insert，后到者撞 uk_user_setting。
-                // 唯一键就是 (user_id, setting_key)，转成对同一行的 update 即幂等落库，
-                // 不把并发竞争放大成 500（工单 55511 交付评审已提示该竞争）。
+                // Concurrent first write: two requests both find no existing row and both insert; the later one
+                // collides with uk_user_setting. The unique key is exactly (user_id, setting_key), so converting to
+                // an update of the same row persists idempotently instead of amplifying the race into a 500
+                // (the delivery review of work item 55511 already flagged this race).
                 UserSettingDO raced = userSettingDao.findByUk(userId, key);
                 if (raced == null) {
                     throw e;
@@ -91,7 +92,7 @@ public class UserSettingService {
         return vo;
     }
 
-    /** 幂等：删除不存在的 key 直接返回，方便前端把「恢复默认」实现成一次 delete。 */
+    /** Idempotent: deleting a nonexistent key returns immediately, so the frontend can implement "restore defaults" as a single delete. */
     @Transactional
     public void delete(long userId, String key) {
         validateKey(key);
@@ -109,8 +110,9 @@ public class UserSettingService {
     }
 
     /**
-     * 入库前先按 JSON 解析一次：value_json 是 MySQL JSON 列，非法文本会让 INSERT 抛原生
-     * SQL 异常变成 500，这里提前转成可读的参数错误。null 表示清空取值，是合法输入。
+     * Parse as JSON once before persisting: value_json is a MySQL JSON column, and invalid text would make the
+     * INSERT throw a raw SQL exception and surface as a 500; convert it to a readable parameter error up front.
+     * null means clearing the value and is valid input.
      */
     private String normalizeValueJson(String valueJson) {
         if (valueJson == null) {

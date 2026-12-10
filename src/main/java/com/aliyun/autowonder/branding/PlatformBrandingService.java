@@ -102,10 +102,10 @@ public class PlatformBrandingService {
 
     public PlatformBrandingVO update(Long userId, UpdatePlatformBrandingRequest request) {
         PlatformBrandingDO next = new PlatformBrandingDO();
-        next.setPlatformName(nonBlank(request.getPlatformName(), "branding.platform_name_required", "平台名称不能为空", 128));
+        next.setPlatformName(nonBlank(request.getPlatformName(), "branding.platform_name_required", "Platform name is required", 128));
         next.setThemeKey(validateThemeKey(request.getThemeKey()));
         next.setPrimaryColor(validatePrimaryColor(request.getPrimaryColor()));
-        next.setDomain(normalizeOptionalUrl(request.getDomain(), "branding.domain_invalid", "域名格式不合法"));
+        next.setDomain(normalizeOptionalUrl(request.getDomain(), "branding.domain_invalid", "Invalid domain format"));
         next.setModifierId(userId);
         int updated = brandingDao.update(next);
         if (updated == 0) {
@@ -116,15 +116,15 @@ public class PlatformBrandingService {
 
     public LogoUploadVO uploadLogo(Long userId, MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.logo_required", null, "Logo 文件不能为空");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.logo_required", null, "Logo file is required");
         }
         if (file.getSize() > MAX_LOGO_SIZE) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.logo_size_limit", null, "Logo 文件不能超过 512 KB");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.logo_size_limit", null, "Logo file must not exceed 512 KB");
         }
         String contentType = normalizeContentType(file.getContentType());
         String ext = LOGO_EXTENSIONS.get(contentType);
         if (ext == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.logo_format", null, "Logo 仅支持 PNG、JPG/JPEG、WebP、SVG、GIF、ICO、AVIF");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.logo_format", null, "Logo supports only PNG, JPG/JPEG, WebP, SVG, GIF, ICO, and AVIF");
         }
         try {
             String key = "platform/branding/logo-" + System.currentTimeMillis() + ext;
@@ -143,7 +143,7 @@ public class PlatformBrandingService {
         } catch (BizException e) {
             throw e;
         } catch (Exception e) {
-            throw BizException.keyed(ErrorCode.STORAGE_ERROR, "branding.logo_upload_failed", null, "Logo 上传失败");
+            throw BizException.keyed(ErrorCode.STORAGE_ERROR, "branding.logo_upload_failed", null, "Logo upload failed");
         }
     }
 
@@ -249,7 +249,7 @@ public class PlatformBrandingService {
     private static String validateThemeKey(String value) {
         String trimmed = value == null ? "" : value.trim();
         if (!THEME_KEYS.contains(trimmed)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.theme_invalid", null, "主题配色不合法");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.theme_invalid", null, "Invalid theme palette");
         }
         return trimmed;
     }
@@ -257,7 +257,7 @@ public class PlatformBrandingService {
     private static String validatePrimaryColor(String value) {
         String trimmed = value == null ? "" : value.trim();
         if (!trimmed.matches("^#[0-9a-fA-F]{6}$")) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.color_invalid", null, "主题颜色格式不合法");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "branding.color_invalid", null, "Invalid theme color format");
         }
         return trimmed.toLowerCase();
     }

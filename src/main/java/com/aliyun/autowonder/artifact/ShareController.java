@@ -20,8 +20,9 @@ import java.text.SimpleDateFormat;
 import java.util.List;
 
 /**
- * 对外免登录只读分享入口（AuthFilter 按令牌形态放行）。令牌不可猜（256-bit 随机），
- * 内容仅含经 expose 工具显式暴露的产物；浏览器使用沙箱预览，原始 HTML 一律以附件下载。
+ * Login-free read-only external share entry point (AuthFilter lets requests through based on token
+ * shape). Tokens are unguessable (256-bit random); content includes only artifacts explicitly exposed
+ * via the expose tool. Browsers use sandboxed previews; raw HTML is always downloaded as an attachment.
  */
 @RestController
 public class ShareController {
@@ -55,9 +56,9 @@ public class ShareController {
                     .header(HttpHeaders.RETRY_AFTER, "5")
                     .body(("<!doctype html><html lang=\"" + htmlLanguage() + "\"><meta charset=\"utf-8\">"
                             + "<meta http-equiv=\"refresh\" content=\"5\"><title>"
-                            + htmlMessage("artifact.share_page.pending_title", null, "产物生成中") + "</title>"
+                            + htmlMessage("artifact.share_page.pending_title", null, "Artifact generation in progress") + "</title>"
                             + "<p>" + htmlMessage("artifact.share_page.pending_body", null,
-                            "产物正在生成，执行成功并校验通过后可读取。此页面会自动刷新。") + "</p></html>")
+                            "The artifact is being generated. It will be available after execution succeeds and verification passes. This page refreshes automatically.") + "</p></html>")
                             .getBytes(StandardCharsets.UTF_8));
         }
         if (!"SHARED".equals(request.getStatus()) || request.getArtifactId() == null) return notFoundBytes();
@@ -147,7 +148,7 @@ public class ShareController {
             if (!download && accept.contains("text/html")) return previewPage(token, "artifacts", artifactId);
             byte[] bytes = shareService.loadContent(artifact);
             String fileName = ExternalArtifactShareService.logicalName(artifact.getName());
-            // 文件名里的路径分隔符跨浏览器保存行为不一，统一压平
+            // Path separators in file names save inconsistently across browsers; flatten them uniformly
             String downloadName = fileName.replace('/', '_');
             MediaType contentType = contentType(fileName);
             boolean inline = !download && isInlineType(fileName);
@@ -176,26 +177,26 @@ public class ShareController {
                 .append("<h2 style=\"margin-bottom:4px\">").append(HtmlUtils.htmlEscape(title)).append("</h2>")
                 .append("<p style=\"color:#57606a;font-size:13px\">")
                 .append(htmlMessage("artifact.share_page.summary", new Object[]{artifacts.size()},
-                        "AutoWonder 对外只读产物（" + artifacts.size() + "）· 仅含已授权公开的结论文件"))
+                        "AutoWonder read-only shared artifacts (" + artifacts.size() + ") · Only authorized public conclusion files are included"))
                 .append("</p>");
         if (artifacts.isEmpty()) {
-            html.append("<p>").append(htmlMessage("artifact.share_page.empty", null, "暂无对外公开的产物。"))
+            html.append("<p>").append(htmlMessage("artifact.share_page.empty", null, "No artifacts have been shared publicly."))
                     .append("</p></body></html>");
             return html.toString();
         }
         html.append("<table style=\"border-collapse:collapse;width:100%;font-size:14px\">")
                 .append("<tr style=\"text-align:left;color:#57606a\">")
                 .append("<th style=\"padding:8px;border-bottom:1px solid #d0d7de\">")
-                .append(htmlMessage("artifact.share_page.file", null, "文件"))
+                .append(htmlMessage("artifact.share_page.file", null, "File"))
                 .append("</th>")
                 .append("<th style=\"padding:8px;border-bottom:1px solid #d0d7de\">")
-                .append(htmlMessage("artifact.share_page.type", null, "类型"))
+                .append(htmlMessage("artifact.share_page.type", null, "Type"))
                 .append("</th>")
                 .append("<th style=\"padding:8px;border-bottom:1px solid #d0d7de\">")
-                .append(htmlMessage("artifact.share_page.size", null, "大小"))
+                .append(htmlMessage("artifact.share_page.size", null, "Size"))
                 .append("</th>")
                 .append("<th style=\"padding:8px;border-bottom:1px solid #d0d7de\">")
-                .append(htmlMessage("artifact.share_page.published_at", null, "发布时间"))
+                .append(htmlMessage("artifact.share_page.published_at", null, "Published at"))
                 .append("</th></tr>");
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm");
         for (ArtifactDO artifact : artifacts) {
@@ -207,7 +208,7 @@ public class ShareController {
                     .append(HtmlUtils.htmlEscape(name)).append("</a>")
                     .append(" <a style=\"font-size:12px;color:#57606a\" href=\"").append(url)
                     .append("?download=1\">")
-                    .append(htmlMessage("artifact.share_page.download", null, "下载"))
+                    .append(htmlMessage("artifact.share_page.download", null, "Download"))
                     .append("</a></td>")
                     .append("<td style=\"padding:8px;border-bottom:1px solid #d8dee4\">")
                     .append(HtmlUtils.htmlEscape(artifact.getType() == null ? "" : artifact.getType()))
@@ -303,7 +304,7 @@ public class ShareController {
                     .contentType(MediaType.valueOf("text/plain;charset=UTF-8"))
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header("X-Content-Type-Options", "nosniff")
-                .body(SystemMessages.render("artifact.share_page.not_found", null, "链接无效或产物已下线"));
+                .body(SystemMessages.render("artifact.share_page.not_found", null, "This link is invalid or the artifact is no longer available"));
     }
 
     private ResponseEntity<byte[]> notFoundBytes() {
@@ -311,7 +312,7 @@ public class ShareController {
                 .contentType(MediaType.valueOf("text/plain;charset=UTF-8"))
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header("X-Content-Type-Options", "nosniff")
-                .body(SystemMessages.render("artifact.share_page.not_found", null, "链接无效或产物已下线")
+                .body(SystemMessages.render("artifact.share_page.not_found", null, "This link is invalid or the artifact is no longer available")
                         .getBytes(StandardCharsets.UTF_8));
     }
 }

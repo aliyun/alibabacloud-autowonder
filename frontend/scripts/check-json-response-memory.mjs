@@ -10,6 +10,8 @@ const parsed = ts.createSourceFile('converter.ts', source, ts.ScriptTarget.Lates
 const declaration = parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'protectBigInts');
 assert.ok(declaration, 'production converter must exist');
 const compiled = ts.transpileModule(declaration.getText(parsed), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
+// The non-ASCII prefix below is deliberate: it keeps the fixture string two-byte in V8,
+// which the memory budget depends on; do not replace it with ASCII text.
 const fixtures = `
 const assert = require('node:assert/strict');
 const body = '正文\\\\\\"abcd'.repeat(1024 * 1024);

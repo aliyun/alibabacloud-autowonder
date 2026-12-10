@@ -25,7 +25,7 @@ public class FeishuInbox {
     private static final String FEISHU = "FEISHU";
     private static final String MODE_LEGACY = "LEGACY";
     private static final String MODE_SHARED = "SHARED";
-    private static final String ROUTE_CHANGED = "路由已变更，消息未处理";
+    private static final String ROUTE_CHANGED = "The route has changed; the message was not processed";
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final FeishuBindingDao bindings;
@@ -316,7 +316,7 @@ public class FeishuInbox {
                 dispatch(binding, json.readTree(row.payload()), snapshot);
                 finish(row, "DONE", null);
             } catch (Exception failure) {
-                String error = "飞书消息处理失败，请检查应用凭据、权限和数字人的在线执行器";
+                String error = "Feishu message processing failed; check the application credentials, permissions, and the Agent's online executor";
                 LOG.warn("Feishu inbox delivery failed bindingId={} inboxId={} attempt={} errorType={}", row.bindingId(), row.id(), row.attempts() + 1, failure.getClass().getSimpleName());
                 if (binding != null) bindings.health(binding, error);
                 finish(row, row.attempts() >= 4 ? "FAILED" : "PENDING", error);

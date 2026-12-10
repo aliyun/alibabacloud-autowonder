@@ -59,7 +59,7 @@ class RequirementDeliveryServiceTest {
     private static RequirementDeliveryService.DeliveredRequirement row(long id, Date deliveredAt, Date startedAt) {
         var row = new RequirementDeliveryService.DeliveredRequirement();
         row.setWorkitemId(id);
-        row.setTitle("需求 " + id);
+        row.setTitle("Requirement " + id);
         row.setDeliveredAt(deliveredAt);
         row.setDeliveryStartedAt(startedAt);
         return row;
@@ -162,7 +162,7 @@ class RequirementDeliveryServiceTest {
 
         RequirementDeliveryVO.Sample met = vo.getSamples().get(0);
         assertEquals(10L, met.getWorkitemId());
-        assertEquals("需求 10", met.getTitle());
+        assertEquals("Requirement 10", met.getTitle());
         assertEquals("2026-01-05T02:00:00Z", met.getDeliveredAt());
         assertEquals("2026-01-04T16:00:00Z", met.getDeliveryStartedAt());
         assertEquals(36000L, met.getDurationSeconds());
@@ -270,7 +270,7 @@ class RequirementDeliveryServiceTest {
         assertEquals("2026-01-06", second.getCoveredTo());
         assertTrue(second.isPartial());
         assertEquals(2L, second.getDeliveredCount());
-        // 两条样本都没有交付开始时间（delivered() 助手起点为 null），计入缺失样本而非有效样本。
+        // Neither sample has a delivery start time (the delivered() helper's start is null); they count as missing samples, not valid ones.
         assertEquals(0, second.getValidSampleCount());
         assertEquals(2, second.getMissingSampleCount());
     }

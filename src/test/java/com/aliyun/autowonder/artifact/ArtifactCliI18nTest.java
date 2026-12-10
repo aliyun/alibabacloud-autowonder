@@ -39,13 +39,15 @@ class ArtifactCliI18nTest {
             default -> new BizException(ErrorCode.CONFLICT,cause);
         };
         boolean en=language.equals("en-US");
+        // Both locales now render the same English; the raw Chinese diagnostics in the "raw" and
+        // "unknown" intents are original-content samples that must pass through untouched (kept on purpose).
         String expected=switch(intent) {
-            case "default" -> en ? "Not signed in or session expired" : "未登录或登录已失效";
-            case "keyed" -> en ? "version is required. Read it from <raw tool>." : "version 必填，取自 <raw tool>";
+            case "default" -> "Not signed in or session expired";
+            case "keyed" -> "version is required. Read it from <raw tool>.";
             case "raw" -> "未登录或登录已失效";
             case "unknown" -> "<raw>未登录或登录已失效";
-            case "forbidden" -> en ? "Permission denied" : "无权限";
-            default -> en ? "Data conflict" : "数据冲突";
+            case "forbidden" -> "Permission denied";
+            default -> "Data conflict";
         };
         int uploadStatus=switch(intent) {case "default","raw" -> 401;case "keyed" -> 400;case "forbidden" -> 403;case "conflict" -> 409;default -> 500;};
         var upload=mock(WorkitemCliUploadTokenService.class);

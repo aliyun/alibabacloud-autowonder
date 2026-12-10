@@ -16,9 +16,9 @@ import { useInsightWorkers } from '../hooks';
 import { useInsightPreference } from '../useInsightPreference';
 import type { TimeRange } from '../types';
 
-// 成本数据用独立于 audit 的偏好 key，且不接 refetchInterval：看板 10/15/30s 的自动刷新
-// 不应放大后端聚合压力，成本只在初次进入、筛选变化或手动刷新时取数。
-// 统计块按「员工 × 日期」取 kpi.cost；来源构成只随日期刷新，切员工时保留已有快照。
+// Cost data uses a preference key independent of audit and no refetchInterval: the dashboard's 10/15/30s auto-refresh
+// should not amplify backend aggregation load; cost is fetched only on first entry, filter changes or manual refresh.
+// Stat blocks fetch kpi.cost by "agent × date"; the source composition refreshes with date only, keeping the existing snapshot when switching agents.
 export function useRealtimeCost() {
   const [workerId, setWorkerId] = useInsightPreference<number | undefined>(
     'realtime.cost.worker',
@@ -41,8 +41,8 @@ export function useRealtimeCost() {
   const responseComposition = costQuery.data?.costComposition ?? null;
   const [composition, setComposition] = useState<CostComposition | null>(null);
 
-  // 服务端对同一 range 恒定返回全员口径；只有日期变化才覆盖快照，
-  // 切员工时即使响应里带着 costComposition 也显式丢弃。
+  // The server always returns the all-agents scope for the same range; only a date change overwrites the snapshot,
+  // when switching agents the costComposition in the response is explicitly discarded even if present.
   useEffect(() => {
     if (!responseComposition) return;
     setComposition(previous => (previous?.range === responseComposition.range ? previous : responseComposition));

@@ -24,7 +24,7 @@ function result(overrides: Partial<DuplicateCheckResult> = {}): DuplicateCheckRe
       {
         id: 101,
         title: 'dup',
-        statusName: '新建',
+        statusName: 'New',
         statusCategory: 'NEW',
         url: 'https://aw.example.com/workitems/101',
         matchType: 'EXACT_TITLE',
@@ -104,7 +104,7 @@ describe('useWorkitemDuplicateCheck', () => {
       hook.current.titleHandlers.onBlur();
       await vi.advanceTimersByTimeAsync(0);
     });
-    // 候选集合相同不再提醒；请求仍会重发以便发现新的候选。
+    // Same candidate set: no more reminder; the request is still re-sent so new candidates can be discovered.
     expect(hook.current.modal.open).toBe(false);
   });
 

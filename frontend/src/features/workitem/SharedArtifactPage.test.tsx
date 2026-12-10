@@ -27,7 +27,7 @@ describe('anonymous artifact preview', () => {
     expect(await screen.findByRole('heading', { name: 'QA report' })).toBeInTheDocument();
     expect(screen.getByRole('table')).toHaveTextContent('Passed');
     expect(container.querySelector('script')).toBeNull();
-    expect(screen.getByRole('link', { name: /下载原文件/ })).toHaveAttribute('href', `${endpoint}?download=true`);
+    expect(screen.getByRole('link', { name: /Download original file/ })).toHaveAttribute('href', `${endpoint}?download=true`);
     expect(fetchMock).toHaveBeenNthCalledWith(1, `${endpoint}?metadata`, expect.objectContaining({ credentials: 'omit', headers: { Accept: 'application/json' }, referrerPolicy: 'no-referrer' }));
     expect(fetchMock).toHaveBeenNthCalledWith(2, endpoint, expect.objectContaining({ credentials: 'omit', headers: { Accept: 'application/octet-stream' } }));
   });
@@ -37,11 +37,11 @@ describe('anonymous artifact preview', () => {
       .mockResolvedValueOnce(ready()).mockResolvedValueOnce(new Response('# Ready now'));
     vi.stubGlobal('fetch', fetchMock);
     mount();
-    expect(await screen.findByText('文件正在生成')).toBeInTheDocument();
+    expect(await screen.findByText('File is being generated')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('link', { name: /下载原文件/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Download original file/ })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Ready now' })).toBeInTheDocument(), { timeout: 6500 });
-    expect(screen.queryByText('文件正在生成')).not.toBeInTheDocument();
+    expect(screen.queryByText('File is being generated')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(3);
   }, 8000);
 
@@ -49,15 +49,15 @@ describe('anonymous artifact preview', () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('', { status: 404 }));
     vi.stubGlobal('fetch', fetchMock);
     mount();
-    expect(await screen.findByText('链接无效或产物已下线')).toBeInTheDocument();
+    expect(await screen.findByText('This link is invalid or the artifact is unavailable.')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('link', { name: /下载原文件/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Download original file/ })).not.toBeInTheDocument();
   });
 
   it('rejects malformed capabilities before making requests', async () => {
     const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
     mount('invalid');
-    expect(await screen.findByText('链接无效或产物已下线')).toBeInTheDocument();
+    expect(await screen.findByText('This link is invalid or the artifact is unavailable.')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

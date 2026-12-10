@@ -41,7 +41,7 @@ function loginSuccess(accessToken: string) {
       userId: 1,
       accessToken,
       refreshToken: `${accessToken}-refresh`,
-      user: { id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com' },
+      user: { id: 1, username: 'alice', nickname: 'Alice', email: 'alice@example.com' },
     },
     traceId: null,
   }));
@@ -49,9 +49,9 @@ function loginSuccess(accessToken: string) {
 
 async function submitLogin() {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText(/用户名/), 'alice');
-  await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'pass123');
-  await user.click(screen.getByRole('button', { name: /登\s*录/ }));
+  await user.type(screen.getByLabelText(/Username/), 'alice');
+  await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'pass123');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
 }
 
 describe('LoginPage', () => {
@@ -66,32 +66,32 @@ describe('LoginPage', () => {
     const header = screen.getByRole('banner');
     expect(header).toHaveClass('login-topbar');
     await waitFor(() => expect(within(header).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/workspaces', '/help']));
-    expect(within(header).getByRole('link', { name: '帮助中心' })).toHaveAttribute('target', '_blank');
-    expect(within(header).getByRole('button', { name: '切换语言' })).toBeInTheDocument();
-    expect(within(header).getByRole('button', { name: '切换外观' })).toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Help center' })).toHaveAttribute('target', '_blank');
+    expect(within(header).getByRole('button', { name: 'Switch language' })).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Switch appearance' })).toBeInTheDocument();
     expect(within(header).getAllByRole('button')).toHaveLength(2);
-    expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/密码/, { selector: 'input' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /登\s*录/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '去注册' })).toHaveAttribute('href', '/register');
-    expect(screen.getByText('没有账号？')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Username/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Password/, { selector: 'input' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/register');
+    expect(screen.getByText('No account?')).toBeInTheDocument();
   });
 
   it('renders login form', () => {
     renderLogin();
-    expect(screen.getAllByRole('button', { name: '切换外观' })).toHaveLength(1);
-    expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/密码/, { selector: 'input' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /登\s*录/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Switch appearance' })).toHaveLength(1);
+    expect(screen.getByLabelText(/Username/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Password/, { selector: 'input' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
   it('opens the pending review dialog with administrator contacts without signing in', async () => {
     server.use(http.post('/api/auth/login', () => HttpResponse.json({
       success: false,
       code: '37012',
-      message: '新用户注册请联系管理员审核后登录',
+      message: 'Your registration is pending review. Contact an administrator to sign in.',
       data: {
-        administratorContacts: [{ nickname: '周宁', email: 'zhou@example.com' }],
+        administratorContacts: [{ nickname: 'Zhou Ning', email: 'zhou@example.com' }],
       },
       traceId: null,
     })));
@@ -99,7 +99,7 @@ describe('LoginPage', () => {
     renderLogin();
     await submitLogin();
 
-    expect(await screen.findByText('待审核')).toBeInTheDocument();
+    expect(await screen.findByText('Pending review')).toBeInTheDocument();
     expect(screen.getByText('zhou@example.com')).toBeInTheDocument();
     expect(useAuthStore.getState().accessToken).toBeNull();
     expect(screen.getByTestId('login-target')).toHaveTextContent('/login');
@@ -135,8 +135,7 @@ describe('LoginPage', () => {
   it.each(['zh-CN', 'en-US'])('renders trailing required marks and separates the registration prompt from its link in %s', async locale => {
     await act(async () => { await i18n.changeLanguage(locale); });
     renderLogin();
-    const chinese = locale === 'zh-CN';
-    for (const name of chinese ? ['用户名', '密码'] : ['Username', 'Password']) {
+    for (const name of ['Username', 'Password']) {
       const input = screen.getByLabelText(new RegExp(`^${name}\\*?$`));
       expect(input).toHaveAccessibleName(name);
       const label = input.closest('.ant-form-item')!.querySelector('label')!;
@@ -146,11 +145,11 @@ describe('LoginPage', () => {
       expect(label.firstChild?.textContent).toBe(name);
       expect(input).toHaveAttribute('aria-required', 'true');
     }
-    const link = screen.getByRole('link', { name: chinese ? '去注册' : 'Sign up' });
+    const link = screen.getByRole('link', { name: 'Sign up' });
     expect(link).toHaveAttribute('href', '/register');
-    expect(link.parentElement).toHaveTextContent(chinese ? '没有账号？去注册' : 'No account? Sign up');
-    expect(link.previousSibling?.textContent).toBe(chinese ? '没有账号？' : 'No account? ');
-    expect(screen.getByRole('heading', { name: chinese ? '登录' : 'Sign in' }).closest('.ant-card')).toHaveClass('ant-card-bordered');
+    expect(link.parentElement).toHaveTextContent('No account? Sign up');
+    expect(link.previousSibling?.textContent).toBe('No account? ');
+    expect(screen.getByRole('heading', { name: 'Sign in' }).closest('.ant-card')).toHaveClass('ant-card-bordered');
   });
 
   it('keeps the prototype card, hint spacing, required mark and footer rules stronger than Ant Design defaults', () => {
@@ -205,12 +204,12 @@ describe('LoginPage', () => {
         <LocaleProvider><AppearanceProvider accent="#0064C8"><MemoryRouter><LoginPage /></MemoryRouter></AppearanceProvider></LocaleProvider>
       </QueryClientProvider>);
       const user = userEvent.setup();
-      const username = screen.getByLabelText(/^用户名\*?$/);
-      const password = screen.getByLabelText(/^密码\*?$/);
+      const username = screen.getByLabelText(/^Username\*?$/);
+      const password = screen.getByLabelText(/^Password\*?$/);
       await user.type(username, '<raw draft>');
       await user.type(password, '<raw secret>');
       const header = screen.getByRole('banner');
-      await user.click(within(header).getByRole('button', { name: '切换语言' }));
+      await user.click(within(header).getByRole('button', { name: 'Switch language' }));
       await user.click(await screen.findByRole('menuitem', { name: 'English' }));
       await waitFor(() => expect(within(header).getByRole('button', { name: 'Switch language' })).toBeInTheDocument());
       expect(document.documentElement.lang).toBe('en-US');
@@ -223,8 +222,8 @@ describe('LoginPage', () => {
         expect(document.documentElement.dataset.appearance).toBe(mode === 'dark' ? 'dark' : 'light');
       }
       await user.click(within(header).getByRole('button', { name: 'Switch language' }));
-      await user.click(await screen.findByRole('menuitem', { name: '中文' }));
-      await waitFor(() => expect(within(header).getByRole('button', { name: '切换语言' })).toBeInTheDocument());
+      await user.click(await screen.findByRole('menuitem', { name: 'Chinese' }));
+      await waitFor(() => expect(within(header).getByRole('button', { name: 'Switch language' })).toBeInTheDocument());
       expect(localStorage.getItem('aw.locale')).toBe('zh-CN');
       expect(username).toHaveValue('<raw draft>');
       expect(password).toHaveValue('<raw secret>');
@@ -251,7 +250,7 @@ describe('LoginPage', () => {
     expect(css).toContain('.auth-login-form .auth-login-submit { margin-bottom: 16px; }');
     expect(css).not.toContain('.ant-form-item:last-of-type');
     renderLogin();
-    expect(screen.getByRole('button', { name: /登\s*录/ }).closest('.ant-form-item')).toHaveClass('auth-login-submit');
+    expect(screen.getByRole('button', { name: 'Sign in' }).closest('.ant-form-item')).toHaveClass('auth-login-submit');
   });
 
   it.each(['zh-CN', 'en-US'])('keeps empty-submit errors and raw drafts local through a locale change from %s', async locale => {
@@ -260,62 +259,61 @@ describe('LoginPage', () => {
     await act(async () => { await i18n.changeLanguage(locale); });
     renderLogin();
     const user = userEvent.setup();
-    const chinese = locale === 'zh-CN';
-    const title = screen.getByRole('heading', { name: chinese ? '登录' : 'Sign in' });
-    // 没有企业连接时，本地账号表单不需要分组标签，卡片标题直接衔接表单。
+    const title = screen.getByRole('heading', { name: 'Sign in' });
+    // Without enterprise connections, the local account form needs no group label; the card title leads directly into the form.
     expect(title.closest('.auth-entry-card')?.querySelector('.auth-login-form')).toBeInTheDocument();
-    expect(screen.queryByText(chinese ? '使用 AutoWonder 账号登录' : 'Sign in with an AutoWonder account')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: chinese ? '登录' : 'Sign in' }));
-    expect(await screen.findByText(chinese ? '请输入用户名' : 'Enter your username')).toBeInTheDocument();
-    expect(await screen.findByText(chinese ? '请输入密码' : 'Enter your password')).toBeInTheDocument();
-    await user.type(screen.getByLabelText(chinese ? /^用户名\*?$/ : /^Username\*?$/), '<raw draft>');
-    await waitFor(() => expect(screen.queryByText(chinese ? '请输入用户名' : 'Enter your username')).not.toBeInTheDocument());
-    expect(screen.getByText(chinese ? '请输入密码' : 'Enter your password')).toBeInTheDocument();
-    await act(async () => { await i18n.changeLanguage(chinese ? 'en-US' : 'zh-CN'); });
-    expect(await screen.findByText(chinese ? 'Enter your password' : '请输入密码')).toBeInTheDocument();
-    expect(screen.getByLabelText(chinese ? /^Username\*?$/ : /^用户名\*?$/)).toHaveValue('<raw draft>');
-    await user.type(screen.getByLabelText(chinese ? /^Password\*?$/ : /^密码\*?$/), '<raw secret>');
-    await waitFor(() => expect(screen.queryByText(chinese ? 'Enter your password' : '请输入密码')).not.toBeInTheDocument());
-    expect(screen.getByLabelText(chinese ? /^Password\*?$/ : /^密码\*?$/)).toHaveValue('<raw secret>');
+    expect(screen.queryByText('Sign in with an AutoWonder account')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Enter your username')).toBeInTheDocument();
+    expect(await screen.findByText('Enter your password')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Username\*?$/), '<raw draft>');
+    await waitFor(() => expect(screen.queryByText('Enter your username')).not.toBeInTheDocument());
+    expect(screen.getByText('Enter your password')).toBeInTheDocument();
+    await act(async () => { await i18n.changeLanguage(locale === 'zh-CN' ? 'en-US' : 'zh-CN'); });
+    expect(await screen.findByText('Enter your password')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Username\*?$/)).toHaveValue('<raw draft>');
+    await user.type(screen.getByLabelText(/^Password\*?$/), '<raw secret>');
+    await waitFor(() => expect(screen.queryByText('Enter your password')).not.toBeInTheDocument());
+    expect(screen.getByLabelText(/^Password\*?$/)).toHaveValue('<raw secret>');
     expect(loginRequest).not.toHaveBeenCalled();
   });
 
   it('keeps the pending submit action localized and raw failure readable through an in-flight language change', async () => {
     let release!: () => void; let started = false;
     const pending = new Promise<void>(resolve => { release = resolve; });
-    server.use(http.post('/api/auth/login', async () => { started = true; await pending; return HttpResponse.json({ success: false, code: '10401', message: '<raw 登录错误>', data: null }); }));
+    server.use(http.post('/api/auth/login', async () => { started = true; await pending; return HttpResponse.json({ success: false, code: '10401', message: '<raw login error>', data: null }); }));
     renderLogin(); const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/^用户名\*?$/), 'raw user');
-    await user.type(screen.getByLabelText(/^密码\*?$/), 'raw secret');
-    await user.click(screen.getByRole('button', { name: /登\s*录/ }));
+    await user.type(screen.getByLabelText(/^Username\*?$/), 'raw user');
+    await user.type(screen.getByLabelText(/^Password\*?$/), 'raw secret');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(started).toBe(true));
     // Finish the fake request even when a pending-state assertion fails.
     try {
-      expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
       expect(screen.queryByRole('img', { name: 'loading' })).not.toBeInTheDocument();
       await act(async () => { await i18n.changeLanguage('en-US'); });
       expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
       expect(screen.getByLabelText(/^Password\*?$/)).toHaveValue('raw secret');
     } finally { await act(async () => { release(); }); }
-    expect(await screen.findByText('<raw 登录错误>')).toBeInTheDocument();
+    expect(await screen.findByText('<raw login error>')).toBeInTheDocument();
   });
 
   it.each(['zh-CN', 'en-US'])('keeps the raw password and keyboard toggle through live locale changes from %s', async locale => {
     const errors = vi.spyOn(console, 'error');
     await act(async () => { await i18n.changeLanguage(locale); });
     renderLogin(); const user = userEvent.setup();
-    const password = screen.getByLabelText(locale === 'zh-CN' ? /^密码\*?$/ : /^Password\*?$/);
+    const password = screen.getByLabelText(/^Password\*?$/);
     await act(async () => { await user.type(password, '<raw secret>'); });
     await act(async () => { await user.tab(); });
-    const show = screen.getByRole('button', { name: locale === 'zh-CN' ? '显示密码' : 'Show password' });
+    const show = screen.getByRole('button', { name: 'Show password' });
     expect(show).toHaveFocus();
     await act(async () => { await user.keyboard('{Enter}'); });
     expect(password).toHaveAttribute('type', 'text');
     expect(password).toHaveValue('<raw secret>');
     expect(password).toHaveFocus();
     await act(async () => { await i18n.changeLanguage(locale === 'zh-CN' ? 'en-US' : 'zh-CN'); });
-    expect(screen.getByLabelText(locale === 'zh-CN' ? /^Password\*?$/ : /^密码\*?$/)).toBe(password);
-    const hide = screen.getByRole('button', { name: locale === 'zh-CN' ? 'Hide password' : '隐藏密码' });
+    expect(screen.getByLabelText(/^Password\*?$/)).toBe(password);
+    const hide = screen.getByRole('button', { name: 'Hide password' });
     expect(password).toHaveFocus();
     await act(async () => { await user.tab(); });
     expect(hide).toHaveFocus();
@@ -329,16 +327,16 @@ describe('LoginPage', () => {
   it('shows the platform introduction and delivery diagram', () => {
     renderLogin();
     expect(screen.getByText('AI Native SDLC Platform')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /软件产品\s*自动交付平台/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '登录' })).toBeInTheDocument();
-    expect(screen.getByText('数字员工小队按 SDLC 流程接力交付：需求澄清、开发、验证到发布，门禁与审计全程可追溯。')).toBeInTheDocument();
-    expect(screen.queryByText('继续推进你的自主交付工作台')).not.toBeInTheDocument();
-    expect(screen.queryByText('上手步骤')).not.toBeInTheDocument();
-    const diagram = screen.getByRole('figure', { name: /软件自动交付流程示意/ });
+    expect(screen.getByRole('heading', { name: /Automated software delivery platform/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByText('Digital worker squads deliver in SDLC relay: requirement clarification, development, verification and release, with traceable gates and audits throughout.')).toBeInTheDocument();
+    expect(screen.queryByText('Continue advancing your autonomous delivery workbench')).not.toBeInTheDocument();
+    expect(screen.queryByText('Getting started steps')).not.toBeInTheDocument();
+    const diagram = screen.getByRole('figure', { name: /Software delivery workflow/ });
     expect(within(diagram).queryAllByRole('img')).toHaveLength(0);
     const nodes = within(diagram).getAllByRole('listitem');
     expect(nodes.map((item) => item.querySelector('.flow-label')!.textContent)).toEqual([
-      '需求澄清', '启动', '开发', '验证', '评审', '部署', '测试', '交付',
+      'Clarification', 'Start', 'Development', 'Verification', 'Review', 'Deployment', 'Testing', 'Delivery',
     ]);
     expect(nodes.map(item => item.classList.contains('flow-node--hot'))).toEqual([
       false, false, true, true, true, true, true, false,
@@ -352,8 +350,8 @@ describe('LoginPage', () => {
     expect(current).toHaveAttribute('d', base!.getAttribute('d'));
     expect(current).toHaveAttribute('pathLength', '100');
     expect(diagram.querySelector('.flow-arrow')).not.toBeInTheDocument();
-    expect(within(diagram).getByText('持续迭代')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '暂停流程动画' })).not.toBeInTheDocument();
+    expect(within(diagram).getByText('Continuous iteration')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pause flow animation' })).not.toBeInTheDocument();
   });
 
   it('calls login API and stores authenticated user on success', async () => {
@@ -370,7 +368,7 @@ describe('LoginPage', () => {
             user: {
               id: 1,
               username: 'caihe',
-              nickname: '蔡何',
+              nickname: 'Cai He',
               email: 'caihe@example.com',
             },
           },
@@ -381,9 +379,9 @@ describe('LoginPage', () => {
 
     renderLogin();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'alice');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'pass123');
-    await user.click(screen.getByRole('button', { name: /登\s*录/ }));
+    await user.type(screen.getByLabelText(/Username/), 'alice');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'pass123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => {
       expect(useAuthStore.getState().accessToken).toBe('acc-1');
@@ -391,7 +389,7 @@ describe('LoginPage', () => {
     expect(useAuthStore.getState().user).toEqual({
       id: 1,
       username: 'caihe',
-      nickname: '蔡何',
+      nickname: 'Cai He',
       email: 'caihe@example.com',
     });
   });
@@ -402,7 +400,7 @@ describe('LoginPage', () => {
         return HttpResponse.json({
           success: false,
           code: '10401',
-          message: '用户名或密码错误',
+          message: 'Incorrect username or password.',
           data: null,
           traceId: 'trace-x',
         });
@@ -411,12 +409,12 @@ describe('LoginPage', () => {
 
     renderLogin();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'bob');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'wrong');
-    await user.click(screen.getByRole('button', { name: /登\s*录/ }));
+    await user.type(screen.getByLabelText(/Username/), 'bob');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/用户名或密码错误/)).toBeInTheDocument();
+      expect(screen.getByText(/Incorrect username or password/)).toBeInTheDocument();
     });
   });
 
@@ -426,7 +424,7 @@ describe('LoginPage', () => {
         return HttpResponse.json({
           success: false,
           code: '10401',
-          message: '用户名或密码错误',
+          message: 'Incorrect username or password.',
           data: null,
           traceId: 'trace-y',
         }, { status: 401 });
@@ -435,14 +433,14 @@ describe('LoginPage', () => {
 
     renderLogin();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'bob');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'wrong');
-    await user.click(screen.getByRole('button', { name: /登\s*录/ }));
+    await user.type(screen.getByLabelText(/Username/), 'bob');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/用户名或密码错误/)).toBeInTheDocument();
+      expect(screen.getByText(/Incorrect username or password/)).toBeInTheDocument();
     });
-    expect(screen.queryByText(/未登录或登录已失效/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Not signed in or session expired/)).not.toBeInTheDocument();
   });
 
   it('lists enabled enterprise connections as link entries above the local form', async () => {
@@ -454,7 +452,7 @@ describe('LoginPage', () => {
           message: '',
           traceId: null,
           data: [
-            { providerId: 3, name: '企业 ADFS', protocol: 'SAML2', idpName: 'adfs.corp.example' },
+            { providerId: 3, name: 'Enterprise ADFS', protocol: 'SAML2', idpName: 'adfs.corp.example' },
             { providerId: 5, name: 'Contoso', protocol: 'OIDC', idpName: 'entra.example' },
           ],
         });
@@ -463,23 +461,23 @@ describe('LoginPage', () => {
 
     renderLogin();
 
-    const first = await screen.findByRole('link', { name: '使用企业 ADFS登录' });
+    const first = await screen.findByRole('link', { name: 'Sign in with Enterprise ADFS' });
     expect(first.closest('.auth-entry-card')?.parentElement).toHaveClass('login-entry-form');
     expect(first).toHaveAttribute('href', '/api/auth/sso/3/start');
-    expect(screen.getByRole('link', { name: '使用Contoso登录' })).toHaveAttribute('href', '/api/auth/sso/5/start');
-    expect(screen.getByText('选择公司的身份系统登录 AutoWonder')).toBeInTheDocument();
-    expect(screen.getByText('或')).toBeInTheDocument();
-    // 本地账号标签与表单是一组：位于「或」分隔线之后、紧贴表单，而不是卡片标题下。
-    expect(screen.getAllByText('使用 AutoWonder 账号登录')).toHaveLength(1);
-    const localHint = screen.getByText('使用 AutoWonder 账号登录');
+    expect(screen.getByRole('link', { name: 'Sign in with Contoso' })).toHaveAttribute('href', '/api/auth/sso/5/start');
+    expect(screen.getByText('Sign in with your company identity provider')).toBeInTheDocument();
+    expect(screen.getByText('or')).toBeInTheDocument();
+    // The local account label and form are one group: they sit after the "or" divider, directly above the form, not under the card title.
+    expect(screen.getAllByText('Sign in with an AutoWonder account')).toHaveLength(1);
+    const localHint = screen.getByText('Sign in with an AutoWonder account');
     expect(localHint).toHaveClass('auth-entry-hint');
     expect(localHint).toHaveClass('auth-local-hint');
     expect(localHint.previousElementSibling?.lastElementChild).toHaveClass('auth-divider-or');
     expect(localHint.nextElementSibling).toHaveClass('auth-login-form');
-    expect(screen.queryByRole('heading', { name: '使用 AutoWonder 账号登录' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '登录' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/用户名/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /登\s*录/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign in with an AutoWonder account' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Username/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
   it('hides the enterprise section and keeps the local form when no connection is enabled', async () => {
@@ -501,7 +499,7 @@ describe('LoginPage', () => {
             userId: 1,
             accessToken: 'acc-2',
             refreshToken: 'ref-2',
-            user: { id: 1, username: 'bob', nickname: '鲍勃', email: 'bob@example.com' },
+            user: { id: 1, username: 'bob', nickname: 'Bob', email: 'bob@example.com' },
           },
         });
       }),
@@ -509,18 +507,18 @@ describe('LoginPage', () => {
 
     renderLogin();
 
-    expect(await screen.findByLabelText(/用户名/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Username/)).toBeInTheDocument();
     await waitFor(() => expect(providersFetched).toBe(true));
-    expect(screen.getByLabelText(/用户名/).closest('.auth-entry-card')?.parentElement).toHaveClass('login-entry-form');
-    expect(screen.queryByText('选择公司的身份系统登录 AutoWonder')).not.toBeInTheDocument();
-    // 无企业连接时连本地账号标签一起隐藏，避免标题与表单之间出现多余说明。
-    expect(screen.queryByText('使用 AutoWonder 账号登录')).not.toBeInTheDocument();
-    expect(screen.queryByText('或')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Username/).closest('.auth-entry-card')?.parentElement).toHaveClass('login-entry-form');
+    expect(screen.queryByText('Sign in with your company identity provider')).not.toBeInTheDocument();
+    // Without enterprise connections, hide the local account label too, to avoid extra explanation between the title and the form.
+    expect(screen.queryByText('Sign in with an AutoWonder account')).not.toBeInTheDocument();
+    expect(screen.queryByText('or')).not.toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'bob');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'pass123');
-    await user.click(screen.getByRole('button', { name: /登\s*录/ }));
+    await user.type(screen.getByLabelText(/Username/), 'bob');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'pass123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => expect(loginCalled).toBe(true));
     expect(useAuthStore.getState().accessToken).toBe('acc-2');
@@ -533,7 +531,7 @@ describe('LoginPage', () => {
       http.get('/api/auth/sso/providers', () => {
         providersFetched = true;
         return HttpResponse.json(
-          { success: false, code: '10002', message: '服务暂时不可用', data: null, traceId: null },
+          { success: false, code: '10002', message: 'Service temporarily unavailable', data: null, traceId: null },
           { status: 500 },
         );
       }),
@@ -548,7 +546,7 @@ describe('LoginPage', () => {
             userId: 1,
             accessToken: 'acc-3',
             refreshToken: 'ref-3',
-            user: { id: 1, username: 'bob', nickname: '鲍勃', email: 'bob@example.com' },
+            user: { id: 1, username: 'bob', nickname: 'Bob', email: 'bob@example.com' },
           },
         });
       }),
@@ -557,13 +555,13 @@ describe('LoginPage', () => {
     renderLogin();
 
     await waitFor(() => expect(providersFetched).toBe(true));
-    expect(screen.queryByText('选择公司的身份系统登录 AutoWonder')).not.toBeInTheDocument();
-    expect(screen.queryByText('服务暂时不可用')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sign in with your company identity provider')).not.toBeInTheDocument();
+    expect(screen.queryByText('Service temporarily unavailable')).not.toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'bob');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'pass123');
-    await user.click(screen.getByRole('button', { name: /登\s*录/ }));
+    await user.type(screen.getByLabelText(/Username/), 'bob');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'pass123');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     await waitFor(() => expect(loginCalled).toBe(true));
     expect(useAuthStore.getState().accessToken).toBe('acc-3');

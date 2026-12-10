@@ -89,7 +89,7 @@ public class WorkitemCliUploadController {
             return HttpStatus.UNAUTHORIZED;
         }
         if (ErrorCode.EMAIL_VERIFICATION_REQUIRED.getCode().equals(code)) {
-            // 凭据有效但账号尚未完成邮箱验证：拒绝访问，不能按服务端故障返回 500。
+            // Credentials are valid but the account has not completed email verification: deny access; do not return 500 as a server failure.
             return HttpStatus.FORBIDDEN;
         }
         if (ErrorCode.NO_PERMISSION.getCode().equals(code)

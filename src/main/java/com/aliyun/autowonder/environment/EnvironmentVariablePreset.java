@@ -3,8 +3,10 @@ package com.aliyun.autowonder.environment;
 import com.aliyun.autowonder.common.i18n.SystemLabelKeys;
 
 /**
- * 环境变量库预置项。只有注册的预置键且变量名匹配时，服务端才记录说明来源键；
- * 未注册键、名称不匹配或用户编辑说明/改名都会使来源键失效，说明按用户原文展示。
+ * Preset entries for the environment variable library. The server records the description source
+ * key only for registered preset keys whose variable name matches; unregistered keys, name
+ * mismatches, or user edits to the description/name invalidate the source key, and the description
+ * is displayed as the user's original text.
  */
 public enum EnvironmentVariablePreset {
     QODER("qoder", "QODER_PERSONAL_ACCESS_TOKEN", SystemLabelKeys.ENV_PRESET_QODER),
@@ -21,7 +23,8 @@ public enum EnvironmentVariablePreset {
     }
 
     /**
-     * 解析预置说明来源键；预置键未注册或与变量名不匹配时返回 null，不接受伪造来源。
+     * Resolves the preset description source key; returns null when the preset key is unregistered
+     * or does not match the variable name, so forged sources are never accepted.
      */
     public static String labelKeyFor(String presetKey, String variableName) {
         if (presetKey == null || variableName == null) {

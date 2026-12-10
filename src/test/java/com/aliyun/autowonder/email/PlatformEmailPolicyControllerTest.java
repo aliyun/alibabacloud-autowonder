@@ -47,7 +47,7 @@ class PlatformEmailPolicyControllerTest {
         when(policyService.getPolicy()).thenReturn(vo);
 
         assertSame(vo, controller.get().getData());
-        verify(systemAdminService).requireSystemAdmin(OPERATOR, "配置邮箱验证策略",
+        verify(systemAdminService).requireSystemAdmin(OPERATOR, "configure the email verification policy",
                 "access.admin.email_verification_denied");
 
         UpdateEmailVerificationPolicyRequest request = new UpdateEmailVerificationPolicyRequest();

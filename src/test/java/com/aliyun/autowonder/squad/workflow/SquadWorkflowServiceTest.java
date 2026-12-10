@@ -32,8 +32,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 快照状态机：缓存共享、失败重试、提交预算与跨实例竞态都必须收敛到同一行。
- * 所有写路径先锁行再比较 attemptId，避免旧会话的迟到提交污染新一次尝试。
+ * Snapshot state machine: cache sharing, failure retries, submission budget, and cross-instance races must all
+ * converge on the same row. Every write path locks the row before comparing attemptId, so a late submission from an
+ * old conversation cannot pollute a new attempt.
  */
 class SquadWorkflowServiceTest {
 
@@ -922,8 +923,8 @@ class SquadWorkflowServiceTest {
     }
 
     private WorkflowInput input() {
-        WorkflowInput.Member member = new WorkflowInput.Member("11", "实现者", "开发", "AW_FS_DEV",
-                "88", "7", "交付流程", "REQ", List.of(), List.of());
+        WorkflowInput.Member member = new WorkflowInput.Member("11", "Implementer", "Development", "AW_FS_DEV",
+                "88", "7", "Delivery flow", "REQ", List.of(), List.of());
         return new WorkflowInput(WS, SQUAD, WorkflowInput.ANALYSIS_VERSION, INPUT_JSON,
                 WorkflowInputAssembler.sha256Hex(INPUT_JSON), List.of(member), List.of());
     }

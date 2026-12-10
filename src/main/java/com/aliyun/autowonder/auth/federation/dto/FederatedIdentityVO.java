@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 某个 AutoWonder 账号已绑定的外部身份（个人设置页多身份管理）。 */
+/** External identities bound to an AutoWonder account (multi-identity management on the personal settings page). */
 @Getter
 @Setter
 public class FederatedIdentityVO {
@@ -13,7 +13,7 @@ public class FederatedIdentityVO {
     private Long providerId;
     private String providerName;
     private String protocol;
-    /** 绑定键：验证通过的 Issuer 与稳定主体标识；仅本人可见。 */
+    /** Binding key: the verified Issuer and stable subject identifier; visible only to the owner. */
     private String issuer;
     private String subject;
     private String displayName;

@@ -3,14 +3,14 @@ import { render, screen } from '@testing-library/react';
 import { PlanCard } from './PlanCard';
 
 describe('PlanCard', () => {
-  // F6：三态图标是用户判断进度的唯一依据。
+  // F6: the three-state icons are the user's only basis for judging progress.
   it('renders each entry with its status affordance', () => {
     const view = render(
       <PlanCard
         entries={[
-          { content: '已完成项', priority: 'medium', status: 'completed' },
-          { content: '进行中项', priority: 'high', status: 'in_progress' },
-          { content: '待办项', priority: 'low', status: 'pending' },
+          { content: 'Completed item', priority: 'medium', status: 'completed' },
+          { content: 'In-progress item', priority: 'high', status: 'in_progress' },
+          { content: 'To-do item', priority: 'low', status: 'pending' },
         ]}
       />,
     );
@@ -22,31 +22,31 @@ describe('PlanCard', () => {
     expect(completed).toBeTruthy();
     expect(running).toBeTruthy();
     expect(pending).toBeTruthy();
-    expect(screen.getByText('已完成项')).toBeInTheDocument();
-    expect(screen.getByText('进行中项')).toBeInTheDocument();
-    expect(screen.getByText('待办项')).toBeInTheDocument();
+    expect(screen.getByText('Completed item')).toBeInTheDocument();
+    expect(screen.getByText('In-progress item')).toBeInTheDocument();
+    expect(screen.getByText('To-do item')).toBeInTheDocument();
 
-    // 勾 / spinner / 空心圈 三种可视差异
+    // Three visual differences: check / spinner / hollow circle
     expect(completed.querySelector('[data-glyph="check-c"]')).not.toBeNull();
     expect(running.querySelector('.ant-spin')).not.toBeNull();
     expect(pending.querySelector('[data-testid="plan-entry-icon-pending"]')).not.toBeNull();
-    expect(view.container.textContent).toContain('执行计划');
+    expect(view.container.textContent).toContain('Execution plan');
   });
 
   it('marks completed entries as done and shows the completed count', () => {
     render(
       <PlanCard
         entries={[
-          { content: '已完成项', priority: 'low', status: 'completed' },
-          { content: '待办项', priority: 'high', status: 'pending' },
+          { content: 'Completed item', priority: 'low', status: 'completed' },
+          { content: 'To-do item', priority: 'high', status: 'pending' },
         ]}
       />,
     );
     expect(screen.getByTestId('plan-entry-completed-0')).toHaveClass('done');
     expect(screen.getByTestId('plan-entry-pending-1')).not.toHaveClass('done');
-    expect(screen.getByText('已完成项')).toHaveClass('txt');
+    expect(screen.getByText('Completed item')).toHaveClass('txt');
     expect(screen.getByText('1/2')).toBeInTheDocument();
-    expect(screen.getByText('高')).toHaveClass('pri', 'h');
+    expect(screen.getByText('High')).toHaveClass('pri', 'h');
   });
 
   it('renders nothing for an empty plan', () => {

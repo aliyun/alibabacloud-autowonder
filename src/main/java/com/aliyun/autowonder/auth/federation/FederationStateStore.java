@@ -4,8 +4,8 @@ import com.aliyun.autowonder.redis.RedisManager;
 import org.springframework.stereotype.Service;
 
 /**
- * 登录过程的一次性状态存储：发起时的 state 与回调后的票据都只能被消费一次，
- * 断言 ID 以 setNx 占用实现重放防护。
+ * One-time state storage for the login flow: both the state from initiation and the ticket after the
+ * callback can be consumed only once; assertion IDs are occupied via setNx to implement replay protection.
  */
 @Service
 public class FederationStateStore {
@@ -44,8 +44,9 @@ public class FederationStateStore {
     }
 
     /**
-     * 绑定票据按「读取 + 成功后删除」使用：绑定流程可能先要求补充凭据，
-     * 凭据错误不能让用户重新跑一遍 IdP，所以失败时票据必须保留直到 TTL 到期。
+     * Binding tickets are used as "read + delete on success": the binding flow may first ask for additional
+     * credentials, and wrong credentials must not force the user through the IdP again, so on failure the
+     * ticket must be kept until its TTL expires.
      */
     public FederationTicket readTicket(String ticket) {
         if (ticket == null || ticket.isBlank()) {
@@ -60,7 +61,7 @@ public class FederationStateStore {
         }
     }
 
-    /** 断言重放防护：同一 provider 下同一个断言 ID 只允许占用一次。 */
+    /** Assertion replay protection: the same assertion ID under the same provider may be occupied only once. */
     public boolean claimAssertion(Long providerId, String assertionId, int ttlSeconds) {
         if (providerId == null || assertionId == null || assertionId.isBlank()) {
             return false;

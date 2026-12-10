@@ -133,7 +133,7 @@ export function CommentInput({ workitemId, participants = [], documents = [] }: 
     [mentionCandidates, participants],
   );
 
-  // 候选人请求按防抖合并；防抖窗口内 mentionOptions 继续用上一批候选人做本地过滤，菜单不会闪空。
+  // Candidate requests are merged by debounce; within the debounce window mentionOptions keeps locally filtering the previous batch of candidates so the menu never flashes empty.
   useEffect(() => {
     if (mentionQuery === null) {
       setDebouncedMentionQuery(null);
@@ -174,7 +174,7 @@ export function CommentInput({ workitemId, participants = [], documents = [] }: 
       });
   }, [allMentionCandidates, mentionQuery]);
 
-  // 只有后端返回小队信息时才插入分组标题；旧数据与降级场景保持原来的平铺菜单。
+  // Insert group headings only when the backend returns squad info; legacy data and degraded scenarios keep the original flat menu.
   const showMentionSquadGroups = useMemo(
     () => mentionOptions.some((option) => option.currentSquad || option.squadName != null),
     [mentionOptions],
@@ -223,7 +223,7 @@ export function CommentInput({ workitemId, participants = [], documents = [] }: 
     return sections;
   })();
 
-  // keyup/click 常推导出与当前相同的查询；先比对 ref 直接跳过 setState，避免无意义重渲染。
+  // keyup/click often derives the same query as the current one; compare against the ref first and skip setState to avoid pointless re-renders.
   const applyMentionQuery = (nextQuery: string | null) => {
     if (mentionQueryRef.current === nextQuery) return;
     mentionQueryRef.current = nextQuery;
@@ -256,7 +256,7 @@ export function CommentInput({ workitemId, participants = [], documents = [] }: 
   };
 
   const syncSelectedMentions = (value: string) => {
-    // filter 不改变相对顺序，长度不变即结果与原数组等价；返回原引用可避免每次按键都触发一次状态更新。
+    // filter preserves relative order, so an unchanged length means the result equals the original array; returning the original reference avoids a state update on every keystroke.
     setTargetAgentIds((current) => {
       const next = current.filter((agentId) => hasMentionText(value, 'AGENT', agentId));
       return next.length === current.length ? current : next;
@@ -315,7 +315,7 @@ export function CommentInput({ workitemId, participants = [], documents = [] }: 
               setDeliveryClosed(true);
               return;
             }
-            // 上一次的关闭交付提示不能残留在无关失败上，否则用户会被引导去做无效的重开交付。
+            // A previous closed-delivery hint must not linger on unrelated failures, or users would be guided into a pointless delivery reopen.
             setDeliveryClosed(false);
             message.error(error instanceof ApiError ? error.message : t('comment.sendFailed'));
           },

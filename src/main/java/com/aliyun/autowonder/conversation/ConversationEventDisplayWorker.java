@@ -15,8 +15,9 @@ import java.util.concurrent.TimeUnit;
 /**
  * Display preparation worker.
  *
- * <p>实时与历史使用各自独立的调度、single-flight 标记和批次预算：历史扫描变慢或抛错
- * 不会推迟当前会话的实时消费，实时流量也不会被历史积压占满。
+ * <p>Realtime and history use their own independent scheduling, single-flight markers and batch
+ * budgets: a slow or throwing history scan never delays realtime consumption of the current
+ * conversation, and realtime traffic is never crowded out by the history backlog.
  */
 @Component
 public class ConversationEventDisplayWorker implements SmartLifecycle {
@@ -31,7 +32,7 @@ public class ConversationEventDisplayWorker implements SmartLifecycle {
     private volatile ScheduledExecutorService realtimeScheduler;
     private volatile ScheduledExecutorService largeScheduler;
     private volatile ScheduledExecutorService historyScheduler;
-    /** 队列快照每 15 个历史 tick（约 30s）采样一次，避免每 2s 三次计数查询。 */
+    /** Sample the queue snapshot every 15 history ticks (~30s) to avoid three count queries every 2s. */
     static final int OBSERVABILITY_EVERY_TICKS = 15;
 
     @Value("${autowonder.conversation.event-display.enabled:true}")
@@ -71,7 +72,7 @@ public class ConversationEventDisplayWorker implements SmartLifecycle {
         this.admission = admission;
     }
 
-    /** 实时通道：只看实时/交互队列，独立于历史发现。 */
+    /** Realtime channel: only looks at the realtime/interactive queues, independent of history discovery. */
     public void realtimeTick() {
         if (!enabled || !realtimeRunning.compareAndSet(false, true)) {
             return;
@@ -90,7 +91,7 @@ public class ConversationEventDisplayWorker implements SmartLifecycle {
         }
     }
 
-    /** 历史通道：有界扫描 + 后台回填，失败只影响自身。 */
+    /** History channel: bounded scan + background backfill; failures affect only itself. */
     public void historyTick() {
         if (!enabled || !historyRunning.compareAndSet(false, true)) {
             return;

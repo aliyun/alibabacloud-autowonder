@@ -14,25 +14,25 @@ import { readWorkitemOwningWorkspace } from './otherWorkspace';
 describe('readWorkitemOwningWorkspace', () => {
   it('accepts a 13023 payload and normalizes a numeric-string workspace id', () => {
     const owning = readWorkitemOwningWorkspace(
-      new ApiError('13023', '该工单属于工作空间「项目B」', 'trace-1', {
+      new ApiError('13023', 'This work item belongs to workspace "Project B"', 'trace-1', {
         workspaceId: '250',
-        workspaceName: '项目B',
+        workspaceName: 'Project B',
       }),
     );
-    expect(owning).toEqual({ workspaceId: 250, workspaceName: '项目B' });
+    expect(owning).toEqual({ workspaceId: 250, workspaceName: 'Project B' });
   });
 
   it('rejects anything that is not a well-formed 13023 owning-workspace payload', () => {
     const cases: Array<[string, unknown]> = [
-      ['other business code', new ApiError('13003', '工单不存在', null, { workspaceId: 250, workspaceName: '项目B' })],
+      ['other business code', new ApiError('13003', 'Work item not found', null, { workspaceId: 250, workspaceName: 'Project B' })],
       ['plain error', new Error('boom')],
       ['missing payload', new ApiError('13023', 'switch?', null, null)],
       ['payload not an object', new ApiError('13023', 'switch?', null, '250')],
       ['blank workspace name', new ApiError('13023', 'switch?', null, { workspaceId: 250, workspaceName: '  ' })],
       ['non-string workspace name', new ApiError('13023', 'switch?', null, { workspaceId: 250, workspaceName: 7 })],
-      ['non-numeric workspace id', new ApiError('13023', 'switch?', null, { workspaceId: 'abc', workspaceName: '项目B' })],
-      ['non-positive workspace id', new ApiError('13023', 'switch?', null, { workspaceId: 0, workspaceName: '项目B' })],
-      ['fractional workspace id', new ApiError('13023', 'switch?', null, { workspaceId: 2.5, workspaceName: '项目B' })],
+      ['non-numeric workspace id', new ApiError('13023', 'switch?', null, { workspaceId: 'abc', workspaceName: 'Project B' })],
+      ['non-positive workspace id', new ApiError('13023', 'switch?', null, { workspaceId: 0, workspaceName: 'Project B' })],
+      ['fractional workspace id', new ApiError('13023', 'switch?', null, { workspaceId: 2.5, workspaceName: 'Project B' })],
     ];
     for (const [label, error] of cases) {
       expect(readWorkitemOwningWorkspace(error), label).toBeNull();
@@ -41,25 +41,25 @@ describe('readWorkitemOwningWorkspace', () => {
 });
 
 const OTHER_WORKSPACE_ID = 250;
-const OTHER_WORKSPACE_NAME = '项目B';
-/** 服务端 13023 的诊断文案：只在回退到普通错误态时展示，交接卡本身不读它。 */
-const OWNING_DIAGNOSTIC = '该工单属于工作空间「项目B」，是否切换到该项目并打开？';
-const PROMPT_TITLE = '打开其他项目的工单';
-const SWITCH_BUTTON = '切换到「项目B」并打开';
-const BACK_TO_LIST = '返回工单列表';
+const OTHER_WORKSPACE_NAME = 'Project B';
+/** The server's 13023 diagnostic text: shown only when falling back to the plain error state; the handoff card itself does not read it. */
+const OWNING_DIAGNOSTIC = 'This work item belongs to workspace "Project B". Switch to that project and open it?';
+const PROMPT_TITLE = 'Open a work item from another project';
+const SWITCH_BUTTON = 'Switch to "Project B" and open';
+const BACK_TO_LIST = 'Back to work item list';
 
 const workitemInOtherWorkspace = {
-  id: '55698', workType: 'REQ', title: '项目B的工单', contentMd: '# 背景\nB 项目需求',
-  templateId: '1', statusNodeId: '1', statusName: '开发中', statusCategory: 'IN_PROGRESS',
+  id: '55698', workType: 'REQ', title: 'Project B work item', contentMd: '# Background\nProject B requirement',
+  templateId: '1', statusNodeId: '1', statusName: 'In Development', statusCategory: 'IN_PROGRESS',
   assigneeType: 'AGENT', assigneeRef: '100', assigneeName: 'Coder-B', priority: 1, version: 1,
   gmtCreate: '2026-10-01T10:00:00Z', gmtModified: '2026-10-02T12:00:00Z',
 };
 
 const templateDetail = {
-  id: 1, workType: 'REQ', name: '需求默认流程', isDefault: true,
+  id: 1, workType: 'REQ', name: 'Requirement Default Flow', isDefault: true,
   gmtCreate: '2026-10-01T10:00:00Z', gmtModified: '2026-10-01T10:00:00Z',
   nodes: [
-    { id: 1, templateId: 1, code: 'developing', name: '开发中', category: 'IN_PROGRESS', sort: 2, gmtCreate: '2026-10-01T10:00:00Z' },
+    { id: 1, templateId: 1, code: 'developing', name: 'In Development', category: 'IN_PROGRESS', sort: 2, gmtCreate: '2026-10-01T10:00:00Z' },
   ],
   transitions: [],
 };
@@ -72,7 +72,7 @@ function failed(code: string, text: string, data: unknown = null) {
   return HttpResponse.json({ success: false, code, message: text, data, traceId: 'trace-failed' });
 }
 
-/** 错误态与成功态都会挂载的详情页查询，按 id 兜底；成功态另需模板详情与恢复信息。 */
+/** Detail-page queries mounted in both error and success states, keyed by id as a fallback; the success state also needs template detail and recovery info. */
 function pageHandlers() {
   return [
     http.get('/api/workitems/55698/unified-timeline/window', () => ok([])),
@@ -101,7 +101,7 @@ function renderPage(entry: string) {
         <LocationDisplay />
         <Routes>
           <Route path="/workitems/:id" element={<WorkitemDetailPage />} />
-          <Route path="/workitems" element={<div>工单列表页</div>} />
+          <Route path="/workitems" element={<div>Work item list page</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -113,13 +113,13 @@ describe('WorkitemDetailPage across projects', () => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setTokens('token-a', 'refresh-a');
     useAuthStore.getState().setCurrentWorkspace(
-      { id: 100, name: '项目A', description: '' },
+      { id: 100, name: 'Project A', description: '' },
       'READ_WRITE',
     );
   });
 
   afterEach(() => {
-    // antd message 挂在 body 上，不清理会泄漏到后续用例的断言
+    // antd message is mounted on body; without clearing it, it leaks into later tests' assertions
     message.destroy();
     useAuthStore.getState().clear();
   });
@@ -142,11 +142,11 @@ describe('WorkitemDetailPage across projects', () => {
     renderPage('/workitems/55698?from=notification');
 
     expect(await screen.findByRole('heading', { name: PROMPT_TITLE })).toBeInTheDocument();
-    expect(screen.getByText('这张工单不在你当前的项目里，需要切换后打开。')).toBeInTheDocument();
-    // 交接卡列出当前项目与目标项目，顺序即切换方向
-    expect(screen.getByText('项目A')).toBeInTheDocument();
+    expect(screen.getByText('This work item is not in your current project. Switch to open it.')).toBeInTheDocument();
+    // The handoff card lists the current project and the target project; the order is the switch direction
+    expect(screen.getByText('Project A')).toBeInTheDocument();
     expect(screen.getByText(OTHER_WORKSPACE_NAME)).toBeInTheDocument();
-    expect(screen.queryByText('加载失败')).not.toBeInTheDocument();
+    expect(screen.queryByText('Could not load the work item')).not.toBeInTheDocument();
     expect(switchCalls).toBe(0);
     expect(useAuthStore.getState().currentWorkspace?.id).toBe(100);
     expect(useAuthStore.getState().accessToken).toBe('token-a');
@@ -161,7 +161,7 @@ describe('WorkitemDetailPage across projects', () => {
         : owningEnvelope()),
       http.post(`/api/workspaces/${OTHER_WORKSPACE_ID}/switch`, () => {
         switchCalls += 1;
-        // 与服务端一致：切到归属项目后同一工单 ID 才可见
+        // Consistent with the server: the same work item ID is visible only after switching to the owning project
         visible = true;
         return ok({ accessToken: 'project-b-access', accessLevel: 'READ_WRITE' });
       }),
@@ -172,10 +172,10 @@ describe('WorkitemDetailPage across projects', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: SWITCH_BUTTON }));
 
-    expect(await screen.findByRole('heading', { name: '项目B的工单' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Project B work item' })).toBeInTheDocument();
     expect(switchCalls).toBe(1);
     expect(screen.queryByText(PROMPT_TITLE)).not.toBeInTheDocument();
-    // 原地重载：不导航，工单 ID 与定位参数原样保留
+    // Reload in place: no navigation; the work item ID and positioning params are kept as-is
     expect(screen.getByTestId('location')).toHaveTextContent('/workitems/55698?from=notification');
     const state = useAuthStore.getState();
     expect(state.accessToken).toBe('project-b-access');
@@ -196,8 +196,8 @@ describe('WorkitemDetailPage across projects', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: BACK_TO_LIST }));
 
-    expect(await screen.findByText('工单列表页')).toBeInTheDocument();
-    expect(screen.queryByText('加载失败')).not.toBeInTheDocument();
+    expect(await screen.findByText('Work item list page')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load the work item')).not.toBeInTheDocument();
     expect(screen.queryByText(OWNING_DIAGNOSTIC)).not.toBeInTheDocument();
     expect(screen.queryByText(PROMPT_TITLE)).not.toBeInTheDocument();
     expect(switchCalls).toBe(0);
@@ -212,7 +212,7 @@ describe('WorkitemDetailPage across projects', () => {
       http.get('/api/workitems/55698', () => owningEnvelope()),
       http.post(`/api/workspaces/${OTHER_WORKSPACE_ID}/switch`, () => {
         switchCalls += 1;
-        return failed('13010', '服务暂时不可用');
+        return failed('13010', 'The service is temporarily unavailable');
       }),
       ...pageHandlers(),
     );
@@ -221,8 +221,8 @@ describe('WorkitemDetailPage across projects', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: SWITCH_BUTTON }));
 
-    // 交接卡用本地化外壳包住服务端诊断，不重复前缀
-    expect(await screen.findByText('切换项目失败：服务暂时不可用')).toBeInTheDocument();
+    // The handoff card wraps the server diagnostic in a localized shell without duplicating the prefix
+    expect(await screen.findByText('Switch failed: The service is temporarily unavailable')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: PROMPT_TITLE })).toBeInTheDocument();
     expect(switchCalls).toBe(1);
     expect(useAuthStore.getState().currentWorkspace?.id).toBe(100);
@@ -231,18 +231,18 @@ describe('WorkitemDetailPage across projects', () => {
 
   it('falls back to the standard error page for a plain not-found', async () => {
     server.use(
-      http.get('/api/workitems/55698', () => failed('13003', '工单不存在')),
+      http.get('/api/workitems/55698', () => failed('13003', 'Work item not found')),
       ...pageHandlers(),
     );
 
     renderPage('/workitems/55698?from=notification');
 
-    expect(await screen.findByText('加载失败')).toBeInTheDocument();
-    expect(screen.getByText('工单不存在')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load the work item')).toBeInTheDocument();
+    expect(screen.getByText('Work item not found')).toBeInTheDocument();
     expect(screen.queryByText(PROMPT_TITLE)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: SWITCH_BUTTON })).not.toBeInTheDocument();
-    // 两个中文字的按钮同样会被 antd 插入空格
-    expect(screen.getByRole('button', { name: /返\s*回/ })).toBeInTheDocument();
+    // The standard error page renders a Back button
+    expect(screen.getByRole('button', { name: /Back/ })).toBeInTheDocument();
   });
 
   it('falls back to the standard error page when the 13023 payload is malformed', async () => {
@@ -256,7 +256,7 @@ describe('WorkitemDetailPage across projects', () => {
 
     renderPage('/workitems/55698?from=notification');
 
-    expect(await screen.findByText('加载失败')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load the work item')).toBeInTheDocument();
     expect(screen.queryByText(PROMPT_TITLE)).not.toBeInTheDocument();
   });
 });

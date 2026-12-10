@@ -10,11 +10,12 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 /**
- * 当前项目查不到工单时解析工单归属（单 55699）。
+ * Resolves the owning workspace of a work item when it is not found in the current workspace (work item 55699).
  *
- * <p>归属解析必须经服务端权限校验：只有工单确实存在、其所属项目可用、且当前用户仍是该项目
- * 在职成员时才返回项目信息；其余情况一律返回空，调用方继续按「工单不存在」处理，避免用全局
- * 工单 id 探测无权访问的项目或工单。
+ * <p>Ownership resolution must pass server-side permission checks: workspace info is returned only
+ * when the work item actually exists, its owning workspace is usable, and the current user is still
+ * an active member of that workspace; otherwise empty is returned and the caller keeps treating it as
+ * "work item not found", preventing probing of inaccessible workspaces or work items via global work item ids.
  */
 @Component
 public class WorkitemOwningWorkspaceResolver {
@@ -52,7 +53,7 @@ public class WorkitemOwningWorkspaceResolver {
         return Optional.of(owning);
     }
 
-    /** 与 AuthFilter 的在职成员判定保持一致：未删除且 status=0。 */
+    /** Consistent with AuthFilter's active-member check: not deleted and status=0. */
     private static boolean isActiveMember(WorkspaceMemberDO member) {
         return member != null
                 && Integer.valueOf(0).equals(member.getIsDeleted())

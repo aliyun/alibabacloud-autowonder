@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { StatusTag, type StatusColorKey } from '@/shared/ui/StatusTag';
 
-/** 运行状态 → StatusTag 颜色映射（原型 12 状态字典），导出供测试直测。 */
+/** Run status → StatusTag color mapping (prototype 12 status dictionary), exported for direct testing. */
 export const RUN_STATUS_TAG_COLOR: Record<string, StatusColorKey> = {
   QUEUED: 'gray',
   STARTING: 'blue',

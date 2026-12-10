@@ -56,13 +56,13 @@ PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'dingtalk_robot_binding'
       AND COLUMN_NAME = 'route_version' AND COLUMN_COMMENT LIKE '%确认%') > 0,
-  'ALTER TABLE `dingtalk_robot_binding` MODIFY COLUMN `route_version` BIGINT NOT NULL DEFAULT 0 COMMENT ''群/数字人/机器人身份/启停等路由变化时递增''',
+  'ALTER TABLE `dingtalk_robot_binding` MODIFY COLUMN `route_version` BIGINT NOT NULL DEFAULT 0 COMMENT ''Incremented on routing changes such as group/agent/robot identity/enable-disable''',
   'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'feishu_robot_binding'
       AND COLUMN_NAME = 'route_version' AND COLUMN_COMMENT LIKE '%确认%') > 0,
-  'ALTER TABLE `feishu_robot_binding` MODIFY COLUMN `route_version` BIGINT NOT NULL DEFAULT 0 COMMENT ''群/数字人/应用身份/启停等路由变化时递增''',
+  'ALTER TABLE `feishu_robot_binding` MODIFY COLUMN `route_version` BIGINT NOT NULL DEFAULT 0 COMMENT ''Incremented on routing changes such as group/agent/app identity/enable-disable''',
   'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

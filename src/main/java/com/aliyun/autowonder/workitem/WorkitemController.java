@@ -40,7 +40,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/workitems")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看工作项", actionKey = "access.action.view_work_items")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view Work items", actionKey = "access.action.view_work_items")
 public class WorkitemController {
 
     private final WorkitemService workitemService;
@@ -58,7 +58,7 @@ public class WorkitemController {
     }
 
     @PostMapping
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "创建工作项", actionKey = "access.action.create_a_work_item")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "create a Work item", actionKey = "access.action.create_a_work_item")
     public Result<WorkitemVO> create(@RequestBody CreateWorkitemRequest req) {
         return Result.ok(workitemService.create(req, currentWorkspaceId(), currentUserId()));
     }
@@ -69,9 +69,11 @@ public class WorkitemController {
         try {
             workitem = workitemService.get(id);
         } catch (BizException ex) {
-            // 当前项目查不到不等于工单不存在：可能是链接来自其他项目（单 55699）。
-            // 归属解析自带权限校验，只有用户有权访问目标项目时才换成带项目信息的提示，
-            // 其余情况保持原「工单不存在」，不泄露无权项目的信息。
+            // Not found in the current workspace does not mean the work item does not exist:
+            // the link may come from another workspace (ticket 55699).
+            // Ownership resolution performs its own permission check; only when the user may access
+            // the target workspace do we switch to a hint carrying workspace information.
+            // Otherwise keep the original "work item not found" and leak nothing about inaccessible workspaces.
             if (!ErrorCode.WORKITEM_NOT_FOUND.getCode().equals(ex.getCode())) {
                 throw ex;
             }
@@ -88,13 +90,16 @@ public class WorkitemController {
     }
 
     /**
-     * createdFrom/createdTo 为创建时间高级筛选边界（ISO-8601 瞬间）：前者含下界，后者为排他上界。
-     * creatorIds 为创建者高级筛选（本地 creator_id，逗号分隔的正整数列表），缺省表示不过滤。
-     * tagConditions 为标签逻辑条件（JSON 数组字符串，支持 AND/OR/IN/NOT），缺省表示不过滤。
-     * squadIds 为交付小队高级筛选（逗号分隔的正整数 id，多值 OR），unassignedSquad 表示只看「未归属小队」；
-     * 两者互斥，归属按当前小队成员关系统计派发与澄清/PRD 会话，缺省表示不过滤。
-     * statusCategories 为工作台多分类过滤（逗号分隔，与分页/count 同口径），mineScopes 为个人关系并集，
-     * sortBy=UPDATED 表示按最近更新时间倒序；三者缺省时保持既有列表行为。
+     * createdFrom/createdTo are advanced creation-time filter bounds (ISO-8601 instants):
+     * the former is an inclusive lower bound, the latter an exclusive upper bound.
+     * creatorIds is the advanced creator filter (local creator_id, comma-separated positive integers); absent means no filter.
+     * tagConditions is the tag logic condition (JSON array string, supports AND/OR/IN/NOT); absent means no filter.
+     * squadIds is the advanced delivery squad filter (comma-separated positive integer ids, multi-value OR);
+     * unassignedSquad means show only "no squad assigned". The two are mutually exclusive;
+     * attribution counts dispatches and clarification/PRD conversations by current squad membership; absent means no filter.
+     * statusCategories is the workbench multi-category filter (comma-separated, same basis as paging/count),
+     * mineScopes is the union of personal relations, sortBy=UPDATED sorts by last update time descending;
+     * when all three are absent the existing list behavior is preserved.
      */
     @GetMapping
     public Result<PageResult<WorkitemVO>> list(
@@ -127,14 +132,14 @@ public class WorkitemController {
         return Result.ok(result);
     }
 
-    /** 当前工作空间已有标签，供筛选与编辑联想；字面量路径优先于 /{id} 匹配。 */
+    /** Existing tags of the current workspace, for filter and edit suggestions; the literal path takes precedence over /{id} matching. */
     @GetMapping("/tag-options")
     public Result<List<String>> listTagOptions() {
         return Result.ok(workitemService.listTagOptions(currentWorkspaceId()));
     }
 
     @PostMapping("/{id}/transition")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "流转工作项", actionKey = "access.action.transition_a_work_item")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "transition a Work item", actionKey = "access.action.transition_a_work_item")
     public Result<WorkitemVO> transition(@PathVariable("id") Long id, @RequestBody TransitionRequest req) {
         if (req.getToNodeId() == null) {
             throw new BizException(ErrorCode.ILLEGAL_TRANSITION);
@@ -144,7 +149,7 @@ public class WorkitemController {
     }
 
     @PutMapping("/{id}/assignee")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "指派工作项", actionKey = "access.action.assign_a_work_item")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "assign a Work item", actionKey = "access.action.assign_a_work_item")
     public Result<WorkitemVO> assign(@PathVariable("id") Long id, @RequestBody AssignRequest req) {
         return Result.ok(workitemService.assign(id, req.getAssigneeType(), req.getAssigneeRef(),
                 req.getSdlcId(), req.getSquadId(), req.getScheduledStartAt(), req.getRestartToken(),
@@ -152,7 +157,7 @@ public class WorkitemController {
     }
 
     @PutMapping("/{id}/scheduled-start")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "调整工作项计划执行时间", actionKey = "access.action.adjust_a_work_item_scheduled_start_time")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "adjust a Work item scheduled start time", actionKey = "access.action.adjust_a_work_item_scheduled_start_time")
     public Result<WorkitemVO> updateScheduledStart(@PathVariable("id") Long id,
             @RequestBody ScheduledStartRequest req) {
         return Result.ok(workitemService.updateScheduledStart(id, req.getScheduledStartAt(),
@@ -160,27 +165,27 @@ public class WorkitemController {
     }
 
     @PutMapping("/{id}/tags")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "更新工作项标签", actionKey = "access.action.update_work_item_tags")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "update Work item tags", actionKey = "access.action.update_work_item_tags")
     public Result<WorkitemVO> updateTags(@PathVariable("id") Long id, @RequestBody UpdateTagsRequest req) {
         return Result.ok(workitemService.updateTags(id, req.getTags(), currentWorkspaceId(), currentUserId()));
     }
 
     @PutMapping("/{id}/content")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "更新工作项内容", actionKey = "access.action.update_work_item_content")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "update Work item content", actionKey = "access.action.update_work_item_content")
     public Result<WorkitemVO> updateContent(@PathVariable("id") Long id, @RequestBody UpdateContentRequest req) {
         return Result.ok(workitemService.updateContent(id, req.getTitle(), req.getContentMd(),
                 currentWorkspaceId(), currentUserId()));
     }
 
     @DeleteMapping("/{id}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "删除工作项", actionKey = "access.action.delete_a_work_item")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "delete a Work item", actionKey = "access.action.delete_a_work_item")
     public Result<Void> delete(@PathVariable("id") Long id) {
         workitemService.delete(id, currentWorkspaceId(), currentUserId());
         return Result.ok(null);
     }
 
     @GetMapping("/recycled")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "查看回收站", actionKey = "access.action.view_workitem_recycle_bin")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "view the Work item recycle bin", actionKey = "access.action.view_workitem_recycle_bin")
     public Result<PageResult<WorkitemVO>> listRecycled(
             @RequestParam(value = "workType", required = false) String workType,
             @RequestParam(value = "assigneeType", required = false) String assigneeType,
@@ -193,13 +198,13 @@ public class WorkitemController {
     }
 
     @PostMapping("/{id}/restore")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "恢复工作项", actionKey = "access.action.restore_a_work_item")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "restore a Work item", actionKey = "access.action.restore_a_work_item")
     public Result<WorkitemVO> restore(@PathVariable("id") Long id) {
         return Result.ok(workitemService.restore(id, currentWorkspaceId(), currentUserId()));
     }
 
     @PostMapping("/{id}/comments")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "添加工作项评论", actionKey = "access.action.add_a_work_item_comment")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "add a Work item comment", actionKey = "access.action.add_a_work_item_comment")
     @Transactional
     public Result<CommentVO> addComment(@PathVariable("id") Long id, @RequestBody AddCommentRequest req) {
         long tenantId = currentWorkspaceId();
@@ -256,13 +261,13 @@ public class WorkitemController {
         return Result.ok(workitemService.getMentionCandidates(id, currentWorkspaceId(), q, limit));
     }
 
-    /** 关注工单进展。关注是个人订阅，不授予任何工单写权限，因此沿用类级 READ_ONLY。 */
+    /** Watch work item progress. Watching is a personal subscription and grants no work item write permission, so the class-level READ_ONLY applies. */
     @PostMapping("/{id}/watch")
     public Result<WatchStateVO> watch(@PathVariable("id") Long id) {
         return Result.ok(workitemWatcherService.follow(id, currentWorkspaceId(), currentUserId()));
     }
 
-    /** 取消关注。与关注一样幂等，取消不存在的关注返回未关注状态。 */
+    /** Unwatch. Idempotent like watching; unwatching a nonexistent watch returns the not-watching state. */
     @DeleteMapping("/{id}/watch")
     public Result<WatchStateVO> unwatch(@PathVariable("id") Long id) {
         return Result.ok(workitemWatcherService.unfollow(id, currentWorkspaceId(), currentUserId()));

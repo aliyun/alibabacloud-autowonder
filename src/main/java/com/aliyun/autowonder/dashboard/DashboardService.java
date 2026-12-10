@@ -50,13 +50,13 @@ public class DashboardService {
     private static final String SCOPE_ALL_AGENTS = "ALL_AGENTS";
     private static final ZoneId DASHBOARD_ZONE = ZoneId.of("Asia/Shanghai");
     private static final Set<String> PIPELINE_RANGES = Set.of("today", "7d", "30d", "90d");
-    // 与 InsightsService 的来源顺序一致；key/name 为 /realtime 契约值，source 为 credits 聚合查询的枚举值。
+    // Same source order as InsightsService; key/name are /realtime contract values, source is the enum value of the credits aggregation query.
     private static final List<CreditSourceMeta> CREDIT_SOURCE_META = List.of(
-            new CreditSourceMeta("DISPATCH", "WORKITEM_EXECUTION", "工单执行"),
-            new CreditSourceMeta("WORKITEM_CLARIFICATION", "REQUIREMENT_CLARIFY", "需求澄清"),
-            new CreditSourceMeta("PLATFORM_ASSISTANT", "CHIEF_OF_STAFF", "平台管家（Chief Of Staff）"),
-            new CreditSourceMeta("IM", "IM", "IM（钉钉 / 飞书）"),
-            new CreditSourceMeta("OTHER_CONVERSATION", "OTHER_CONVERSATION", "其他对话（记忆整理、流程优化分析等）"));
+            new CreditSourceMeta("DISPATCH", "WORKITEM_EXECUTION", "Task execution"),
+            new CreditSourceMeta("WORKITEM_CLARIFICATION", "REQUIREMENT_CLARIFY", "Requirement clarification"),
+            new CreditSourceMeta("PLATFORM_ASSISTANT", "CHIEF_OF_STAFF", "Platform assistant (Chief Of Staff)"),
+            new CreditSourceMeta("IM", "IM", "IM (DingTalk / Feishu)"),
+            new CreditSourceMeta("OTHER_CONVERSATION", "OTHER_CONVERSATION", "Other conversations (memory curation, process optimization, etc.)"));
 
     private record CreditSourceMeta(String source, String key, String name) {
     }
@@ -84,7 +84,7 @@ public class DashboardService {
         Long effectiveAgentId = normalizeAgentId(agentId);
         Date since = costSince(effectiveRange);
         BigDecimal scopedTotal = scale2(insightsDao.countTotalCredits(tenantId, since, effectiveAgentId));
-        // 来源构成恒定按全员聚合；与 kpi.cost(agentId=all) 复用同一个总数，保证两块数字一致。
+        // Cost composition is always aggregated across all agents; it reuses the same total as kpi.cost(agentId=all) so the two numbers stay consistent.
         BigDecimal allAgentsTotal = effectiveAgentId == null
                 ? scopedTotal
                 : scale2(insightsDao.countTotalCredits(tenantId, since, null));
@@ -128,7 +128,7 @@ public class DashboardService {
                 return parsed;
             }
         } catch (NumberFormatException ignored) {
-            // 统一落到下方的 keyed 参数错误。
+            // Fall through to the keyed parameter error below.
         }
         throw BizException.keyed(ErrorCode.PARAM_INVALID, "dashboard.realtime_agent_invalid",
                 new Object[]{agentId}, "unsupported dashboard realtime agent: " + agentId);
@@ -189,7 +189,7 @@ public class DashboardService {
         sources.sort(Comparator.comparing(CostCompositionVO.Source::getCredits).reversed());
 
         if (!sources.isEmpty()) {
-            // 各来源独立保留两位小数后可能与总数相差分位，调整最大来源以维持 total = sum(sources)。
+            // Rounding each source to two decimals independently can leave a cent-level gap against the total; adjust the largest source to keep total = sum(sources).
             BigDecimal roundedSum = sources.stream()
                     .map(CostCompositionVO.Source::getCredits)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -283,7 +283,7 @@ public class DashboardService {
         if ("SUCCESS_AT".equalsIgnoreCase(avgSource)) {
             return dao.avgPipelineWorkitemDurationMinutes(tenantId, window.start(), window.end());
         }
-        // 完成类指标只允许经共享事实层取数，保证与人机协作平均完成时长逐字符一致。
+        // Completion metrics must be sourced only through the shared fact layer, so they match the human-agent collaboration average completion duration character for character.
         return completionFactQuery.averageMinutes(tenantId, window.startDate(), window.endDateInclusive());
     }
 

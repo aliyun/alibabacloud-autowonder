@@ -9,7 +9,7 @@ describe('explicit expired-question draft continuation', () => {
     expect(restored.startsWith(draft + '\n\n')).toBe(true);
     expect(restored.length - draft.length - 2).toBeLessThanOrEqual(CONTINUE_CONTEXT_LIMIT);
     expect(restored).toContain('Original request'); expect(restored).toContain('Question subject');
-    expect(restored).toContain('上下文过长，已节选');
+    expect(restored).toContain('Long context excerpted');
     expect(appendQuestionContext(restored, 'Original request ' + 'x'.repeat(20000), { ...entry, message: 'Question subject ' + 'y'.repeat(20000) })).toBe(restored);
   });
   it('copies readable schema fields but excludes source context, credential values and generated attachment links', () => {

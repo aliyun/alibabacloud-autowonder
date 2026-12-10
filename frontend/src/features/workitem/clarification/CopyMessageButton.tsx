@@ -5,17 +5,17 @@ import { Button, Tooltip, message } from 'antd';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import { copyTextToClipboard } from '@/shared/lib/clipboard';
 
-/** ✓ 反馈停留时长；与 spec D1 一致 */
+/** How long the ✓ feedback stays; matches spec D1 */
 export const COPY_FEEDBACK_MS = 1500;
 
 interface CopyMessageButtonProps {
   text: string;
-  /** 空闲态文案；已复制态固定为「已复制」 */
+  /** Idle-state label; the copied state is fixed to "Copied" */
   label?: string;
 }
 
-/** 单击即复制一段文本，图标瞬变 ✓。刻意不弹 antd message：✓ 本身就是反馈，
- *  再弹一次是双重反馈（失败才需要 message，因为没有可视的失败态）。 */
+/** Copies a piece of text on a single click; the icon flips to ✓ instantly. Deliberately no antd message:
+ *  the ✓ itself is the feedback, and a toast on top would be double feedback (only failure needs a message, since there is no visible failure state). */
 export function CopyMessageButton({ text, label }: CopyMessageButtonProps) {
   const { t } = useTranslation('workitem');
   const [copied, setCopied] = useState(false);
@@ -33,11 +33,11 @@ export function CopyMessageButton({ text, label }: CopyMessageButtonProps) {
       message.error(i18n.t('workitem:clarification.copyFailed'));
       return;
     }
-    // await 期间可能已卸载（比如幽灵气泡被落库的 turn 顶掉），此时清理函数早就
-    // 跑过了，再挂计时器就没人清得掉它——直接收手。
+    // It may already have unmounted during the await (e.g. a ghost bubble replaced by a persisted turn);
+    // the cleanup function has already run by then, so a timer scheduled now could never be cleared — just bail out.
     if (!mountedRef.current) return;
     setCopied(true);
-    // 连续点击时重置计时，而不是让旧计时提前把 ✓ 收回
+    // Reset the timer on consecutive clicks instead of letting the old timer retract the ✓ early
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
   }, [text]);

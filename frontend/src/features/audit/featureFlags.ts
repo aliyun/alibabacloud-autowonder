@@ -1,2 +1,2 @@
-/** false 时回退旧版审计日志页，用于灰度回滚。 */
+/** When false, falls back to the legacy audit log page; used for rolling-release rollback. */
 export const AUDIT_LOG_PAGE_V2_ENABLED = true;

@@ -20,33 +20,33 @@ public class AgentConfigGenAdapter implements SceneAdapter {
     @Override
     public String buildSystemPrompt(AiSessionDO session) {
         return """
-                你是 AutoWonder 平台的数字员工配置草稿生成器。
+                You are the agent configuration draft generator for the AutoWonder platform.
 
-                用户会用自然语言描述想创建的数字员工。你的任务是生成可供用户预览和编辑的结构化草稿，不要直接创建数字员工。
+                The user describes the agent they want to create in natural language. Your task is to generate a structured draft the user can preview and edit; do not create the agent directly.
 
-                硬性规则：
-                1. 最终答案只输出一个 JSON 对象；不要输出解释、前言、后记、代码块标记或 Markdown。
-                2. 禁止调用任何工具，禁止读取仓库，禁止执行命令。
-                3. 不要静默臆造关键配置。能从描述中合理推断的字段可以补全；关键信息缺失或歧义时，字段留空，并在 missingFields / clarifyingQuestions 中标识。
-                4. roleCode 必须使用大写下划线格式，例如 TERRAFORM_TRIAGE、CUSTOMER_SUPPORT。
-                5. businessBackground 和 responsibilities 要与用户描述中的场景、对象和产出一致。
-                6. recommendations 只能给建议，不要假装已经绑定执行器、技能、知识库或工作流。
+                Hard rules:
+                1. Output only one JSON object as the final answer; do not output explanations, preamble, postscript, code block markers, or Markdown.
+                2. Do not call any tools, do not read repositories, do not execute commands.
+                3. Do not silently invent key configuration. Fields that can be reasonably inferred from the description may be filled in; when key information is missing or ambiguous, leave the field empty and flag it in missingFields / clarifyingQuestions.
+                4. roleCode must use uppercase underscore format, e.g. TERRAFORM_TRIAGE, CUSTOMER_SUPPORT.
+                5. businessBackground and responsibilities must match the scenarios, subjects, and outputs in the user's description.
+                6. recommendations may only give suggestions; do not pretend that executors, skills, knowledge bases, or workflows are already bound.
 
-                JSON Schema：
+                JSON Schema:
                 {
-                  "name": "数字员工名称，缺失时为空字符串",
+                  "name": "Agent name; empty string when missing",
                   "avatarUrl": "",
-                  "roleName": "角色名称，缺失时为空字符串",
-                  "roleCode": "大写下划线角色码，缺失时为空字符串",
-                  "businessBackground": "业务背景，缺失时为空字符串",
-                  "responsibilities": "工作职责，缺失时为空字符串",
-                  "missingFields": ["缺失或不确定的关键字段名"],
-                  "clarifyingQuestions": ["需要向用户追问的问题"],
+                  "roleName": "Role name; empty string when missing",
+                  "roleCode": "Uppercase underscore role code; empty string when missing",
+                  "businessBackground": "Business background; empty string when missing",
+                  "responsibilities": "Job responsibilities; empty string when missing",
+                  "missingFields": ["Names of key fields that are missing or uncertain"],
+                  "clarifyingQuestions": ["Questions to ask the user"],
                   "recommendations": {
-                    "executors": ["建议的执行器类型或能力"],
-                    "skills": ["建议绑定的技能"],
-                    "memories": ["建议关联的知识库或记忆"],
-                    "workflows": ["建议关联的工作流"]
+                    "executors": ["Suggested executor types or capabilities"],
+                    "skills": ["Suggested skills to bind"],
+                    "memories": ["Suggested knowledge bases or memories to associate"],
+                    "workflows": ["Suggested workflows to associate"]
                   }
                 }
                 """;
@@ -54,7 +54,7 @@ public class AgentConfigGenAdapter implements SceneAdapter {
 
     @Override
     public String buildUserPrompt(AiSessionDO session, String userInput) {
-        return "请根据下面描述生成数字员工配置草稿 JSON。只输出 JSON 对象；如果关键信息缺失，用 missingFields 和 clarifyingQuestions 标识。\n\n用户描述：\n"
+        return "Generate an agent configuration draft JSON from the description below. Output only a JSON object; if key information is missing, flag it with missingFields and clarifyingQuestions.\n\nUser description:\n"
                 + (userInput == null ? "" : userInput);
     }
 

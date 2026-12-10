@@ -18,7 +18,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** 图谱接口只做上下文取值与透传；输入哈希过期时把最新视图塞回失败响应。 */
+/** The graph endpoints only read context values and pass them through; when the input hash is stale, the latest view is put back into the failure response. */
 class SquadWorkflowControllerTest {
 
     private static final long WORKSPACE_ID = 100L;

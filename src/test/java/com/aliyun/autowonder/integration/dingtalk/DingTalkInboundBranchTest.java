@@ -33,7 +33,7 @@ import static org.mockito.Mockito.when;
 class DingTalkInboundBranchTest {
 
     private static final String GROUP_INFO = "群信息";
-    private static final String CONFIRM_REMOVED = "群确认已取消，请在空间消息渠道集成中管理群绑定。";
+    private static final String CONFIRM_REMOVED = "Group confirmation has been removed. Manage group bindings in the workspace message-channel integration.";
 
     private final DingtalkRobotBindingDao dao = mock(DingtalkRobotBindingDao.class);
     private final DingTalkBindingService bindingService = mock(DingTalkBindingService.class);
@@ -333,14 +333,14 @@ class DingTalkInboundBranchTest {
         service.handle(groupCommand(GROUP_INFO, webhook, expires),
                 DingTalkStreamScope.shared(50L, "ding-app", "ding-robot"));
         verify(sender).sendSessionWebhookText(webhook,
-                "群信息\n群 ID：cid_group\n绑定状态：未绑定\n启用状态：已停用", List.of());
+                "Group info\nGroup ID: cid_group\nBinding status: Not bound\nEnabled: Disabled", List.of());
 
         var enabled = sharedRow();
         when(dao.findSharedByConfigAndGroup(50L, "cid_group")).thenReturn(enabled);
         service.handle(groupCommand(GROUP_INFO, webhook, expires),
                 DingTalkStreamScope.shared(50L, "ding-app", "ding-robot"));
         verify(sender).sendSessionWebhookText(webhook,
-                "群信息\n群 ID：cid_group\n绑定状态：已绑定\n启用状态：已启用", List.of());
+                "Group info\nGroup ID: cid_group\nBinding status: Bound\nEnabled: Enabled", List.of());
 
         var disabled = sharedRow();
         disabled.setStatus("DISABLED");
@@ -348,7 +348,7 @@ class DingTalkInboundBranchTest {
         service.handle(groupCommand(GROUP_INFO, webhook, expires),
                 DingTalkStreamScope.shared(50L, "ding-app", "ding-robot"));
         verify(sender).sendSessionWebhookText(webhook,
-                "群信息\n群 ID：cid_group\n绑定状态：已绑定\n启用状态：已停用", List.of());
+                "Group info\nGroup ID: cid_group\nBinding status: Bound\nEnabled: Disabled", List.of());
 
         when(dao.findSharedByConfigAndGroup(50L, "cid_group")).thenReturn(enabled);
         service.handle(groupCommand("绑定群聊:any-code", webhook, expires),
@@ -452,7 +452,7 @@ class DingTalkInboundBranchTest {
                         System.currentTimeMillis() - 1_000), DingTalkStreamScope.shared(50L, "ding-app", "ding-robot"));
         verify(expiredSender).sendGroupText(eq("ding-app"), eq("ding-secret"), isNull(),
                 eq("ding-robot"), eq("cid_group"),
-                eq("群信息\n群 ID：cid_group\n绑定状态：未绑定\n启用状态：已停用"),
+                eq("Group info\nGroup ID: cid_group\nBinding status: Not bound\nEnabled: Disabled"),
                 eq(List.of()), anyLong());
 
         var failingSender = mock(DingTalkOutboundSender.class);

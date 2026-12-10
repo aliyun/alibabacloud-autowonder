@@ -1,6 +1,6 @@
 export type TransitionDotColor = 'green' | 'amber' | 'gray' | 'blue';
 
-/** 状态节点圆点颜色：与详情页、工作台改状态弹窗保持一致。 */
+/** Status node dot color: consistent with the detail page and the workbench change-status modal. */
 export function transitionDotColor(node: { category?: string | null; code?: string | null }): TransitionDotColor {
   const category = node.category?.toUpperCase();
   if (category === 'DONE') return 'green';

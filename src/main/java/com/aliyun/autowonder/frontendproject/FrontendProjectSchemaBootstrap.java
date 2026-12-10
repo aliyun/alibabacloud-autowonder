@@ -40,18 +40,18 @@ public class FrontendProjectSchemaBootstrap implements ApplicationRunner {
     static final String CREATE_PROBE_TABLE = """
             CREATE TABLE IF NOT EXISTS `frontend_project_probe` (
               `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT '所属工作空间（行隔离）',
-              `repo_id` BIGINT UNSIGNED NOT NULL COMMENT '被探测的仓库',
+              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning workspace (row isolation)',
+              `repo_id` BIGINT UNSIGNED NOT NULL COMMENT 'Repository being probed',
               `status` VARCHAR(24) NOT NULL COMMENT 'QUEUED/RUNNING/SUCCEEDED/FAILED/CANCELED',
-              `detector_version` VARCHAR(64) NOT NULL COMMENT '探测器版本，参与画像缓存键',
-              `branch` VARCHAR(255) DEFAULT NULL COMMENT '实际探测的分支',
-              `commit_sha` VARCHAR(64) DEFAULT NULL COMMENT '实际探测到的提交 SHA；失败时为空',
-              `candidate_count` INT DEFAULT NULL COMMENT '识别出的候选前端应用数量',
-              `error` VARCHAR(1000) DEFAULT NULL COMMENT '失败原因（已截断）',
-              `node_id` VARCHAR(64) DEFAULT NULL COMMENT '执行节点，用于卡死任务补偿',
+              `detector_version` VARCHAR(64) NOT NULL COMMENT 'Detector version, part of the profile cache key',
+              `branch` VARCHAR(255) DEFAULT NULL COMMENT 'Branch actually probed',
+              `commit_sha` VARCHAR(64) DEFAULT NULL COMMENT 'Commit SHA actually probed; empty on failure',
+              `candidate_count` INT DEFAULT NULL COMMENT 'Number of candidate frontend apps identified',
+              `error` VARCHAR(1000) DEFAULT NULL COMMENT 'Failure reason (truncated)',
+              `node_id` VARCHAR(64) DEFAULT NULL COMMENT 'Executing node, used for stuck-task compensation',
               `started_at` DATETIME(3) DEFAULT NULL,
               `finished_at` DATETIME(3) DEFAULT NULL,
-              `version` INT NOT NULL DEFAULT 0 COMMENT '乐观并发版本',
+              `version` INT NOT NULL DEFAULT 0 COMMENT 'Optimistic concurrency version',
               `creator_id` BIGINT UNSIGNED DEFAULT NULL,
               `modifier_id` BIGINT UNSIGNED DEFAULT NULL,
               `gmt_create` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -59,24 +59,24 @@ public class FrontendProjectSchemaBootstrap implements ApplicationRunner {
               PRIMARY KEY (`id`),
               KEY `idx_probe_repo` (`workspace_id`, `repo_id`, `id`),
               KEY `idx_probe_status` (`workspace_id`, `status`, `gmt_modified`)
-            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='前端项目探测任务'
+            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Frontend project probe task'
             """;
 
     static final String CREATE_PROFILE_TABLE = """
             CREATE TABLE IF NOT EXISTS `frontend_project_profile` (
               `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT '所属工作空间（行隔离）',
-              `repo_id` BIGINT UNSIGNED NOT NULL COMMENT '所属仓库',
-              `probe_id` BIGINT UNSIGNED NOT NULL COMMENT '产生该画像的探测任务',
+              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning workspace (row isolation)',
+              `repo_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning repository',
+              `probe_id` BIGINT UNSIGNED NOT NULL COMMENT 'Probe task that produced this profile',
               `branch` VARCHAR(255) DEFAULT NULL,
-              `commit_sha` VARCHAR(64) NOT NULL COMMENT '画像对应的提交',
-              `app_root` VARCHAR(512) NOT NULL COMMENT '应用根目录（相对仓库根），仓库根为 .',
-              `app_root_hash` CHAR(64) NOT NULL COMMENT 'app_root 的 sha256，用于定长唯一键',
-              `package_name` VARCHAR(255) DEFAULT NULL COMMENT 'package.json 的 name',
-              `detector_version` VARCHAR(64) NOT NULL COMMENT '探测器版本',
-              `profile_json` JSON NOT NULL COMMENT '技术栈与工程约束、事实/推断/未知项',
-              `evidence_json` JSON NOT NULL COMMENT '证据：结论 + 来源文件路径',
-              `looks_like_library` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '推断为组件库而非独立应用',
+              `commit_sha` VARCHAR(64) NOT NULL COMMENT 'Commit this profile corresponds to',
+              `app_root` VARCHAR(512) NOT NULL COMMENT 'App root directory (relative to the repo root); . for the repo root',
+              `app_root_hash` CHAR(64) NOT NULL COMMENT 'sha256 of app_root, used for a fixed-length unique key',
+              `package_name` VARCHAR(255) DEFAULT NULL COMMENT 'name from package.json',
+              `detector_version` VARCHAR(64) NOT NULL COMMENT 'Detector version',
+              `profile_json` JSON NOT NULL COMMENT 'Tech stack and engineering constraints; facts/inferences/unknowns',
+              `evidence_json` JSON NOT NULL COMMENT 'Evidence: conclusion + source file path',
+              `looks_like_library` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Inferred to be a component library rather than a standalone app',
               `version` INT NOT NULL DEFAULT 0,
               `creator_id` BIGINT UNSIGNED DEFAULT NULL,
               `modifier_id` BIGINT UNSIGNED DEFAULT NULL,
@@ -85,7 +85,7 @@ public class FrontendProjectSchemaBootstrap implements ApplicationRunner {
               PRIMARY KEY (`id`),
               UNIQUE KEY `uk_profile` (`workspace_id`, `repo_id`, `commit_sha`, `app_root_hash`, `detector_version`),
               KEY `idx_profile_repo` (`workspace_id`, `repo_id`, `id`)
-            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='前端项目画像快照'
+            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Frontend project profile snapshot'
             """;
 
     private final DataSource dataSource;

@@ -47,7 +47,7 @@ class DebugLogServiceEnablementTest {
                 mapperMode, sourceAware, sourceAware, false, Set.of(), Instant.now());
     }
 
-    /** naming/key 集群已抽到 {@link DebugLogObjectNamer}（S10 质量审查决策），测试按真实组件装配。 */
+    /** The naming/key cluster has been extracted to {@link DebugLogObjectNamer} (S10 quality review decision); tests wire the real component. */
     static DebugLogObjectNamer namer(DispatchDao dispatchDao, AgentVersionDao agentVersionDao,
             ScheduledTaskRunDao scheduledTaskRunDao) {
         return new DebugLogObjectNamer(dispatchDao, agentVersionDao, scheduledTaskRunDao);

@@ -1,5 +1,5 @@
--- H2 版 agent_conversation_elicitation 建表语句，镜像 docs/migration/V049 的列、
--- 唯一键 uk_conv_request 与过期扫描索引，仅用于 DAO 层回归测试。
+-- H2 version of the agent_conversation_elicitation CREATE TABLE statement, mirroring the columns,
+-- unique key uk_conv_request and expiry scan index from docs/migration/V049, for DAO-layer regression tests only.
 CREATE TABLE IF NOT EXISTS agent_conversation_elicitation (
     id              BIGINT       NOT NULL AUTO_INCREMENT,
     tenant_id       BIGINT       NOT NULL,

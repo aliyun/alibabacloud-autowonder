@@ -121,7 +121,7 @@ class AgentTagServiceTest {
     @Test
     void customTagMatchingChineseSystemNameIsRejected() {
         assertCode(ErrorCode.AGENT_TAG_SYSTEM_CONFLICT, () -> service.replaceTags(
-                agent("STANDARD"), request(List.of(), List.of("  需求澄清 ")), TENANT, USER));
+                agent("STANDARD"), request(List.of(), List.of("  Requirement Clarification ")), TENANT, USER));
     }
 
     @Test
@@ -150,7 +150,7 @@ class AgentTagServiceTest {
 
         service.replaceTags(agent("STANDARD"), request(
                 Arrays.asList(" prototype_design ", "REQ_CLARIFY", "req_clarify", null, "  "),
-                Arrays.asList(" 报表 ", "报表", "", null, "React")), TENANT, USER);
+                Arrays.asList(" Report ", "Report", "", null, "React")), TENANT, USER);
 
         verify(tagDao).deleteByAgent(TENANT, AGENT_ID);
         @SuppressWarnings("unchecked")
@@ -164,7 +164,7 @@ class AgentTagServiceTest {
         assertEquals("PROTOTYPE_DESIGN", written.get(1).getTagCode());
         assertEquals("CUSTOM", written.get(2).getTagType());
         assertNull(written.get(2).getTagCode());
-        assertEquals("报表", written.get(2).getTagName());
+        assertEquals("Report", written.get(2).getTagName());
         assertEquals("React", written.get(3).getTagName());
         assertEquals(Long.valueOf(USER), written.get(0).getCreatorId());
         assertEquals("AGENT", written.get(0).getAssetType());
@@ -180,7 +180,7 @@ class AgentTagServiceTest {
         assertEquals(4, asList(record.getDetail().get("added")).size());
         assertEquals(0, asList(record.getDetail().get("removed")).size());
         assertEquals(List.of("REQ_CLARIFY", "PROTOTYPE_DESIGN"), record.getDetail().get("systemTags"));
-        assertEquals(List.of("报表", "React"), record.getDetail().get("customTags"));
+        assertEquals(List.of("Report", "React"), record.getDetail().get("customTags"));
     }
 
     @Test
@@ -202,7 +202,7 @@ class AgentTagServiceTest {
     void auditListsAddedAndRemovedTagsWithSystemCodes() {
         when(tagDao.listByAgent(TENANT, AGENT_ID)).thenReturn(List.of(
                 row("SYSTEM", "REQ_CLARIFY", "REQ_CLARIFY"),
-                row("CUSTOM", null, "旧标签")));
+                row("CUSTOM", null, "Old tag")));
 
         service.replaceTags(agent("STANDARD"), request(List.of("PROTOTYPE_DESIGN"), List.of()), TENANT, USER);
 
@@ -216,7 +216,7 @@ class AgentTagServiceTest {
         assertTrue(removed.stream().anyMatch(ref -> "SYSTEM".equals(ref.get("type"))
                 && "REQ_CLARIFY".equals(ref.get("name"))));
         assertTrue(removed.stream().anyMatch(ref -> "CUSTOM".equals(ref.get("type"))
-                && "旧标签".equals(ref.get("name"))));
+                && "Old tag".equals(ref.get("name"))));
         assertEquals(List.of("PROTOTYPE_DESIGN"), record.getDetail().get("systemTags"));
         assertEquals(List.of(), record.getDetail().get("customTags"));
     }
@@ -259,7 +259,7 @@ class AgentTagServiceTest {
         requirement.setAssetId(1L);
         AgentTagDO unknown = row("SYSTEM", "UNKNOWN", "UNKNOWN");
         unknown.setAssetId(1L);
-        AgentTagDO custom = row("CUSTOM", null, "报表");
+        AgentTagDO custom = row("CUSTOM", null, "Report");
         custom.setAssetId(1L);
         AgentTagDO brokenAsset = row("CUSTOM", null, "ignored");
         brokenAsset.setAssetId(null);
@@ -287,7 +287,7 @@ class AgentTagServiceTest {
         verify(tagDao).listByAgentIds(eq(TENANT), ids.capture());
         assertEquals(List.of(1L, 2L, 3L), ids.getValue());
         assertEquals(List.of("REQ_CLARIFY", "PROTOTYPE_DESIGN", "UNKNOWN"), first.getSystemTags());
-        assertEquals(List.of("报表"), first.getCustomTags());
+        assertEquals(List.of("Report"), first.getCustomTags());
         assertEquals(List.of(), second.getSystemTags());
         assertEquals(List.of("React"), second.getCustomTags());
         assertEquals(List.of(), third.getSystemTags());
@@ -340,8 +340,8 @@ class AgentTagServiceTest {
     @Test
     void listTagOptionsDelegatesWithLimitAndNormalizesNull() {
         when(tagDao.listCustomTagOptions(TENANT, AgentTagService.MAX_TAG_OPTIONS))
-                .thenReturn(List.of("报表"));
-        assertEquals(List.of("报表"), service.listTagOptions(TENANT));
+                .thenReturn(List.of("Report"));
+        assertEquals(List.of("Report"), service.listTagOptions(TENANT));
 
         when(tagDao.listCustomTagOptions(TENANT, AgentTagService.MAX_TAG_OPTIONS)).thenReturn(null);
         assertEquals(List.of(), service.listTagOptions(TENANT));
@@ -368,7 +368,7 @@ class AgentTagServiceTest {
         assertEquals(AgentSystemTag.REQ_CLARIFY, AgentSystemTag.fromCode(" req_clarify "));
         assertNull(AgentSystemTag.fromCode("  "));
         assertNull(AgentSystemTag.fromCode(null));
-        assertTrue(AgentSystemTag.REQ_CLARIFY.matchesDisplayName(" 需求澄清"));
+        assertTrue(AgentSystemTag.REQ_CLARIFY.matchesDisplayName(" Requirement Clarification"));
         assertTrue(AgentSystemTag.PROTOTYPE_DESIGN.matchesDisplayName("PROTOTYPE DESIGN"));
         assertTrue(!AgentSystemTag.REQ_CLARIFY.matchesDisplayName(null));
     }

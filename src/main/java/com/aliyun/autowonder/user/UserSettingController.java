@@ -17,9 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 当前登录用户的偏好配置。刻意不加 {@code @RequireWorkspaceAccess}：偏好归属用户本人、
- * 与所在工作空间无关，加了会让同一用户在不同工作空间读到不同的发送方式。
- * userId 只从登录上下文取，不接受请求参数传入，因此无法越权读写他人配置。
+ * Preference settings for the currently logged-in user. Deliberately no {@code @RequireWorkspaceAccess}: preferences
+ * belong to the user, not to any workspace; adding it would make the same user read different send methods in
+ * different workspaces. userId is taken only from the login context, never from request parameters, so nobody can
+ * read or write another user's settings.
  */
 @RestController
 @RequestMapping("/api/users/me/settings")

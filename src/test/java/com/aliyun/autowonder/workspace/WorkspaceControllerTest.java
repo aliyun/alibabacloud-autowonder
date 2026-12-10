@@ -91,11 +91,11 @@ class WorkspaceControllerTest {
 
     @Test
     void currentWorkspaceAndMembershipRequireReadOnlyAccess() throws Exception {
-        assertAccess(method("current"), WorkspaceAccessLevel.READ_ONLY, "查看当前工作空间");
+        assertAccess(method("current"), WorkspaceAccessLevel.READ_ONLY, "view the current Workspace");
         Method membership = method("currentMembership");
         assertArrayEquals(new String[]{"/current/membership"},
                 membership.getAnnotation(GetMapping.class).value());
-        assertAccess(membership, WorkspaceAccessLevel.READ_ONLY, "查看当前工作空间成员身份");
+        assertAccess(membership, WorkspaceAccessLevel.READ_ONLY, "view current Workspace membership");
     }
 
     @Test
@@ -103,17 +103,17 @@ class WorkspaceControllerTest {
         Method listMembers = method("listMembers");
         assertArrayEquals(new String[]{"/current/members"},
                 listMembers.getAnnotation(GetMapping.class).value());
-        assertAccess(listMembers, WorkspaceAccessLevel.READ_ONLY, "查看工作空间成员");
+        assertAccess(listMembers, WorkspaceAccessLevel.READ_ONLY, "view Workspace members");
     }
 
     @Test
     void memberAdministrationRoutesRequireAdminAccess() throws Exception {
         assertAccess(method("searchMemberCandidates", String.class),
-                WorkspaceAccessLevel.ADMIN, "搜索工作空间成员候选人");
+                WorkspaceAccessLevel.ADMIN, "search Workspace member candidates");
         assertAccess(method("addMember", AddMemberRequest.class),
-                WorkspaceAccessLevel.ADMIN, "添加工作空间成员");
+                WorkspaceAccessLevel.ADMIN, "add a Workspace member");
         assertAccess(method("removeMember", Long.class),
-                WorkspaceAccessLevel.ADMIN, "移除工作空间成员");
+                WorkspaceAccessLevel.ADMIN, "remove a Workspace member");
     }
 
     @Test
@@ -122,18 +122,18 @@ class WorkspaceControllerTest {
                 "updateMemberRole", Long.class, UpdateMemberRoleRequest.class);
         assertArrayEquals(new String[]{"/current/members/{userId}/role"},
                 access.getAnnotation(PutMapping.class).value());
-        assertAccess(access, WorkspaceAccessLevel.ADMIN, "修改工作空间成员角色");
+        assertAccess(access, WorkspaceAccessLevel.ADMIN, "change a workspace member role");
 
         Method tags = method(
                 "updateMemberIdentityTags", Long.class, UpdateMemberIdentityTagsRequest.class);
         assertArrayEquals(new String[]{"/current/members/{userId}/identity-tags"},
                 tags.getAnnotation(PutMapping.class).value());
-        assertAccess(tags, WorkspaceAccessLevel.ADMIN, "修改工作空间成员身份标签");
+        assertAccess(tags, WorkspaceAccessLevel.ADMIN, "change Workspace member identity tags");
 
         Method transfer = method("transferOwner", TransferOwnerRequest.class);
         assertArrayEquals(new String[]{"/current/owner/transfer"},
                 transfer.getAnnotation(PostMapping.class).value());
-        assertAccess(transfer, WorkspaceAccessLevel.ADMIN, "转让工作空间所有者");
+        assertAccess(transfer, WorkspaceAccessLevel.ADMIN, "transfer Workspace ownership");
     }
 
     @Test
@@ -266,10 +266,10 @@ class WorkspaceControllerTest {
         AutoWonderContext.get().setCurrentWorkspaceId(900L);
         AutoWonderContext.get().setUserId(12L);
         RejectAccessRequestBody body = new RejectAccessRequestBody();
-        body.setReason("权限范围过大");
+        body.setReason("Permission scope too broad");
 
         controller.rejectAccessRequest(77L, body);
-        verify(accessRequestService).reject(900L, 77L, 12L, "权限范围过大");
+        verify(accessRequestService).reject(900L, 77L, 12L, "Permission scope too broad");
 
         controller.rejectAccessRequest(78L, null);
         verify(accessRequestService).reject(900L, 78L, 12L, null);
@@ -291,17 +291,17 @@ class WorkspaceControllerTest {
         Method list = method("listAccessRequests", String.class);
         assertArrayEquals(new String[]{"/current/access-requests"},
                 list.getAnnotation(GetMapping.class).value());
-        assertAccess(list, WorkspaceAccessLevel.ADMIN, "查看工作空间权限申请");
+        assertAccess(list, WorkspaceAccessLevel.ADMIN, "view Workspace access requests");
 
         Method approve = method("approveAccessRequest", Long.class);
         assertArrayEquals(new String[]{"/current/access-requests/{requestId}/approve"},
                 approve.getAnnotation(PostMapping.class).value());
-        assertAccess(approve, WorkspaceAccessLevel.ADMIN, "通过工作空间权限申请");
+        assertAccess(approve, WorkspaceAccessLevel.ADMIN, "approve a Workspace access request");
 
         Method reject = method("rejectAccessRequest", Long.class, RejectAccessRequestBody.class);
         assertArrayEquals(new String[]{"/current/access-requests/{requestId}/reject"},
                 reject.getAnnotation(PostMapping.class).value());
-        assertAccess(reject, WorkspaceAccessLevel.ADMIN, "拒绝工作空间权限申请");
+        assertAccess(reject, WorkspaceAccessLevel.ADMIN, "reject a Workspace access request");
     }
 
     @Test
@@ -371,14 +371,14 @@ class WorkspaceControllerTest {
         assertSame(workspace, controller.update(31L, new WorkspaceUpdateRequest()).getData());
         assertSame(workspace, controller.delete(31L).getData());
         assertSame(workspace, controller.restore(31L, new RestoreWorkspaceRequest()).getData());
-        controller.recycleBin("星云", 1, 20);
+        controller.recycleBin("Nebula", 1, 20);
     }
 
     @Test
     void updateAndDeleteForwardTheTargetIdTheBodyAndTheCaller() {
         AutoWonderContext.get().setUserId(42L);
         WorkspaceUpdateRequest body = new WorkspaceUpdateRequest();
-        body.setName("新名称");
+        body.setName("New name");
         body.setVersion(3);
 
         controller.update(31L, body);
@@ -392,7 +392,7 @@ class WorkspaceControllerTest {
     void restoreForwardsTheBodyAndToleratesAnAbsentOne() {
         AutoWonderContext.get().setUserId(42L);
         RestoreWorkspaceRequest body = new RestoreWorkspaceRequest();
-        body.setNewName("星云工坊 2");
+        body.setNewName("Nebula Workshop 2");
 
         controller.restore(31L, body);
         verify(workspaceService).restoreWorkspace(31L, body, 42L);
@@ -408,11 +408,11 @@ class WorkspaceControllerTest {
         when(workspaceService.pageRecycleBin(anyString(), anyInt(), anyInt(), anyLong()))
                 .thenReturn(new PageResult<>(Collections.<RecycleBinItemVO>emptyList(), 0L, 1, 20));
 
-        controller.recycleBin("星云", 0, 500);
+        controller.recycleBin("Nebula", 0, 500);
 
         // Unlike listAllWorkspaces, the controller does not clamp: pageRecycleBin already
         // normalises both bounds, and clamping twice would hide the service contract.
-        verify(workspaceService).pageRecycleBin("星云", 0, 500, 42L);
+        verify(workspaceService).pageRecycleBin("Nebula", 0, 500, 42L);
     }
 
     @Test

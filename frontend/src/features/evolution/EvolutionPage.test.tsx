@@ -72,8 +72,8 @@ function serveOverview(data = overview()) {
   server.use(
     http.get('/api/evolution/admin/overview', () => HttpResponse.json({ success: true, data })),
     http.get('/api/evolution/admin/asset-manifest', () => HttpResponse.json({ success: true, data: {
-      cards: [{ assetType: 'SKILL', assetId: 88, name: '<b>自定义技能</b>', category: 'CODING',
-        triggerHint: '<i>原始提示</i>', lazyLoadRef: '/api/skills/88', posteriorMean: 0.82, effectiveSampleSize: 12 }],
+      cards: [{ assetType: 'SKILL', assetId: 88, name: '<b>Custom skill</b>', category: 'CODING',
+        triggerHint: '<i>Raw hint</i>', lazyLoadRef: '/api/skills/88', posteriorMean: 0.82, effectiveSampleSize: 12 }],
     } })),
   );
 }
@@ -99,7 +99,7 @@ describe('EvolutionPage', () => {
   // Breaks if the cached route/column memo keeps old labels, remounts drafts, or interprets authored markup.
   it('switches the actual cached evolution route and all three tables while retaining the JSON draft', async () => {
     const data = overview();
-    data.proposals[0].candidatePatchJson = '{"title":"<b>用户候选</b>"}';
+    data.proposals[0].candidatePatchJson = '{"title":"<b>User candidate</b>"}';
     serveOverview(data);
     const route = createAppRoutes().flatMap(r => r.children ?? []).find(r => r.path === '/evolution');
     expect(route).toBeDefined();
@@ -107,20 +107,20 @@ describe('EvolutionPage', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
     const user = userEvent.setup();
-    const heading = await screen.findByRole('heading', { name: '自进化' });
-    await screen.findByText('<b>用户候选</b>');
-    await act(async () => { await user.click(screen.getByRole('button', { name: /提交 Delta/ })); });
+    const heading = await screen.findByRole('heading', { name: 'Self-evolution' });
+    await screen.findByText('<b>User candidate</b>');
+    await act(async () => { await user.click(screen.getByRole('button', { name: 'Submit Delta' })); });
     const dialog = screen.getByRole('dialog');
     const input = within(dialog).getByLabelText('Delta JSON');
     const defaults = (input as HTMLTextAreaElement).value;
     expect(JSON.parse(defaults)).toMatchObject({ evidenceEvent: { rawOutcome: 'NEGATIVE', sourceType: 'WORKER_DELTA' },
       draftDeltaJson: { patch: { title: 'Worker delta title', contentMd: 'Worker produced delta content.' } } });
-    fireEvent.change(input, { target: { value: '{ "用户草稿": "<i>raw</i>" }' } });
+    fireEvent.change(input, { target: { value: '{ "userDraft": "<i>raw</i>" }' } });
     await locale('en-US');
     expect(screen.getByRole('heading', { name: 'Self-evolution' })).toBe(heading);
     expect(screen.getByRole('dialog', { name: 'Submit Worker Delta' })).toBe(dialog);
     expect(within(dialog).getByLabelText('Delta JSON')).toBe(input);
-    expect(input).toHaveValue('{ "用户草稿": "<i>raw</i>" }');
+    expect(input).toHaveValue('{ "userDraft": "<i>raw</i>" }');
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
     await act(async () => { await user.click(within(dialog).getByRole('button', { name: 'Cancel' })); });
     const table = screen.getByRole('table');
@@ -130,7 +130,7 @@ describe('EvolutionPage', () => {
     for (const name of ['Release Agent', 'Trial pass', 'Trial fail', 'Decide']) expect(within(table).getByRole('button', { name })).toBeInTheDocument();
     expect(within(table).getByText('Continue trial')).toBeInTheDocument();
     expect(within(table).getByText('Baseline 0.40 / candidate 0.67 · N=3')).toBeInTheDocument();
-    expect(within(table).getByText('<b>用户候选</b>').querySelector('b')).toBeNull();
+    expect(within(table).getByText('<b>User candidate</b>').querySelector('b')).toBeNull();
     expect(within(table).getByText('repeated_context_failure')).toBeInTheDocument();
     expect(within(table).getAllByText('WORKER_DELTA')).toHaveLength(2);
     expect(within(table).getByText(formatDateTime('2026-07-24T10:00:00Z', {
@@ -143,12 +143,12 @@ describe('EvolutionPage', () => {
     expect(screen.getByText('proposal:100:replay')).toBeInTheDocument();
     await act(async () => { await user.click(screen.getByRole('tab', { name: /Asset manifest \(1\)/ })); });
     expect(screen.getByRole('columnheader', { name: 'Trigger hint' })).toBeInTheDocument();
-    expect(screen.getByText('<b>自定义技能</b>').querySelector('b')).toBeNull();
-    expect(screen.getByText('<i>原始提示</i>').querySelector('i')).toBeNull();
+    expect(screen.getByText('<b>Custom skill</b>').querySelector('b')).toBeNull();
+    expect(screen.getByText('<i>Raw hint</i>').querySelector('i')).toBeNull();
     expect(screen.getByText('CODING')).toBeInTheDocument();
     await locale('zh-CN');
-    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('资产清单 (1)');
-    expect(screen.getByRole('heading', { name: '自进化' })).toBe(heading);
+    expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Asset manifest (1)');
+    expect(screen.getByRole('heading', { name: 'Self-evolution' })).toBe(heading);
   });
 
   // Each form must refresh only its existing errors and preserve the other form's pristine default/draft.
@@ -159,24 +159,24 @@ describe('EvolutionPage', () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText('Use pnpm');
-    await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? /提交 Delta/ : /^(?:回\s*放|Replay)$/ })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? 'Submit Delta' : 'Replay' })); });
     const dialog = screen.getByRole('dialog');
     const input = within(dialog).getByLabelText(kind === 'delta' ? 'Delta JSON' : 'Replay JSON');
     const defaults = (input as HTMLTextAreaElement).value;
     fireEvent.change(input, { target: { value: '' } });
-    await act(async () => { await user.click(within(dialog).getByRole('button', { name: kind === 'delta' ? /^提\s*交$/ : /^记\s*录$/ })); });
-    expect(await within(dialog).findByText(kind === 'delta' ? /请输入 [dD]elta JSON/ : /请输入 [rR]eplay JSON/)).toBeInTheDocument();
+    await act(async () => { await user.click(within(dialog).getByRole('button', { name: kind === 'delta' ? 'Submit' : 'Record' })); });
+    expect(await within(dialog).findByText(kind === 'delta' ? 'Enter Delta JSON' : 'Enter Replay JSON')).toBeInTheDocument();
     await locale('en-US');
     expect(await within(dialog).findByText(kind === 'delta' ? 'Enter Delta JSON' : 'Enter Replay JSON')).toBeInTheDocument();
     expect(within(dialog).getByLabelText(kind === 'delta' ? 'Delta JSON' : 'Replay JSON')).toBe(input);
     expect(input).toHaveValue('');
-    const draft = '{ "checks": [ { "name": "用户检查", "status": "PASS" } ] }';
+    const draft = '{ "checks": [ { "name": "user-check", "status": "PASS" } ] }';
     fireEvent.change(input, { target: { value: draft } });
     await waitFor(() => expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument());
     await locale('zh-CN');
     expect(input).toHaveValue(draft);
-    await act(async () => { await user.click(within(dialog).getByRole('button', { name: /^取\s*消$/ })); });
-    await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? /^(?:回\s*放|Replay)$/ : /提交 Delta/ })); });
+    await act(async () => { await user.click(within(dialog).getByRole('button', { name: 'Cancel' })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? 'Replay' : 'Submit Delta' })); });
     const peer = screen.getByRole('dialog');
     const peerInput = within(peer).getByLabelText(kind === 'delta' ? 'Replay JSON' : 'Delta JSON');
     const peerDefaults = (peerInput as HTMLTextAreaElement).value;
@@ -223,13 +223,13 @@ describe('EvolutionPage', () => {
     renderPage();
     await screen.findByText('Use pnpm');
     if (kind === 'action') {
-      await act(async () => { await user.click(screen.getAllByRole('button', { name: /^(?:拒\s*绝|Reject)$/ })[0]); });
-      await act(async () => { await user.click(screen.getByRole('button', { name: /^(?:确\s*认|确\s*定|OK)$/ })); });
+      await act(async () => { await user.click(screen.getAllByRole('button', { name: 'Reject' })[0]); });
+      await act(async () => { await user.click(screen.getByRole('button', { name: 'Confirm' })); });
     } else {
-      await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? /提交 Delta/ : /^(?:回\s*放|Replay)$/ })); });
+      await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? 'Submit Delta' : 'Replay' })); });
       const dialog = screen.getByRole('dialog');
-      if (kind === 'replay') fireEvent.change(within(dialog).getByLabelText('Replay JSON'), { target: { value: '{ "checks": [{ "name": "用户检查", "status": "PASS" }] }' } });
-      await act(async () => { await user.click(within(dialog).getByRole('button', { name: kind === 'delta' ? /^提\s*交$/ : /^记\s*录$/ })); });
+      if (kind === 'replay') fireEvent.change(within(dialog).getByLabelText('Replay JSON'), { target: { value: '{ "checks": [{ "name": "user-check", "status": "PASS" }] }' } });
+      await act(async () => { await user.click(within(dialog).getByRole('button', { name: kind === 'delta' ? 'Submit' : 'Record' })); });
     }
     await waitFor(() => expect(received).toBe(true));
     await locale('en-US');
@@ -237,7 +237,7 @@ describe('EvolutionPage', () => {
     await act(async () => { pending.finish(HttpResponse.json({ success: true, data: { proposalId: 102, action: 'PROPOSAL_CREATED' } })); });
     await waitFor(() => expect(success).toHaveBeenCalledWith(kind === 'action' ? 'Action submitted' : kind === 'replay' ? 'Replay recorded' : 'Entered trial #102'));
     if (kind === 'action') expect(body).toEqual({ reason: 'Rejected from evolution console' });
-    if (kind === 'replay') expect(body).toEqual({ proposalId: 100, autoValidate: false, replaySuiteJson: '{ "checks": [{ "name": "用户检查", "status": "PASS" }] }' });
+    if (kind === 'replay') expect(body).toEqual({ proposalId: 100, autoValidate: false, replaySuiteJson: '{ "checks": [{ "name": "user-check", "status": "PASS" }] }' });
     if (kind === 'delta') expect(body).toMatchObject({ evidenceEvent: { rawOutcome: 'NEGATIVE', contextKey: 'repo:auto-wonder', idempotencyKey: 'trace:replace-me:memory' }, draftDeltaJson: { patch: { contentMd: 'Worker produced delta content.' } } });
   });
 
@@ -253,15 +253,15 @@ describe('EvolutionPage', () => {
     renderPage();
     await screen.findByText('Use pnpm');
     const user = userEvent.setup();
-    if (kind === 'action') await act(async () => { await user.click(screen.getByRole('button', { name: /^决\s*策$/ })); });
+    if (kind === 'action') await act(async () => { await user.click(screen.getByRole('button', { name: 'Decide' })); });
     else {
-      await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? /提交 Delta/ : /^(?:回\s*放|Replay)$/ })); });
-      await act(async () => { await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: kind === 'delta' ? /^提\s*交$/ : /^记\s*录$/ })); });
+      await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? 'Submit Delta' : 'Replay' })); });
+      await act(async () => { await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: kind === 'delta' ? 'Submit' : 'Record' })); });
     }
     await waitFor(() => expect(received).toBe(true));
     await locale('en-US');
-    await act(async () => { pending.finish(HttpResponse.json({ success: false, code: 'SPECIFIC_EVOLUTION_DETAIL', message: '<b>服务端原始原因</b>' })); });
-    await waitFor(() => expect(error).toHaveBeenCalledWith('<b>服务端原始原因</b>'));
+    await act(async () => { pending.finish(HttpResponse.json({ success: false, code: 'SPECIFIC_EVOLUTION_DETAIL', message: '<b>Server raw reason</b>' })); });
+    await waitFor(() => expect(error).toHaveBeenCalledWith('<b>Server raw reason</b>'));
   });
 
   it.each(['delta', 'replay'] as const)('keeps invalid %s JSON intact with the current localized parsing message', async kind => {
@@ -272,17 +272,17 @@ describe('EvolutionPage', () => {
     renderPage();
     await screen.findByText('Use pnpm');
     const user = userEvent.setup();
-    await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? /提交 Delta/ : /^(?:回\s*放|Replay)$/ })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: kind === 'delta' ? 'Submit Delta' : 'Replay' })); });
     const dialog = screen.getByRole('dialog');
     const input = within(dialog).getByLabelText(kind === 'delta' ? 'Delta JSON' : 'Replay JSON');
-    fireEvent.change(input, { target: { value: '{ invalid JSON 用户输入' } });
+    fireEvent.change(input, { target: { value: '{ invalid JSON user input' } });
     await locale('en-US');
     await act(async () => { await user.click(within(dialog).getByRole('button', { name: kind === 'delta' ? 'Submit' : 'Record' })); });
     await waitFor(() => expect(error).toHaveBeenLastCalledWith(kind === 'delta' ? 'Delta JSON is not valid JSON' : 'Replay JSON is not valid JSON'));
-    expect(input).toHaveValue('{ invalid JSON 用户输入');
+    expect(input).toHaveValue('{ invalid JSON user input');
     await locale('zh-CN');
-    await act(async () => { await user.click(within(dialog).getByRole('button', { name: kind === 'delta' ? /^提\s*交$/ : /^记\s*录$/ })); });
-    await waitFor(() => expect(error).toHaveBeenLastCalledWith(kind === 'delta' ? 'Delta JSON 不是合法 JSON' : 'Replay JSON 不是合法 JSON'));
+    await act(async () => { await user.click(within(dialog).getByRole('button', { name: kind === 'delta' ? 'Submit' : 'Record' })); });
+    await waitFor(() => expect(error).toHaveBeenLastCalledWith(kind === 'delta' ? 'Delta JSON is not valid JSON' : 'Replay JSON is not valid JSON'));
   });
 
   it.each(['CUSTOM_ACTION', undefined])('keeps the no-proposal Delta result action %s raw and translates its completion sentence', async action => {
@@ -294,8 +294,8 @@ describe('EvolutionPage', () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByText('Use pnpm');
-    await act(async () => { await user.click(screen.getByRole('button', { name: /提交 Delta/ })); });
-    await act(async () => { await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^提\s*交$/ })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: 'Submit Delta' })); });
+    await act(async () => { await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Submit' })); });
     await waitFor(() => expect(received).toBe(true));
     await locale('en-US');
     await act(async () => { pending.finish(HttpResponse.json({ success: true, data: { action } })); });
@@ -310,7 +310,7 @@ describe('EvolutionPage', () => {
       http.get('/api/evolution/admin/asset-manifest', () => manifestPending.promise),
     );
     const { queryClient } = renderPage();
-    expect(screen.getByRole('tab', { name: /候选收件箱 \(0\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Proposal inbox \(0\)/ })).toBeInTheDocument();
     await locale('en-US');
     for (const name of [/Proposal inbox \(0\)/, /Audit evidence \(0\)/, /Asset manifest \(0\)/]) expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     await act(async () => { pending.finish(HttpResponse.json({ success: false, code: 'EVOLUTION_UNAVAILABLE', message: 'raw reason' }));
@@ -324,14 +324,14 @@ describe('EvolutionPage', () => {
 
   it('renders unknown and prototype-like status/asset/decision/verdict codes as safe raw text', async () => {
     const data = overview();
-    data.proposals = ['constructor', '__proto__', 'toString', '<b>未知状态</b>'].map((code, index) => ({ ...data.proposals[1], id: 300 + index,
+    data.proposals = ['constructor', '__proto__', 'toString', '<b>Unknown status</b>'].map((code, index) => ({ ...data.proposals[1], id: 300 + index,
       assetType: code, status: code, trialJson: JSON.stringify({ decision: code }), candidatePatchJson: '{}' }));
     data.evidence = [{ ...data.evidence[0], outcome: 'constructor' }];
     serveOverview(data);
     renderPage();
     await screen.findAllByText('constructor');
     await locale('en-US');
-    for (const code of ['constructor', '__proto__', 'toString', '<b>未知状态</b>']) {
+    for (const code of ['constructor', '__proto__', 'toString', '<b>Unknown status</b>']) {
       for (const node of screen.getAllByText(code)) { expect(node.querySelector('b')).toBeNull(); expect(node).toHaveClass('ant-tag-default'); }
     }
     await act(async () => { await userEvent.click(screen.getByRole('tab', { name: /Audit evidence \(1\)/ })); });
@@ -388,21 +388,21 @@ describe('EvolutionPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByText('自进化')).toBeInTheDocument();
+    expect(await screen.findByText('Self-evolution')).toBeInTheDocument();
     expect(await screen.findByText('Use pnpm')).toBeInTheDocument();
-    expect(screen.getByText('记忆')).toBeInTheDocument();
-    expect(screen.getByText('回放通过')).toBeInTheDocument();
+    expect(screen.getByText('Memory')).toBeInTheDocument();
+    expect(screen.getByText('Replay passed')).toBeInTheDocument();
     expect(screen.getAllByText('PATCH').length).toBeGreaterThan(0);
-    expect(screen.getByText('候选收件箱 (2)')).toBeInTheDocument();
-    expect(screen.getByText('审计证据 (1)')).toBeInTheDocument();
-    expect(screen.getByText('资产清单 (1)')).toBeInTheDocument();
-    await act(async () => { await user.click(screen.getByText('资产清单 (1)')); });
+    expect(screen.getByText('Proposal inbox (2)')).toBeInTheDocument();
+    expect(screen.getByText('Audit evidence (1)')).toBeInTheDocument();
+    expect(screen.getByText('Asset manifest (1)')).toBeInTheDocument();
+    await act(async () => { await user.click(screen.getByText('Asset manifest (1)')); });
     expect(await screen.findByText('multi-repo-refactor-safety')).toBeInTheDocument();
     expect(screen.getByText('/api/skills/88')).toBeInTheDocument();
     expect(screen.queryByText(/Gates/)).not.toBeInTheDocument();
 
-    await act(async () => { await user.click(screen.getByText('候选收件箱 (2)')); });
-    await act(async () => { await user.click(screen.getByRole('button', { name: /发布数字员工/ })); });
+    await act(async () => { await user.click(screen.getByText('Proposal inbox (2)')); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: 'Release Agent' })); });
 
     await waitFor(() => {
       expect(releaseBody).toMatchObject({ allowRelease: true });
@@ -452,18 +452,19 @@ describe('EvolutionPage', () => {
     renderPage();
 
     expect(await screen.findByText('repo-checkout-safety')).toBeInTheDocument();
-    expect(screen.getByText('试验中')).toBeInTheDocument();
+    // The status tag and the trial column header now share the text "Trial"; target the status tag.
+    expect(screen.getByText('Trial', { selector: '.ant-tag' })).toBeInTheDocument();
     expect(screen.getByText('repo-checkout')).toBeInTheDocument();
-    expect(screen.getByText('继续试验')).toBeInTheDocument();
-    expect(screen.getByText('基线 0.40 / 候选 0.67 · N=3')).toBeInTheDocument();
-    expect(screen.getByText('胜出概率 0.82 / 落败概率 0.04 · 提升 0.27')).toBeInTheDocument();
+    expect(screen.getByText('Continue trial')).toBeInTheDocument();
+    expect(screen.getByText('Baseline 0.40 / candidate 0.67 · N=3')).toBeInTheDocument();
+    expect(screen.getByText('Win probability 0.82 / loss probability 0.04 · lift 0.27')).toBeInTheDocument();
 
-    await act(async () => { await user.click(screen.getByRole('button', { name: /试验通过/ })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: 'Trial pass' })); });
     await waitFor(() => {
       expect(trialEvidenceBody).toMatchObject({ rawOutcome: 'PASS', sourceType: 'HUMAN_REVIEW' });
     });
 
-    await act(async () => { await user.click(screen.getByRole('button', { name: /^决\s*策$/ })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: 'Decide' })); });
     await waitFor(() => {
       expect(decideCalled).toBe(true);
     });
@@ -492,7 +493,7 @@ describe('EvolutionPage', () => {
     renderPage();
     await screen.findByText('Use pnpm');
 
-    await act(async () => { await user.click(screen.getByRole('button', { name: /提交 Delta/ })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: 'Submit Delta' })); });
     await act(async () => { await user.clear(screen.getByLabelText('Delta JSON')); });
     fireEvent.change(screen.getByLabelText('Delta JSON'), { target: { value: JSON.stringify({
       evidenceEvent: {
@@ -507,7 +508,7 @@ describe('EvolutionPage', () => {
       candidateAssetType: 'MEMORY',
       draftDeltaJson: { patch: { title: 'Worker delta', contentMd: 'Delta content' } },
     }) } });
-    await act(async () => { await user.click(screen.getByRole('button', { name: /^提\s*交$/ })); });
+    await act(async () => { await user.click(screen.getByRole('button', { name: 'Submit' })); });
 
     await waitFor(() => {
       expect(orchestrateBody).toMatchObject({ candidateAssetType: 'MEMORY' });
@@ -531,9 +532,9 @@ describe('EvolutionPage', () => {
     renderPage();
     await screen.findByText('Use pnpm');
 
-    await act(async () => { await userEvent.click(screen.getByRole('button', { name: /提交 Delta/ })); });
+    await act(async () => { await userEvent.click(screen.getByRole('button', { name: 'Submit Delta' })); });
 
-    expect(error).toHaveBeenCalledWith('当前为只读权限，提交进化 Delta需要读写权限');
+    expect(error).toHaveBeenCalledWith('Current access: Read-only access. Submit evolution Delta requires Read and write access.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

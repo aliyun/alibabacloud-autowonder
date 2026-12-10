@@ -20,8 +20,8 @@ import java.util.Set;
  * Serializes {@link PrdDesignData} into the stored {@code design_json} and derives both artifacts a
  * version must carry: the HTML PRD (via {@link PrdHtmlRenderer}) and {@code requirements.json}.
  *
- * <p>Both derivatives come from this one parsed model, which is what makes the spec's "禁止分别生成
- * 后产生内容偏差" requirement structurally true rather than a promise: there is no second source for
+ * <p>Both derivatives come from this one parsed model, which is what makes the spec's "no content drift
+ * from generating them separately" requirement structurally true rather than a promise: there is no second source for
  * either document. Requirement keys are normalized here so they stay stable across versions and
  * acceptance results keep pointing at the same requirement after an edit.
  */

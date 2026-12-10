@@ -2,7 +2,7 @@ package com.aliyun.autowonder.frontendproject;
 
 /**
  * Probe run states. Mirrors the spec's generation-task lifecycle
- * (排队中 → 执行中 → 成功 / 失败 / 已取消) and is deliberately separate from
+ * (queued → running → succeeded / failed / canceled) and is deliberately separate from
  * {@code DispatchStatus}: probing a repo is not a delivery and must not reuse that machine.
  */
 public final class ProbeStatus {

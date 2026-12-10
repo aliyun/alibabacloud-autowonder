@@ -265,8 +265,8 @@ class TaskPackagerTest {
         PackageContext context = baseCtx();
         context.setWorkitemId(50001L);
         context.setWorkType("TASK");
-        context.setWorkitemTitle("夜间全量回归");
-        context.setWorkitemContentMd("执行全量回归并分析失败原因");
+        context.setWorkitemTitle("Nightly full regression");
+        context.setWorkitemContentMd("Run the full regression and analyze the failure causes");
         context.setSdlc(null);
         context.setSdlcId(null);
         context.setSdlcStepId(null);
@@ -484,7 +484,7 @@ class TaskPackagerTest {
     void direct_predecessor_revision_continues_checkout_and_delivery_branch() throws Exception {
         String baseCommit = "1111111111111111111111111111111111111111";
         String headCommit = "2222222222222222222222222222222222222222";
-        String deliveryBranch = "aw/浏览器-favicon-20260715-143025-123";
+        String deliveryBranch = "aw/browser-favicon-20260715-143025-123";
         String revision = """
                 {
                   "dispatchId": "8000",

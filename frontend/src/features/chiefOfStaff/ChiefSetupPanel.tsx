@@ -20,8 +20,8 @@ export interface ChiefSetupPanelProps {
 }
 
 /**
- * Chief 的准备区域。普通模式保留原有的权限、错误和在线判断；
- * 引导模式由 ChiefGuidedSetup 复用同一份 setup 数据逐子步骤突出当前目标。
+ * Chief preparation area. Normal mode keeps the original permission, error and online checks;
+ * guide mode reuses the same setup data via ChiefGuidedSetup, highlighting the current goal substep by substep.
  */
 export function ChiefSetupPanel({
   setup,

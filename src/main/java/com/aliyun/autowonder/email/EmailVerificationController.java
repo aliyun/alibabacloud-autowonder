@@ -23,8 +23,8 @@ import javax.servlet.http.HttpServletRequest;
 import java.util.Locale;
 
 /**
- * 公开邮箱验证入口。注册用途匿名可用；个人中心用途需要普通会话；
- * 受限页只接受 15 分钟受限验证凭证，已有个人令牌不能用来验证或更换邮箱。
+ * Public email verification entry points. The registration purpose is available anonymously; the profile purpose requires a normal session;
+ * the restricted page only accepts the 15-minute restricted verification credential — existing personal tokens cannot verify or change an email.
  */
 @RestController
 @RequestMapping("/api/auth/email-verification")
@@ -90,7 +90,7 @@ public class EmailVerificationController {
         return Result.ok(response);
     }
 
-    /** 受限页退出：撤销受限凭证，不触碰普通会话。 */
+    /** Restricted-page sign-out: revoke the restricted credential without touching the normal session. */
     @PostMapping("/sign-out")
     public Result<Void> signOut(HttpServletRequest httpRequest) {
         String token = bearerToken(httpRequest);
@@ -146,7 +146,7 @@ public class EmailVerificationController {
         return token.isEmpty() ? null : token;
     }
 
-    /** 来源 IP 仅取容器/代理传入的地址；受信代理配置由部署负责，这里不做猜测。 */
+    /** The source IP only uses the address passed by the container/proxy; trusted-proxy configuration is the deployment's responsibility, no guessing here. */
     private String clientIp(HttpServletRequest request) {
         return request.getRemoteAddr();
     }

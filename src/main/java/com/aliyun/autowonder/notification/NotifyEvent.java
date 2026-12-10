@@ -10,7 +10,7 @@ import java.util.function.Function;
 @Setter
 public class NotifyEvent {
     private long tenantId;
-    /** WORKSPACE（缺省）或 PLATFORM；平台级事件固定 tenantId = 0 且仅走站内渠道。 */
+    /** WORKSPACE (default) or PLATFORM; platform-level events use a fixed tenantId = 0 and the in-app channel only. */
     private String scope;
     private String type;
     private String title;

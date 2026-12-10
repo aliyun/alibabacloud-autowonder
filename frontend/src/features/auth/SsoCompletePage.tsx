@@ -17,7 +17,7 @@ import { bindSsoIdentity, exchangeSsoTicket } from './ssoApi';
 
 const { Title, Text } = Typography;
 
-// URL 只携带一次性票据或错误码，令牌永远不进 URL；错误码到文案的映射必须显式列出全部已知值。
+// The URL only carries a one-time ticket or an error code; tokens never go into the URL; the error-code-to-copy mapping must explicitly list all known values.
 const SSO_ERROR_KEYS = {
   '36001': 'sso.error.connectionUnavailable',
   '36002': 'sso.error.verificationFailed',
@@ -45,7 +45,7 @@ function getApiMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-/** 完成页只接受服务端已校验、且再次通过前端站内校验的回跳目标。 */
+/** The completion page only accepts redirect targets already validated by the server and re-validated as in-app paths on the frontend. */
 function nextLocation(raw: string | null): { pathname: string; search: string; hash: string } | undefined {
   const safe = sanitizeReturnPath(raw);
   if (!safe || isAuthEntryPath(safe)) return undefined;
@@ -77,7 +77,7 @@ export function SsoCompletePage() {
 
   useEffect(() => {
     if (!ticket || exchangeStartedRef.current) return;
-    // 票据一次性：重复消费只会失败，严格保证每个组件实例只兑换一次。
+    // The ticket is one-time: repeated consumption only fails; strictly ensure each component instance exchanges it exactly once.
     exchangeStartedRef.current = true;
     setExchange({ status: 'pending' });
     exchangeSsoTicket(ticket)
@@ -111,7 +111,7 @@ export function SsoCompletePage() {
     onError: (error) => setClaimError(getApiMessage(error, i18n.t('auth:sso.error.generic'))),
   });
 
-  // 失败或放弃认证时回到本地登录入口，避免默认连接再次自动发起形成循环。
+  // On failure or abandoned authentication, return to the local sign-in entry to avoid the default connection auto-starting again and forming a loop.
   const backToLogin = () => navigate('/login?local=1', { replace: true });
 
   const errorView = (message: string): ReactNode => (

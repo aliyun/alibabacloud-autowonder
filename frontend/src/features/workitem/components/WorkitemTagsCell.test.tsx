@@ -15,9 +15,9 @@ function workitem(partial: Partial<Workitem> = {}): Workitem {
   return {
     id: 500,
     workType: 'REQ',
-    title: '标签工单',
+    title: 'Tagged work item',
     statusCategory: 'IN_PROGRESS',
-    statusName: '开发中',
+    statusName: 'In Development',
     priority: 2,
     tags: [],
     ...partial,
@@ -47,13 +47,13 @@ describe('WorkitemTagsCell', () => {
     let optionsRequested = 0;
     server.use(http.get('/api/workitems/tag-options', () => {
       optionsRequested += 1;
-      return ok(['发布', '线上', '后端']);
+      return ok(['release', 'online', 'backend']);
     }));
 
-    renderCell(workitem({ tags: ['发布', '线上', '后端'] }));
+    renderCell(workitem({ tags: ['release', 'online', 'backend'] }));
 
     expect(screen.getByTestId('workitem-tags-cell-500')).toBeInTheDocument();
-    expect(screen.getByText('发布')).toBeInTheDocument();
+    expect(screen.getByText('release')).toBeInTheDocument();
     expect(screen.getByTestId('workitem-tags-overflow')).toHaveTextContent('+1');
     await waitFor(() => expect(optionsRequested).toBeGreaterThan(0));
   });
@@ -62,23 +62,23 @@ describe('WorkitemTagsCell', () => {
     const user = userEvent.setup();
     let body: { tags?: string[] } | null = null;
     server.use(
-      http.get('/api/workitems/tag-options', () => ok(['发布', '线上', '后端'])),
+      http.get('/api/workitems/tag-options', () => ok(['release', 'online', 'backend'])),
       http.put('/api/workitems/500/tags', async ({ request }) => {
         body = await request.json() as { tags?: string[] };
         return ok(workitem({ tags: body.tags }));
       }),
     );
 
-    renderCell(workitem({ tags: ['发布'] }));
-    await user.click(screen.getByRole('button', { name: '编辑标签' }));
+    renderCell(workitem({ tags: ['release'] }));
+    await user.click(screen.getByRole('button', { name: 'Edit tags' }));
 
     const editor = await screen.findByTestId('workitem-tags-editor');
-    await user.type(within(editor).getByRole('combobox'), '线上');
+    await user.type(within(editor).getByRole('combobox'), 'online');
     fireEvent.keyDown(within(editor).getByRole('combobox'), { key: 'Enter', keyCode: 13, which: 13 });
-    await waitFor(() => expect(within(editor).getByText('线上', { selector: '.ant-select-selection-item-content' })).toBeInTheDocument());
-    await user.click(within(editor).getByRole('button', { name: '保存' }));
+    await waitFor(() => expect(within(editor).getByText('online', { selector: '.ant-select-selection-item-content' })).toBeInTheDocument());
+    await user.click(within(editor).getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(body).toMatchObject({ tags: ['发布', '线上'] }));
+    await waitFor(() => expect(body).toMatchObject({ tags: ['release', 'online'] }));
     await waitFor(() => expect(screen.queryByTestId('workitem-tags-editor')).not.toBeInTheDocument());
   });
 
@@ -89,13 +89,13 @@ describe('WorkitemTagsCell', () => {
     render(
       <QueryClientProvider client={queryClient}>
         <div onClick={onClick}>
-          <WorkitemTagsCell workitem={workitem({ tags: ['发布'] })} />
+          <WorkitemTagsCell workitem={workitem({ tags: ['release'] })} />
         </div>
       </QueryClientProvider>,
     );
 
-    await user.click(screen.getByText('发布'));
-    await user.click(screen.getByRole('button', { name: '编辑标签' }));
+    await user.click(screen.getByText('release'));
+    await user.click(screen.getByRole('button', { name: 'Edit tags' }));
 
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -109,12 +109,12 @@ describe('WorkitemTagsCell', () => {
     }));
     useAuthStore.setState({ accessLevel: 'READ_ONLY' });
 
-    renderCell(workitem({ tags: ['发布'] }));
-    expect(screen.queryByRole('button', { name: '编辑标签' })).not.toBeInTheDocument();
+    renderCell(workitem({ tags: ['release'] }));
+    expect(screen.queryByRole('button', { name: 'Edit tags' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByText('发布'));
+    await user.click(screen.getByText('release'));
 
-    expect(await screen.findByText(/编辑标签需要读写权限/)).toBeInTheDocument();
+    expect(await screen.findByText(/Edit tags requires Read and write access/)).toBeInTheDocument();
     expect(putCalls).toBe(0);
     expect(screen.queryByTestId('workitem-tags-editor')).not.toBeInTheDocument();
   });
@@ -127,14 +127,14 @@ describe('WorkitemTagsCell', () => {
       return ok(workitem());
     }));
 
-    renderCell(workitem({ tags: ['发布'] }));
-    await user.click(screen.getByRole('button', { name: '编辑标签' }));
+    renderCell(workitem({ tags: ['release'] }));
+    await user.click(screen.getByRole('button', { name: 'Edit tags' }));
     const editor = await screen.findByTestId('workitem-tags-editor');
 
     useAuthStore.setState({ accessLevel: 'READ_ONLY', readOnlyDomains: [] });
-    await user.click(within(editor).getByRole('button', { name: '保存' }));
+    await user.click(within(editor).getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText(/编辑标签需要读写权限/)).toBeInTheDocument();
+    expect(await screen.findByText(/Edit tags requires Read and write access/)).toBeInTheDocument();
     expect(putCalls).toBe(0);
     expect(screen.getByTestId('workitem-tags-editor')).toBeInTheDocument();
   });
@@ -143,12 +143,12 @@ describe('WorkitemTagsCell', () => {
     const user = userEvent.setup();
     useAuthStore.setState({ accessLevel: 'READ_WRITE', readOnlyDomains: ['WORKITEM'] });
 
-    renderCell(workitem({ tags: ['发布'] }));
-    expect(screen.queryByRole('button', { name: '编辑标签' })).not.toBeInTheDocument();
+    renderCell(workitem({ tags: ['release'] }));
+    expect(screen.queryByRole('button', { name: 'Edit tags' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByText('发布'));
+    await user.click(screen.getByText('release'));
 
-    expect(await screen.findByText(/「工单」对当前角色为只读/)).toBeInTheDocument();
+    expect(await screen.findByText(/“Work items” is read-only for your role/)).toBeInTheDocument();
     expect(screen.queryByTestId('workitem-tags-editor')).not.toBeInTheDocument();
   });
 
@@ -156,8 +156,8 @@ describe('WorkitemTagsCell', () => {
     const user = userEvent.setup();
     useAuthStore.setState({ accessLevel: 'ADMIN', readOnlyDomains: ['WORKITEM'] });
 
-    renderCell(workitem({ tags: ['发布'] }));
-    await user.click(screen.getByRole('button', { name: '编辑标签' }));
+    renderCell(workitem({ tags: ['release'] }));
+    await user.click(screen.getByRole('button', { name: 'Edit tags' }));
 
     expect(await screen.findByTestId('workitem-tags-editor')).toBeInTheDocument();
   });

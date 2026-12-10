@@ -38,11 +38,11 @@ describe('summaryItemsToEvents', () => {
 
   it('turns large and unavailable events into deterministic summary nodes', () => {
     const events = summaryItemsToEvents([
-      item({ eventId: 2, eventSeq: 2, detailAvailable: true, truncated: true, summary: '摘要', payload: null }),
+      item({ eventId: 2, eventSeq: 2, detailAvailable: true, truncated: true, summary: 'Summary', payload: null }),
       item({ eventId: 3, eventSeq: 3, state: 'UNAVAILABLE', summary: null, payload: null }),
     ], 2);
     expect(events.every(event => event.eventType === SUMMARY_EVENT_TYPE)).toBe(true);
-    expect(events[0].payload).toMatchObject({ eventId: 2, summary: '摘要', truncated: true, failed: false });
+    expect(events[0].payload).toMatchObject({ eventId: 2, summary: 'Summary', truncated: true, failed: false });
     expect(events[1].payload).toMatchObject({ eventId: 3, failed: true });
   });
 

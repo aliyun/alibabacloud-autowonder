@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ImNotificationMessageContextResolver {
-    private static final String FALLBACK_STATUS_NAME = "已指派";
+    private static final String FALLBACK_STATUS_NAME = "Assigned";
 
     private final WorkspaceDao workspaceDao;
     private final WorkitemDao workitemDao;

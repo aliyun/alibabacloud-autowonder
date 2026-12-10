@@ -4,8 +4,9 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 更新协议连接：null 字段保持现状；clientSecret 为空串或 null 表示沿用已存密钥。
- * 更新不会推导默认用户名声明：usernameClaim 空串仍表示该连接回到原有随机用户名行为。
+ * Update a protocol connection: null fields keep the status quo; an empty string or null clientSecret
+ * keeps the stored secret. Updates never derive a default username claim: an empty usernameClaim still
+ * means the connection returns to its original random-username behavior.
  */
 @Getter
 @Setter
@@ -24,15 +25,15 @@ public class UpdateConnectionRequest {
     private String subjectClaim;
     private String nameClaim;
     private String emailClaim;
-    /** null 保持现状；空串清除映射。 */
+    /** null keeps the status quo; empty string clears the mapping. */
     private String usernameClaim;
-    /** null 保持现状；空串清除映射。 */
+    /** null keeps the status quo; empty string clears the mapping. */
     private String feishuUserIdClaim;
-    /** null 保持现状；0/1 覆盖。 */
+    /** null keeps the status quo; 0/1 overwrites. */
     private Integer autoProvision;
-    /** null 保持现状；0/1 覆盖。开启时必须已有 usernameClaim。 */
+    /** null keeps the status quo; 0/1 overwrites. When enabled, usernameClaim must already be set. */
     private Integer bindExistingByUsername;
-    /** null 保持现状；true 设为唯一默认连接，false 清除本连接的默认标记。 */
+    /** null keeps the status quo; true sets the unique default connection, false clears this connection's default flag. */
     private Boolean defaultLogin;
     private String allowedTenants;
     private Integer sortOrder;

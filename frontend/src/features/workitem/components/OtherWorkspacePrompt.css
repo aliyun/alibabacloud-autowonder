@@ -1,4 +1,4 @@
-/* 跨项目工单交接卡 · 原型 56 方案 A；令牌来自 shared/theme/appearance.ts，明暗主题都生效。 */
+/* Cross-project work item handoff card · prototype 56 option A; tokens come from shared/theme/appearance.ts and work in both light and dark themes. */
 .aw-ws-handoff {
   width: 520px;
   max-width: 100%;

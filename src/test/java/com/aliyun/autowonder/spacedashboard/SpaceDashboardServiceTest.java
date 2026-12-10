@@ -91,7 +91,7 @@ class SpaceDashboardServiceTest {
     @Test
     void platformAdminScopeComesFromTheDaoAndMarksTheResponse() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(true);
-        givenScope(workspace(1L, "交付一队"), workspace(2L, "测试中台"));
+        givenScope(workspace(1L, "Delivery squad 1"), workspace(2L, "Test Middle Platform"));
 
         SpaceDashboardVO vo = overview();
 
@@ -99,15 +99,15 @@ class SpaceDashboardServiceTest {
         assertEquals(2, vo.getWorkspaceCount());
         assertEquals(2, vo.getAgents().getWorkspaceCount());
         assertEquals(List.of(
-                new SpaceDashboardVO.WorkspaceItem(1L, "交付一队"),
-                new SpaceDashboardVO.WorkspaceItem(2L, "测试中台")), vo.getWorkspaces());
+                new SpaceDashboardVO.WorkspaceItem(1L, "Delivery squad 1"),
+                new SpaceDashboardVO.WorkspaceItem(2L, "Test Middle Platform")), vo.getWorkspaces());
         verify(dao).listScopedWorkspaces(USER, true);
     }
 
     @Test
     void nonAdminKeepsTheNarrowerScopeTheDaoReturns() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(3L, "运维小组"));
+        givenScope(workspace(3L, "Operations group"));
 
         SpaceDashboardVO vo = overview();
 
@@ -131,7 +131,7 @@ class SpaceDashboardServiceTest {
     @Test
     void aggregatesOnlyCountWorkspacesInsideTheScope() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"), workspace(2L, "测试中台"));
+        givenScope(workspace(1L, "Delivery squad 1"), workspace(2L, "Test Middle Platform"));
         when(dao.countAgents(anyList())).thenReturn(List.of(count(1L, 12), count(2L, 6), count(999L, 40)));
         when(dao.countSquads(anyList())).thenReturn(List.of(count(1L, 3), count(2L, 2), count(999L, 9)));
         when(dao.countDistinctHumans(anyList())).thenReturn(14L);
@@ -155,7 +155,7 @@ class SpaceDashboardServiceTest {
     @Test
     void deliveryUsesTheRequestedWindowWithExclusiveEndBoundary() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
 
         overview();
 
@@ -167,7 +167,7 @@ class SpaceDashboardServiceTest {
     @Test
     void workTypeFilterIsNormalizedAndForwarded() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
 
         SpaceDashboardVO vo = overview(" bug, REQ ,req, ", DELIVERY_START, DELIVERY_END, COST_START, COST_END);
 
@@ -181,7 +181,7 @@ class SpaceDashboardServiceTest {
     @Test
     void blankWorkTypeFilterMeansEveryType() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
 
         SpaceDashboardVO vo = overview("   ", DELIVERY_START, DELIVERY_END, COST_START, COST_END);
 
@@ -192,20 +192,20 @@ class SpaceDashboardServiceTest {
     @Test
     void missingWorkTypeFilterMeansEveryTypeAndNoExtraCompletedQuery() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
 
         SpaceDashboardVO vo = overview();
 
         assertEquals(List.of("REQ", "BUG", "TASK"), vo.getDelivery().getWindow().workTypes());
         verify(dao).countCompletedWorkitems(anyList(), any(), any(), eq(List.of()));
-        // 已全选时复用同一次查询结果，不再为成本版块重复取数。
+        // When all types are selected, reuse the same query result instead of fetching again for the cost section.
         verify(dao, never()).countCompletedWorkitems(anyList(), any(), any(), eq(SpaceDashboardService.ALL_WORK_TYPES));
     }
 
     @Test
     void unknownWorkTypeIsRejectedInsteadOfSilentlyBroadeningTheScope() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
 
         BizException error = assertThrows(BizException.class,
                 () -> overview("REQ,HACK", DELIVERY_START, DELIVERY_END, COST_START, COST_END));
@@ -217,7 +217,7 @@ class SpaceDashboardServiceTest {
     @Test
     void perCompletedWorkitemDividesByAllTypesEvenWhenTheFilterIsNarrowed() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
         when(dao.countCompletedWorkitems(anyList(), any(), any(), eq(List.of("BUG"))))
                 .thenReturn(List.of(count(1L, 3)));
         when(dao.countCompletedWorkitems(anyList(), any(), any(), eq(List.of())))
@@ -234,7 +234,7 @@ class SpaceDashboardServiceTest {
     @Test
     void perCompletedWorkitemIsNullWhenNothingCompletedInTheWindow() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
         when(dao.sumCredits(anyList(), any(), any())).thenReturn(List.of(credits(1L, "12.5000")));
 
         SpaceDashboardVO vo = overview();
@@ -246,7 +246,7 @@ class SpaceDashboardServiceTest {
     @Test
     void dailyAverageDividesByNaturalDaysOfTheCostWindow() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
         when(dao.sumCredits(anyList(), any(), any())).thenReturn(List.of(credits(1L, "300.0000")));
 
         SpaceDashboardVO thirtyDays = overview();
@@ -261,18 +261,18 @@ class SpaceDashboardServiceTest {
     @Test
     void bottomCompletedKeepsWorkspacesWithZeroCompletions() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"), workspace(2L, "运维小组"), workspace(3L, "数据中台"));
+        givenScope(workspace(1L, "Delivery squad 1"), workspace(2L, "Operations group"), workspace(3L, "Data Middle Platform"));
         when(dao.countCompletedWorkitems(anyList(), any(), any(), anyList()))
                 .thenReturn(List.of(count(1L, 5)));
 
         SpaceDashboardVO vo = overview();
 
-        assertEquals(List.of(new SpaceDashboardVO.CompletedRankItem(1L, "交付一队", 5)),
+        assertEquals(List.of(new SpaceDashboardVO.CompletedRankItem(1L, "Delivery squad 1", 5)),
                 vo.getDelivery().getTopCompleted());
         assertEquals(1, vo.getDelivery().getTopCompletedTotal());
         assertEquals(List.of(
-                new SpaceDashboardVO.CompletedRankItem(2L, "运维小组", 0),
-                new SpaceDashboardVO.CompletedRankItem(3L, "数据中台", 0)), vo.getDelivery().getBottomCompleted());
+                new SpaceDashboardVO.CompletedRankItem(2L, "Operations group", 0),
+                new SpaceDashboardVO.CompletedRankItem(3L, "Data Middle Platform", 0)), vo.getDelivery().getBottomCompleted());
         assertEquals(2, vo.getDelivery().getBottomCompletedTotal());
     }
 
@@ -281,7 +281,7 @@ class SpaceDashboardServiceTest {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
         ScopedWorkspace[] scope = new ScopedWorkspace[12];
         for (int i = 0; i < scope.length; i++) {
-            scope[i] = workspace(i + 1, "空间" + (i + 1));
+            scope[i] = workspace(i + 1, "Workspace " + (i + 1));
         }
         givenScope(scope);
 
@@ -296,7 +296,7 @@ class SpaceDashboardServiceTest {
     @Test
     void creditsRankSumsBothUsageSourcesAndListsTies() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"), workspace(2L, "测试中台"), workspace(3L, "运维小组"));
+        givenScope(workspace(1L, "Delivery squad 1"), workspace(2L, "Test Middle Platform"), workspace(3L, "Operations group"));
         when(dao.sumCredits(anyList(), any(), any())).thenReturn(List.of(
                 credits(1L, "10.5000"), credits(1L, "0.5000"), credits(2L, "11.0000"), credits(3L, null)));
 
@@ -305,17 +305,17 @@ class SpaceDashboardServiceTest {
         assertEquals(new BigDecimal("22.0000"), vo.getCost().getTotalCredits());
         assertEquals(2, vo.getCost().getTopCreditsTotal());
         assertEquals(List.of(
-                new SpaceDashboardVO.CreditsRankItem(1L, "交付一队", new BigDecimal("11.0000")),
-                new SpaceDashboardVO.CreditsRankItem(2L, "测试中台", new BigDecimal("11.0000"))),
+                new SpaceDashboardVO.CreditsRankItem(1L, "Delivery squad 1", new BigDecimal("11.0000")),
+                new SpaceDashboardVO.CreditsRankItem(2L, "Test Middle Platform", new BigDecimal("11.0000"))),
                 vo.getCost().getTopCredits());
-        assertEquals(List.of(new SpaceDashboardVO.CreditsRankItem(3L, "运维小组", BigDecimal.ZERO)),
+        assertEquals(List.of(new SpaceDashboardVO.CreditsRankItem(3L, "Operations group", BigDecimal.ZERO)),
                 vo.getCost().getBottomCredits());
     }
 
     @Test
     void creditsRankKeepsEveryWorkspaceWhenAllValuesTie() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"), workspace(2L, "测试中台"), workspace(3L, "运维小组"));
+        givenScope(workspace(1L, "Delivery squad 1"), workspace(2L, "Test Middle Platform"), workspace(3L, "Operations group"));
         when(dao.sumCredits(anyList(), any(), any())).thenReturn(List.of(
                 credits(1L, "7.0000"), credits(2L, "7.0000"), credits(3L, "7.0000")));
 
@@ -331,7 +331,7 @@ class SpaceDashboardServiceTest {
     @Test
     void emptyCreditsAndNoWorkspacesStillReturnZeroedTotals() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
 
         SpaceDashboardVO vo = overview();
 
@@ -362,7 +362,7 @@ class SpaceDashboardServiceTest {
     @Test
     void windowsOfExactlyTheMaximumSpanAreAccepted() {
         when(systemAdminService.isSystemAdmin(USER)).thenReturn(false);
-        givenScope(workspace(1L, "交付一队"));
+        givenScope(workspace(1L, "Delivery squad 1"));
         LocalDate start = LocalDate.of(2026, 4, 29);
 
         SpaceDashboardVO vo = overview(null, start, LocalDate.of(2026, 10, 26), start, LocalDate.of(2026, 10, 26));

@@ -85,8 +85,8 @@ class FederationAdminControllerTest {
 
         assertSame(current, controller.authConfig().getData());
         assertSame(current, controller.updateAuthConfig(request).getData());
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "查看平台认证配置", DENIED);
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "更新平台认证配置", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "view platform auth configuration", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "update platform auth configuration", DENIED);
     }
 
     @Test
@@ -108,14 +108,14 @@ class FederationAdminControllerTest {
         controller.updateConnection(7L, new UpdateConnectionRequest());
         controller.deleteConnection(7L);
 
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "查看 SSO 身份提供方", DENIED);
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "创建 SSO 身份提供方", DENIED);
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "更新 SSO 身份提供方", DENIED);
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "删除 SSO 身份提供方", DENIED);
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "查看 SSO 登录方式", DENIED);
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "创建 SSO 登录方式", DENIED);
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "更新 SSO 登录方式", DENIED);
-        verify(systemAdminService).requireSystemAdmin(ADMIN, "删除 SSO 登录方式", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "view SSO identity providers", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "create SSO identity provider", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "update SSO identity provider", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "delete SSO identity provider", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "view SSO sign-in methods", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "create SSO sign-in method", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "update SSO sign-in method", DENIED);
+        verify(systemAdminService).requireSystemAdmin(ADMIN, "delete SSO sign-in method", DENIED);
         verifyNoMoreInteractions(systemAdminService);
     }
 

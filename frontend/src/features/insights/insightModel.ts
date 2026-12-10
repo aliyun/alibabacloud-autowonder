@@ -20,8 +20,8 @@ export function buildInsightModel(
   const highRiskSignals = scopedAudit.filter((item) => item.riskLevel === 'high').length;
   const handoffSignals = scopedAudit.filter((item) => /assigned|handoff|review|workitem/i.test(`${item.eventType} ${item.detail}`)).length;
   const adjustedMetrics = adjustMetrics(metrics, scale, workerLabel);
-  // These original fallback identities are calculation inputs, independent of localized display names.
-  const primaryWorker = workerLabel || workers[0] || '全部数字员工';
+  // These fallback identities are calculation inputs (deterministic scoring seeds), independent of localized display names.
+  const primaryWorker = workerLabel || workers[0] || 'All Agents';
   const problemScore = Math.max(1, Math.round((blockedSignals * 2 + retrySignals + handoffSignals * 0.8 + seed(primaryWorker) % 5) * dateIntensity(timeRange)));
   const anomalyScore = Math.max(1, Math.round((highRiskSignals * 2 + retrySignals + (seed(primaryWorker) % 7)) * dateIntensity(timeRange)));
   const fallbackWorkers = !workerLabel && audit.length === 0;
@@ -109,7 +109,7 @@ function adjustMetrics(metrics: InsightMetrics, scale: number, workerId: string)
   const tokenScale = scale * taskRatio;
   const penalty = workerId ? (seed(workerId) % 8) : 0;
   return {
-    // cost 是真实数据通路（credits/token 直接来自后端聚合），不参与 seed 缩放与估算，禁止在这里改写。
+    // cost is the real data path (credits/tokens come straight from backend aggregation); it takes no part in seed scaling or estimation and must never be rewritten here.
     cost: metrics.cost,
     efficiency: {
       completionRate: clamp(metrics.efficiency.completionRate - penalty + (scale > 1 ? 2 : -1)),
@@ -138,7 +138,7 @@ function getWorkers(audit: InsightAuditItem[], workerId: string): string[] {
   const counts = new Map<string, number>();
   audit.forEach((item) => counts.set(item.worker, (counts.get(item.worker) || 0) + 1));
   const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([w]) => w);
-  return sorted.length ? sorted.slice(0, 4) : ['开发数字员工', '评审数字员工'];
+  return sorted.length ? sorted.slice(0, 4) : ['Development Agent', 'Review Agent'];
 }
 
 function topLink(worker: string, score: number): string {

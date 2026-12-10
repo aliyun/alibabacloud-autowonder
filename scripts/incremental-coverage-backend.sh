@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# 增量代码行/分支覆盖度检查（后端，JaCoCo）。
-# 用法：
+# Incremental line/branch coverage check (backend, JaCoCo).
+# Usage:
 #   ./scripts/incremental-coverage-backend.sh [BASE_SHA] [HEAD_SHA]
-# 默认对比 origin/master..HEAD，只统计本分支新增行的覆盖情况。
-# 门槛：行 >= 80%，分支 >= 80%。
+# Defaults to comparing origin/master..HEAD; only lines added on this branch are counted.
+# Gates: line >= 80%, branch >= 80%.
 set -euo pipefail
 
 BASE_SHA="${1:-origin/master}"
@@ -15,18 +15,18 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "${script_dir}/.." && pwd)"
 cd "${repo_root}"
 
-# 覆盖率相关测试类：本分支新增/修改的模块对应的全部测试。
-# 新增模块时请同步维护此列表。
+# Coverage-related test classes: all tests for modules added/modified on this branch.
+# Keep this list in sync when adding new modules.
 TEST_CLASSES='AccessRequestServiceTest,WorkspaceControllerTest,WorkspaceAccessRequestSchemaContractTest,AccessRequestDaoSqlTest,WorkspaceMemberDaoSqlTest,ImNotificationFormatterTest,ImNotificationWorkerTest,WorkspaceAccessRequestedListenerTest,WorkspaceAccessReviewedListenerTest,InAppWorkspaceAccessRequestedListenerTest,InAppWorkspaceAccessReviewedListenerTest,WorkspaceAccessNotifyTextTest,MapperStatementContractTest,WorkspaceAccessAnnotationCoverageTest,EmailVerificationPolicyServiceTest,MailSettingsServiceTest,EmailCodeServiceTest,EmailVerificationTokenServiceTest,EmailVerificationServiceTest,EmailVerificationControllerTest,EmailVerificationNotificationListenerTest,PlatformEmailPolicyControllerTest,SessionIssuanceServiceTest,SessionIssuanceRestrictedTest,UserServiceEmailVerificationTest,UserServiceProfileTest,UserServiceLoginTest,UserServiceRegisterTest,UserServiceTest,UserServiceRefreshWorkspaceTest,UserServiceChangePasswordTest,UserServiceResetPasswordTest,UserAdminServiceTest,AuthFilterTest,AuthLocaleIntegrationTest,SystemMessagesTest,SystemMessagesResourceTest,I18nCoreRegressionTest,McpAccessTokenServiceTest,WorkitemCliUploadTokenServiceTest,WorkitemCliDownloadTokenServiceTest,WorkitemCliUploadControllerTest,WorkitemCliDownloadControllerTest,ScheduledTaskCliUploadControllerTest,SsoAccountProvisioningServiceTest,BrowserRealtimeSubscriberManagerTest'
 
 if ! git rev-parse --verify -q "${BASE_SHA}" >/dev/null; then
-  echo "BASE_SHA '${BASE_SHA}' 不存在（若要用 origin/master 请先 git fetch）" >&2
+  echo "BASE_SHA '${BASE_SHA}' does not exist (run git fetch first if you want origin/master)" >&2
   exit 2
 fi
 
-echo "== 后端增量覆盖度：${BASE_SHA}..${HEAD_SHA} =="
-# JaCoCo agent/report 由 pom 的 jacoco-maven-plugin（0.8.12，绑定 test 阶段）提供，
-# 这里不再显式追加 prepare-agent，避免叠加两个 agent 导致 fork JVM 崩溃。
+echo "== Backend incremental coverage: ${BASE_SHA}..${HEAD_SHA} =="
+# The JaCoCo agent/report comes from the pom's jacoco-maven-plugin (0.8.12, bound to the test phase);
+# do not add prepare-agent explicitly here — stacking two agents crashes the forked JVM.
 mvn -q test \
   -Dtest="${TEST_CLASSES}" \
   -DskipFrontend=true \
@@ -87,10 +87,10 @@ for name, path in targets.items():
 
 line_pct = (tl - ml) / tl * 100 if tl else 100.0
 branch_pct = (tc - mc) / tc * 100 if tc else 100.0
-print(f"增量文件数: {len(targets)}")
-print(f"增量行覆盖:   {line_pct:.1f}% ({tl - ml}/{tl})")
-print(f"增量分支覆盖: {branch_pct:.1f}% ({tc - mc}/{tc})")
+print(f"Incremental files: {len(targets)}")
+print(f"Incremental line coverage:   {line_pct:.1f}% ({tl - ml}/{tl})")
+print(f"Incremental branch coverage: {branch_pct:.1f}% ({tc - mc}/{tc})")
 ok = line_pct >= min_line and branch_pct >= min_branch
-print(f"门槛: 行 >= {min_line:.0f}% / 分支 >= {min_branch:.0f}% → {'PASS' if ok else 'FAIL'}")
+print(f"Gates: line >= {min_line:.0f}% / branch >= {min_branch:.0f}% → {'PASS' if ok else 'FAIL'}")
 sys.exit(0 if ok else 1)
 PY

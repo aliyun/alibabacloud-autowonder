@@ -33,11 +33,13 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * 平台管理「用户管理」的业务编排：列表/详情只读视图、资料与密码管理、删除/恢复（委托
- * {@link UserDeletionService}）、空间权限与 IM 工号管理。
+ * Business orchestration for platform administration "user management": read-only list/detail views, profile and
+ * password management, deletion/restoration (delegated to {@link UserDeletionService}), workspace permissions and
+ * IM employee-ID management.
  *
- * <p>接口鉴权（requireSystemAdmin）由 {@code UserAdminController} 统一执行；空间权限变更
- * 全部委托 {@link WorkspaceService}，沿用空间侧既有约束（owner 保护、行锁、审计）。
+ * <p>Endpoint authorization (requireSystemAdmin) is enforced uniformly by {@code UserAdminController}; all
+ * workspace-permission changes are delegated to {@link WorkspaceService}, inheriting the workspace-side
+ * constraints (owner protection, row locks, audit).
  */
 @Service
 public class UserAdminService {
@@ -92,7 +94,7 @@ public class UserAdminService {
         UserAdminListVO result = new UserAdminListVO();
         result.setPageNum(pageNum);
         result.setPageSize(pageSize);
-        // 全部用户总数固定展示，不随筛选变化；筛选总数是分页器口径。
+        // The all-users total is shown fixed and never follows the filters; the filtered total is the paginator's own count.
         result.setTotalAll(userDao.countAllUsers());
         result.setTotal(userDao.countUsersForAdmin(kw, statusFilter, typeFilter,
                 canCreateWorkspace, defaultAllowed));
@@ -106,12 +108,12 @@ public class UserAdminService {
     public UserAdminUserVO detail(Long targetUserId) {
         UserDO user = userDao.findByIdIncludingDeleted(targetUserId);
         if (user == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "用户不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "User does not exist.");
         }
         return toVO(user, workspaceCreationPermissionService.globalDefaultAllowed());
     }
 
-    /** 编辑昵称/邮箱/手机号：校验与个人中心一致，但管理员改邮箱不要求本人验证码，新邮箱标记未验证。 */
+    /** Edit nickname/email/phone: same validation as the personal center, but an admin email change does not require the user's own verification code and the new email is marked unverified. */
     public UserAdminUserVO updateProfile(Long targetUserId, UpdateProfileRequest req, Long operatorId) {
         UserDO target = requireActiveUser(targetUserId);
         userService.updateProfileByAdmin(targetUserId, req);
@@ -119,7 +121,7 @@ public class UserAdminService {
         return detail(targetUserId);
     }
 
-    /** 重置登录密码：无原密码校验，两次输入一致性后端复核；成功后站内信 + IM 通知目标用户（内容不含密码）。 */
+    /** Reset the login password: no old-password check, the backend re-verifies that the two inputs match; on success the target user is notified via in-app message + IM (the content never contains the password). */
     public void resetPassword(Long targetUserId, AdminResetPasswordRequest req, Long operatorId) {
         UserDO target = requireActiveUser(targetUserId);
         String newPassword = req == null ? null : req.getNewPassword();
@@ -133,7 +135,7 @@ public class UserAdminService {
         LOGGER.info("User password reset by admin targetId={} operatorId={}", targetUserId, operatorId);
     }
 
-    /** 管理端删除：与个人中心自助注销同一实现，额外禁止删除自己。 */
+    /** Admin-side deletion: the same implementation as personal-center self-deactivation, additionally forbidding deleting yourself. */
     public void delete(Long targetUserId, String confirmUsername, Long operatorId) {
         userDeletionService.delete(targetUserId, operatorId, confirmUsername, true);
     }
@@ -143,8 +145,9 @@ public class UserAdminService {
     }
 
     /**
-     * 注册审核：通过转正常状态；拒绝复用逻辑删除并释放用户名/邮箱。
-     * 仅未删除且待审核记录可转换，并发操作只有先成功的一笔生效。
+     * Registration review: approval moves to normal state; rejection reuses logical deletion and releases the
+     * username/email. Only non-deleted pending-review records can transition, and among concurrent operations
+     * only the first successful one takes effect.
      */
     public UserAdminUserVO reviewRegistration(Long targetUserId, String decision, Long operatorId) {
         String normalized = decision == null ? "" : decision.trim().toUpperCase(Locale.ROOT);
@@ -163,13 +166,13 @@ public class UserAdminService {
         return detail(targetUserId);
     }
 
-    /** 平台级个人空间创建授权：全局开启时拒绝，平台管理员始终可创建且不可修改。 */
+    /** Platform-level personal workspace-creation grant: rejected while the global switch is on; platform administrators can always create and cannot be modified. */
     public UserAdminUserVO updateWorkspaceCreationPermission(Long targetUserId, Boolean allowed,
                                                             Long operatorId) {
-        // 缺字段不能被当作撤权：显式要求 allowed 布尔值。
+        // A missing field must not be treated as a revocation: require an explicit allowed boolean.
         if (allowed == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
-                    "user.workspace_creation_allowed_required", null, "allowed 不能为空");
+                    "user.workspace_creation_allowed_required", null, "The allowed field is required.");
         }
         boolean grant = allowed;
         UserDO updated = workspaceCreationPermissionService.updateGrant(targetUserId, grant);
@@ -182,7 +185,7 @@ public class UserAdminService {
     public List<UserAdminWorkspaceVO> listWorkspaces(Long targetUserId) {
         requireExistingUser(targetUserId);
         List<UserAdminWorkspaceVO> result = new ArrayList<>();
-        // 已删除用户的成员关系已随删除清理，列表天然为空。
+        // A deleted user's memberships were cleaned up with the deletion, so the list is naturally empty.
         for (WorkspaceMembershipDO membership : workspaceDao.listMembershipsByUser(targetUserId)) {
             UserAdminWorkspaceVO vo = new UserAdminWorkspaceVO();
             vo.setWorkspaceId(membership.getId());
@@ -195,13 +198,13 @@ public class UserAdminService {
         return result;
     }
 
-    /** 添加至空间：默认只读；档位解析为内置角色后交给空间侧 addMember（可复活历史软删关系）。 */
+    /** Add to a workspace: read-only by default; the level is resolved to a built-in role and handed to the workspace-side addMember (which can revive a historically soft-deleted membership). */
     public List<UserAdminWorkspaceVO> addWorkspace(Long targetUserId, UserWorkspaceAddRequest req,
                                                    Long operatorId) {
         requireActiveUser(targetUserId);
         if (req == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.request_required", null,
-                    "请求不能为空");
+                    "Request is required.");
         }
         requireWorkspace(req.getWorkspaceId());
         WorkspaceAccessLevel level = parseLevelOrDefault(req.getAccessLevel());
@@ -210,7 +213,7 @@ public class UserAdminService {
         return listWorkspaces(targetUserId);
     }
 
-    /** 调整空间档位：档位解析为内置角色后走空间侧成员角色变更；空档位不合法。 */
+    /** Adjust the workspace level: the level is resolved to a built-in role and goes through the workspace-side member role change; a blank level is invalid. */
     public List<UserAdminWorkspaceVO> updateWorkspaceLevel(Long targetUserId, Long workspaceId,
                                                            String requestedLevel, Long operatorId) {
         requireActiveUser(targetUserId);
@@ -237,7 +240,7 @@ public class UserAdminService {
         return userImIdentityService.list(targetUserId);
     }
 
-    /** 配置/清空工号：落库的 creator/modifier 记录实际操作者（管理员），并记审计。 */
+    /** Set/clear the employee ID: the persisted creator/modifier record the actual operator (the admin), and an audit entry is written. */
     public UserImIdentityVO updateImIdentity(Long targetUserId, String provider, String externalUserId,
                                              Long operatorId) {
         UserDO target = requireActiveUser(targetUserId);
@@ -259,12 +262,12 @@ public class UserAdminService {
     private UserDO requireExistingUser(Long targetUserId) {
         UserDO user = userDao.findByIdIncludingDeleted(targetUserId);
         if (user == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "用户不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "User does not exist.");
         }
         return user;
     }
 
-    /** 变更类操作只对正常用户开放：已删除/存量已注销一律只读。 */
+    /** Mutations are only open to normal users: deleted/legacy-deactivated accounts are always read-only. */
     private UserDO requireActiveUser(Long targetUserId) {
         UserDO user = requireExistingUser(targetUserId);
         if (!UserAccountStates.NORMAL.equals(UserAccountStates.statusOf(user))) {
@@ -276,13 +279,14 @@ public class UserAdminService {
     private void requireWorkspace(Long workspaceId) {
         WorkspaceDO workspace = workspaceId == null ? null : workspaceDao.findById(workspaceId);
         if (workspace == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "workspace.not_found", null, "工作空间不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "workspace.not_found", null, "Workspace does not exist.");
         }
     }
 
     /**
-     * 通知归属空间取目标用户最早加入的活跃空间（需求 §8.1）；无活跃空间时不产生站内信。
-     * 通知失败不回滚已完成的密码变更，仅记录错误日志。
+     * The notification's owning workspace is the target user's earliest joined active workspace (requirement §8.1);
+     * with no active workspace no in-app message is produced. A notification failure does not roll back the
+     * completed password change; it only logs an error.
      */
     private void notifyPasswordReset(UserDO target) {
         Long tenantId = workspaceMemberDao.findEarliestActiveWorkspaceId(target.getId());
@@ -294,10 +298,10 @@ public class UserAdminService {
         NotifyEvent event = new NotifyEvent();
         event.setTenantId(tenantId);
         event.setType(PASSWORD_RESET_TYPE);
-        event.setTitle("账号密码已被重置");
+        event.setTitle("Your password has been reset");
         event.setTitleKey("notification.password_reset_by_admin.title");
-        event.setContent("你的账号密码已于 " + resetTime
-                + " 被平台管理员重置，请使用新密码登录；如非本人操作，请立即联系平台管理员");
+        event.setContent("Your account password was reset by a platform administrator at " + resetTime
+                + ". Sign in with the new password; if this was not you, contact a platform administrator immediately");
         event.setContentKey("notification.password_reset_by_admin.content");
         event.setContentArgs(new Object[]{resetTime});
         event.setRefType("USER");
@@ -319,7 +323,7 @@ public class UserAdminService {
         return UserPlatformAudit.resolveTenantId(workspaceMemberDao, targetUserId, operatorId);
     }
 
-    /** 列表页把全局开关一次性算出后下传，避免逐行读取开关产生 N+1 查询。 */
+    /** The list page computes the global switch once and passes it down, avoiding N+1 queries from reading the switch per row. */
     private UserAdminUserVO toVO(UserDO user, boolean defaultAllowed) {
         String status = UserAccountStates.statusOf(user);
         UserAdminUserVO vo = new UserAdminUserVO();
@@ -348,7 +352,7 @@ public class UserAdminService {
         return vo;
     }
 
-    /** 删除操作人按需求 §5 的统一解析规则展示（本人注销即本人）。 */
+    /** The deletion operator is displayed via the unified resolution rules of requirement §5 (self-deactivation shows the user themselves). */
     private String deletedByName(Long deletedBy) {
         if (deletedBy == null) {
             return null;
@@ -367,7 +371,7 @@ public class UserAdminService {
                 || UserAccountStates.DELETED.equals(normalized)) {
             return normalized;
         }
-        throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.filter_invalid", null, "筛选条件不合法");
+        throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.filter_invalid", null, "Invalid filter value");
     }
 
     private static String normalizeType(String type) {
@@ -375,10 +379,10 @@ public class UserAdminService {
         if (normalized == null || "ADMIN".equals(normalized) || "USER".equals(normalized)) {
             return normalized;
         }
-        throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.filter_invalid", null, "筛选条件不合法");
+        throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.filter_invalid", null, "Invalid filter value");
     }
 
-    /** ALL 与空值等价于不过滤。 */
+    /** ALL and a blank value are equivalent to no filter. */
     private static String normalizeFilter(String value) {
         String trimmed = trimToNull(value);
         if (trimmed == null || "ALL".equalsIgnoreCase(trimmed)) {

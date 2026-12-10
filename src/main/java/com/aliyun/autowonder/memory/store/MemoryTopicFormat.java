@@ -65,7 +65,7 @@ public final class MemoryTopicFormat {
         String label = prefix(oneLine(title), Math.min(80, available / 2));
         if (label.isEmpty()) label = "Memory";
         String hook = prefix(oneLine(description), available - label.codePointCount(0, label.length()));
-        String entry = "- [" + label + "](" + path + ") — " + (hook.isEmpty() ? "参考" : hook);
+        String entry = "- [" + label + "](" + path + ") — " + (hook.isEmpty() ? "Reference" : hook);
         StringBuilder result = new StringBuilder();
         boolean replaced = false;
         for (String line : (index == null ? "" : index).lines().toList()) {

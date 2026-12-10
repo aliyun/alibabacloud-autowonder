@@ -81,12 +81,12 @@ class SdlcGenAdapterTest {
     void systemPromptForcesJsonOnlyAndForbidsLocalFileOperations() {
         String prompt = adapter.buildSystemPrompt(new AiSessionDO());
 
-        assertTrue(prompt.contains("只输出一个 JSON 对象"));
-        assertTrue(prompt.contains("禁止写文件"));
-        assertTrue(prompt.contains("不要生成 Markdown 文件"));
-        assertTrue(prompt.contains("需求满足性分析"));
+        assertTrue(prompt.contains("Output only one JSON object"));
+        assertTrue(prompt.contains("Do not write files"));
+        assertTrue(prompt.contains("never generate Markdown files"));
+        assertTrue(prompt.contains("Requirement sufficiency analysis"));
         assertTrue(prompt.contains("aone mcp"));
-        assertTrue(prompt.contains("autowonder 工单评论区"));
+        assertTrue(prompt.contains("autowonder work item comments"));
     }
 
     @Test
@@ -95,7 +95,7 @@ class SdlcGenAdapterTest {
         step.put("order", 1);
         step.put("name", "Design");
         step.put("kind", "analysis");
-        step.put("instructionMd", "理解需求并输出实现计划");
+        step.put("instructionMd", "Understand the requirements and produce an implementation plan");
         String json = JSON.toJSONString(Map.of("steps", List.of(step)));
         assertNull(adapter.validateResult(json));
     }
@@ -103,9 +103,9 @@ class SdlcGenAdapterTest {
     @Test
     void validateAcceptsJsonEmbeddedInWeakModelText() {
         String json = """
-                好的，下面是结果：
-                {"name":"Autowonder 研发工作流","steps":[{"order":1,"name":"需求满足性分析","kind":"analysis","instructionMd":"分析当前上下文是否足以完成任务。"}]}
-                不要把这些写入文件。
+                OK, here is the result:
+                {"name":"Autowonder R&D workflow","steps":[{"order":1,"name":"Requirement sufficiency analysis","kind":"analysis","instructionMd":"Analyze whether the current context is sufficient to complete the task."}]}
+                Do not write these to files.
                 """;
 
         assertNull(adapter.validateResult(json));
@@ -114,8 +114,8 @@ class SdlcGenAdapterTest {
     @Test
     void validateAcceptsJsonWithTrailingWeakModelText() {
         String json = """
-                {"name":"Autowonder 研发工作流","steps":[{"order":1,"name":"需求满足性分析","kind":"analysis","instructionMd":"分析当前上下文是否足以完成任务。"}]}
-                以上内容不要写入文件。
+                {"name":"Autowonder R&D workflow","steps":[{"order":1,"name":"Requirement sufficiency analysis","kind":"analysis","instructionMd":"Analyze whether the current context is sufficient to complete the task."}]}
+                Do not write the above content to files.
                 """;
 
         assertNull(adapter.validateResult(json));
@@ -131,8 +131,8 @@ class SdlcGenAdapterTest {
         step1.put("order", 1);
         step1.put("name", "Design");
         step1.put("kind", "analysis");
-        step1.put("instructionMd", "理解需求并输出实现计划");
-        step1.put("checklist", List.of("确认范围", "识别风险"));
+        step1.put("instructionMd", "Understand the requirements and produce an implementation plan");
+        step1.put("checklist", List.of("Confirm scope", "Identify risks"));
         step1.put("gatePolicy", Map.of("requiresReview", true));
         step1.put("required", true);
         step1.put("timeoutSeconds", 600);
@@ -154,8 +154,8 @@ class SdlcGenAdapterTest {
         assertEquals("Design", cap.getValue().getName());
         assertEquals(1, cap.getValue().getStepOrder());
         assertEquals("analysis", cap.getValue().getKind());
-        assertEquals("理解需求并输出实现计划", cap.getValue().getInstructionMd());
-        assertEquals("[\"确认范围\",\"识别风险\"]", cap.getValue().getChecklistJson());
+        assertEquals("Understand the requirements and produce an implementation plan", cap.getValue().getInstructionMd());
+        assertEquals("[\"Confirm scope\",\"Identify risks\"]", cap.getValue().getChecklistJson());
         assertEquals("{\"requiresReview\":true}", cap.getValue().getGatePolicyJson());
         assertEquals(true, cap.getValue().getRequired());
         assertEquals(600, cap.getValue().getTimeoutSeconds());

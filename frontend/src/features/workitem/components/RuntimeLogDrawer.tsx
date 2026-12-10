@@ -70,7 +70,7 @@ export function RuntimeLogPanel({ dispatchId, terminal = false, enabled = true, 
   const filtered = useMemo(() => rows.filter(event => !query || JSON.stringify(event).toLowerCase().includes(query.toLowerCase())), [rows, query]);
   const searchInput = <Input aria-label={t('runtimeLog.search')} placeholder={t('runtimeLog.search')} prefix={<AwStrokeIcon name="search" />} allowClear={{ clearIcon: <CloseCircleFilled aria-label={t('runtimeLog.clearSearch')} /> }} value={query} onChange={e => setQuery(e.target.value)} size={embedded ? 'small' : undefined} style={{ width: embedded ? 220 : 'min(300px, 100%)' }} />;
   const summary = <>{t('runtimeLog.refreshSummary', { count: events.length })}{updated ? t('runtimeLog.updated', { time: formatDateTime(updated, { timeStyle: 'medium' }) }) : ''}</>;
-  // 分窗分页：每次最多拉取一个窗口，搜索只作用于当前窗口。
+  // Windowed pagination: fetch at most one window at a time; search only applies to the current window.
   const windowPager = (compact: boolean) => <>
     {compact ? null : <Typography.Text type="secondary">{t('runtimeLog.windowHint')}</Typography.Text>}
     <Button size={compact ? 'small' : undefined} type={compact ? 'text' : undefined} disabled={!nextBeforeId || loading} onClick={() => setBeforeId(nextBeforeId)}>{t('runtimeLog.earlierWindow')}</Button>

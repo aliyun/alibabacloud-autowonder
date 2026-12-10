@@ -5,7 +5,7 @@ export interface StatusTemplate {
   id: number;
   workType: WorkType;
   name: string;
-  /** 系统播种模板的展示键；自定义/改名后为 null。 */
+  /** Display key for a system-seeded template; null after customization/renaming. */
   systemLabelKey?: string | null;
   isDefault: boolean;
   gmtCreate: string;
@@ -17,7 +17,7 @@ export interface StatusNode {
   templateId: number;
   code: string;
   name: string;
-  /** 系统播种节点的展示键；自定义/改名后为 null。 */
+  /** Display key for a system-seeded node; null after customization/renaming. */
   systemLabelKey?: string | null;
   category: NodeCategory;
   sort: number;
@@ -30,7 +30,7 @@ export interface StatusTransition {
   fromNodeId: number;
   toNodeId: number;
   name: string;
-  /** 系统播种流转的展示键；改名后为 null。 */
+  /** Display key for a system-seeded transition; null after renaming. */
   systemLabelKey?: string | null;
   gmtCreate: string;
 }

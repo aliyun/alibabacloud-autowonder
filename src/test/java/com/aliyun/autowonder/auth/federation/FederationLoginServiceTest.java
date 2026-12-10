@@ -69,7 +69,7 @@ class FederationLoginServiceTest {
     @Test
     void startLoginStoresOneTimeStateAndReturnsTheIdpRedirect() {
         when(registryService.requireEnabledConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
         when(adapter.buildAuthorizationRedirect(any(), any(), any())).thenReturn(
                 new AuthorizationRedirect("https://adfs.corp.example.com/adfs/ls?SAMLRequest=x",
                         Map.of("requestId", "_request-1")));
@@ -95,7 +95,7 @@ class FederationLoginServiceTest {
     @Test
     void callbackUrlFollowsTheProtocolOfTheConnection() {
         when(registryService.requireEnabledConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "Entra 租户 A", "OIDC"));
+                .thenReturn(connection(PROVIDER_ID, "Entra tenant A", "OIDC"));
         when(adapter.buildAuthorizationRedirect(any(), any(), any()))
                 .thenReturn(new AuthorizationRedirect("https://idp.example.com/authorize",
                         Map.of("nonce", "nonce-1", "codeVerifier", "verifier-1")));
@@ -116,7 +116,7 @@ class FederationLoginServiceTest {
     @Test
     void startBindingCarriesTheLoggedInUserAsBindTarget() {
         when(registryService.requireEnabledConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
         when(adapter.buildAuthorizationRedirect(any(), any(), any()))
                 .thenReturn(new AuthorizationRedirect("https://adfs.corp.example.com/adfs/ls?SAMLRequest=x",
                         Map.of("requestId", "_request-2")));
@@ -206,7 +206,7 @@ class FederationLoginServiceTest {
         callbackFixture(FederationLoginState.Purpose.LOGIN);
         when(identityService.findBinding(any())).thenReturn(null);
         when(registryService.requireConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
 
         String path = service.handleCallback(PROVIDER_ID, Map.of("state", "state-1"));
 
@@ -216,7 +216,7 @@ class FederationLoginServiceTest {
         assertEquals(FederationTicket.Purpose.BINDING, ticket.getValue().getPurpose());
         assertNull(ticket.getValue().getUserId());
         assertEquals(PROVIDER_ID, ticket.getValue().getProviderId());
-        assertEquals("AD FS 生产", ticket.getValue().getProviderName());
+        assertEquals("AD FS production", ticket.getValue().getProviderName());
         assertEquals(ISSUER, ticket.getValue().getIssuer());
         assertEquals(SUBJECT, ticket.getValue().getSubject());
         assertEquals(path.substring("/sso/complete?bind=".length()),
@@ -226,7 +226,7 @@ class FederationLoginServiceTest {
     @Test
     void callbackWithMatchedExistingAccountLogsIntoItAndSyncsProfile() {
         callbackFixture(FederationLoginState.Purpose.LOGIN);
-        FederationConnectionDO connection = connection(PROVIDER_ID, "统一认证", "SAML2");
+        FederationConnectionDO connection = connection(PROVIDER_ID, "Unified Authentication", "SAML2");
         connection.setBindExistingByUsername(1);
         when(registryService.requireEnabledConnection(PROVIDER_ID)).thenReturn(connection);
         when(identityService.findBinding(any())).thenReturn(null);
@@ -252,7 +252,7 @@ class FederationLoginServiceTest {
     @Test
     void callbackPropagatesAutoBindConflictWithoutLoginSideEffects() {
         callbackFixture(FederationLoginState.Purpose.LOGIN);
-        FederationConnectionDO connection = connection(PROVIDER_ID, "统一认证", "SAML2");
+        FederationConnectionDO connection = connection(PROVIDER_ID, "Unified Authentication", "SAML2");
         connection.setBindExistingByUsername(1);
         when(registryService.requireEnabledConnection(PROVIDER_ID)).thenReturn(connection);
         when(identityService.findBinding(any())).thenReturn(null);
@@ -272,7 +272,7 @@ class FederationLoginServiceTest {
     @Test
     void callbackPassesTheConnectionToProvisioningForClaimEvaluation() {
         callbackFixture(FederationLoginState.Purpose.LOGIN);
-        FederationConnectionDO connection = autoProvisionConnection(PROVIDER_ID, "统一认证", "SAML2");
+        FederationConnectionDO connection = autoProvisionConnection(PROVIDER_ID, "Unified Authentication", "SAML2");
         connection.setUsernameClaim("login_name");
         when(registryService.requireEnabledConnection(PROVIDER_ID)).thenReturn(connection);
         when(identityService.findBinding(any())).thenReturn(null);
@@ -296,7 +296,7 @@ class FederationLoginServiceTest {
         when(identityService.findBinding(any())).thenReturn(binding);
         when(userDao.findById(USER)).thenReturn(user(USER, 0));
         when(registryService.requireConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
 
         String path = service.handleCallback(PROVIDER_ID, Map.of("state", "state-1"));
 
@@ -312,7 +312,7 @@ class FederationLoginServiceTest {
     void callbackRejectsDeletedAccountBeforeAnyLoginSideEffect() {
         callbackFixture(FederationLoginState.Purpose.LOGIN);
         when(identityService.findBinding(any())).thenReturn(binding(USER));
-        // 逻辑删除后 findById 返回 null，但绑定记录仍残留。
+        // After a logical delete findById returns null, but the binding record still remains.
         when(userDao.findById(USER)).thenReturn(null);
 
         assertBizCode("36007", () -> service.handleCallback(PROVIDER_ID, Map.of("state", "state-1")));
@@ -338,7 +338,7 @@ class FederationLoginServiceTest {
     @Test
     void startLoginOnlyCarriesASanitizedInSiteReturnPath() {
         when(registryService.requireEnabledConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
         when(adapter.buildAuthorizationRedirect(any(), any(), any()))
                 .thenReturn(new AuthorizationRedirect("https://idp.example.com/authorize",
                         Map.of("requestId", "_request-1")));
@@ -353,7 +353,7 @@ class FederationLoginServiceTest {
     @Test
     void startLoginDropsExternalAndAuthPageReturnTargets() {
         when(registryService.requireEnabledConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
         when(adapter.buildAuthorizationRedirect(any(), any(), any()))
                 .thenReturn(new AuthorizationRedirect("https://idp.example.com/authorize",
                         Map.of("requestId", "_request-1")));
@@ -377,7 +377,7 @@ class FederationLoginServiceTest {
         when(identityService.findBinding(any())).thenReturn(binding);
         when(userDao.findById(USER)).thenReturn(user(USER, 0));
         when(registryService.requireConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
 
         String path = service.handleCallback(PROVIDER_ID, Map.of("state", "state-1"));
 
@@ -392,7 +392,7 @@ class FederationLoginServiceTest {
     void callbackWithAutoProvisionCreatesTheAccountAndIssuesALoginTicket() {
         callbackFixture(FederationLoginState.Purpose.LOGIN);
         when(registryService.requireEnabledConnection(PROVIDER_ID))
-                .thenReturn(autoProvisionConnection(PROVIDER_ID, "统一认证", "SAML2"));
+                .thenReturn(autoProvisionConnection(PROVIDER_ID, "Unified Authentication", "SAML2"));
         when(identityService.findBinding(any())).thenReturn(null);
         FederatedIdentityDO provisioned = new FederatedIdentityDO();
         provisioned.setId(9L);
@@ -416,17 +416,17 @@ class FederationLoginServiceTest {
     void callbackUsesTheRacedBindingWhenConcurrentProvisioningWins() {
         callbackFixture(FederationLoginState.Purpose.LOGIN);
         when(registryService.requireEnabledConnection(PROVIDER_ID))
-                .thenReturn(autoProvisionConnection(PROVIDER_ID, "统一认证", "SAML2"));
+                .thenReturn(autoProvisionConnection(PROVIDER_ID, "Unified Authentication", "SAML2"));
         FederatedIdentityDO raced = new FederatedIdentityDO();
         raced.setId(10L);
         raced.setUserId(USER);
         when(identityService.findBinding(any())).thenReturn(null, raced);
         when(provisioningService.provision(any(), any()))
                 .thenThrow(new SsoAccountProvisioningService.ProvisionRaceException(new IllegalStateException()));
-        // 竞争胜出方已建号，落库后仍需按普通账号校验并通过登录副作用。
+        // The race winner already created the account; after persisting, still validate it as a normal account and run the login side effects.
         when(userDao.findById(USER)).thenReturn(user(USER, 0));
         when(registryService.requireConnection(PROVIDER_ID))
-                .thenReturn(autoProvisionConnection(PROVIDER_ID, "统一认证", "SAML2"));
+                .thenReturn(autoProvisionConnection(PROVIDER_ID, "Unified Authentication", "SAML2"));
 
         String path = service.handleCallback(PROVIDER_ID, Map.of("state", "state-1"));
 
@@ -454,7 +454,7 @@ class FederationLoginServiceTest {
         callbackFixture(FederationLoginState.Purpose.LOGIN);
         when(identityService.findBinding(any())).thenReturn(null);
         when(registryService.requireConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
 
         service.handleCallback(PROVIDER_ID, Map.of("state", "state-1", "SAMLResponse", "payload"));
 
@@ -533,7 +533,7 @@ class FederationLoginServiceTest {
                 stateStore, userDao, sessionIssuanceService, brandingService, properties,
                 provisioningService, attributeSyncService);
 
-        assertEquals(SAML_CALLBACK, samlService.callbackUrl(connection(PROVIDER_ID, "AD FS 生产", "SAML2")));
+        assertEquals(SAML_CALLBACK, samlService.callbackUrl(connection(PROVIDER_ID, "AD FS production", "SAML2")));
         assertEquals(OIDC_CALLBACK, samlService.callbackUrl(connection(PROVIDER_ID, "Entra", "OIDC")));
     }
 
@@ -544,7 +544,7 @@ class FederationLoginServiceTest {
         state.setRequestId("_request-1");
         when(stateStore.consumeLoginState("state-1")).thenReturn(state);
         when(registryService.requireEnabledConnection(PROVIDER_ID))
-                .thenReturn(connection(PROVIDER_ID, "AD FS 生产", "SAML2"));
+                .thenReturn(connection(PROVIDER_ID, "AD FS production", "SAML2"));
         when(adapter.verifyCallback(any(), any(), anyMap()))
                 .thenReturn(new ExternalIdentity(PROVIDER_ID, ISSUER, SUBJECT, "Alice Zhang",
                         "alice@corp.example.com"));

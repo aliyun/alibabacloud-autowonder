@@ -32,12 +32,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 平台管家会话的 MCP 身份归属测试。这里守住的是整个特性最不能让步的一条：
- * 每一轮签出的令牌都必须属于会话 Owner 本人，绝不能退回 Agent 的创建者或修改者，
- * 否则所有用户共用一个身份，写操作和审计全部记在错误的人名下。
+ * MCP identity ownership tests for platform assistant conversations. What is guarded here is the one
+ * thing this feature can never compromise on: every token issued per turn must belong to the
+ * conversation Owner personally, never falling back to the Agent's creator or modifier — otherwise
+ * all users share one identity and every write and audit record lands under the wrong person's name.
  *
- * 另一半守住的是仓库装配：会话能力组装一律经 agent-aware 的 3 参 buildRepos 入口，
- * 平台智能体的全量只读仓库正由此每次进入能力包。
+ * The other half guards repository assembly: conversation capability assembly always goes through the
+ * agent-aware 3-arg buildRepos entry, which is how the platform agent's full read-only repository set
+ * enters the capability package every time.
  */
 class ConversationCapabilityServiceTest {
 
@@ -160,10 +162,10 @@ class ConversationCapabilityServiceTest {
         assertEquals("current-actor-token", snapshot.mcpToken());
         assertEquals(resolver.resolve(List.of()).systemPrompt(), snapshot.officialSystemPrompt());
         org.junit.jupiter.api.Assertions.assertFalse(snapshot.officialSystemPrompt().contains(
-                "空间初始化入口"));
+                "workspace initialization entry"));
         org.junit.jupiter.api.Assertions.assertFalse(snapshot.officialSystemPrompt().contains("QODER_CLI"));
         org.junit.jupiter.api.Assertions.assertTrue(snapshot.officialSystemPrompt().contains(
-                "任务匹配已提供的 Skill 时"));
+                "When a task matches a provided Skill"));
 
         org.mockito.ArgumentCaptor<List<Map<String, Object>>> capabilities =
                 org.mockito.ArgumentCaptor.forClass(List.class);
@@ -175,14 +177,14 @@ class ConversationCapabilityServiceTest {
                 "official:initialize-autowonder-workspace".equals(item.get("id"))).findFirst().orElseThrow();
         String instructions = ((Map<?, ?>) onboarding.get("config")).get("instructions").toString();
         org.junit.jupiter.api.Assertions.assertTrue(instructions.contains(
-                "不得根据工具 schema、variables 占位符或历史问卷另拟客户问题"));
+                "Do not invent customer questions from tool schemas, variables placeholders or historical questionnaires"));
         org.junit.jupiter.api.Assertions.assertTrue(instructions.contains(
-                "客户端选择必须使用内置提问工具弹出单选卡"));
+                "Client selection must use the built-in question tool to pop up a single-choice card"));
         org.junit.jupiter.api.Assertions.assertTrue(instructions.contains(
-                "本 Skill 的提问和执行约束仅适用于空间初始化"));
-        String customerTemplate = instructions.substring(instructions.indexOf("### 客户填写模板"),
-                instructions.indexOf("### Chief 内部处理规则"));
-        for (String section : List.of("1. 代码仓库", "2. 构建与测试", "3. 数据库脚本", "4. 数据库配置", "5. 部署")) {
+                "This Skill's question and execution constraints apply only to workspace initialization"));
+        String customerTemplate = instructions.substring(instructions.indexOf("### Customer fill-in template"),
+                instructions.indexOf("### Chief internal processing rules"));
+        for (String section : List.of("1. Code repositories", "2. Build and test", "3. Database scripts", "4. Database configuration", "5. Deployment")) {
             org.junit.jupiter.api.Assertions.assertTrue(customerTemplate.contains(section));
         }
         org.junit.jupiter.api.Assertions.assertTrue(customerTemplate.contains("```text"));
@@ -217,7 +219,7 @@ class ConversationCapabilityServiceTest {
 
         var snapshot = service.prepare(conversation(PlatformIntelligenceChannelSink.CHANNEL, null), TURN_ID);
 
-        // 一次性检测不受信标题进入提示词，因此只给它纯文本判断能力：无技能、无仓库、无平台身份。
+        // The one-shot detection feeds untrusted titles into the prompt, so give it plain-text judgment capability only: no skills, no repositories, no platform identity.
         org.junit.jupiter.api.Assertions.assertNull(snapshot.officialSystemPrompt());
         verify(packager).buildConversationCapabilities(eq(TENANT), eq(CONVERSATION_ID), eq(TURN_ID),
                 eq(AGENT_ID), eq(AGENT_VERSION_ID), eq(List.of()), eq(List.of()), isNull());
@@ -259,7 +261,7 @@ class ConversationCapabilityServiceTest {
         return entry;
     }
 
-    /** 核心回归：Chief 的创建者与修改者都不得成为平台会话的 MCP 身份。 */
+    /** Core regression: neither the Chief's creator nor its modifier may become the MCP identity of a platform conversation. */
     @Test
     void platformConversationIssuesTheTokenForItsOwnerNotTheAgentIdentity() {
         agent(CHIEF_CREATOR, CHIEF_MODIFIER);
@@ -275,7 +277,7 @@ class ConversationCapabilityServiceTest {
         assertEquals("awconversation_owner", snapshot.mcpToken());
     }
 
-    /** Agent 身份完全缺失时也必须用 Owner，证明 Owner 分支不依赖 Agent 字段。 */
+    /** Even with the Agent identity completely missing, the Owner must be used, proving the Owner branch does not depend on Agent fields. */
     @Test
     void platformConversationUsesOwnerEvenWhenTheAgentHasNoIdentity() {
         agent(null, null);
@@ -287,7 +289,7 @@ class ConversationCapabilityServiceTest {
         verify(tokenService).issue(conversation, OWNER);
     }
 
-    /** Owner 缺失时宁可整轮失败，也不能悄悄退回旧的身份推导。 */
+    /** When the Owner is missing, fail the whole turn rather than silently fall back to the old identity derivation. */
     @Test
     void platformConversationWithoutOwnerFailsInsteadOfFallingBack() {
         agent(CHIEF_CREATOR, CHIEF_MODIFIER);
@@ -311,7 +313,7 @@ class ConversationCapabilityServiceTest {
         verify(tokenService, never()).issue(any(), anyLong());
     }
 
-    /** IM 渠道仍保持旧身份规则；网页澄清另测持久化发送者。 */
+    /** IM channels keep the old identity rule; web clarification tests the persisted sender separately. */
     @Test
     void legacyChannelsKeepDerivingThePrincipalFromTheAgentCreator() {
         for (String channel : new String[]{"DINGTALK"}) {
@@ -334,7 +336,7 @@ class ConversationCapabilityServiceTest {
         verify(tokenService).issue(conversation, CHIEF_MODIFIER);
     }
 
-    /** 遗留渠道即使写了 owner_user_id 也不改身份，避免历史数据被误读。 */
+    /** Legacy channels do not change identity even when owner_user_id is written, so legacy data is not misread. */
     @Test
     void legacyChannelIgnoresAnUnexpectedOwnerColumn() {
         agent(CHIEF_CREATOR, CHIEF_MODIFIER);
@@ -358,7 +360,7 @@ class ConversationCapabilityServiceTest {
         verify(tokenService, never()).issue(any(), anyLong());
     }
 
-    /** 工作流会话只做一次隔离分析：身份必须是 Owner，但能力包不许带技能与仓库。 */
+    /** A workflow conversation performs one isolated analysis: the identity must be the Owner, but the capability package must carry no skills or repositories. */
     @Test
     void workflowConversationKeepsTheOwnerIdentityWithoutCapabilitiesOrRepos() {
         agent(CHIEF_CREATOR, CHIEF_MODIFIER);
@@ -438,7 +440,7 @@ class ConversationCapabilityServiceTest {
         verify(tokenService, never()).issue(any(), anyLong());
     }
 
-    /** 快照必须原样透传包信息与令牌，能力哈希用于 Runtime 侧校验。 */
+    /** The snapshot must pass through package info and token verbatim; the capability hash is for runtime-side validation. */
     @Test
     void snapshotCarriesTheBundleIdentityAndToken() {
         agent(CHIEF_CREATOR, CHIEF_MODIFIER);
@@ -455,7 +457,7 @@ class ConversationCapabilityServiceTest {
         assertEquals(Map.of(), snapshot.mcpSecrets());
     }
 
-    /** 需要私密 MCP 配置时必须走 SecretCrypto 解密，缺 SecretCrypto 直接失败而不是静默降级。 */
+    /** Private MCP configuration must go through SecretCrypto decryption; without SecretCrypto, fail outright instead of degrading silently. */
     @Test
     void mcpSecretsAreDecryptedAndMissingSecretCryptoFails() {
         agent(CHIEF_CREATOR, CHIEF_MODIFIER);
@@ -476,7 +478,7 @@ class ConversationCapabilityServiceTest {
                 () -> withoutSecretCrypto.prepare(conversation, TURN_ID));
     }
 
-    /** 平台智能体会话：仓库经 agent-aware 的 3 参入口装配，组装结果原样进入同一次包构建。 */
+    /** Platform agent conversations: repositories are assembled via the agent-aware 3-arg entry, and the result enters the same package build verbatim. */
     @Test
     void platformAgentConversationAssemblesReposThroughTheSharedAgentAwareEntryPoint() {
         AgentDO platform = agent(CHIEF_CREATOR, CHIEF_MODIFIER);
@@ -507,7 +509,7 @@ class ConversationCapabilityServiceTest {
         verify(secretCrypto, never()).decrypt(anyString());
     }
 
-    /** 普通智能体会话同样复用该入口：绑定仓库装配后原样进入同一次包构建，不静默丢仓库。 */
+    /** Ordinary agent conversations reuse the same entry: bound repositories enter the same package build verbatim after assembly, never silently dropped. */
     @Test
     void normalAgentConversationForwardsItsBoundReposToTheSamePackagerCall() {
         AgentDO normal = agent(CHIEF_CREATOR, CHIEF_MODIFIER);
@@ -537,7 +539,7 @@ class ConversationCapabilityServiceTest {
                 eq(AGENT_ID), eq(AGENT_VERSION_ID), anyList(), eq(repos), eq(repoMap));
     }
 
-    /** Agent 校验必须先于仓库装配：跨租户会话在触碰装配器、打包器与令牌前就被拒绝。 */
+    /** Agent validation must precede repository assembly: cross-tenant conversations are rejected before touching the assembler, packager or token. */
     @Test
     void conversationOfAnotherTenantAgentIsRejectedBeforeRepoAssembly() {
         AgentConversationDO conversation =

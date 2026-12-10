@@ -14,8 +14,9 @@ import java.util.Base64;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 测试用 RSA 密钥材料：证书走 JDK 自带的 keytool 现场生成（避免把私钥提交进仓库），
- * 同一个 keypair 既能给 SAML 断言签名，也能给 OIDC 的 id_token 签名。
+ * RSA key material for tests: the certificate is generated on the fly with the JDK's bundled
+ * keytool (to avoid committing a private key to the repository); the same keypair signs both
+ * SAML assertions and OIDC id_tokens.
  */
 final class FederationTestKeys {
     private static final String ALIAS = "federation-test";
@@ -39,7 +40,7 @@ final class FederationTestKeys {
         return "-----BEGIN CERTIFICATE-----\n" + encoded + "\n-----END CERTIFICATE-----";
     }
 
-    /** 另一组独立密钥，用于「签名与配置证书不匹配」的负向用例。 */
+    /** A separate keypair for the negative case where the signature does not match the configured certificate. */
     static KeyPair freshKeyPair() throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);

@@ -17,10 +17,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 平台级空间创建权限的唯一判定与申请实现。
+ * The single implementation of platform-level workspace-creation permission checks and requests.
  *
- * <p>有效权限 = 正常账号（未删除、非待审、非存量注销）且（平台管理员 / 全局开关开启 / 个人授权）。
- * 空间内角色不参与该判断。
+ * <p>Effective permission = a normal account (not deleted, not pending review, not legacy-deactivated) AND
+ * (platform admin / global switch on / personal grant). Workspace roles play no part in this decision.
  */
 @Service
 public class WorkspaceCreationPermissionService {
@@ -44,7 +44,7 @@ public class WorkspaceCreationPermissionService {
         return canCreate(user, featureSwitchService.workspaceCreationDefaultAllowed());
     }
 
-    /** 批量列表一次读取全局开关后复用该重载，避免逐行查询开关。 */
+    /** Bulk lists read the global switch once and reuse this overload, avoiding a per-row switch query. */
     public boolean canCreate(UserDO user, boolean defaultAllowed) {
         if (user == null || !UserAccountStates.isActive(user)) {
             return false;
@@ -62,7 +62,7 @@ public class WorkspaceCreationPermissionService {
         return featureSwitchService.workspaceCreationDefaultAllowed();
     }
 
-    /** 联系人仅展示管理员名单中状态正常的账号，昵称为空时使用用户名。 */
+    /** Contacts show only accounts in normal state from the admin list; the username is used when the nickname is empty. */
     public List<AdministratorContactVO> availableAdministratorContacts() {
         List<AdministratorContactVO> contacts = new ArrayList<>();
         for (UserDO admin : userDao.listAvailablePlatformAdmins()) {
@@ -74,8 +74,8 @@ public class WorkspaceCreationPermissionService {
     }
 
     /**
-     * 创建空间前的服务端校验：即使页面打开后权限被撤销或直接调用接口，也会在
-     * 任何初始化副作用之前被拒绝。
+     * Server-side check before creating a workspace: even if the permission is revoked after the page was opened,
+     * or the API is called directly, the request is rejected before any initialization side effects.
      */
     public void assertCanCreate(long userId) {
         if (!canCreate(userId)) {
@@ -84,8 +84,9 @@ public class WorkspaceCreationPermissionService {
     }
 
     /**
-     * 能力与待处理申请状态。联系人仅在显式拒绝探测（includeContacts=true）且无权限时下发，
-     * 普通能力查询不下发，避免扩大受控联系人的下发面。
+     * Capability and pending-request state. Contacts are returned only on an explicit denial probe
+     * (includeContacts=true) without permission; ordinary capability queries do not return them, keeping the
+     * exposure of controlled contacts minimal.
      */
     public WorkspaceCreationRequestVO requestStatus(long userId, boolean includeContacts) {
         boolean allowed = canCreate(userId);
@@ -99,8 +100,8 @@ public class WorkspaceCreationPermissionService {
     }
 
     /**
-     * 以当前登录用户为申请人提交申请；同一未处理申请幂等，
-     * 重复提交不重复通知管理员。
+     * Submits a request with the current logged-in user as the applicant; idempotent for the same unhandled
+     * request — repeated submissions do not notify administrators again.
      */
     @Transactional
     public WorkspaceCreationRequestVO submitRequest(long userId) {
@@ -118,7 +119,7 @@ public class WorkspaceCreationPermissionService {
         try {
             requestDao.insertPending(userId);
         } catch (DuplicateKeyException concurrent) {
-            // 并发提交：唯一键只允许一条待处理申请，后到者按幂等返回已有申请且不再通知。
+            // Concurrent submission: the unique key allows only one pending request; the later arrival idempotently returns the existing request without notifying again.
             return toVO(requestDao.findPendingByUser(userId));
         }
         WorkspaceCreationRequestDO created = requestDao.findPendingByUser(userId);
@@ -135,14 +136,15 @@ public class WorkspaceCreationPermissionService {
     }
 
     /**
-     * 管理员单独授权/撤权。全局开关开启时接口拒绝修改；平台管理员始终可创建且不可修改。
-     * 授权时在同一事务内结束待处理申请，仅当确有申请被结束时才在提交后通知申请人一次。
+     * Individual grant/revocation by an administrator. While the global switch is on the API refuses changes;
+     * platform admins can always create and cannot be modified. Granting fulfills the pending request in the same
+     * transaction, and the applicant is notified once after commit only if a request was actually fulfilled.
      */
     @Transactional
     public UserDO updateGrant(long targetUserId, boolean allowed) {
         UserDO target = userDao.findByIdIncludingDeleted(targetUserId);
         if (target == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "用户不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null, "User does not exist.");
         }
         if (!UserAccountStates.isActive(target) || Integer.valueOf(1).equals(target.getIsAdmin())) {
             throw new BizException(ErrorCode.WORKSPACE_CREATION_PERMISSION_READONLY);

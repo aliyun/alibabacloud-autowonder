@@ -1,4 +1,4 @@
--- 平台数字人（Chief of Staff）：agent 增加 kind 字段区分普通数字员工与平台智能体
+-- Platform agent (Chief of Staff): add a kind column to agent to distinguish standard agents from platform agents
 ALTER TABLE `agent`
-  ADD COLUMN `kind` VARCHAR(20) NOT NULL DEFAULT 'STANDARD' COMMENT 'STANDARD=普通数字员工 / PLATFORM=平台数字人',
+  ADD COLUMN `kind` VARCHAR(20) NOT NULL DEFAULT 'STANDARD' COMMENT 'STANDARD=standard agent / PLATFORM=platform agent',
   ADD KEY `idx_tenant_kind` (`tenant_id`, `kind`);

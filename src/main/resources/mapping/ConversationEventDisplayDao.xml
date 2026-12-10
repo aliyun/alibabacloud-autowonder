@@ -131,7 +131,7 @@
         LIMIT #{limit}
     </select>
 
-    <!-- 只按队列类别认领：实时/交互不会被历史积压挡住；同类别内新轮次优先。 -->
+    <!-- Claim by queue class only: realtime/interactive is never blocked by the history backlog; within a class, newer turns come first. -->
     <select id="listClaimableIdsByClass" resultType="java.lang.Long">
         <foreach collection="classes" item="queueClass" separator=" UNION ALL ">
         (SELECT id FROM conversation_event_display
@@ -275,13 +275,13 @@
         SELECT high_water_raw_id FROM conversation_event_display_scan WHERE scan_key = 'RAW'
     </select>
 
-    <!-- 走 idx_turn_event_page(tenant_id,conversation_id,turn_id,id) 的单轮最大值。 -->
+    <!-- Per-turn maximum using idx_turn_event_page(tenant_id,conversation_id,turn_id,id). -->
     <select id="maxRawIdForTurn" resultType="java.lang.Long">
         SELECT MAX(id) FROM agent_conversation_turn_event
         WHERE tenant_id = #{tenantId} AND conversation_id = #{conversationId} AND turn_id = #{turnId}
     </select>
 
-    <!-- 单轮发现完备性：该轮还有原始事件没有对应 display 行时返回任意一行主键。 -->
+    <!-- Per-turn discovery completeness: returns the primary key of any row while the turn still has raw events without a matching display row. -->
     <select id="findMissingLogicalKey" resultType="java.lang.Long">
         SELECT e.id
         FROM agent_conversation_turn_event e

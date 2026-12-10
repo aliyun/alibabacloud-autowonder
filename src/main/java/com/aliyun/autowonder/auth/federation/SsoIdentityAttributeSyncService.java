@@ -10,12 +10,15 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 /**
- * SSO 认证属性到内部账号资料的同步。
+ * Sync of SSO authentication attributes to internal account profiles.
  * <ul>
- *   <li>飞书用户 ID：必须同时满足连接配置了属性名、认证结果携带非空值、平台当前消息通道为飞书。</li>
- *   <li>昵称/邮箱：仅在认证结果有有效非空映射值时覆盖，缺失保留原值；用户名不在此处修改。</li>
+ *   <li>Feishu user ID: requires all of — the connection configures an attribute name, the authentication
+ *   result carries a non-empty value, and the platform's current messaging channel is Feishu.</li>
+ *   <li>Nickname/email: overwritten only when the authentication result has a valid non-empty mapped value;
+ *   missing values keep the originals; the username is never changed here.</li>
  * </ul>
- * 同步不参与登录核心事务：失败只记录脱敏日志，不影响登录或回滚账号绑定。
+ * Sync is not part of the core login transaction: failures only produce sanitized logs and do not affect
+ * login or roll back account bindings.
  */
 @Service
 public class SsoIdentityAttributeSyncService {
@@ -36,7 +39,7 @@ public class SsoIdentityAttributeSyncService {
         this.userDao = userDao;
     }
 
-    /** 核心建号/绑定事务提交后调用；任何异常都被吞掉，避免阻断登录。 */
+    /** Called after the core provisioning/binding transaction commits; any exception is swallowed to avoid blocking login. */
     public void syncFeishu(Long userId, FederationConnectionDO connection, ExternalIdentity identity) {
         if (userId == null || connection == null || identity == null) {
             return;
@@ -57,15 +60,16 @@ public class SsoIdentityAttributeSyncService {
             userImIdentityService.update(userId, ImProviderType.FEISHU.getKey(), value, userId);
             log.info("sso identity sync completed userId={} provider=FEISHU claim={} source=sso", userId, claim);
         } catch (RuntimeException e) {
-            // 不输出原始断言、令牌或完整飞书 ID，只留可诊断的异常类型。
+            // Do not output the raw assertion, token, or full Feishu ID; keep only the diagnosable exception type.
             log.warn("sso identity sync failed userId={} provider=FEISHU claim={} source=sso error={}",
                     userId, claim, e.getClass().getSimpleName());
         }
     }
 
     /**
-     * 已有账号（原绑定或按用户名匹配）后续登录的资料同步：昵称、邮箱有非空映射值才覆盖，
-     * 缺失保留；邮箱被其他账号占用时不合并、不抢占，保留原值并记录诊断。
+     * Profile sync on subsequent logins for existing accounts (original binding or matched by username):
+     * nickname and email are overwritten only with non-empty mapped values, missing values are kept; when
+     * the email is occupied by another account, do not merge or seize it — keep the original and log a diagnostic.
      */
     public void syncProfile(Long userId, ExternalIdentity identity) {
         if (userId == null || identity == null) {
@@ -107,7 +111,7 @@ public class SsoIdentityAttributeSyncService {
             return null;
         }
         if (trimmed.length() > MAX_EMAIL_LENGTH) {
-            // 截断会产生一个错误的收件地址，宁可跳过并留下诊断。
+            // Truncation would produce a wrong recipient address; better to skip and leave a diagnostic.
             log.warn("sso profile sync skipped userId={} field=email reason=value_too_long", userId);
             return null;
         }

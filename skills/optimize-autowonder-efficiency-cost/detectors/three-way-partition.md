@@ -1,43 +1,43 @@
-# 三分法分区器
+# Three-Way Partitioner
 
-## 算法
+## Algorithm
 
-遍历 agent 事件流(从 `events.jsonl` 或 `--debug` 日志),按相邻事件对分类每段时间间隔:
+Walk the agent event stream (from `events.jsonl` or the `--debug` logs) and classify each time interval by the adjacent event pair:
 
-| 前一事件 | 后一事件 | 分类 |
+| Previous event | Next event | Classification |
 |---|---|---|
-| `tool_result` | 模型输出(`thinking`/`text`/`tool_use`) | **WAIT** |
+| `tool_result` | model output (`thinking`/`text`/`tool_use`) | **WAIT** |
 | `tool_use` | `tool_result` | **TOOL** |
-| 模型输出 | 模型输出 | **STREAM** |
-| `tool_result` | `tool_result` | **TOOL**(并行批次) |
-| 其余 | 其余 | **STREAM** |
+| model output | model output | **STREAM** |
+| `tool_result` | `tool_result` | **TOOL** (parallel batch) |
+| other | other | **STREAM** |
 
-模型输出事件 = `thinking`, `text`, `tool_use`, `message`
+Model output events = `thinking`, `text`, `tool_use`, `message`
 
-## 输出指标
+## Output Metrics
 
-每步:
-- 墙钟(秒)
-- WAIT 总量 + 占比 + 段数 + 中位数 + 最大值
-- STREAM 总量 + 占比
-- TOOL 总量 + 占比
-- 往返次数(= WAIT 段数)
+Per step:
+- Wall clock (seconds)
+- WAIT total + share + segment count + median + max
+- STREAM total + share
+- TOOL total + share
+- Round-trip count (= WAIT segment count)
 
-全局:
-- 十步合计
-- 按角色(DEV/CR/QA)合计
+Global:
+- Ten-step total
+- Total by role (DEV/CR/QA)
 
-## 解读标准
+## Interpretation Criteria
 
-| 模式 | 含义 | 方向 |
+| Pattern | Meaning | Direction |
 |---|---|---|
-| WAIT > 60% | 模型推理主导,可能有并发争抢(子代理) | 检查是否有 Agent 工具调用 |
-| STREAM > 50% | 模型输出体量大,可能无输出约束 | 检查有无硬模板 |
-| TOOL > 40% | 工具执行时间长,可能有不必要的命令 | 检查 Top-5 最耗时命令 |
-| WAIT 中位 > 5s | 高于正常(正常 ~2-4s) | 可能有并发争抢或上下文过大 |
+| WAIT > 60% | model reasoning dominates; possible concurrency contention (subagents) | check for Agent tool calls |
+| STREAM > 50% | large model output volume; possibly no output constraint | check for a hard template |
+| TOOL > 40% | long tool execution time; possibly unnecessary commands | check the Top-5 most time-consuming commands |
+| WAIT median > 5s | above normal (normal ~2-4s) | possible concurrency contention or oversized context |
 
-## 注意事项
+## Notes
 
-- 子代理运行期间主线的 WAIT 会异常高(同 provider 并发额度争抢)
-- 每轮 resume 后的首个往返可能分类有误(前一事件是 `agent status` 而非 `tool_result`)
-- `durationMs` 是批次累计,**不可求和**(并行工具的 durationMs 各自包含等待时间)
+- While a subagent runs, the main line's WAIT is abnormally high (contention for the same provider's concurrency quota)
+- The first round trip after each resume may be misclassified (the previous event is `agent status`, not `tool_result`)
+- `durationMs` is batch-cumulative and **must not be summed** (parallel tools' durationMs each include wait time)

@@ -23,7 +23,7 @@ function executor(overrides: Partial<ExecutorVO> = {}): ExecutorVO {
   };
 }
 
-// 最简解析器：直接用执行器自带的 agentName，取不到就归入未知分组。
+// Minimal resolver: use the executor's own agentName directly; if unavailable, bucket into the unknown group.
 function plainLabel(_agentId: number, agentName: string | null): string | null {
   return agentName;
 }
@@ -88,9 +88,9 @@ describe('buildExecutorAgentGroups', () => {
   it('keeps the squad suffix produced by the resolver as the group label', () => {
     const groups = buildExecutorAgentGroups([
       executor({ id: 1, agentId: 10, agentName: '全栈开发' }),
-    ], (_agentId, agentName) => `${agentName}（独立开发者小队）`);
+    ], (_agentId, agentName) => `${agentName} (独立开发者小队)`);
 
-    expect(groups[0].label).toBe('全栈开发（独立开发者小队）');
+    expect(groups[0].label).toBe('全栈开发 (独立开发者小队)');
   });
 
   it('keeps same-named agents in separate groups', () => {
@@ -103,14 +103,14 @@ describe('buildExecutorAgentGroups', () => {
     expect(groups.map((group) => group.key)).toEqual(['agent-10', 'agent-20']);
   });
 
-  it('buckets executors with no resolvable agent name into 未知 Agent and sorts it last', () => {
+  it('buckets executors with no resolvable agent name into Unknown Agent and sorts it last', () => {
     const groups = buildExecutorAgentGroups([
       executor({ id: 1, agentId: 10, agentName: null, name: 'orphan-1' }),
       executor({ id: 2, agentId: 99, agentName: 'Beta', name: 'b-1' }),
       executor({ id: 3, agentId: 20, agentName: null, name: 'orphan-2' }),
     ], plainLabel);
 
-    expect(groups.map((group) => group.label)).toEqual(['Beta', '未知 Agent']);
+    expect(groups.map((group) => group.label)).toEqual(['Beta', 'Unknown Agent']);
     const unknown = groups[1];
     expect(unknown.key).toBe(UNKNOWN_AGENT_GROUP_KEY);
     expect(unknown.agentId).toBeNull();
@@ -125,7 +125,7 @@ describe('buildExecutorAgentGroups', () => {
     ], plainLabel);
 
     expect(groups.map((group) => group.key)).toEqual(['agent-20', UNKNOWN_AGENT_GROUP_KEY]);
-    expect(groups[1].label).toBe('未知 Agent');
+    expect(groups[1].label).toBe('Unknown Agent');
   });
 });
 

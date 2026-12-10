@@ -16,6 +16,8 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+// zh-CN resources now mirror the en-US English text, so both locales render the same templates;
+// raw/legacy fixture values (actor names, nicknames, titles, status names) still pass through unchanged.
 class NotifyServiceLocaleTest {
     @Configuration(proxyBeanMethods = false)
     @Import({NotifyService.class, UserSettingService.class})
@@ -50,8 +52,8 @@ class NotifyServiceLocaleTest {
                     .onWorkspaceAccessRequested(new WorkspaceAccessRequestedEvent(8, 99, 1, "<b>A'{0}</b>", "READ_ONLY", "未命名工作空间"));
             var rows = context.getBean(CaptureChannel.class).delivered;
             assertEquals(2, rows.size());
-            assertEquals("有新的权限申请", rows.get(0).getTitle());
-            assertEquals("<b>A'{0}</b> 申请加入「未命名工作空间」，申请角色：只读者", rows.get(0).getContent());
+            assertEquals("New workspace access request", rows.get(0).getTitle());
+            assertEquals("<b>A'{0}</b> requested to join workspace “未命名工作空间” with the Viewer role.", rows.get(0).getContent());
             assertEquals("/settings/members?tab=requests&workspaceId=8", rows.get(1).getLink());
             assertEquals(99L, rows.get(1).getRefId());
             assertEquals("WORKSPACE_ACCESS_REQUEST", rows.get(1).getType());
@@ -73,7 +75,7 @@ class NotifyServiceLocaleTest {
                     users, mock(AgentDao.class), mock(StatusNodeDao.class), mock(WorkitemCommentMentionDao.class))
                     .onHumanAssigned(new WorkitemHumanAssignedEvent(8, 42, "{0} <raw>", 9, 5, "AGENT", 7, "数字人", null));
             var rows = context.getBean(CaptureChannel.class).delivered;
-            assertEquals(2, rows.size()); assertEquals("数字人 将「{0} <raw>」指派给了 用户", rows.get(0).getContent());
+            assertEquals(2, rows.size()); assertEquals("数字人 assigned work item “{0} <raw>” to 用户.", rows.get(0).getContent());
             assertEquals("/workitems/42", rows.get(1).getLink());
             assertEquals("数字人 assigned work item “{0} <raw>” to 用户.", rows.get(1).getContent());
         }
@@ -88,7 +90,7 @@ class NotifyServiceLocaleTest {
         event.setTitleArgs(title); event.setContentArgs(content); title[0] = "mutated"; content[0] = "mutated";
         event.getTitleArgs()[0] = "mutated again"; event.getContentArgs()[0] = "mutated again";
         LocaleContextHolder.setLocale(Locale.US); f.service.notify(event);
-        assertEquals("定时任务运行 #1234", f.rows.get(0).getTitle());
+        assertEquals("Scheduled task run #1234", f.rows.get(0).getTitle());
         assertEquals("Scheduled task run #1234", f.rows.get(1).getTitle());
         assertEquals("<b>A'{0}</b> mentioned you in work item “未知状态”: raw {1} \"quoted\"", f.rows.get(1).getContent());
         assertEquals("raw title", event.getTitle()); assertEquals("raw body", event.getContent());
@@ -108,13 +110,13 @@ class NotifyServiceLocaleTest {
     }
     @Test void legacyAndUnknownMetadataRemainExactEvenWhenRawTextMatchesAnOwnedLabel() {
         var f = new RecipientNotificationTestSupport(); f.preference(3, "\"en-US\"");
-        var e = new NotifyEvent(); e.setRecipientIds(List.of(3L)); e.setTitle("有新的权限申请"); e.setContent("OWNER_INACTIVE");
+        var e = new NotifyEvent(); e.setRecipientIds(List.of(3L)); e.setTitle("New workspace access request"); e.setContent("OWNER_INACTIVE");
         f.service.notify(e); e.setTitleKey("unknown.title"); e.setContentKey("unknown.content");
         f.service.notify(e);
-        for (var row : f.rows) { assertEquals("有新的权限申请", row.getTitle()); assertEquals("OWNER_INACTIVE", row.getContent()); }
+        for (var row : f.rows) { assertEquals("New workspace access request", row.getTitle()); assertEquals("OWNER_INACTIVE", row.getContent()); }
         var legacy = new NotifyService(f.dao, mock(NotifyPrefDao.class), List.of());
         e.setTitleKey("notification.assigned.title"); legacy.notify(e);
-        assertEquals("有新工单指派给你", f.rows.get(2).getTitle());
+        assertEquals("A work item was assigned to you", f.rows.get(2).getTitle());
     }
     @Test void settingsFailurePropagatesBeforePersistenceAndDeletionKeepsRawDiagnostic() {
         var f = new RecipientNotificationTestSupport(); var error = new IllegalStateException("storage failed");
@@ -124,7 +126,7 @@ class NotifyServiceLocaleTest {
         verifyNoInteractions(f.dao); assertTrue(f.delivered.isEmpty());
         LocaleContextHolder.setLocale(Locale.US);
         var absent = assertThrows(com.aliyun.autowonder.common.error.BizException.class, () -> f.service.delete(1, 8L, 3));
-        assertEquals("通知不存在", absent.getMessage());
+        assertEquals("Notification not found", absent.getMessage());
         assertEquals("Notification not found", com.aliyun.autowonder.common.result.Result.fail(absent).getMessage());
     }
     @Test void assignmentMentionReviewAndCancellationBodiesUseRecipientLanguageWithRawValues() {
@@ -161,7 +163,7 @@ class NotifyServiceLocaleTest {
         var node=new com.aliyun.autowonder.statemachine.StatusNodeDO();node.setName("未知状态");node.setCategory("DONE");when(nodes.findById(9L)).thenReturn(node);
         listener.onStatusChanged(new com.aliyun.autowonder.integration.event.WorkitemStatusChangedEvent(8,42,9,1));
         assertEquals(8,f.rows.size());
-        assertEquals("「数字员工 {0}」已指派给数字员工 数字员工",f.rows.get(0).getContent());
+        assertEquals("Work item “数字员工 {0}” was assigned to Agent Agent.",f.rows.get(0).getContent());
         assertEquals("Work item “数字员工 {0}” was assigned to Agent Agent.",f.rows.get(1).getContent());
         assertEquals("Work item “数字员工 {0}” was assigned to Agent 数字员工.",f.rows.get(3).getContent());
         assertEquals("The status of work item “数字员工 {0}” changed to Unknown status.",f.rows.get(5).getContent());
@@ -200,7 +202,7 @@ class NotifyServiceLocaleTest {
         new InAppWorkitemWatcherListener(f.service,watchers,items,users,mock(AgentDao.class),mock(StatusNodeDao.class),mentions)
                 .onCommentCreated(new com.aliyun.autowonder.integration.event.WorkitemCommentCreatedEvent(8,42,7,"HUMAN",1,"x".repeat(101)));
         assertEquals(2,f.rows.size());
-        assertEquals("用户 在「original {0} <b>」发表了新评论："+"x".repeat(100)+"...",f.rows.get(0).getContent());
+        assertEquals("用户 posted a new comment on work item “original {0} <b>”: "+"x".repeat(100)+"...",f.rows.get(0).getContent());
         assertEquals("用户 posted a new comment on work item “original {0} <b>”: "+"x".repeat(100)+"...",f.rows.get(1).getContent());
         assertEquals("WATCHED_COMMENT",f.rows.get(1).getType());assertEquals("/workitems/42",f.rows.get(1).getLink());
         verify(users,times(1)).findByIdIncludingDeleted(1L); verifyNoMoreInteractions(users);

@@ -12,8 +12,8 @@ class UserSettingDaoStatementBindingTest {
 
     @Test
     void everyDaoMethodHasAMatchingMapperStatement() {
-        // XML statement id 必须与接口方法名逐一对齐，否则运行期才报
-        // "Invalid bound statement (not found)"，编译期发现不了。
+        // XML statement ids must align one-to-one with the interface method names, otherwise the failure only
+        // surfaces at runtime as "Invalid bound statement (not found)" and cannot be caught at compile time.
         Configuration configuration = MybatisXmlConfigurationSupport.loadConfigurationFromMapperXml();
 
         for (Method method : UserSettingDao.class.getDeclaredMethods()) {

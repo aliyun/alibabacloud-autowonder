@@ -113,13 +113,13 @@ describe('shared group-chat configuration API', () => {
     server.use(http.put('/api/platform/im-channels/selection', () => HttpResponse.json({
       success: false,
       code: '10500',
-      message: '渠道选择已变化，请刷新后重试',
+      message: 'The IM channel selection has changed; refresh and try again',
       traceId: null,
       data: null,
     })));
 
     await expect(selectImProvider('FEISHU', 1)).rejects.toMatchObject({
-      message: '渠道选择已变化，请刷新后重试',
+      message: 'The IM channel selection has changed; refresh and try again',
     });
   });
 });

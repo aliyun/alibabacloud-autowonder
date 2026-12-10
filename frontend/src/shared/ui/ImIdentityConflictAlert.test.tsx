@@ -11,17 +11,17 @@ describe('ImIdentityConflictAlert', () => {
   it('renders the required legacy-occupancy copy with visible workspace links', () => {
     render(<ImIdentityConflictAlert error={conflictError({
       reason: 'LEGACY_BINDING_OCCUPIED',
-      workspaces: [{ workspaceId: 7, workspaceName: '项目A' }],
+      workspaces: [{ workspaceId: 7, workspaceName: 'Project A' }],
       restricted: false,
     })} />);
 
-    expect(screen.getByText('此机器人配置已经在项目空间中配置，请先删除原来的项目中的群聊机器人配置')).toBeInTheDocument();
-    expect(screen.getByText('占用该配置的工作空间：')).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: /项目A/ });
+    expect(screen.getByText('This bot configuration already exists in a Workspace. Delete the group-chat bot configuration in that original Workspace first.')).toBeInTheDocument();
+    expect(screen.getByText('Workspaces using this configuration:')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /Project A/ });
     expect(link).toHaveAttribute('href', '/workspaces?targetWorkspaceId=7&returnTo=%2Fintegrations%3Ftab%3Dchannels');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(screen.getByText('删除原绑定会中断其群聊服务。')).toBeInTheDocument();
+    expect(screen.getByText('Deleting the original binding interrupts its group-chat service.')).toBeInTheDocument();
   });
 
   it('marks unreadable occupants as restricted without exposing them', () => {
@@ -31,7 +31,7 @@ describe('ImIdentityConflictAlert', () => {
       restricted: true,
     })} />);
 
-    expect(screen.getByText('另有你无权查看的空间占用该配置，请联系对应空间管理员处理。')).toBeInTheDocument();
+    expect(screen.getByText('Another Workspace you cannot view also uses this configuration. Contact its administrator.')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
@@ -42,7 +42,7 @@ describe('ImIdentityConflictAlert', () => {
       restricted: false,
     })} />);
 
-    expect(screen.getByText('占用该配置的空间已删除或入口不可用，请联系对应空间管理员处理。')).toBeInTheDocument();
+    expect(screen.getByText('The Workspace using this configuration was deleted or its entry is unavailable. Contact its administrator.')).toBeInTheDocument();
   });
 
   it('separates notification/group-chat conflicts from legacy occupancy', () => {
@@ -51,15 +51,15 @@ describe('ImIdentityConflictAlert', () => {
       workspaces: [],
       restricted: false,
     })} />);
-    expect(screen.getByText('机器人应用配置存在冲突，请检查应用身份和凭据后重试。')).toBeInTheDocument();
-    expect(screen.queryByText('删除原绑定会中断其群聊服务。')).not.toBeInTheDocument();
+    expect(screen.getByText('The bot application configuration conflicts. Check the application identity and credentials, then try again.')).toBeInTheDocument();
+    expect(screen.queryByText('Deleting the original binding interrupts its group-chat service.')).not.toBeInTheDocument();
 
     rerender(<ImIdentityConflictAlert error={conflictError({
       reason: 'SHARED_IDENTITY_OCCUPIED',
       workspaces: [],
       restricted: false,
     })} />);
-    expect(screen.getByText('该应用身份已被平台群聊机器人使用，请使用其他应用身份。')).toBeInTheDocument();
+    expect(screen.getByText('This application identity is already used by the platform group-chat bot; use another identity.')).toBeInTheDocument();
   });
 
   it('renders nothing for errors without a structured reason', () => {

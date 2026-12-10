@@ -51,16 +51,16 @@ describe('DispatchActivityFeed', () => {
 
     render(<DispatchActivityFeed dispatchId={401} status="SUCCEEDED" />);
 
-    expect(screen.getByRole('status', { name: '正在加载执行详情' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading execution details' })).toBeInTheDocument();
 
     await act(async () => {
-      response.resolve(activityTimeline(401, '已完成的执行消息'));
+      response.resolve(activityTimeline(401, 'Completed execution message'));
     });
 
-    const section = await screen.findByRole('region', { name: '执行详情' });
-    expect(within(section).getByRole('heading', { name: '执行详情' })).toBeInTheDocument();
-    const list = within(section).getByRole('list', { name: '执行详情' });
-    expect(within(list).getByText('已完成的执行消息')).not.toHaveAttribute('aria-live');
+    const section = await screen.findByRole('region', { name: 'Execution details' });
+    expect(within(section).getByRole('heading', { name: 'Execution details' })).toBeInTheDocument();
+    const list = within(section).getByRole('list', { name: 'Execution details' });
+    expect(within(list).getByText('Completed execution message')).not.toHaveAttribute('aria-live');
   });
 
   it('does not let a previous dispatch response overwrite a newer generation snapshot', async () => {
@@ -74,7 +74,7 @@ describe('DispatchActivityFeed', () => {
         return previousResponse.promise;
       }
       currentRequests += 1;
-      return activityTimeline(403, '当前 generation 的完整快照');
+      return activityTimeline(403, 'Full snapshot of the current generation');
     }));
 
     const { rerender } = render(<DispatchActivityFeed dispatchId={402} status="RUNNING" />);
@@ -82,16 +82,16 @@ describe('DispatchActivityFeed', () => {
 
     rerender(<DispatchActivityFeed dispatchId={403} status="RUNNING" />);
 
-    expect(await screen.findByText('当前 generation 的完整快照')).toBeInTheDocument();
+    expect(await screen.findByText('Full snapshot of the current generation')).toBeInTheDocument();
     expect(currentRequests).toBe(1);
-    expect(screen.queryByText('旧 generation 的过期快照')).not.toBeInTheDocument();
+    expect(screen.queryByText('Stale snapshot of the old generation')).not.toBeInTheDocument();
 
     await act(async () => {
-      previousResponse.resolve(activityTimeline(402, '旧 generation 的过期快照'));
+      previousResponse.resolve(activityTimeline(402, 'Stale snapshot of the old generation'));
     });
 
-    expect(screen.getByText('当前 generation 的完整快照')).toBeInTheDocument();
-    expect(screen.queryByText('旧 generation 的过期快照')).not.toBeInTheDocument();
+    expect(screen.getByText('Full snapshot of the current generation')).toBeInTheDocument();
+    expect(screen.queryByText('Stale snapshot of the old generation')).not.toBeInTheDocument();
   });
 
   it('aborts a replaced dispatch request and ignores its rejected stale response', async () => {
@@ -124,17 +124,17 @@ describe('DispatchActivityFeed', () => {
           eventTime: '2026-09-02T10:00:00Z',
           eventType: 'agent.message',
           level: 'INFO',
-          content: '新 dispatch 的完整快照',
+          content: 'Full snapshot of the new dispatch',
         }],
       });
     });
-    expect(screen.getByText('新 dispatch 的完整快照')).toBeInTheDocument();
+    expect(screen.getByText('Full snapshot of the new dispatch')).toBeInTheDocument();
 
     await act(async () => {
       previousResponse.reject(new Error('request aborted'));
     });
-    expect(screen.getByText('新 dispatch 的完整快照')).toBeInTheDocument();
-    expect(screen.queryByText('执行详情加载失败')).not.toBeInTheDocument();
+    expect(screen.getByText('Full snapshot of the new dispatch')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load execution details')).not.toBeInTheDocument();
   });
 
   it('aborts the pending activity request on unmount', () => {
@@ -209,15 +209,15 @@ describe('DispatchActivityFeed', () => {
       server.use(http.get('/api/dispatches/405/runtime-trace/activities', () => {
         const requestIndex = requests++;
         requestSignals[requestIndex]?.resolve(undefined);
-        return responses[requestIndex]?.promise ?? activityTimeline(405, '不应请求的快照');
+        return responses[requestIndex]?.promise ?? activityTimeline(405, 'Snapshot that should not be requested');
       }));
 
       const { rerender } = render(<DispatchActivityFeed dispatchId={405} status="RUNNING" />);
       await firstRequest.promise;
       await act(async () => {
-        firstResponse.resolve(activityTimeline(405, '初始完整快照'));
+        firstResponse.resolve(activityTimeline(405, 'Initial full snapshot'));
       });
-      expect(screen.getByText('初始完整快照')).toBeInTheDocument();
+      expect(screen.getByText('Initial full snapshot')).toBeInTheDocument();
       expect(requests).toBe(1);
 
       await act(async () => {
@@ -225,19 +225,19 @@ describe('DispatchActivityFeed', () => {
       });
       await secondRequest.promise;
       await act(async () => {
-        secondResponse.resolve(activityTimeline(405, '轮询后的完整快照'));
+        secondResponse.resolve(activityTimeline(405, 'Full snapshot after polling'));
       });
 
-      expect(screen.getByText('轮询后的完整快照')).toBeInTheDocument();
-      expect(screen.queryByText('初始完整快照')).not.toBeInTheDocument();
+      expect(screen.getByText('Full snapshot after polling')).toBeInTheDocument();
+      expect(screen.queryByText('Initial full snapshot')).not.toBeInTheDocument();
       expect(requests).toBe(2);
 
       rerender(<DispatchActivityFeed dispatchId={405} status="SUCCEEDED" />);
       await terminalRequest.promise;
       await act(async () => {
-        terminalResponse.resolve(activityTimeline(405, '终态完整快照'));
+        terminalResponse.resolve(activityTimeline(405, 'Terminal full snapshot'));
       });
-      expect(screen.getByText('终态完整快照')).toBeInTheDocument();
+      expect(screen.getByText('Terminal full snapshot')).toBeInTheDocument();
       expect(requests).toBe(3);
 
       await act(async () => {
@@ -264,7 +264,7 @@ describe('DispatchActivityFeed', () => {
             eventTime: '2026-09-02T10:00:00Z',
             eventType: 'agent.message',
             level: 'INFO' as const,
-            content: `完整快照 ${requests}`,
+            content: `Full snapshot ${requests}`,
           }],
         });
       });
@@ -273,14 +273,14 @@ describe('DispatchActivityFeed', () => {
       await act(async () => {});
 
       expect(getRuntimeActivities).toHaveBeenCalledTimes(1);
-      expect(screen.getByText('完整快照 1')).toBeInTheDocument();
+      expect(screen.getByText('Full snapshot 1')).toBeInTheDocument();
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2_000);
       });
 
       expect(getRuntimeActivities).toHaveBeenCalledTimes(2);
-      expect(screen.getByText('完整快照 2')).toBeInTheDocument();
+      expect(screen.getByText('Full snapshot 2')).toBeInTheDocument();
 
       rerender(<DispatchActivityFeed dispatchId={412} status="CANCELED" />);
       await act(async () => {});
@@ -350,23 +350,23 @@ describe('DispatchActivityFeed', () => {
     let requests = 0;
     server.use(http.get('/api/dispatches/403/runtime-trace/activities', () => {
       requests += 1;
-      if (requests === 1) return activityTimeline(403, '已加载的执行消息');
+      if (requests === 1) return activityTimeline(403, 'Loaded execution message');
       if (requests === 2) return new HttpResponse(null, { status: 500 });
-      return activityTimeline(403, '重试后的执行消息');
+      return activityTimeline(403, 'Execution message after retry');
     }));
 
     const { rerender } = render(<DispatchActivityFeed dispatchId={403} status="RUNNING" />);
-    expect(await screen.findByText('已加载的执行消息')).toBeInTheDocument();
+    expect(await screen.findByText('Loaded execution message')).toBeInTheDocument();
 
     rerender(<DispatchActivityFeed dispatchId={403} status="SUCCEEDED" />);
     await waitFor(() => expect(requests).toBe(2));
 
-    await screen.findByText('执行详情加载失败');
-    expect(screen.getByText('已加载的执行消息')).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('执行详情加载失败');
+    await screen.findByText('Could not load execution details');
+    expect(screen.getByText('Loaded execution message')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load execution details');
 
-    fireEvent.click(screen.getByRole('button', { name: '重试执行详情' }));
-    expect(await screen.findByText('重试后的执行消息')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry execution details' }));
+    expect(await screen.findByText('Execution message after retry')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -376,15 +376,15 @@ describe('DispatchActivityFeed', () => {
       requests += 1;
       return requests === 1
         ? new HttpResponse(null, { status: 500 })
-        : activityTimeline(404, '终态重试后的执行消息');
+        : activityTimeline(404, 'Execution message after terminal retry');
     }));
 
     render(<DispatchActivityFeed dispatchId={404} status="SUCCEEDED" />);
 
-    await screen.findByText('执行详情加载失败');
-    expect(screen.getByRole('alert')).toHaveTextContent('执行详情加载失败');
-    fireEvent.click(screen.getByRole('button', { name: '重试执行详情' }));
+    await screen.findByText('Could not load execution details');
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load execution details');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry execution details' }));
 
-    expect(await screen.findByText('终态重试后的执行消息')).toBeInTheDocument();
+    expect(await screen.findByText('Execution message after terminal retry')).toBeInTheDocument();
   });
 });

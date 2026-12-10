@@ -78,7 +78,7 @@ export function createAppearanceTheme(mode: ResolvedAppearance, accent: string):
       // Keep popup lifecycle independent of OS motion settings and runtime toggles.
       motion: false,
       colorPrimary: v['--aw-accent-text'], colorLink: v['--aw-accent-text'], colorLinkHover: v['--aw-primary-hover'], colorLinkActive: v['--aw-primary-active'], colorBgBase: v['--aw-bg'], colorBgLayout: v['--aw-bg'],
-      // 原型 .input:focus 聚焦环：0 0 0 2px rgba(primary,.12)（暗色用暗档 primary 的 .2）。
+      // Prototype .input:focus focus ring: 0 0 0 2px rgba(primary,.12) (dark mode uses .2 of the dark-tier primary).
       controlOutline: dark ? `rgba(${rgb(v['--aw-primary']).join(',')},.2)` : `rgba(${v['--aw-accent-rgb']},.12)`,
       colorBgContainer: v['--aw-panel'], colorBgElevated: v['--aw-panel'], colorText: v['--aw-text'], colorTextSecondary: v['--aw-text-2'], colorTextTertiary: v['--aw-text-3'], colorTextDisabled: v['--aw-text-disabled'],
       colorBorder: v['--aw-border'], colorBorderSecondary: v['--aw-border'], colorFillAlter: v['--aw-gray-bg'],
@@ -100,7 +100,7 @@ export function createAppearanceTheme(mode: ResolvedAppearance, accent: string):
       Radio: { buttonSolidCheckedBg: v['--aw-primary'], buttonSolidCheckedHoverBg: v['--aw-primary-hover'], buttonSolidCheckedActiveBg: v['--aw-primary-active'], buttonSolidCheckedColor: v['--aw-primary-ink'] },
       Select: { selectorBg: v['--aw-field'], optionSelectedBg: v['--aw-primary-weak'] },
       Tabs: { itemColor: v['--aw-text-2'], itemHoverColor: v['--aw-text'], itemSelectedColor: v['--aw-accent-text'], horizontalItemGutter: 4, horizontalItemPadding: '8px 12px' },
-      // 原型 11 模式 B 表单字阶：标签 12/text-2、行距 16（labelFontSize/itemMarginBottom 无 CSS 覆盖路径，走 token）
+      // Prototype 11 mode B form type scale: label 12/text-2, line spacing 16 (labelFontSize/itemMarginBottom have no CSS override path, so they go through tokens)
       Form: { labelFontSize: 12, labelColor: v['--aw-text-2'], itemMarginBottom: 16 },
       Modal: { boxShadow: v['--aw-shadow-modal'] },
       Tooltip: { fontSize: 12 },

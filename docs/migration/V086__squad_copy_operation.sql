@@ -1,7 +1,7 @@
--- 跨工作空间复制小队：复制操作记录表。
--- 唯一约束保证同一用户、源空间、请求标识及目标空间仅一条记录；
--- 成功记录与目标业务写入同事务提交，失败记录的 resource_cleanup_json
--- 记录事务外资源及补偿状态。不保存明文密钥或执行器 Token。
+-- Cross-workspace squad copy: copy operation record table.
+-- The unique constraint guarantees a single record per user, source workspace, request id, and target workspace;
+-- success records commit in the same transaction as the target business writes; failure records' resource_cleanup_json
+-- records out-of-transaction resources and compensation status. No plaintext secrets or executor tokens are stored.
 CREATE TABLE IF NOT EXISTS squad_copy_operation (
  id BIGINT NOT NULL AUTO_INCREMENT,
  source_workspace_id BIGINT NOT NULL,

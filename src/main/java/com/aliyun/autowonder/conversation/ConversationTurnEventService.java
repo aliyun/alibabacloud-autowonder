@@ -18,7 +18,7 @@ import java.util.Map;
 public class ConversationTurnEventService {
 
     private static final Logger log = LoggerFactory.getLogger(ConversationTurnEventService.class);
-    /** 按轮次取事件的硬上限。一轮 token 级 chunk 可达数千行，不能裸查。 */
+    /** Hard cap on per-turn event fetches. One turn of token-level chunks can reach thousands of rows; never query unbounded. */
     static final int MAX_TURN_EVENTS = 5000;
 
     private final AgentConversationTurnEventDao eventDao;
@@ -176,10 +176,12 @@ public class ConversationTurnEventService {
     }
 
     /**
-     * 只拦 {@code acp_elicitation*} 前缀：卡片需要可变状态与幂等约束，必须落挂起表；
-     * 而 plan 与 commands 是纯展示数据，事件表本身就是它们的持久化载体。
+     * Intercept only the {@code acp_elicitation*} prefix: cards need mutable state and idempotency
+     * constraints and must land in the pending table; plan and commands are pure display data whose
+     * persistence carrier is the event table itself.
      *
-     * <p>分派失败只记 warn —— 卡片落库出问题不该让整条事件流断掉，浏览器仍要收到这条事件。
+     * <p>Dispatch failures only log a warn — a card persistence problem must not break the whole event
+     * stream; the browser still needs to receive this event.
      */
     private String dispatchElicitationEvent(long tenantId, long conversationId, long turnId,
             String eventType, String assembled) {
@@ -203,11 +205,12 @@ public class ConversationTurnEventService {
     }
 
     /**
-     * 取某一轮次的全部事件，供历史轮次「查看执行详情」按需加载。
+     * Fetch all events of a turn for on-demand loading of "view execution details" on historical turns.
      *
-     * <p>现有 {@link #listEventsAfter} 只支持 afterId 且被调用方限到 200 条，无法
-     * 按轮次取全。这里的上限刻意设得高但有限：执行器逐条转发、一个 token 级
-     * chunk 就是一行记录，一轮数百至数千行是常态。
+     * <p>The existing {@link #listEventsAfter} only supports afterId and callers cap it at 200 rows, so
+     * it cannot fetch a whole turn. The cap here is deliberately high but finite: the executor forwards
+     * events one by one and each token-level chunk is one row, so hundreds to thousands of rows per
+     * turn is normal.
      */
     public List<AgentConversationTurnEventDO> listEventsByTurn(long tenantId, long conversationId,
             long turnId) {

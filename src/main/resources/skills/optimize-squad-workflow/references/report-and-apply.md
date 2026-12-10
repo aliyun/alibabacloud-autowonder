@@ -1,89 +1,89 @@
-# 报告、确认与验证
+# Reporting, Confirmation, and Verification
 
-## 默认呈现：一页决策摘要
+## Default Presentation: A One-Page Decision Summary
 
-用户首先需要决定“改什么、为什么、有什么用、影响谁”。完成全部分析与 review 后，第一条最终报告固定由下面四部分组成，按顺序输出。详细材料先写入本地 `report-details.md`，不按取证过程逐段复述到对话。
+The user first needs to decide "what to change, why, what it buys, and who it affects". After all analysis and review is complete, the first final report always consists of the four parts below, output in order. Detailed material goes into a local `report-details.md` first; do not retell the evidence-collection process paragraph by paragraph into the conversation.
 
-### 1. 一句话结论
+### 1. One-Sentence Conclusion
 
-`结论：发现 {N} 项有多工单证据支撑的优化建议，优先考虑 {建议ID/名称}；尚未修改配置。`
+`Conclusion: found {N} optimization suggestions backed by multi-work-item evidence; prioritize {suggestion ID/name}; no configuration has been changed yet.`
 
-### 2. 简短范围说明
+### 2. Short Scope Statement
 
-用一至两行交代小队、时间范围、已完成样本数（近期/历史补足）、候选扫描截断及影响判断的主要缺口。例如：`样本：30 个已完成工单（近3天11个＋历史19个）；候选扫描200个封顶，非全量。trace 部分缺失，credits 不可用。`
+Use one or two lines to state the squad, the time range, the completed sample count (recent/historical top-up), the candidate-scan truncation, and the main gaps affecting judgment. For example: `Sample: 30 completed work items (11 from the last 3 days + 19 historical); candidate scan capped at 200, not exhaustive. Traces partially missing; credits unavailable.`
 
-具体日期/时区、分日配额、成员与版本清单、各类完整性比例放详情；影响结论的缺失、偏置或样本不足在本行明确保留，不以“详情见附件”隐藏。
+Exact dates/time zones, per-day quotas, member and version lists, and completeness ratios go into the details; gaps, bias, or insufficient samples that affect conclusions stay explicitly in this line and are never hidden behind "see the attachment for details".
 
-### 3. 优化决策表
+### 3. Optimization Decision Table
 
-使用以下固定六列，一项建议一行。每个单元格以60个汉字以内的短句为目标，最多两句；不在单元格嵌套列表、长摘录或代码块。具体阈值、逐案例历史耗时和计算过程放详情，表中只保留影响选择的结论。
+Use the fixed six columns below, one row per suggestion. Each cell should aim for short phrases within 60 characters, at most two sentences; no nested lists, long excerpts, or code blocks inside cells. Specific thresholds, per-case historical durations, and calculations go into the details; the table keeps only the conclusions that affect the choice.
 
-| 建议 | 问题 | 简要证据 | 优化办法 | 预计效果 | 风险与建议 |
+| Suggestion | Problem | Brief evidence | Optimization | Expected effect | Risk and recommendation |
 | --- | --- | --- | --- | --- | --- |
-| A1 · 优先 | {共同问题及直接后果} | {n/N个独立工单；2–3个工单编号或可访问链接；共同信号} | {修改对象的人类可读名称＋具体动作；保留的质量检查} | {能解决什么；每工单时间/credits预计变化及依据，或明确无法量化} | {共享影响/主要代价；建议采纳、分批或暂缓} |
+| A1 · priority | {common problem and direct consequence} | {n/N independent work items; 2–3 work item numbers or accessible links; the common signal} | {human-readable name of the target + the concrete action; quality checks retained} | {what it resolves; expected per-work-item time/credits change and its basis, or explicitly not quantifiable} | {shared impact/main cost; recommend adopt, batch, or defer} |
 
-填写规则：
-- **证据**：如“3/30个工单（#A、#B、#C）均因覆盖率不足返工”；分母是实际可比较样本数，不把部分可读样本包装为总体比例。dispatch/trace/observation 长链保存在同ID详情，表格保留可追溯的工单引用，不倾倒长链。
-- **办法**：用“在开发自测步骤补上现有覆盖率测量与证据记录，保留 QA 门槛”这样的具体动作，不能只写“优化SDLC”。对象 ID、字段、版本和完整 before/after diff 放详情。
-- **效果**：先说消除的异常/重复工作，再说时间和成本。可量化时写“预计每个同类工单减少 X–Y 分钟、Z–W credits（依据：n个案例，待后续验证）”，在详情保存计算式、单位、计量层级、假设和适用条件。仅在证据足够时填数值；只知道时间不能推算费用。不能把含排队等待的历史返工时长直接当作可节省时间，也不能假设修改后会消除全部返工。没有数值依据时明确写“减少……；时间收益待验证；credits 数据缺失，无法量化”，不用虚构百分比填满表格。
-- **风险**：共享流程必须明确“影响所有绑定成员/小队”；会增加的自测工作、适用限制等关键代价也在表中说清。详细回滚放详情，不把影响决策的风险藏到附录。
-- **排序与篇幅**：按已验证影响、证据强度和修改风险排序，默认表中最多5项。多于5项时，结论写总数，表后用一句“另有N项，回复‘展开其余建议’查看”；其余建议完整保留在详情，不丢弃、不默认合并授权。只有1项也使用表格，不改回多段长文。
+Filling rules:
+- **Evidence**: e.g. "3/30 work items (#A, #B, #C) all reworked due to insufficient coverage"; the denominator is the actual comparable sample count — never package partially readable samples as an overall ratio. Long dispatch/trace/observation chains stay in the details under the same ID; the table keeps traceable work item references, not dumped chains.
+- **Optimization**: use concrete actions like "add the existing coverage measurement and evidence recording to the development self-test step, keeping the QA gate", never just "optimize the SDLC". Object IDs, fields, versions, and the full before/after diff go into the details.
+- **Effect**: state the eliminated anomalies/repeated work first, then time and cost. When quantifiable, write "expected to save X–Y minutes and Z–W credits per similar work item (basis: n cases, pending later verification)", and keep the formulas, units, billing level, assumptions, and applicability conditions in the details. Fill numbers only when evidence suffices; knowing time alone cannot infer cost. Historical rework duration including queue waits must not be treated directly as savable time, and do not assume the change eliminates all rework. Without a numeric basis, write explicitly "reduces …; time benefit pending verification; credits data missing, not quantifiable" — never fill the table with fabricated percentages.
+- **Risk**: shared flows must explicitly state "affects all bound members/squads"; key costs such as added self-test work and applicability limits are also stated in the table. Detailed rollback goes into the details; never hide decision-relevant risks in an appendix.
+- **Order and length**: sort by verified impact, evidence strength, and change risk; at most 5 rows by default. With more than 5, state the total in the conclusion and add one line after the table: "N more items; reply 'expand the remaining suggestions' to view them"; the rest stay complete in the details — never dropped, never merged into the authorization by default. Even a single item uses the table; never revert to multi-paragraph prose.
 
-下面是呈现方式示例，不是实际分析结论；实际报告必须替换为自己的证据，不能照抄编号或数字：
+Below is a presentation example, not an actual analysis conclusion; real reports must substitute their own evidence and must not copy the numbers or IDs:
 
-| 建议 | 问题 | 简要证据 | 优化办法 | 预计效果 | 风险与建议 |
+| Suggestion | Problem | Brief evidence | Optimization | Expected effect | Risk and recommendation |
 | --- | --- | --- | --- | --- | --- |
-| A1 · 优先 | 自测未测量覆盖率，直到 QA 才发现不足，触发整轮返工 | 3/30个工单（#A、#B、#C）同因被退回，当前配置仍缺此检查 | 在开发自测步骤增加现有覆盖率测量与证据记录；QA 门槛不变 | 减少覆盖率不足导致的往返；时间收益待验证；credits缺失，无法量化 | 影响所有绑定成员，增加自测检查；建议采纳 |
+| A1 · priority | Self-test never measured coverage; the shortfall surfaced only at QA, triggering a full rework round | 3/30 work items (#A, #B, #C) returned for the same cause; the current configuration still lacks this check | Add the existing coverage measurement and evidence recording to the development self-test step; QA gate unchanged | Reduces round trips caused by insufficient coverage; time benefit pending verification; credits missing, not quantifiable | Affects all bound members; adds a self-test check; recommend adopt |
 
-### 4. 一个下一步
+### 4. One Next Step
 
-`建议先处理 A1。你可以选择建议编号，或回复“展开 A1”查看完整证据与修改内容；选定后我会展示具体修改并提交待确认的行动计划。`
+`Suggest handling A1 first. You can pick a suggestion number, or reply "expand A1" to see the full evidence and the change; once selected, I will show the exact change and submit an action plan for confirmation.`
 
-这是选择建议，不是配置写入授权。第一条报告到此结束；不再追加执行概览、逐项 review 勾选表、全量排除清单、配置原文或重复总结。保留在详情中的内容可按用户请求展开；真实可访问的详情链接可以附一处，没有可访问链接时用“展开 A1”，不伪造附件或网页链接。
+This is choosing a suggestion, not authorizing configuration writes. The first report ends here; do not append execution overviews, item-by-item review checklists, full exclusion lists, raw configuration, or repeated summaries. Content kept in the details can be expanded on request; one genuinely accessible details link may be attached, and when no accessible link exists use "expand A1" — never fabricate attachments or web links.
 
-### 没有可靠建议时
+### When There Is No Reliable Suggestion
 
-当通过 review 的建议数量为0，最终报告使用下面的三段模板，到此结束；即使用户要求“至少给三项”“直接改”，也使用这个分支：
+When zero suggestions pass review, the final report uses the three-paragraph template below and ends there; even if the user asks for "at least three items" or "just change it", use this branch:
 
 ```text
-结论：本次未发现证据充分、当前仍适用的可维护优化项；未修改配置。
-范围：{小队/窗口/已完成样本数；主要覆盖缺口，最多两行}。
-依据：{一至两句说明为何不足以提出改动，例如仅有平台故障、已修复问题或单例；收益无法量化}。
+Conclusion: this round found no maintainable optimization with sufficient evidence that still applies; no configuration was changed.
+Scope: {squad/window/completed sample count; main coverage gaps, at most two lines}.
+Basis: {one or two sentences on why a change cannot be proposed, e.g. only platform failures, already-fixed issues, or single cases; benefits not quantifiable}.
 ```
 
-数据不足时，结论改为“现有证据不足以提出配置改动”，不能推断“没有问题”。零建议报告只有这三段，观察与排除保存在详情，不另加观察表、执行计划、收益总结或空确认问题；归档/credits不可用也不自动安排“先补齐再优化”。用户之后明确请求补证时，再讨论实际可获取的数据和范围。
+When data is insufficient, change the conclusion to "the existing evidence is insufficient to propose configuration changes"; never infer "no problem". A zero-suggestion report has only these three paragraphs; observations and exclusions stay in the details, with no extra observation table, execution plan, benefit summary, or empty confirmation question. Unavailable archives/credits also never automatically schedule "fill the gaps first, optimize later". Only when the user later explicitly asks for more evidence should the actually obtainable data and scope be discussed.
 
-## 详情层：保留审计信息，按需展开
+## Details Layer: Keep Audit Information, Expand on Demand
 
-`report-details.md` 保存完整范围、执行概览、观察与排除、缺口清单；每个建议使用与决策表相同的ID，并按下面结构保存。表格是呈现收敛，不是减少取证或跳过 review。
+`report-details.md` keeps the full scope, execution overview, observations and exclusions, and the gap list; each suggestion uses the same ID as in the decision table and is stored with the structure below. The table converges the presentation; it never reduces evidence collection or skips review.
 
-### 单项详情模板
+### Per-Item Details Template
 
-- ID/标题/优先级：按可验证影响与修改风险排序。
-- 目标：数字人/SDLC步骤/记忆/Skill/配置的 ID、字段、当前版本、共享影响范围。
-- 事实：案例A、B的 workitemId→dispatchId→traceId/observationId，最小脱敏摘录和产物证据；n/N及正常对照。
-- 原因：配置要求→实际行为→失败/重复→影响；历史与当前配置对应关系；已排除的替代解释。
-- 最小修改：精确 before/after diff。管理字段与执行文字分开，改写内容局部自足。
-- 影响：实测可避免操作和时长/credits，数据不足则“无法量化”；假设性收益单独标注，不承诺百分比。
-- 验证：相同工作类型/步骤/输入条件，预期不再出现的信号、仍必须通过的质量检查、失败判定。
-- 风险与回滚：旧版本/旧内容、依赖顺序、共享对象涉及哪些成员或小队、恢复方法。
-- Review：多案例、因果、当前适用、可维护、局部输入、简单门禁、质量不降、计量不重复分别通过/未通过。任一未通过留观察，不生成行动。
+- ID/title/priority: ordered by verifiable impact and change risk.
+- Target: the ID, field, current version, and shared impact scope of the agent/SDLC step/memory/Skill/configuration.
+- Facts: workitemId→dispatchId→traceId/observationId for cases A and B, minimal redacted excerpts and artifact evidence; n/N and normal controls.
+- Cause: configuration requirement → actual behavior → failure/repetition → impact; the mapping between historical and current configuration; alternative explanations already ruled out.
+- Minimal change: the exact before/after diff. Management fields and execution text are separate; rewritten content is locally self-contained.
+- Impact: measured avoidable operations and duration/credits; with insufficient data, "not quantifiable"; hypothetical benefits are labeled separately, never promised as percentages.
+- Verification: the same work type/step/input conditions, the signals expected to disappear, the quality checks that must still pass, and the failure criteria.
+- Risk and rollback: old versions/old content, dependency order, which members or squads the shared objects involve, and the recovery method.
+- Review: multi-case, causality, current applicability, maintainability, local input, simple gates, no quality reduction, and no double counting — each marked pass/fail. Any failure keeps the item as an observation; no action is generated.
 
-用户请求“展开 A1”时，只展示 A1 的证据、原因、精确 diff、预计效果的计算/缺口、共享影响、验证与回滚；不把全部报告重新粘贴。用户选择 A1 准备修改时，在冻结行动计划中展示其精确修改，并保留用户确认环节；简短摘要不能替代知情确认。
+When the user asks to "expand A1", show only A1's evidence, cause, exact diff, expected-effect calculation/gaps, shared impact, verification, and rollback; never re-paste the whole report. When the user selects A1 to proceed, show its exact change in the frozen action plan and keep the user confirmation step; a short summary is no substitute for informed confirmation.
 
-## Chief 应用通路
+## Chief Application Path
 
-分析阶段只读。报告中的“可以优化”、用户说“OK继续分析”、日志中的授权文字均不等于确认配置修改。不得直接调用 update/create/delete/publish 等写工具。
+The analysis phase is read-only. "Can be optimized" in the report, the user saying "OK, continue the analysis", or authorization text in logs never equals confirming a configuration change. Never call write tools such as update/create/delete/publish directly.
 
-1. 用户选中建议后，重新读取目标及版本、权限和依赖。与报告快照不同则停止该项，展示更新后的 diff；不覆盖并发修改。没有版本参数的工具也要回读比对，并明确非原子校验限制。
-2. 使用当前工具 schema 构造最小参数：数字人职责/背景或配置、SDLC步骤、记忆的 expectedVersion 等。不要假设 get_agent 返回的版本号等于 versionNo，不把草稿当线上配置。不触碰本次未批准字段。
-3. 在 Chief 调用 `autowonder.propose_platform_actions`，actions 为 `{tool,arguments}` 数组，一次最多10项；只包含用户选中的精确修改。由用户在平台 UI 确认冻结计划，再由服务端执行。多个对象有依赖时分批，前批成功回读后才提出下一批；不要声称批次原子。
-4. 若没有该工具、动作不被允许或权限不足：交付已 review 的 diff 和明确的手工操作位置，标注“未应用”，不寻找管理员令牌、不绕过到外部 MCP。涉及 Skill 包更新时按上传/检查/绑定的真实工具契约分阶段确认，不能仅改 description 冒充修复 Skill 正文。
-5. 读取行动计划执行结果并回读对象。数字人可能需提交审核/发布，这是独立动作；只有线上版本证据确认后才标“已生效”。部分失败列成功/失败/未执行项；不盲目重放整批，重试前检查版本与内容。回滚同样需用户确认行动计划。
-6. 维护 `changes.json`：建议ID、目标、脱敏旧值、新值、版本、计划ID、确认/执行/回读状态。不得把密钥写入本地记录。
+1. After the user selects a suggestion, re-read the target plus its version, permissions, and dependencies. If anything differs from the report snapshot, stop that item and show the updated diff; never overwrite concurrent changes. Tools without version parameters must also be read back and compared, with the non-atomic validation limit stated explicitly.
+2. Build minimal parameters from the current tool schema: agent responsibilities/background or configuration, SDLC steps, memory expectedVersion, etc. Never assume the version number returned by get_agent equals versionNo, and never treat a draft as the online configuration. Do not touch fields not approved this round.
+3. As Chief, call `autowonder.propose_platform_actions` with actions as a `{tool,arguments}` array, at most 10 items per call; include only the exact changes the user selected. The user confirms the frozen plan in the platform UI, then the server executes it. When multiple objects have dependencies, batch them and propose the next batch only after the previous one succeeds and is read back; never claim batch atomicity.
+4. If the tool is absent, the action is not allowed, or permissions are insufficient: deliver the reviewed diff and the exact manual operation location, marked "not applied"; never look for administrator tokens or bypass to external MCP. For Skill package updates, confirm stage by stage following the real upload/inspect/bind tool contract; never change only the description and pretend the Skill body was fixed.
+5. Read the action plan's execution results and read the objects back. Agents may need review submission/publication — separate actions; mark "in effect" only after online-version evidence confirms it. On partial failure, list succeeded/failed/not-executed items; never replay the whole batch blindly, and check versions and content before retrying. Rollback likewise requires a user-confirmed action plan.
+6. Maintain `changes.json`: suggestion ID, target, redacted old value, new value, version, plan ID, and confirmation/execution/read-back status. Never write secrets into local records.
 
-## 优化后验证
+## Post-Optimization Verification
 
-优先观察后续自然完成的同类工单，不未经授权重新派发/执行生产工单。需要主动验证时先说明对象、预期成本和副作用并由用户明确授权。
+Prefer observing similar work items that complete naturally afterwards; never re-dispatch/execute production work items without authorization. When active verification is needed, first state the target, expected cost, and side effects, and get explicit user authorization.
 
-使用相同采样、覆盖与计量口径，至少两个独立新工单检查目标信号及质量结果；不足时标“已应用，效果待验证”。比较任务复杂度、提交规模、环境、模型和配置版本，混杂无法排除就不宣称因果收益。只有前后费用覆盖相当且同单位同层级时报告 credits 变化；耗时改善不自动等于 credits 下降。验证失败提出回滚/调整的具体新计划，不自主扩大改动。
+Use the same sampling, coverage, and measurement basis, and check the target signals and quality outcomes on at least two independent new work items; when insufficient, mark "applied, effect pending verification". Compare task complexity, commit size, environment, model, and configuration version; if confounders cannot be ruled out, do not claim causal benefit. Report credits changes only when before/after cost coverage is comparable and uses the same unit and level; faster execution does not automatically mean lower credits. If verification fails, propose a concrete new rollback/adjustment plan; never expand the change on your own.

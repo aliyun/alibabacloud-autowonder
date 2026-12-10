@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-/** 澄清面板复用全站外观令牌，保留平铺回复与气泡尺度。 */
+/** The clarification panel reuses the site-wide appearance tokens, keeping flat replies and bubble dimensions. */
 export const CLARIFICATION_THEME = {
   surface: 'var(--aw-panel)',
   hairline: 'var(--aw-border)',
@@ -16,8 +16,8 @@ export const CLARIFICATION_THEME = {
   radiusControl: 6,
 } as const;
 
-/** 用户消息气泡：灰底、无边框、圆角 8，靠右。
- *  不设 whiteSpace——内容经 MarkdownView 渲染，其内部按 markdown 语义控制。 */
+/** User message bubble: gray background, no border, radius 8, right-aligned.
+ *  No whiteSpace — content renders through MarkdownView, which controls it internally per markdown semantics. */
 export function userBubbleStyle(): CSSProperties {
   return {
     padding: '8px 12px',
@@ -29,8 +29,8 @@ export function userBubbleStyle(): CSSProperties {
   };
 }
 
-/** AI 回复：平铺在白底上，无底色、无边框、无内距。
- *  流式态与完成态共用本函数，保证回复过程中与完成后渲染一致。 */
+/** AI reply: laid flat on the white background — no background color, no border, no padding.
+ *  Streaming and completed states share this function so rendering stays consistent during and after the reply. */
 export function agentBlockStyle(): CSSProperties {
   return {
     fontSize: 13,

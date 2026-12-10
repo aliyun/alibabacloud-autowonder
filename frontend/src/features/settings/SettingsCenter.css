@@ -1,4 +1,4 @@
-/* 设置页共用外层页框：导航在轨道面板，正文保持原来的设置页内容。 */
+/* Shared outer page frame for settings pages: navigation lives in the rail panel, the body keeps the original settings page content. */
 .settings-shell { height: 100%; min-height: 0; }
 .settings-body-card {
   flex: 1;

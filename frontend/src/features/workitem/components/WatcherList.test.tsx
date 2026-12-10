@@ -11,7 +11,7 @@ vi.mock('../hooks', () => ({
 const mockedUseWatchers = vi.mocked(useWatchers);
 
 function watchers(list: Participant[], isLoading = false) {
-  // useWatchers 返回 react-query 结果，这里只提供组件用到的字段
+  // useWatchers returns a react-query result; provide only the fields the component uses here
   mockedUseWatchers.mockReturnValue({ data: list, isLoading } as unknown as ReturnType<typeof useWatchers>);
 }
 
@@ -22,16 +22,16 @@ describe('WatcherList', () => {
 
   it('renders each watcher with a count in the card title', () => {
     watchers([
-      { userId: 100, name: '蔡何', displayId: '10000', role: 'HUMAN', roleName: '关注人', isAgent: false, online: false, status: '0' },
-      { userId: 101, name: '张三', displayId: '10001', role: 'HUMAN', roleName: '关注人', isAgent: false, online: false, status: '0' },
+      { userId: 100, name: 'Cai He', displayId: '10000', role: 'HUMAN', roleName: 'Watcher', isAgent: false, online: false, status: '0' },
+      { userId: 101, name: 'Zhang San', displayId: '10001', role: 'HUMAN', roleName: 'Watcher', isAgent: false, online: false, status: '0' },
     ]);
 
     render(<WatcherList workitemId="42" />);
 
     expect(screen.getByTestId('workitem-watcher-list')).toBeInTheDocument();
-    expect(screen.getByText('关注人 (2)')).toBeInTheDocument();
-    expect(screen.getByText('蔡何')).toBeInTheDocument();
-    expect(screen.getByText('张三')).toBeInTheDocument();
+    expect(screen.getByText('Watchers (2)')).toBeInTheDocument();
+    expect(screen.getByText('Cai He')).toBeInTheDocument();
+    expect(screen.getByText('Zhang San')).toBeInTheDocument();
     expect(screen.getByText('ID 10000')).toBeInTheDocument();
   });
 
@@ -40,13 +40,13 @@ describe('WatcherList', () => {
 
     render(<WatcherList workitemId="42" />);
 
-    expect(screen.getByText('关注人')).toBeInTheDocument();
-    expect(screen.getByText('暂无关注人')).toBeInTheDocument();
+    expect(screen.getByText('Watchers')).toBeInTheDocument();
+    expect(screen.getByText('No watchers')).toBeInTheDocument();
   });
 
   it('falls back to userId when displayId is missing', () => {
     watchers([
-      { userId: 55, name: '李四', role: 'HUMAN', roleName: '关注人', isAgent: false, online: false, status: '0' },
+      { userId: 55, name: 'Li Si', role: 'HUMAN', roleName: 'Watcher', isAgent: false, online: false, status: '0' },
     ]);
 
     render(<WatcherList workitemId="42" />);

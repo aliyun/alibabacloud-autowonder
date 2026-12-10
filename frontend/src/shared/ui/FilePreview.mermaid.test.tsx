@@ -10,7 +10,7 @@ const mermaidMock = vi.hoisted(() => ({
 
 vi.mock('mermaid', () => ({ default: mermaidMock }));
 
-const markdown = '# 需求\n\n```mermaid\nflowchart TD\n  A-->B\n```\n\n结束';
+const markdown = '# Requirement\n\n```mermaid\nflowchart TD\n  A-->B\n```\n\nEnd';
 
 describe('FilePreview mermaid entry', () => {
   beforeEach(() => {
@@ -28,8 +28,8 @@ describe('FilePreview mermaid entry', () => {
 
     await waitFor(() => expect(screen.getByTestId('mermaid-diagram')).toHaveAttribute('data-status', 'rendered'));
     expect(mermaidMock.render).toHaveBeenCalledWith(expect.any(String), 'flowchart TD\n  A-->B');
-    expect(screen.getByRole('heading', { name: '需求' })).toBeInTheDocument();
-    expect(screen.getByText('结束')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Requirement' })).toBeInTheDocument();
+    expect(screen.getByText('End')).toBeInTheDocument();
   });
 
   it('keeps plain text attachments as code instead of diagrams', async () => {
@@ -45,12 +45,12 @@ describe('FilePreview mermaid entry', () => {
 
   it('keeps the rest of the document visible when a diagram fails', async () => {
     mermaidMock.parse.mockRejectedValue(new Error('parse failed'));
-    const loadBlob = vi.fn(() => new Response('# 需求\n\n```mermaid\nbroken\n```\n\n结束').blob());
+    const loadBlob = vi.fn(() => new Response('# Requirement\n\n```mermaid\nbroken\n```\n\nEnd').blob());
 
     render(<FilePreview name="requirements.md" size={markdown.length} loadBlob={loadBlob} />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Mermaid 图形渲染失败');
-    expect(screen.getByRole('heading', { name: '需求' })).toBeInTheDocument();
-    expect(screen.getByText('结束')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Mermaid diagram failed to render; showing source');
+    expect(screen.getByRole('heading', { name: 'Requirement' })).toBeInTheDocument();
+    expect(screen.getByText('End')).toBeInTheDocument();
   });
 });

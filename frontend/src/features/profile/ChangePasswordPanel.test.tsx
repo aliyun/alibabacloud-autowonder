@@ -18,22 +18,22 @@ function renderPanel() {
 describe('ChangePasswordPanel', () => {
   it('renders password form fields', async () => {
     renderPanel();
-    expect(await screen.findByPlaceholderText('请输入当前密码')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('请输入新密码')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('请再次输入新密码')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '修改密码' })).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText('Enter your current password')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Enter a new password')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Enter the new password again')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Change password' })).toBeInTheDocument();
   });
 
   it('shows validation error when passwords do not match', async () => {
     const user = userEvent.setup();
     renderPanel();
 
-    await user.type(screen.getByPlaceholderText('请输入当前密码'), 'oldPass1');
-    await user.type(screen.getByPlaceholderText('请输入新密码'), 'newPass1');
-    await user.type(screen.getByPlaceholderText('请再次输入新密码'), 'different');
-    await user.click(screen.getByRole('button', { name: '修改密码' }));
+    await user.type(screen.getByPlaceholderText('Enter your current password'), 'oldPass1');
+    await user.type(screen.getByPlaceholderText('Enter a new password'), 'newPass1');
+    await user.type(screen.getByPlaceholderText('Enter the new password again'), 'different');
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
 
-    expect(await screen.findByText('两次输入的密码不一致')).toBeInTheDocument();
+    expect(await screen.findByText('Passwords do not match')).toBeInTheDocument();
   });
 
   it('submits successfully with valid data', async () => {
@@ -47,39 +47,39 @@ describe('ChangePasswordPanel', () => {
           });
         }
         return HttpResponse.json({
-          success: false, code: '10401', message: '旧密码不正确', traceId: null, data: null,
+          success: false, code: '10401', message: 'Incorrect old password.', traceId: null, data: null,
         }, { status: 200 });
       }),
     );
 
     renderPanel();
 
-    await user.type(screen.getByPlaceholderText('请输入当前密码'), 'oldPass1');
-    await user.type(screen.getByPlaceholderText('请输入新密码'), 'newPass123');
-    await user.type(screen.getByPlaceholderText('请再次输入新密码'), 'newPass123');
-    await user.click(screen.getByRole('button', { name: '修改密码' }));
+    await user.type(screen.getByPlaceholderText('Enter your current password'), 'oldPass1');
+    await user.type(screen.getByPlaceholderText('Enter a new password'), 'newPass123');
+    await user.type(screen.getByPlaceholderText('Enter the new password again'), 'newPass123');
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
 
-    expect(await screen.findByText('密码已成功修改，请使用新密码登录。')).toBeInTheDocument();
+    expect(await screen.findByText('Your password has been changed. Sign in with your new password.')).toBeInTheDocument();
   });
 
   it('shows error when old password is wrong', async () => {
     const user = userEvent.setup();
     server.use(
       http.put('/api/users/me/password', () => HttpResponse.json({
-        success: false, code: '10401', message: '旧密码不正确', traceId: null, data: null,
+        success: false, code: '10401', message: 'Incorrect old password.', traceId: null, data: null,
       })),
     );
 
     renderPanel();
 
-    await user.type(screen.getByPlaceholderText('请输入当前密码'), 'wrongOld');
-    await user.type(screen.getByPlaceholderText('请输入新密码'), 'newPass123');
-    await user.type(screen.getByPlaceholderText('请再次输入新密码'), 'newPass123');
-    await user.click(screen.getByRole('button', { name: '修改密码' }));
+    await user.type(screen.getByPlaceholderText('Enter your current password'), 'wrongOld');
+    await user.type(screen.getByPlaceholderText('Enter a new password'), 'newPass123');
+    await user.type(screen.getByPlaceholderText('Enter the new password again'), 'newPass123');
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
 
     await waitFor(() => {
       expect(document.querySelector('.ant-message-error')).toBeTruthy();
     }, { timeout: 3000 });
-    expect((screen.getByPlaceholderText('请输入当前密码') as HTMLInputElement).value).toBe('wrongOld');
+    expect((screen.getByPlaceholderText('Enter your current password') as HTMLInputElement).value).toBe('wrongOld');
   });
 });

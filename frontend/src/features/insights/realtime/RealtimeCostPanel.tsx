@@ -21,9 +21,9 @@ export interface RealtimeCostPanelProps {
   error: Error | null;
 }
 
-// 成本区域的取数范围只作用于自身的数字员工/日期筛选，加载与失败都局部化，
-// 不参与实时看板的自动刷新，也不阻塞其余实时模块。
-// 统计块随「员工 × 日期」刷新；来源构成只随日期刷新，切员工时保留原数据并由锁定 chip 明示口径。
+// The cost region's fetch range only applies to its own agent/date filters; loading and failure stay local,
+// it does not join the realtime dashboard's auto-refresh and never blocks the other realtime modules.
+// Stat blocks refresh with "agent × date"; the source composition refreshes with date only — switching agents keeps the existing data and the locked chip states the scope explicitly.
 export default function RealtimeCostPanel({
   workerId,
   onWorkerChange,

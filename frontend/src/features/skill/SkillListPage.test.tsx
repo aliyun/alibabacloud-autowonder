@@ -53,18 +53,18 @@ async function cleanupSkillPage() {
       errors.push(error);
     }
     try {
-      // MSW handler 返回不代表响应已消费，也不代表 mutation 的 onSuccess 已完成。
+      // An MSW handler returning does not mean the response was consumed, nor that the mutation's onSuccess has completed.
       await waitFor(() => {
         for (const client of ownedClients) expect(client.isMutating()).toBe(0);
       });
     } catch (error) {
       errors.push(error);
     }
-    // 文件读取、inspection 和提交收尾还包含 mutation 之外的页面状态。
+    // File reads, inspection and submit wrap-up also involve page state beyond mutations.
     const results = await Promise.allSettled(fixtures.map(({ complete }) => Promise.resolve().then(complete)));
     errors.push(...results.flatMap((result) => result.status === 'rejected' ? [result.reason] : []));
   } finally {
-    // 即使等待失败也逐项清理；由文件钩子独立报告，不包装或替换测试体的原断言。
+    // Clean up item by item even if waiting failed; the file hooks report independently without wrapping or replacing the test body's original assertions.
     for (const dispose of [cleanup, ...ownedClients.map((client) => () => client.clear()), restore]) {
       try {
         await dispose?.();
@@ -78,7 +78,7 @@ async function cleanupSkillPage() {
 
 async function pageDialog(container: HTMLElement, name: string) {
   return waitFor(() => {
-    // Portal 发现只能在原页面仍挂载时进行；后续操作持有该 dialog，不重新查找下一页。
+    // Portal discovery can only happen while the original page is still mounted; later operations hold this dialog instead of re-querying the next page.
     expect(container).toBeInTheDocument();
     return screen.getByRole('dialog', { name });
   });
@@ -102,8 +102,8 @@ function renderPage(accessLevel: 'READ_ONLY' | 'READ_WRITE' = 'READ_WRITE') {
 const onlineExecutor: ExecutorVO = {
   id: 7,
   agentId: 11,
-  agentName: '回归工程师',
-  name: '本机 Runtime',
+  agentName: 'Regression engineer',
+  name: 'Local Runtime',
   status: 'ONLINE',
   clientKind: 'qoder-cli',
   lastConnectIp: null,
@@ -112,19 +112,19 @@ const onlineExecutor: ExecutorVO = {
   gmtCreate: '2026-07-01T10:00:00Z',
 };
 
-// 自「MCP 在所选 Runtime 本机执行」起，测试连接要先弹窗选中在线 Runtime，确认后才发请求。
-// Runtime 列表是异步查询，不依赖预选值，也不把虚拟 listbox 当作点击目标。
+// Since "MCP runs locally on the selected Runtime", the connection test first opens a dialog to pick an online Runtime and only sends the request after confirmation.
+// The Runtime list is an async query; do not rely on a preselected value, and do not treat the virtual listbox as a click target.
 async function pickRuntimeAndConfirm(container: HTMLElement) {
-  await userEvent.click(within(container).getByRole('button', { name: /测试连接/ }));
-  const dialog = await pageDialog(container, '选择测试 Runtime');
-  expect(dialog).toHaveTextContent('选择测试 Runtime');
+  await userEvent.click(within(container).getByRole('button', { name: /Test connection/ }));
+  const dialog = await pageDialog(container, 'Select a Runtime for testing');
+  expect(dialog).toHaveTextContent('Select a Runtime for testing');
   expect(onlineExecutor.status).toBe('ONLINE');
   const input = within(dialog).getByRole('combobox');
   const select = input.closest('.ant-select') as HTMLElement;
   expect(select).not.toBeNull();
   await userEvent.click(select.querySelector('.ant-select-selector') as HTMLElement);
 
-  const label = `${onlineExecutor.name}（${onlineExecutor.agentName} · #${onlineExecutor.id}）`;
+  const label = `${onlineExecutor.name} (${onlineExecutor.agentName} · #${onlineExecutor.id})`;
   const option = await waitFor(() => {
     expect(dialog).toBeInTheDocument();
     expect(dialog).toBeVisible();
@@ -140,7 +140,7 @@ async function pickRuntimeAndConfirm(container: HTMLElement) {
     const target = within(dropdown).getByText(label, { selector: '.ant-select-item-option-content' });
     expect(target).toBeVisible();
     expect(target.closest('.ant-select-item-option')).not.toHaveClass('ant-select-item-option-disabled');
-    // 等待目标及祖先的实际 pointer 状态，不关闭 userEvent 的 pointer 检查。
+    // Wait for the actual pointer state of the target and its ancestors; do not disable userEvent's pointer checks.
     for (let node: HTMLElement | null = target; node; node = node.parentElement) {
       expect(getComputedStyle(node).pointerEvents).not.toBe('none');
     }
@@ -157,7 +157,7 @@ async function pickRuntimeAndConfirm(container: HTMLElement) {
 describe('SkillListPage', () => {
   afterEach(cleanupSkillPage);
 
-  it('renders consistent Chinese copy for skill management', async () => {
+  it('renders consistent English copy for skill management', async () => {
     server.use(
       http.get('/api/skills', () => {
         return HttpResponse.json({
@@ -165,7 +165,7 @@ describe('SkillListPage', () => {
           data: {
             list: [
               { id: 1, name: 'GitHub MCP', type: 'MCP', installSpec: 'npx @anthropic/mcp-server-github', description: 'GitHub integration', version: 1, gmtCreate: '2026-07-01' },
-              { id: 2, name: 'Code Review', type: 'SKILL', installSpec: 'built-in', description: '自动代码审查', version: 1, gmtCreate: '2026-07-01' },
+              { id: 2, name: 'Code Review', type: 'SKILL', installSpec: 'built-in', description: 'Automatic code review', version: 1, gmtCreate: '2026-07-01' },
             ],
             total: 2, pageNum: 1, pageSize: 20,
           },
@@ -175,18 +175,18 @@ describe('SkillListPage', () => {
     renderPage();
     expect(await screen.findByText('GitHub MCP')).toBeInTheDocument();
     expect(screen.getByText('Code Review')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '能力' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /新增能力/ })).toBeInTheDocument();
-    expect(screen.getByText('全部')).toBeInTheDocument();
-    expect(screen.getAllByText('MCP 服务').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('技能').length).toBeGreaterThanOrEqual(1);
-    // 接入方式/更新时间/更新人/版本 列已从列表移除（列过多导致横向滚动），详情弹窗中仍展示
-    expect(within(screen.getByRole('table')).queryByText('接入方式')).toBeNull();
-    expect(within(screen.getByRole('table')).queryByText('更新时间')).toBeNull();
-    expect(within(screen.getByRole('table')).queryByText('更新人')).toBeNull();
-    expect(within(screen.getByRole('table')).queryByText('版本')).toBeNull();
-    expect(screen.getAllByText('详情').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('删除')[0].closest('.aw-skill-ops')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Capabilities' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add capability/ })).toBeInTheDocument();
+    expect(screen.getByText('All')).toBeInTheDocument();
+    expect(screen.getAllByText('MCP service').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Skill').length).toBeGreaterThanOrEqual(1);
+    // The access method / updated at / updated by / version columns were removed from the list (too many columns caused horizontal scrolling); the detail modal still shows them
+    expect(within(screen.getByRole('table')).queryByText('Access method')).toBeNull();
+    expect(within(screen.getByRole('table')).queryByText('Updated at')).toBeNull();
+    expect(within(screen.getByRole('table')).queryByText('Updated by')).toBeNull();
+    expect(within(screen.getByRole('table')).queryByText('Version')).toBeNull();
+    expect(screen.getAllByText('Details').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Delete')[0].closest('.aw-skill-ops')).toBeInTheDocument();
     expect(screen.queryByText('npx @anthropic/mcp-server-github')).not.toBeInTheDocument();
     expect(screen.queryByText('built-in')).not.toBeInTheDocument();
   });
@@ -197,13 +197,13 @@ describe('SkillListPage', () => {
       http.get('/api/skills', ({ request }) => {
         const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
         requestedPages.push(page);
-        // 后端返回真实总数 45，但当前页只带 2 条：分页必须按 45 计算，而不是当前页的 2 条
+        // The backend returns the real total 45 but the current page carries only 2 rows: pagination must be computed from 45, not the current page's 2 rows
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: {
             list: [
-              { id: 1, name: 'Skill One', type: 'SKILL', installSpec: 'built-in', description: '一', version: 1, gmtCreate: '2026-07-01' },
-              { id: 2, name: 'Skill Two', type: 'SKILL', installSpec: 'built-in', description: '二', version: 1, gmtCreate: '2026-07-01' },
+              { id: 1, name: 'Skill One', type: 'SKILL', installSpec: 'built-in', description: 'One', version: 1, gmtCreate: '2026-07-01' },
+              { id: 2, name: 'Skill Two', type: 'SKILL', installSpec: 'built-in', description: 'Two', version: 1, gmtCreate: '2026-07-01' },
             ],
             total: 45, pageNum: page, pageSize: 20,
           },
@@ -217,11 +217,11 @@ describe('SkillListPage', () => {
     renderPage();
     await screen.findByText('Skill One');
 
-    // 总数取自后端 total（45）：showTotal 与页码数量都据此渲染，而不是当前页的 2 条
-    expect(screen.getByText('共 45 条')).toBeInTheDocument();
+    // The total comes from the backend total (45): showTotal and the page count both render from it, not the current page's 2 rows
+    expect(screen.getByText('45 capabilities')).toBeInTheDocument();
     expect(document.querySelector('.ant-pagination-item-3')).not.toBeNull();
 
-    // 翻到第 2 页会以 page=2 重新请求
+    // Navigating to page 2 re-requests with page=2
     await userEvent.click(document.querySelector('.ant-pagination-item-2 a') as HTMLElement);
     await waitFor(() => expect(requestedPages).toContain(2));
   });
@@ -243,7 +243,7 @@ describe('SkillListPage', () => {
                 version: 1,
                 gmtCreate: '2026-07-01T10:00:00Z',
                 gmtModified: '2026-07-12T12:30:00Z',
-                modifierName: '蔡何',
+                modifierName: 'Cai He',
               },
             ],
             total: 1, pageNum: 1, pageSize: 20,
@@ -254,15 +254,15 @@ describe('SkillListPage', () => {
 
     renderPage();
     await screen.findByText('GitHub MCP');
-    await userEvent.click(screen.getByRole('button', { name: /详情/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Details/ }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('能力详情');
+    expect(dialog).toHaveTextContent('Capability details');
     expect(dialog).toHaveTextContent('GitHub integration');
     expect(dialog).toHaveTextContent('npx @anthropic/mcp-server-github');
-    expect(dialog).toHaveTextContent('蔡何');
-    expect(dialog).not.toHaveTextContent('包内容');
-    expect(dialog).not.toHaveTextContent('下载技能包');
+    expect(dialog).toHaveTextContent('Cai He');
+    expect(dialog).not.toHaveTextContent('Package contents');
+    expect(dialog).not.toHaveTextContent('Download skill package');
   });
 
   it('tests MCP connection and renders success feedback with latency', async () => {
@@ -274,7 +274,7 @@ describe('SkillListPage', () => {
           data: {
             list: [
               { id: 1, name: 'GitHub MCP', type: 'MCP', installSpec: '{"transport":"http","url":"https://example.com/mcp"}', description: 'GitHub integration', version: 1, gmtCreate: '2026-07-01' },
-              { id: 2, name: 'Code Review', type: 'SKILL', installSpec: 'built-in', description: '自动代码审查', version: 1, gmtCreate: '2026-07-01' },
+              { id: 2, name: 'Code Review', type: 'SKILL', installSpec: 'built-in', description: 'Automatic code review', version: 1, gmtCreate: '2026-07-01' },
             ],
             total: 2, pageNum: 1, pageSize: 20,
           },
@@ -288,24 +288,24 @@ describe('SkillListPage', () => {
       }),
       http.post('/api/skills/1/connection-test', ({ request }) => {
         tests += 1;
-        // MCP 连接测试必须带上所选 Runtime
+        // The MCP connection test must carry the selected Runtime
         expect(new URL(request.url).searchParams.get('executorId')).toBe(String(onlineExecutor.id));
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { success: true, message: '连接成功', durationMs: 42 },
+          data: { success: true, message: 'Connection successful', durationMs: 42 },
         });
       }),
     );
 
     const { container } = renderPage();
     await within(container).findByText('GitHub MCP');
-    expect(within(container).getAllByRole('button', { name: /测试连接/ })).toHaveLength(1);
+    expect(within(container).getAllByRole('button', { name: /Test connection/ })).toHaveLength(1);
 
     await pickRuntimeAndConfirm(container);
 
-    // 连接结果在名称同行：行内只留弱化的工具数，完整结果进 title
-    const suffix = await within(container).findByText('0 个工具', { selector: '.aw-skill-conn' });
-    expect(suffix).toHaveAttribute('title', '连接成功（42ms） · 查看 0 个工具');
+    // The connection result shares the name's row: only the de-emphasized tool count stays inline; the full result goes into title
+    const suffix = await within(container).findByText('0 tools', { selector: '.aw-skill-conn' });
+    expect(suffix).toHaveAttribute('title', 'Connected (42 ms) · View 0 tools');
     expect(tests).toBe(1);
   });
 
@@ -344,8 +344,8 @@ describe('SkillListPage', () => {
 
     await pickRuntimeAndConfirm(container);
 
-    const suffix = await within(container).findByText('连接失败', { selector: '.aw-skill-conn' });
-    expect(suffix).toHaveAttribute('title', '连接失败：HTTP 401 Unauthorized');
+    const suffix = await within(container).findByText('Connection failed', { selector: '.aw-skill-conn' });
+    expect(suffix).toHaveAttribute('title', 'Connection failed: HTTP 401 Unauthorized');
     expect(tests).toBe(1);
   });
 
@@ -361,7 +361,7 @@ describe('SkillListPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByRole('button', { name: /新增能力/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Add capability/ })).toBeInTheDocument();
     expect(errorSpy).not.toHaveBeenCalledWith(
       expect.stringContaining('Instance created by `useForm` is not connected to any Form element'),
     );
@@ -377,11 +377,11 @@ describe('SkillListPage', () => {
     );
 
     renderPage('READ_ONLY');
-    const createButton = await screen.findByRole('button', { name: /新增能力/ });
+    const createButton = await screen.findByRole('button', { name: /Add capability/ });
     await userEvent.click(createButton);
 
-    expect(errorSpy).toHaveBeenCalledWith('当前为只读权限，新增能力需要读写权限');
-    expect(screen.queryByRole('dialog', { name: /新增能力/ })).not.toBeInTheDocument();
+    expect(errorSpy).toHaveBeenCalledWith('Current access: Read-only access. Add capability requires Read and write access.');
+    expect(screen.queryByRole('dialog', { name: /Add capability/ })).not.toBeInTheDocument();
     errorSpy.mockRestore();
   });
 
@@ -396,11 +396,11 @@ describe('SkillListPage', () => {
     );
 
     renderPage();
-    await screen.findByText('全部');
-    expect(screen.getByText('全部')).toBeInTheDocument();
-    expect(screen.getAllByText('技能').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('MCP 服务').length).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByText('插件')).not.toBeInTheDocument();
+    await screen.findByText('All');
+    expect(screen.getByText('All')).toBeInTheDocument();
+    expect(screen.getAllByText('Skill').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('MCP service').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText('Plugin')).not.toBeInTheDocument();
   });
 
   it('create modal type dropdown does not show PLUGIN option', async () => {
@@ -414,10 +414,10 @@ describe('SkillListPage', () => {
     );
 
     renderPage();
-    const createButton = await screen.findByRole('button', { name: /新增能力/ });
+    const createButton = await screen.findByRole('button', { name: /Add capability/ });
     await userEvent.click(createButton);
 
-    const dialog = await screen.findByRole('dialog', { name: /新增能力/ });
+    const dialog = await screen.findByRole('dialog', { name: /Add capability/ });
     expect(dialog).toBeInTheDocument();
 
     const typeSelect = dialog.querySelector('.ant-select-selector') as HTMLElement;
@@ -430,9 +430,9 @@ describe('SkillListPage', () => {
 
     const dropdownOptions = document.querySelectorAll('.ant-select-item-option-content');
     const optionTexts = Array.from(dropdownOptions).map((el) => el.textContent);
-    expect(optionTexts).toContain('技能');
-    expect(optionTexts).toContain('MCP 服务');
-    expect(optionTexts).not.toContain('插件');
+    expect(optionTexts).toContain('Skill');
+    expect(optionTexts).toContain('MCP service');
+    expect(optionTexts).not.toContain('Plugin');
   });
 });
 
@@ -441,7 +441,7 @@ const PACKAGE_SKILL: Skill = {
   name: 'custom-skill',
   type: 'SKILL',
   installSpec: '{"source":"OSS_ZIP"}',
-  description: '上传的技能包',
+  description: 'Uploaded skill package',
   sourceType: 'OSS_ZIP',
   packageOssRef: 'skills/10002/custom-skill.zip',
   packageFileName: 'custom-skill.zip',
@@ -450,7 +450,7 @@ const PACKAGE_SKILL: Skill = {
   gmtCreate: '2026-07-01T10:00:00Z',
 };
 
-// scripts 目录故意不给显式 DIR 记录，用来验证前端能从扁平路径补出层级。
+// The scripts directory intentionally has no explicit DIR record, to verify the frontend can infer the hierarchy from flat paths.
 const PACKAGE_FILES = [
   { path: 'references', name: 'references', dir: true, size: 0, kind: 'DIR' },
   { path: 'assets', name: 'assets', dir: true, size: 0, kind: 'DIR' },
@@ -466,13 +466,13 @@ const FILE_CONTENTS: Record<string, SkillPackageFileContent> = {
   'SKILL.md': {
     path: 'SKILL.md',
     fileName: 'SKILL.md',
-    content: '# 技能说明\n\n这是包内的 Markdown 文件。',
+    content: '# Skill notes\n\nThis is a Markdown file inside the package.',
     binary: false,
   },
   'references/guide.md': {
     path: 'references/guide.md',
     fileName: 'guide.md',
-    content: '# 参考文档',
+    content: '# Reference document',
     binary: false,
   },
   'scripts/run.sh': {
@@ -505,7 +505,7 @@ function packageHandlers(options: PackageHandlerOptions = {}) {
       const content = FILE_CONTENTS[path ?? ''];
       return HttpResponse.json(content
         ? { success: true, code: '0', message: '', traceId: null, data: content }
-        : { success: false, code: '10404', message: '包内不存在该文件', traceId: null });
+        : { success: false, code: '10404', message: 'The package does not contain this file', traceId: null });
     }),
   ];
 }
@@ -521,7 +521,7 @@ async function clickPackageNode(label: RegExp, scope: HTMLElement = document.bod
   const target = Array.from(tree.querySelectorAll<HTMLElement>('.ant-tree-title'))
     .find((node) => label.test(node.textContent ?? ''));
   if (!target) {
-    throw new Error(`技能包树中找不到节点: ${label}`);
+    throw new Error(`Node not found in the skill package tree: ${label}`);
   }
   await userEvent.click(target);
 }
@@ -530,8 +530,8 @@ function packagePreview(scope: HTMLElement = document.body): HTMLElement {
   return within(scope).getByTestId('skill-package-preview');
 }
 
-// click 被替换成空实现时链接仍挂在 body 上（remove 在 click 之后），从 DOM 取回即可断言。
-// 不用 spy.mock.instances —— vitest 0.34 把它按返回值类型标注，click 返回 void 会编译不过。
+// While click is replaced with a no-op the link is still attached to body (remove happens after click), so retrieve it from the DOM to assert.
+// Do not use spy.mock.instances — vitest 0.34 types it by the return value, and click returning void would not compile.
 function spyAnchorClick() {
   let captured: HTMLAnchorElement | null = null;
   const spy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
@@ -558,9 +558,9 @@ describe('SkillListPage package content', () => {
   async function openPackageDetail() {
     const { container } = renderPage();
     await within(container).findByText('custom-skill');
-    await userEvent.click(within(container).getByRole('button', { name: /详情/ }));
-    const dialog = await pageDialog(container, '能力详情');
-    expect(dialog).toHaveTextContent('能力详情');
+    await userEvent.click(within(container).getByRole('button', { name: /Details/ }));
+    const dialog = await pageDialog(container, 'Capability details');
+    expect(dialog).toHaveTextContent('Capability details');
     await within(dialog).findByTestId('skill-package-tree');
     await waitFor(() => expect(packageTreeTitles(dialog).length).toBeGreaterThan(0));
     return dialog;
@@ -569,7 +569,7 @@ describe('SkillListPage package content', () => {
   async function openPackageDetailWithListingFailure(failureMessage: string) {
     renderPage();
     await screen.findByText('custom-skill');
-    await userEvent.click(screen.getByRole('button', { name: /详情/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Details/ }));
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(dialog).toHaveTextContent(failureMessage));
     return dialog;
@@ -580,9 +580,9 @@ describe('SkillListPage package content', () => {
 
     const dialog = await openPackageDetail();
 
-    expect(dialog).toHaveTextContent('包内容');
-    expect(dialog).toHaveTextContent('下载技能包');
-    // 目录优先且按名排序、其后是根文件；嵌套节点全部出现说明默认展开生效
+    expect(dialog).toHaveTextContent('Package contents');
+    expect(dialog).toHaveTextContent('Download skill package');
+    // Directories come first sorted by name, then root files; all nested nodes appearing proves the default expansion works
     expect(packageTreeTitles()).toEqual([
       'assets',
       'logo.png  2.0 KB',
@@ -594,7 +594,7 @@ describe('SkillListPage package content', () => {
       'run.sh  1.0 KB',
       'SKILL.md  2.0 KB',
     ]);
-    expect(packagePreview()).toHaveTextContent('选择左侧文件查看内容');
+    expect(packagePreview()).toHaveTextContent('Select a file on the left to view its contents');
   });
 
   it('preserves the actual keyboard Tree and records its supported helper-label ceiling', async () => {
@@ -627,8 +627,8 @@ describe('SkillListPage package content', () => {
     await clickPackageNode(/SKILL\.md/);
 
     await waitFor(() => expect(packagePreview().querySelector('h1')).not.toBeNull());
-    expect(packagePreview().querySelector('h1') as HTMLElement).toHaveTextContent('技能说明');
-    expect(packagePreview()).toHaveTextContent('这是包内的 Markdown 文件。');
+    expect(packagePreview().querySelector('h1') as HTMLElement).toHaveTextContent('Skill notes');
+    expect(packagePreview()).toHaveTextContent('This is a Markdown file inside the package.');
     expect(packagePreview().querySelector('pre')).toBeNull();
   });
 
@@ -652,12 +652,12 @@ describe('SkillListPage package content', () => {
     await openPackageDetail();
 
     await clickPackageNode(/logo\.png/);
-    await waitFor(() => expect(packagePreview()).toHaveTextContent('该文件不支持在线预览'));
-    expect(packagePreview()).toHaveTextContent('图片');
+    await waitFor(() => expect(packagePreview()).toHaveTextContent('This file cannot be previewed online'));
+    expect(packagePreview()).toHaveTextContent('Image');
     expect(packagePreview()).toHaveTextContent('2.0 KB');
 
     await clickPackageNode(/tool/);
-    await waitFor(() => expect(packagePreview()).toHaveTextContent('二进制'));
+    await waitFor(() => expect(packagePreview()).toHaveTextContent('Binary'));
 
     expect(onFileRequest).not.toHaveBeenCalled();
   });
@@ -669,7 +669,7 @@ describe('SkillListPage package content', () => {
 
     await clickPackageNode(/^references$/);
 
-    await waitFor(() => expect(packagePreview()).toHaveTextContent('目录 · 1 项'));
+    await waitFor(() => expect(packagePreview()).toHaveTextContent('Directory · 1 item'));
     expect(packagePreview()).toHaveTextContent('references');
     expect(onFileRequest).not.toHaveBeenCalled();
   });
@@ -684,7 +684,7 @@ describe('SkillListPage package content', () => {
     server.use(...packageHandlers());
     await openPackageDetail();
 
-    await userEvent.click(screen.getByRole('button', { name: /下载技能包/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Download skill package/ }));
 
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     const [input, init] = vi.mocked(fetch).mock.calls[0];
@@ -695,11 +695,11 @@ describe('SkillListPage package content', () => {
     await waitFor(() => expect(anchorClick.spy).toHaveBeenCalledTimes(1));
     const link = anchorClick.anchor();
     if (!link) {
-      throw new Error('未捕获到下载链接');
+      throw new Error('Download link was not captured');
     }
     expect(link.getAttribute('href')).toBe('blob:skill-package');
     expect(link.download).toBe('custom-skill.zip');
-    // revoke 被推迟到下一个宏任务，等它落地再断言，也避免定时器泄漏到后续用例
+    // revoke is deferred to the next macrotask; wait for it to land before asserting, and avoid leaking the timer into later cases
     await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:skill-package'));
   });
 
@@ -709,7 +709,7 @@ describe('SkillListPage package content', () => {
     server.use(...packageHandlers({ skill: { ...PACKAGE_SKILL, packageFileName: undefined } }));
     await openPackageDetail();
 
-    await userEvent.click(screen.getByRole('button', { name: /下载技能包/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Download skill package/ }));
 
     await waitFor(() => expect(anchorClick.spy).toHaveBeenCalledTimes(1));
     expect(anchorClick.anchor()?.download).toBe('skill-package-1');
@@ -719,16 +719,16 @@ describe('SkillListPage package content', () => {
   it('surfaces the backend message when the download fails', async () => {
     const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => undefined as never);
     vi.stubGlobal('fetch', vi.fn(async () => new Response(
-      JSON.stringify({ success: false, code: '10404', message: '该技能无上传包' }),
+      JSON.stringify({ success: false, code: '10404', message: 'This skill has no uploaded package' }),
       { status: 404, headers: { 'Content-Type': 'application/json' } },
     )));
     const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
     server.use(...packageHandlers());
     await openPackageDetail();
 
-    await userEvent.click(screen.getByRole('button', { name: /下载技能包/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Download skill package/ }));
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('该技能无上传包'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('This skill has no uploaded package'));
     expect(anchorClickSpy).not.toHaveBeenCalled();
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
@@ -740,24 +740,24 @@ describe('SkillListPage package content', () => {
     server.use(...packageHandlers());
     await openPackageDetail();
 
-    await userEvent.click(screen.getByRole('button', { name: /下载技能包/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Download skill package/ }));
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('下载失败（HTTP 502）'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Download failed (HTTP 502)'));
   });
 
   it('surfaces a listing failure as an alert and keeps the download button usable', async () => {
     server.use(...packageHandlers({
-      filesBody: { success: false, code: '10404', message: '技能不存在', traceId: null },
+      filesBody: { success: false, code: '10404', message: 'Skill not found', traceId: null },
     }));
 
-    const dialog = await openPackageDetailWithListingFailure('技能不存在');
+    const dialog = await openPackageDetailWithListingFailure('Skill not found');
 
     expect(dialog.querySelector('.ant-alert-error')).not.toBeNull();
-    expect(screen.getByRole('button', { name: /下载技能包/ })).toBeEnabled();
-    // 报错时不再叠加空态：否则会被误读成"包本身没内容"。先等清单请求的 spinner 停下再断言。
+    expect(screen.getByRole('button', { name: /Download skill package/ })).toBeEnabled();
+    // On error do not also stack the empty state: it would be misread as "the package itself has no content". Wait for the listing request's spinner to stop before asserting.
     await waitFor(() => expect(dialog.querySelectorAll('.ant-spin-spinning')).toHaveLength(0));
-    expect(screen.getByTestId('skill-package-tree')).not.toHaveTextContent('技能包为空');
-    expect(packagePreview()).toHaveTextContent('选择左侧文件查看内容');
+    expect(screen.getByTestId('skill-package-tree')).not.toHaveTextContent('The skill package is empty');
+    expect(packagePreview()).toHaveTextContent('Select a file on the left to view its contents');
   });
 
   it('shows an empty state only when the listing succeeds with no entries', async () => {
@@ -768,14 +768,14 @@ describe('SkillListPage package content', () => {
       },
     }));
 
-    // 不用 openPackageDetail：它等的是"至少一个树节点"，空清单永远等不到
+    // Do not use openPackageDetail: it waits for "at least one tree node", which an empty listing never produces
     renderPage();
     await screen.findByText('custom-skill');
-    await userEvent.click(screen.getByRole('button', { name: /详情/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Details/ }));
     await screen.findByRole('dialog');
 
-    await waitFor(() => expect(screen.getByTestId('skill-package-tree')).toHaveTextContent('技能包为空'));
-    expect(packagePreview()).toHaveTextContent('选择左侧文件查看内容');
+    await waitFor(() => expect(screen.getByTestId('skill-package-tree')).toHaveTextContent('The skill package is empty'));
+    expect(packagePreview()).toHaveTextContent('Select a file on the left to view its contents');
   });
 
   it('surfaces a single-file load failure without leaving the spinner running', async () => {
@@ -791,11 +791,11 @@ describe('SkillListPage package content', () => {
     }));
     await openPackageDetail();
 
-    // notes.txt 不在 FILE_CONTENTS 里，后端返回 success=false
+    // notes.txt is not in FILE_CONTENTS, so the backend returns success=false
     await clickPackageNode(/notes\.txt/);
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('包内不存在该文件'));
-    await waitFor(() => expect(packagePreview()).toHaveTextContent('内容加载失败'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('The package does not contain this file'));
+    await waitFor(() => expect(packagePreview()).toHaveTextContent('Failed to load content'));
     expect(packagePreview().querySelector('.ant-spin')).toBeNull();
   });
 
@@ -805,18 +805,18 @@ describe('SkillListPage package content', () => {
     await clickPackageNode(/SKILL\.md/);
     await waitFor(() => expect(packagePreview().querySelector('h1')).not.toBeNull());
 
-    // antd 默认 autoInsertSpace 会在两个中文字符之间插空格，可访问名实际是 "关 闭"
-    await userEvent.click(screen.getByRole('button', { name: '关闭' }));
+    // The modal's X and its footer button share the accessible name "Close"; click the footer button (ant-btn).
+    await userEvent.click(screen.getAllByRole('button', { name: 'Close' }).find(button => button.classList.contains('ant-btn'))!);
 
-    // destroyOnClose 默认 false：关闭后弹窗内容会原样留在 DOM 里，断言节点卸载必然失败。
-    // 容器被置为 display:none 后 dialog 不再可访问，用它判定 open 已复位。
+    // destroyOnClose defaults to false: after closing, the modal content stays in the DOM as-is, so asserting node unmount would always fail.
+    // Once the container is set to display:none the dialog is no longer accessible; use that to decide open has been reset.
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    // 重新打开：预览必须回到占位文案，而不是残留上一次的文件正文
-    await userEvent.click(screen.getByRole('button', { name: /详情/ }));
+    // Reopen: the preview must return to the placeholder copy, not keep the previous file body
+    await userEvent.click(screen.getByRole('button', { name: /Details/ }));
     await screen.findByRole('dialog');
     await waitFor(() => expect(packageTreeTitles().length).toBeGreaterThan(0));
-    await waitFor(() => expect(packagePreview()).toHaveTextContent('选择左侧文件查看内容'));
+    await waitFor(() => expect(packagePreview()).toHaveTextContent('Select a file on the left to view its contents'));
     expect(packagePreview().querySelector('h1')).toBeNull();
   });
 
@@ -828,12 +828,12 @@ describe('SkillListPage package content', () => {
     await waitFor(() => expect(packagePreview().querySelector('h1')).not.toBeNull());
     expect(requested).toEqual(['SKILL.md']);
 
-    // 单选 Tree 再次点击已选中节点即取消选中，onSelect 收到空 keys
+    // In a single-select Tree, clicking the selected node again deselects it; onSelect receives empty keys
     await clickPackageNode(/SKILL\.md/);
 
-    await waitFor(() => expect(packagePreview()).toHaveTextContent('选择左侧文件查看内容'));
+    await waitFor(() => expect(packagePreview()).toHaveTextContent('Select a file on the left to view its contents'));
     expect(packagePreview().querySelector('h1')).toBeNull();
-    // 取消选中不得再发单文件请求：否则会把刚清空的面板重新填回内容
+    // Deselecting must not send another single-file request: it would refill the panel that was just cleared
     expect(requested).toEqual(['SKILL.md']);
   });
 
@@ -856,7 +856,7 @@ describe('SkillListPage package content', () => {
       })),
       http.get('/api/skills/1/package/file', ({ request }) => staleGate.track((async () => {
         const path = new URL(request.url).searchParams.get('path');
-        // SKILL.md 先发出但后返回：模拟慢响应在新选择之后才落地
+        // SKILL.md is sent first but returns later: simulates a slow response landing after the new selection
         if (path === 'SKILL.md') {
           await staleGate.promise;
         }
@@ -864,7 +864,7 @@ describe('SkillListPage package content', () => {
         const content = FILE_CONTENTS[path ?? ''];
         return HttpResponse.json(content
           ? { success: true, code: '0', message: '', traceId: null, data: content }
-          : { success: false, code: '10404', message: '包内不存在该文件', traceId: null });
+          : { success: false, code: '10404', message: 'The package does not contain this file', traceId: null });
       })())),
     );
     try {
@@ -872,14 +872,14 @@ describe('SkillListPage package content', () => {
       const preview = packagePreview(dialog);
       await clickPackageNode(/SKILL\.md/, dialog);
       await clickPackageNode(/guide\.md/, dialog);
-      await waitFor(() => expect(preview).toHaveTextContent('参考文档'));
+      await waitFor(() => expect(preview).toHaveTextContent('Reference document'));
 
       staleGate.release();
       await waitFor(() => expect(completed).toBe(2));
-      // 给旧响应一次落地机会：序号守卫生效时预览不得被改写
+      // Give the old response a chance to land: with the sequence guard in effect the preview must not be rewritten
       await new Promise((resolve) => { setTimeout(resolve, 0); });
-      expect(preview).toHaveTextContent('参考文档');
-      expect(preview).not.toHaveTextContent('这是包内的 Markdown 文件。');
+      expect(preview).toHaveTextContent('Reference document');
+      expect(preview).not.toHaveTextContent('This is a Markdown file inside the package.');
     } finally {
       staleGate.release();
     }
@@ -888,7 +888,7 @@ describe('SkillListPage package content', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 项目级多级分类：分组展示、管理弹窗、打标与批量打标
+// Project-level multi-level categories: grouped display, manage modal, tagging and batch tagging
 // ---------------------------------------------------------------------------
 
 function ok(data: unknown) {
@@ -900,23 +900,23 @@ function fail(message: string) {
 }
 
 const CATEGORIES: Category[] = [
-  { id: 1, parentId: null, name: '编码', description: null, path: '编码', version: 0, gmtCreate: '2026-09-16T10:00:00Z' },
-  { id: 2, parentId: 1, name: '前端', description: 'Web 开发', path: '编码 → 前端', version: 0, gmtCreate: '2026-09-16T10:00:00Z' },
-  { id: 3, parentId: null, name: '办公', description: null, path: '办公', version: 0, gmtCreate: '2026-09-16T10:00:00Z' },
+  { id: 1, parentId: null, name: 'Coding', description: null, path: 'Coding', version: 0, gmtCreate: '2026-09-16T10:00:00Z' },
+  { id: 2, parentId: 1, name: 'Frontend', description: 'Web development', path: 'Coding → Frontend', version: 0, gmtCreate: '2026-09-16T10:00:00Z' },
+  { id: 3, parentId: null, name: 'Office', description: null, path: 'Office', version: 0, gmtCreate: '2026-09-16T10:00:00Z' },
 ];
 
 const CATEGORIZED_SKILL: Skill = {
-  id: 101, name: 'Vue 指南', type: 'SKILL', installSpec: 'built-in', description: '前端组件技巧',
-  categoryId: 2, categoryPath: '编码 → 前端', version: 1, gmtCreate: '2026-07-01',
+  id: 101, name: 'Vue guide', type: 'SKILL', installSpec: 'built-in', description: 'Frontend component tips',
+  categoryId: 2, categoryPath: 'Coding → Frontend', version: 1, gmtCreate: '2026-07-01',
 };
 
 const UNCATEGORIZED_SKILL: Skill = {
-  id: 102, name: '数据抓取', type: 'MCP', installSpec: 'npx fetch-mcp', description: '',
+  id: 102, name: 'Data scraping', type: 'MCP', installSpec: 'npx fetch-mcp', description: '',
   categoryId: null, categoryPath: null, version: 1, gmtCreate: '2026-07-01',
 };
 
-// 分类接口默认兜底是空列表；这里提供带数据的内存存储，写操作直接改存储，
-// 增删改后的重新拉取就能在同一份 store 里读到最新树。
+// The category API's default fallback is an empty list; provide an in-memory store with data here, where writes mutate the store directly,
+// so the refetch after create/delete/edit reads the latest tree from the same store.
 function categoryFixtureStore(options: { onSkillList?: (size: string | null, type: string | null) => void } = {}) {
   const categories = CATEGORIES.map((category) => ({ ...category }));
   const skills = [CATEGORIZED_SKILL, UNCATEGORIZED_SKILL].map((skill) => ({ ...skill }));
@@ -937,7 +937,7 @@ function renderCategoryPage(accessLevel: 'READ_ONLY' | 'READ_WRITE' | 'ADMIN' = 
   useAuthStore.setState({
     accessLevel,
     user: { id: 7, username: 'alice', nickname: 'Alice', email: 'alice@example.com' },
-    currentWorkspace: { id: 10002, name: '验证项目', description: '' },
+    currentWorkspace: { id: 10002, name: 'Verification project', description: '' },
   });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -953,15 +953,15 @@ function renderCategoryPage(accessLevel: 'READ_ONLY' | 'READ_WRITE' | 'ADMIN' = 
 }
 
 function rowCheckboxes(scope: ParentNode = document): HTMLElement[] {
-  // scroll.x 表格会渲染隐藏的 .ant-table-measure-row（表头宽度测量克隆，含全选项且 pointer-events: none），
-  // 真正可交互的只有数据行上的复选框
+  // A scroll.x table renders a hidden .ant-table-measure-row (a header-width measurement clone with a select-all option and pointer-events: none);
+  // only the checkboxes on data rows are truly interactive
   return Array.from(scope.querySelectorAll<HTMLElement>(
     '.ant-table-tbody tr:not(.ant-table-measure-row) .ant-checkbox-input',
   ));
 }
 
-// antd Segmented 的原生 radio 被隐藏成 pointer-events: none，点击其可见标签才会触发切换。
-async function clickViewOption(label: '分组' | '列表') {
+// antd Segmented's native radio is hidden with pointer-events: none; clicking its visible label triggers the switch.
+async function clickViewOption(label: 'Grouped' | 'List') {
   await userEvent.click(screen.getByText(label, { selector: '.ant-segmented-item-label' }));
 }
 
@@ -970,7 +970,7 @@ async function clickManageTreeNode(label: string) {
   const target = Array.from(dialog.querySelectorAll<HTMLElement>('.ant-tree-title'))
     .find((node) => node.textContent === label);
   if (!target) {
-    throw new Error(`分类树中找不到节点: ${label}`);
+    throw new Error(`Node not found in the category tree: ${label}`);
   }
   await userEvent.click(target);
 }
@@ -996,34 +996,34 @@ describe('SkillListPage categories', () => {
     server.use(...categoryFixtureStore().handlers);
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
+    await screen.findByText('Vue guide');
 
-    expect(screen.getByTitle('编码 → 前端')).toBeInTheDocument();
-    expect(screen.getByText('Vue 指南').closest('tr')?.querySelector('button[aria-label]')).toHaveTextContent('编码 → 前端');
-    // 未打标的能力显示空值占位
-    expect(screen.getByText('数据抓取').closest('td')).not.toHaveTextContent('编码 → 前端');
-    expect(screen.getByText('数据抓取').closest('tr')?.querySelector('button[aria-label]')).toHaveTextContent('—');
+    expect(screen.getByTitle('Coding → Frontend')).toBeInTheDocument();
+    expect(screen.getByText('Vue guide').closest('tr')?.querySelector('button[aria-label]')).toHaveTextContent('Coding → Frontend');
+    // Untagged capabilities show the empty-value placeholder
+    expect(screen.getByText('Data scraping').closest('td')).not.toHaveTextContent('Coding → Frontend');
+    expect(screen.getByText('Data scraping').closest('tr')?.querySelector('button[aria-label]')).toHaveTextContent('—');
   });
 
   it('shows the category row in the detail modal', async () => {
     server.use(...categoryFixtureStore().handlers);
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(within(screen.getByText('Vue 指南').closest('tr') as HTMLElement)
-      .getByRole('button', { name: /详情/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(within(screen.getByText('Vue guide').closest('tr') as HTMLElement)
+      .getByRole('button', { name: /Details/ }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('编码 → 前端');
+    expect(dialog).toHaveTextContent('Coding → Frontend');
 
-    // antd 默认 autoInsertSpace 会在两个中文字符之间插空格，可访问名实际是 "关 闭"
-    await userEvent.click(within(dialog).getByRole('button', { name: '关闭' }));
+    // The modal's X and its footer button share the accessible name "Close"; click the footer button (ant-btn).
+    await userEvent.click(within(dialog).getAllByRole('button', { name: 'Close' }).find(button => button.classList.contains('ant-btn'))!);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
-    await userEvent.click(within(screen.getByText('数据抓取').closest('tr') as HTMLElement)
-      .getByRole('button', { name: /详情/ }));
+    await userEvent.click(within(screen.getByText('Data scraping').closest('tr') as HTMLElement)
+      .getByRole('button', { name: /Details/ }));
     const reopened = await screen.findByRole('dialog');
-    expect(reopened).toHaveTextContent('未分类');
+    expect(reopened).toHaveTextContent('Uncategorized');
   });
 
   it('groups skills by category when the display switch is on', async () => {
@@ -1031,28 +1031,28 @@ describe('SkillListPage categories', () => {
     server.use(...categoryFixtureStore({ onSkillList: (size) => requestedSizes.push(size) }).handlers);
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    expect(screen.getByText('共 2 条')).toBeInTheDocument();
+    await screen.findByText('Vue guide');
+    expect(screen.getByText('2 capabilities')).toBeInTheDocument();
 
-    await clickViewOption('分组');
+    await clickViewOption('Grouped');
 
-    await screen.findByText(/按分类展示，类型筛选仍生效/);
-    // 两个 forceRender 弹窗的隐藏 DOM 会污染全局文本查询，这里按页面容器/折叠头断言。
-    // 顶层分组顺序：编码（含后代分组）→ 未分类置底；没有能力的分类整支剪掉
-    const card = screen.getByRole('button', { name: /新增能力/ }).closest('.aw-skill-page') as HTMLElement;
+    await screen.findByText(/Grouped by category; the type filter still applies/);
+    // The hidden DOM of the two forceRender modals pollutes global text queries; assert against the page container / collapse headers here.
+    // Top-level group order: Coding (with descendant groups) → Uncategorized last; categories without capabilities are pruned entirely
+    const card = screen.getByRole('button', { name: /Add capability/ }).closest('.aw-skill-page') as HTMLElement;
     const headers = Array.from(card.querySelectorAll<HTMLElement>('.aw-skill-group-header'));
     expect(headers).toHaveLength(3);
-    expect(headers[0]).toHaveTextContent('编码');
-    expect(headers[0]).toHaveTextContent('1 项');
-    expect(headers[1]).toHaveTextContent('前端');
-    expect(headers[1]).toHaveTextContent('1 项');
-    expect(headers[2]).toHaveTextContent('未分类');
-    expect(within(card).queryByText('办公')).not.toBeInTheDocument();
-    expect(within(card).getByText('数据抓取')).toBeInTheDocument();
-    expect(screen.getByText(/共 2 条能力/)).toBeInTheDocument();
-    // 分组视图不再渲染平铺分页
-    expect(within(card).queryByText('共 2 条')).not.toBeInTheDocument();
-    // 分组视图按 size=100 翻页取全量，而不是只取当前页
+    expect(headers[0]).toHaveTextContent('Coding');
+    expect(headers[0]).toHaveTextContent('1 item');
+    expect(headers[1]).toHaveTextContent('Frontend');
+    expect(headers[1]).toHaveTextContent('1 item');
+    expect(headers[2]).toHaveTextContent('Uncategorized');
+    expect(within(card).queryByText('Office')).not.toBeInTheDocument();
+    expect(within(card).getByText('Data scraping')).toBeInTheDocument();
+    expect(screen.getByText(/2 capabilities/)).toBeInTheDocument();
+    // The grouped view no longer renders the flat pagination
+    expect(within(card).queryByText('2 capabilities')).not.toBeInTheDocument();
+    // The grouped view pages through everything with size=100 instead of taking only the current page
     expect(requestedSizes).toContain('100');
   });
 
@@ -1060,15 +1060,15 @@ describe('SkillListPage categories', () => {
     server.use(...categoryFixtureStore().handlers);
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await clickViewOption('分组');
-    await screen.findByText(/按分类展示，类型筛选仍生效/);
+    await screen.findByText('Vue guide');
+    await clickViewOption('Grouped');
+    await screen.findByText(/Grouped by category; the type filter still applies/);
 
-    await userEvent.click(screen.getByText('技能', { selector: '.ant-segmented-item-label' }));
+    await userEvent.click(screen.getByText('Skill', { selector: '.ant-segmented-item-label' }));
 
-    await waitFor(() => expect(screen.queryByText('数据抓取')).not.toBeInTheDocument());
-    expect(screen.getByText('Vue 指南')).toBeInTheDocument();
-    expect(screen.getByText(/共 1 条能力/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Data scraping')).not.toBeInTheDocument());
+    expect(screen.getByText('Vue guide')).toBeInTheDocument();
+    expect(screen.getByText(/1 capabilities/)).toBeInTheDocument();
   });
 
   it('restores the grouping preference per user and workspace', async () => {
@@ -1076,45 +1076,45 @@ describe('SkillListPage categories', () => {
     window.localStorage.setItem('autowonder.skills.groupByCategory.10002.7', 'on');
 
     const { unmount } = renderCategoryPage();
-    // 预置偏好为开：挂载即分组，而不是默认平铺
-    await screen.findByText(/按分类展示，类型筛选仍生效/);
+    // Preference preset to on: grouped on mount instead of the default flat view
+    await screen.findByText(/Grouped by category; the type filter still applies/);
 
-    // 切换账号后回落到该用户自己的偏好（默认关闭）
+    // After switching accounts, fall back to that user's own preference (off by default)
     useAuthStore.setState({ user: { id: 8, username: 'bob', nickname: 'Bob', email: 'bob@example.com' } });
-    await screen.findByText('共 2 条');
-    expect(screen.queryByText(/按分类展示，类型筛选仍生效/)).not.toBeInTheDocument();
+    await screen.findByText('2 capabilities');
+    expect(screen.queryByText(/Grouped by category; the type filter still applies/)).not.toBeInTheDocument();
 
-    // 切回原账号又恢复分组
+    // Switching back to the original account restores grouping
     useAuthStore.setState({ user: { id: 7, username: 'alice', nickname: 'Alice', email: 'alice@example.com' } });
-    await screen.findByText(/按分类展示，类型筛选仍生效/);
+    await screen.findByText(/Grouped by category; the type filter still applies/);
 
-    // 关闭后写回 off，重新挂载保持平铺
-    await clickViewOption('列表');
+    // Turning it off writes back off; a remount stays flat
+    await clickViewOption('List');
     await waitFor(() => expect(window.localStorage.getItem('autowonder.skills.groupByCategory.10002.7')).toBe('off'));
-    await screen.findByText('共 2 条');
+    await screen.findByText('2 capabilities');
     unmount();
 
     renderCategoryPage();
-    await screen.findByText('共 2 条');
-    expect(screen.queryByText(/按分类展示，类型筛选仍生效/)).not.toBeInTheDocument();
+    await screen.findByText('2 capabilities');
+    expect(screen.queryByText(/Grouped by category; the type filter still applies/)).not.toBeInTheDocument();
   });
 
   it('clears row selection when toggling the grouping switch', async () => {
     server.use(...categoryFixtureStore().handlers);
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
+    await screen.findByText('Vue guide');
     await userEvent.click(rowCheckboxes()[0]);
-    expect(await screen.findByText('已选 1 项')).toBeInTheDocument();
+    expect(await screen.findByText('1 selected')).toBeInTheDocument();
 
-    await clickViewOption('分组');
-    await screen.findByText(/按分类展示，类型筛选仍生效/);
-    expect(screen.queryByText('已选 1 项')).not.toBeInTheDocument();
+    await clickViewOption('Grouped');
+    await screen.findByText(/Grouped by category; the type filter still applies/);
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
 
-    await clickViewOption('列表');
-    await screen.findByText('共 2 条');
-    // 切回平铺后选择已被清空，而不是恢复
-    expect(screen.queryByText('已选 1 项')).not.toBeInTheDocument();
+    await clickViewOption('List');
+    await screen.findByText('2 capabilities');
+    // After switching back to flat, the selection has been cleared, not restored
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
     expect((rowCheckboxes()[0] as HTMLInputElement).checked).toBe(false);
   });
 
@@ -1123,10 +1123,10 @@ describe('SkillListPage categories', () => {
     server.use(...categoryFixtureStore().handlers);
 
     renderCategoryPage(accessLevel);
-    await screen.findByText('Vue 指南');
+    await screen.findByText('Vue guide');
 
-    await userEvent.click(screen.getByRole('button', { name: /管理分类/ }));
-    expect(errorSpy).toHaveBeenCalledWith(`当前为${accessLevel === 'READ_ONLY' ? '只读权限' : '读写权限'}，管理分类需要管理员权限`);
+    await userEvent.click(screen.getByRole('button', { name: /Manage categories/ }));
+    expect(errorSpy).toHaveBeenCalledWith(`Current access: ${accessLevel === 'READ_ONLY' ? 'Read-only access' : 'Read and write access'}. Manage categories requires Administrator access.`);
     expect(screen.queryByRole('dialog')).toBeNull();
     errorSpy.mockRestore();
   });
@@ -1136,11 +1136,11 @@ describe('SkillListPage categories', () => {
     server.use(...categoryFixtureStore().handlers);
 
     renderCategoryPage('READ_ONLY');
-    await screen.findByText('Vue 指南');
+    await screen.findByText('Vue guide');
     await userEvent.click(rowCheckboxes()[0]);
 
-    await userEvent.click(screen.getByRole('button', { name: /批量设置分类/ }));
-    expect(errorSpy).toHaveBeenCalledWith('当前为只读权限，批量设置能力分类需要读写权限');
+    await userEvent.click(screen.getByRole('button', { name: /Set categories/ }));
+    expect(errorSpy).toHaveBeenCalledWith('Current access: Read-only access. Set categories for selected capabilities requires Read and write access.');
     expect(screen.queryByRole('dialog')).toBeNull();
     errorSpy.mockRestore();
   });
@@ -1159,7 +1159,7 @@ describe('SkillListPage categories', () => {
           parentId: (body.parentId as number | null) ?? null,
           name: body.name as string,
           description: (body.description as string | null) ?? null,
-          path: `编码 → 前端 → ${body.name as string}`,
+          path: `Coding → Frontend → ${body.name as string}`,
           version: 0,
           gmtCreate: '2026-09-16T10:00:00Z',
         };
@@ -1169,27 +1169,27 @@ describe('SkillListPage categories', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('button', { name: /管理分类/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('button', { name: /Manage categories/ }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('管理分类');
-    expect(dialog).toHaveTextContent('分类目录');
-    expect(dialog).toHaveTextContent('未分类为系统视图，不是分类节点。');
+    expect(dialog).toHaveTextContent('Manage categories');
+    expect(dialog).toHaveTextContent('Category directory');
+    expect(dialog).toHaveTextContent('Uncategorized is a system view, rather than a category node.');
 
-    // 没有选中节点时默认新增顶级分类。
-    expect(dialog.querySelector('.ant-select-selection-item')?.textContent).toBe('无（顶级分类）');
-    await clickManageTreeNode('前端');
-    await userEvent.click(within(dialog).getByRole('button', { name: /新增分类/ }));
-    // 新增时清空名称，使用选中节点作为上级，提交 POST 而不是修改原节点。
-    expect(within(dialog).getByPlaceholderText('如: Vue')).toHaveValue('');
-    expect(dialog.querySelector('.ant-select-selection-item')?.textContent).toBe('编码 → 前端');
-    await userEvent.type(within(dialog).getByPlaceholderText('如: Vue'), 'React');
-    await userEvent.click(within(dialog).getByRole('button', { name: /保存分类/ }));
+    // With no node selected, creating defaults to a top-level category.
+    expect(dialog.querySelector('.ant-select-selection-item')?.textContent).toBe('None (top-level category)');
+    await clickManageTreeNode('Frontend');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Add category/ }));
+    // Creating clears the name, uses the selected node as the parent, and submits a POST instead of modifying the original node.
+    expect(within(dialog).getByPlaceholderText('e.g. Vue')).toHaveValue('');
+    expect(dialog.querySelector('.ant-select-selection-item')?.textContent).toBe('Coding → Frontend');
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. Vue'), 'React');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Save category/ }));
 
     await waitFor(() => expect(createBodies).toEqual([{ name: 'React', parentId: 2, description: null }]));
-    expect(successSpy).toHaveBeenCalledWith('分类已创建');
-    // 保存后目录刷新并默认展开：新节点出现在树下
+    expect(successSpy).toHaveBeenCalledWith('Category created');
+    // After saving, the directory refreshes and expands by default: the new node appears under the tree
     await waitFor(() => expect(within(dialog).getAllByText('React').length).toBeGreaterThan(0));
     successSpy.mockRestore();
   });
@@ -1198,13 +1198,13 @@ describe('SkillListPage categories', () => {
     server.use(...categoryFixtureStore().handlers);
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('button', { name: /管理分类/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('button', { name: /Manage categories/ }));
 
     const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: /保存分类/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Save category/ }));
 
-    expect(await within(dialog).findByText('请输入分类名称')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Enter a category name')).toBeInTheDocument();
   });
 
   it('edits a category from the tree with a prefilled form', async () => {
@@ -1221,25 +1221,25 @@ describe('SkillListPage categories', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('button', { name: /管理分类/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('button', { name: /Manage categories/ }));
     const dialog = await screen.findByRole('dialog');
 
-    await clickManageTreeNode('前端');
-    const nameInput = within(dialog).getByPlaceholderText('如: Vue') as HTMLInputElement;
-    await waitFor(() => expect(nameInput.value).toBe('前端'));
-    // 表单按分类当前值预填：上级分类显示编码
-    expect(dialog.querySelector('.ant-select-selection-item')?.textContent).toBe('编码');
+    await clickManageTreeNode('Frontend');
+    const nameInput = within(dialog).getByPlaceholderText('e.g. Vue') as HTMLInputElement;
+    await waitFor(() => expect(nameInput.value).toBe('Frontend'));
+    // The form is prefilled with the category's current values: the parent category shows Coding
+    expect(dialog.querySelector('.ant-select-selection-item')?.textContent).toBe('Coding');
 
     await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, '前端工程');
-    await userEvent.click(within(dialog).getByRole('button', { name: /保存分类/ }));
+    await userEvent.type(nameInput, 'Frontend engineering');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Save category/ }));
 
     await waitFor(() => expect(updateBodies).toEqual([{
       id: 2,
-      body: { name: '前端工程', parentId: 1, description: 'Web 开发' },
+      body: { name: 'Frontend engineering', parentId: 1, description: 'Web development' },
     }]));
-    expect(successSpy).toHaveBeenCalledWith('分类已保存');
+    expect(successSpy).toHaveBeenCalledWith('Category saved');
     successSpy.mockRestore();
   });
 
@@ -1247,12 +1247,12 @@ describe('SkillListPage categories', () => {
     server.use(...categoryFixtureStore().handlers);
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('button', { name: /管理分类/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('button', { name: /Manage categories/ }));
     const dialog = await screen.findByRole('dialog');
 
-    await clickManageTreeNode('编码');
-    await waitFor(() => expect((within(dialog).getByPlaceholderText('如: Vue') as HTMLInputElement).value).toBe('编码'));
+    await clickManageTreeNode('Coding');
+    await waitFor(() => expect((within(dialog).getByPlaceholderText('e.g. Vue') as HTMLInputElement).value).toBe('Coding'));
 
     await userEvent.click(dialog.querySelector('.ant-select-selector') as HTMLElement);
     const optionTexts = await vi.waitFor(() => {
@@ -1261,11 +1261,11 @@ describe('SkillListPage categories', () => {
       expect(texts.length).toBeGreaterThan(0);
       return texts;
     });
-    expect(optionTexts).toContain('无（顶级分类）');
-    expect(optionTexts).toContain('办公');
-    // 自身与后代不可作为上级，防止移动到自己的子树下形成环
-    expect(optionTexts).not.toContain('编码');
-    expect(optionTexts).not.toContain('前端');
+    expect(optionTexts).toContain('None (top-level category)');
+    expect(optionTexts).toContain('Office');
+    // Itself and its descendants cannot be the parent, preventing a move under its own subtree that would form a cycle
+    expect(optionTexts).not.toContain('Coding');
+    expect(optionTexts).not.toContain('Frontend');
   });
 
   it('shows delete only on the selected tree row and confirms before deleting', async () => {
@@ -1284,26 +1284,26 @@ describe('SkillListPage categories', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('button', { name: /管理分类/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('button', { name: /Manage categories/ }));
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).queryByRole('button', { name: /删除分类/ })).not.toBeInTheDocument();
-    // 删除入口仅出现在选中行，并随选中节点切换
-    await clickManageTreeNode('编码');
-    expect(within(dialog).getByRole('button', { name: '删除分类「编码」' }).closest('.ant-tree-treenode')).toHaveTextContent('编码');
-    await clickManageTreeNode('办公');
-    expect(within(dialog).queryByRole('button', { name: '删除分类「编码」' })).not.toBeInTheDocument();
-    const deleteButton = within(dialog).getByRole('button', { name: '删除分类「办公」' });
-    expect(deleteButton.closest('.ant-tree-treenode')).toHaveTextContent('办公');
+    expect(within(dialog).queryByRole('button', { name: /Delete category/ })).not.toBeInTheDocument();
+    // The delete entry appears only on the selected row and follows the selected node
+    await clickManageTreeNode('Coding');
+    expect(within(dialog).getByRole('button', { name: 'Delete category “Coding”' }).closest('.ant-tree-treenode')).toHaveTextContent('Coding');
+    await clickManageTreeNode('Office');
+    expect(within(dialog).queryByRole('button', { name: 'Delete category “Coding”' })).not.toBeInTheDocument();
+    const deleteButton = within(dialog).getByRole('button', { name: 'Delete category “Office”' });
+    expect(deleteButton.closest('.ant-tree-treenode')).toHaveTextContent('Office');
     await userEvent.click(deleteButton);
-    // Popconfirm 浮层挂在 body 门户下，不在弹窗 DOM 里
-    expect(screen.getByText('确定删除分类「办公」？')).toBeInTheDocument();
-    await userEvent.click(within(screen.getByRole('tooltip')).getByRole('button', { name: /^删\s*除$/ }));
+    // The Popconfirm overlay hangs under a body portal, not inside the modal DOM
+    expect(screen.getByText('Delete category “Office”?')).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('tooltip')).getByRole('button', { name: /^Delete$/ }));
 
     await waitFor(() => expect(deletedIds).toEqual([3]));
-    expect(successSpy).toHaveBeenCalledWith('分类已删除');
-    await waitFor(() => expect(within(dialog).queryByText('办公')).not.toBeInTheDocument());
+    expect(successSpy).toHaveBeenCalledWith('Category deleted');
+    await waitFor(() => expect(within(dialog).queryByText('Office')).not.toBeInTheDocument());
     successSpy.mockRestore();
   });
 
@@ -1314,46 +1314,46 @@ describe('SkillListPage categories', () => {
       const body = await request.json() as { categoryId: number | null };
       calls.push(body);
       store.skills[0].categoryId = body.categoryId;
-      store.skills[0].categoryPath = body.categoryId == null ? null : '办公';
+      store.skills[0].categoryPath = body.categoryId == null ? null : 'Office';
       return ok(null);
     }));
     renderCategoryPage('READ_WRITE');
-    await screen.findByText('Vue 指南');
-    const row = screen.getByText('Vue 指南').closest('tr')!;
-    await userEvent.click(within(row).getByRole('button', { name: '修改Vue 指南的分类' }));
-    const parentTitle = await screen.findByText('编码', { selector: '.ant-select-tree-title' });
+    await screen.findByText('Vue guide');
+    const row = screen.getByText('Vue guide').closest('tr')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'Change category for Vue guide' }));
+    const parentTitle = await screen.findByText('Coding', { selector: '.ant-select-tree-title' });
     const parentNode = parentTitle.closest('.ant-select-tree-treenode')!;
     expect(parentNode).toHaveClass('ant-select-tree-treenode-switcher-open');
-    expect(screen.getByText('前端', { selector: '.ant-select-tree-title' })).toBeInTheDocument();
+    expect(screen.getByText('Frontend', { selector: '.ant-select-tree-title' })).toBeInTheDocument();
     await userEvent.click(parentNode.querySelector('.ant-select-tree-switcher')!);
     await waitFor(() => expect(parentNode).toHaveClass('ant-select-tree-treenode-switcher-close'));
     expect(calls).toEqual([]);
     await userEvent.click(parentNode.querySelector('.ant-select-tree-switcher')!);
     await waitFor(() => expect(parentNode).toHaveClass('ant-select-tree-treenode-switcher-open'));
-    await userEvent.click(await screen.findByText('办公', { selector: '.ant-select-tree-title' }));
+    await userEvent.click(await screen.findByText('Office', { selector: '.ant-select-tree-title' }));
     await waitFor(() => expect(calls).toEqual([{ categoryId: 3 }]));
-    await waitFor(() => expect(within(row).getByRole('button', { name: '修改Vue 指南的分类' })).toHaveTextContent('办公'));
-    await userEvent.click(within(row).getByRole('button', { name: '修改Vue 指南的分类' }));
-    expect(screen.queryByText('未分类', { selector: '.ant-select-tree-title' })).not.toBeInTheDocument();
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Change category for Vue guide' })).toHaveTextContent('Office'));
+    await userEvent.click(within(row).getByRole('button', { name: 'Change category for Vue guide' }));
+    expect(screen.queryByText('Uncategorized', { selector: '.ant-select-tree-title' })).not.toBeInTheDocument();
     await userEvent.click(row.querySelector('.ant-select-clear')!);
     await waitFor(() => expect(calls).toEqual([{ categoryId: 3 }, { categoryId: null }]));
-    await waitFor(() => expect(within(row).getByRole('button', { name: '修改Vue 指南的分类' })).toHaveTextContent('—'));
-    await userEvent.click(within(row).getByRole('button', { name: '修改Vue 指南的分类' }));
-    expect(within(row).getByText('选择分类')).toBeInTheDocument();
-    expect(screen.queryByText('未分类', { selector: '.ant-select-tree-title' })).not.toBeInTheDocument();
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Change category for Vue guide' })).toHaveTextContent('—'));
+    await userEvent.click(within(row).getByRole('button', { name: 'Change category for Vue guide' }));
+    expect(within(row).getByText('Select a category')).toBeInTheDocument();
+    expect(screen.queryByText('Uncategorized', { selector: '.ant-select-tree-title' })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('preserves the original category when inline saving fails', async () => {
     const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => undefined as never);
-    server.use(...categoryFixtureStore().handlers, http.put('/api/skills/:id/category', () => fail('分类不存在')));
+    server.use(...categoryFixtureStore().handlers, http.put('/api/skills/:id/category', () => fail('Category not found')));
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    const row = screen.getByText('Vue 指南').closest('tr')!;
-    await userEvent.click(within(row).getByRole('button', { name: '修改Vue 指南的分类' }));
-    await userEvent.click(await screen.findByText('办公', { selector: '.ant-select-tree-title' }));
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('分类不存在'));
-    expect(within(row).getByRole('button', { name: '修改Vue 指南的分类' })).toHaveTextContent('编码 → 前端');
+    await screen.findByText('Vue guide');
+    const row = screen.getByText('Vue guide').closest('tr')!;
+    await userEvent.click(within(row).getByRole('button', { name: 'Change category for Vue guide' }));
+    await userEvent.click(await screen.findByText('Office', { selector: '.ant-select-tree-title' }));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Category not found'));
+    expect(within(row).getByRole('button', { name: 'Change category for Vue guide' })).toHaveTextContent('Coding → Frontend');
     errorSpy.mockRestore();
   });
 
@@ -1365,7 +1365,7 @@ describe('SkillListPage categories', () => {
       ...categoryFixtureStore().handlers,
       http.post('/api/skills', async ({ request }) => {
         createBodies.push(await request.json() as Record<string, unknown>);
-        return ok({ id: 201, name: '新技能', type: 'SKILL', installSpec: 'built-in', description: '', version: 1, gmtCreate: '2026-09-16T10:00:00Z' });
+        return ok({ id: 201, name: 'New skill', type: 'SKILL', installSpec: 'built-in', description: '', version: 1, gmtCreate: '2026-09-16T10:00:00Z' });
       }),
       http.put('/api/skills/:id/category', async ({ params, request }) => {
         tagCalls.push({ id: Number(params.id), body: await request.json() as Record<string, unknown> });
@@ -1374,20 +1374,20 @@ describe('SkillListPage categories', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('button', { name: /新增能力/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('button', { name: /Add capability/ }));
     const dialog = await screen.findByRole('dialog');
 
-    await userEvent.type(within(dialog).getByPlaceholderText('如: code-review-mcp'), '新技能');
-    await userEvent.type(within(dialog).getByPlaceholderText('如: npx @anthropic/mcp-server-github'), 'npm i new-skill');
-    // 分类标签选择已有分类（表单里第二个下拉，第一个是类型）
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. code-review-mcp'), 'New skill');
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. npx @anthropic/mcp-server-github'), 'npm i new-skill');
+    // The category tag selects an existing category (the second dropdown in the form; the first is the type)
     const selectors = dialog.querySelectorAll('.ant-select-selector');
-    await pickSelectOption(selectors[selectors.length - 1] as HTMLElement, '编码 → 前端');
+    await pickSelectOption(selectors[selectors.length - 1] as HTMLElement, 'Coding → Frontend');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
     await waitFor(() => expect(tagCalls).toEqual([{ id: 201, body: { categoryId: 2 } }]));
     expect(createBodies).toHaveLength(1);
-    expect(successSpy).toHaveBeenCalledWith('创建成功');
+    expect(successSpy).toHaveBeenCalledWith('Created');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     successSpy.mockRestore();
   });
@@ -1397,7 +1397,7 @@ describe('SkillListPage categories', () => {
     const tagCalls: Array<{ id: number; body: Record<string, unknown> }> = [];
     server.use(
       ...categoryFixtureStore().handlers,
-      http.post('/api/skills', () => ok({ id: 201, name: '新技能', type: 'SKILL', installSpec: 'built-in', description: '', version: 1, gmtCreate: '2026-09-16T10:00:00Z' })),
+      http.post('/api/skills', () => ok({ id: 201, name: 'New skill', type: 'SKILL', installSpec: 'built-in', description: '', version: 1, gmtCreate: '2026-09-16T10:00:00Z' })),
       http.put('/api/skills/:id/category', async ({ params, request }) => {
         tagCalls.push({ id: Number(params.id), body: await request.json() as Record<string, unknown> });
         return ok(null);
@@ -1405,16 +1405,16 @@ describe('SkillListPage categories', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('button', { name: /新增能力/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('button', { name: /Add capability/ }));
     const dialog = await screen.findByRole('dialog');
 
-    // 分类保持默认的「未分类」：新建无需再发取消打标请求
-    await userEvent.type(within(dialog).getByPlaceholderText('如: code-review-mcp'), '新技能');
-    await userEvent.type(within(dialog).getByPlaceholderText('如: npx @anthropic/mcp-server-github'), 'npm i new-skill');
+    // The category stays at the default "Uncategorized": creating needs no extra uncategorize request
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. code-review-mcp'), 'New skill');
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. npx @anthropic/mcp-server-github'), 'npm i new-skill');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('创建成功'));
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Created'));
     expect(tagCalls).toHaveLength(0);
     successSpy.mockRestore();
   });
@@ -1437,30 +1437,30 @@ describe('SkillListPage categories', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(within(screen.getByText('Vue 指南').closest('tr') as HTMLElement)
-      .getByRole('button', { name: /编辑/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(within(screen.getByText('Vue guide').closest('tr') as HTMLElement)
+      .getByRole('button', { name: /Edit/ }));
     const dialog = await screen.findByRole('dialog');
 
-    // 编辑表单按当前分类预填（技能表单里第二个下拉是分类标签）
+    // The edit form is prefilled with the current category (the second dropdown in the skill form is the category tag)
     await waitFor(() => {
       const selections = dialog.querySelectorAll('.ant-select-selection-item');
-      expect(selections[selections.length - 1]?.textContent).toBe('编码 → 前端');
+      expect(selections[selections.length - 1]?.textContent).toBe('Coding → Frontend');
     });
 
-    const nameInput = within(dialog).getByPlaceholderText('如: code-review-mcp') as HTMLInputElement;
+    const nameInput = within(dialog).getByPlaceholderText('e.g. code-review-mcp') as HTMLInputElement;
     await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, 'Vue 指南 v2');
+    await userEvent.type(nameInput, 'Vue guide v2');
     const selectors = dialog.querySelectorAll('.ant-select-selector');
-    await pickSelectOption(selectors[selectors.length - 1] as HTMLElement, '办公');
+    await pickSelectOption(selectors[selectors.length - 1] as HTMLElement, 'Office');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    // 能力内容走更新接口且不带分类字段；分类只走专用打标接口
+    // Capability content goes through the update API without a category field; the category only goes through the dedicated tagging API
     await waitFor(() => expect(updateBodies).toHaveLength(1));
     expect(updateBodies[0].id).toBe(101);
     expect(updateBodies[0].body).not.toHaveProperty('categoryId');
     await waitFor(() => expect(tagCalls).toEqual([{ id: 101, body: { categoryId: 3 } }]));
-    expect(successSpy).toHaveBeenCalledWith('已保存');
+    expect(successSpy).toHaveBeenCalledWith('Saved');
     successSpy.mockRestore();
   });
 
@@ -1469,24 +1469,24 @@ describe('SkillListPage categories', () => {
     const successSpy = vi.spyOn(message, 'success').mockImplementation(() => undefined as never);
     server.use(
       ...categoryFixtureStore().handlers,
-      http.post('/api/skills', () => ok({ id: 201, name: '新技能', type: 'SKILL', installSpec: 'built-in', description: '', version: 1, gmtCreate: '2026-09-16T10:00:00Z' })),
-      http.put('/api/skills/:id/category', () => fail('分类不存在')),
+      http.post('/api/skills', () => ok({ id: 201, name: 'New skill', type: 'SKILL', installSpec: 'built-in', description: '', version: 1, gmtCreate: '2026-09-16T10:00:00Z' })),
+      http.put('/api/skills/:id/category', () => fail('Category not found')),
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('button', { name: /新增能力/ }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('button', { name: /Add capability/ }));
     const dialog = await screen.findByRole('dialog');
 
-    await userEvent.type(within(dialog).getByPlaceholderText('如: code-review-mcp'), '新技能');
-    await userEvent.type(within(dialog).getByPlaceholderText('如: npx @anthropic/mcp-server-github'), 'npm i new-skill');
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. code-review-mcp'), 'New skill');
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. npx @anthropic/mcp-server-github'), 'npm i new-skill');
     const selectors = dialog.querySelectorAll('.ant-select-selector');
-    await pickSelectOption(selectors[selectors.length - 1] as HTMLElement, '编码 → 前端');
+    await pickSelectOption(selectors[selectors.length - 1] as HTMLElement, 'Coding → Frontend');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('能力已保存，但分类设置失败：分类不存在'));
-    // 打标失败不回滚能力保存
-    expect(successSpy).toHaveBeenCalledWith('创建成功');
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Capability saved, but its category could not be set: Category not found'));
+    // A tagging failure does not roll back the capability save
+    expect(successSpy).toHaveBeenCalledWith('Created');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     errorSpy.mockRestore();
     successSpy.mockRestore();
@@ -1505,22 +1505,22 @@ describe('SkillListPage categories', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
+    await screen.findByText('Vue guide');
     await userEvent.click(rowCheckboxes()[0]);
     await userEvent.click(rowCheckboxes()[1]);
-    expect(await screen.findByText('已选 2 项')).toBeInTheDocument();
+    expect(await screen.findByText('2 selected')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /批量设置分类/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Set categories/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('将为已选的 2 项能力设置分类');
-    await pickSelectOption(dialog.querySelector('.ant-select-selector') as HTMLElement, '编码 → 前端');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    expect(dialog).toHaveTextContent('Set the category for 2 selected capabilities');
+    await pickSelectOption(dialog.querySelector('.ant-select-selector') as HTMLElement, 'Coding → Frontend');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => expect(batchBodies).toEqual([{ skillIds: [101, 102], categoryId: 2 }]));
-    expect(successSpy).toHaveBeenCalledWith('已为 2 项能力设置分类');
+    expect(successSpy).toHaveBeenCalledWith('Category set for 2 capabilities');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    // 应用后清空选择
-    expect(screen.queryByText('已选 2 项')).not.toBeInTheDocument();
+    // Clear the selection after applying
+    expect(screen.queryByText('2 selected')).not.toBeInTheDocument();
     expect((rowCheckboxes()[0] as HTMLInputElement).checked).toBe(false);
     successSpy.mockRestore();
   });
@@ -1530,7 +1530,7 @@ describe('SkillListPage categories', () => {
     const batchBodies: Array<Record<string, unknown>> = [];
     const results: BatchSkillCategoryResult[] = [
       { skillId: 101, success: true },
-      { skillId: 102, success: false, message: '能力不存在' },
+      { skillId: 102, success: false, message: 'Capability not found' },
     ];
     server.use(
       ...categoryFixtureStore().handlers,
@@ -1541,17 +1541,17 @@ describe('SkillListPage categories', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
+    await screen.findByText('Vue guide');
     await userEvent.click(rowCheckboxes()[0]);
     await userEvent.click(rowCheckboxes()[1]);
-    await userEvent.click(screen.getByRole('button', { name: /批量设置分类/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Set categories/ }));
     const dialog = await screen.findByRole('dialog');
 
-    // 目标分类保持「未分类」：批量取消打标要显式提交 null
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    // The target category stays "Uncategorized": batch uncategorization must submit null explicitly
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     await waitFor(() => expect(batchBodies).toEqual([{ skillIds: [101, 102], categoryId: null }]));
-    await waitFor(() => expect(warningSpy).toHaveBeenCalledWith('成功 1 项、失败 1 项：#102 能力不存在'));
+    await waitFor(() => expect(warningSpy).toHaveBeenCalledWith('Succeeded: 1; failed: 1. #102 Capability not found'));
     warningSpy.mockRestore();
   });
 });
@@ -1564,17 +1564,17 @@ describe('SkillListPage package upload', () => {
   it('shows Hook setup guidance and documentation links without replacing entered fields on a language switch', async () => {
     server.use(...packageHandlers());
     renderPage();
-    await userEvent.click(screen.getByRole('button', { name: /新增能力/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Add capability/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).queryByText('Runtime Hook 怎么配置？')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('How do I configure a Runtime Hook?')).not.toBeInTheDocument();
     await pickSelectOption(dialog.querySelector('.ant-select-selector') as HTMLElement, 'Runtime Hook');
-    expect(within(dialog).getByText('Runtime Hook 怎么配置？')).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: '查看两个完整模板和配置步骤' })).toHaveAttribute('href', '/help?chapter=runtime-hooks');
-    const officialDocs = within(dialog).getByRole('link', { name: 'Qoder CLI Hooks 官方文档' });
+    expect(within(dialog).getByText('How do I configure a Runtime Hook?')).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'View both templates and setup steps' })).toHaveAttribute('href', '/help?chapter=runtime-hooks');
+    const officialDocs = within(dialog).getByRole('link', { name: 'Qoder CLI Hooks documentation' });
     expect(officialDocs).toHaveAttribute('href', 'https://docs.qoder.com/cli/hooks');
     expect(officialDocs).toHaveAttribute('target', '_blank');
     expect(officialDocs).toHaveAttribute('rel', 'noopener noreferrer');
-    await userEvent.type(within(dialog).getByLabelText('名称'), 'my-runtime-hook');
+    await userEvent.type(within(dialog).getByLabelText('Name'), 'my-runtime-hook');
     try {
       await act(() => i18n.changeLanguage('en-US'));
       expect(within(dialog).getByText('How do I configure a Runtime Hook?')).toBeInTheDocument();
@@ -1585,7 +1585,7 @@ describe('SkillListPage package upload', () => {
   });
 
   it.each([
-    ['ZIP', false], ['文件夹', false], ['ZIP', true], ['文件夹', true],
+    ['ZIP', false], ['folder', false], ['ZIP', true], ['folder', true],
   ] as const)('supports %s for package upload (editing=%s)', async (source, editing) => {
     const api = await import('./api');
     server.use(...packageHandlers());
@@ -1596,14 +1596,14 @@ describe('SkillListPage package upload', () => {
     const update = vi.spyOn(api, 'updateSkillPackage').mockResolvedValue(PACKAGE_SKILL);
     renderPage();
     await screen.findByText(PACKAGE_SKILL.name);
-    await userEvent.click(screen.getByRole('button', { name: editing ? /编辑/ : /新增能力/ }));
+    await userEvent.click(screen.getByRole('button', { name: editing ? /Edit/ : /Add capability/ }));
     const dialog = await screen.findByRole('dialog');
-    if (!editing) await userEvent.click(within(dialog).getByText('上传文件夹 / ZIP'));
+    if (!editing) await userEvent.click(within(dialog).getByText('Upload a folder / ZIP'));
     const file = new File([source === 'ZIP' ? 'archive bytes' : '---\nname: uploaded-skill\ndescription: Uploaded description\n---\n'],
       source === 'ZIP' ? 'uploaded-skill.zip' : 'SKILL.md', { type: source === 'ZIP' ? 'application/zip' : 'text/plain' });
-    if (source === '文件夹') Object.defineProperty(file, 'webkitRelativePath', { value: 'uploaded-skill/SKILL.md' });
-    await userEvent.upload(within(dialog).getByLabelText(`选择能力${source === 'ZIP' ? ' ZIP' : '文件夹'}`), file);
-    await waitFor(() => expect(within(dialog).getByLabelText('名称')).toHaveValue('uploaded-skill'));
+    if (source === 'folder') Object.defineProperty(file, 'webkitRelativePath', { value: 'uploaded-skill/SKILL.md' });
+    await userEvent.upload(within(dialog).getByLabelText(`Select a capability${source === 'ZIP' ? ' ZIP' : ' folder'}`), file);
+    await waitFor(() => expect(within(dialog).getByLabelText('Name')).toHaveValue('uploaded-skill'));
     expect(inspect).toHaveBeenCalledOnce();
     expect(inspect.mock.calls[0][0].name).toBe('uploaded-skill.zip');
     expect(inspect.mock.calls[0][0].size).toBeGreaterThan(0);
@@ -1624,16 +1624,16 @@ describe('SkillListPage package upload', () => {
     const error = vi.spyOn(message, 'error').mockImplementation(() => (() => undefined) as ReturnType<typeof message.error>);
     renderPage();
     await screen.findByText(PACKAGE_SKILL.name);
-    await userEvent.click(screen.getByRole('button', { name: /编辑/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Edit/ }));
     const dialog = await screen.findByRole('dialog');
-    const input = within(dialog).getByLabelText('选择能力 ZIP');
+    const input = within(dialog).getByLabelText('Select a capability ZIP');
     await userEvent.upload(input, new File(['valid'], 'valid.zip', { type: 'application/zip' }));
-    await waitFor(() => expect(within(dialog).getByLabelText('名称')).toHaveValue('valid'));
+    await waitFor(() => expect(within(dialog).getByLabelText('Name')).toHaveValue('valid'));
     await userEvent.upload(input, new File(['bad'], 'bad.zip', { type: 'application/zip' }));
     await waitFor(() => expect(error).toHaveBeenCalledWith('Invalid archive'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
     expect(update).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledWith('请先选择并完成解析文件夹或 ZIP');
+    expect(error).toHaveBeenCalledWith('Select a folder or ZIP and wait for inspection to finish');
   });
 });
 
@@ -1664,35 +1664,35 @@ describe('SkillListPage live locale', () => {
     let listCalls = 0;
     server.use(...categoryFixtureStore({ onSkillList: () => { listCalls += 1; } }).handlers);
     routed();
-    await screen.findByText('Vue 指南');
-    await userEvent.click(screen.getByRole('checkbox', { name: '选择能力 Vue 指南' }));
-    expect(screen.getByRole('checkbox', { name: '选择本页全部能力' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '管理分类' }));
+    await screen.findByText('Vue guide');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select capability Vue guide' }));
+    expect(screen.getByRole('checkbox', { name: 'Select all capabilities on this page' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Manage categories' }));
     const dialog = screen.getByRole('dialog');
-    const name = within(dialog).getByLabelText('分类名称');
-    const description = within(dialog).getByPlaceholderText('说明该分类的适用范围与排除项');
-    await userEvent.type(description, '<b>未分类</b>');
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存分类' }));
-    await within(dialog).findByText('请输入分类名称');
+    const name = within(dialog).getByLabelText('Category name');
+    const description = within(dialog).getByPlaceholderText('Describe the scope and exclusions for this category');
+    await userEvent.type(description, '<b>Uncategorized</b>');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save category' }));
+    await within(dialog).findByText('Enter a category name');
     await language('en-US');
     expect(await within(dialog).findByText('Enter a category name')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Category name')).toBe(name);
-    expect(description).toHaveValue('<b>未分类</b>');
+    expect(description).toHaveValue('<b>Uncategorized</b>');
     expect(dialog).toHaveTextContent('None (top-level category)');
     expect(screen.getByText('1 selected')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Select capability Vue 指南' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Select capability Vue guide' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Select all capabilities on this page' })).toBeInTheDocument();
     expect(listCalls).toBe(1);
     await language('zh-CN');
-    expect(await within(dialog).findByText('请输入分类名称')).toBeInTheDocument();
-    expect(description).toHaveValue('<b>未分类</b>');
+    expect(await within(dialog).findByText('Enter a category name')).toBeInTheDocument();
+    expect(description).toHaveValue('<b>Uncategorized</b>');
   });
 
   it.each([['http', false], ['http', true], ['stdio', false], ['stdio', true]] as const)('keeps %s secret state and exact payload through a pending save (replacement=%s)', async (transport, replacement) => {
     const config = transport === 'http'
-      ? { transport, url: 'https://example.com/mcp', headers: { Authorization: { kind: 'secretRef', ref: 'never-show' }, Public: '原文' }, timeoutSeconds: 60 }
-      : { transport, command: 'npx', args: ['--server-url'], env: { TOKEN: { kind: 'secretRef', ref: 'never-show' }, PUBLIC: '原文' } };
-    const skill = { ...UNCATEGORIZED_SKILL, name: '<b>未分类</b>', installSpec: JSON.stringify(config) };
+      ? { transport, url: 'https://example.com/mcp', headers: { Authorization: { kind: 'secretRef', ref: 'never-show' }, Public: 'raw text' }, timeoutSeconds: 60 }
+      : { transport, command: 'npx', args: ['--server-url'], env: { TOKEN: { kind: 'secretRef', ref: 'never-show' }, PUBLIC: 'raw text' } };
+    const skill = { ...UNCATEGORIZED_SKILL, name: '<b>Uncategorized</b>', installSpec: JSON.stringify(config) };
     let body: Record<string, unknown> | undefined;
     let dialog: HTMLElement | undefined;
     let confirm: HTMLElement | undefined;
@@ -1716,9 +1716,9 @@ describe('SkillListPage live locale', () => {
     const { container } = routed();
     try {
       await within(container).findByText(skill.name);
-      await userEvent.click(within(container).getByRole('button', { name: '编辑' }));
-      dialog = await pageDialog(container, '编辑能力');
-      const name = within(dialog).getByLabelText('名称');
+      await userEvent.click(within(container).getByRole('button', { name: 'Edit' }));
+      dialog = await pageDialog(container, 'Edit capability');
+      const name = within(dialog).getByLabelText('Name');
       const mask = within(dialog).getByDisplayValue('********');
       expect(dialog).not.toHaveTextContent('never-show');
       await language('en-US');
@@ -1731,31 +1731,31 @@ describe('SkillListPage live locale', () => {
       if (replacement) {
         await userEvent.click(mask);
         expect(mask).toHaveValue('');
-        await userEvent.type(mask, 'new <秘密>');
+        await userEvent.type(mask, 'new <secret>');
         await language('zh-CN');
-        expect(mask).toHaveValue('new <秘密>');
+        expect(mask).toHaveValue('new <secret>');
       }
       confirm = within(dialog).getByRole('button', { name: 'OK' });
       await userEvent.click(confirm);
       await waitFor(() => expect(body).toBeDefined());
       const submitted = JSON.parse(body!.installSpec as string);
       expect(submitted).toEqual(transport === 'http'
-        ? { transport, url: 'https://example.com/mcp', headers: { Authorization: { secret: true, value: replacement ? 'new <秘密>' : '' }, Public: '原文' }, timeoutSeconds: 60 }
-        : { transport, command: 'npx', args: ['--server-url'], env: { TOKEN: { secret: true, value: replacement ? 'new <秘密>' : '' }, PUBLIC: '原文' } });
+        ? { transport, url: 'https://example.com/mcp', headers: { Authorization: { secret: true, value: replacement ? 'new <secret>' : '' }, Public: 'raw text' }, timeoutSeconds: 60 }
+        : { transport, command: 'npx', args: ['--server-url'], env: { TOKEN: { secret: true, value: replacement ? 'new <secret>' : '' }, PUBLIC: 'raw text' } });
       await language('zh-CN');
       expect(dialog).not.toHaveTextContent('never-show');
     } finally {
       gate.release();
     }
-    await waitFor(() => expect(success).toHaveBeenCalledWith('已保存'));
+    await waitFor(() => expect(success).toHaveBeenCalledWith('Saved'));
     await gate.complete();
   });
 
   it.each([
-    [{ success: false, message: '原始故障', ownedFailureCode: 'RUNTIME_WAIT_TIMEOUT', ownedFailureArgs: { seconds: 90 } }, 'Connection failed: Runtime did not respond within 90 seconds; confirm it is online and updated', '连接失败：Runtime 未在 90 秒内返回；请确认该 Runtime 在线且已更新'],
-    [{ success: false, message: 'MCP 配置为空' }, 'Connection failed: MCP 配置为空', '连接失败：MCP 配置为空'],
-    [{ success: false, message: 'MCP 配置为空', ownedFailureCode: 'constructor' }, 'Connection failed: MCP 配置为空', '连接失败：MCP 配置为空'],
-    [{ success: true, message: 'SDK 原文', tools: [] }, 'Connected', '连接成功'],
+    [{ success: false, message: 'Raw failure', ownedFailureCode: 'RUNTIME_WAIT_TIMEOUT', ownedFailureArgs: { seconds: 90 } }, 'Connection failed: Runtime did not respond within 90 seconds; confirm it is online and updated', 'Connection failed: Runtime did not respond within 90 seconds; confirm it is online and updated'],
+    [{ success: false, message: 'MCP configuration is empty' }, 'Connection failed: MCP configuration is empty', 'Connection failed: MCP configuration is empty'],
+    [{ success: false, message: 'MCP configuration is empty', ownedFailureCode: 'constructor' }, 'Connection failed: MCP configuration is empty', 'Connection failed: MCP configuration is empty'],
+    [{ success: true, message: 'SDK raw text', tools: [] }, 'Connected', 'Connected'],
   ])('rerenders held connection data without retesting and keeps raw unknown origins', async (result, english, chinese) => {
     let tests = 0;
     server.use(
@@ -1768,51 +1768,51 @@ describe('SkillListPage live locale', () => {
       }),
     );
     const { container } = routed();
-    await within(container).findByText('数据抓取');
+    await within(container).findByText('Data scraping');
     await pickRuntimeAndConfirm(container);
     if (result.success) {
-      const suffix = await within(container).findByText('0 个工具', { selector: '.aw-skill-conn' });
-      expect(suffix).toHaveAttribute('title', '连接成功 · 查看 0 个工具');
+      const suffix = await within(container).findByText('0 tools', { selector: '.aw-skill-conn' });
+      expect(suffix).toHaveAttribute('title', 'Connected · View 0 tools');
       await language('en-US');
       const enSuffix = within(container).getByText('0 tools', { selector: '.aw-skill-conn' });
       expect(enSuffix).toHaveAttribute('title', 'Connected · View 0 tools');
       expect(tests).toBe(1);
-      // 工具数本身就是工具清单入口
+      // The tool count itself is the entry to the tool list
       await userEvent.click(enSuffix);
       const dialog = await pageDialog(container, 'MCP tools (0)');
       expect(dialog).toHaveTextContent('MCP tools (0)');
       expect(dialog).toHaveTextContent('This MCP returned no tools.');
     } else {
-      // 行内只留「连接失败」，完整原因进 title，原始未知来源也不改写
-      expect(await within(container).findByText('连接失败', { selector: '.aw-skill-conn' })).toHaveAttribute('title', chinese);
+      // Only "Connection failed" stays inline; the full reason goes into title, and raw unknown origins are not rewritten either
+      expect(await within(container).findByText('Connection failed', { selector: '.aw-skill-conn' })).toHaveAttribute('title', chinese);
       await language('en-US');
       expect(within(container).getByText('Connection failed', { selector: '.aw-skill-conn' })).toHaveAttribute('title', english);
     }
     await language('zh-CN');
-    expect(within(container).getByText(result.success ? '0 个工具' : '连接失败', { selector: '.aw-skill-conn' })).toBeInTheDocument();
+    expect(within(container).getByText(result.success ? '0 tools' : 'Connection failed', { selector: '.aw-skill-conn' })).toBeInTheDocument();
     expect(tests).toBe(1);
   });
 
-  it.each([['USER_ID_FALLBACK', 'User #7'], [undefined, '用户 #7'], ['constructor', '用户 #7']])('uses explicit modifier provenance and preserves same-looking authored names', async (kind, displayed) => {
-    server.use(...packageHandlers({ skill: { ...PACKAGE_SKILL, modifierId: 7, modifierName: '用户 #7', modifierNameKind: kind } }));
+  it.each([['USER_ID_FALLBACK', 'User #7'], [undefined, 'User #7'], ['constructor', 'User #7']])('uses explicit modifier provenance and preserves same-looking authored names', async (kind, displayed) => {
+    server.use(...packageHandlers({ skill: { ...PACKAGE_SKILL, modifierId: 7, modifierName: 'User #7', modifierNameKind: kind } }));
     routed();
     await screen.findByText('custom-skill');
-    await userEvent.click(screen.getByRole('button', { name: '详情' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
     await language('en-US');
     expect(screen.getByRole('dialog')).toHaveTextContent(displayed!);
   });
 
   it('keeps raw package metadata and bytes through a pending inspection without inspecting again', async () => {
     const api = await import('./api');
-    const zip = new File(['原始 ZIP bytes'], '用户文件.zip', { type: 'application/zip' });
+    const zip = new File(['raw ZIP bytes'], 'user-file.zip', { type: 'application/zip' });
     let dialog: HTMLElement | undefined;
     let name: HTMLElement | undefined;
     let confirm: HTMLElement | undefined;
     const gate = fixtureGate<Awaited<ReturnType<typeof api.inspectSkillPackage>>>({
-      name: '<b>技能</b>', description: '用户 frontmatter 原文', fileName: zip.name, packageSize: zip.size,
+      name: '<b>Skill</b>', description: 'user frontmatter raw text', fileName: zip.name, packageSize: zip.size,
     }, async () => {
       if (inspect.mock.calls.length && !create.mock.calls.length && name?.isConnected) {
-        await waitFor(() => expect(name).toHaveValue('<b>技能</b>'));
+        await waitFor(() => expect(name).toHaveValue('<b>Skill</b>'));
       }
       if (confirm?.isConnected) {
         await waitFor(() => expect(confirm).not.toHaveClass('ant-btn-loading'));
@@ -1827,22 +1827,22 @@ describe('SkillListPage live locale', () => {
     const { container } = routed();
     try {
       await within(container).findByText('custom-skill');
-      await userEvent.click(within(container).getByRole('button', { name: '新增能力' }));
-      dialog = await pageDialog(container, '新增能力');
-      await userEvent.click(within(dialog).getByText('上传文件夹 / ZIP'));
-      const input = within(dialog).getByLabelText('选择能力 ZIP');
-      name = within(dialog).getByLabelText('名称');
+      await userEvent.click(within(container).getByRole('button', { name: 'Add capability' }));
+      dialog = await pageDialog(container, 'Add capability');
+      await userEvent.click(within(dialog).getByText('Upload a folder / ZIP'));
+      const input = within(dialog).getByLabelText('Select a capability ZIP');
+      name = within(dialog).getByLabelText('Name');
       confirm = within(dialog).getByRole('button', { name: 'OK' });
       await userEvent.upload(input, zip);
       await language('en-US');
       expect(within(dialog).getByLabelText('Select a capability ZIP')).toBe(input);
       await act(async () => { gate.release(); });
-      await waitFor(() => expect(within(dialog!).getByLabelText('Name')).toHaveValue('<b>技能</b>'));
-      expect(within(dialog).getByLabelText('Description')).toHaveValue('用户 frontmatter 原文');
-      expect(dialog).toHaveTextContent('Selected 用户文件.zip');
+      await waitFor(() => expect(within(dialog!).getByLabelText('Name')).toHaveValue('<b>Skill</b>'));
+      expect(within(dialog).getByLabelText('Description')).toHaveValue('user frontmatter raw text');
+      expect(dialog).toHaveTextContent('Selected user-file.zip');
       expect(inspect).toHaveBeenCalledTimes(1);
       await userEvent.click(confirm);
-      await waitFor(() => expect(create).toHaveBeenCalledWith(zip, { type: 'SKILL', name: '<b>技能</b>', description: '用户 frontmatter 原文', providers: undefined }));
+      await waitFor(() => expect(create).toHaveBeenCalledWith(zip, { type: 'SKILL', name: '<b>Skill</b>', description: 'user frontmatter raw text', providers: undefined }));
     } finally {
       gate.release();
     }
@@ -1874,8 +1874,8 @@ describe('SkillListPage live locale', () => {
     const { container } = routed();
     try {
       await within(container).findByText('custom-skill');
-      await userEvent.click(within(container).getByRole('button', { name: '详情' }));
-      dialog = await pageDialog(container, '能力详情');
+      await userEvent.click(within(container).getByRole('button', { name: 'Details' }));
+      dialog = await pageDialog(container, 'Capability details');
       const tree = within(dialog).getByTestId('skill-package-tree');
       const preview = packagePreview(dialog);
       await waitFor(() => expect(tree.querySelectorAll('.ant-tree-title').length).toBeGreaterThan(0));
@@ -1883,33 +1883,33 @@ describe('SkillListPage live locale', () => {
       await waitFor(() => expect(requested).toEqual(['SKILL.md']));
       await language('en-US');
       await clickPackageNode(/guide\.md/, dialog);
-      await waitFor(() => expect(preview).toHaveTextContent('参考文档'));
+      await waitFor(() => expect(preview).toHaveTextContent('Reference document'));
       await act(async () => { gate.release(); await gate.promise; });
       await waitFor(() => expect(completed).toBe(2));
       await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
       expect(preview.querySelector('.ant-spin')).toBeNull();
-      expect(preview).toHaveTextContent('参考文档');
-      expect(preview).not.toHaveTextContent('这是包内的 Markdown 文件。');
+      expect(preview).toHaveTextContent('Reference document');
+      expect(preview).not.toHaveTextContent('This is a Markdown file inside the package.');
       expect(requested).toEqual(['SKILL.md', 'references/guide.md']);
       expect(listings).toBe(1);
       await language('zh-CN');
-      expect(preview).toHaveTextContent('参考文档');
+      expect(preview).toHaveTextContent('Reference document');
     } finally {
       gate.release();
     }
     await gate.complete();
   });
 
-  it.each([undefined, new Error('操作失败')])('rerenders owned package fallback but preserves a same-looking external error', async (error) => {
+  it.each([undefined, new Error('Operation failed')])('rerenders owned package fallback but preserves a same-looking external error', async (error) => {
     const api = await import('./api');
     const listing = vi.spyOn(api, 'getSkillPackageFiles').mockRejectedValue(error);
     server.use(...packageHandlers());
     routed();
     await screen.findByText('custom-skill');
-    await userEvent.click(screen.getByRole('button', { name: '详情' }));
-    await waitFor(() => expect(screen.getByRole('dialog').querySelector('.ant-alert-error')).toHaveTextContent('操作失败'));
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
+    await waitFor(() => expect(screen.getByRole('dialog').querySelector('.ant-alert-error')).toHaveTextContent('Operation failed'));
     await language('en-US');
-    expect(screen.getByRole('dialog').querySelector('.ant-alert-error')).toHaveTextContent(error ? '操作失败' : 'Operation failed');
+    expect(screen.getByRole('dialog').querySelector('.ant-alert-error')).toHaveTextContent(error ? 'Operation failed' : 'Operation failed');
     expect(listing).toHaveBeenCalledTimes(1);
   });
 
@@ -1917,20 +1917,20 @@ describe('SkillListPage live locale', () => {
     server.use(...packageHandlers());
     routed();
     await screen.findByText('custom-skill');
-    await userEvent.click(screen.getByRole('button', { name: '新增能力' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add capability' }));
     const dialog = screen.getByRole('dialog');
-    const name = within(dialog).getByLabelText('名称');
-    await userEvent.type(name, '<b>技能</b>');
+    const name = within(dialog).getByLabelText('Name');
+    await userEvent.type(name, '<b>Skill</b>');
     // A supplied name leaves only the installation field errored.
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
-    await within(dialog).findByText('请填写安装方式');
+    await within(dialog).findByText('Enter installation instructions');
     await language('en-US');
     expect(await within(dialog).findByText('Enter installation instructions')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Name')).toBe(name);
-    expect(name).toHaveValue('<b>技能</b>');
+    expect(name).toHaveValue('<b>Skill</b>');
     expect(within(dialog).queryByText('Enter a capability name')).toBeNull();
     await language('zh-CN');
-    expect(await within(dialog).findByText('请填写安装方式')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Enter installation instructions')).toBeInTheDocument();
   });
 
   it('uses completion locale for partial batch failure and preserves raw reasons and null category', async () => {
@@ -1953,18 +1953,18 @@ describe('SkillListPage live locale', () => {
       http.post('/api/skills/category/batch', ({ request }) => gate.track((async () => {
         body = await request.json();
         await gate.promise;
-        return ok([{ skillId: 101, success: true }, { skillId: 102, success: false, message: '<b>能力不存在</b>' }]);
+        return ok([{ skillId: 101, success: true }, { skillId: 102, success: false, message: '<b>Capability not found</b>' }]);
       })())),
     );
     const { container } = routed();
     try {
-      await within(container).findByText('Vue 指南');
+      await within(container).findByText('Vue guide');
       const checkboxes = rowCheckboxes(container);
       await userEvent.click(checkboxes[0]);
       await userEvent.click(checkboxes[1]);
-      await userEvent.click(within(container).getByRole('button', { name: '批量设置分类' }));
-      dialog = await pageDialog(container, '批量设置分类');
-      const apply = within(dialog).getByRole('button', { name: /^应\s*用$/ });
+      await userEvent.click(within(container).getByRole('button', { name: 'Set categories' }));
+      dialog = await pageDialog(container, 'Set categories');
+      const apply = within(dialog).getByRole('button', { name: /^Apply$/ });
       await userEvent.click(apply);
       await waitFor(() => expect(body).toEqual({ skillIds: [101, 102], categoryId: null }));
       await language('en-US');
@@ -1972,7 +1972,7 @@ describe('SkillListPage live locale', () => {
     } finally {
       gate.release();
     }
-    await waitFor(() => expect(warning).toHaveBeenCalledWith('Succeeded: 1; failed: 1. #102 <b>能力不存在</b>'));
+    await waitFor(() => expect(warning).toHaveBeenCalledWith('Succeeded: 1; failed: 1. #102 <b>Capability not found</b>'));
     await gate.complete();
   });
 
@@ -1980,7 +1980,7 @@ describe('SkillListPage live locale', () => {
     server.use(http.get('/api/skills', () => ok({ list: [{ ...UNCATEGORIZED_SKILL, type: 'constructor' }, { ...CATEGORIZED_SKILL, type: 'MCP', installSpec: JSON.stringify({ transport: 'stdio', command: 'npx', env: { TOKEN: { kind: 'secretRef', ref: 'hidden-env' } }, headers: { Authorization: { secret: true, value: 'hidden-header' } } }) }], total: 2 })));
     routed();
     await screen.findByText('constructor', { selector: '.ant-tag' });
-    await userEvent.click(within(screen.getByText('Vue 指南').closest('tr')!).getByRole('button', { name: '详情' }));
+    await userEvent.click(within(screen.getByText('Vue guide').closest('tr')!).getByRole('button', { name: 'Details' }));
     await language('en-US');
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent('********');
@@ -1995,9 +1995,9 @@ describe('SkillListPage live locale', () => {
     server.use(...packageHandlers());
     routed();
     await screen.findByText('custom-skill');
-    await userEvent.click(screen.getByRole('button', { name: '新增能力' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add capability' }));
     const dialog = screen.getByRole('dialog');
-    const close = within(dialog).getByRole('button', { name: '关闭' });
+    const close = within(dialog).getByRole('button', { name: 'Close' });
     expect(close).toHaveClass('ant-modal-close');
     await language('en-US');
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBe(close);
@@ -2008,10 +2008,10 @@ describe('SkillListPage live locale', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 保存后必须刷新能力列表：否则再次编辑读到旧行，新增能力不出现
+// The capability list must refresh after saving: otherwise editing again reads a stale row and new capabilities do not appear
 // ---------------------------------------------------------------------------
 
-// 与真实后端一致的可变列表存储：写接口直接改 store，刷新后的 GET 才能返回新值。
+// A mutable list store consistent with the real backend: write APIs mutate the store directly so the refreshed GET returns the new values.
 function skillListStore(initial: Skill[]) {
   const skills = initial.map((skill) => ({ ...skill }));
   let calls = 0;
@@ -2037,7 +2037,7 @@ function skillListStore(initial: Skill[]) {
 
 async function openEditModal(name: string, scope: HTMLElement = document.body) {
   const row = within(scope).getByText(name).closest('tr') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: /编辑/ }));
+  await userEvent.click(within(row).getByRole('button', { name: /Edit/ }));
   return screen.findByRole('dialog');
 }
 
@@ -2077,23 +2077,23 @@ describe('SkillListPage refresh after save', () => {
     await screen.findByText('stdio-mcp');
     let dialog = await openEditModal('stdio-mcp');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: '添加 Env' }));
-    await userEvent.type(within(dialog).getByLabelText('变量名'), 'E2E_TOKEN');
-    await userEvent.type(within(dialog).getByLabelText('变量值'), 'abc');
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: '私密' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add environment variable' }));
+    await userEvent.type(within(dialog).getByLabelText('Variable name'), 'E2E_TOKEN');
+    await userEvent.type(within(dialog).getByLabelText('Variable value'), 'abc');
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Private' }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('已保存'));
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Saved'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(store.listCalls()).toBeGreaterThanOrEqual(2);
     const savedConfig = JSON.parse(updateBodies[0].installSpec as string) as { env: Record<string, unknown> };
     expect(savedConfig.env).toEqual({ E2E_TOKEN: { secret: true, value: 'abc' } });
 
-    // 不刷新页面直接再次编辑：必须回显刚保存的 Env（私密项掩码 + 勾选私密）
+    // Edit again without reloading the page: the just-saved Env must be echoed back (secret items masked + Private checked)
     dialog = await openEditModal('stdio-mcp');
-    expect(within(dialog).getByLabelText('变量名')).toHaveValue('E2E_TOKEN');
-    expect(within(dialog).getByLabelText('变量值')).toHaveValue('********');
-    expect(within(dialog).getByRole('checkbox', { name: '私密' })).toBeChecked();
+    expect(within(dialog).getByLabelText('Variable name')).toHaveValue('E2E_TOKEN');
+    expect(within(dialog).getByLabelText('Variable value')).toHaveValue('********');
+    expect(within(dialog).getByRole('checkbox', { name: 'Private' })).toBeChecked();
     successSpy.mockRestore();
   });
 
@@ -2120,15 +2120,15 @@ describe('SkillListPage refresh after save', () => {
     await screen.findByText('http-mcp');
     let dialog = await openEditModal('http-mcp');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: '添加 Header' }));
-    await userEvent.type(within(dialog).getByLabelText('Header 名称'), 'X-Trace');
-    await userEvent.type(within(dialog).getByLabelText('Header 值'), 'abc');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add header' }));
+    await userEvent.type(within(dialog).getByLabelText('Header name'), 'X-Trace');
+    await userEvent.type(within(dialog).getByLabelText('Header value'), 'abc');
     const timeoutInput = dialog.querySelector('.ant-input-number-input') as HTMLElement;
     await userEvent.clear(timeoutInput);
     await userEvent.type(timeoutInput, '120');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('已保存'));
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Saved'));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(store.listCalls()).toBeGreaterThanOrEqual(2);
     const savedConfig = JSON.parse(updateBodies[0].installSpec as string) as {
@@ -2139,8 +2139,8 @@ describe('SkillListPage refresh after save', () => {
     expect(savedConfig.timeoutSeconds).toBe(120);
 
     dialog = await openEditModal('http-mcp');
-    expect(within(dialog).getByLabelText('Header 名称')).toHaveValue('X-Trace');
-    expect(within(dialog).getByLabelText('Header 值')).toHaveValue('abc');
+    expect(within(dialog).getByLabelText('Header name')).toHaveValue('X-Trace');
+    expect(within(dialog).getByLabelText('Header value')).toHaveValue('abc');
     expect(dialog.querySelector('.ant-input-number-input')).toHaveValue('120');
     successSpy.mockRestore();
   });
@@ -2162,16 +2162,16 @@ describe('SkillListPage refresh after save', () => {
     );
 
     renderPage();
-    await screen.findByRole('button', { name: /新增能力/ });
-    await userEvent.click(screen.getByRole('button', { name: /新增能力/ }));
+    await screen.findByRole('button', { name: /Add capability/ });
+    await userEvent.click(screen.getByRole('button', { name: /Add capability/ }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByPlaceholderText('如: code-review-mcp'), '新技能');
-    await userEvent.type(within(dialog).getByPlaceholderText('如: npx @anthropic/mcp-server-github'), 'npm i new-skill');
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. code-review-mcp'), 'New skill');
+    await userEvent.type(within(dialog).getByPlaceholderText('e.g. npx @anthropic/mcp-server-github'), 'npm i new-skill');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('创建成功'));
-    // 不刷新页面：新增能力直接出现在表格中
-    expect(await screen.findByText('新技能')).toBeInTheDocument();
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Created'));
+    // Without reloading the page: the new capability appears directly in the table
+    expect(await screen.findByText('New skill')).toBeInTheDocument();
     expect(store.listCalls()).toBeGreaterThanOrEqual(2);
     successSpy.mockRestore();
   });
@@ -2193,21 +2193,21 @@ describe('SkillListPage refresh after save', () => {
     );
 
     renderPage();
-    await screen.findByText('Vue 指南');
-    const dialog = await openEditModal('Vue 指南');
-    const nameInput = within(dialog).getByPlaceholderText('如: code-review-mcp');
+    await screen.findByText('Vue guide');
+    const dialog = await openEditModal('Vue guide');
+    const nameInput = within(dialog).getByPlaceholderText('e.g. code-review-mcp');
     await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, 'Vue 指南 v2');
-    const descriptionInput = within(dialog).getByLabelText('描述');
+    await userEvent.type(nameInput, 'Vue guide v2');
+    const descriptionInput = within(dialog).getByLabelText('Description');
     await userEvent.clear(descriptionInput);
-    await userEvent.type(descriptionInput, '更新后的描述');
+    await userEvent.type(descriptionInput, 'Updated description');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('已保存'));
-    expect(updateBodies[0]).toMatchObject({ name: 'Vue 指南 v2', description: '更新后的描述' });
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Saved'));
+    expect(updateBodies[0]).toMatchObject({ name: 'Vue guide v2', description: 'Updated description' });
     expect(updateBodies[0]).not.toHaveProperty('categoryId');
-    await waitFor(() => expect(screen.getByText('Vue 指南 v2')).toBeInTheDocument());
-    expect(screen.queryByText('Vue 指南')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Vue guide v2')).toBeInTheDocument());
+    expect(screen.queryByText('Vue guide')).not.toBeInTheDocument();
     successSpy.mockRestore();
   });
 
@@ -2230,18 +2230,18 @@ describe('SkillListPage refresh after save', () => {
     });
 
     renderPage();
-    await screen.findByRole('button', { name: /新增能力/ });
-    await userEvent.click(screen.getByRole('button', { name: /新增能力/ }));
+    await screen.findByRole('button', { name: /Add capability/ });
+    await userEvent.click(screen.getByRole('button', { name: /Add capability/ }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByText('上传文件夹 / ZIP'));
+    await userEvent.click(within(dialog).getByText('Upload a folder / ZIP'));
     await userEvent.upload(
-      within(dialog).getByLabelText('选择能力 ZIP'),
+      within(dialog).getByLabelText('Select a capability ZIP'),
       new File(['archive bytes'], 'uploaded-skill.zip', { type: 'application/zip' }),
     );
-    await waitFor(() => expect(within(dialog).getByLabelText('名称')).toHaveValue('uploaded-skill'));
+    await waitFor(() => expect(within(dialog).getByLabelText('Name')).toHaveValue('uploaded-skill'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('上传成功'));
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Upload complete'));
     expect(await screen.findByText('uploaded-skill')).toBeInTheDocument();
     expect(store.listCalls()).toBeGreaterThanOrEqual(2);
     successSpy.mockRestore();
@@ -2253,9 +2253,9 @@ describe('SkillListPage refresh after save', () => {
     const store = skillListStore([{ ...PACKAGE_SKILL }]);
     server.use(...store.handlers);
     vi.spyOn(api, 'inspectSkillPackage').mockResolvedValue({
-      name: 'custom-skill-v2', description: '覆盖后的描述', fileName: 'custom-skill-v2.zip', packageSize: 120,
+      name: 'custom-skill-v2', description: 'Replaced description', fileName: 'custom-skill-v2.zip', packageSize: 120,
     });
-    const updated: Skill = { ...PACKAGE_SKILL, name: 'custom-skill-v2', description: '覆盖后的描述' };
+    const updated: Skill = { ...PACKAGE_SKILL, name: 'custom-skill-v2', description: 'Replaced description' };
     vi.spyOn(api, 'updateSkillPackage').mockImplementation(async () => {
       store.skills[0] = { ...updated };
       return updated;
@@ -2265,13 +2265,13 @@ describe('SkillListPage refresh after save', () => {
     await screen.findByText('custom-skill');
     const dialog = await openEditModal('custom-skill');
     await userEvent.upload(
-      within(dialog).getByLabelText('选择能力 ZIP'),
+      within(dialog).getByLabelText('Select a capability ZIP'),
       new File(['replacement bytes'], 'custom-skill-v2.zip', { type: 'application/zip' }),
     );
-    await waitFor(() => expect(within(dialog).getByLabelText('名称')).toHaveValue('custom-skill-v2'));
+    await waitFor(() => expect(within(dialog).getByLabelText('Name')).toHaveValue('custom-skill-v2'));
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('已覆盖上传'));
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Package replaced'));
     await waitFor(() => expect(screen.getByText('custom-skill-v2')).toBeInTheDocument());
     expect(screen.queryByText('custom-skill')).not.toBeInTheDocument();
     expect(store.listCalls()).toBeGreaterThanOrEqual(2);
@@ -2293,20 +2293,20 @@ describe('SkillListPage refresh after save', () => {
     );
 
     renderCategoryPage();
-    await screen.findByText('Vue 指南');
-    await clickViewOption('分组');
-    await screen.findByText(/按分类展示，类型筛选仍生效/);
-    const card = screen.getByRole('button', { name: /新增能力/ }).closest('.aw-skill-page') as HTMLElement;
+    await screen.findByText('Vue guide');
+    await clickViewOption('Grouped');
+    await screen.findByText(/Grouped by category; the type filter still applies/);
+    const card = screen.getByRole('button', { name: /Add capability/ }).closest('.aw-skill-page') as HTMLElement;
 
-    const dialog = await openEditModal('Vue 指南', card);
-    const nameInput = within(dialog).getByPlaceholderText('如: code-review-mcp');
+    const dialog = await openEditModal('Vue guide', card);
+    const nameInput = within(dialog).getByPlaceholderText('e.g. code-review-mcp');
     await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, 'Vue 指南 v2');
+    await userEvent.type(nameInput, 'Vue guide v2');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('已保存'));
-    await waitFor(() => expect(within(card).getByText('Vue 指南 v2')).toBeInTheDocument());
-    expect(within(card).queryByText('Vue 指南')).not.toBeInTheDocument();
+    await waitFor(() => expect(successSpy).toHaveBeenCalledWith('Saved'));
+    await waitFor(() => expect(within(card).getByText('Vue guide v2')).toBeInTheDocument());
+    expect(within(card).queryByText('Vue guide')).not.toBeInTheDocument();
     successSpy.mockRestore();
   });
 
@@ -2315,23 +2315,23 @@ describe('SkillListPage refresh after save', () => {
     const store = skillListStore([{ ...CATEGORIZED_SKILL }]);
     server.use(
       ...store.handlers,
-      http.put('/api/skills/:id', () => fail('保存失败')),
+      http.put('/api/skills/:id', () => fail('Save failed')),
     );
 
     renderPage();
-    await screen.findByText('Vue 指南');
+    await screen.findByText('Vue guide');
     const listCallsBefore = store.listCalls();
-    const dialog = await openEditModal('Vue 指南');
-    const nameInput = within(dialog).getByPlaceholderText('如: code-review-mcp');
+    const dialog = await openEditModal('Vue guide');
+    const nameInput = within(dialog).getByPlaceholderText('e.g. code-review-mcp');
     await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, 'Vue 指南 v2');
+    await userEvent.type(nameInput, 'Vue guide v2');
     await userEvent.click(within(dialog).getByRole('button', { name: 'OK' }));
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('保存失败'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Save failed'));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    // 保存失败不得刷新列表，表格仍保留保存前的数据
+    // A failed save must not refresh the list; the table keeps the pre-save data
     expect(store.listCalls()).toBe(listCallsBefore);
-    expect(screen.getByText('Vue 指南')).toBeInTheDocument();
+    expect(screen.getByText('Vue guide')).toBeInTheDocument();
     errorSpy.mockRestore();
   });
 });

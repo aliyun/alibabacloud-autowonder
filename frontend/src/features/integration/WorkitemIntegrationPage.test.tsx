@@ -44,9 +44,9 @@ describe('WorkitemIntegrationPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Aone 集成未启用')).toBeInTheDocument();
+    expect(await screen.findByText('Aone integration is disabled')).toBeInTheDocument();
     expect(screen.queryByLabelText('Access Secret')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /测试连接/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Test connection/ })).not.toBeInTheDocument();
     await waitFor(() => expect(bindingCalls).toBe(0));
   });
 
@@ -66,12 +66,12 @@ describe('WorkitemIntegrationPage', () => {
 
     renderPage();
 
-    const searchButton = await screen.findByRole('button', { name: /搜索可托管项目/ });
+    const searchButton = await screen.findByRole('button', { name: /Search manageable projects/ });
     expect(searchButton).toBeEnabled();
     await user.click(searchButton);
 
     expect(searchCalls).toBe(0);
-    expect(await screen.findByText('当前为读写权限，搜索可托管项目需要管理员权限')).toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read and write access. Search manageable projects requires Administrator access.')).toBeInTheDocument();
   });
 
   it('keeps the last successful sync time visible when the latest sync failed', async () => {
@@ -85,7 +85,7 @@ describe('WorkitemIntegrationPage', () => {
           id: 10007,
           provider: 'AONE',
           externalProjectId: '1086837',
-          externalProjectName: 'Terraform - 客户问题',
+          externalProjectName: 'Terraform - customer issues',
           baseUrl: 'http://aone-api.example.com',
           clientKey: 'terraform-competition-dashboard',
           credentialMasked: '***',
@@ -101,8 +101,8 @@ describe('WorkitemIntegrationPage', () => {
 
     renderPage();
 
-    expect(await screen.findByRole('columnheader', { name: '最近成功同步' })).toBeInTheDocument();
-    expect(await screen.findByText('最近同步失败')).toBeInTheDocument();
+    expect(await screen.findByRole('columnheader', { name: 'Last successful sync' })).toBeInTheDocument();
+    expect(await screen.findByText('Latest sync failed')).toBeInTheDocument();
     expect(screen.getByText(formatDateTime('2026-08-06T14:43:07Z', { dateStyle: 'medium', timeStyle: 'medium' }))).toBeInTheDocument();
   });
 });
