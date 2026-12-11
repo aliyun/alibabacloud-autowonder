@@ -14,7 +14,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory website
 
 ## 视频
 
-视频卡片位于 `id="video-library"` 的区域，显示“点击观看”，点击卡片会在新窗口打开对应视频。
+视频卡片位于 `id="video-library"` 的区域，显示“点击观看”。点击卡片或首屏“观看演示”，会在站内弹窗中播放对应视频。
 
 | 入口 | 播放地址 |
 | --- | --- |
@@ -22,7 +22,9 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory website
 | 研发解读 | https://cloud.video.taobao.com/vod/Kw42GBfUJJV-4CmgSBZCfZAh8yLEMlXeft0K7B0zThU.mp4 |
 | 客户对谈 | https://cloud.video.taobao.com/vod/_jj3vaiWRmleU8s8wq9-xkITpP8ci_LSgs7zQOcy-o0.mp4 |
 
-更换视频时，更新对应 `<a class="media-card">` 的 `href`，保留 `target="_blank" rel="noopener noreferrer"`。产品介绍更换时，同步更新首屏 `id="video-open"` 的链接。标题和摘要直接在 HTML 中维护。
+更换视频时，更新对应 `<a class="media-card">` 的 `href`。产品介绍更换时，同步更新首屏 `id="video-open"` 的链接。标题和摘要直接在 HTML 中维护。
+
+播放器使用浏览器原生视频控件，支持暂停、音量、进度和全屏；点击关闭、遮罩或按 Esc 会停止播放并释放视频资源，焦点返回原入口。视频在点击后才加载。弹窗提供“在新窗口打开”链接；保留入口的 `target="_blank" rel="noopener noreferrer"`，以支持修饰键打开和不支持弹窗的浏览器。
 
 门户保存用户提供的原始 `cloud.video.taobao.com` 地址，不保存服务跳转后带临时鉴权参数的 CDN 地址，也不将视频文件提交到仓库。后续替换链接时应确认目标访客无需登录即可播放。
 

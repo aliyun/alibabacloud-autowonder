@@ -659,6 +659,13 @@ body{background:#fff}
 .community-qr-link img{display:block;width:100%;height:auto}
 .community-info small{display:block}
 @media(max-width:560px){.community-bottom{flex-direction:column;align-items:center}.community-info{text-align:center}}
+/* The shared player loads a video only after its entry is selected. */
+.demo-dialog{width:min(1000px,calc(100% - 32px))}
+.demo-dialog::backdrop{background:rgba(18,24,43,.68);backdrop-filter:blur(4px)}
+.demo-dialog-head .btn{flex:none}
+.portal-video{display:block;width:100%;aspect-ratio:16/9;max-height:65dvh;background:#000;object-fit:contain;border-radius:var(--r-md)}
+.portal-video-error,.demo-dialog-foot{font-size:14px}
+.demo-dialog-foot a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -872,6 +879,12 @@ body{background:#fff}
  </div>
 </section>
 </main>
+<dialog class="demo-dialog" id="video-dialog" aria-labelledby="video-title">
+ <div class="demo-dialog-head"><h2 id="video-title">AutoWonder 产品介绍</h2><button class="btn" type="button" id="video-close" autofocus>关闭</button></div>
+ <video class="portal-video" id="portal-video" controls playsinline preload="metadata" aria-labelledby="video-title"></video>
+ <p class="portal-video-error" id="video-error" role="status" hidden>暂时无法播放，请尝试在新窗口打开。</p>
+ <div class="demo-dialog-foot"><span>按 Esc 关闭</span><a id="video-external" target="_blank" rel="noopener noreferrer">在新窗口打开</a></div>
+</dialog>
 <footer class="site-footer">
  <div class="container">
   <div class="footer-main">
@@ -904,6 +917,39 @@ body{background:#fff}
    if(Number.isInteger(count)&&count>=0)starCount.textContent=count.toLocaleString('en-US');
   })
   .catch(()=>{});
+ const videoDialog=document.getElementById('video-dialog');
+ const video=document.getElementById('portal-video');
+ const videoError=document.getElementById('video-error');
+ let videoTrigger;
+ if(typeof videoDialog.showModal==='function'){
+  document.querySelectorAll('#video-open,#video-library .media-card').forEach(trigger=>{
+   trigger.setAttribute('aria-haspopup','dialog');
+   trigger.setAttribute('aria-controls','video-dialog');
+   trigger.addEventListener('click',event=>{
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    videoTrigger=trigger;
+    document.getElementById('video-title').textContent=trigger.querySelector('h4')?.textContent||'AutoWonder 产品介绍';
+    document.getElementById('video-external').href=trigger.href;
+    videoError.hidden=true;
+    video.src=trigger.href;
+    videoDialog.showModal();
+    video.play().catch(()=>{});
+   });
+  });
+  document.getElementById('video-close').addEventListener('click',()=>videoDialog.close());
+  videoDialog.addEventListener('close',()=>{
+   video.pause();
+   video.removeAttribute('src');
+   video.load();
+   videoTrigger?.focus({preventScroll:true});
+  });
+  videoDialog.addEventListener('click',event=>{
+   const bounds=videoDialog.getBoundingClientRect();
+   if(event.target===videoDialog&&(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom))videoDialog.close();
+  });
+  video.addEventListener('error',()=>{if(videoDialog.open&&video.error)videoError.hidden=false;});
+ }
  let toastTimer;
  const toast=message=>{const el=document.getElementById('toast');clearTimeout(toastTimer);el.textContent=message;el.classList.add('visible');toastTimer=setTimeout(()=>el.classList.remove('visible'),3500);};
  const copyText=async(text,success,fallback)=>{try{if(!navigator.clipboard)throw new Error('Clipboard unavailable');await navigator.clipboard.writeText(text);toast(success);}catch(_){toast(fallback);}};
