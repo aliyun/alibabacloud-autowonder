@@ -144,6 +144,9 @@ autowonder:
     max-candidates: 3
     failure-cooldown-seconds: 300
     worker-queue-capacity: 8
+  executor:
+    # The runtime token proxy rejects plain-HTTP platform MCP; inject no_proxy bypass for http base URLs.
+    platform-proxy-bypass-enabled: ${AUTOWONDER_EXECUTOR_PLATFORM_PROXY_BYPASS_ENABLED:true}
   executor-update:
     scan-fixed-delay-ms: ${AUTOWONDER_EXECUTOR_UPDATE_SCAN_FIXED_DELAY_MS:60000}
   debug-log:

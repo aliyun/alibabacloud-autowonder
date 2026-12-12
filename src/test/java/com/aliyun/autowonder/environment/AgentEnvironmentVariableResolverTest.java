@@ -1,6 +1,7 @@
 package com.aliyun.autowonder.environment;
 
 import com.aliyun.autowonder.agent.AgentEnvironmentVariableRefDao;
+import com.aliyun.autowonder.branding.PlatformBrandingService;
 import com.aliyun.autowonder.security.crypto.SecretCrypto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,13 +21,16 @@ class AgentEnvironmentVariableResolverTest {
 
     private AgentEnvironmentVariableRefDao refDao;
     private SecretCrypto secretCrypto;
+    private PlatformBrandingService branding;
     private AgentEnvironmentVariableResolver resolver;
 
     @BeforeEach
     void setUp() {
         refDao = mock(AgentEnvironmentVariableRefDao.class);
         secretCrypto = mock(SecretCrypto.class);
-        resolver = new AgentEnvironmentVariableResolver(refDao, secretCrypto);
+        branding = mock(PlatformBrandingService.class);
+        when(branding.effectivePublicBaseUrl()).thenReturn("https://platform.example.com");
+        resolver = new AgentEnvironmentVariableResolver(refDao, secretCrypto, branding, true);
     }
 
     @Test
@@ -134,6 +138,83 @@ class AgentEnvironmentVariableResolverTest {
                 .thenReturn(List.of(row(1L, "TOKEN", "sensitive-ref")));
         when(secretCrypto.decrypt("sensitive-ref")).thenReturn(null);
         assertThrows(IllegalStateException.class, () -> resolver.resolve(TENANT_ID, VERSION_ID));
+    }
+
+    @Test
+    void plainHttpPlatformAddsBothBypassCasesMergedWithUserEntries() {
+        when(branding.effectivePublicBaseUrl()).thenReturn("http://platform.example:7001");
+        when(refDao.listResolutionSnapshot(TENANT_ID, VERSION_ID))
+                .thenReturn(List.of(row(1L, "no_proxy", "ref-user")));
+        when(secretCrypto.decrypt("ref-user")).thenReturn("corp.example, 10.0.0.1 ,");
+
+        Map<String, String> snapshot = resolver.resolve(TENANT_ID, VERSION_ID);
+
+        String expected = "corp.example,10.0.0.1,platform.example,localhost,127.0.0.1,::1";
+        assertEquals(expected, snapshot.get("no_proxy"));
+        assertEquals(expected, snapshot.get("NO_PROXY"));
+    }
+
+    @Test
+    void plainHttpPlatformDoesNotDuplicateHostAlreadyPresentInEitherCase() {
+        when(branding.effectivePublicBaseUrl()).thenReturn("http://platform.example:7001");
+        when(refDao.listResolutionSnapshot(TENANT_ID, VERSION_ID))
+                .thenReturn(List.of(row(1L, "NO_PROXY", "ref-user")));
+        when(secretCrypto.decrypt("ref-user")).thenReturn("PLATFORM.example,localhost");
+
+        Map<String, String> snapshot = resolver.resolve(TENANT_ID, VERSION_ID);
+
+        assertEquals("PLATFORM.example,localhost,127.0.0.1,::1", snapshot.get("NO_PROXY"));
+        assertEquals("PLATFORM.example,localhost,127.0.0.1,::1", snapshot.get("no_proxy"));
+    }
+
+    @Test
+    void plainHttpPlatformInjectsBypassEvenWithoutMountedVariables() {
+        when(branding.effectivePublicBaseUrl()).thenReturn("http://platform.example:7001");
+        when(refDao.listResolutionSnapshot(TENANT_ID, VERSION_ID)).thenReturn(List.of());
+
+        Map<String, String> snapshot = resolver.resolve(TENANT_ID, VERSION_ID);
+
+        assertEquals("platform.example,localhost,127.0.0.1,::1", snapshot.get("no_proxy"));
+        assertEquals("platform.example,localhost,127.0.0.1,::1", snapshot.get("NO_PROXY"));
+        assertThrows(UnsupportedOperationException.class, () -> snapshot.put("EXTRA", "value"));
+    }
+
+    @Test
+    void httpsPlatformLeavesSnapshotUntouched() {
+        when(branding.effectivePublicBaseUrl()).thenReturn("https://platform.example:7001");
+        when(refDao.listResolutionSnapshot(TENANT_ID, VERSION_ID))
+                .thenReturn(List.of(row(1L, "TOKEN", "ref-a")));
+        when(secretCrypto.decrypt("ref-a")).thenReturn("value-a");
+
+        assertEquals(Map.of("TOKEN", "value-a"), resolver.resolve(TENANT_ID, VERSION_ID));
+    }
+
+    @Test
+    void disabledBypassLeavesPlainHttpSnapshotUntouched() {
+        when(branding.effectivePublicBaseUrl()).thenReturn("http://platform.example:7001");
+        when(refDao.listResolutionSnapshot(TENANT_ID, VERSION_ID)).thenReturn(List.of());
+        AgentEnvironmentVariableResolver disabled =
+                new AgentEnvironmentVariableResolver(refDao, secretCrypto, branding, false);
+
+        assertEquals(Map.of(), disabled.resolve(TENANT_ID, VERSION_ID));
+    }
+
+    @Test
+    void brandingFailureFailsOpenToTheStoredSnapshot() {
+        when(branding.effectivePublicBaseUrl()).thenThrow(new IllegalStateException("branding unavailable"));
+        when(refDao.listResolutionSnapshot(TENANT_ID, VERSION_ID))
+                .thenReturn(List.of(row(1L, "TOKEN", "ref-a")));
+        when(secretCrypto.decrypt("ref-a")).thenReturn("value-a");
+
+        assertEquals(Map.of("TOKEN", "value-a"), resolver.resolve(TENANT_ID, VERSION_ID));
+    }
+
+    @Test
+    void malformedPlatformUrlFailsOpenToTheStoredSnapshot() {
+        when(branding.effectivePublicBaseUrl()).thenReturn("not a url");
+        when(refDao.listResolutionSnapshot(TENANT_ID, VERSION_ID)).thenReturn(List.of());
+
+        assertEquals(Map.of(), resolver.resolve(TENANT_ID, VERSION_ID));
     }
 
     private AgentEnvironmentVariableSnapshotRow row(long variableId, String name,
