@@ -123,7 +123,10 @@
     "robotBlocked": "系统统一{{provider}}机器人未配置",
     "identityBlocked": "请先保存{{provider}}工号后再测试",
     "hint": "保存{{provider}}工号后可接收指派和测试通知，渠道由平台统一配置。",
-    "label": "{{provider}}工号"
+    "label": "{{provider}}工号",
+    "wecom": "企业微信智能机器人",
+    "wecomHint": "向平台的协作通知机器人单聊发送「{{command}}」获取 userid，填写后保存并发送测试消息。",
+    "wecomBadge": "企"
   },
   "federated": {
     "title": "企业身份",

@@ -1020,6 +1020,36 @@ describe('BrandingConfigPage', () => {
     expect(screen.queryByRole('tab', { name: '用户管理' })).not.toBeInTheDocument();
   });
 
+it('switches to WeCom and saves Bot ID and Secret to the dedicated notification endpoint', async () => {
+  let saved: UpdateDingTalkImChannelParams | undefined;
+  let provider = 'DINGTALK';
+  server.use(
+    http.get('/api/platform/im-channels/WECOM/group-chat', () => HttpResponse.json(groupChatPayload('WECOM'))),
+    http.get('/api/platform/im-channels/selection', () => HttpResponse.json(imSelectionPayload(provider, 2))),
+    http.put('/api/platform/im-channels/selection', async ({ request }) => {
+      const body = await request.json() as { provider: string };
+      provider = body.provider;
+      return HttpResponse.json(imSelectionPayload(provider, 3));
+    }),
+    http.put('/api/platform/im-channels/wecom', async ({ request }) => {
+      saved = await request.json() as UpdateDingTalkImChannelParams;
+      return HttpResponse.json({ ...imChannelsPayload(), data: { provider: 'WECOM', ...saved } });
+    }),
+  );
+  renderPage(); await openNotificationTab();
+  await userEvent.click(await screen.findByRole('button', { name: '切换渠道' }));
+  await userEvent.click(screen.getByRole('radio', { name: '企业微信' }));
+  await userEvent.click(screen.getByRole('button', { name: '确定切换为企业微信' }));
+  expect(await screen.findByText('平台当前渠道：企业微信')).toBeInTheDocument();
+  expect(screen.queryByLabelText('RobotCode')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('群聊 RobotCode')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('switch', { name: '启用企业微信机器人' }));
+  await userEvent.type(screen.getAllByLabelText('Bot ID')[0], 'bot-1');
+  await userEvent.type(screen.getAllByLabelText('Secret')[0], 'secret-1');
+  await userEvent.click(screen.getByRole('button', { name: '保存通知机器人' }));
+  await waitFor(() => expect(saved).toEqual({ enabled: true, appKey: 'bot-1', appSecret: 'secret-1', robotCode: '' }));
+});
+
 it('switches to Feishu through the persisted selection without reusing DingTalk credentials or requiring RobotCode', async () => {
   let saved: UpdateDingTalkImChannelParams | undefined;
   let selection: { provider: string } | undefined;
@@ -1038,7 +1068,7 @@ it('switches to Feishu through the persisted selection without reusing DingTalk 
   const { container } = renderPage();
   const page = within(container);
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
-  const switchChannel = await page.findByRole('button', { name: '切换为飞书' });
+  const switchChannel = await page.findByRole('button', { name: '切换渠道' });
   await waitFor(() => expect(switchChannel).toBeEnabled());
   await userEvent.click(switchChannel);
   const dialog = await screen.findByRole('dialog');
@@ -1133,7 +1163,7 @@ it('keeps the persisted channel and reports selection save failures', async () =
     })),
   );
   renderPage(); await openNotificationTab();
-  await userEvent.click(await screen.findByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(await screen.findByRole('button', { name: '切换渠道' }));
   await userEvent.click(await screen.findByRole('button', { name: '确定切换为飞书' }));
 
   await waitFor(() => expect(message.error).toHaveBeenCalledWith('渠道切换失败'));
@@ -1163,7 +1193,7 @@ it('warns about unsaved notification input before switching the platform channel
   const appKeyInput = await screen.findByLabelText('通知 AppKey');
   await waitFor(() => expect(appKeyInput).not.toBeDisabled());
   await userEvent.type(appKeyInput, '-dirty');
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换渠道' }));
 
   expect(await screen.findByText('有未保存修改。确认切换即明确放弃当前通知与群聊草稿；此提示不阻止切换。')).toBeInTheDocument();
 });
@@ -1182,7 +1212,7 @@ it('does not flag unsaved input after the notification section is saved', async 
   await userEvent.click(screen.getByRole('button', { name: /保存通知机器人/ }));
   await waitFor(() => expect(saved).toBe(1));
 
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换渠道' }));
   expect(screen.queryByText('有未保存的修改，切换前请先保存或明确放弃。')).not.toBeInTheDocument();
 });
 
@@ -1224,7 +1254,7 @@ it('performs no write when the channel switch is cancelled', async () => {
   }));
   renderPage(); await openNotificationTab();
 
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换渠道' }));
   await userEvent.click(await screen.findByRole('button', { name: /取\s*消/ }));
 
   await waitFor(() => expect(screen.queryByRole('button', { name: '确定切换为飞书' })).not.toBeInTheDocument());
@@ -1282,7 +1312,7 @@ it('shows an unknown channel after a selection read failure and only unlocks aft
   expect(screen.getByRole('button', { name: /保存通知机器人/ })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }));
   expect(await screen.findByText('平台当前渠道：飞书')).toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole('button', { name: '切换为钉钉' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole('button', { name: '切换渠道' })).toBeEnabled());
   expect(writes).toBe(0);
 });
 
@@ -1301,7 +1331,7 @@ it('locks channel switching throughout notification validation and response call
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
   await waitFor(() => expect(page.getByLabelText('通知 AppKey')).toBeEnabled());
   const save = page.getByRole('button', { name: /保存通知机器人/ });
-  const switchChannel = page.getByRole('button', { name: '切换为飞书' });
+  const switchChannel = page.getByRole('button', { name: '切换渠道' });
   try {
     act(() => { fireEvent.click(save); fireEvent.click(save); });
     expect(switchChannel).toBeDisabled();
@@ -1337,7 +1367,7 @@ it('keeps notification and switching locked until successful cache refresh callb
   const page = within(container);
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
   const save = page.getByRole('button', { name: /保存通知机器人/ });
-  const switchChannel = page.getByRole('button', { name: '切换为飞书' });
+  const switchChannel = page.getByRole('button', { name: '切换渠道' });
   await waitFor(() => expect(save).toBeEnabled());
   try {
     await userEvent.click(save);
@@ -1370,7 +1400,7 @@ it('locks notification saving and channel switching during a group-chat save', a
   const page = within(container);
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
   const save = await page.findByRole('button', { name: /保存群聊机器人/ });
-  const switchChannel = page.getByRole('button', { name: '切换为飞书' });
+  const switchChannel = page.getByRole('button', { name: '切换渠道' });
   await waitFor(() => expect(save).toBeEnabled());
   try {
     act(() => { fireEvent.click(save); fireEvent.click(save); });
@@ -1398,7 +1428,7 @@ it('locks channel confirmation cancellation and both forms until switching finis
   const { container } = renderPage();
   const page = within(container);
   await userEvent.click(await page.findByRole('tab', { name: '消息渠道' }));
-  const switchChannel = page.getByRole('button', { name: '切换为飞书' });
+  const switchChannel = page.getByRole('button', { name: '切换渠道' });
   const saveNotification = page.getByRole('button', { name: /保存通知机器人/ });
   await waitFor(() => expect(switchChannel).toBeEnabled());
   await userEvent.click(switchChannel);
@@ -1450,7 +1480,7 @@ it('keeps both channel drafts and the dialog after a rejected provider switch wi
   fireEvent.change(screen.getByLabelText('通知 AppSecret'), { target: { value: 'notice-draft-secret' } });
   fireEvent.change(screen.getByLabelText('群聊 AppKey'), { target: { value: 'ding-shared-group-draft' } });
   fireEvent.change(screen.getByLabelText('群聊 AppSecret'), { target: { value: 'group-draft-secret' } });
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换渠道' }));
   const dialog = await screen.findByRole('dialog');
   await userEvent.click(within(dialog).getByRole('button', { name: '确定切换为飞书' }));
   await waitFor(() => expect(message.error).toHaveBeenCalledWith('raw generation conflict'));
@@ -1473,7 +1503,7 @@ it('preserves an unsaved notification draft when group-chat saving refreshes cha
   await userEvent.click(screen.getByRole('button', { name: /保存群聊机器人/ }));
   await waitFor(() => expect(message.success).toHaveBeenCalledWith('群聊机器人配置已保存'));
   expect(app).toHaveValue('ding-app-unsaved');
-  await userEvent.click(screen.getByRole('button', { name: '切换为飞书' }));
+  await userEvent.click(screen.getByRole('button', { name: '切换渠道' }));
   expect(await screen.findByText('有未保存修改。确认切换即明确放弃当前通知与群聊草稿；此提示不阻止切换。')).toBeInTheDocument();
 });
 

@@ -26,6 +26,7 @@ history, not in the published community tree.
 - `docs/dispatch-workflow-rounds.md`: frozen workflow rounds, explicit restart and external-operation receipts.
 - `docs/server-capacity-baseline.md`: connection and concurrency configuration, monitoring and rollback.
 - `docs/feishu-channel.md`: optional public Feishu integration.
+- `docs/wecom-channel.md`: optional public WeCom smart bot integration.
 - `docs/legacy-checkpoint-compatibility.md`: checkpoint recovery compatibility.
 - `docs/mcp/runtime-trace.md`: runtime trace API operations.
 - `docs/memory-audit-cleanup.md`: memory maintenance operations.

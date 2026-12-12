@@ -269,5 +269,7 @@
       "SETTING": "AI, notification, and system defaults in System settings. The menu is currently hidden; personal preferences are separate.",
       "EVOLUTION": "Self-evolution: improvement proposals, validation, releases, and rollbacks. The menu is currently hidden."
     }
-  }
+  },
+  "wecom": "WeCom",
+  "enableWecom": "Enable WeCom notifications"
 }

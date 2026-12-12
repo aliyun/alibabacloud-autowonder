@@ -80,3 +80,10 @@ export async function changePassword(params: ChangePasswordParams): Promise<void
 export async function deleteMyAccount(confirmUsername: string): Promise<void> {
   await apiClient.post<void>('/api/users/me/deactivation', { confirmUsername });
 }
+
+export async function updateMyWeComIdentity(params: UpdateDingTalkIdentityParams): Promise<UserImIdentity> {
+  return (await apiClient.put<UserImIdentity>('/api/users/me/im-identities/wecom', params)).data;
+}
+export async function sendMyWeComIdentityTest(): Promise<void> {
+  await apiClient.post<void>('/api/users/me/im-identities/wecom/test');
+}

@@ -465,5 +465,14 @@
   "notificationRobotCodeLabel": "通知 RobotCode",
   "notificationAppSecretLabel": "通知 AppSecret",
   "notificationSecretConfiguredHint": "AppSecret 已配置；留空保留已配置值。更换应用需填写新 Secret。",
-  "notificationSecretMissingHint": "AppSecret 未配置；启用时必须填写，不检查真实凭据。"
+  "notificationSecretMissingHint": "AppSecret 未配置；启用时必须填写，不检查真实凭据。",
+  "wecom": "企业微信",
+  "wecomBotId": "Bot ID",
+  "wecomSecret": "Secret",
+  "wecomBotIdPlaceholder": "输入企业微信机器人 Bot ID",
+  "selectChannel": "选择消息渠道",
+  "wecomNotificationHint": "使用 API 模式（长连接）的智能机器人。通知与群聊必须使用不同 Bot ID。个人设置中填写该通知机器人的企业微信用户 ID 后，可发送测试通知。",
+  "wecomGroupChatHint": "使用 API 模式（长连接），只需 Bot ID 和 Secret，无需公网回调。将机器人加入群后，@机器人发送「{{command}}」获取群 ID，再到空间渠道集成绑定数字人。当前接收文本消息，结果以 Markdown 发回原群。",
+  "wecomBotIdRequired": "请输入 Bot ID",
+  "wecomSecretRequired": "请输入 Secret"
 }

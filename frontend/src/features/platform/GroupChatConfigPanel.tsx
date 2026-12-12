@@ -1,3 +1,4 @@
+import { GROUP_INFO_COMMAND } from '@/features/integration/channels/channelProtocol';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Form, Input, Switch, Tag, Tooltip, Typography, message } from 'antd';
@@ -31,6 +32,7 @@ interface GroupChatFormValues {
 
 const FEISHU_PROVIDER = 'FEISHU';
 const DINGTALK_PROVIDER = 'DINGTALK';
+const WECOM_PROVIDER = 'WECOM';
 const FEISHU_DEFAULT_BASE_URL = 'https://open.feishu.cn/open-apis';
 
 type GroupChatStatusLabelKey =
@@ -86,7 +88,7 @@ export function GroupChatConfigPanel({ provider, disabled = false, onBeforeSubmi
     retry: false,
   });
   useLocalizedValidation(form, !error);
-  const providerLabel = provider === FEISHU_PROVIDER ? t('feishu') : t('dingtalk');
+  const providerLabel = provider === WECOM_PROVIDER ? t('wecom') : provider === FEISHU_PROVIDER ? t('feishu') : t('dingtalk');
 
   useEffect(() => {
     if (draftDirty.current && seededProvider.current === provider) return;
@@ -244,7 +246,7 @@ export function GroupChatConfigPanel({ provider, disabled = false, onBeforeSubmi
           action={<Button onClick={() => { void refetch(); }}>{t('ssoRetry')}</Button>} />
       ) : (
         <div className="aw-platform-group-content" aria-busy={isLoading || submitting}>
-          <Typography.Text type="secondary">{t('groupChatSectionHint')}</Typography.Text>
+          <Typography.Text type="secondary">{provider === WECOM_PROVIDER ? t('wecomGroupChatHint', { command: GROUP_INFO_COMMAND }) : t('groupChatSectionHint')}</Typography.Text>
 
           <NoticeTip kind="warning" title={t('groupChatWarningAlert')} />
 
@@ -277,18 +279,18 @@ export function GroupChatConfigPanel({ provider, disabled = false, onBeforeSubmi
             </div>
             <div className="aw-platform-message-fields">
               <Form.Item
-                label={provider === FEISHU_PROVIDER ? t('groupChatAppIdLabel') : t('groupChatAppKeyLabel')}
+                label={provider === WECOM_PROVIDER ? t('wecomBotId') : provider === FEISHU_PROVIDER ? t('groupChatAppIdLabel') : t('groupChatAppKeyLabel')}
                 name="appKey"
                 validateTrigger={[]}
                 extra={config?.configured ? t('groupChatIdentityEditable') : undefined}
                 rules={[({ getFieldValue }) => ({
                   validator: (_, value) => !getFieldValue('enabled') || value
                     ? Promise.resolve()
-                    : Promise.reject(new Error(t('appKeyRequired'))),
+                    : Promise.reject(new Error(t(provider === WECOM_PROVIDER ? 'wecomBotIdRequired' : 'appKeyRequired'))),
                 })]}
               >
                 <Input
-                  placeholder={provider === FEISHU_PROVIDER ? t('appIdPlaceholder') : t('appKeyPlaceholder')}
+                  placeholder={provider === WECOM_PROVIDER ? t('wecomBotIdPlaceholder') : provider === FEISHU_PROVIDER ? t('appIdPlaceholder') : t('appKeyPlaceholder')}
                 />
               </Form.Item>
               {provider === DINGTALK_PROVIDER && (
@@ -307,7 +309,7 @@ export function GroupChatConfigPanel({ provider, disabled = false, onBeforeSubmi
                 </Form.Item>
               )}
               <Form.Item
-                label={t('groupChatAppSecretLabel')}
+                label={provider === WECOM_PROVIDER ? t('wecomSecret') : t('groupChatAppSecretLabel')}
                 name="appSecret"
                 validateTrigger={[]}
                 extra={applicationChanged
@@ -321,7 +323,7 @@ export function GroupChatConfigPanel({ provider, disabled = false, onBeforeSubmi
                     const changed = appKeyDiffers({ appKey: getFieldValue('appKey') });
                     return value || (!changed && draftConfig.current?.secretConfigured)
                       ? Promise.resolve()
-                      : Promise.reject(new Error(t('appSecretRequired')));
+                      : Promise.reject(new Error(t(provider === WECOM_PROVIDER ? 'wecomSecretRequired' : 'appSecretRequired')));
                   },
                 })]}
               >
