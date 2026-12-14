@@ -13,6 +13,9 @@
 
 AutoWonder is an end-to-end software delivery platform for organizations, where
 people and teams of AI agents collaborate through deterministic workflows.
+[访问 AutoWonder 门户](https://aliyun.github.io/alibabacloud-autowonder/)
+
+AutoWonder 是面向组织级软件交付的端到端平台。团队成员与多个 AI 数字人通过确定性的工作流协同交付。
 
 Built on Alibaba Cloud's internal AI-native engineering practices, **AutoWonder
 shifts software delivery from a human-driven process to one driven by tasks and
