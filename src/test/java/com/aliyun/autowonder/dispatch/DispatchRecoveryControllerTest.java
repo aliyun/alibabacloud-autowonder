@@ -2,11 +2,17 @@ package com.aliyun.autowonder.dispatch;
 
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.context.AutoWonderContext;
+import com.aliyun.autowonder.json.JSONObject;
+import com.aliyun.autowonder.listener.ListenerService;
 import com.aliyun.autowonder.websocket.PresenceManager;
+import java.util.List;
+import java.util.Map;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 class DispatchRecoveryControllerTest {
@@ -14,6 +20,23 @@ class DispatchRecoveryControllerTest {
     @AfterEach
     void clearContext() {
         AutoWonderContext.destroy();
+    }
+
+    @Test
+    void recoveryReturnsRegistrationGapsWithoutOverwritingDeliveryStatus() {
+        var controller = new DispatchRecoveryController(mock(DispatchService.class), mock(PresenceManager.class),
+                mock(DispatchPauseService.class));
+        var recovery = mock(DispatchRecoveryService.class);
+        var listeners = mock(ListenerService.class);
+        ReflectionTestUtils.setField(controller, "recoveryService", recovery);
+        ReflectionTestUtils.setField(controller, "listenerService", listeners);
+        AutoWonderContext.get().setCurrentWorkspaceId(100L);
+        when(recovery.state(100L, 200L)).thenReturn(Map.of("closed", false));
+        var issues = List.of(Map.of("code", "REGISTRATION_PENDING"));
+        when(listeners.recovery(100L, 200L)).thenReturn(new JSONObject().fluentPut("closed", true)
+                .fluentPut("listenerRunRefs", List.of()).fluentPut("registrationIssues", issues));
+        assertEquals(Map.of("closed", false, "listenerRunRefs", List.of(), "registrationIssues", issues),
+                controller.recovery(200L).getData());
     }
 
     @Test

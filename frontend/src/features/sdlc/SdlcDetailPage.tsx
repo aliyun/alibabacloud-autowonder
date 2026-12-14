@@ -26,6 +26,11 @@ import type { SdlcId, SdlcStep, CreateStepParams, UpdateStepParams } from './api
 import type { ColumnsType } from 'antd/es/table';
 import { useAccessCommand } from '@/shared/auth/useAccessCommand';
 import { listMembers } from '@/features/settings/api';
+import { createUuidV4 } from '@/shared/lib/uuid';
+import { useListenerCapability } from '../listener/api';
+import type { ListenerStepFields } from '../listener/api';
+import { ListenerStepEditor, ListenerSummary } from '../listener/ListenerStepEditor';
+import { validateListeners } from '../listener/bindings';
 
 const checklistExample = '[{"id": "tests-pass", "text": "运行相关测试全部通过"}]';
 const policyExample = '{ "evidenceRequired": true, "requiredArtifacts": ["evidence/"] }';
@@ -38,6 +43,7 @@ const kindOptions = [
   { value: 'artifact', key: 'kind.artifact' as const },
   { value: 'handoff', key: 'kind.handoff' as const },
   { value: 'cleanup', key: 'kind.cleanup' as const },
+  { value: 'active_listener', key: 'kind.activeListener' as const },
 ];
 
 const statusMeta: Record<string, { colorKey: StatusColorKey; key: 'status.draft' | 'status.enabled' | 'status.disabled' }> = {
@@ -61,6 +67,8 @@ const MISSING = '-';
 
 export function SdlcDetailPage() {
   const { t } = useTranslation('sdlc');
+  const hasListeners = useListenerCapability();
+  const [editVersion, setEditVersion] = useState<number>();
   const { id } = useParams<{ id: string }>();
   const workTypes = new Map<string, string>([['REQUIREMENT', t('workType.requirement')], ['REQ', t('workType.requirement')], ['TASK', t('workType.task')], ['BUG', t('workType.bug')]]);
   const navigate = useNavigate();
@@ -79,6 +87,8 @@ export function SdlcDetailPage() {
   const [infoForm] = Form.useForm();
   const [stepForm] = Form.useForm();
   const humanApprovalRequired = Form.useWatch('humanApprovalRequired', stepForm);
+  const waiting = Form.useWatch('kind', stepForm) === 'active_listener';
+  const listenerDraft: ListenerStepFields | undefined = Form.useWatch('listenerEditor', stepForm);
   const { data: members = [] } = useQuery({
     queryKey: ['workspace-members'], queryFn: listMembers, enabled: stepModalOpen,
   });
@@ -106,7 +116,7 @@ export function SdlcDetailPage() {
   });
 
   const enableMutation = useMutation({
-    mutationFn: () => enableSdlcTemplate(sdlcId),
+    mutationFn: () => enableSdlcTemplate(sdlcId, sdlc?.version),
     onSuccess: () => { invalidate(); message.success(i18n.t('sdlc:status.enabled')); },
   });
 
@@ -154,6 +164,10 @@ export function SdlcDetailPage() {
 
   const steps = [...(sdlc.steps || [])].sort((a, b) => a.stepOrder - b.stepOrder);
   const isEnabled = sdlc.status === 'ENABLED';
+  const previous = editingStep ? steps.filter(row => row.stepOrder < editingStep.stepOrder) : steps;
+  const kindChoices = hasListeners ? kindOptions : kindOptions.filter(row => row.value !== 'active_listener');
+  const lockedKind = Boolean(editingStep?.listenerConfig || listenerDraft?.listenerBindings?.length || listenerDraft?.listenerConfig);
+  const flowHasBindings = steps.some(row => row.listenerConfig || row.listenerBindings?.length);
 
   const handleMoveStep = (index: number, direction: 'up' | 'down') => {
     accessCommand('READ_WRITE', t('commands.reorder'), () => {
@@ -166,6 +180,7 @@ export function SdlcDetailPage() {
 
   const openAddStep = () => {
     accessCommand('READ_WRITE', t('commands.addStep'), () => {
+      setEditVersion(sdlc.version);
       setEditingStep(null);
       stepForm.resetFields();
       stepForm.setFieldsValue({ stepOrder: steps.length + 1, kind: 'analysis', required: true, humanApprovalRequired: false, approvers: ['creator'], askWhenUnclear: false });
@@ -175,7 +190,9 @@ export function SdlcDetailPage() {
 
   const openEditStep = (step: SdlcStep) => {
     accessCommand('READ_WRITE', t('commands.editStep'), () => {
+      setEditVersion(sdlc.version);
       setEditingStep(step);
+      stepForm.resetFields();
       let policy;
       try { policy = JSON.parse(step.gatePolicyJson || '{}'); }
       catch { policy = {}; } // Keep malformed legacy JSON in the editor so it can be corrected.
@@ -196,6 +213,11 @@ export function SdlcDetailPage() {
         required: step.required ?? true,
         timeoutSeconds: step.timeoutSeconds ?? undefined,
         retryBudget: step.retryBudget ?? undefined,
+        listenerEditor: {
+          ...(step.listenerConfig ? { listenerConfig: step.listenerConfig } : {}),
+          ...(step.listenerBindings?.length ? { listenerBindings: step.listenerBindings } : {}),
+          ...(step.code ? { code: step.code } : {}),
+        },
       });
       setStepModalOpen(true);
     });
@@ -204,7 +226,12 @@ export function SdlcDetailPage() {
   const handleStepSubmit = async () => {
     const values = await stepForm.validateFields().catch(() => null);
     if (!values) return;
-    const { humanApprovalRequired, approvers = ['creator'], askWhenUnclear, ...stepValues } = values;
+    const { humanApprovalRequired, approvers = ['creator'], askWhenUnclear, listenerEditor, ...stepValues } = values;
+    if (flowHasBindings || listenerEditor?.listenerBindings?.length || listenerEditor?.listenerConfig) {
+      stepValues.expectedVersion = editVersion;
+      stepValues.idempotencyKey = createUuidV4();
+    }
+    Object.assign(stepValues, listenerEditor);
     const policy = JSON.parse(stepValues.gatePolicyJson || '{}');
     if (humanApprovalRequired) policy.humanApprovalRequired = true;
     else delete policy.humanApprovalRequired;
@@ -239,7 +266,8 @@ export function SdlcDetailPage() {
 
   const stepColumns: ColumnsType<SdlcStep> = [
     { title: '#', width: 44, render: (_, __, idx) => idx + 1 },
-    { title: t('fields.stepName'), dataIndex: 'name', align: 'left', width: 150, render: (v: string) => <span style={{ fontWeight: 600 }}>{v}</span> },
+    { title: t('fields.stepName'), dataIndex: 'name', align: 'left', width: 150, render: (v: string, row) =>
+      <span style={{ fontWeight: 600 }}>{v}<ListenerSummary step={row} /></span> },
     { title: t('fields.kind'), dataIndex: 'kind', width: 110, render: (v: string | null) => {
       const option = kindOptions.find(option => option.value === v);
       return v ? <StatusTag size="sm" label={option ? t(option.key) : v} colorKey={SDLC_KIND_TAG_COLOR[v] ?? 'gray'} /> : MISSING;
@@ -556,7 +584,7 @@ export function SdlcDetailPage() {
               <Input placeholder={t('placeholder.stepName')} />
             </Form.Item>
             <Form.Item name="kind" label={t('fields.stepKind')} style={{ width: 220 }}>
-              <Select allowClear options={kindOptions.map(option => ({ ...option, label: t(option.key) }))} placeholder={t('placeholder.kind')} />
+              <Select allowClear disabled={lockedKind} options={kindChoices.map(option => ({ ...option, label: t(option.key) }))} placeholder={t('placeholder.kind')} />
             </Form.Item>
           </div>
           <Form.Item name="required" label={t('fields.isRequired')} valuePropName="checked">
@@ -583,7 +611,7 @@ export function SdlcDetailPage() {
             extra={t('approval.approversDescription')}>
             <Select mode="multiple" options={approverOptions} optionFilterProp="label" placeholder={t('approval.placeholder')} />
           </Form.Item>}
-          <Form.Item name="instructionMd" label={t('fields.instruction')} rules={[{ required: true, message: t('validation.instruction') }]}>
+          <Form.Item name="instructionMd" label={t('fields.instruction')} rules={[{ required: !waiting, message: t('validation.instruction') }]}>
             <Input.TextArea rows={8} placeholder={t('placeholder.instruction')} />
           </Form.Item>
           <div style={{ display: 'flex', gap: 16 }}>
@@ -614,6 +642,15 @@ export function SdlcDetailPage() {
               <InputNumber min={0} precision={0} />
             </Form.Item>
           </div>
+          {hasListeners && (
+            <Form.Item name="listenerEditor" rules={[{ validator: async (_, draft) => {
+              const error = validateListeners({ ...draft, kind: stepForm.getFieldValue('kind'),
+                timeoutSeconds: stepForm.getFieldValue('timeoutSeconds') }, stepForm.getFieldValue('gatePolicyJson'), previous);
+              if (error) throw new Error(error);
+            } }]}>
+              <ListenerStepEditor previous={previous} wait={waiting} />
+            </Form.Item>
+          )}
         </Form>
       </Modal>
 

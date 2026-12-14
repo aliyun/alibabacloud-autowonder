@@ -80,6 +80,23 @@ public class DispatchWorkflowSnapshotStore {
         }
         Long sourceId = DispatchService.isInteractionDispatchValue(dispatch) && dispatch.getResumeFromDispatchId() != null
                 ? dispatch.getResumeFromDispatchId() : dispatch.getDeliverySourceDispatchId();
+        // Only a server-generated, same-agent wait continuation may inherit this frozen plan.
+        if (sourceId!=null && dispatch.getIdempotencyKey()!=null && dispatch.getIdempotencyKey().startsWith("listener:")) {
+            var original=find(dispatch.getTenantId(),sourceId);
+            if (original!=null && original.workflow().containsKey("listenerWait")) {
+                var previous=dispatches.findById(sourceId);
+                requireSameSubject(dispatch,previous);
+                requireNotFenced(original);
+                if (!Objects.equals(dispatch.getAgentId(),previous.getAgentId())) throw superseded();
+                var workflow=SdlcSnapshotBuilder.resume(new JSONObject(original.workflow()),dispatch.getSdlcStepId());
+                String json=JSON.toJSONString(workflow);
+                dispatch.setAgentVersionId(original.agentVersionId());
+                dispatch.setResumeFromDispatchId(null);
+                dispatch.setResumeMode(null);
+                return new Snapshot(original.roundId(),sourceId,original.sdlcId(),dispatch.getSdlcStepId(),
+                        original.agentVersionId(),json,digest(json),null);
+            }
+        }
         Snapshot captured = capture(dispatch.getTenantId(), dispatch.getSdlcStepId(), dispatch.getAgentId(),
                 dispatch.getAgentVersionId(), sourceId);
         dispatch.setAgentVersionId(captured.agentVersionId());
@@ -125,6 +142,11 @@ public class DispatchWorkflowSnapshotStore {
     public Snapshot capture(long tenantId, Long stepId, Long agentId, Long versionId, Long sourceId) {
         Map<String, Object> workflow = SdlcSnapshotBuilder.build(tenantId, stepId, steps);
         Long flowId = new JSONObject(workflow).getLong("sdlcId");
+        if (workflow.containsKey("listenerProtocol") && jdbc.queryForList(
+                "SELECT id FROM sdlc WHERE tenant_id=? AND id=? AND status IN ('ENABLED','ACTIVE')",
+                Long.class,tenantId,flowId).isEmpty()) {
+            throw com.aliyun.autowonder.listener.ListenerService.inactiveFlow();
+        }
         if (versionId == null && agentId != null) {
             var agent = agents.findById(agentId);
             if (agent != null && Objects.equals(agent.getTenantId(), tenantId)) versionId = agent.getOnlineVersionId();

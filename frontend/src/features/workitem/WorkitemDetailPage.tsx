@@ -18,6 +18,7 @@ import {
   useExecutionControl,
 } from './hooks';
 import { WorkitemHeader } from './components/WorkitemHeader';
+import { ListenerRuns } from '../listener/ListenerRuns';
 import { WorkitemMeta } from './components/WorkitemMeta';
 import { ScheduledStartControl } from './components/ScheduledStartControl';
 import { HumanInterventionAlert } from './components/HumanInterventionBadge';
@@ -352,6 +353,7 @@ export function WorkitemDetailPage() {
           />} />
           </section>
           <HumanInterventionAlert item={workitem} />
+          <ListenerRuns key={id} workitemId={id} canControl={canControlInteraction} />
           <DispatchRequests workitemId={id} artifacts={artifacts} />
           <WorkitemContent
             title={workitem.title}

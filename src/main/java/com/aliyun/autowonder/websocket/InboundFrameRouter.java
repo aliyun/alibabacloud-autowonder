@@ -46,6 +46,8 @@ public class InboundFrameRouter {
     private final AgentConversationService agentConversationService;
     private final DispatchAiUsageService usageService;
     private final RuntimeMcpConnectionTestService runtimeMcpConnectionTestService;
+    @Autowired(required = false)
+    private com.aliyun.autowonder.listener.ListenerGateway listenerGateway;
     private final ExecutorService executorService;
     private ScheduledTaskCapabilityGuard capabilityGuard;
     private ConversationTurnEventService conversationTurnEventService;
@@ -463,6 +465,9 @@ public class InboundFrameRouter {
                             json.getLongValue("conversationId"), json.getString("status"),
                             json.getString("commands"), json.getString("error"));
                 }
+                break;
+            case "LISTENER_QUERY_RESULT":
+                if (listenerGateway != null) listenerGateway.complete(es.getTenantId(), es.getExecutorId(), json);
                 break;
             case "MCP_CONNECTION_TEST_RESULT":
                 if (runtimeMcpConnectionTestService != null) {

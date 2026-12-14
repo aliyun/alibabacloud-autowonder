@@ -3,6 +3,7 @@ package com.aliyun.autowonder.dispatch;
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
 import com.aliyun.autowonder.json.JSON;
+import com.aliyun.autowonder.json.JSONObject;
 import com.aliyun.autowonder.sdlc.SdlcStepDO;
 import com.aliyun.autowonder.sdlc.SdlcStepDao;
 import org.slf4j.Logger;
@@ -51,6 +52,8 @@ final class SdlcSnapshotBuilder {
             row.put("id", String.valueOf(step.getId()));
             row.put("name", step.getName());
             row.put("kind", step.getKind());
+            if (step.getCode() != null && definitions.stream().anyMatch(s -> s != null && "active_listener".equals(s.getKind())))
+                row.put("code", step.getCode());
             row.put("required", step.getRequired() == null || step.getRequired());
             row.put("instruction", step.getInstructionMd());
             row.put("checklist", checklist(step.getChecklistJson()));
@@ -59,11 +62,46 @@ final class SdlcSnapshotBuilder {
             if (step.getRetryBudget() != null) row.put("retryBudget", step.getRetryBudget());
             document.add(row);
         }
+        return segment(result,stepId,document);
+    }
+
+    static Map<String,Object> resume(JSONObject source,Long stepId) {
+        var result=new LinkedHashMap<String,Object>();
+        result.put("sdlcId",source.get("sdlcId"));
+        result.put("workflow",source.get("workflow"));
+        result.put("currentStepId",String.valueOf(stepId));
+        var document=new ArrayList<Map<String,Object>>();
+        document.addAll(source.getJSONArray("listenerPlan").toJavaList(JSONObject.class));
+        return segment(result,stepId,document);
+    }
+
+    private static Map<String,Object> segment(Map<String,Object> result, Long stepId,List<Map<String,Object>> document) {
         if (document.stream().noneMatch(step -> String.valueOf(stepId).equals(step.get("id")))) {
             throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
         }
+        if (document.stream().anyMatch(step -> "active_listener".equals(step.get("kind")))) {
+            // Waiting is a platform boundary. Freeze only the executable segment for this dispatch.
+            int start = 0;
+            while (!String.valueOf(stepId).equals(document.get(start).get("id"))) start++;
+            int end = start;
+            while (end < document.size() && !"active_listener".equals(document.get(end).get("kind"))) end++;
+            if (start == end) throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
+            if (end < document.size()) {
+                Map<String,Object> wait = new LinkedHashMap<>(document.get(end));
+                if (end + 1 < document.size()) wait.put("continueStepId", document.get(end + 1).get("id"));
+                wait.put("previousStepId", document.get(end - 1).get("id"));
+                wait.put("workflowDigest", com.aliyun.autowonder.sdlc.SdlcExecutionSnapshot.sha256(
+                        JSON.toJSONString(document).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                result.put("listenerWait", wait);
+                result.put("listenerPlan",document);
+            }
+            document = new ArrayList<>(document.subList(start,end));
+        }
         result.put("steps", document);
-        result.put("outputContract", Map.of("reviewerHandoffRequired", true));
+        if (result.containsKey("listenerWait") || document.stream().anyMatch(row ->
+                row.get("gatePolicy") instanceof Map<?,?> gate && gate.containsKey("listenerBindings")))
+            result.put("listenerProtocol", "LISTENER_QUERY_V1");
+        result.put("outputContract", Map.of("reviewerHandoffRequired", !result.containsKey("listenerWait")));
         return result;
     }
 

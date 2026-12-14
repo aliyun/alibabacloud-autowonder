@@ -86,6 +86,7 @@
     "bug": "Bug"
   },
   "kind": {
+    "activeListener": "Wait for listener",
     "analysis": "Analysis",
     "implementation": "Implementation",
     "test": "Test",

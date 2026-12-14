@@ -31,6 +31,8 @@ public class DispatchResultCoordinator {
     private final GuidanceService guidance;
     private final InteractionWorkflowService workflows;
     private final ScheduledTaskCapabilityGuard scheduled;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.aliyun.autowonder.listener.ListenerRegistration listenerRegistration;
 
     public DispatchResultCoordinator(DispatchResultStore store, DispatchDao dao, DispatchService dispatches,
             DispatchCheckpointService checkpoints, DispatchPauseService pauses, DispatchRecoveryService recovery,
@@ -168,6 +170,9 @@ public class DispatchResultCoordinator {
             handoffReply.put("reasonCode", result.reasonCode());
             handoffReply.put("message", result.message());
         }
+        if (success && !legacy && listenerRegistration != null && row.executionSourceType() == ExecutionSourceType.WORKITEM
+                && !DispatchService.isInteractionDispatchValue(row))
+            listenerRegistration.capture(row, handoffReply);
         return persist(tenantId, executorId, input, hash, "ACCEPTED", null, handoffReply);
     }
 

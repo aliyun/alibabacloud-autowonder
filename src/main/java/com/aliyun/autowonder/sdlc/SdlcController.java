@@ -99,9 +99,13 @@ public class SdlcController {
     @PostMapping("/{id}/enable")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "启用SDLC流程", actionKey = "access.action.enable_an_sdlc_workflow")
     public Result<SdlcVO> enable(@PathVariable("id") Long id,
-                                 @RequestParam(value = "statusTemplateId", required = false) Long statusTemplateId) {
-        return Result.ok(sdlcService.enable(id, statusTemplateId, currentWorkspaceId(), currentUserId()));
+                                 @RequestParam(value = "statusTemplateId", required = false) Long statusTemplateId,
+                                 @RequestBody(required = false) EnableRequest request) {
+        return Result.ok(sdlcService.enable(id, statusTemplateId, currentWorkspaceId(), currentUserId(),
+                request == null ? null : request.expectedVersion(), request == null ? null : request.idempotencyKey()));
     }
+
+    public record EnableRequest(Integer expectedVersion, String idempotencyKey) {}
 
     @PostMapping("/{id}/disable")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "停用SDLC流程", actionKey = "access.action.disable_an_sdlc_workflow")

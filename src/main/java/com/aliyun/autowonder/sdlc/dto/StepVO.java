@@ -1,5 +1,7 @@
 package com.aliyun.autowonder.sdlc.dto;
 
+import com.aliyun.autowonder.json.JSONArray;
+import com.aliyun.autowonder.json.JSONObject;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -14,6 +16,11 @@ public class StepVO {
     private String instructionMd;
     private String checklistJson;
     private String gatePolicyJson;
+    private JSONArray listenerBindings;
+    private JSONObject listenerConfig;
+    /** Parent workflow revision returned by a versioned step mutation. */
+    private Integer version;
+    private String status;
     private Boolean required;
     private Integer timeoutSeconds;
     private Integer retryBudget;
