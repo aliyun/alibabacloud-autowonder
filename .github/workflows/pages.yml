@@ -7,6 +7,8 @@ on:
       - website/**
       - .github/workflows/pages.yml
   workflow_dispatch:
+  schedule:
+    - cron: '55 * * * *'
 
 permissions:
   contents: read
@@ -16,8 +18,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  stars:
     if: github.repository == 'aliyun/alibabacloud-autowonder' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      count: ${{ steps.lookup.outputs.count }}
+    steps:
+      - name: Check the AutoWonder star count
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! count=$(gh api repos/aliyun/alibabacloud-autowonder --jq .stargazers_count) || [[ ! "$count" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Star count unavailable. No new snapshot will be embedded."
+            exit 0
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+            page=$(curl -fsSL --max-time 20 --retry 2 "$url")
+            if grep -Eq "data-star-updated=\"[0-9]+\">$count</strong>" <<< "$page"; then
+              echo "Published star count is already $count."
+              exit 0
+            fi
+          fi
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: stars
+    if: github.event_name != 'schedule' || needs.stars.outputs.count != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -31,14 +60,11 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
       - name: Embed the latest AutoWonder star count
+        if: needs.stars.outputs.count != ''
         env:
-          GH_TOKEN: ${{ github.token }}
+          COUNT: ${{ needs.stars.outputs.count }}
         run: |
-          if count=$(gh api repos/aliyun/alibabacloud-autowonder --jq .stargazers_count) && [[ "$count" =~ ^[0-9]+$ ]]; then
-            sed -i "s/data-star-updated=\"0\">/data-star-updated=\"$(date +%s000)\">$count/" website/index.html
-          else
-            echo "::warning::Star count unavailable. The portal will use the browser cache or GitHub API."
-          fi
+          sed -i "s/data-star-updated=\"0\">/data-star-updated=\"$(date +%s000)\">$COUNT/" website/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website

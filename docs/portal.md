@@ -14,7 +14,11 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory website
 
 ## GitHub Stars
 
-发布时，工作流将 AutoWonder 官方仓库的 Stars 数量和获取时间写入发布产物。页面优先展示发布时和浏览器缓存中较新的数字，超过 10 分钟后在打开页面或网络恢复时刷新。刷新失败会保留已有数字。如果没有任何可用数据，按钮只显示星标和 Stars，仍可点击前往仓库。
+发布时，工作流将 AutoWonder 官方仓库的 Stars 数量和获取时间写入首页。GitHub Actions 每小时第 55 分钟检查一次，数字变化或页面缺少数字时才重新发布门户。定时查询失败会保留线上版本，下次检查时重试。整个过程不提交代码，也无需发布 AutoWonder 应用。
+
+页面优先展示首页和浏览器缓存中较新的数字，超过 10 分钟后会在打开页面或网络恢复时刷新。刷新失败会保留已有数字。如果没有任何可用数据，按钮只显示星标和 Stars，仍可点击前往仓库。
+
+GitHub 可能延迟调度。公开仓库连续 60 天无活动时，[GitHub 会停用定时工作流](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)。可在 Actions → Publish AutoWonder portal 中重新启用并手动运行。
 
 ## 视频
 
