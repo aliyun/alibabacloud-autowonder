@@ -298,6 +298,27 @@ class McpControllerTest {
     }
 
     @Test
+    void listenerErrorKeepsRpcBusinessCodeAndAddsSafeRecoveryHints() {
+        var tokens = mock(McpAccessTokenService.class);
+        var tools = mock(McpToolService.class);
+        var actor = principal(WorkspaceAccessLevel.READ_WRITE);
+        when(tokens.authenticate(null, "test")).thenReturn(actor);
+        when(tools.call(actor, "autowonder.control_listener_run", Map.of()))
+                .thenThrow(BizException.keyed("VERSION_CONFLICT", "listener.error",
+                        new Object[]{"expectedVersion", "VERSION_CONFLICT"}, "private diagnostic", null));
+        var response = new McpController(tokens, tools, mock(McpSseService.class)).rpc(null, "test",
+                Map.of("id", 1, "method", "tools/call", "params", Map.of(
+                        "name", "autowonder.control_listener_run", "arguments", Map.of())));
+        JsonNode json = new ObjectMapper().valueToTree(response);
+        assertEquals(-32000, json.at("/error/code").asInt());
+        assertEquals("VERSION_CONFLICT", json.at("/error/data/code").asText());
+        assertEquals("expectedVersion", json.at("/error/data/field").asText());
+        assertTrue(json.at("/error/data/retryable").isBoolean());
+        assertTrue(json.at("/error/data/suggestion").isTextual());
+        org.junit.jupiter.api.Assertions.assertFalse(json.toString().contains("private diagnostic"));
+    }
+
+    @Test
     void rpcWrapsListToolResultsInStructuredContentObject() {
         McpAccessTokenService tokenService = mock(McpAccessTokenService.class);
         McpToolService toolService = mock(McpToolService.class);

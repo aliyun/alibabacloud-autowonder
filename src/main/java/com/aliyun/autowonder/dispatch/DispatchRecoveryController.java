@@ -4,6 +4,8 @@ import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
 import com.aliyun.autowonder.common.result.Result;
 import com.aliyun.autowonder.context.AutoWonderContext;
+import com.aliyun.autowonder.listener.ListenerApi;
+import com.aliyun.autowonder.listener.ListenerService;
 import com.aliyun.autowonder.access.WorkspaceAccessLevel;
 import com.aliyun.autowonder.access.RequireWorkspaceAccess;
 import com.aliyun.autowonder.websocket.PresenceManager;
@@ -24,6 +26,8 @@ public class DispatchRecoveryController {
     @org.springframework.beans.factory.annotation.Autowired
     private DispatchRecoveryService recoveryService;
     @org.springframework.beans.factory.annotation.Autowired
+    private ListenerService listenerService;
+    @org.springframework.beans.factory.annotation.Autowired
     private LatestWorkflowRestartService latestWorkflowRestart;
 
     @PostMapping("/{workitemId}/dispatches/{dispatchId}/restart-latest")
@@ -34,7 +38,7 @@ public class DispatchRecoveryController {
 
     @GetMapping("/{workitemId}/recovery")
     public Result<Map<String, Object>> recovery(@PathVariable long workitemId) {
-        return Result.ok(recoveryService.state(currentWorkspaceId(), workitemId));
+        return Result.ok(ListenerApi.recovery(recoveryService, listenerService, currentWorkspaceId(), workitemId));
     }
 
     @PostMapping("/{workitemId}/recovery")

@@ -517,6 +517,7 @@ export const handlers = [
     data: { provider: 'qodercn', models: [], lastSuccessfulAt: null },
     traceId: null,
   })),
+  http.get('/api/listeners/capabilities', () => HttpResponse.json({ success: true, data: { available: false } })),
   http.get('/api/capabilities/scheduled-task', () => {
     return HttpResponse.json({
       success: true,

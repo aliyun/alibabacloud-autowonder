@@ -62,6 +62,8 @@ Alibaba Cloud, then report the access URL and verification results.
 
 For more deployment details, see the [community runtime guide](docs/community/README.md).
 
+To follow review feedback or wait for external jobs, see [Active listeners](docs/community/active-listeners.md).
+
 ## Collaboration Model
 
 Users can collaborate through the native work item platform, supported IM

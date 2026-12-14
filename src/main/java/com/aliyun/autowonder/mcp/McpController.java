@@ -156,8 +156,10 @@ public class McpController {
         } catch (BizException e) {
             // -32000 表示可呈现的业务失败；SYSTEM_ERROR 是服务端内部/依赖故障，按 JSON-RPC 语义报 -32603。
             int code = ErrorCode.SYSTEM_ERROR.getCode().equals(e.getCode()) ? -32603 : -32000;
-            return McpRpcResponse.error(id, code,
+            McpRpcResponse response = McpRpcResponse.error(id, code,
                     SystemMessages.render(e.getMessageKey(), e.getMessageArgs(), e.getMessage()));
+            response.getError().setData(com.aliyun.autowonder.listener.ListenerApi.errorData(e));
+            return response;
         } catch (Exception e) {
             return McpRpcResponse.error(id, -32603, e.getMessage());
         }
