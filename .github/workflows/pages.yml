@@ -7,6 +7,8 @@ on:
       - website/**
       - .github/workflows/pages.yml
   workflow_dispatch:
+  watch:
+    types: [started]
   schedule:
     - cron: '55 * * * *'
 
@@ -46,7 +48,7 @@ jobs:
 
   deploy:
     needs: stars
-    if: github.event_name != 'schedule' || needs.stars.outputs.count != ''
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.stars.outputs.count != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
