@@ -30,6 +30,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+      - name: Embed the latest AutoWonder star count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if count=$(gh api repos/aliyun/alibabacloud-autowonder --jq .stargazers_count) && [[ "$count" =~ ^[0-9]+$ ]]; then
+            sed -i "s/data-star-updated=\"0\">/data-star-updated=\"$(date +%s000)\">$count/" website/index.html
+          else
+            echo "::warning::Star count unavailable. The portal will use the browser cache or GitHub API."
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: website
