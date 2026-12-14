@@ -17,7 +17,7 @@ const selectedTexts = () => Array.from(document.querySelectorAll('.ant-select-se
 
 describe('normalizeTagDraft', () => {
   it('trims, drops blanks and de-duplicates while keeping the first occurrence order', () => {
-    expect(normalizeTagDraft([' 发布 ', '发布', '', '  ', '线上'])).toEqual({ tags: ['发布', '线上'], error: null });
+    expect(normalizeTagDraft([' release ', 'release', '', '  ', 'online'])).toEqual({ tags: ['release', 'online'], error: null });
     expect(normalizeTagDraft(['b', 'a', 'b'])).toEqual({ tags: ['b', 'a'], error: null });
   });
 
@@ -44,32 +44,32 @@ describe('WorkitemTagsEditor', () => {
   it('shows the normalized count and saves trimmed unique tags', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
-    renderEditor({ initialTags: [' 发布 ', '发布', '  '], onSave });
+    renderEditor({ initialTags: [' release ', 'release', '  '], onSave });
 
     expect(screen.getByText('1 / 50')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '保存' }));
-    expect(onSave).toHaveBeenCalledWith(['发布']);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith(['release']);
   });
 
   it('adds a typed tag before saving', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn().mockResolvedValue(undefined);
-    renderEditor({ initialTags: ['发布'], onSave });
+    renderEditor({ initialTags: ['release'], onSave });
 
-    await user.type(screen.getByRole('combobox'), '线上');
+    await user.type(screen.getByRole('combobox'), 'online');
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter', keyCode: 13, which: 13 });
-    await waitFor(() => expect(selectedTexts()).toContain('线上'));
-    await user.click(screen.getByRole('button', { name: '保存' }));
-    expect(onSave).toHaveBeenCalledWith(['发布', '线上']);
+    await waitFor(() => expect(selectedTexts()).toContain('online'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith(['release', 'online']);
   });
 
   it('offers the workspace tags plus current tags as suggestions without duplicates', async () => {
     const user = userEvent.setup();
-    renderEditor({ initialTags: ['发布'], options: ['发布', '线上'] });
+    renderEditor({ initialTags: ['release'], options: ['release', 'online'] });
 
     await user.click(screen.getByRole('combobox'));
-    expect(await screen.findByText('线上', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
-    expect(screen.getAllByText('发布', { selector: '.ant-select-item-option-content' })).toHaveLength(1);
+    expect(await screen.findByText('online', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
+    expect(screen.getAllByText('release', { selector: '.ant-select-item-option-content' })).toHaveLength(1);
   });
 
   it('disables saving and explains an over-long tag', async () => {
@@ -77,8 +77,8 @@ describe('WorkitemTagsEditor', () => {
     const onSave = vi.fn();
     renderEditor({ initialTags: ['x'.repeat(MAX_WORKITEM_TAG_LENGTH + 1)], onSave });
 
-    expect(screen.getByText('单个标签不能超过 64 个字符')).toBeInTheDocument();
-    const save = screen.getByRole('button', { name: '保存' });
+    expect(screen.getByText('Each tag must be at most 64 characters')).toBeInTheDocument();
+    const save = screen.getByRole('button', { name: 'Save' });
     expect(save).toBeDisabled();
     await user.click(save);
     expect(onSave).not.toHaveBeenCalled();
@@ -86,29 +86,29 @@ describe('WorkitemTagsEditor', () => {
 
   it('disables saving and explains too many tags', () => {
     renderEditor({ initialTags: Array.from({ length: MAX_WORKITEM_TAGS + 1 }, (_, index) => `t${index}`) });
-    expect(screen.getByText('最多只能添加 50 个标签')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '保存' })).toBeDisabled();
+    expect(screen.getByText('You can add at most 50 tags')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('keeps the draft and reports the failure when saving is rejected', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn().mockRejectedValue(new Error('标签服务异常'));
-    renderEditor({ initialTags: ['发布'], onSave });
+    const onSave = vi.fn().mockRejectedValue(new Error('Tag service error'));
+    renderEditor({ initialTags: ['release'], onSave });
 
-    await user.click(screen.getByRole('button', { name: '保存' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('标签服务异常')).toBeInTheDocument();
-    expect(selectedTexts()).toContain('发布');
-    expect(screen.getByRole('button', { name: '保存' })).toBeEnabled();
+    expect(await screen.findByText('Tag service error')).toBeInTheDocument();
+    expect(selectedTexts()).toContain('release');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
   it('ignores a second save while the first request is in flight', async () => {
     const user = userEvent.setup();
     let release: (() => void) | undefined;
     const onSave = vi.fn(() => new Promise<void>((resolve) => { release = resolve; }));
-    renderEditor({ initialTags: ['发布'], onSave });
+    renderEditor({ initialTags: ['release'], onSave });
 
-    const save = screen.getByRole('button', { name: '保存' });
+    const save = screen.getByRole('button', { name: 'Save' });
     await user.click(save);
     await user.click(save);
 
@@ -117,8 +117,8 @@ describe('WorkitemTagsEditor', () => {
   });
 
   it('shows the loading state while the parent is saving', () => {
-    renderEditor({ initialTags: ['发布'], saving: true });
-    expect(screen.getByRole('button', { name: '保存' })).toHaveClass('ant-btn-loading');
+    renderEditor({ initialTags: ['release'], saving: true });
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveClass('ant-btn-loading');
   });
 
   it('calls onCancel and omits the action when no cancel handler is given', async () => {
@@ -126,10 +126,10 @@ describe('WorkitemTagsEditor', () => {
     const onCancel = vi.fn();
     const view = renderEditor({ initialTags: [], onCancel });
 
-    await user.click(screen.getByRole('button', { name: /取\s*消/ }));
+    await user.click(screen.getByRole('button', { name: /Cancel/ }));
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     view.rerender(<WorkitemTagsEditor initialTags={[]} onSave={() => undefined} />);
-    expect(screen.queryByRole('button', { name: /取\s*消/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument();
   });
 });

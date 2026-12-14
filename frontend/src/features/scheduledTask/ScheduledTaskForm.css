@@ -1,4 +1,4 @@
-/* 原型 31 新建/编辑调度任务：600px 表单列，分区只靠留白区隔 */
+/* Prototype 31 create/edit scheduled task: 600px form column, sections separated by whitespace only */
 .aw-sched-form { max-width: 600px; }
 html .aw-sched-form .ant-form-item-margin-offset { display: none; }
 .aw-sched-sec + .aw-sched-sec { margin-top: 24px; }

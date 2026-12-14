@@ -8,9 +8,9 @@ import { i18n } from '../src/shared/i18n';
 import { apiClient } from '../src/shared/api/client';
 import { ChiefOfStaff } from '../src/features/chiefOfStaff/ChiefOfStaff';
 
-// 真实 ChiefOfStaff + 内存 stub 平台接口（真实 Chrome）。
-// 粘贴、文件选择、图片校验与发送体全部走产品实现；
-// stub 只记录上传请求并返回确定性图片对象，不模拟 React 行为或校验规则。
+// Real ChiefOfStaff + in-memory stub platform API (real Chrome).
+// Pasting, file selection, image validation and the send body all go through the product implementation;
+// the stub only records upload requests and returns deterministic image objects; it does not simulate React behavior or validation rules.
 const CONVERSATION_ID = 101;
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -33,8 +33,8 @@ declare global {
 window.__e2e = e2e;
 
 const history: E2eTurn[] = [
-  { id: 200, direction: 'IN', content: '历史问题', status: 'SUCCESS', error: null, gmtCreate: '' },
-  { id: 201, direction: 'OUT', content: '历史回答', status: 'SUCCESS', error: null, gmtCreate: '' },
+  { id: 200, direction: 'IN', content: 'Historical question', status: 'SUCCESS', error: null, gmtCreate: '' },
+  { id: 201, direction: 'OUT', content: 'Historical answer', status: 'SUCCESS', error: null, gmtCreate: '' },
 ];
 const sent: E2eTurn[] = [];
 const storedImages = new Map<string, E2eImage>();
@@ -92,7 +92,7 @@ apiClient.defaults.adapter = async config => {
     record.body = body;
     const images = (body.imageIds ?? []).map(id => storedImages.get(id)).filter((image): image is E2eImage => Boolean(image));
     sent.push({ id: 300 + sent.length, direction: 'IN', content: body.content, status: 'SUCCESS', error: null, gmtCreate: '', images });
-    sent.push({ id: 400 + sent.length, direction: 'OUT', content: '已收到图片', status: 'SUCCESS', error: null, gmtCreate: '' });
+    sent.push({ id: 400 + sent.length, direction: 'OUT', content: 'Image received', status: 'SUCCESS', error: null, gmtCreate: '' });
     return respond({});
   }
   throw new Error(`chief-image-upload fixture does not serve: ${method} ${url}`);
@@ -101,9 +101,9 @@ apiClient.defaults.adapter = async config => {
 useAuthStore.getState().setUser({ id: 7, username: 'owner', nickname: 'Owner', email: '' });
 useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'Project', description: '' }, 'ADMIN');
 useAuthStore.setState({ accessLevel: 'ADMIN' });
-// 固定打开内置会话，避免依赖历史列表交互。
+// Pin the built-in conversation open so the test does not depend on history-list interaction.
 try { localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ conversationId: CONVERSATION_ID })); } catch { /* storage may be blocked */ }
-// 内存 WebSocket fixture 需要已认证身份，避免真实网络出口。
+// The in-memory WebSocket fixture needs an authenticated identity to avoid real network egress.
 const claims = btoa(JSON.stringify({ uid: 7, workspace: 1, exp: Math.floor(Date.now() / 1000) + 3600 }));
 useAuthStore.getState().setTokens(`fixture.${claims}.test-only`, 'fixture-refresh');
 

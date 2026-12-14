@@ -42,10 +42,10 @@ describe('FailureHistoryPanel', () => {
   it('summarizes and lists both incident rounds with model, duration, status and final error', () => {
     render(<FailureHistoryPanel history={incidentHistory} testId="failure-history-panel" />);
     const panel = screen.getByTestId('failure-history-panel');
-    expect(within(panel).getByText('失败历史')).toBeInTheDocument();
-    expect(within(panel).getByText('共 2 轮失败')).toBeInTheDocument();
-    expect(within(panel).getByText('第 1 轮')).toBeInTheDocument();
-    expect(within(panel).getByText('第 2 轮')).toBeInTheDocument();
+    expect(within(panel).getByText('Failure history')).toBeInTheDocument();
+    expect(within(panel).getByText('2 failed rounds')).toBeInTheDocument();
+    expect(within(panel).getByText('Round 1')).toBeInTheDocument();
+    expect(within(panel).getByText('Round 2')).toBeInTheDocument();
     expect(within(panel).getAllByText(/routing_preflight · qoder · dmodel .* failed/)).toHaveLength(2);
     expect(within(panel).getByText(/RESOURCE_LIMIT 10605 model_queued Queuing failed/)).toBeInTheDocument();
     expect(within(panel).getByText(/semantic inactivity timeout after 10m0s/)).toBeInTheDocument();
@@ -55,13 +55,13 @@ describe('FailureHistoryPanel', () => {
   it('reveals codes, ids, source and duplicate counts only when expanded', () => {
     render(<FailureHistoryPanel history={incidentHistory} />);
     expect(screen.queryByText('10605')).not.toBeInTheDocument();
-    const roundToggle = screen.getByRole('button', { name: '展开第 1 轮失败详情' });
+    const roundToggle = screen.getByRole('button', { name: 'Expand failure details of round 1' });
     expect(roundToggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(roundToggle);
-    expect(screen.getByRole('button', { name: '收起第 1 轮失败详情' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Collapse failure details of round 1' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('689186f5-a6bd-4816-9fa1-6bff68e7b896')).toBeInTheDocument();
-    expect(screen.getByText('重复 2 次')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '展开第 1 条诊断' }));
+    expect(screen.getByText('Repeated 2 times')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand diagnostic 1' }));
     expect(screen.getByText('10605')).toBeInTheDocument();
     expect(screen.getByText('model_queued')).toBeInTheDocument();
     expect(screen.getByText('RESOURCE_LIMIT')).toBeInTheDocument();
@@ -69,9 +69,9 @@ describe('FailureHistoryPanel', () => {
     expect(screen.getByText('business')).toBeInTheDocument();
     expect(screen.getByText('f203f510-c793-4e82-b64d-18c879abb08c')).toBeInTheDocument();
     expect(screen.getByText('e0a61fb9-725f-4b21-b9ac-ce708c58c054')).toBeInTheDocument();
-    expect(screen.getAllByText('是')).toHaveLength(2);
+    expect(screen.getAllByText('Yes')).toHaveLength(2);
     expect(screen.getByText('Queuing failed')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '收起第 1 条诊断' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse diagnostic 1' }));
     expect(screen.queryByText('10605')).not.toBeInTheDocument();
   });
 
@@ -84,23 +84,23 @@ describe('FailureHistoryPanel', () => {
     expect(panel.textContent).toContain('<img src="x" onerror="alert(1)"> provider said <b>no</b>');
     expect(panel.querySelector('img')).toBeNull();
     expect(panel.querySelector('script')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '展开第 1 轮失败详情' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Expand failure details of round 1' }));
     expect(panel.querySelector('script')).toBeNull();
     expect(panel.textContent).toContain('<script>alert(1)</script> denied');
   });
 
   it('copies a round as plain text including identifiers from the keyboard reachable control', () => {
     render(<FailureHistoryPanel history={incidentHistory} />);
-    const copy = screen.getByRole('button', { name: '复制第 1 轮失败详情' });
+    const copy = screen.getByRole('button', { name: 'Copy failure details of round 1' });
     expect(copy.tagName).toBe('BUTTON');
     fireEvent.click(copy);
     expect(copyTextToClipboard).toHaveBeenCalledTimes(1);
     const text = vi.mocked(copyTextToClipboard).mock.calls[0][0];
-    expect(text).toContain('第 1 轮');
+    expect(text).toContain('Round 1');
     expect(text).toContain('qoder turn failed: RESOURCE_LIMIT 10605 model_queued Queuing failed');
     expect(text).toContain('f203f510-c793-4e82-b64d-18c879abb08c');
     expect(text).toContain('e0a61fb9-725f-4b21-b9ac-ce708c58c054');
-    expect(text).toContain('重复 2 次');
+    expect(text).toContain('Repeated 2 times');
   });
 
   it('surfaces truncation markers only when the bounded payload reports omissions', () => {
@@ -108,9 +108,9 @@ describe('FailureHistoryPanel', () => {
       truncated: true, omittedRounds: 3,
       rounds: [{ attemptIndex: 9, status: 'failed', error: 'kept', diagnosticsTruncated: true, omittedDiagnostics: 4 }],
     }} />);
-    expect(screen.getByTestId('failure-history-truncated')).toHaveTextContent('更早的 3 轮失败已省略');
-    fireEvent.click(screen.getByRole('button', { name: '展开第 9 轮失败详情' }));
-    expect(screen.getByText('该轮另有 4 条诊断已省略')).toBeInTheDocument();
+    expect(screen.getByTestId('failure-history-truncated')).toHaveTextContent('3 earlier failed rounds omitted');
+    fireEvent.click(screen.getByRole('button', { name: 'Expand failure details of round 9' }));
+    expect(screen.getByText('4 more diagnostics omitted in this round')).toBeInTheDocument();
     unmount();
     render(<FailureHistoryPanel history={incidentHistory} />);
     expect(screen.queryByTestId('failure-history-truncated')).not.toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('FailureHistoryPanel', () => {
 
   it('reports a round without diagnostics instead of fabricating details', () => {
     render(<FailureHistoryPanel history={{ rounds: [{ attemptIndex: 1, status: 'failed', error: 'plain failure' }] }} />);
-    fireEvent.click(screen.getByRole('button', { name: '展开第 1 轮失败详情' }));
-    expect(screen.getByText('该轮没有结构化诊断')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand failure details of round 1' }));
+    expect(screen.getByText('No structured diagnostics in this round')).toBeInTheDocument();
   });
 });

@@ -227,7 +227,7 @@ public class McpToolService {
     private static final String GET_DELIVERY_RECOVERY = "autowonder.get_delivery_recovery";
     private static final String LIST_WORKITEM_EXECUTIONS = "autowonder.list_workitem_executions";
     private static final String CONTROL_DELIVERY = "autowonder.control_delivery";
-    // 工作空间初始化（Chief 引导）：模板目录、草稿、预检、批次与就绪检查。
+    // Workspace initialization (Chief guide): template catalog, drafts, pre-checks, batches, and readiness checks.
     private static final String LIST_HARNESS_TEMPLATES = "autowonder.list_harness_templates";
     private static final String GET_HARNESS_TEMPLATE = "autowonder.get_harness_template";
     private static final String PREPARE_WORKSPACE_ONBOARDING = "autowonder.prepare_workspace_onboarding";
@@ -284,7 +284,7 @@ public class McpToolService {
     private static final String UPDATE_EXECUTOR_LAUNCH_CONFIG = "autowonder.update_executor_launch_config";
     private static final String GET_EXECUTOR_MODEL_UPGRADE_POLICY = "autowonder.get_executor_model_upgrade_policy";
     private static final String PREVIEW_EXECUTOR_LAUNCH_COMMAND = "autowonder.preview_executor_launch_command";
-    // 日常协作与配置能力：工单关注、协作查询、环境变量、记忆绑定、小队信息、能力包与执行器只读配置。
+    // Everyday collaboration and configuration capabilities: work item watching, collaboration queries, environment variables, memory binding, squad info, capability packages, and read-only executor configuration.
     private static final String WATCH_WORKITEM = "autowonder.watch_workitem";
     private static final String LIST_WORKITEM_WATCHERS = "autowonder.list_workitem_watchers";
     private static final String GET_WORKITEM_TIMELINE = "autowonder.get_workitem_timeline";
@@ -302,10 +302,10 @@ public class McpToolService {
     private static final String GET_SKILL_PACKAGE_FILE = "autowonder.get_skill_package_file";
     private static final String DOWNLOAD_SKILL_PACKAGE = "autowonder.download_skill_package";
     private static final String TEST_SKILL_CONNECTION = "autowonder.test_skill_connection";
-    /** MCP 响应不承载大文件：能力包下载与单文件内容都在此上限内返回，超限由页面下载。 */
+    /** MCP responses do not carry large files: package downloads and single-file content are returned within this limit; anything larger is downloaded from the page. */
     private static final int MAX_SKILL_PACKAGE_RESPONSE_BYTES = 1024 * 1024;
     private static final int MAX_SKILL_PACKAGE_FILE_CHARS = 256 * 1024;
-    /** 下载前逐条扫描文本条目的预算，保证脱敏检查可完成。 */
+    /** Budget for scanning text entries one by one before download, ensuring the redaction check can complete. */
     private static final int MAX_SKILL_PACKAGE_SCAN_CHARS = 1024 * 1024;
     /**
      * Static half of the executor {@code model} description. {@link #applyExecutorModelDescriptions} appends the
@@ -338,8 +338,9 @@ public class McpToolService {
             CREATE_EXECUTOR, GET_EXECUTOR_TOKEN, DELETE_EXECUTOR, BUILD_EXECUTOR_LAUNCH_COMMAND,
             GET_EXECUTOR_LAUNCH_CONFIG, UPDATE_EXECUTOR_LAUNCH_CONFIG, PREVIEW_EXECUTOR_LAUNCH_COMMAND);
     /**
-     * 受限准备工具：只持久化引导草稿与预检快照，不写业务对象。Chief 平台管家会话令牌等级封顶只读，
-     * 因此显式允许这类会话凭据调用；成员身份、草稿 owner 与工作空间校验仍在服务层执行。
+     * Restricted preparation tools: they only persist guide drafts and pre-check snapshots, never business objects.
+     * Chief Platform assistant conversation tokens are capped at read-only, so these conversation credentials are
+     * explicitly allowed to call them; membership, draft owner, and workspace checks still run in the service layer.
      */
     private static final Set<String> CONVERSATION_PREPARATION_TOOLS = Set.of(
             PREPARE_WORKSPACE_ONBOARDING, PREVIEW_HARNESS_INITIALIZATION, PREVIEW_WORKSPACE_CONFIGURATION,
@@ -586,14 +587,14 @@ public class McpToolService {
                             workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
                     Map.entry(PREVIEW_EXECUTOR_LAUNCH_COMMAND,
                             workspaceTool(WorkspaceAccessLevel.ADMIN)),
-                    // 关注是个人订阅，不授予工单写权限；协作查询与页面详情同级只读。
+                    // Watching is a personal subscription and grants no work item write access; collaboration queries are read-only at the same level as page details.
                     Map.entry(WATCH_WORKITEM, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
                     Map.entry(LIST_WORKITEM_WATCHERS, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
                     Map.entry(GET_WORKITEM_TIMELINE, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
                     Map.entry(GET_WORKITEM_PARTICIPANTS, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
                     Map.entry(GET_WORKITEM_DELIVERY_PROGRESS, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
                     Map.entry(LIST_ENVIRONMENT_VARIABLES, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
-                    // 环境变量新增/修改沿用页面的管理员权限，挂载沿用数字员工编辑权限。
+                    // Creating/updating environment variables keeps the page's admin permission; mounting keeps the agent edit permission.
                     Map.entry(CREATE_ENVIRONMENT_VARIABLE, workspaceTool(WorkspaceAccessLevel.ADMIN)),
                     Map.entry(UPDATE_ENVIRONMENT_VARIABLE, workspaceTool(WorkspaceAccessLevel.ADMIN)),
                     Map.entry(BIND_AGENT_ENVIRONMENT_VARIABLES,
@@ -603,7 +604,7 @@ public class McpToolService {
                     Map.entry(BIND_AGENT_MEMORIES, workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
                     Map.entry(UNBIND_AGENT_MEMORIES, workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
                     Map.entry(UPDATE_SQUAD, workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
-                    // 能力包可见性刻意与 get_skill 一致；连接测试与页面一样要求写权限。
+                    // Package visibility deliberately matches get_skill; connection testing requires write permission just like the page.
                     Map.entry(LIST_SKILL_PACKAGE_FILES, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
                     Map.entry(GET_SKILL_PACKAGE_FILE, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
                     Map.entry(DOWNLOAD_SKILL_PACKAGE, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
@@ -639,7 +640,7 @@ public class McpToolService {
                     Map.entry(CHECK_WORKSPACE_READINESS,
                             workspaceTool(WorkspaceAccessLevel.READ_ONLY)));
 
-    /** 工作空间域工具 → 功能域映射；个人令牌与对话凭据授权时按此检查角色的只读功能。 */
+    /** Workspace-scoped tool → functional domain mapping; personal tokens and conversation credentials check the role's read-only features against this during authorization. */
     private static final Map<String, WorkspaceDomain> TOOL_DOMAINS =
             Map.ofEntries(
                     Map.entry(GET_WORKSPACE_MEMBERSHIP, WorkspaceDomain.WORKSPACE),
@@ -738,7 +739,7 @@ public class McpToolService {
                     Map.entry(LIST_ENVIRONMENT_VARIABLES, WorkspaceDomain.ENVIRONMENT),
                     Map.entry(CREATE_ENVIRONMENT_VARIABLE, WorkspaceDomain.ENVIRONMENT),
                     Map.entry(UPDATE_ENVIRONMENT_VARIABLE, WorkspaceDomain.ENVIRONMENT),
-                    // 挂载端点位于数字员工页，权限域与 bind_agent_repos 一致。
+                    // The mount endpoints live on the agent page; their permission domain matches bind_agent_repos.
                     Map.entry(BIND_AGENT_ENVIRONMENT_VARIABLES, WorkspaceDomain.AGENT),
                     Map.entry(UNBIND_AGENT_ENVIRONMENT_VARIABLES, WorkspaceDomain.AGENT),
                     Map.entry(BIND_AGENT_MEMORIES, WorkspaceDomain.AGENT),
@@ -806,7 +807,7 @@ public class McpToolService {
         });
     }
 
-    /** 域随 sourceType 参数变化的文档工具；默认 ARTIFACT，SCHEDULED_TASK 源为 SCHEDULEDTASK。 */
+    /** Document tools whose domain varies with the sourceType argument; defaults to ARTIFACT, SCHEDULED_TASK sources map to SCHEDULEDTASK. */
     private static final Set<String> DOCUMENT_SOURCE_SCOPED_TOOLS = Set.of(
             UPLOAD_WORKITEM_DOCUMENT, LIST_WORKITEM_DOCUMENTS, DELETE_WORKITEM_DOCUMENT);
 
@@ -878,7 +879,7 @@ public class McpToolService {
     private McpMemoryDocumentAdapter mcpMemoryDocumentAdapter;
     @org.springframework.beans.factory.annotation.Autowired
     private com.aliyun.autowonder.memory.store.PersonalMcpMemoryService personalMcpMemories;
-    /** 字段注入沿用本类既有写法，个人资料查询与成员目录直接复用 Web 端同一份服务实现。 */
+    /** Field injection follows this class's existing style; profile queries and the member directory reuse the same service implementations as the web side. */
     @org.springframework.beans.factory.annotation.Autowired
     private com.aliyun.autowonder.user.UserService userService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -889,13 +890,13 @@ public class McpToolService {
     private ExecutorLaunchCommandService executorLaunchCommandService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ExecutorLaunchConfigService executorLaunchConfigService;
-    /** 字段注入以避免改动既有构造函数签名；缺失时对应工具 fail closed。 */
+    /** Field injection avoids changing existing constructor signatures; when missing, the corresponding tools fail closed. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EnvironmentVariableService environmentVariableService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private SkillConnectionTestService skillConnectionTestService;
 
-    /** 字段注入以避免改动既有构造函数签名；缺失时该工具 fail closed。 */
+    /** Field injection avoids changing existing constructor signatures; when missing, this tool fails closed. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private WorkitemClarificationLaunchService workitemClarificationLaunchService;
 
@@ -1319,9 +1320,9 @@ public class McpToolService {
                         schema(required("sdlcId"), prop("sdlcId", "integer"), prop("stepOrder", "integer"),
                                 prop("name", "string"), prop("kind", "string"), prop("instructionMd", "string"),
                                 prop("checklistJson", "string",
-                                        "Checklist definitions. Conditional items may set allowNotApplicable=true and a non-empty notApplicableWhen; requires upgraded runtime. Do not preset execution status/reason. JSON array, e.g. [\"编译通过\",\"测试通过\"] or [{\"id\":\"cl_0\",\"text\":\"编译通过\",\"checked\":false}]."),
+                                        "Checklist definitions. Conditional items may set allowNotApplicable=true and a non-empty notApplicableWhen; requires upgraded runtime. Do not preset execution status/reason. JSON array, e.g. [\"Build passed\",\"Tests passed\"] or [{\"id\":\"cl_0\",\"text\":\"Build passed\",\"checked\":false}]."),
                                 prop("gatePolicyJson", "string",
-                                        "Gate policy JSON object, e.g. {\"passCriteria\":\"checklist 全部通过且 evidence 目录非空\"}."),
+                                        "Gate policy JSON object, e.g. {\"passCriteria\":\"all checklist items pass and the evidence directory is non-empty\"}."),
                                 prop("required", "boolean"), prop("timeoutSeconds", "integer"),
                                 prop("retryBudget", "integer"), prop("code", "string"),
                                 prop("handlerType", "string"), prop("handlerRoleRef", "string"),
@@ -1333,9 +1334,9 @@ public class McpToolService {
                         schema(required("sdlcId", "stepId"), prop("sdlcId", "integer"), prop("stepId", "integer"),
                                 prop("name", "string"), prop("kind", "string"), prop("instructionMd", "string"),
                                 prop("checklistJson", "string",
-                                        "Checklist definitions. Conditional items may set allowNotApplicable=true and a non-empty notApplicableWhen; requires upgraded runtime. Do not preset execution status/reason. JSON array, e.g. [\"编译通过\",\"测试通过\"] or [{\"id\":\"cl_0\",\"text\":\"编译通过\",\"checked\":false}]."),
+                                        "Checklist definitions. Conditional items may set allowNotApplicable=true and a non-empty notApplicableWhen; requires upgraded runtime. Do not preset execution status/reason. JSON array, e.g. [\"Build passed\",\"Tests passed\"] or [{\"id\":\"cl_0\",\"text\":\"Build passed\",\"checked\":false}]."),
                                 prop("gatePolicyJson", "string",
-                                        "Gate policy JSON object, e.g. {\"passCriteria\":\"checklist 全部通过且 evidence 目录非空\"}."),
+                                        "Gate policy JSON object, e.g. {\"passCriteria\":\"all checklist items pass and the evidence directory is non-empty\"}."),
                                 prop("required", "boolean"), prop("timeoutSeconds", "integer"),
                                 prop("retryBudget", "integer"), prop("code", "string"),
                                 prop("handlerType", "string"), prop("handlerRoleRef", "string"),
@@ -1483,7 +1484,7 @@ public class McpToolService {
                         schema(required("skillId"), prop("skillId", "string"))),
                 tool(LIST_CATEGORIES, "List the project-level capability category tree of the workspace. "
                         + "Categories are ordered by name, then id, using the database collation. Every node carries id, parentId, name, description, version and its full "
-                        + "path string such as \"编码 → 前端 → Vue\".",
+                        + "path string such as \"Code → Frontend → Vue\".",
                         schema(prop("keyword", "string",
                                 "Optional. Only return categories whose name or path contains this keyword."))),
                 tool(GET_CATEGORY, "Get one capability category by id, including its full path.",
@@ -1846,7 +1847,7 @@ public class McpToolService {
                         schema(required("id"),
                                 prop("id", "integer", "Required. Executor id."))),
                 tool(GET_EXECUTOR_LAUNCH_CONFIG, "Read one executor's persisted launch config, the exact row the "
-                        + "page's 启动命令 dialog reads and writes. Values that were never saved come back as null, so "
+                        + "page's Startup command dialog reads and writes. Values that were never saved come back as null, so "
                         + "an executor created before launch config persistence is reported as unconfigured instead of "
                         + "being padded with defaults, and version is the optimistic lock to pass back to "
                         + "autowonder.update_executor_launch_config. Strictly read-only: it never repairs a model the "
@@ -1854,7 +1855,7 @@ public class McpToolService {
                         schema(required("id"),
                                 prop("id", "integer", "Required. Executor id."))),
                 tool(UPDATE_EXECUTOR_LAUNCH_CONFIG, "Update one executor's persisted launch config, the same write "
-                        + "the page's 启动命令 dialog performs. It is a full replace: pass every value you want kept, "
+                        + "the page's Startup command dialog performs. It is a full replace: pass every value you want kept, "
                         + "and an omitted optional value falls back to the default the page pre-fills. version is the "
                         + "optimistic lock from autowonder.get_executor_launch_config; a stale one is reported as a "
                         + "conflict. An invalid value or a model the provider catalog no longer offers fails "
@@ -2269,14 +2270,14 @@ public class McpToolService {
 
     public List<McpToolVO> listTools(
             McpAccessTokenService.Principal principal) {
-        // 工作流会话只有提交这一个工具：它是隔离分析任务，不该拿到项目读写能力。
+        // Workflow conversations get only the submission tool: they are isolated analysis tasks and must not gain project read/write capabilities.
         if (principal != null
                 && principal.credentialType() == McpAccessTokenService.CredentialType.CONVERSATION
                 && squadWorkflowGuard != null
                 && squadWorkflowGuard.isWorkflowConversation(principal.workspaceId(), principal.tokenId())) {
             return List.of(squadWorkflowSubmissionTool());
         }
-        // 重复意图检测会话是隔离分析任务：服务端不提供任何工具，禁止补读正文/评论/附件。
+        // Duplicate-intent detection conversations are isolated analysis tasks: the server provides no tools at all, and reading bodies/comments/attachments is forbidden.
         if (isIntentConversation(principal)) {
             return List.of();
         }
@@ -2330,8 +2331,8 @@ public class McpToolService {
     }
 
     /**
-     * 检测会话只凭已认证 principal 的工作空间与会话 id 判定，绝不信任工具参数里的标记。
-     * 查询失败时保持其他会话的原有目录，不因一次识别失败扩大或收缩通用权限。
+     * Detection conversations are identified solely by the authenticated principal's workspace and conversation id; never trust flags in tool arguments.
+     * On query failure, keep the existing catalog for other conversations; a single identification failure must not widen or shrink general permissions.
      */
     private boolean isIntentConversation(McpAccessTokenService.Principal principal) {
         return principal != null
@@ -2499,7 +2500,7 @@ public class McpToolService {
             throw new BizException(ErrorCode.NO_PERMISSION);
         }
         if (isIntentConversation(principal)) {
-            // 检测会话的目录为空；直接按名称调用同样在服务端拒绝。
+            // The detection conversation's catalog is empty; calling by name directly is likewise rejected server-side.
             throw new BizException(ErrorCode.NO_PERMISSION);
         }
         if (com.aliyun.autowonder.conversation.PlatformActionPlanService.PROPOSE_TOOL.equals(name)) {
@@ -2588,7 +2589,7 @@ public class McpToolService {
             throw new BizException(ErrorCode.NO_PERMISSION, error);
         } catch (com.aliyun.autowonder.memory.store.MemoryDocumentService.MemoryConflictException error) {
             throw BizException.keyed(ErrorCode.CONFLICT, "memory.topic.conflict_refresh", null,
-                    "记忆已被修改，请刷新后重试", error);
+                    "Memory has changed. Refresh and try again.", error);
         } catch (com.aliyun.autowonder.common.error.KeyedIllegalArgumentException error) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, error.getMessageKey(), error.getMessageArgs(),
                     error.getMessage(), error);
@@ -2621,7 +2622,7 @@ public class McpToolService {
         return (int) value;
     }
 
-    /** 会话凭据的受限准备工具：跳过令牌等级与写功能域限制，成员身份仍在上文校验。 */
+    /** Restricted preparation tools for conversation credentials: skip the token-level and write-domain restrictions; membership is still checked above. */
     private boolean restrictedConversationPreparation(McpAccessTokenService.Principal principal, String name) {
         return principal.credentialType() == McpAccessTokenService.CredentialType.CONVERSATION
                 && CONVERSATION_PREPARATION_TOOLS.contains(name);
@@ -2645,7 +2646,7 @@ public class McpToolService {
             if (requestedWorkspaceId != null && requestedWorkspaceId != scopeWorkspaceId) {
                 throw BizException.keyed(ErrorCode.NO_PERMISSION,
                         "mcp.argument.scope_workspace_mismatch", null,
-                        "任务作用域令牌不能访问其他工作空间");
+                        "A task-scoped token cannot access another workspace");
             }
             WorkspaceAccessLevel scopeLevel = principal.accessLevel();
             if (scopeLevel == null) {
@@ -2677,7 +2678,7 @@ public class McpToolService {
         if (requestedWorkspaceId == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "mcp.argument.workspace_required", null,
-                    "工作空间域工具必须传入 workspaceId，可通过 autowonder.list_projects 获取");
+                    "Workspace-scoped tools require workspaceId. Obtain it with autowonder.list_projects");
         }
         WorkspaceAccessLevel memberLevel = workspaceService.activeAccessLevel(
                 requestedWorkspaceId, principal.userId());
@@ -2690,8 +2691,8 @@ public class McpToolService {
     }
 
     /**
-     * 用户身份凭据（个人令牌/对话）按工具实际资源域检查角色的只读功能；机器任务凭据不在此列。
-     * 文档类工具与 REST 入口对齐：工单文档属于 ARTIFACT，定时任务文档属于 SCHEDULEDTASK。
+     * User-identity credentials (personal tokens/conversations) check the role's read-only features against the tool's actual resource domain; machine task credentials are exempt.
+     * Document tools align with the REST entry points: work item documents belong to ARTIFACT, scheduled task documents to SCHEDULEDTASK.
      */
     private void requireDomainWriteAllowed(long workspaceId, long userId, String toolName,
                                       Map<String, Object> args) {
@@ -2731,7 +2732,7 @@ public class McpToolService {
         if (workspaceId <= 0) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "mcp.argument.workspace_id_invalid", null,
-                    "workspaceId 必须是正整数");
+                    "workspaceId must be a positive integer");
         }
         return workspaceId;
     }
@@ -2785,9 +2786,9 @@ public class McpToolService {
                         bool(safeArgs, "pendingDecisionOnly", false), str(safeArgs, "mineScope"),
                         context.workspaceId(), context.userId(),
                         str(safeArgs, "keyword"), str(safeArgs, "tag"),
-                        // 定时工单过滤与创建时间/创建者高级筛选只服务于 Web 工单页，list_workitems 的 MCP 契约保持不变
+                        // Scheduled-workitem filtering and created-time/creator advanced filters serve only the web work item page; the list_workitems MCP contract stays unchanged
                         null, null, null, null,
-                        // tagConditions 仅服务 Web 工单页的标签逻辑条件，MCP 仍只暴露单值 tag
+                        // tagConditions serves only the web work item page's logical tag conditions; MCP still exposes only the single-value tag
                         null,
                         squadIdsRaw,
                         unassignedSquad,
@@ -2959,7 +2960,7 @@ public class McpToolService {
                 yield commentPage(workitemService.listComments(id), safeArgs);
             }
             case START_WORKITEM_CLARIFICATION -> {
-                // 交付派发凭据代表数字人任务，不能代替真实用户发起澄清会话。
+                // Delivery dispatch credentials represent agent tasks and must not start clarification conversations on behalf of real users.
                 if (isDispatchCredential(context) || workitemClarificationLaunchService == null) {
                     throw new BizException(ErrorCode.NO_PERMISSION);
                 }
@@ -3028,8 +3029,8 @@ public class McpToolService {
                 long id = requiredLong(safeArgs, "id");
                 Long dispatchId = lng(safeArgs, "dispatchId");
                 if (isDispatchCredential(context)) {
-                    // dispatch 凭证只能暴露自己所在工单、本轮派发的产物：防止跨工单放大公开面，
-                    // 也防止本轮产物尚未上传时按 name 静默回退到上一轮同名产物
+                    // Dispatch credentials may only expose artifacts of their own work item and this dispatch round: prevents widening the public surface across work items,
+                    // and prevents silently falling back by name to a same-named artifact from the previous round when this round's artifact has not been uploaded yet
                     DispatchDO owner = requireDispatchOwner(context);
                     if (owner.executionSourceType() != ExecutionSourceType.WORKITEM
                             || !Objects.equals(owner.getWorkitemId(), id)
@@ -3042,7 +3043,7 @@ public class McpToolService {
                     if (dispatchId == null || dispatchId <= 0) {
                         throw BizException.keyed(ErrorCode.PARAM_INVALID,
                                 "mcp.argument.pending_share_dispatch_required", null,
-                                "pending 分享需要有效的 dispatchId");
+                                "A pending share requires a valid dispatchId");
                     }
                     yield artifactShareRequestService.request(context.workspaceId(), id, dispatchId,
                             lng(safeArgs, "artifactId"), str(safeArgs, "name"), str(safeArgs, "sha256"));
@@ -3128,7 +3129,7 @@ public class McpToolService {
                     if (!presentAgentUpdateFields(normalized).isEmpty()) {
                         throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                                 "mcp.argument.lifecycle_fields_conflict", null,
-                                "lifecycleAction 与字段更新参数互斥，请只传其中一类");
+                                "lifecycleAction and field updates are mutually exclusive. Provide only one of them");
                     }
                     long workspaceId = context.workspaceId();
                     long userId = context.userId();
@@ -3137,7 +3138,7 @@ public class McpToolService {
                         case "online" -> agentService.online(id, workspaceId, userId);
                         default -> throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                                 "mcp.argument.lifecycle_action_invalid", null,
-                                "lifecycleAction 仅支持 offline/online");
+                                "lifecycleAction supports only offline/online");
                     };
                 }
                 UpdateAgentRequest updateReq = toBean(normalized, UpdateAgentRequest.class);
@@ -3284,7 +3285,7 @@ public class McpToolService {
                 yield Map.of("deleted", true);
             }
             case SET_SKILL_CATEGORY -> {
-                // 取消打标时 categoryId 为 null，Map.of 不接受 null 值
+                // categoryId is null when untagging; Map.of does not accept null values
                 yield java.util.Collections.singletonMap("categoryId", categoryService.setSkillCategory(
                         positiveCategoryId(safeArgs, "skillId", false), requiredNullableCategoryId(safeArgs),
                         context.workspaceId(), context.userId()));
@@ -3436,7 +3437,7 @@ public class McpToolService {
                             requiredLong(safeArgs, "dispatchId"), context.userId());
                     default -> throw BizException.keyed(ErrorCode.CONFLICT,
                             "mcp.argument.recovery_action_invalid", null,
-                            "不支持的恢复操作");
+                            "Unsupported recovery action");
                 };
             }
             case PAUSE_DISPATCH -> {
@@ -3587,7 +3588,7 @@ public class McpToolService {
 
     private <T> T requireExecutorDependency(T dependency) {
         if (dependency == null) {
-            throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "executor.capabilities_unavailable", null, "执行器能力不可用");
+            throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "executor.capabilities_unavailable", null, "Executor capabilities are unavailable.");
         }
         return dependency;
     }
@@ -3602,12 +3603,12 @@ public class McpToolService {
     private com.aliyun.autowonder.harness.HarnessToolService requireHarnessDependency() {
         if (harnessToolService == null) {
             throw BizException.keyed(ErrorCode.HARNESS_TEMPLATE_UNAVAILABLE, "harness.template.unavailable",
-                    null, "工作空间初始化能力不可用");
+                    null, "Workspace initialization capabilities are unavailable.");
         }
         return harnessToolService;
     }
 
-    /** 初始化/配置执行类工具只接受会话凭据，机器任务凭据不能直接触发业务写入。 */
+    /** Initialization/configuration execution tools accept only conversation credentials; machine task credentials must not trigger business writes directly. */
     private void requireConversationCredential(ToolExecutionContext context) {
         if (context.credentialType() != McpAccessTokenService.CredentialType.CONVERSATION) {
             throw new BizException(ErrorCode.NO_PERMISSION);
@@ -3633,7 +3634,7 @@ public class McpToolService {
         request.setContextWindow(str(args, "contextWindow"));
         IssuedExecutorVO issued = requireExecutorDependency(executorService)
                 .create(agentId, request, context.workspaceId(), context.userId());
-        // 令牌等同机器凭据：非管理员凭据不下发，由管理员经 get_executor_token 单独获取。
+        // The token is equivalent to a machine credential: it is not issued to non-admin credentials; admins obtain it separately via get_executor_token.
         String token = context.accessLevel() == WorkspaceAccessLevel.ADMIN ? issued.getToken() : null;
         return new CreatedExecutorVO(issued.getId(), issued.getAgentId(), issued.getName(), token,
                 issued.getClientKind(), issued.getMemoryMode(), issued.getModel(), issued.getReasoningEffort(),
@@ -3657,18 +3658,18 @@ public class McpToolService {
             if (value != null && !String.valueOf(value).isBlank()) {
                 throw BizException.keyed(ErrorCode.EXECUTOR_LAUNCH_CONFIG_OVERRIDE_REJECTED, "executor.launch.override_rejected",
                         new Object[]{field, UPDATE_EXECUTOR_LAUNCH_CONFIG},
-                        field + " 不支持在生成启动命令时临时覆盖，请先调用 " + UPDATE_EXECUTOR_LAUNCH_CONFIG
-                                + " 修改启动配置");
+                        field + " cannot be overridden when generating a startup command. Call " + UPDATE_EXECUTOR_LAUNCH_CONFIG
+                                + " to update startup configuration first");
             }
         }
     }
 
-    /** The same write the page's 启动命令 dialog performs, so both entries validate and persist identically. */
+    /** The same write the page's Startup command dialog performs, so both entries validate and persist identically. */
     private Object updateExecutorLaunchConfig(ToolExecutionContext context, Map<String, Object> args) {
         Long version = lng(args, "version");
         if (version == null) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.launch.version_required",
-                    new Object[]{GET_EXECUTOR_LAUNCH_CONFIG}, "version 必填，取自 " + GET_EXECUTOR_LAUNCH_CONFIG);
+                    new Object[]{GET_EXECUTOR_LAUNCH_CONFIG}, "version is required. Read it from " + GET_EXECUTOR_LAUNCH_CONFIG);
         }
         UpdateExecutorLaunchConfigRequest request = new UpdateExecutorLaunchConfigRequest();
         request.setVersion(version.intValue());
@@ -3697,7 +3698,7 @@ public class McpToolService {
                 .updateConfig(requiredLong(args, "id"), context.workspaceId(), request, context.userId());
     }
 
-    /** 关注是个人订阅：写的是调用者自己的关注关系，因此沿用页面同级只读权限。 */
+    /** Watching is a personal subscription: it writes the caller's own watch relationship, so it keeps the page's same-level read-only permission. */
     private Object watchWorkitem(ToolExecutionContext context, Map<String, Object> args) {
         long workitemId = requiredLong(args, "id");
         String action = requiredString(args, "action");
@@ -3713,7 +3714,7 @@ public class McpToolService {
     private EnvironmentVariableService requireEnvironmentDependency() {
         if (environmentVariableService == null) {
             throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "environment.capabilities_unavailable", null,
-                    "环境变量能力不可用");
+                    "Environment variable capabilities are unavailable.");
         }
         return environmentVariableService;
     }
@@ -3721,12 +3722,12 @@ public class McpToolService {
     private com.aliyun.autowonder.workitem.WorkitemWatcherService requireWorkitemWatchers() {
         if (workitemWatchers == null) {
             throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "workitem.watchers_unavailable", null,
-                    "工单关注能力不可用");
+                    "Workitem watching is unavailable.");
         }
         return workitemWatchers;
     }
 
-    /** 明文只在请求方向出现：服务层加密存储，响应统一返回脱敏 VO。 */
+    /** Plaintext appears only in the request direction: the service layer stores it encrypted, and responses always return redacted VOs. */
     private Object createEnvironmentVariable(ToolExecutionContext context, Map<String, Object> args) {
         CreateEnvironmentVariableRequest request = new CreateEnvironmentVariableRequest();
         request.setName(requiredString(args, "name"));
@@ -3736,7 +3737,7 @@ public class McpToolService {
         return requireEnvironmentDependency().create(context.workspaceId(), context.userId(), request);
     }
 
-    /** updateValue 必须显式给出，与页面表单一致：false 时服务层只更新名称与说明。 */
+    /** updateValue must be given explicitly, matching the page form: when false, the service layer only updates the name and description. */
     private Object updateEnvironmentVariable(ToolExecutionContext context, Map<String, Object> args) {
         long id = requiredLong(args, "id");
         Object updateValueArgument = args.get("updateValue");
@@ -3784,8 +3785,8 @@ public class McpToolService {
     }
 
     /**
-     * 小队更新 SQL 会整体写入名称与说明，所以未传字段先取当前值补齐，
-     * 避免“省略即清空”与工具描述不符。
+     * The squad update SQL writes name and description as a whole, so omitted fields are first filled with their current values,
+     * avoiding "omit means clear", which would contradict the tool description.
      */
     private Object updateSquad(ToolExecutionContext context, Map<String, Object> args) {
         long id = requiredLong(args, "id");
@@ -3826,7 +3827,7 @@ public class McpToolService {
         return squadService.update(id, request, context.workspaceId(), context.userId());
     }
 
-    /** 单文件内容：仅文本、限体积，并用平台脱敏规则判定是否仍含可识别凭证。 */
+    /** Single-file content: text only, size-limited, and checked against the platform redaction rules for recognizable credentials. */
     private Object skillPackageFile(Map<String, Object> args) {
         long skillId = requiredLong(args, "id");
         String path = requiredString(args, "path");
@@ -3834,11 +3835,11 @@ public class McpToolService {
         if (Objects.toString(file.getContent(), "").length() > MAX_SKILL_PACKAGE_FILE_CHARS) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "mcp.skill_package.content_too_large",
                     new Object[]{String.valueOf(MAX_SKILL_PACKAGE_FILE_CHARS)},
-                    "能力包文件内容超过 MCP 单文件上限 " + MAX_SKILL_PACKAGE_FILE_CHARS + " 字符，请在页面查看");
+                    "The package file exceeds the " + MAX_SKILL_PACKAGE_FILE_CHARS + "-character MCP limit. View it on the page.");
         }
         if (RuntimeActionSanitizer.looksSensitive(file.getContent())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "mcp.skill_package.content_sensitive",
-                    new Object[]{path}, "能力包文件包含疑似密钥或凭证，已拒绝返回");
+                    new Object[]{path}, "The package file contains a likely secret or credential, so it is not returned.");
         }
         return file;
     }
@@ -3851,7 +3852,7 @@ public class McpToolService {
         if (bytes.length > MAX_SKILL_PACKAGE_RESPONSE_BYTES) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "mcp.skill_package.download_too_large",
                     new Object[]{String.valueOf(MAX_SKILL_PACKAGE_RESPONSE_BYTES)},
-                    "能力包超过 MCP 单次传输上限 " + MAX_SKILL_PACKAGE_RESPONSE_BYTES + " 字节，请在页面下载");
+                    "The package exceeds the " + MAX_SKILL_PACKAGE_RESPONSE_BYTES + "-byte MCP transfer limit. Download it from the page.");
         }
         assertPackageTextFreeOfSecrets(skill);
         Map<String, Object> result = new LinkedHashMap<>();
@@ -3863,7 +3864,7 @@ public class McpToolService {
         return result;
     }
 
-    /** 逐条扫描包内文本条目；二进制条目在页面上同样不可预览，不作为可返回的文本凭证来源。 */
+    /** Scan the package's text entries one by one; binary entries cannot be previewed on the page either and are not treated as a returnable source of text credentials. */
     private void assertPackageTextFreeOfSecrets(SkillVO skill) {
         var listing = skillPackageService.listPackageFiles(skill);
         int remaining = MAX_SKILL_PACKAGE_SCAN_CHARS;
@@ -3875,13 +3876,13 @@ public class McpToolService {
             String text = Objects.toString(content.getContent(), "");
             if (RuntimeActionSanitizer.looksSensitive(text)) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "mcp.skill_package.content_sensitive",
-                        new Object[]{file.getPath()}, "能力包文本条目包含疑似密钥或凭证，已拒绝下载");
+                        new Object[]{file.getPath()}, "The package text entry contains a likely secret or credential, so the download is refused.");
             }
             remaining -= text.length();
             if (remaining < 0) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "mcp.skill_package.download_unverifiable",
                         new Object[]{String.valueOf(MAX_SKILL_PACKAGE_SCAN_CHARS)},
-                        "能力包文本内容超出安全校验预算，已拒绝下载");
+                        "The package text exceeds the scan budget, so the download is refused.");
             }
         }
     }
@@ -3889,12 +3890,12 @@ public class McpToolService {
     private SkillConnectionTestService requireSkillConnectionDependency() {
         if (skillConnectionTestService == null) {
             throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "skill.connection_test_unavailable", null,
-                    "MCP 连接测试能力不可用");
+                    "MCP connection testing is unavailable.");
         }
         return skillConnectionTestService;
     }
 
-    /** 连接测试的诊断文本与工具描述都经平台脱敏规则处理，不返回请求头或令牌。 */
+    /** Connection-test diagnostic text and tool descriptions both go through the platform redaction rules; request headers and tokens are never returned. */
     private Object testSkillConnection(ToolExecutionContext context, Map<String, Object> args) {
         long skillId = requiredLong(args, "id");
         var result = requireSkillConnectionDependency()
@@ -3937,8 +3938,8 @@ public class McpToolService {
     }
 
     /**
-     * 预览只接受显式版本号；命令由服务层用占位令牌生成，所以任何分支（含 PowerShell 编码）
-     * 都不会带出真实执行器令牌。
+     * Preview accepts only an explicit version; the command is generated by the service layer with a placeholder token,
+     * so no branch (including PowerShell encoding) can leak a real executor token.
      */
     private Object previewExecutorLaunchCommand(ToolExecutionContext context, Map<String, Object> args) {
         Object configArgument = args.get("config");
@@ -3955,7 +3956,7 @@ public class McpToolService {
         }
         if (config.getVersion() == null) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.launch.version_required",
-                    new Object[]{GET_EXECUTOR_LAUNCH_CONFIG}, "version 必填，取自 " + GET_EXECUTOR_LAUNCH_CONFIG);
+                    new Object[]{GET_EXECUTOR_LAUNCH_CONFIG}, "version is required. Read it from " + GET_EXECUTOR_LAUNCH_CONFIG);
         }
         ExecutorLaunchCommandPreviewRequest request = new ExecutorLaunchCommandPreviewRequest();
         request.setConfig(config);
@@ -4025,7 +4026,7 @@ public class McpToolService {
         } catch (DateTimeParseException e) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.iso_timestamp_invalid", new Object[]{key},
-                    key + " 必须是 ISO-8601 时间");
+                    key + " must be an ISO-8601 timestamp");
         }
     }
 
@@ -4036,12 +4037,12 @@ public class McpToolService {
                 || to.getTime() - from.getTime() > 31L * 24 * 60 * 60 * 1000) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.execution_window_invalid", null,
-                    "createdFrom 和 createdTo 必须是有效且不超过 31 天的时间窗口");
+                    "createdFrom and createdTo must define a valid window of at most 31 days");
         }
         Long requestedSize = lng(args, "size");
         if (requestedSize != null && (requestedSize < 1 || requestedSize > 100)) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
-                    "mcp.argument.execution_page_size_invalid", null, "size 必须在 1 到 100 之间");
+                    "mcp.argument.execution_page_size_invalid", null, "size must be between 1 and 100");
         }
         int size = requestedSize == null ? 100 : requestedSize.intValue();
         Date cursorCreatedAt = null;
@@ -4057,7 +4058,7 @@ public class McpToolService {
                     throw new IllegalArgumentException();
             } catch (IllegalArgumentException e) {
                 throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
-                        "mcp.argument.execution_cursor_invalid", null, "cursor 无效或不属于当前时间窗口");
+                        "mcp.argument.execution_cursor_invalid", null, "cursor is invalid or outside the current time window");
             }
         }
         List<DispatchDO> rows = dispatchDao.listWorkitemExecutionsCreatedBetween(
@@ -4086,7 +4087,7 @@ public class McpToolService {
         if (version == null || version < 0 || version > Integer.MAX_VALUE) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.scheduled_version_required", null,
-                    "version 必须提供且不能为负数");
+                    "version is required and must not be negative");
         }
         return version.intValue();
     }
@@ -4108,7 +4109,7 @@ public class McpToolService {
             return ExecutorLaunchConfigService.resolveMaxConcurrentDispatches(
                     new java.math.BigDecimal(value.toString()).intValueExact());
         } catch (NumberFormatException | ArithmeticException e) {
-            throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.launch.concurrency_invalid", null, "maxConcurrentDispatches 必须为 1 到 10 的整数");
+            throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.launch.concurrency_invalid", null, "maxConcurrentDispatches must be an integer from 1 to 10.");
         }
     }
 
@@ -4120,7 +4121,7 @@ public class McpToolService {
         if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.integer_range_invalid", new Object[]{key},
-                    key + " 超出整数范围");
+                    key + " is outside the integer range");
         }
         return value.intValue();
     }
@@ -4139,7 +4140,7 @@ public class McpToolService {
         }
         throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                 "mcp.argument.document_source_invalid", null,
-                "sourceType 仅支持 WORKITEM/SCHEDULED_TASK");
+                "sourceType supports only WORKITEM/SCHEDULED_TASK");
     }
 
     private Object createScheduledTask(ToolExecutionContext context, Map<String, Object> args) {
@@ -4169,7 +4170,7 @@ public class McpToolService {
         return result;
     }
 
-    /** 个人信息查询：读取与 /api/users/me/profile 同一份资料，并补充调用凭据的作用域信息。 */
+    /** Profile query: reads the same profile as /api/users/me/profile and adds the calling credential's scope information. */
     private Map<String, Object> currentUser(ToolExecutionContext context) {
         UserProfileVO profile = userService.getProfile(context.userId());
         Map<String, Object> result = new LinkedHashMap<>();
@@ -4194,12 +4195,12 @@ public class McpToolService {
         if (page < 1 || size < 1 || size > 100) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.member_page_invalid", null,
-                    "page 必须大于 0 且 size 必须在 1-100 之间");
+                    "page must be greater than 0 and size must be between 1 and 100");
         }
         Long userId = lng(args, "userId");
         if (userId != null && userId <= 0) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
-                    "mcp.argument.member_user_invalid", null, "userId 必须是正整数");
+                    "mcp.argument.member_user_invalid", null, "userId must be a positive integer");
         }
         PageResult<MemberVO> members = workspaceService.listMembers(
                 context.workspaceId(), str(args, "keyword"), userId, page, size);
@@ -4219,7 +4220,7 @@ public class McpToolService {
             if (!SCHEDULED_TASK_LIST_STATUSES.contains(status)) {
                 throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                         "mcp.argument.scheduled_status_invalid", null,
-                        "status 仅支持 ACTIVE/PAUSED/EXHAUSTED/ARCHIVED");
+                        "status supports only ACTIVE/PAUSED/EXHAUSTED/ARCHIVED");
             }
         } else {
             status = null;
@@ -4229,7 +4230,7 @@ public class McpToolService {
         if (size < 1 || size > 100 || offset < 0) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.scheduled_page_invalid", null,
-                    "size 必须在 1-100 之间且 offset 不能为负数");
+                    "size must be between 1 and 100 and offset must not be negative");
         }
         var page = requireScheduledTaskDependency(scheduledTaskService).list(context.workspaceId(),
                 status, null, lng(args, "squadId"), str(args, "keyword"), size, offset);
@@ -4320,7 +4321,7 @@ public class McpToolService {
         if (size < 1 || size > 100 || offset < 0) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.scheduled_page_invalid", null,
-                    "size 必须在 1-100 之间且 offset 不能为负数");
+                    "size must be between 1 and 100 and offset must not be negative");
         }
         if (isDispatchCredential(context)) {
             requireDispatchRunOfTask(context, id);
@@ -4355,7 +4356,7 @@ public class McpToolService {
         if (!TRANSITION_SCHEDULED_TASK_ACTIONS.contains(action)) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.scheduled_action_invalid", null,
-                    "action 仅支持 enable/pause/archive/run-now/pause-run/resume-run/cancel-run");
+                    "action supports only enable/pause/archive/run-now/pause-run/resume-run/cancel-run");
         }
         int version = requiredScheduledTaskVersion(args);
         switch (action) {
@@ -4696,7 +4697,7 @@ public class McpToolService {
     private AssignmentActor resolveAgentActor(long agentId, long workspaceId) {
         AgentVO agent = agentService.get(agentId, workspaceId);
         return agent == null || agent.getName() == null || agent.getName().isBlank()
-                ? new AssignmentActor("AGENT", agentId, "数字人", AssignmentActor.AGENT_NAME_FALLBACK)
+                ? new AssignmentActor("AGENT", agentId, "Agent", AssignmentActor.AGENT_NAME_FALLBACK)
                 : AssignmentActor.agent(agentId, agent.getName());
     }
 
@@ -4705,7 +4706,7 @@ public class McpToolService {
         if (!isDispatchCredential(context)) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.memory_dispatch_required", null,
-                    "持久记忆只能由数字人任务维护；人工管理请使用 memory-stores API");
+                    "Persistent memory can only be maintained by Agent tasks. Use the memory-stores API for manual management");
         }
         DispatchDO dispatch = requireDispatchOwner(context);
         if (!MEMORY_SCOPE_AGENT.equals(memoryScope(req.getScope(), MEMORY_SCOPE_AGENT))) {
@@ -4739,7 +4740,7 @@ public class McpToolService {
         if (!isDispatchCredential(context)) {
             throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
                     "mcp.argument.memory_dispatch_required", null,
-                    "持久记忆只能由数字人任务维护；人工管理请使用 memory-stores API");
+                    "Persistent memory can only be maintained by Agent tasks. Use the memory-stores API for manual management");
         }
     }
 
@@ -4816,14 +4817,14 @@ public class McpToolService {
     }
 
     /**
-     * 多文件官方 Skill 走现有包上传能力：文件来自服务端资源包，正文不进行动计划；
-     * 同名已安装时直接复用，不覆盖客户空间中的既有 Skill。
+     * Multi-file official Skills go through the existing package upload capability: files come from server-side resource bundles,
+     * and the body does not go through action plans; an already-installed skill with the same name is reused directly, never overwriting an existing Skill in the customer's workspace.
      */
     private SkillVO installBundledPlatformSkill(PlatformSkillVO skill, ToolExecutionContext context) {
         SkillVO existing = findInstalledPlatformSkill(context.workspaceId(), skill.getName(), skill.getType());
         if (existing == null) {
-            // 包安装后的记录名取自 SKILL.md 清单（与目录 id 一致），按目录名查不到时再按 id 精确匹配，
-            // 避免重复安装重新打包上传、只能靠包 md5 兜底。
+            // After package installation the record name comes from the SKILL.md manifest (matching the catalog id); if lookup by catalog name fails, match exactly by id,
+            // avoiding re-packaging and re-uploading on repeated installs with only the package md5 as fallback.
             existing = findInstalledPlatformSkill(context.workspaceId(), skill.getId(), skill.getType());
         }
         if (existing != null) {
@@ -4843,8 +4844,8 @@ public class McpToolService {
     }
 
     /**
-     * 查找已安装的官方 Skill：先按标准业务类型查，再查历史 CODEX_SKILL 记录，
-     * 让同一空间内已存在的安装直接复用，而不是因类型不同重复落库。
+     * Find an installed official Skill: first query by the standard business type, then by legacy CODEX_SKILL records,
+     * so an existing installation in the same workspace is reused directly instead of being persisted again under a different type.
      */
     private SkillVO findInstalledPlatformSkill(long workspaceId, String name, String type) {
         SkillVO installed = installedPlatformSkill(workspaceId, name, type);
@@ -5214,7 +5215,7 @@ public class McpToolService {
         return workspaceMemberSchema();
     }
 
-    /** MemberVO 与 CurrentMembershipVO 的 JSON 形状一致，成员目录与成员身份共用同一份声明。 */
+    /** MemberVO and CurrentMembershipVO have identical JSON shapes; the member directory and membership share the same schema. */
     private Map<String, Object> workspaceMemberSchema() {
         return schema(prop("userId", "integer", "Member user id."),
                 nullableProp("username", "string", "Login username."),
@@ -5441,9 +5442,9 @@ public class McpToolService {
                 prop("kind", "string", "Step kind."),
                 nullableProp("instructionMd", "string", "Step instruction."),
                 nullableProp("checklistJson", "string",
-                        "Checklist definitions. Conditional items may set allowNotApplicable=true and a non-empty notApplicableWhen; requires upgraded runtime. Do not preset execution status/reason. JSON array, e.g. [\"编译通过\"] or [{\"id\":\"cl_0\",\"text\":\"编译通过\",\"checked\":false}]."),
+                        "Checklist definitions. Conditional items may set allowNotApplicable=true and a non-empty notApplicableWhen; requires upgraded runtime. Do not preset execution status/reason. JSON array, e.g. [\"Build passed\"] or [{\"id\":\"cl_0\",\"text\":\"Build passed\",\"checked\":false}]."),
                 nullableProp("gatePolicyJson", "string",
-                        "Gate policy JSON object, e.g. {\"passCriteria\":\"checklist 全部通过且 evidence 目录非空\"}."),
+                        "Gate policy JSON object, e.g. {\"passCriteria\":\"all checklist items pass and the evidence directory is non-empty\"}."),
                 prop("required", "boolean", "Whether the step is required."),
                 nullableProp("timeoutSeconds", "integer", "Timeout seconds."),
                 nullableProp("retryBudget", "integer", "Retry budget."),
@@ -5549,7 +5550,7 @@ public class McpToolService {
                 nullableProp("categoryId", "integer",
                         "Primary category id; null when the skill is uncategorized."),
                 nullableProp("categoryPath", "string",
-                        "Full category path such as \"编码 → 前端 → Vue\"; null when uncategorized."));
+                        "Full category path such as \"Code → Frontend → Vue\"; null when uncategorized."));
     }
 
     private Map<String, Object> categorySchema() {
@@ -5557,7 +5558,7 @@ public class McpToolService {
                 nullableProp("parentId", "integer", "Parent category id; null for top-level categories."),
                 prop("name", "string", "Category name."),
                 nullableProp("description", "string", "Category description."),
-                prop("path", "string", "Full path such as \"编码 → 前端 → Vue\"."),
+                prop("path", "string", "Full path such as \"Code → Frontend → Vue\"."),
                 prop("version", "integer", "Optimistic lock version."),
                 timestampProp("gmtCreate", "Creation time."),
                 timestampProp("gmtModified", "Last modified time."));
@@ -5683,7 +5684,7 @@ public class McpToolService {
     }
 
     /**
-     * The persisted launch config the page's 启动命令 dialog and the MCP config tools exchange. Every launch value is
+     * The persisted launch config the page's Startup command dialog and the MCP config tools exchange. Every launch value is
      * nullable so an executor that was never configured is reported truthfully instead of being padded with
      * defaults; version is the optimistic lock the next update must carry.
      */
@@ -6301,7 +6302,7 @@ public class McpToolService {
                 .toList();
     }
 
-    /** 可选的正整数数组参数：缺省或空数组视为不筛选；元素必须是与 schema 一致的整数，任一项非法即参数错误。 */
+    /** Optional positive-integer array argument: absent or empty means no filtering; elements must be integers consistent with the schema, and any invalid item is an argument error. */
     private List<Long> optionalPositiveLongList(Map<String, Object> args, String key) {
         Object value = args.get(key);
         if (value == null) {
@@ -6350,7 +6351,7 @@ public class McpToolService {
         }
     }
 
-    /** 打标参数“缺省”与“显式 null”语义不同：缺省报参数错误，显式 null 表示取消打标。 */
+    /** For the tagging argument, "absent" and "explicit null" differ: absent is an argument error, explicit null means untag. */
     private Long requiredNullableCategoryId(Map<String, Object> args) {
         if (!args.containsKey("categoryId")) {
             throw new BizException(ErrorCode.MCP_TOOL_ARGUMENT_INVALID);
@@ -6412,7 +6413,7 @@ public class McpToolService {
     }
 
     /**
-     * 写入成功后附带同名提醒。查重失败只记 ERROR：既不改变成功对象，也不要求调用方确认或重提。
+     * Attach same-name warnings after a successful write. A duplicate-check failure is only logged at ERROR: it neither changes the successful object nor requires the caller to confirm or resubmit.
      */
     private com.aliyun.autowonder.workitem.dto.WorkitemVO attachDuplicateWarnings(
             ToolExecutionContext context, com.aliyun.autowonder.workitem.dto.WorkitemVO workitem) {

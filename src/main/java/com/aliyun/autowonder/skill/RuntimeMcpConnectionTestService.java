@@ -73,7 +73,7 @@ public class RuntimeMcpConnectionTestService {
         Ticket ticket = new Ticket(tenantId, executorId);
         if (!redisManager.set(ticketKey(testId), ticket, RESULT_TTL_SECONDS)) {
             if (origin != null) origin.code = "REQUEST_CREATE_FAILED";
-            throw new IllegalStateException("无法创建 Runtime 测试请求");
+            throw new IllegalStateException("Failed to create the Runtime test request");
         }
         JSONObject frame = new JSONObject(true);
         frame.put("type", "MCP_CONNECTION_TEST");
@@ -107,7 +107,7 @@ public class RuntimeMcpConnectionTestService {
             } catch (RuntimeException e) {
                 LOGGER.error("MCP connection test legacy result is incompatible testId={} redisKey={} tenantId={} executorId={}",
                         testId, resultKey(testId), tenantId, executorId, e);
-                return new SkillConnectionTestResult(false, "测试结果与灰度版本不兼容，请稍后重新测试", null, List.of(), "LEGACY_RESULT_INCOMPATIBLE", null);
+                return new SkillConnectionTestResult(false, "The test result is incompatible with the rolling release; try again later", null, List.of(), "LEGACY_RESULT_INCOMPATIBLE", null);
             }
             if (legacyResult != null) {
                 List<Map<String, Object>> tools = redisManager.get(toolsKey(testId));
@@ -117,10 +117,10 @@ public class RuntimeMcpConnectionTestService {
                 Thread.sleep(50L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                return new SkillConnectionTestResult(false, "连接测试被中断", null, List.of(), "TEST_INTERRUPTED", null);
+                return new SkillConnectionTestResult(false, "Connection test interrupted", null, List.of(), "TEST_INTERRUPTED", null);
             }
         }
-        return new SkillConnectionTestResult(false, "Runtime 未在 " + (waitMillis / 1000) + " 秒内返回；请确认该 Runtime 在线且已更新", null, List.of(), "RUNTIME_WAIT_TIMEOUT", Map.of("seconds", waitMillis / 1000));
+        return new SkillConnectionTestResult(false, "Runtime did not respond within " + (waitMillis / 1000) + " seconds; confirm it is online and updated", null, List.of(), "RUNTIME_WAIT_TIMEOUT", Map.of("seconds", waitMillis / 1000));
     }
 
     public void complete(long tenantId, long executorId, String testId, boolean success, String message,
@@ -152,7 +152,7 @@ public class RuntimeMcpConnectionTestService {
             }
         } catch (Exception e) {
             if (origin != null) origin.code = "DISPATCH_FAILED";
-            throw new IllegalStateException("Runtime MCP 测试下发失败", e);
+            throw new IllegalStateException("Failed to dispatch the Runtime MCP test", e);
         }
     }
 
@@ -180,7 +180,7 @@ public class RuntimeMcpConnectionTestService {
         } catch (RuntimeException e) {
             LOGGER.error("MCP connection test V2 result is invalid testId={} redisKey={}",
                     testId, resultV2Key(testId), e);
-            return new SkillConnectionTestResult(false, "测试结果格式无效，请重新测试", null, List.of(), "INVALID_RESULT", null);
+            return new SkillConnectionTestResult(false, "The test result format is invalid; test again", null, List.of(), "INVALID_RESULT", null);
         }
     }
 

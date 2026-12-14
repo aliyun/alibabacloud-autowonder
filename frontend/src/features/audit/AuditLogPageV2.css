@@ -1,10 +1,10 @@
-/* 审计日志 V2 · 对齐原型 29-audit-logs.html；设计令牌一律走 crystal.css var(--aw-*)。 */
+/* Audit log V2 · aligned with prototype 29-audit-logs.html; all design tokens go through crystal.css var(--aw-*). */
 .audit-page {
   display: flex;
   flex-direction: column;
 }
 
-/* 原型 .count-chip */
+/* Prototype .count-chip */
 .audit-count-chip {
   font-size: 12px;
   color: var(--aw-text-2);
@@ -15,7 +15,7 @@
   white-space: nowrap;
 }
 
-/* 筛选区独立成白卡：原型无外框时控件散落在页头与表格之间，与条数徽标一起收进卡内。 */
+/* The filter area is a standalone white card: without an outer frame in the prototype, controls were scattered between the page head and the table; they are gathered into the card together with the count badge. */
 .audit-filter-card {
   padding: 12px;
   margin-bottom: 12px;
@@ -30,7 +30,7 @@
   gap: 8px;
 }
 
-/* 首行：关键词 + 时间范围 + 条数/重置；次行：维度筛选等宽排列。 */
+/* First row: keyword + time range + count/reset; second row: dimension filters laid out at equal width. */
 .audit-filter-primary,
 .audit-filter-secondary {
   display: flex;
@@ -63,7 +63,7 @@
   max-width: 170px;
 }
 
-/* 原型 .select.on / .range-box.on：激活 = 主色描边 + 5% 主色底。 */
+/* Prototype .select.on / .range-box.on: active = primary-color border + 5% primary-color background. */
 .audit-filter.is-active .ant-select-selector,
 .audit-filter.is-active.ant-select .ant-select-selector,
 .audit-filter.is-active.ant-picker,
@@ -72,7 +72,7 @@
   background-color: rgba(var(--aw-accent-rgb), 0.05) !important;
 }
 
-/* 原型关键词框：无描边灰底；激活时仅 5% 主色底、仍无描边。 */
+/* Prototype keyword box: borderless gray background; when active only a 5% primary-color background, still borderless. */
 .audit-filter-bar .audit-filter-kw.ant-input-affix-wrapper {
   border-color: transparent !important;
   background-color: var(--aw-gray-bg) !important;
@@ -139,7 +139,7 @@
   min-width: 0;
 }
 
-/* 固定列宽后动作/目标/触发事件可能超出列宽：单行截断，完整值走 title。 */
+/* With fixed column widths, action/target/trigger event may overflow the column: truncate to one line, the full value goes into title. */
 .audit-module-action .audit-mono,
 .audit-target,
 .audit-trigger-event .audit-trigger,
@@ -234,7 +234,7 @@
   font-weight: 600;
 }
 
-/* 03b ④ 加载态：表头常驻，正文区居中旋转图标 + 文案，不用 Skeleton。 */
+/* 03b ④ loading state: the header stays, the body area centers a spinning icon + text; no Skeleton. */
 .audit-loading-note {
   display: flex;
   flex-direction: column;
@@ -245,7 +245,7 @@
   font-size: 12px;
 }
 
-/* 原型 .empty-box */
+/* Prototype .empty-box */
 .audit-empty-box {
   display: flex;
   flex-direction: column;
@@ -263,7 +263,7 @@
   color: var(--aw-text-3);
 }
 
-/* 原型 .json-sec / .json-head / .json-box / .jk .js .jn（详情抽屉 JSON 块）。 */
+/* Prototype .json-sec / .json-head / .json-box / .jk .js .jn (detail-drawer JSON block). */
 .audit-json-head {
   display: flex;
   align-items: center;
@@ -307,7 +307,7 @@
   color: var(--aw-accent-text);
 }
 
-/* 深色：标签与风险胶囊保留各自的语义色，只把浅色底换成主题令牌，避免深底上的亮色块 */
+/* Dark mode: tags and risk pills keep their own semantic colors; only the light backgrounds are swapped for theme tokens, avoiding bright blocks on a dark background */
 html[data-appearance=dark] .audit-actor-tag.human { background: var(--aw-primary-weak); color: var(--aw-accent-text); }
 html[data-appearance=dark] .audit-actor-tag.agent { background: var(--aw-warning-bg); color: var(--aw-warning-deep); }
 html[data-appearance=dark] .audit-actor-tag.system { background: var(--aw-success-bg); color: var(--aw-success-deep); }

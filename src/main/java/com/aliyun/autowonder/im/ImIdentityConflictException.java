@@ -42,11 +42,11 @@ public class ImIdentityConflictException extends BizException {
 
     private static String diagnostic(ImIdentityConflictReason reason) {
         if (reason == ImIdentityConflictReason.LEGACY_BINDING_OCCUPIED) {
-            return "该机器人身份已被其他项目空间的旧群聊机器人绑定占用";
+            return "This bot identity is already occupied by a legacy group-chat bot binding in another workspace";
         }
         if (reason == ImIdentityConflictReason.NOTIFY_GROUP_IDENTITY_CONFLICT) {
-            return "通知机器人与群聊机器人必须使用不同的应用身份";
+            return "Notification and group-chat bots must use different application identities";
         }
-        return "该应用身份已被平台群聊机器人使用";
+        return "This application identity is already used by the platform group-chat bot";
     }
 }

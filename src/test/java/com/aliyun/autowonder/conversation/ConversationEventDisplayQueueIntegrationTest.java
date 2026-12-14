@@ -28,16 +28,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 真实 DAO + 本地数据库验证 V083 引入的队列/checkpoint SQL。
+ * Real DAO + local database verification of the queue/checkpoint SQL introduced by V083.
  *
- * <p>覆盖 Mockito 桩覆盖不到的部分：按类别认领与轮转排序、promoteTurn、
- * checkpoint 回卷与静默顺延、高水位/单轮最大原始主键。
+ * <p>Covers what Mockito stubs cannot: claim-by-class with rotation ordering, promoteTurn,
+ * checkpoint wrap-around and quiet postponement, high-water mark / per-turn max raw primary key.
  */
 class ConversationEventDisplayQueueIntegrationTest {
 
     static final long TENANT = 1L;
     static final long CONVERSATION = 2L;
-    /** 必须与 mybatis-conversation-event-display-test-config.xml 的 URL 一致，否则 DAO 与夹具在不同库。 */
+    /** Must match the URL in mybatis-conversation-event-display-test-config.xml, otherwise the DAO and the fixtures live in different databases. */
     static final String JDBC_URL =
             "jdbc:h2:mem:conversation_event_display_it;MODE=MySQL;DB_CLOSE_DELAY=-1";
 
@@ -194,7 +194,7 @@ class ConversationEventDisplayQueueIntegrationTest {
         long now = System.currentTimeMillis();
         insertRaw(7L, 1L, new Timestamp(now));
         insertRaw(8L, 1L, new Timestamp(now - 2L * 60L * 60L * 1000L));
-        // 共享内存库的自增 id 不会因 DELETE 归零，期望值按实际最大主键取值。
+        // Auto-increment ids in the shared in-memory database do not reset on DELETE; take expectations from the actual max primary key.
         Long expectedHighWater = displayDao.maxRawIdForTurn(TENANT, CONVERSATION, 8L);
 
         assertEquals(2, preparation.scanHistoryBatch(200, 500L));
@@ -212,16 +212,17 @@ class ConversationEventDisplayQueueIntegrationTest {
         assertEquals(0L, scan.getLastRawId());
         assertNull(scan.getQuietUntil());
 
-        // 第二轮：无新增可补建 → 回卷后写入 quiet_until。
+        // Second pass: nothing new to backfill → write quiet_until after wrapping around.
         assertEquals(0, preparation.scanHistoryBatch(200, 500L));
         scan = displayDao.findScan(ConversationEventDisplayScanDO.SCAN_KEY_RAW);
         assertNotNull(scan.getQuietUntil());
-        // 第三轮在静默窗口内直接返回，不再扫描主键范围。
+        // The third pass returns immediately inside the quiet window without scanning the primary-key range again.
         assertEquals(0, preparation.scanHistoryBatch(200, 500L));
     }
 
     /**
-     * CR-11：部分发现的历史轮次补建 20 行后仍必须是非终态，剩余事件全部发布后才 READY。
+     * CR-11: a partially discovered historical turn must stay non-terminal after backfilling 20 rows;
+     * READY only after every remaining event is published.
      */
     @Test
     void partiallyDiscoveredTurnStaysNonTerminalUntilEveryRawEventIsPublished() throws Exception {
@@ -233,18 +234,18 @@ class ConversationEventDisplayQueueIntegrationTest {
 
         SummaryPage first = readService.readSummaries(TENANT, CONVERSATION, turnId, null, 100);
         assertEquals("PREPARING", first.preparationStatus());
-        assertEquals(0, countDisplayRows(turnId), "读取不能在请求线程补建");
+        assertEquals(0, countDisplayRows(turnId), "reads must not backfill on the request thread");
         try (var recovery = new ConversationEventDisplayRecovery(preparation, displayDao)) {
             recovery.request(TENANT, CONVERSATION, turnId);
             long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
             while (countDisplayRows(turnId) < 23 && System.nanoTime() < deadline) Thread.sleep(10);
-            assertEquals(23, countDisplayRows(turnId), "后台应自动继续有界批次直到发现完整");
+            assertEquals(23, countDisplayRows(turnId), "the background should keep running bounded batches automatically until discovery is complete");
         }
 
         markAllReady(turnId);
         SummaryPage second = readService.readSummaries(TENANT, CONVERSATION, turnId, null, 100);
-        assertEquals("READY", second.preparationStatus(), "全部后台补建并发布后应追平");
-        assertEquals(23, countDisplayRows(turnId), "再次读取继续补建剩余逻辑键");
+        assertEquals("READY", second.preparationStatus(), "should catch up once everything is backfilled and published in the background");
+        assertEquals(23, countDisplayRows(turnId), "reading again keeps backfilling the remaining logical keys");
 
         markAllReady(turnId);
         SummaryPage third = readService.readSummaries(TENANT, CONVERSATION, turnId, null, 100);

@@ -53,7 +53,7 @@ public class ArtifactShareRequestService {
         if (sha256 == null || !sha256.matches("[0-9a-fA-F]{64}")) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.share_request.digest_required", null,
-                    "分享本轮产物必须提供文件内容的 64 位 SHA-256");
+                    "Sharing an artifact from this dispatch requires its 64-character SHA-256 digest");
         }
         if (artifactId != null) {
             ArtifactDO artifact = artifacts.findWorkitemByTenantAndId(tenantId, artifactId);
@@ -64,7 +64,7 @@ public class ArtifactShareRequestService {
             if (name != null && !logicalPath(name).equals(logicalPath(artifact.getName()))) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID,
                         "artifact.share_request.name_mismatch", null,
-                        "artifactId 与 name 不一致");
+                        "artifactId and name do not match");
             }
             name = artifact.getName();
         }
@@ -81,7 +81,7 @@ public class ArtifactShareRequestService {
                 || !saved.getSha256().equals(request.getSha256())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.share_request.duplicate_content", null,
-                    "本派发同名产物已申请分享另一内容版本，请勿覆盖原申请");
+                    "An artifact with this name has already been requested with different content in this dispatch. Do not overwrite the original request");
         }
         if (DispatchStatus.isTerminal(dispatch.getStatus()) && "PENDING".equals(saved.getStatus())) {
             process(saved.getId());
@@ -178,18 +178,18 @@ public class ArtifactShareRequestService {
         String safe = DaemonArtifactController.sanitizePath(name);
         if (safe == null) throw BizException.keyed(ErrorCode.PARAM_INVALID,
                 "artifact.share_request.path_invalid", null,
-                "无效的产物路径");
+                "Invalid artifact path");
         String logical = ExternalArtifactShareService.logicalName(safe);
         if (logical.isBlank() || logical.length() > 256 || logical.chars().anyMatch(Character::isISOControl)) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
                     "artifact.share_request.path_invalid", null,
-                    "无效的产物路径");
+                    "Invalid artifact path");
         }
         for (String part : logical.split("/", -1)) {
             if (part.isEmpty() || part.equals(".") || part.equals("..")) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID,
                         "artifact.share_request.path_not_canonical", null,
-                        "产物路径必须是规范的 output 相对路径");
+                        "The artifact path must be a canonical path relative to output");
             }
         }
         return logical;

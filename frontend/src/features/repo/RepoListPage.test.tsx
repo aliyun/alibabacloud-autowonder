@@ -25,7 +25,7 @@ describe('RepoListPage', () => {
       http.get('/api/repos', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: [{ id: 1, name: 'auto-wonder', url: 'https://github.com/auto-wonder', defaultBranch: 'main', description: '主仓库', scanStatus: 'DONE', version: 1, gmtCreate: '2026-07-01' }],
+          data: [{ id: 1, name: 'auto-wonder', url: 'https://github.com/auto-wonder', defaultBranch: 'main', description: 'Main repository', scanStatus: 'DONE', version: 1, gmtCreate: '2026-07-01' }],
         });
       }),
     );
@@ -54,7 +54,7 @@ describe('RepoListPage', () => {
             name: 'new-repo',
             url: sshRepoUrl,
             defaultBranch: 'main',
-            description: '新仓库',
+            description: 'New repository',
             scanStatus: 'UNSCANNED',
             version: 0,
             gmtCreate: '2026-07-11',
@@ -65,11 +65,11 @@ describe('RepoListPage', () => {
 
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: /新建仓库/ }));
-    await user.type(screen.getByLabelText('仓库名称'), 'new-repo');
-    await user.type(screen.getByLabelText('仓库地址'), sshRepoUrl);
-    await user.type(screen.getByLabelText('默认分支'), 'main');
-    await user.click(screen.getByRole('button', { name: '创 建' }));
+    await user.click(screen.getByRole('button', { name: /New repository/ }));
+    await user.type(screen.getByLabelText('Repository name'), 'new-repo');
+    await user.type(screen.getByLabelText('Repository URL'), sshRepoUrl);
+    await user.type(screen.getByLabelText('Default branch'), 'main');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(createdPayload).toEqual({
       name: 'new-repo',
@@ -88,14 +88,14 @@ describe('RepoListPage', () => {
 
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: /新建仓库/ }));
-    expect(screen.queryByText(/推荐使用仓库级 SSH Deploy Key/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /New repository/ }));
+    expect(screen.queryByText(/repository-level SSH Deploy Key/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Write access/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('认证方式')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Authentication method')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('SSH Private Key')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('HTTPS Token')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /测试连接/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Test connection/ })).not.toBeInTheDocument();
   });
 
   it('keeps add repo visible but denies opening it for read-only members', async () => {
@@ -112,11 +112,11 @@ describe('RepoListPage', () => {
     );
 
     renderPage('READ_ONLY');
-    const addButton = await screen.findByRole('button', { name: /新建仓库/ });
+    const addButton = await screen.findByRole('button', { name: /New repository/ });
     await userEvent.click(addButton);
 
-    expect(errorSpy).toHaveBeenCalledWith('当前为只读权限，新建仓库需要读写权限');
-    expect(screen.queryByRole('dialog', { name: /新建仓库/ })).not.toBeInTheDocument();
+    expect(errorSpy).toHaveBeenCalledWith('Current access: Read-only access. New repository requires Read and write access.');
+    expect(screen.queryByRole('dialog', { name: /New repository/ })).not.toBeInTheDocument();
     expect(createRequests).toBe(0);
     errorSpy.mockRestore();
   });
@@ -136,12 +136,12 @@ describe('RepoListPage', () => {
 
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: /新建仓库/ }));
-    await user.type(screen.getByLabelText('仓库名称'), 'api-tool-agent/terraform-provider-alicloud');
-    await user.type(screen.getByLabelText('仓库地址'), 'https://github.com/api-tool-agent/terraform-provider-alicloud.git');
-    await user.click(screen.getByRole('button', { name: '创 建' }));
+    await user.click(screen.getByRole('button', { name: /New repository/ }));
+    await user.type(screen.getByLabelText('Repository name'), 'api-tool-agent/terraform-provider-alicloud');
+    await user.type(screen.getByLabelText('Repository URL'), 'https://github.com/api-tool-agent/terraform-provider-alicloud.git');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
 
-    expect(await screen.findByText(/仓库名称必须为单级目录名/)).toBeInTheDocument();
+    expect(await screen.findByText(/Repository name must be a single directory segment/)).toBeInTheDocument();
     expect(screen.getByText(/namespace\/repo-name/)).toBeInTheDocument();
     await waitFor(() => expect(createRequests).toBe(0));
   });
@@ -161,13 +161,13 @@ describe('RepoListPage', () => {
 
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: /新建仓库/ }));
-    await user.type(screen.getByLabelText('仓库名称'), 'terraform-provider-alicloud');
-    await user.type(screen.getByLabelText('仓库地址'), 'https://github.com/api-tool-agent/terraform-provider-alicloud.git');
-    await user.click(screen.getByRole('button', { name: '创 建' }));
+    await user.click(screen.getByRole('button', { name: /New repository/ }));
+    await user.type(screen.getByLabelText('Repository name'), 'terraform-provider-alicloud');
+    await user.type(screen.getByLabelText('Repository URL'), 'https://github.com/api-tool-agent/terraform-provider-alicloud.git');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(createRequests).toBe(1));
-    expect(screen.queryByText(/仓库名称必须为单级目录名/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Repository name must be a single directory segment/)).not.toBeInTheDocument();
   });
 
   it('deletes repo via operations column with confirmation', async () => {
@@ -188,16 +188,16 @@ describe('RepoListPage', () => {
     renderPage();
     const nameLink = await screen.findByRole('link', { name: 'to-delete' });
     expect(nameLink).toHaveAttribute('href', '/repos/42');
-    const deleteBtn = screen.getByRole('button', { name: '删除仓库 to-delete' });
+    const deleteBtn = screen.getByRole('button', { name: 'Delete repository to-delete' });
     await user.click(deleteBtn);
 
-    expect(await screen.findByText(/确认删除仓库/)).toBeInTheDocument();
+    expect(await screen.findByText(/Delete repository/)).toBeInTheDocument();
     const confirmBtn = document.querySelector('.ant-popconfirm .ant-popconfirm-buttons button:last-child') as HTMLButtonElement;
     expect(confirmBtn).toBeTruthy();
     await user.click(confirmBtn);
 
     await waitFor(() => expect(deletedId).toBe(42));
-    expect(successSpy).toHaveBeenCalledWith('仓库已删除');
+    expect(successSpy).toHaveBeenCalledWith('Repository deleted');
     successSpy.mockRestore();
   });
 });

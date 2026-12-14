@@ -33,7 +33,7 @@ const agentsBody = ok([
     latestVersionNo: 1,
     version: 1,
     gmtCreate: '2026-07-01',
-    roleName: '评审工程师',
+    roleName: 'Review engineer',
   },
 ]);
 
@@ -73,12 +73,12 @@ describe('DingTalkBindingPanel', () => {
     );
     renderPanel();
     expect(await screen.findByText('dingkey')).toBeInTheDocument();
-    expect(await screen.findByText('Alpha（评审工程师）')).toBeInTheDocument();
-    // 列表直接展示健康状态，详情抽屉里再给出完整的诊断信息
-    expect(screen.getByText('正常')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '详情' }));
+    expect(await screen.findByText('Alpha (Review engineer)')).toBeInTheDocument();
+    // The list shows health status directly; the detail drawer provides the full diagnostics.
+    expect(screen.getByText('Healthy')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
     const drawer = within(await screen.findByRole('dialog'));
-    expect(await drawer.findByText(/健康: 正常/)).toBeInTheDocument();
+    expect(await drawer.findByText(/Health: Healthy/)).toBeInTheDocument();
     expect(drawer.getByText(/robot_A|dingkey/)).toBeInTheDocument();
   });
 
@@ -113,9 +113,9 @@ describe('DingTalkBindingPanel', () => {
     renderPanel();
 
     expect(await screen.findByText('dingkey')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '详情' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
     const drawer = within(await screen.findByRole('dialog'));
-    expect(await drawer.findByText(/已连接钉钉服务/)).toBeInTheDocument();
+    expect(await drawer.findByText(/Connected to DingTalk/)).toBeInTheDocument();
   });
 
   it('creates a shared group-chat binding, closes the form and never asks for a confirmation', async () => {
@@ -155,17 +155,17 @@ describe('DingTalkBindingPanel', () => {
     );
     renderPanel();
 
-    await user.click(await screen.findByText('新建绑定'));
-    expect(await screen.findByText('先获取群 ID')).toBeInTheDocument();
-    expect(screen.getByText('② 接着输入“群信息”三个字并发送。')).toBeInTheDocument();
-    await user.type(await screen.findByLabelText('群 ID'), 'cid_group');
-    await user.click(screen.getByRole('combobox', { name: '关联数字员工' }));
-    await user.click(await screen.findByText('Alpha（评审工程师）'));
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
+    await user.click(await screen.findByText('New binding'));
+    expect(await screen.findByText('Get the group ID first')).toBeInTheDocument();
+    expect(screen.getByText('② Then type “群信息” and send it.')).toBeInTheDocument();
+    await user.type(await screen.findByLabelText('Group ID'), 'cid_group');
+    await user.click(screen.getByRole('combobox', { name: 'Linked Agent' }));
+    await user.click(await screen.findByText('Alpha (Review engineer)'));
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
     // Saving is enough: the create form closes, the list refreshes and no confirmation step appears.
-    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: '新建绑定' })).not.toBeInTheDocument());
-    expect(screen.queryByRole('dialog', { name: /等待群内确认/ })).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'New binding' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('dialog', { name: /awaiting group confirmation/ })).not.toBeInTheDocument();
     expect(postedBody).toMatchObject({ bindingMode: 'SHARED', groupId: 'cid_group', agentId: 7, status: 'ENABLED' });
     expect(postedBody).not.toHaveProperty('appKey');
   });
@@ -178,11 +178,11 @@ describe('DingTalkBindingPanel', () => {
     );
     renderPanel();
 
-    await user.click(await screen.findByText('新建绑定'));
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
+    await user.click(await screen.findByText('New binding'));
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
-    expect(await screen.findByText('请填写群 ID')).toBeInTheDocument();
-    expect(screen.getByText('请选择关联数字员工')).toBeInTheDocument();
+    expect(await screen.findByText('Enter the group ID')).toBeInTheDocument();
+    expect(screen.getByText('Select a linked Agent')).toBeInTheDocument();
     expect(screen.queryByLabelText('appKey')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('robotCode')).not.toBeInTheDocument();
   });
@@ -216,13 +216,13 @@ describe('DingTalkBindingPanel', () => {
     );
     renderPanel();
 
-    await user.click(await screen.findByRole('button', { name: /编\s*辑/ }));
+    await user.click(await screen.findByRole('button', { name: /Edit/ }));
     expect(screen.getByLabelText('appKey')).toHaveValue('dingkey');
-    expect(screen.getByLabelText('appSecret（留空=不修改）')).toHaveValue('');
-    await user.click(screen.getByText('高级设置（传输方式 / 网关地址 / regionId）'));
+    expect(screen.getByLabelText('appSecret (leave blank to keep existing)')).toHaveValue('');
+    await user.click(screen.getByText('Advanced settings (transport / gateway / regionId)'));
     expect(screen.getAllByText('Stream').length).toBeGreaterThan(0);
     expect(screen.getByPlaceholderText(DINGTALK_DEFAULT_BASE_URL)).toBeInTheDocument();
-    expect(screen.queryByLabelText('群 ID')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Group ID')).not.toBeInTheDocument();
   });
 
   it('saves shared edits with the row version from the list', async () => {
@@ -252,9 +252,9 @@ describe('DingTalkBindingPanel', () => {
     renderPanel();
 
     await screen.findByText('cid_versioned');
-    await user.click(screen.getByRole('button', { name: /编\s*辑/ }));
-    const drawer = within(await screen.findByRole('dialog', { name: '编辑绑定' }));
-    await user.click(drawer.getByRole('button', { name: /保\s*存/ }));
+    await user.click(screen.getByRole('button', { name: /Edit/ }));
+    const drawer = within(await screen.findByRole('dialog', { name: 'Edit binding' }));
+    await user.click(drawer.getByRole('button', { name: /Save/ }));
 
     await vi.waitFor(() => expect(savedBody).toMatchObject({
       bindingMode: 'SHARED',
@@ -294,11 +294,11 @@ describe('DingTalkBindingPanel', () => {
 
     await screen.findByText('cid_row_delete');
     const target = screen.getByText('cid_row_delete').closest('tr') as HTMLElement;
-    await user.click(within(target).getByRole('button', { name: /删\s*除/ }));
+    await user.click(within(target).getByRole('button', { name: /Delete/ }));
     const popup = within(await screen.findByRole('tooltip'));
-    expect(popup.getByText('确认删除该绑定？')).toBeInTheDocument();
-    expect(popup.getByText('删除该绑定会立即停止其群聊服务，且不可恢复。')).toBeInTheDocument();
-    await user.click(popup.getByRole('button', { name: '删除绑定' }));
+    expect(popup.getByText('Delete this binding?')).toBeInTheDocument();
+    expect(popup.getByText('Deleting this binding stops its group-chat service immediately and cannot be undone.')).toBeInTheDocument();
+    await user.click(popup.getByRole('button', { name: 'Delete binding' }));
 
     await vi.waitFor(() => expect(deleted).toBe(1));
     await vi.waitFor(() => expect(screen.queryByText('cid_row_delete')).not.toBeInTheDocument());
@@ -333,9 +333,9 @@ describe('DingTalkBindingPanel', () => {
 
     await screen.findByText('cid_keep');
     const target = screen.getByText('cid_keep').closest('tr') as HTMLElement;
-    await user.click(within(target).getByRole('button', { name: /删\s*除/ }));
+    await user.click(within(target).getByRole('button', { name: /Delete/ }));
     const popup = within(await screen.findByRole('tooltip'));
-    await user.click(popup.getByRole('button', { name: /取\s*消/ }));
+    await user.click(popup.getByRole('button', { name: /Cancel/ }));
 
     expect(deleted).toBe(0);
     expect(screen.getByText('cid_keep')).toBeInTheDocument();
@@ -369,12 +369,12 @@ describe('DingTalkBindingPanel', () => {
     renderPanel();
 
     await screen.findByText('cid_delete');
-    await user.click(screen.getByRole('button', { name: '详情' }));
-    const detail = within(await screen.findByRole('dialog', { name: '绑定详情' }));
+    await user.click(screen.getByRole('button', { name: 'Details' }));
+    const detail = within(await screen.findByRole('dialog', { name: 'Binding details' }));
     expect(detail.getByText('cid_delete')).toBeInTheDocument();
-    await user.click(detail.getByRole('button', { name: '删除绑定' }));
+    await user.click(detail.getByRole('button', { name: 'Delete binding' }));
     const confirm = await screen.findByRole('tooltip');
-    await user.click(within(confirm).getByRole('button', { name: '删除绑定' }));
+    await user.click(within(confirm).getByRole('button', { name: 'Delete binding' }));
 
     await vi.waitFor(() => expect(deleted).toBe(1));
   });
@@ -409,11 +409,11 @@ describe('DingTalkBindingPanel', () => {
 
     await screen.findByText('cid_read_only');
     const target = screen.getByText('cid_read_only').closest('tr') as HTMLElement;
-    await user.click(within(target).getByRole('button', { name: /删\s*除/ }));
+    await user.click(within(target).getByRole('button', { name: /Delete/ }));
     const popup = within(await screen.findByRole('tooltip'));
-    await user.click(popup.getByRole('button', { name: '删除绑定' }));
+    await user.click(popup.getByRole('button', { name: 'Delete binding' }));
 
-    expect(await screen.findByText('当前为只读权限，删除绑定需要管理员权限')).toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read-only access. Delete binding requires Administrator access.')).toBeInTheDocument();
     expect(deleted).toBe(0);
   });
 
@@ -440,10 +440,10 @@ describe('DingTalkBindingPanel', () => {
     renderPanel();
 
     await screen.findByText('legacy-app');
-    await user.click(screen.getByRole('button', { name: '详情' }));
-    const detail = within(await screen.findByRole('dialog', { name: '绑定详情' }));
-    expect(detail.getByText('无群 ID（按应用身份接入）')).toBeInTheDocument();
-    expect(detail.queryByText('群确认')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Details' }));
+    const detail = within(await screen.findByRole('dialog', { name: 'Binding details' }));
+    expect(detail.getByText('No group ID (bound by application identity)')).toBeInTheDocument();
+    expect(detail.queryByText('Group confirmation')).not.toBeInTheDocument();
   });
 
   it('keeps create visible but blocks non-admin users before opening the drawer', async () => {
@@ -455,12 +455,12 @@ describe('DingTalkBindingPanel', () => {
     );
     renderPanel();
 
-    const createButton = await screen.findByRole('button', { name: /新建绑定/ });
+    const createButton = await screen.findByRole('button', { name: /New binding/ });
     expect(createButton).toBeEnabled();
     await user.click(createButton);
 
-    expect(screen.queryByRole('dialog', { name: '新建绑定' })).not.toBeInTheDocument();
-    expect(await screen.findByText('当前为只读权限，新建钉钉绑定需要管理员权限')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'New binding' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read-only access. Create DingTalk binding requires Administrator access.')).toBeInTheDocument();
   });
   it('opens the existing same-group binding after an uncertain create instead of creating again', async () => {
     const user = userEvent.setup();
@@ -498,13 +498,13 @@ describe('DingTalkBindingPanel', () => {
     );
     renderPanel();
     await screen.findByText('cid_group');
-    await user.click(screen.getByText('新建绑定'));
-    await user.type(await screen.findByLabelText('群 ID'), 'cid_group');
-    await user.click(screen.getByRole('combobox', { name: '关联数字员工' }));
-    await user.click(await screen.findByText('Alpha（评审工程师）', { selector: '.ant-select-item-option-content' }));
-    await user.click(screen.getByRole('button', { name: /保\s*存/ }));
+    await user.click(screen.getByText('New binding'));
+    await user.type(await screen.findByLabelText('Group ID'), 'cid_group');
+    await user.click(screen.getByRole('combobox', { name: 'Linked Agent' }));
+    await user.click(await screen.findByText('Alpha (Review engineer)', { selector: '.ant-select-item-option-content' }));
+    await user.click(screen.getByRole('button', { name: /Save/ }));
 
-    const detail = within(await screen.findByRole('dialog', { name: '绑定详情' }));
+    const detail = within(await screen.findByRole('dialog', { name: 'Binding details' }));
     expect(detail.getByText('cid_group')).toBeInTheDocument();
     expect(posts).toBe(1);
   });
@@ -515,23 +515,23 @@ it('refreshes memoized binding labels and open drawer role options while preserv
   const { i18n } = await import('@/shared/i18n');
   const { act } = await import('@testing-library/react');
   useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'ADMIN');
-  const agents = [{ ...agentsBody.data[0], name: '<em>员工</em>', roleName: '测试工程师', roleCode: 'QA' },
-    { ...agentsBody.data[0], id: 8, name: '用户员工', roleName: '<b>用户角色</b>', roleCode: 'constructor' }];
+  const agents = [{ ...agentsBody.data[0], name: '<em>Agent</em>', roleName: '测试工程师', roleCode: 'QA' },
+    { ...agentsBody.data[0], id: 8, name: 'User agent', roleName: '<b>User role</b>', roleCode: 'constructor' }];
   server.use(
     http.get('/api/agents', () => HttpResponse.json(ok(agents))),
     http.get('/api/integrations/dingtalk/bindings', () => HttpResponse.json(ok([{ id: 1, robotCode: 'robot_A', agentId: 7, status: 'ENABLED', transportMode: 'STREAM' }]))),
   );
   const { container } = renderPanel();
-  await screen.findByText('<em>员工</em>（测试工程师）');
-  await userEvent.click(screen.getByRole('button', { name: /新建绑定/ }));
-  await userEvent.click(screen.getByRole('combobox', { name: '关联数字员工' }));
+  await screen.findByText('<em>Agent</em> (QA engineer)');
+  await userEvent.click(screen.getByRole('button', { name: /New binding/ }));
+  await userEvent.click(screen.getByRole('combobox', { name: 'Linked Agent' }));
   await act(async () => { await i18n.changeLanguage('en-US'); });
   try {
-    expect(screen.getAllByText('<em>员工</em> (QA engineer)').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('用户员工 (<b>用户角色</b>)')).toBeInTheDocument();
+    expect(screen.getAllByText('<em>Agent</em> (QA engineer)').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('User agent (<b>User role</b>)')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Linked Agent' })).toHaveAttribute('id', 'agentId');
     expect(container.querySelector('em')).toBeNull();
     await act(async () => { await i18n.changeLanguage('zh-CN'); });
-    expect(screen.getAllByText('<em>员工</em>（测试工程师）').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('<em>Agent</em> (QA engineer)').length).toBeGreaterThanOrEqual(2);
   } finally { await act(async () => { await i18n.changeLanguage('zh-CN'); }); }
 });

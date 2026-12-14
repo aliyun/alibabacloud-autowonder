@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 /** Human topic operations; the existing runtime document protocol is unchanged. */
 @RestController
 @RequestMapping("/api/memory-stores")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "维护记忆", actionKey = "access.action.maintain_memory")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "maintain memory", actionKey = "access.action.maintain_memory")
 public class MemoryTopicController {
     private final MemoryTopicService topics;
 
@@ -25,7 +25,7 @@ public class MemoryTopicController {
 
     @ExceptionHandler(MemoryDocumentService.MemoryConflictException.class)
     public ResponseEntity<Result<Void>> conflict(MemoryDocumentService.MemoryConflictException error) {
-        return ResponseEntity.status(409).body(Result.failKeyed(ErrorCode.CONFLICT.getCode(), "memory.topic.conflict_refresh", null, "记忆已被修改，请刷新后重试", null));
+        return ResponseEntity.status(409).body(Result.failKeyed(ErrorCode.CONFLICT.getCode(), "memory.topic.conflict_refresh", null, "Memory has changed. Refresh and try again.", null));
     }
 
     @ExceptionHandler(MemoryStoreApplicationService.MemoryAccessDeniedException.class)

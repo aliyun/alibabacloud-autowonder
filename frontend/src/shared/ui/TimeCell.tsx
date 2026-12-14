@@ -4,7 +4,7 @@ import { formatDateTime } from '@/shared/i18n/format';
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
 const TIME_OPTIONS: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', hour12: false };
 
-/** 日期正文 + 时间微字两行，表格时间列共用；空值/非法值显示「-」。inline 时渲染为行内两行（tag 旁的时间副信息）。 */
+/** Two lines: date body + small time text, shared by table time columns; empty/invalid values show "-". With inline, renders as two inline lines (secondary time info beside a tag). */
 export function TimeCell({ value, inline }: { value: string | null | undefined; inline?: boolean }) {
   useTranslation();
   if (!value) return '-';

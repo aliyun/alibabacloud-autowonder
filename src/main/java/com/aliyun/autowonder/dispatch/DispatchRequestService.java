@@ -81,33 +81,33 @@ public class DispatchRequestService {
         if (input == null || !Set.of("INPUT", "APPROVAL").contains(Objects.toString(input.kind(), ""))
                 || input.key() == null || !input.key().matches("[A-Za-z0-9_.:-]{1,191}")
                 || input.message() == null || input.message().isBlank() || input.message().length() > 1024
-                || input.stepAttempt() < 1 || input.stepId() == null || input.stepId().isBlank()) invalid("dispatch_request.invalid_request", "请求类型、标识、步骤尝试和问题内容不能为空");
+                || input.stepAttempt() < 1 || input.stepId() == null || input.stepId().isBlank()) invalid("dispatch_request.invalid_request", "A valid request type, key, step attempt, and question are required.");
         var initial = d.getSdlcStepId() == null ? null : steps.findById(d.getSdlcStepId());
         com.aliyun.autowonder.sdlc.SdlcStepDO step = null;
         if (initial != null) {
             try { step = steps.findById(Long.parseLong(input.stepId())); }
-            catch (RuntimeException e) { throw BizException.keyed(ErrorCode.PARAM_INVALID, "dispatch_request.invalid_step", null, "无效步骤", e); }
+            catch (RuntimeException e) { throw BizException.keyed(ErrorCode.PARAM_INVALID, "dispatch_request.invalid_step", null, "The step is invalid.", e); }
             if (step == null || !Objects.equals(step.getTenantId(), d.getTenantId())
-                    || !Objects.equals(initial.getSdlcId(), step.getSdlcId())) invalid("dispatch_request.step_not_in_flow", "步骤不属于当前执行流程");
+                    || !Objects.equals(initial.getSdlcId(), step.getSdlcId())) invalid("dispatch_request.step_not_in_flow", "The step does not belong to the current workflow.");
         }
         var policy = step == null || step.getGatePolicyJson() == null ? null : JSON.parseObject(step.getGatePolicyJson());
         if ("APPROVAL".equals(input.kind())) {
             if (policy == null || !Boolean.TRUE.equals(policy.getBoolean("humanApprovalRequired"))
                     || input.context() == null || !Objects.toString(input.context().get("fingerprint"), "").matches("[0-9a-f]{64}")) {
-                invalid("dispatch_request.approval_not_configured", "步骤未配置人工确认或缺少产物版本");
+                invalid("dispatch_request.approval_not_configured", "Human approval is not configured for this step, or the artifact version is missing.");
             }
         }
         if ("INPUT".equals(input.kind()) && (policy == null || !Boolean.TRUE.equals(policy.getBoolean("askWhenUnclear")))) {
-            invalid("dispatch_request.human_input_disabled", "当前步骤未开启询问用户；请按已有事实继续，缺少必要事实时报告阻塞，不得发起问答");
+            invalid("dispatch_request.human_input_disabled", "Human input is disabled for this step. Continue with known facts, or report a blocker if required facts are missing. Do not ask the user.");
         }
         if ("INPUT".equals(input.kind()) && (input.schema() == null || !"object".equals(input.schema().getString("type"))
                 || input.schema().getJSONObject("properties") == null || input.schema().getJSONObject("properties").isEmpty())) {
-            invalid("dispatch_request.schema_required", "问题必须提供包含字段的 object 类型表单 schema");
+            invalid("dispatch_request.schema_required", "The question must provide an object form schema with fields.");
         }
         String body = JSON.toJSONString(input);
-        if (body.length() > 32768) invalid("dispatch_request.request_too_large", "请求内容过大");
+        if (body.length() > 32768) invalid("dispatch_request.request_too_large", "The request is too large.");
         int timeout = input.timeoutSeconds() == 0 ? 30 * 60 : input.timeoutSeconds();
-        if (timeout < 1 || timeout > 30 * 60) invalid("dispatch_request.timeout_out_of_range", "等待超时超出允许范围");
+        if (timeout < 1 || timeout > 30 * 60) invalid("dispatch_request.timeout_out_of_range", "The wait timeout is outside the allowed range.");
         Timestamp expiresAt = "APPROVAL".equals(input.kind()) ? null
                 : new Timestamp(System.currentTimeMillis() + timeout * 1000L);
         String stepName = step.getName();
@@ -119,7 +119,7 @@ public class DispatchRequestService {
             if (existing != null) {
                 JSONObject original = new JSONObject(existing.body());
                 for (String field : List.of("stepName", "stepNameKind", "approvers")) original.remove(field);
-                if (!Objects.equals(existing.kind(), input.kind()) || !Objects.equals(original, JSON.parseObject(body))) conflict("dispatch_request.key_conflict", "请求标识已用于其他内容");
+                if (!Objects.equals(existing.kind(), input.kind()) || !Objects.equals(original, JSON.parseObject(body))) conflict("dispatch_request.key_conflict", "The request key is already used for different content.");
                 return existing;
             }
             JSONObject enriched = JSON.parseObject(body);
@@ -132,7 +132,7 @@ public class DispatchRequestService {
                     String name = user == null ? null : user.getNickname();
                     if ((name == null || name.isBlank()) && user != null) name = user.getUsername();
                     return name == null || name.isBlank()
-                            ? Map.of("userId", id, "name", "用户 " + id, "nameKind", "USER_ID")
+                            ? Map.of("userId", id, "name", "User " + id, "nameKind", "USER_ID")
                             : Map.of("userId", id, "name", name);
                 }).toList());
             } else if ("INPUT".equals(input.kind())) {
@@ -206,7 +206,7 @@ public class DispatchRequestService {
         List<Long> resolved = members.listByTenant(d.getTenantId()).stream().filter(DispatchRequestService::canWrite)
                 .filter(m -> ids.contains(m.getUserId()) || IdentityTags.fromJson(m.getIdentityTags()).stream().anyMatch(tags::contains))
                 .map(WorkspaceMemberDO::getUserId).distinct().toList();
-        if (resolved.isEmpty()) invalid("dispatch_request.no_approvers", "没有可审批的工作空间成员，请检查步骤审批人配置及成员写权限");
+        if (resolved.isEmpty()) invalid("dispatch_request.no_approvers", "No workspace members can approve this step. Check the approver configuration and member write access.");
         return resolved;
     }
 
@@ -215,7 +215,7 @@ public class DispatchRequestService {
             return false;
         }
         String level = Objects.toString(member.getAccessLevel(), "");
-        // 管理员的功能权限与指定审批人名单是两个独立约束：此处只判断角色写权限。
+        // An administrator's functional permissions and the designated approver list are two independent constraints: only the role's write access is checked here.
         if ("ADMIN".equals(level)) {
             return true;
         }
@@ -242,20 +242,20 @@ public class DispatchRequestService {
                 + "WHERE r.tenant_id=? AND d.workitem_id=? AND r.id=? AND r.kind<>'EXTERNAL'" + workitemSourceFilter() + " AND d.is_deleted=0",
                 MAPPER, workspaceId, workitemId, id).stream().findFirst()
                 .orElseThrow(() -> new BizException(ErrorCode.NOT_FOUND));
-        if (!canReply(workspaceId, r, userId)) throw BizException.keyed(ErrorCode.NO_PERMISSION, "dispatch_request.reply_forbidden", null, "你不在本次审批人中或没有工作空间写权限");
+        if (!canReply(workspaceId, r, userId)) throw BizException.keyed(ErrorCode.NO_PERMISSION, "dispatch_request.reply_forbidden", null, "You are not a designated approver or do not have workspace write access.");
         String action = reply == null ? "" : Objects.toString(reply.action(), "");
         Set<String> allowed = "APPROVAL".equals(r.kind()) ? Set.of("approve", "reject") : Set.of("accept", "decline");
-        if (!allowed.contains(action) || ("accept".equals(action) && reply.content() == null)) invalid("dispatch_request.invalid_answer", "无效回答");
+        if (!allowed.contains(action) || ("accept".equals(action) && reply.content() == null)) invalid("dispatch_request.invalid_answer", "The answer is invalid.");
         if ("reject".equals(action) && (reply.content() == null || !(reply.content().get("note") instanceof String note) || note.isBlank())) {
-            invalid("dispatch_request.revision_note_required", "要求修改时必须填写修改意见");
+            invalid("dispatch_request.revision_note_required", "Enter a note when requesting changes.");
         }
         if ("accept".equals(action)) validateAnswer(r.body().getJSONObject("schema"), reply.content());
         JSONObject answer = new JSONObject(); answer.put("action", action); answer.put("content", reply.content());
-        if (answer.toJSONString().length() > 32768) invalid("dispatch_request.answer_too_large", "回答内容过大");
+        if (answer.toJSONString().length() > 32768) invalid("dispatch_request.answer_too_large", "The answer is too large.");
         tx.executeWithoutResult(s -> {
             DispatchDO d = active(r.dispatchId()); lockSubject(d); active(r.dispatchId());
             if (jdbc.update("UPDATE dispatch_request SET status='RESOLVED',answer_json=?,actor_id=?,gmt_modified=NOW() "
-                    + "WHERE id=? AND tenant_id=? AND status='PENDING' AND (expires_at IS NULL OR expires_at>NOW())", answer.toJSONString(), userId, id, workspaceId) != 1) conflict("dispatch_request.already_answered", "问题已回答或过期");
+                    + "WHERE id=? AND tenant_id=? AND status='PENDING' AND (expires_at IS NULL OR expires_at>NOW())", answer.toJSONString(), userId, id, workspaceId) != 1) conflict("dispatch_request.already_answered", "The question has already been answered or has expired.");
         });
     }
 
@@ -294,7 +294,7 @@ public class DispatchRequestService {
 
     private DispatchDO active(long id) {
         DispatchDO d = dispatches.findById(id);
-        if (d == null || d.executionSourceType() != ExecutionSourceType.WORKITEM || !ACTIVE.contains(d.getStatus()) || recovery.fenced(d)) conflict("dispatch_request.dispatch_inactive", "执行已结束或正在暂停");
+        if (d == null || d.executionSourceType() != ExecutionSourceType.WORKITEM || !ACTIVE.contains(d.getStatus()) || recovery.fenced(d)) conflict("dispatch_request.dispatch_inactive", "The execution has ended or is being paused.");
         return d;
     }
     private void lockSubject(DispatchDO d) {
@@ -307,16 +307,16 @@ public class DispatchRequestService {
 
     private static void validateAnswer(JSONObject schema, JSONObject content) {
         JSONObject properties = schema.getJSONObject("properties");
-        if (properties == null) invalid("dispatch_request.question_fields_required", "缺少问题字段");
+        if (properties == null) invalid("dispatch_request.question_fields_required", "Question fields are required.");
         var required = schema.getJSONArray("required");
         if (required != null) for (Object key : required) {
             if (!content.containsKey(key.toString()) || content.get(key.toString()) == null
                     || content.get(key.toString()) instanceof String s && s.isBlank()
-                    || content.get(key.toString()) instanceof List<?> list && list.isEmpty()) invalid("dispatch_request.required_answers_missing", "请填写所有必答项");
+                    || content.get(key.toString()) instanceof List<?> list && list.isEmpty()) invalid("dispatch_request.required_answers_missing", "Complete all required answers.");
         }
         for (String key : content.keySet()) {
             JSONObject property = properties.getJSONObject(key);
-            if (property == null) invalid("dispatch_request.unknown_answer_field", "回答包含未知字段");
+            if (property == null) invalid("dispatch_request.unknown_answer_field", "The answer contains an unknown field.");
             Object value = content.get(key);
             boolean valid = switch (Objects.toString(property.get("type"), "string")) {
                 case "string" -> value instanceof String;
@@ -328,7 +328,7 @@ public class DispatchRequestService {
                 default -> false;
             };
             // Suggested string options deliberately allow the user's own answer.
-            if (!valid) invalid("dispatch_request.answer_type_invalid", "回答字段类型不正确");
+            if (!valid) invalid("dispatch_request.answer_type_invalid", "An answer field has an invalid type.");
         }
     }
 }

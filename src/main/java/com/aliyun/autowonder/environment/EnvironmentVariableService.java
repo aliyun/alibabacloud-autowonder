@@ -72,12 +72,12 @@ public class EnvironmentVariableService {
             throw new BizException(ErrorCode.PARAM_INVALID);
         }
         if (request.isUpdateValue() == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "environment.update_value_required", new Object[0], "updateValue 参数必须显式提供");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "environment.update_value_required", new Object[0], "The updateValue parameter must be provided explicitly");
         }
         String name = validateName(request.getName());
         ensureNameAvailable(tenantId, name, id);
         String description = normalizeDescription(request.getDescription());
-        // 名称或说明被用户修改后，预置说明来源失效；仅更新值/版本时保留来源键。
+        // Once the user changes the name or description, the preset description source is invalidated; the source key is kept when only the value/version is updated.
         boolean presetSourceChanged = !name.equals(current.getName())
                 || !Objects.equals(description, current.getDescription());
         String descriptionLabelKey = presetSourceChanged ? null : current.getDescriptionLabelKey();
@@ -159,7 +159,7 @@ public class EnvironmentVariableService {
         }
         String trimmed = description.trim();
         if (trimmed.length() > 512) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "environment.description_too_long", new Object[]{512}, "环境变量说明不能超过512个字符");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "environment.description_too_long", new Object[]{512}, "Environment variable descriptions cannot exceed 512 characters");
         }
         return trimmed.isEmpty() ? null : trimmed;
     }
@@ -196,7 +196,7 @@ public class EnvironmentVariableService {
         // ponytail: Current-operation text; a future cached client needs explicit source projection to change languages.
         return references.stream().map(ref -> {
             String name = ref.getAgentName() == null || ref.getAgentName().isBlank()
-                    ? SystemMessages.render("environment.agent_fallback", null, "数字员工") : ref.getAgentName();
+                    ? SystemMessages.render("environment.agent_fallback", null, "Agent") : ref.getAgentName();
             boolean online = "ONLINE".equals(ref.getRefType());
             String key = ref.getVersionNo() == null
                     ? (online ? "environment.reference_online" : "environment.reference_editing")
@@ -204,18 +204,18 @@ public class EnvironmentVariableService {
             return SystemMessages.render(key,
                     new Object[]{name, String.valueOf(ref.getAgentId()), String.valueOf(ref.getVersionNo())}, null);
         }).collect(java.util.stream.Collectors.joining(
-                SystemMessages.render("environment.reference_separator", null, "；")));
+                SystemMessages.render("environment.reference_separator", null, "; ")));
     }
 
     private String describeReferences(List<EnvironmentVariableReference> references) {
         String detail = references.stream().map(ref -> {
             String name = ref.getAgentName() == null || ref.getAgentName().isBlank()
-                    ? "数字员工" : ref.getAgentName();
-            String kind = "ONLINE".equals(ref.getRefType()) ? "在线版本" : "编辑草稿";
+                    ? "Agent" : ref.getAgentName();
+            String kind = "ONLINE".equals(ref.getRefType()) ? "online version" : "editing draft";
             String version = ref.getVersionNo() == null ? "" : " v" + ref.getVersionNo();
             return name + "(#" + ref.getAgentId() + ") " + kind + version;
-        }).reduce((left, right) -> left + "；" + right).orElse("");
-        return "环境变量仍被数字员工引用,无法删除:" + detail
-                + "。请先在对应草稿解除挂载并发布后再删除。";
+        }).reduce((left, right) -> left + "; " + right).orElse("");
+        return "The environment variable is still referenced by Agents and cannot be deleted: " + detail
+                + ". Unmount it from the corresponding drafts and publish them before deleting it.";
     }
 }

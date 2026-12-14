@@ -4,8 +4,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 复制目标工作空间列表项。只暴露选择所需字段，沿用工作空间卡片的名称与描述；
- * 调用方对目标是否有复制权限已在分页查询中过滤，不在此重复表达。
+ * Copy target workspace list item. Exposes only the fields needed for selection, reusing the workspace card's name and description;
+ * whether the caller may copy to the target is already filtered in the paginated query and is not repeated here.
  */
 @Getter
 @Setter

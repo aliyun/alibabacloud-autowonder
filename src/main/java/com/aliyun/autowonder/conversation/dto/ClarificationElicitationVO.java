@@ -6,8 +6,8 @@ import lombok.Data;
 import java.util.Date;
 
 /**
- * 未解决问答卡片的回显。浏览器刷新后前端据此恢复卡片，而不是把用户卡在
- * 一个既没有问题也没有输入框的空白处。
+ * Echo of unresolved question cards. After a browser refresh the frontend restores cards from this,
+ * instead of stranding the user on a blank spot with neither a question nor an input box.
  */
 @Data
 @Builder
@@ -18,7 +18,7 @@ public class ClarificationElicitationVO {
     private Long turnId;
     private String mode;
     private String message;
-    /** ACP requestedSchema 原样透传，前端按 JSON Schema 渲染表单。 */
+    /** ACP requestedSchema passed through verbatim; the frontend renders the form per JSON Schema. */
     private String requestedSchema;
     private String status;
     private String answerId;

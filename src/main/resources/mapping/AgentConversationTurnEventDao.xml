@@ -44,8 +44,9 @@
     </select>
 
     <!--
-      按 event_seq / chunk_index 保序：前端要按真实时序渲染时间线，并自行重组分片。
-      LIMIT 是硬性的 —— 一轮 token 级 chunk 可达数千行，裸查会把内存打满。
+      Keep order by event_seq / chunk_index: the frontend must render the timeline in true chronological
+      order and reassemble shards itself. LIMIT is mandatory — one turn of token-level chunks can reach
+      thousands of rows, and an unbounded query would exhaust memory.
     -->
     <select id="listByTurn" resultMap="BaseResultMap">
         SELECT * FROM agent_conversation_turn_event
@@ -106,7 +107,7 @@
         <result column="gmt_create" property="gmtCreate"/>
     </resultMap>
 
-    <!-- 后台发现只按主键范围取逻辑键，不读 payload、不带 JOIN 或 GROUP BY。 -->
+    <!-- Background discovery fetches logical keys by primary-key range only: no payload reads, no JOIN or GROUP BY. -->
     <select id="listRawKeysAfter" resultMap="KeyResultMap">
         SELECT id, tenant_id, conversation_id, turn_id, dispatch_attempt, event_seq, event_type, chunk_count, gmt_create
         FROM agent_conversation_turn_event

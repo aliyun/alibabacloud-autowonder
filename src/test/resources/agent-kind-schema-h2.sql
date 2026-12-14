@@ -1,6 +1,6 @@
--- H2 版 agent 建表语句，镜像 docs/autowonder-schema.sql（含 V055__agent_kind_platform.sql 的 kind 列），
--- 用于模板创建 agent.kind 初始化的真实 NOT NULL 约束回归测试。
--- 用 BIGINT 代替 BIGINT UNSIGNED、TIMESTAMP 代替 DATETIME(3)，省略 ENGINE/CHARSET/COMMENT，保留主键与约束。
+-- H2 version of the agent CREATE TABLE statement, mirroring docs/autowonder-schema.sql (including the kind column from V055__agent_kind_platform.sql),
+-- used for the real NOT NULL constraint regression test of agent.kind initialization during template creation.
+-- BIGINT replaces BIGINT UNSIGNED, TIMESTAMP replaces DATETIME(3), ENGINE/CHARSET/COMMENT are omitted, keeping primary keys and constraints.
 CREATE TABLE IF NOT EXISTS agent (
     id                 BIGINT       NOT NULL AUTO_INCREMENT,
     tenant_id          BIGINT       NOT NULL,

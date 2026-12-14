@@ -32,7 +32,7 @@ public class ExternalOperationReceiptAdminService {
 
     @Transactional
     public void manualRetry(long receiptId, long tenantId, long operatorId, String reason) {
-        String normalizedReason = requiredText(reason, "人工重试原因", "integration.receipt_retry_reason", MAX_REASON_LENGTH);
+        String normalizedReason = requiredText(reason, "Manual retry reason", "integration.receipt_retry_reason", MAX_REASON_LENGTH);
         IntegrationOutboxDO receipt = requireManualActionable(receiptId, tenantId);
         if (outboxDao.manualRetry(receiptId, tenantId, lockVersion(receipt)) != 1) {
             throw stateChanged();
@@ -46,7 +46,7 @@ public class ExternalOperationReceiptAdminService {
     @Transactional
     public void manualConfirmSucceeded(long receiptId, long tenantId, long operatorId,
                                        String reason) {
-        String normalizedReason = requiredText(reason, "人工确认原因", "integration.receipt_confirm_reason", MAX_REASON_LENGTH);
+        String normalizedReason = requiredText(reason, "Manual confirmation reason", "integration.receipt_confirm_reason", MAX_REASON_LENGTH);
         IntegrationOutboxDO receipt = requireManualActionable(receiptId, tenantId);
         if (outboxDao.manualConfirmSucceeded(receiptId, tenantId, lockVersion(receipt)) != 1) {
             throw stateChanged();
@@ -57,34 +57,34 @@ public class ExternalOperationReceiptAdminService {
 
     private IntegrationOutboxDO requireManualActionable(long receiptId, long tenantId) {
         if (receiptId <= 0) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.receipt_id_positive", new Object[0], "Receipt ID 必须为正整数");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.receipt_id_positive", new Object[0], "Receipt ID must be a positive integer");
         }
         IntegrationOutboxDO receipt = outboxDao.findById(receiptId);
         if (receipt == null || !Objects.equals(receipt.getTenantId(), tenantId)) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "integration.receipt_missing", new Object[0], "外部操作回执不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "integration.receipt_missing", new Object[0], "External operation receipt does not exist");
         }
         boolean terminalFailure = "FAILED".equals(receipt.getStatus()) && receipt.getNextRetryAt() == null;
         if (!terminalFailure && !"UNKNOWN".equals(receipt.getStatus())) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "integration.receipt_manual_action_required", new Object[0], "仅可处理结果不明或已终止且不再自动重试的回执");
+            throw BizException.keyed(ErrorCode.CONFLICT, "integration.receipt_manual_action_required", new Object[0], "Only unknown outcomes or terminal failures without automatic retries can be handled");
         }
         return receipt;
     }
 
     private String requiredText(String value, String field, String fieldKey, int maxLength) {
         if (value == null || value.isBlank()) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, fieldKey + ".required", new Object[0], field + "不能为空");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, fieldKey + ".required", new Object[0], field + " is required");
         }
         String normalized = ExternalOperationSanitizer.sanitizeText(value.trim());
         if (normalized.length() > maxLength) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, fieldKey + ".too_long",
                     new Object[]{maxLength},
-                    field + "长度不能超过 " + maxLength + " 个字符");
+                    field + " must not exceed " + maxLength + " characters");
         }
         return normalized;
     }
 
     private BizException stateChanged() {
-        return BizException.keyed(ErrorCode.CONFLICT, "integration.receipt_changed", new Object[0], "回执状态已变化，请刷新后重试");
+        return BizException.keyed(ErrorCode.CONFLICT, "integration.receipt_changed", new Object[0], "The receipt status has changed; refresh and try again");
     }
 
     private long lockVersion(IntegrationOutboxDO receipt) {

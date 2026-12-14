@@ -6,17 +6,17 @@ import org.springframework.stereotype.Component;
 @Component
 @ConfigurationProperties(prefix = "autowonder.federation")
 public class FederationProperties {
-    /** SP Entity ID：SAML AuthnRequest 的 Issuer，也是断言 Audience 必须包含的值。 */
+    /** SP Entity ID: the Issuer of the SAML AuthnRequest, and the value the assertion Audience must contain. */
     private String spEntityId = "autowonder";
-    /** 登录发起状态（state/RelayState）有效期。 */
+    /** TTL of the login initiation state (state/RelayState). */
     private int loginStateTtlSeconds = 600;
-    /** 回调后一次性票据有效期。 */
+    /** TTL of the one-time ticket after the callback. */
     private int ticketTtlSeconds = 300;
-    /** 断言时间窗口允许的时钟偏移。 */
+    /** Clock skew allowed in the assertion time window. */
     private int clockSkewSeconds = 120;
-    /** IdP JWKS 内存缓存时长。 */
+    /** In-memory cache duration for the IdP JWKS. */
     private int jwksCacheTtlSeconds = 3600;
-    /** 访问 IdP token/JWKS 端点的超时。 */
+    /** Timeout for accessing the IdP token/JWKS endpoints. */
     private int httpTimeoutSeconds = 15;
 
     public String getSpEntityId() { return spEntityId; }

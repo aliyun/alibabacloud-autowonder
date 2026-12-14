@@ -6,7 +6,7 @@ import lombok.Setter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Outcome of 一键全量更新: how many executors were scheduled and which were skipped, with reasons. */
+/** Outcome of Update all: how many executors were scheduled and which were skipped, with reasons. */
 @Getter
 @Setter
 public class ExecutorUpdateAllResultVO {

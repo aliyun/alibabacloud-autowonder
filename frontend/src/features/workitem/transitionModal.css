@@ -1,4 +1,4 @@
-/* 流转弹窗共享样式（原型 05 ⑤、48）：详情页与工作台「我在跟进」共用同一壳与选项 */
+/* Shared styles for the transition modal (prototypes 05 ⑤, 48): the detail page and the workbench "Following" share the same shell and options */
 .aw-state-opts { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .aw-state-opt {
   display: flex;
@@ -37,7 +37,7 @@
 .aw-transition-modal .ant-modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0 16px 16px; }
 html .aw-transition-modal .ant-modal-footer .ant-btn { height: 26px; padding: 0 8px; margin-inline-start: 0; border-radius: 4px; font-size: 12px; }
 
-/* 备注框：外框承载边框与聚焦环，内部 textarea 无边框 */
+/* Note box: the outer frame carries the border and focus ring; the inner textarea has no border */
 .aw-transition-reason {
   margin: 10px 0 12px;
   padding: 10px 12px;

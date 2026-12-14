@@ -30,7 +30,7 @@ export function MemoryAclPanel({ storeId, administrator }: { storeId?: number; a
         form.resetFields();
         setOpen(false);
       } catch {
-        // 校验失败由表单提示；提交失败保持弹窗打开，由 react-query 记录错误状态。
+        // Validation failures are surfaced by the form; a failed submission keeps the dialog open and react-query records the error state.
       }
     });
   };

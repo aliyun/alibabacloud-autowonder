@@ -14,9 +14,9 @@ it('renders one-point sparklines without NaN coordinates and assigns unique grad
 });
 
 it('represents busy members as the true fraction, including zero', () => {
-  const { container } = render(<SquadLines squads={[{ squadId: 1, name: '交付小队', members: 4, online: 4, busy: 1, runningTasks: 3, load: 0.75, inProgressWorkitems: 2 },
-    { squadId: 2, name: '空小队', members: 0, online: 0, busy: 0, runningTasks: 0, load: 0, inProgressWorkitems: 0 }]} />);
-  expect(screen.getByRole('img', { name: '忙碌成员 1 / 4' }).firstElementChild).toHaveStyle({ width: '25%' });
+  const { container } = render(<SquadLines squads={[{ squadId: 1, name: 'Delivery squad', members: 4, online: 4, busy: 1, runningTasks: 3, load: 0.75, inProgressWorkitems: 2 },
+    { squadId: 2, name: 'Empty squad', members: 0, online: 0, busy: 0, runningTasks: 0, load: 0, inProgressWorkitems: 0 }]} />);
+  expect(screen.getByRole('img', { name: 'Busy members 1 / 4' }).firstElementChild).toHaveStyle({ width: '25%' });
   expect(container.querySelectorAll('[role="img"]')[1].firstElementChild).toHaveStyle({ width: '0%' });
 });
 
@@ -28,6 +28,6 @@ it('distinguishes slow-tail loading and errors from an empty result', () => {
   vi.mocked(useHumanAgentSlowTail).mockReturnValue({ isError: true, refetch: vi.fn() } as unknown as ReturnType<typeof useHumanAgentSlowTail>);
   rerender(<SlowTailTable startDate="2026-09-01" endDate="2026-09-25" workType="BUG" />);
   expect(useHumanAgentSlowTail).toHaveBeenLastCalledWith('2026-09-01', '2026-09-25', 'BUG');
-  expect(screen.getByText('慢尾工单加载失败')).toBeInTheDocument();
-  expect(screen.queryByText('无慢尾工单')).not.toBeInTheDocument();
+  expect(screen.getByText('Failed to load slow-tail work items')).toBeInTheDocument();
+  expect(screen.queryByText('No slow-tail work items')).not.toBeInTheDocument();
 });

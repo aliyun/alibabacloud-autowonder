@@ -247,7 +247,7 @@ describe('concurrent claims', () => {
     ]);
 
     expect(results).toEqual([true, true]);
-    // 并发认领若各自 open，会在首次升级时相互竞争并丢一条浏览器通知。
+    // If concurrent claims each open their own connection, they race during the first upgrade and drop one browser notification.
     expect(factory.openCalls).toBe(1);
   });
 

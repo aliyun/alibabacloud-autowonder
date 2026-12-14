@@ -111,7 +111,7 @@ class WorkitemTransitionTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"", "  ", "  人工验收通过 \"approved\"\n路径 C:\\work  "})
+    @ValueSource(strings = {"", "  ", "  Manual acceptance passed \"approved\"\npath C:\\work  "})
     void checkedTransitionNormalizesOptionalReasonInSingleStatusEvent(String reason) {
         when(workitemDao.findById(5L)).thenReturn(workitem(5L, 10L, 20L, 1));
         when(nodeDao.findById(20L)).thenReturn(node(20L, "developing"));
@@ -173,7 +173,7 @@ class WorkitemTransitionTest {
         Long expectedFromNodeId = "missingState".equals(failure) ? null : 20L;
 
         BizException ex = assertThrows(BizException.class,
-                () -> service.transition(5L, 21L, 100L, 9L, expectedFromNodeId, 1, "拒绝时不能留下备注"));
+                () -> service.transition(5L, 21L, 100L, 9L, expectedFromNodeId, 1, "No note may remain when rejected"));
         assertEquals(expectedCode, ex.getCode());
         verifyNoInteractions(eventDao, commentDao);
         if ("updateConflict".equals(failure)) {
@@ -189,7 +189,7 @@ class WorkitemTransitionTest {
         when(nodeDao.findById(20L)).thenReturn(node(20L, "new"));
         when(nodeDao.findById(99L)).thenReturn(node(99L, "released"));
         when(workitemDao.updateStatus(5L, 100L, 99L, 1, 9L)).thenReturn(1);
-        String reason = "  选择同模板内的非推荐节点  ";
+        String reason = "  Choosing a non-recommended node within the same template  ";
 
         WorkitemVO vo = service.transition(5L, 99L, 100L, 9L, 20L, 1, reason);
 
@@ -226,7 +226,7 @@ class WorkitemTransitionTest {
         when(transitionDao.findByTemplateFromTo(10L, 20L, 21L)).thenReturn(tr);
         when(nodeDao.findById(20L)).thenReturn(node(20L, "pending-decision"));
         StatusNodeDO published = node(21L, "released");
-        published.setName("已发布");
+        published.setName("Released");
         published.setCategory("DONE");
         when(nodeDao.findById(21L)).thenReturn(published);
         when(workitemDao.updateStatus(5L, 100L, 21L, 0, 9L)).thenReturn(1);
@@ -554,7 +554,7 @@ class WorkitemTransitionTest {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
             assertEquals("This transition is outside the template recommendations.", service.transition(5L,99L,100L,9L).getTransitionWarning());
             verify(eventDao).insert(argThat((WorkitemEventDO e) -> e.getDetailJson().contains("outOfTemplate")));
-            assertEquals("该流转不在模板推荐范围内", WorkitemService.OUT_OF_TEMPLATE_TRANSITION_WARNING);
+            assertEquals("This transition is outside the template recommendations.", WorkitemService.OUT_OF_TEMPLATE_TRANSITION_WARNING);
         } finally { org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous); }
     }
 

@@ -2,11 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.aliyun.autowonder.insights.RequirementDeliveryDao">
     <!--
-      已交付需求 = 当前状态节点 category='DONE' 的 REQ（项目完成定义，不看状态名称、不看 dispatch 状态）；
-      完成时间取最近一次进入 DONE 类节点的 STATUS_CHANGE 事件时间，一个 workitem 只出一行，天然去重；
-      开始时间取最早一次正式交付派发（dispatch.gmt_create），无派发记录时为空，由服务层记为缺失样本。
-      模板条件必须留在子查询 WHERE：MySQL 8 不允许 JOIN ... ON 引用外层查询列
-      （Unknown column 'w.template_id' in 'on clause'），H2 MySQL 模式会错误放行。
+      Delivered requirements = REQ whose current status node category='DONE' (the project's definition of done; status names and dispatch status are ignored);
+      completion time is the latest STATUS_CHANGE event entering a DONE-category node, one row per workitem, naturally deduplicated;
+      start time is the earliest formal delivery dispatch (dispatch.gmt_create), empty when there is no dispatch record, recorded as a missing sample by the service layer.
+      The template condition must stay in the subquery WHERE: MySQL 8 does not allow JOIN ... ON to reference outer-query columns
+      (Unknown column 'w.template_id' in 'on clause'), while H2 MySQL mode wrongly lets it through.
     -->
     <select id="listDeliveredRequirements" resultType="com.aliyun.autowonder.insights.RequirementDeliveryService$DeliveredRequirement">
         SELECT delivered.id AS workitemId,

@@ -115,13 +115,13 @@ public class WorkitemService {
     private static final int MAX_TAGS_PER_WORKITEM = 50;
     private static final int MAX_TAG_LENGTH = 64;
     private static final int MAX_TAG_OPTIONS = 200;
-    /** 标签逻辑条件上限与序列化长度上限（工单 #56796）：与前端保持一致，防止 GET URL 超长。 */
+    /** Tag logical condition count and serialized length limits (work item #56796): kept consistent with the frontend to prevent overlong GET URLs. */
     private static final int MAX_TAG_CONDITIONS = 30;
     private static final int MAX_TAG_CONDITIONS_LENGTH = 4000;
     private static final Set<String> TAG_CONDITION_OPS = Set.of("AND", "OR", "IN", "NOT");
-    /** 人工流转备注上限：与前端 maxLength 一致，避免超长/纯空白串写入状态事件。 */
+    /** Human transition note limit: matches the frontend maxLength, avoiding overlong/whitespace-only strings written into status events. */
     private static final int MAX_TRANSITION_REASON_LENGTH = 500;
-    /** 时间线每个方向最多展示的标签数，完整 diff 保存在 detail_json。 */
+    /** Maximum tags shown per direction in the timeline; the full diff is kept in detail_json. */
     private static final int TAG_EVENT_DETAIL_LIMIT = 5;
     private static final int TAG_EVENT_VALUE_MAX_LENGTH = 256;
 
@@ -133,8 +133,8 @@ public class WorkitemService {
     private static final String SOURCE_TYPE_EXTERNAL = "EXTERNAL";
     private static final long SYSTEM_USER_ID = 0L;
 
-    /** 越界流转放行后的页面提示文案（规格 3.3）。 */
-    public static final String OUT_OF_TEMPLATE_TRANSITION_WARNING = "该流转不在模板推荐范围内";
+    /** Page hint copy after an out-of-template transition is allowed (spec 3.3). */
+    public static final String OUT_OF_TEMPLATE_TRANSITION_WARNING = "This transition is outside the template recommendations.";
     private static final String TRANSITION_SOURCE_HUMAN = "HUMAN";
     private static final String TRANSITION_SOURCE_AGENT = "AGENT";
     private static final String TRANSITION_SOURCE_DELIVERY_START = "SYSTEM_DELIVERY_START";
@@ -321,7 +321,7 @@ public class WorkitemService {
         }
 
         writeEvent(workspaceId, w.getId(), WorkitemEventType.CREATE.code(), null, init.getCode(), "HUMAN", userId);
-        // 可选的重复检测在事务提交后由监听器尽力触发，不参与创建结果。
+        // The optional duplicate check is triggered best-effort by a listener after the transaction commits; it does not affect the create result.
         eventPublisher.publishEvent(new WorkitemCreatedEvent(workspaceId, w.getId(), w.getTitle(), userId));
         if (req.getAssigneeType() != null) {
             return assign(w.getId(), req.getAssigneeType(), req.getAssigneeRef(),
@@ -366,8 +366,10 @@ public class WorkitemService {
     }
 
     /**
-     * 工作台扩展查询：在既有列表条件之上增加多分类过滤、个人关系并集与最近更新排序，
-     * 并在本页批量投影本轮计时字段。三个扩展参数缺省时与原查询完全等价（复用原 DAO 语句）。
+     * Workbench extended query: adds multi-category filtering, personal-relationship union and
+     * last-updated sorting on top of the existing list conditions, and projects this round's timing
+     * fields in bulk for the page. With all three extension parameters absent it is fully equivalent
+     * to the original query (reusing the original DAO statement).
      */
     public PageResult<WorkitemVO> list(String workType, Long statusNodeId, String statusCategory,
                                       String assigneeType, Long assigneeRef, boolean pendingDecisionOnly,
@@ -525,7 +527,7 @@ public class WorkitemService {
     private static final Set<String> STATUS_CATEGORIES =
             Set.of("NEW", "IN_PROGRESS", "PENDING_DECISION", "DONE", "CANCELED");
 
-    /** 看板状态列筛选值归一化，非法值视为不过滤。CANCELED 仅在显式筛选「已取消」时可见。 */
+    /** Normalize the kanban status-column filter value; invalid values mean no filtering. CANCELED is visible only when explicitly filtering "Canceled". */
     private String normalizeStatusCategory(String statusCategory) {
         if (statusCategory == null || statusCategory.isBlank()) {
             return null;
@@ -534,7 +536,7 @@ public class WorkitemService {
         return STATUS_CATEGORIES.contains(v) ? v : null;
     }
 
-    /** 工作台多分类过滤：逗号分隔、去重、仅保留合法分类；空或全非法时视为不过滤。 */
+    /** Workbench multi-category filter: comma-separated, deduplicated, keeping only valid categories; empty or all-invalid means no filtering. */
     private List<String> normalizeStatusCategories(String statusCategories) {
         if (statusCategories == null || statusCategories.isBlank()) {
             return List.of();
@@ -548,7 +550,7 @@ public class WorkitemService {
                 .toList();
     }
 
-    /** 工作台个人关系并集：仅接受既有 mineScope 口径，未知值忽略，避免扩大可见范围。 */
+    /** Workbench personal-relationship union: accepts only existing mineScope values; unknown values are ignored to avoid widening visibility. */
     private List<String> normalizeMineScopes(String mineScopes) {
         if (mineScopes == null || mineScopes.isBlank()) {
             return List.of();
@@ -562,7 +564,7 @@ public class WorkitemService {
                 .toList();
     }
 
-    /** 工作台排序扩展：仅支持 UPDATED；其他值回落到既有创建时间排序。 */
+    /** Workbench sort extension: only UPDATED is supported; other values fall back to the existing creation-time sort. */
     private String normalizeSortBy(String sortBy) {
         if (sortBy == null || sortBy.isBlank()) {
             return null;
@@ -570,7 +572,7 @@ public class WorkitemService {
         return "UPDATED".equalsIgnoreCase(sortBy.trim()) ? "UPDATED" : null;
     }
 
-    /** 本页真人负责工单的最近一次指派给当前负责人的时间；无可靠记录时不填，交由调用方如实兜底。 */
+    /** Time of the most recent assignment to the current owner for human-owned work items on this page; left unset when there is no reliable record, letting callers fall back honestly. */
     private Map<Long, Date> loadHumanAssigneeSince(long tenantId, List<WorkitemDO> rows) {
         List<Long> ids = rows.stream()
                 .filter(w -> "HUMAN".equals(w.getAssigneeType()) && w.getAssigneeRef() != null)
@@ -587,7 +589,7 @@ public class WorkitemService {
             }
         }
         Map<Long, Date> byWorkitem = new HashMap<>();
-        // 按 id 升序返回，同一工单后出现的指派事件覆盖前者即为最近一次。
+        // Returned in ascending id order; for the same work item a later assignment event overwrites the earlier one, yielding the most recent.
         for (WorkitemEventDO event : safeList(eventDao.listAssignEventsByWorkitemIds(tenantId, ids))) {
             if (event == null || event.getWorkitemId() == null || event.getGmtCreate() == null
                     || event.getDetailJson() == null || event.getToVal() == null) {
@@ -606,8 +608,8 @@ public class WorkitemService {
     }
 
     /**
-     * 事件详情按 JSON 解析 toType 判定是否指派给真人。
-     * MySQL json 列取回文本会插入空格（{"toType": "HUMAN", ...}），不能依赖序列化文本字面量匹配。
+     * Parse the event detail as JSON and read toType to decide whether it assigns to a human.
+     * MySQL json columns insert spaces when fetched as text ({"toType": "HUMAN", ...}), so literal matching on serialized text is unreliable.
      */
     private static boolean isHumanAssignmentDetail(String detailJson) {
         try {
@@ -618,12 +620,12 @@ public class WorkitemService {
         }
     }
 
-    /** 暂停相关状态沿用派发语义：停止累计本轮耗时，避免暂停期间继续增长。 */
+    /** Pause-related statuses follow dispatch semantics: stop accumulating this round's elapsed time so it does not keep growing while paused. */
     private static final Set<String> ROUND_PAUSED_DISPATCH_STATUSES = Set.of(
             DispatchStatus.PAUSING, DispatchStatus.PAUSED,
             DispatchStatus.PAUSE_FAILED, DispatchStatus.WAITING_FOR_PAUSE);
 
-    /** 本轮计时：数字员工取同一员工最近一次派发，真人取最近一次指派时间；缺失保持 null。 */
+    /** Round timing: for an agent take the same agent's latest dispatch; for a human take the latest assignment time; keep null when missing. */
     private void applyRoundTiming(WorkitemVO vo, WorkitemDO w, List<DispatchDO> dispatches,
                                   Map<Long, Date> humanAssigneeSince,
                                   Map<Long, SquadNameResolver.SquadLabel> squadLabels) {
@@ -659,7 +661,7 @@ public class WorkitemService {
         return Long.compare(left.getId(), right.getId());
     }
 
-    /** 定时工单筛选值归一化，非法值视为不过滤，保证不传参数时列表行为与现状一致。 */
+    /** Normalize the scheduled work item filter value; invalid values mean no filtering, keeping list behavior unchanged when the parameter is absent. */
     private String normalizeScheduledStart(String scheduledStart) {
         if (scheduledStart == null || scheduledStart.isBlank()) {
             return null;
@@ -669,9 +671,10 @@ public class WorkitemService {
     }
 
     /**
-     * 创建时间高级筛选边界归一化（工单 #55696）。页面按自身时区把所选日期换算成 ISO-8601 瞬间：
-     * createdFrom 为含下界，createdTo 为「结束日次日 00:00」的排他上界。
-     * 空白或不可解析的值视为不过滤，保证不传该参数时列表行为与现状完全一致。
+     * Creation-time advanced filter boundary normalization (work item #55696). The page converts the
+     * selected dates into ISO-8601 instants in its own timezone: createdFrom is an inclusive lower
+     * bound, createdTo is the exclusive upper bound at "00:00 of the day after the end date".
+     * Blank or unparseable values mean no filtering, keeping list behavior fully unchanged when the parameter is absent.
      */
     private Date normalizeCreatedBound(String raw) {
         if (raw == null || raw.isBlank()) {
@@ -685,8 +688,10 @@ public class WorkitemService {
     }
 
     /**
-     * 交付小队高级筛选（工单 #57510）：入参为逗号分隔的正整数 id，缺省、空白或只有逗号时表示不过滤。
-     * 去重后保留顺序；非数字、非正数一律按 keyed 参数错误返回，避免静默命中错误小队。
+     * Delivery squad advanced filter (work item #57510): the input is comma-separated positive
+     * integer ids; absent, blank or comma-only means no filtering. Order is preserved after
+     * deduplication; non-numeric or non-positive values are returned as keyed parameter errors,
+     * avoiding silently matching the wrong squad.
      */
     private List<Long> parseSquadIds(String raw) {
         if (raw == null || raw.isBlank()) {
@@ -718,9 +723,10 @@ public class WorkitemService {
     }
 
     /**
-     * 解析标签逻辑条件（工单 #56796）：缺省、空白或空数组返回 null，表示不过滤。
-     * 结构错误与未知运算符统一按 invalid 处理，条数、序列化长度与单标签长度各有独立 keyed 错误，
-     * 由响应边界渲染成 400 + 双语文案；同一条件内 trim 后去重，跨条件允许重复。
+     * Parse tag logical conditions (work item #56796): absent, blank or an empty array returns null, meaning no filtering.
+     * Structural errors and unknown operators are uniformly treated as invalid; condition count, serialized length and
+     * single-tag length each have their own keyed error, rendered by the response boundary as 400 + bilingual copy.
+     * Tags are trimmed and deduplicated within a condition; duplicates across conditions are allowed.
      */
     private List<WorkitemTagCondition> parseTagConditions(String raw) {
         if (raw == null || raw.isBlank()) {
@@ -821,7 +827,7 @@ public class WorkitemService {
                 .collect(Collectors.groupingBy(DispatchDO::getWorkitemId));
     }
 
-    /** 「我评论过的」口径下本页工单的本人最近评论时间；其他口径不查询，保持零额外开销。 */
+    /** The user's latest comment time on this page's work items under the "commented by me" scope; other scopes do not query, keeping zero extra overhead. */
     private Map<Long, Date> loadMyLastCommentTimes(String mineScope, long tenantId, long currentUserId,
                                                    List<Long> workitemIds) {
         if (!"COMMENTED".equals(mineScope) || workitemIds.isEmpty()) {
@@ -873,9 +879,10 @@ public class WorkitemService {
     }
 
     /**
-     * 定时工单的阶段派生。判定顺序按操作语义排列：未到点的定时仍可改期/取消/立即启动，
-     * 因此待触发先于完成态；其后依次是完成态状态节点、最新 dispatch 非终态、待处理。
-     * 从未设置过定时的工单保持 null，普通工单列表不受影响。
+     * Phase derivation for scheduled work items. The decision order follows operation semantics: a
+     * schedule not yet due can still be rescheduled/canceled/started immediately, so pending trigger
+     * comes before the finished state; then come the finished status node, a non-terminal latest
+     * dispatch, and ready. Work items never scheduled stay null; normal work item lists are unaffected.
      */
     private void applyScheduledPhase(WorkitemVO vo, WorkitemDO w, DispatchDO latest, long now,
                                      Map<Long, StatusNodeDO> nodeMap) {
@@ -898,7 +905,7 @@ public class WorkitemService {
         vo.setScheduledPhase(WorkitemScheduledPhase.READY);
     }
 
-    /** 已结束 = 节点类别 DONE/CANCELED（统一口径），状态名称不参与判断。 */
+    /** Finished = node category DONE/CANCELED (unified basis); status names do not participate in the decision. */
     private boolean isFinishedNode(Long statusNodeId, Map<Long, StatusNodeDO> nodeMap) {
         StatusNodeDO node = statusNodeId == null ? null : nodeMap.get(statusNodeId);
         return node != null
@@ -906,8 +913,9 @@ public class WorkitemService {
     }
 
     /**
-     * 统一分类落 VO：statusCategory 为看板/筛选/统计唯一口径，pendingDecision 与「待决策」列
-     * （及「需人工」标签）完全同条件。状态名称不参与判断。
+     * Unified classification into the VO: statusCategory is the single basis for kanban/filtering/statistics;
+     * pendingDecision uses exactly the same condition as the "Pending decision" column (and the "Human action" tag).
+     * Status names do not participate in the decision.
      */
     private void applyClassification(WorkitemVO vo, WorkitemDO w, List<DispatchDO> dispatches,
                                      Map<Long, StatusNodeDO> nodeMap, boolean pendingHumanRequest) {
@@ -964,16 +972,16 @@ public class WorkitemService {
     }
 
     /**
-     * 流转统一入口（规格 3.3）：真人/数字人/系统共用同一实现，保证审计口径一致。
-     * 模板 transitions 只是推荐集；越界流转放行 + 警告日志 + 审计 + 页面提示，不拦截。
+     * Unified transition entry (spec 3.3): humans/agents/system share one implementation, keeping the audit basis consistent.
+     * Template transitions are only a recommendation set; out-of-template transitions are allowed with a warning log + audit + page hint, never blocked.
      */
     private WorkitemVO applyTransition(WorkitemDO w, long toNodeId, String actorType, Long actorRef,
                                        String source, String reason) {
         long id = w.getId();
         long tenantId = w.getTenantId();
         long fromNodeId = w.getStatusNodeId();
-        // 越界流转放行只针对模板内的非推荐节点；目标节点必须存在且属于当前工单的模板，
-        // 否则状态机会写入悬空/跨租户的 status_node_id。
+        // Allowing out-of-template transitions applies only to non-recommended nodes within the template; the target node must exist and belong to the current work item's template,
+        // otherwise the state machine would write a dangling/cross-tenant status_node_id.
         StatusNodeDO toNode = nodeDao.findById(toNodeId);
         if (toNode == null || !Long.valueOf(tenantId).equals(toNode.getTenantId())
                 || !Objects.equals(w.getTemplateId(), toNode.getTemplateId())) {
@@ -1006,11 +1014,12 @@ public class WorkitemService {
     }
 
     /**
-     * 启动交付自动推进（规格 3.3 唯一自动流转）：派发开始执行时，仍处于 INIT 类别节点的
-     * 工单推进到模板首个 IN_PROGRESS 节点；重开回初始态后再次启动交付会再次推进。
-     * 执行成功/失败均不改业务状态（单次执行成功不等于工单完成）。
+     * Auto-advance on delivery start (the only automatic transition in spec 3.3): when a dispatch
+     * starts executing, a work item still on an INIT-category node advances to the template's first
+     * IN_PROGRESS node; after reopening to the initial state, starting delivery again advances again.
+     * Execution success/failure never changes the business status (one successful execution does not mean the work item is complete).
      *
-     * @return 是否实际发生了推进
+     * @return whether an advance actually happened
      */
     @Transactional
     public boolean autoAdvanceOnDeliveryStart(long tenantId, long workitemId) {
@@ -1029,7 +1038,7 @@ public class WorkitemService {
             return false;
         }
         applyTransition(w, target.getId(), WorkitemStatusChangedEvent.ACTOR_SYSTEM, null,
-                TRANSITION_SOURCE_DELIVERY_START, "派发开始执行，自动推进到模板首个执行中节点");
+                TRANSITION_SOURCE_DELIVERY_START, "Dispatch started executing; auto-advanced to the template's first in-progress node");
         return true;
     }
 
@@ -1042,7 +1051,7 @@ public class WorkitemService {
                 .orElse(null);
     }
 
-    /** 人工流转备注归一：trim、空白归 null、超限拒绝，避免依赖前端单点校验（CR-59979-02）。 */
+    /** Human transition note normalization: trim, blank becomes null, over-limit rejected, avoiding reliance on frontend-only validation (CR-59979-02). */
     static String normalizeTransitionReason(String reason) {
         if (reason == null) return null;
         String trimmed = reason.trim();
@@ -1112,7 +1121,7 @@ public class WorkitemService {
         // The DB column is VARCHAR(64); reject overlong tokens here instead of surfacing
         // a database error from the restart-round insert.
         if (restartToken != null && restartToken.length() > 64) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "workitem.restart_token_limit", new Object[]{64}, "restartToken 长度不能超过 64 个字符");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "workitem.restart_token_limit", new Object[]{64}, "restartToken must not exceed 64 characters.");
         }
         boolean sameAssignee = Objects.equals(w.getAssigneeType(), assigneeType)
                 && Objects.equals(w.getAssigneeRef(), assigneeRef);
@@ -1315,8 +1324,8 @@ public class WorkitemService {
     }
 
     /**
-     * Web 全量替换与 MCP replace/add/remove 共用的标签写入口：统一 trim、去重、50/64 校验。
-     * 新旧集合相同（仅顺序不同视为相同）时不写库、不递增版本、不产生时间线事件。
+     * Tag write entry shared by Web full replacement and MCP replace/add/remove: unified trim, dedup and 50/64 validation.
+     * When the old and new sets are equal (order-only differences count as equal), nothing is written, the version is not incremented and no timeline event is produced.
      */
     @Transactional
     public WorkitemVO updateTags(long id, String action, List<String> tags, long tenantId,
@@ -1374,12 +1383,12 @@ public class WorkitemService {
         return workitemDao.listTagOptions(tenantId, MAX_TAG_OPTIONS);
     }
 
-    /** 事件列 from_val/to_val 的摘要：前 5 个标签，超长按 UTF-16 边界截断到 256。 */
+    /** Summary for the event columns from_val/to_val: first 5 tags, overlong values truncated to 256 on a UTF-16 boundary. */
     private String summarizeTagEventValue(List<String> tags) {
         if (tags == null || tags.isEmpty()) {
             return null;
         }
-        String joined = tags.stream().limit(TAG_EVENT_DETAIL_LIMIT).collect(Collectors.joining("、"));
+        String joined = tags.stream().limit(TAG_EVENT_DETAIL_LIMIT).collect(Collectors.joining(", "));
         if (joined.length() <= TAG_EVENT_VALUE_MAX_LENGTH) {
             return joined;
         }
@@ -1390,16 +1399,16 @@ public class WorkitemService {
         return joined.substring(0, end);
     }
 
-    /** 时间线展示：基于 detail_json 的完整 diff，每个方向前 5 个，其余以「等 N 个」收尾。 */
+    /** Timeline display: full diff based on detail_json, first 5 per direction, the rest ending with "N more". */
     private String formatTagEventValue(List<String> tags) {
         if (tags == null || tags.isEmpty()) {
             return null;
         }
-        String shown = tags.stream().limit(TAG_EVENT_DETAIL_LIMIT).collect(Collectors.joining("、"));
+        String shown = tags.stream().limit(TAG_EVENT_DETAIL_LIMIT).collect(Collectors.joining(", "));
         if (tags.size() > TAG_EVENT_DETAIL_LIMIT) {
             int remaining = tags.size() - TAG_EVENT_DETAIL_LIMIT;
             shown += " " + SystemMessages.render("workitem.event.tag_change.more",
-                    new Object[]{remaining}, "等 " + remaining + " 个");
+                    new Object[]{remaining}, remaining + " more");
         }
         return shown;
     }
@@ -1599,11 +1608,11 @@ public class WorkitemService {
             throw new BizException(ErrorCode.WORKITEM_VERSION_CONFLICT);
         }
         writeEvent(tenantId, id, WorkitemEventType.DELETE.code(), null, null, "HUMAN", userId);
-        // 提交后再清理派生数据（澄清附件等），清理失败不回滚删除。
+        // Clean up derived data (clarification attachments, etc.) after commit; a cleanup failure does not roll back the deletion.
         eventPublisher.publishEvent(new WorkitemDeletedEvent(tenantId, id));
     }
 
-    /** 回收站列表：只查 is_deleted=1 的工单，按删除时间倒序，复用常规列表的过滤维度。 */
+    /** Recycle bin list: only work items with is_deleted=1, ordered by deletion time descending, reusing the regular list's filter dimensions. */
     public PageResult<WorkitemVO> listRecycled(String workType, String assigneeType, Long assigneeRef,
                                                String keyword, long tenantId, int page, int size) {
         int p = page < 1 ? 1 : page;
@@ -1674,7 +1683,7 @@ public class WorkitemService {
         return new PageResult<>(result, total, p, s);
     }
 
-    /** 从回收站恢复工单：乐观锁防并发恢复；恢复后保留删除前的状态/指派等全部业务数据。 */
+    /** Restore a work item from the recycle bin: optimistic locking prevents concurrent restores; all pre-deletion business data such as status/assignment is preserved. */
     @Transactional
     public WorkitemVO restore(long id, long tenantId, long userId) {
         WorkitemDO w = workitemDao.findByIdIncludingDeleted(id);
@@ -1846,7 +1855,7 @@ public class WorkitemService {
         vo.setDisplayId(String.valueOf(user.getId()));
         vo.setAgent(false);
         vo.setRole("HUMAN");
-        vo.setRoleName("真人");
+        vo.setRoleName("Human");
         vo.setOnline(false);
         vo.setStatus(user.getStatus() == null ? null : String.valueOf(user.getStatus()));
         return vo;
@@ -2051,7 +2060,7 @@ public class WorkitemService {
             if (target.getIdempotencyKey() != null && target.getIdempotencyKey().startsWith("restart:")
                     && target.getDeliverySourceDispatchId() != null) {
                 addGraphEdge(edges, byId, target.getDeliverySourceDispatchId(), target, "RESTART", null,
-                        com.aliyun.autowonder.common.i18n.SystemMessages.render("dispatch.round_restart", new Object[0], "交付重启"));
+                        com.aliyun.autowonder.common.i18n.SystemMessages.render("dispatch.round_restart", new Object[0], "Delivery restart"));
                 continue;
             }
             if ("COMMENT_REWORK".equals(target.getResumeMode())) {
@@ -2061,19 +2070,19 @@ public class WorkitemService {
                 nodesByDispatch.get(target.getId()).setTriggerCommentId(commentId);
                 Long sourceId = parsePrefixedId(target.getResultSummary(), "waitForDispatchId=");
                 addGraphEdge(edges, byId, sourceId, target, "COMMENT_REWORK", commentId,
-                        commentId == null ? "用户返工" : "用户返工（评论 #" + commentId + "）");
+                        commentId == null ? "User rework" : "User rework (comment #" + commentId + ")");
                 continue;
             }
             Long handoffSource = parsePrefixedId(target.getIdempotencyKey(), "handoff:");
             if (handoffSource != null) {
                 DispatchDO source = byId.get(handoffSource);
-                String label = source != null && isFailed(source.getStatus()) ? "失败后交接" : "交接";
+                String label = source != null && isFailed(source.getStatus()) ? "Handoff after failure" : "Handoff";
                 addGraphEdge(edges, byId, handoffSource, target, "HANDOFF", null, label);
                 continue;
             }
             if (target.getResumeFromDispatchId() != null) {
                 addGraphEdge(edges, byId, target.getResumeFromDispatchId(), target,
-                        "CONTINUE", null, "恢复执行");
+                        "CONTINUE", null, "Continue");
             }
         }
 
@@ -2135,7 +2144,7 @@ public class WorkitemService {
         String humanName = user == null ? null : UserAccountStates.displayName(user);
         if (humanName == null || humanName.isBlank()) {
             human.setAgentNameFallback("HUMAN");
-            human.setAgentName(SystemMessages.render("workitem.graph.human", new Object[0], "真人"));
+            human.setAgentName(SystemMessages.render("workitem.graph.human", new Object[0], "Human"));
         } else {
             human.setAgentName(humanName);
         }
@@ -2147,7 +2156,7 @@ public class WorkitemService {
         edge.setTargetKey(human.getKey());
         edge.setType("HUMAN_HANDOFF");
         edge.setSourceDispatchId(latest.getId());
-        edge.setLabel(SystemMessages.render("workitem.graph.human_handoff", new Object[0], "交接真人"));
+        edge.setLabel(SystemMessages.render("workitem.graph.human_handoff", new Object[0], "Handed off to a person"));
         edges.add(edge);
     }
 
@@ -2381,8 +2390,8 @@ public class WorkitemService {
                     && !looksLikeMojibake(lastEvent.getError())) {
                 vo.setError(lastEvent.getError());
             }
-            // runtimeState 来自 latestAgentDispatch 的运行事件：由它驱动的步骤展示该 dispatch 的
-            // 执行器，即使步骤本身没有入口 dispatch 或仅有更早的历史入口 dispatch。
+            // runtimeState comes from latestAgentDispatch's runtime events: steps driven by it show that dispatch's
+            // executor, even if the step itself has no entry dispatch or only an older historical entry dispatch.
             if (runtimeStatus != null && latestAgentDispatch != null
                     && (latestDispatch == null || !Objects.equals(latestDispatch.getId(), latestAgentDispatch.getId()))) {
                 vo.setAgentName(context.agentName(agentId));
@@ -2627,7 +2636,7 @@ public class WorkitemService {
                                     .CHANNEL_WORKITEM_CLARIFICATION);
             return rows == null ? List.of() : rows;
         } catch (RuntimeException ex) {
-            // 会话用量表缺失/查询失败不能影响工单进度展示，派发用量照常展示。
+            // A missing conversation usage table / failed query must not affect work item progress display; dispatch usage is shown as usual.
             log.warn("clarification usage load failed workitemId={}", workitemId, ex);
             return List.of();
         }
@@ -2733,11 +2742,12 @@ public class WorkitemService {
     }
 
     /**
-     * 工单纯 Agent 执行总耗时：各 Agent 展示耗时之和。
+     * Total pure-agent execution time of a work item: the sum of each agent's displayed duration.
      *
-     * <p>与每个 Agent 面板展示的耗时完全同口径（各非交互 dispatch 的创建→更新时间之和，
-     * 已剔除人工交互 dispatch），因此总耗时恒等于页面上各 Agent 耗时累加值，
-     * 不包含数字人之间的交接、排队与人工处理间隔。
+     * <p>Exactly the same basis as the duration shown on each agent panel (sum of create→update times
+     * of each non-interactive dispatch, with human-interaction dispatches excluded), so the total always
+     * equals the sum of the per-agent durations on the page, excluding handoffs, queueing and human
+     * handling gaps between agents.
      */
     private Long sumAgentDurations(List<AgentDeliveryProgressVO> agents) {
         long total = 0L;
@@ -3046,81 +3056,81 @@ public class WorkitemService {
         String dispatchStatus = dispatch.getStatus();
         if (DispatchStatus.PENDING.equals(dispatchStatus)) {
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("WAIT_DISPATCH", "等待调度执行", "active"),
-                    subStep("CLIENT_ACCEPT", "客户端接单", "pending"),
-                    subStep("EXECUTING", "执行中", "pending")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("WAIT_DISPATCH", "Wait for dispatch", "active"),
+                    subStep("CLIENT_ACCEPT", "Client acceptance", "pending"),
+                    subStep("EXECUTING", "Executing", "pending")
             );
         }
         if (DispatchStatus.PACKAGING.equals(dispatchStatus)) {
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("PREPARE_CONTEXT", "准备执行上下文", "active"),
-                    subStep("CLIENT_ACCEPT", "客户端接单", "pending"),
-                    subStep("EXECUTING", "执行中", "pending")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("PREPARE_CONTEXT", "Prepare execution context", "active"),
+                    subStep("CLIENT_ACCEPT", "Client acceptance", "pending"),
+                    subStep("EXECUTING", "Executing", "pending")
             );
         }
         if (DispatchStatus.DISPATCHED.equals(dispatchStatus)) {
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("PREPARE_CONTEXT", "准备执行上下文", "done"),
-                    subStep("WAIT_CLIENT", "等待客户端接单", "active"),
-                    subStep("EXECUTING", "执行中", "pending")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("PREPARE_CONTEXT", "Prepare execution context", "done"),
+                    subStep("WAIT_CLIENT", "Wait for client acceptance", "active"),
+                    subStep("EXECUTING", "Executing", "pending")
             );
         }
         if (DispatchStatus.ACKED.equals(dispatchStatus)) {
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("PREPARE_CONTEXT", "准备执行上下文", "done"),
-                    subStep("CLIENT_ACCEPTED", "客户端已接单", "active"),
-                    subStep("EXECUTING", "执行中", "pending")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("PREPARE_CONTEXT", "Prepare execution context", "done"),
+                    subStep("CLIENT_ACCEPTED", "Client accepted", "active"),
+                    subStep("EXECUTING", "Executing", "pending")
             );
         }
         if (DispatchStatus.RUNNING.equals(dispatchStatus)) {
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("PREPARE_CONTEXT", "准备执行上下文", "done"),
-                    subStep("CLIENT_ACCEPTED", "客户端已接单", "done"),
-                    subStep("EXECUTION_ACTIVE", "正在执行", "active")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("PREPARE_CONTEXT", "Prepare execution context", "done"),
+                    subStep("CLIENT_ACCEPTED", "Client accepted", "done"),
+                    subStep("EXECUTION_ACTIVE", "Execution in progress", "active")
             );
         }
         if (DispatchStatus.PAUSING.equals(dispatchStatus)) {
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("CLIENT_ACCEPTED", "客户端已接单", "done"),
-                    subStep("WAIT_SAFE_END", "等待当前动作安全结束", "active"),
-                    subStep("SAVE_CHECKPOINT", "保存恢复检查点", "pending")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("CLIENT_ACCEPTED", "Client accepted", "done"),
+                    subStep("WAIT_SAFE_END", "Wait for the current action to end safely", "active"),
+                    subStep("SAVE_CHECKPOINT", "Save recovery checkpoint", "pending")
             );
         }
         if (DispatchStatus.PAUSED.equals(dispatchStatus)) {
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("CLIENT_ACCEPTED", "客户端已接单", "done"),
-                    subStep("SAFE_END", "当前动作已安全结束", "done"),
-                    subStep("PAUSED_CHECKPOINT", "已暂停，恢复检查点已保存", "done")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("CLIENT_ACCEPTED", "Client accepted", "done"),
+                    subStep("SAFE_END", "Current action ended safely", "done"),
+                    subStep("PAUSED_CHECKPOINT", "Paused; recovery checkpoint saved", "done")
             );
         }
         if (DispatchStatus.SUCCEEDED.equals(dispatchStatus)) {
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("PREPARE_CONTEXT", "准备执行上下文", "done"),
-                    subStep("CLIENT_ACCEPTED", "客户端已接单", "done"),
-                    subStep("EXECUTION_FINISHED", "执行完成", "done")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("PREPARE_CONTEXT", "Prepare execution context", "done"),
+                    subStep("CLIENT_ACCEPTED", "Client accepted", "done"),
+                    subStep("EXECUTION_FINISHED", "Execution completed", "done")
             );
         }
-        if (DispatchStatus.CANCELED.equals(dispatchStatus)) return List.of(subStep("EXECUTION_CANCELED", "本次执行已取消", "cancelled"));
+        if (DispatchStatus.CANCELED.equals(dispatchStatus)) return List.of(subStep("EXECUTION_CANCELED", "This execution was canceled", "cancelled"));
         if (isFailed(dispatchStatus)) {
             if (dispatch.getExecutorId() == null) {
                 return List.of(
-                        subStep("START_DELIVERY", "启动交付", "done"),
-                        subStep("NOT_DISPATCHED", "未派发到客户端", "failed")
+                        subStep("START_DELIVERY", "Start delivery", "done"),
+                        subStep("NOT_DISPATCHED", "Not dispatched to a client", "failed")
                 );
             }
             return List.of(
-                    subStep("START_DELIVERY", "启动交付", "done"),
-                    subStep("PREPARE_CONTEXT", "准备执行上下文", "done"),
-                    subStep("EXECUTOR_ASSIGNED", "已分配执行器", "done"),
-                    subStep("EXECUTION_FAILED", "执行失败", "failed")
+                    subStep("START_DELIVERY", "Start delivery", "done"),
+                    subStep("PREPARE_CONTEXT", "Prepare execution context", "done"),
+                    subStep("EXECUTOR_ASSIGNED", "Executor assigned", "done"),
+                    subStep("EXECUTION_FAILED", "Execution failed", "failed")
             );
         }
         return null;
@@ -3353,7 +3363,7 @@ public class WorkitemService {
         vo.setDisplayId(String.valueOf(agentId));
         vo.setAgent(true);
         vo.setRole("AGENT");
-        vo.setRoleName("开发小队成员");
+        vo.setRoleName("Squad member");
         AgentDO agent = agentDao.findById(agentId);
         if (agent != null) {
             vo.setName(agent.getName());
@@ -3531,7 +3541,7 @@ public class WorkitemService {
         }
     }
 
-    /** 人工流转备注：只把 HUMAN 来源的状态事件 reason 透出为时间线纯文本备注（CR-59979-01）。 */
+    /** Human transition notes: only expose the reason of HUMAN-sourced status events as plain-text timeline notes (CR-59979-01). */
     private void applyStatusChangeDetail(TimelineItemVO item, WorkitemEventDO event) {
         if (event == null || event.getDetailJson() == null) return;
         if (!WorkitemEventType.STATUS_CHANGE.code().equals(event.getEventType())) return;
@@ -3553,7 +3563,7 @@ public class WorkitemService {
                     + (action == null ? "unknown" : action.toLowerCase(java.util.Locale.ROOT))
                     + "." + (phase == null ? "unknown" : phase.toLowerCase(java.util.Locale.ROOT));
             Object dispatchId = detail.getLong("dispatchId");
-            String diagnostic = "执行控制: action=" + action + ", phase=" + phase + ", dispatchId=" + dispatchId;
+            String diagnostic = "Execution control: action=" + action + ", phase=" + phase + ", dispatchId=" + dispatchId;
             return SystemMessages.render(key, new Object[]{dispatchId == null ? "-" : dispatchId.toString()}, diagnostic);
         }
         if (eventType == WorkitemEventType.DELIVERY_CONTROL && event.getDetailJson() != null) {
@@ -3562,7 +3572,7 @@ public class WorkitemService {
             String key = "workitem.event.delivery_control."
                     + (action == null ? "unknown" : action.toLowerCase(java.util.Locale.ROOT));
             int count = detail.getJSONArray("affectedDispatches") == null ? 0 : detail.getJSONArray("affectedDispatches").size();
-            return SystemMessages.render(key, new Object[]{count}, "交付控制: action=" + action + ", affected=" + count);
+            return SystemMessages.render(key, new Object[]{count}, "Delivery control: action=" + action + ", affected=" + count);
         }
         if (eventType == null) {
             if (event.getFromVal() != null && event.getToVal() != null) return event.getEventType() + ": " + fromVal + " → " + toVal;
@@ -3581,15 +3591,15 @@ public class WorkitemService {
                 key += ".both";
                 args.add(removedText);
                 args.add(addedText);
-                diagnostic += ": 添加 " + addedText + "；移除 " + removedText;
+                diagnostic += ": added " + addedText + "; removed " + removedText;
             } else if (addedText != null) {
                 key += ".to";
                 args.add(addedText);
-                diagnostic += ": 添加 " + addedText;
+                diagnostic += ": added " + addedText;
             } else if (removedText != null) {
                 key += ".from";
                 args.add(removedText);
-                diagnostic += ": 移除 " + removedText;
+                diagnostic += ": removed " + removedText;
             }
         } else if (eventType == WorkitemEventType.EXTERNAL_COMMENT_EDIT
                 || eventType == WorkitemEventType.EXTERNAL_COMMENT_AUTHOR_CHANGE
@@ -3597,7 +3607,7 @@ public class WorkitemService {
             if (event.getFromVal() != null && !event.getFromVal().isBlank()) {
                 key += ".comment";
                 args.add(event.getFromVal());
-                diagnostic += "（评论 #" + event.getFromVal() + "）";
+                diagnostic += " (comment #" + event.getFromVal() + ")";
             }
         } else if (event.getFromVal() != null && event.getToVal() != null) {
             key += ".both";
@@ -3611,7 +3621,7 @@ public class WorkitemService {
         if (operator != null) {
             key += ".operator";
             args.add(operator);
-            diagnostic += " （操作人：" + operator + "）";
+            diagnostic += " (operator: " + operator + ")";
         }
         return SystemMessages.render(key, args.toArray(), diagnostic);
     }
@@ -3678,7 +3688,7 @@ public class WorkitemService {
     private AssignmentActor resolveHumanActor(long userId) {
         String name = resolveActorName("HUMAN", userId);
         return name == null || name.isBlank()
-                ? new AssignmentActor("HUMAN", userId, "用户", AssignmentActor.HUMAN_NAME_FALLBACK)
+                ? new AssignmentActor("HUMAN", userId, "User", AssignmentActor.HUMAN_NAME_FALLBACK)
                 : AssignmentActor.human(userId, name);
     }
 

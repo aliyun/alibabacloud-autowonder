@@ -90,8 +90,7 @@ class McpControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("10401")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString(language.equals("en-US")
-                        ? "Not signed in or session expired" : "未登录或登录已失效")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Not signed in or session expired")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncNotStarted());
     }
 
@@ -112,7 +111,7 @@ class McpControllerTest {
         org.mockito.Mockito.verifyNoInteractions(streams);
     }
 
-    /** 依赖故障导致鉴权不可用时，SSE 握手不能继续用 401 诱导客户端重新登录。 */
+    /** When a dependency failure makes authentication unavailable, the SSE handshake must not keep using 401 to lure the client into re-login. */
     @Test
     void streamableHttpGetDependencyFailureReturnsServerErrorWithoutAuthChallenge() throws Exception {
         McpAccessTokenService tokens = mock(McpAccessTokenService.class);
@@ -231,12 +230,13 @@ class McpControllerTest {
         JsonNode json = new ObjectMapper().readTree(new ObjectMapper().writeValueAsString(response));
 
         assertTrue(json.has("error"));
-        assertEquals("流程非草稿状态,无法编辑结构", json.path("error").path("message").asText());
+        assertEquals("Workflow is not a draft; its structure cannot be edited", json.path("error").path("message").asText());
         assertTrue(!json.has("result"));
     }
 
     /**
-     * 凭据校验依赖故障按 JSON-RPC 内部错误返回，文案安全且明确不是登录失效；鉴权失败不执行任何业务工具。
+     * Credential-check dependency failures return as JSON-RPC internal errors with safe copy that is
+     * clearly not a login expiry; an authentication failure executes no business tool.
      */
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"zh-CN", "en-US"})
@@ -252,9 +252,7 @@ class McpControllerTest {
                             "params", Map.of("name", "autowonder.create_workitem", "arguments", Map.of())));
 
             assertEquals(-32603, response.getError().getCode());
-            assertEquals(language.equals("en-US")
-                            ? "Clarification conversation credential check is temporarily unavailable. Try again later"
-                            : "澄清会话凭据校验暂时不可用，请稍后重试",
+            assertEquals("Clarification conversation credential check is temporarily unavailable. Try again later",
                     response.getError().getMessage());
             assertEquals(7, response.getId());
             org.mockito.Mockito.verifyNoInteractions(toolService);
@@ -427,7 +425,7 @@ class McpControllerTest {
         verify(toolService, times(2)).listTools(principal);
     }
 
-    /** 与 ConversationMcpTokenService 对依赖故障的产出保持一致，避免测试自行发明分类。 */
+    /** Stay consistent with ConversationMcpTokenService's output for dependency failures; the test must not invent its own classification. */
     private static BizException dependencyFailure() {
         return BizException.keyed(ErrorCode.SYSTEM_ERROR,
                 ConversationMcpTokenService.CREDENTIAL_CHECK_UNAVAILABLE_KEY, null,
@@ -455,8 +453,10 @@ class McpControllerTest {
             new BizException(ErrorCode.ARTIFACT_NOT_FOUND, "产物不存在"),
             BizException.keyed("opaque-code", "missing.owned.key", null, "<raw unknown>产物不存在", cause)
         };
-        String[] expected = {english ? "Artifact not found" : "产物不存在",
-            english ? "version is required. Read it from <rawTool>." : "version 必填，取自 <rawTool>",
+        // Both locales now render the same English; the raw Chinese diagnostics below are
+        // original-content samples that must pass through untouched (kept on purpose).
+        String[] expected = {"Artifact not found",
+            "version is required. Read it from <rawTool>.",
             "产物不存在", "<raw unknown>产物不存在"};
         org.springframework.context.i18n.LocaleContextHolder.setLocale(locale);
         try {
@@ -471,7 +471,9 @@ class McpControllerTest {
                 var json = new ObjectMapper().valueToTree(response);
                 assertEquals("2.0", json.path("jsonrpc").asText());
                 assertTrue(!json.has("result"));
-                assertEquals(i == 1 ? "version 原始诊断" : i == 3 ? "<raw unknown>产物不存在" : "产物不存在", errors[i].getMessage());
+                // i==0 carries the ErrorCode's default diagnostic (now English); i==2 keeps its raw
+                // custom Chinese message. Both must stay untouched on the exception itself.
+                assertEquals(i == 1 ? "version 原始诊断" : i == 3 ? "<raw unknown>产物不存在" : i == 2 ? "产物不存在" : "Artifact not found", errors[i].getMessage());
                 if (i != 2) org.junit.jupiter.api.Assertions.assertSame(cause, errors[i].getCause());
             }
         } finally { org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext(); }
@@ -501,7 +503,7 @@ class McpControllerTest {
                     .andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith(accept))
                     .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
             var json=new ObjectMapper().readTree(body.startsWith("data:") ? body.substring(5).trim() : body);
-            assertEquals(language.equals("en-US") ? "Artifact not found" : "产物不存在",json.path("error").path("message").asText());
+            assertEquals("Artifact not found",json.path("error").path("message").asText());
             assertEquals(-32000,json.path("error").path("code").asInt());assertEquals("raw-id",json.path("id").asText());
             assertTrue(!json.has("result"));
             assertNull(AutoWonderContext.get().getCurrentWorkspaceId());
@@ -556,8 +558,8 @@ class McpControllerTest {
             var result=rpcJson.path("result");assertTrue(!result.path("isError").asBoolean());
             var items=result.path("structuredContent").path("items");assertEquals(3,items.size());assertTrue(items.get(0).path("success").asBoolean());
             assertTrue(!items.get(1).path("success").asBoolean());assertEquals("技能不存在<b>{0}</b>",items.get(2).path("message").asText());
-            assertEquals(language.equals("en")?"Category assigned":"已设置分类",items.get(0).path("message").asText());
-            assertEquals(language.equals("en")?"Skill not found":"技能不存在",items.get(1).path("message").asText());
+            assertEquals("Category assigned",items.get(0).path("message").asText());
+            assertEquals("Skill not found",items.get(1).path("message").asText());
             assertEquals(result.path("structuredContent"),mapper.readTree(result.path("content").get(0).path("text").asText()));
             AutoWonderContext.get().setCurrentWorkspaceId(100L);AutoWonderContext.get().setUserId(7L);
             AutoWonderContext.get().setRequestId("raw-request");AutoWonderContext.get().setTraceId("raw-trace");

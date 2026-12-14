@@ -27,7 +27,7 @@ class ConversationErrorPersistenceTest {
             }
             session.commit();
             var dao = session.getMapper(AgentConversationTurnDao.class);
-            String error = "provider rejected: " + "错误信息".repeat(700);
+            String error = "provider rejected: " + "error message".repeat(700);
             assertEquals(0, dao.updateInboundStatusIfProcessingAttempt(7L,10L,1L,"FAILED",error,2));
             assertEquals(1, dao.updateInboundStatusIfProcessingAttempt(7L,10L,1L,"FAILED",error,1));
             var out = new AgentConversationTurnDO();

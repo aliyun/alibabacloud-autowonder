@@ -30,14 +30,14 @@ public class InAppCommentMentionedListener {
             notifyEvent.setTenantId(event.tenantId());
             notifyEvent.setType("COMMENT_MENTION");
             if (event.isScheduledTaskRun()) {
-                notifyEvent.setTitle("有人在定时任务评论中@了你");
-                notifyEvent.setContent(event.actorDisplayName() + " 在定时任务「" + event.workitemTitle()
-                        + "」的执行记录评论中@了你：" + summary);
+                notifyEvent.setTitle("You were mentioned in a Scheduled task comment");
+                notifyEvent.setContent(event.actorDisplayName() + " mentioned you in a run comment for Scheduled task “" + event.workitemTitle()
+                        + "”: " + summary);
                 notifyEvent.setLink("/scheduled-task-runs/" + event.workitemId());
                 notifyEvent.setRefType("SCHEDULED_TASK_RUN");
             } else {
-                notifyEvent.setTitle("有人在评论中@了你");
-                notifyEvent.setContent(event.actorDisplayName() + " 在「" + event.workitemTitle() + "」@了你：" + summary);
+                notifyEvent.setTitle("You were mentioned in a comment");
+                notifyEvent.setContent(event.actorDisplayName() + " mentioned you in work item “" + event.workitemTitle() + "”: " + summary);
                 notifyEvent.setLink("/workitems/" + event.workitemId());
                 notifyEvent.setRefType("WORKITEM");
             }

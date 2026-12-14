@@ -14,10 +14,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.util.List;
 
 /**
- * 平台级站内通知：注册待审、空间创建权限申请与授权结果。
+ * Platform-level in-app notifications: pending registration review, workspace creation permission requests and grant results.
  *
- * <p>全部使用平台范围（scope=PLATFORM、tenantId=0）且只写站内渠道，
- * 不伪造业务工作空间、不发送外部 IM；接收者按各自 ui.locale 渲染。
+ * <p>All use platform scope (scope=PLATFORM, tenantId=0) and write only to the in-app channel;
+ * they never fabricate a business workspace or send external IM; recipients render per their own ui.locale.
  */
 @Component
 public class InAppPlatformAccountListener {
@@ -28,10 +28,10 @@ public class InAppPlatformAccountListener {
     static final String TYPE_WORKSPACE_CREATION_REQUEST = "WORKSPACE_CREATION_REQUEST";
     static final String TYPE_WORKSPACE_CREATION_GRANTED = "WORKSPACE_CREATION_GRANTED";
 
-    /** 用户管理待审预筛选：清空关键词/页码，只按待审核状态加载。 */
+    /** User-management pending-review prefilter: clears keyword/page and loads only the pending-review status. */
     static final String REGISTRATION_REVIEW_LINK =
             "/workspaces/branding?tab=user-management&status=PENDING_REVIEW";
-    /** 直达申请人详情，由前端管理员鉴权后按 ID 加载。 */
+    /** Deep link straight to the applicant's detail, loaded by ID after frontend admin authorization. */
     static String workspaceCreationRequestLink(long userId) {
         return "/workspaces/branding?tab=user-management&userId=" + userId;
     }
@@ -50,7 +50,7 @@ public class InAppPlatformAccountListener {
         try {
             List<Long> admins = availableAdminIds();
             if (admins.isEmpty()) {
-                // 无可用平台管理员时不静默绕过审核：待审账号留在队列，注册响应回退通用文案。
+                // With no available platform admin, never silently bypass review: the pending account stays queued and the registration response falls back to generic copy.
                 LOGGER.info("registration review notification skipped: no available platform admin userId={}",
                         event.userId());
                 return;
@@ -59,9 +59,9 @@ public class InAppPlatformAccountListener {
                 NotifyEvent notify = new NotifyEvent();
                 applyPlatformScope(notify);
                 notify.setType(TYPE_REGISTRATION_REVIEW);
-                notify.setTitle("有新用户注册，请审核");
+                notify.setTitle("A new user registered. Please review.");
                 notify.setTitleKey("notification.registration_review_requested.title");
-                notify.setContent("用户 " + safe(event.nickname()) + " 提交了注册申请，请审核");
+                notify.setContent("User " + safe(event.nickname()) + " submitted a registration request. Please review.");
                 notify.setContentKey("notification.registration_review_requested.content");
                 notify.setContentArgs(new Object[]{safe(event.nickname()), safe(event.username())});
                 notify.setLink(REGISTRATION_REVIEW_LINK);
@@ -82,9 +82,9 @@ public class InAppPlatformAccountListener {
                 NotifyEvent notify = new NotifyEvent();
                 applyPlatformScope(notify);
                 notify.setType(TYPE_WORKSPACE_CREATION_REQUEST);
-                notify.setTitle("有新的空间创建权限申请");
+                notify.setTitle("New workspace creation permission request");
                 notify.setTitleKey("notification.workspace_creation_requested.title");
-                notify.setContent(safe(event.nickname()) + "（" + safe(event.username()) + "）申请创建空间权限");
+                notify.setContent(safe(event.nickname()) + " (" + safe(event.username()) + ") requested permission to create workspaces");
                 notify.setContentKey("notification.workspace_creation_requested.content");
                 notify.setContentArgs(new Object[]{safe(event.nickname()), safe(event.username())});
                 notify.setLink(workspaceCreationRequestLink(event.userId()));
@@ -105,9 +105,9 @@ public class InAppPlatformAccountListener {
             NotifyEvent notify = new NotifyEvent();
             applyPlatformScope(notify);
             notify.setType(TYPE_WORKSPACE_CREATION_GRANTED);
-            notify.setTitle("空间创建权限已开通");
+            notify.setTitle("Workspace creation permission granted");
             notify.setTitleKey("notification.workspace_creation_granted.title");
-            notify.setContent("平台管理员已为你开通空间创建权限，现在可以创建空间。");
+            notify.setContent("A platform administrator granted you workspace creation permission. You can now create workspaces.");
             notify.setContentKey("notification.workspace_creation_granted.content");
             notify.setLink(GRANTED_LINK);
             notify.setRefType(TYPE_WORKSPACE_CREATION_GRANTED);
@@ -132,7 +132,7 @@ public class InAppPlatformAccountListener {
         notify.setTenantId(NotificationScope.PLATFORM_TENANT_ID);
     }
 
-    /** 单个接收者失败只记录日志，其他管理员与待审列表不受影响。 */
+    /** A single recipient's failure is only logged; other administrators and the pending-review list are unaffected. */
     private void deliverIsolated(NotifyEvent notify, String kind, long refId, long recipientId) {
         try {
             notifyService.notify(notify);

@@ -8,52 +8,52 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * 空间级看板的跨空间聚合查询。所有查询都只在调用者可见的空间集合内统计；
- * 范围由 {@link SpaceDashboardService#overview} 解析后以 {@code workspaceIds} 传入，
- * 前端无法指定该集合。
+ * Cross-workspace aggregation queries for the workspace dashboard. All queries count only within the set of
+ * workspaces visible to the caller; the scope is resolved by {@link SpaceDashboardService#overview} and passed in
+ * as {@code workspaceIds} — the frontend cannot specify this set.
  */
 @Mapper
 public interface SpaceDashboardDao {
 
     /**
-     * 调用者可统计的空间：未停用（{@code status = 0}）、未删除（{@code is_deleted = 0}），
-     * 且为平台管理员、空间负责人（owner）或持有 ADMIN 角色
-     * （{@code workspace_role.access_level}，不读 {@code org_member.access_level} 迁移字段）。
+     * Workspaces the caller may count: not disabled ({@code status = 0}), not deleted ({@code is_deleted = 0}),
+     * and the caller is a platform admin, the workspace owner, or holds the ADMIN role
+     * ({@code workspace_role.access_level}; the migrated {@code org_member.access_level} field is not read).
      */
     List<ScopedWorkspace> listScopedWorkspaces(@Param("userId") long userId,
                                                @Param("systemAdmin") boolean systemAdmin);
 
-    /** 普通数字员工数量（{@code kind = 'STANDARD'}，排除平台内置数字人），按空间分组。 */
+    /** Number of standard digital workers ({@code kind = 'STANDARD'}, excluding platform built-in workers), grouped by workspace. */
     List<WorkspaceCount> countAgents(@Param("workspaceIds") List<Long> workspaceIds);
 
-    /** 未解散的小队数量（{@code status = 0}），按空间分组。 */
+    /** Number of squads not disbanded ({@code status = 0}), grouped by workspace. */
     List<WorkspaceCount> countSquads(@Param("workspaceIds") List<Long> workspaceIds);
 
-    /** 有效成员中的真人数量，跨空间按 user_id 去重。 */
+    /** Number of people among active members, deduplicated across workspaces by user_id. */
     long countDistinctHumans(@Param("workspaceIds") List<Long> workspaceIds);
 
-    /** 区间 [start, end) 内创建的工单数（含已取消、已完成），按空间分组。 */
+    /** Number of work items created within [start, end) (including canceled and completed ones), grouped by workspace. */
     List<WorkspaceCount> countCreatedWorkitems(@Param("workspaceIds") List<Long> workspaceIds,
                                                @Param("start") Date start,
                                                @Param("end") Date end,
                                                @Param("workTypes") List<String> workTypes);
 
     /**
-     * 区间内完成的工单数：当前处于 DONE 类状态节点，且最近一次进入 DONE 节点的
-     * STATUS_CHANGE 事件时间落在 [start, end) 内，按空间分组。
+     * Number of work items completed within the range: currently at a DONE-category status node, and the latest
+     * STATUS_CHANGE event entering a DONE node falls within [start, end); grouped by workspace.
      */
     List<WorkspaceCount> countCompletedWorkitems(@Param("workspaceIds") List<Long> workspaceIds,
                                                  @Param("start") Date start,
                                                  @Param("end") Date end,
                                                  @Param("workTypes") List<String> workTypes);
 
-    /** 区间内创建且当前未结束（INIT / IN_PROGRESS）的工单数，按空间分组。 */
+    /** Number of work items created within the range and still open (INIT / IN_PROGRESS), grouped by workspace. */
     List<WorkspaceCount> countInProgressWorkitems(@Param("workspaceIds") List<Long> workspaceIds,
                                                   @Param("start") Date start,
                                                   @Param("end") Date end,
                                                   @Param("workTypes") List<String> workTypes);
 
-    /** 区间内派发与会话两条用量来源的 Credits 合计（NULL 按 0），按空间分组。 */
+    /** Total credits from the two usage sources — dispatches and conversations — within the range (NULL counts as 0), grouped by workspace. */
     List<WorkspaceCredits> sumCredits(@Param("workspaceIds") List<Long> workspaceIds,
                                       @Param("start") Date start,
                                       @Param("end") Date end);

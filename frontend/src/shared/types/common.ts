@@ -18,9 +18,9 @@ export interface UserInfo {
   username: string;
   nickname: string;
   email: string;
-  /** 平台管理员标志（user.is_admin），由登录响应下发的服务端事实。 */
+  /** Platform administrator flag (user.is_admin), a server-side fact delivered by the sign-in response. */
   isAdmin?: boolean | null;
-  /** 联系方式（user.phone），由个人中心基本信息维护写入。 */
+  /** Contact info (user.phone), written via the profile center's basic info maintenance. */
   phone?: string | null;
 }
 
@@ -40,7 +40,7 @@ export interface WorkspaceInfo {
 
 export type WorkspaceAccessLevel = 'READ_ONLY' | 'READ_WRITE' | 'ADMIN';
 
-/** 与后端 WorkspaceDomain 枚举一一对应的功能域。 */
+/** Feature domains in one-to-one correspondence with the backend WorkspaceDomain enum. */
 export type WorkspaceDomain =
   | 'AGENT' | 'AI' | 'AIUSAGE' | 'ARTIFACT' | 'AUDIT' | 'AUTH' | 'BACKUP'
   | 'CATEGORY' | 'CLARIFICATION' | 'CONVERSATION' | 'DASHBOARD' | 'DEBUGLOG'
@@ -61,7 +61,7 @@ export interface WorkspaceListItem {
   pendingRequestId?: number | null;
   isOwner?: boolean | null;
   canManage?: boolean | null;
-  /** 乐观锁版本，编辑弹窗提交时回传（平台管理员从发现页编辑空间时使用）。 */
+  /** Optimistic-lock version, sent back when the edit dialog submits (used when platform administrators edit a workspace from the discovery page). */
   version?: number | null;
 }
 
@@ -84,9 +84,9 @@ export interface LoginResponse {
   accessToken: string;
   refreshToken: string;
   user: UserInfo;
-  /** 普通会话为 null；需要先验证邮箱时为 EMAIL_VERIFICATION。 */
+  /** Null for normal sessions; EMAIL_VERIFICATION when email verification is required first. */
   sessionPurpose?: 'EMAIL_VERIFICATION' | null;
-  /** 受限验证凭证（15 分钟），仅验证/更换邮箱接口可用。 */
+  /** Restricted verification credential (15 minutes), usable only by the verify/change-email endpoints. */
   restrictedToken?: string | null;
   restrictedExpiresAt?: string | null;
 }
@@ -99,7 +99,7 @@ export interface SwitchWorkspaceResponse {
 export class ApiError extends Error {
   code: string;
   traceId: string | null;
-  /** 业务失败时后端随 Result 下发的结构化载荷（如工单归属项目）；无载荷时为 undefined。 */
+  /** Structured payload the backend delivers with the Result on business failure (e.g. the work item's owning project); undefined when there is no payload. */
   data?: unknown;
 
   constructor(code: string, message: string, traceId: string | null, data?: unknown) {
@@ -133,7 +133,7 @@ export const ErrorCodes = {
   ORG_RESTORE_NAME_CONFLICT: '11007',
   WORKITEM_VERSION_CONFLICT: '13005',
   WORKITEM_IN_OTHER_WORKSPACE: '13023',
-  /** 交付已关闭导致评论未保存（整笔回滚），需要独立文案与后续指引。 */
+  /** Comment not saved because the delivery is closed (whole transaction rolled back); needs dedicated copy and follow-up guidance. */
   WORKITEM_DELIVERY_CLOSED: '13024',
   EMAIL_VERIFICATION_REQUIRED: '51001',
   EMAIL_VERIFICATION_DISABLED: '51002',

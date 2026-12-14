@@ -1,9 +1,9 @@
 package com.aliyun.autowonder.repo;
 
 /**
- * 仓库名称必须映射为工作区下的单个目录段（workspace/repos/&lt;name&gt;）。
- * 与 Runtime engine 的单路径段约束对齐：拒绝路径分隔符、`.`/`..`、绝对路径
- * 与 Windows 盘符形式，且不允许首尾空白以外的空白名称。
+ * A repository name must map to a single directory segment under the workspace (workspace/repos/&lt;name&gt;).
+ * Aligned with the Runtime engine's single-path-segment constraint: rejects path separators, `.`/`..`, absolute paths,
+ * and Windows drive forms, and rejects names that are blank after trimming leading/trailing whitespace.
  */
 public final class RepoNameValidator {
 
@@ -11,7 +11,7 @@ public final class RepoNameValidator {
     }
 
     /**
-     * @return null 表示合法；否则返回用于提示的可执行修正说明。
+     * @return null when valid; otherwise an actionable correction message to show the user.
      */
     public enum Problem { EMPTY, INVALID_SEGMENT, RESERVED_PREFIX, CONTROL_CHARACTER }
 
@@ -19,10 +19,10 @@ public final class RepoNameValidator {
         Problem problem = inspect(rawName);
         if (problem == null) return null;
         return switch (problem) {
-            case EMPTY -> "仓库名称不能为空";
+            case EMPTY -> "The repository name cannot be empty";
             case INVALID_SEGMENT -> invalidSegmentMessage(rawName.trim());
-            case RESERVED_PREFIX -> "仓库名称不能以 ~ 或 % 开头";
-            case CONTROL_CHARACTER -> "仓库名称不能包含控制字符";
+            case RESERVED_PREFIX -> "The repository name cannot start with ~ or %";
+            case CONTROL_CHARACTER -> "The repository name cannot contain control characters";
         };
     }
 
@@ -53,15 +53,15 @@ public final class RepoNameValidator {
     }
 
     private static boolean isWindowsDrive(String name) {
-        // C: / C:sub 形式在 Windows 下会被解释为绝对路径。
+        // C: / C:sub forms are interpreted as absolute paths on Windows.
         return name.length() >= 2 && name.charAt(1) == ':'
                 && ((name.charAt(0) >= 'a' && name.charAt(0) <= 'z')
                         || (name.charAt(0) >= 'A' && name.charAt(0) <= 'Z'));
     }
 
     private static String invalidSegmentMessage(String name) {
-        return "仓库名称「" + name + "」必须是单级目录名（不含 / 或 \\ 等路径分隔符、"
-                + "也不能是 . 或 ..、绝对路径）。如填写的是 namespace/repo-name 形式的标识，"
-                + "请将完整标识填在 Git 仓库地址中，仓库名称只填单级目录名。";
+        return "The repository name “" + name + "” must be a single directory segment, without path separators, "
+                + "., .., or an absolute path. If it is a namespace/repo-name identifier, "
+                + "put the full identifier in the Git repository URL and use only one directory segment as the name.";
     }
 }

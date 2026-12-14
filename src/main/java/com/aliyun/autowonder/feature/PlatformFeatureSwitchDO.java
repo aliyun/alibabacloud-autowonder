@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 平台级功能开关（全局表，无 tenant_id）。 */
+/** Platform-level feature switch (global table, no tenant_id). */
 @Getter
 @Setter
 public class PlatformFeatureSwitchDO {

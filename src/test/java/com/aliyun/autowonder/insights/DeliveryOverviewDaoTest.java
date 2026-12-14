@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 用真实 mapper XML 在 H2(MySQL 模式) 上验证交付总览取数 SQL：
- * 完成事件取最近一次、上下界与租户/删除口径、新建工单明细列表、待处理筛选与排序分页。
+ * Verifies the delivery overview data SQL on H2 (MySQL mode) with the real mapper XML:
+ * completion events take the latest entry, upper/lower bounds and tenant/deletion scope, created-workitem detail list, pending filtering and sorted paging.
  */
 class DeliveryOverviewDaoTest {
 
@@ -80,12 +80,12 @@ class DeliveryOverviewDaoTest {
         var jdbc = new JdbcTemplate(ds);
         createSchema(jdbc);
         jdbc.execute("INSERT INTO workitem (id,tenant_id,title,gmt_create,is_deleted) VALUES "
-                + "(101,9,'下界当日',TIMESTAMP '2026-01-05 00:00:00',0),"
-                + "(102,9,'区间内',TIMESTAMP '2026-01-06 12:00:00',0),"
-                + "(103,9,'上界排他',TIMESTAMP '2026-01-08 00:00:00',0),"
-                + "(104,9,'区间之前',TIMESTAMP '2026-01-04 23:59:59',0),"
-                + "(105,99,'其他租户',TIMESTAMP '2026-01-06 12:00:00',0),"
-                + "(106,9,'已删除',TIMESTAMP '2026-01-06 12:00:00',1)");
+                + "(101,9,'Lower-bound day',TIMESTAMP '2026-01-05 00:00:00',0),"
+                + "(102,9,'Inside range',TIMESTAMP '2026-01-06 12:00:00',0),"
+                + "(103,9,'Exclusive upper bound',TIMESTAMP '2026-01-08 00:00:00',0),"
+                + "(104,9,'Before range',TIMESTAMP '2026-01-04 23:59:59',0),"
+                + "(105,99,'Other tenant',TIMESTAMP '2026-01-06 12:00:00',0),"
+                + "(106,9,'Deleted',TIMESTAMP '2026-01-06 12:00:00',1)");
 
         try (var session = factory(ds).openSession()) {
             var dao = session.getMapper(DeliveryOverviewDao.class);
@@ -95,7 +95,7 @@ class DeliveryOverviewDaoTest {
             assertEquals(List.of(101L, 102L),
                     rows.stream().map(DeliveryOverviewService.CreatedWorkitem::getId).toList());
             assertEquals(Timestamp.valueOf("2026-01-05 00:00:00").getTime(), rows.get(0).getCreatedAt().getTime());
-            // 上界排他：103 被 [01-05,01-08) 排除，但落入下一窗口 [01-08,01-09) 的下界（含）
+            // Exclusive upper bound: 103 is excluded by [01-05,01-08) but falls on the (inclusive) lower bound of the next window [01-08,01-09)
             assertEquals(List.of(103L),
                     dao.listCreatedWorkitems(9L, Timestamp.valueOf("2026-01-08 00:00:00"),
                                     Timestamp.valueOf("2026-01-09 00:00:00")).stream()
@@ -109,25 +109,25 @@ class DeliveryOverviewDaoTest {
         var jdbc = new JdbcTemplate(ds);
         createSchema(jdbc);
         jdbc.execute("INSERT INTO status_node (id, tenant_id, template_id, code, name, category) VALUES "
-                + "(1,9,500,'INIT','待处理','INIT'),(2,9,500,'DONE','已完成','DONE'),"
-                + "(3,9,500,'CANCELED','已取消','CANCELED'),(4,99,500,'INIT','他租户节点','INIT')");
+                + "(1,9,500,'INIT','New','INIT'),(2,9,500,'DONE','Done','DONE'),"
+                + "(3,9,500,'CANCELED','Canceled','CANCELED'),(4,99,500,'INIT','Other-tenant node','INIT')");
         jdbc.execute("UPDATE status_node SET system_label_key = 'statusNode.REQ.new' WHERE id = 1");
         jdbc.execute("INSERT INTO workitem (id,tenant_id,title,status_node_id,priority,gmt_create,is_deleted) VALUES "
-                + "(201,9,'最新创建',1,0,TIMESTAMP '2026-01-07 12:00:00',0),"
-                + "(212,9,'跨租户节点',4,1,TIMESTAMP '2026-01-07 12:00:00',0),"
-                + "(210,9,'同刻较小ID',2,1,TIMESTAMP '2026-01-06 12:00:00',0),"
-                + "(211,9,'同刻较大ID',3,2,TIMESTAMP '2026-01-06 12:00:00',0),"
-                + "(204,9,'下界当日',1,3,TIMESTAMP '2026-01-05 00:00:00',0),"
-                + "(205,9,'上界排他',1,0,TIMESTAMP '2026-01-08 00:00:00',0),"
-                + "(206,99,'其他租户',1,0,TIMESTAMP '2026-01-06 12:00:00',0),"
-                + "(207,9,'已删除',1,0,TIMESTAMP '2026-01-06 12:00:00',1)");
+                + "(201,9,'Newest created',1,0,TIMESTAMP '2026-01-07 12:00:00',0),"
+                + "(212,9,'Cross-tenant node',4,1,TIMESTAMP '2026-01-07 12:00:00',0),"
+                + "(210,9,'Same instant smaller ID',2,1,TIMESTAMP '2026-01-06 12:00:00',0),"
+                + "(211,9,'Same instant larger ID',3,2,TIMESTAMP '2026-01-06 12:00:00',0),"
+                + "(204,9,'Lower-bound day',1,3,TIMESTAMP '2026-01-05 00:00:00',0),"
+                + "(205,9,'Exclusive upper bound',1,0,TIMESTAMP '2026-01-08 00:00:00',0),"
+                + "(206,99,'Other tenant',1,0,TIMESTAMP '2026-01-06 12:00:00',0),"
+                + "(207,9,'Deleted',1,0,TIMESTAMP '2026-01-06 12:00:00',1)");
 
         var from = Timestamp.valueOf("2026-01-05 00:00:00");
         var to = Timestamp.valueOf("2026-01-08 00:00:00");
         try (var session = factory(ds).openSession()) {
             var dao = session.getMapper(DeliveryOverviewDao.class);
 
-            // 与「新增工单」统计卡同口径：含取消工单的新建，排除其他租户与已删除
+            // Same scope as the "created workitems" statistics card: includes creation of canceled workitems, excludes other tenants and deleted
             assertEquals(5L, dao.countCreatedWorkitems(9L, from, to));
             assertEquals(1L, dao.countCreatedWorkitems(9L, to, Timestamp.valueOf("2026-01-09 00:00:00")));
             assertEquals(1L, dao.countCreatedWorkitems(99L, from, to));
@@ -136,7 +136,7 @@ class DeliveryOverviewDaoTest {
             assertEquals(List.of(212L, 201L, 211L, 210L, 204L),
                     rows.stream().map(DeliveryOverviewService.CreatedWorkitemRow::getId).toList());
 
-            // 跨租户状态节点不参与关联，状态列兜底为 null 而非串租户数据
+            // Cross-tenant status nodes do not join; the status columns fall back to null instead of leaking other tenants' data
             var foreignNode = rows.get(0);
             assertEquals(212L, foreignNode.getId());
             assertNull(foreignNode.getStatusName());
@@ -144,15 +144,15 @@ class DeliveryOverviewDaoTest {
             assertNull(foreignNode.getStatusLabelKey());
 
             var newest = rows.get(1);
-            assertEquals("最新创建", newest.getTitle());
-            assertEquals("待处理", newest.getStatusName());
+            assertEquals("Newest created", newest.getTitle());
+            assertEquals("New", newest.getStatusName());
             assertEquals("statusNode.REQ.new", newest.getStatusLabelKey());
             assertEquals("INIT", newest.getStatusCategory());
             assertEquals(0, newest.getPriority());
             assertEquals(Timestamp.valueOf("2026-01-07 12:00:00").getTime(), newest.getCreatedAt().getTime());
 
             var canceled = rows.get(2);
-            assertEquals("已取消", canceled.getStatusName());
+            assertEquals("Canceled", canceled.getStatusName());
             assertEquals("CANCELED", canceled.getStatusCategory());
 
             assertEquals(List.of(212L, 201L), dao.listCreatedWorkitemsPage(9L, from, to, 0L, 2).stream()
@@ -160,7 +160,7 @@ class DeliveryOverviewDaoTest {
             assertEquals(List.of(211L, 210L, 204L), dao.listCreatedWorkitemsPage(9L, from, to, 2L, 3).stream()
                     .map(DeliveryOverviewService.CreatedWorkitemRow::getId).toList());
             assertTrue(dao.listCreatedWorkitemsPage(9L, from, to, 5L, 2).isEmpty());
-            // 超大偏移量以 long 传递，不应溢出为负值导致 SQL 报错
+            // Huge offsets are passed as long and must not overflow to a negative value causing an SQL error
             assertTrue(dao.listCreatedWorkitemsPage(9L, from, to, 429496729200L, 2).isEmpty());
         }
     }
@@ -172,19 +172,19 @@ class DeliveryOverviewDaoTest {
         var jdbc = new JdbcTemplate(ds);
         createSchema(jdbc);
         jdbc.execute("INSERT INTO status_node (id, tenant_id, template_id, code, name, category) VALUES "
-                + "(1,9,500,'INIT','待处理','INIT'),(2,9,500,'IN_PROGRESS','进行中','IN_PROGRESS'),"
-                + "(3,9,500,'DONE','已完成','DONE'),(4,9,500,'CANCELED','已取消','CANCELED'),"
-                + "(5,99,500,'DONE','已完成','DONE'),(6,9,500,'RELEASED','已发布','DONE'),"
-                + "(7,9,501,'DONE','其他模板完成','DONE'),(8,99,500,'FOREIGN_TENANT','他租户完成','DONE'),"
-                + "(9,9,501,'FOREIGN_TEMPLATE','其他模板完成','DONE')");
+                + "(1,9,500,'INIT','New','INIT'),(2,9,500,'IN_PROGRESS','In Progress','IN_PROGRESS'),"
+                + "(3,9,500,'DONE','Done','DONE'),(4,9,500,'CANCELED','Canceled','CANCELED'),"
+                + "(5,99,500,'DONE','Done','DONE'),(6,9,500,'RELEASED','Released','DONE'),"
+                + "(7,9,501,'DONE','Other-template done','DONE'),(8,99,500,'FOREIGN_TENANT','Other-tenant done','DONE'),"
+                + "(9,9,501,'FOREIGN_TEMPLATE','Other-template done','DONE')");
         jdbc.execute("INSERT INTO workitem (id,tenant_id,title,template_id,status_node_id,is_deleted) VALUES "
-                + "(301,9,'下界首次完成',500,3,0),(302,9,'重开再完成',500,3,0),(303,9,'上界前一秒',500,3,0),"
-                + "(304,9,'上界排他',500,3,0),(305,9,'仅备注事件',500,3,0),(306,9,'已取消',500,4,0),"
-                + "(307,9,'重开未再完成',500,2,0),(308,99,'其他租户',500,5,0),(309,9,'已删除',500,3,1),"
-                + "(310,9,'上期完成',500,3,0),(311,9,'未知目标状态',500,3,0),(312,9,'模板无匹配事件',502,3,0),"
-                + "(313,9,'没有事件',500,3,0),(314,9,'多个DONE节点',500,6,0),"
-                + "(315,9,'仅外租户事件',500,3,0),(316,9,'仅外模板节点事件',500,3,0),"
-                + "(317,9,'仅外租户节点事件',500,3,0),(318,9,'最近完成在本期之后',500,3,0)");
+                + "(301,9,'First completion at lower bound',500,3,0),(302,9,'Reopened then completed again',500,3,0),(303,9,'One second before upper bound',500,3,0),"
+                + "(304,9,'Exclusive upper bound',500,3,0),(305,9,'Comment event only',500,3,0),(306,9,'Canceled',500,4,0),"
+                + "(307,9,'Reopened without completing again',500,2,0),(308,99,'Other tenant',500,5,0),(309,9,'Deleted',500,3,1),"
+                + "(310,9,'Completed in previous period',500,3,0),(311,9,'Unknown target status',500,3,0),(312,9,'No template-matching event',502,3,0),"
+                + "(313,9,'No events',500,3,0),(314,9,'Multiple DONE nodes',500,6,0),"
+                + "(315,9,'Foreign-tenant events only',500,3,0),(316,9,'Foreign-template node events only',500,3,0),"
+                + "(317,9,'Foreign-tenant node events only',500,3,0),(318,9,'Latest completion after this period',500,3,0)");
         jdbc.execute("INSERT INTO workitem_event (id,tenant_id,workitem_id,event_type,to_val,gmt_create) VALUES "
                 + "(1,9,301,'STATUS_CHANGE','DONE',TIMESTAMP '2026-01-05 00:00:00'),"
                 + "(2,9,302,'STATUS_CHANGE','DONE',TIMESTAMP '2026-01-04 10:00:00'),"
@@ -265,7 +265,7 @@ class DeliveryOverviewDaoTest {
         var jdbc = new JdbcTemplate(ds);
         createSchema(jdbc);
         jdbc.execute("INSERT INTO status_node (id, tenant_id, template_id, code, name, category) VALUES "
-                + "(3,9,500,'DONE','已完成','DONE')");
+                + "(3,9,500,'DONE','Done','DONE')");
         jdbc.execute("INSERT INTO workitem (id,tenant_id,template_id,status_node_id,is_deleted) VALUES "
                 + "(1,9,500,3,0),(2,9,500,3,0),(3,9,500,3,0),(4,9,500,3,0),(5,9,500,3,0)");
         List<String> instants = List.of("2026-01-04T15:59:59.999Z", "2026-01-04T16:00:00Z",
@@ -295,26 +295,26 @@ class DeliveryOverviewDaoTest {
         var jdbc = new JdbcTemplate(ds);
         createSchema(jdbc);
         jdbc.execute("INSERT INTO status_node (id, tenant_id, template_id, code, name, category) VALUES "
-                + "(1,9,500,'INIT','待处理','INIT'),(2,9,500,'IN_PROGRESS','进行中','IN_PROGRESS'),"
-                + "(3,9,500,'DONE','已完成','DONE'),(4,9,500,'CANCELED','已取消','CANCELED')");
+                + "(1,9,500,'INIT','New','INIT'),(2,9,500,'IN_PROGRESS','In Progress','IN_PROGRESS'),"
+                + "(3,9,500,'DONE','Done','DONE'),(4,9,500,'CANCELED','Canceled','CANCELED')");
         jdbc.execute("INSERT INTO workitem (id,tenant_id,title,status_node_id,assignee_type,assignee_ref,"
                 + "priority,gmt_modified,is_deleted) VALUES "
-                + "(1,9,'待决策低优',1,'HUMAN',42,0,TIMESTAMP '2026-01-05 00:00:00',0),"
-                + "(2,9,'待决策高优先级',1,'HUMAN',42,2,TIMESTAMP '2026-01-06 09:00:00',0),"
-                + "(3,9,'节点进行中',2,'HUMAN',42,0,TIMESTAMP '2026-01-07 00:00:00',0),"
-                + "(4,9,'进行中派发',1,'HUMAN',42,0,TIMESTAMP '2026-01-06 08:00:00',0),"
-                + "(5,9,'待处理',1,'HUMAN',42,1,TIMESTAMP '2026-01-04 00:00:00',0),"
-                + "(6,9,'待决策中优',1,'HUMAN',42,1,TIMESTAMP '2026-01-03 00:00:00',0),"
-                + "(7,9,'仅打包',1,'HUMAN',42,3,TIMESTAMP '2026-01-02 00:00:00',0),"
-                + "(8,9,'已完成',3,'HUMAN',42,0,TIMESTAMP '2026-01-06 00:00:00',0),"
-                + "(9,9,'已取消',4,'HUMAN',42,0,TIMESTAMP '2026-01-06 00:00:00',0),"
-                + "(10,9,'他人',1,'HUMAN',7,0,TIMESTAMP '2026-01-06 00:00:00',0),"
-                + "(11,9,'智能体负责',1,'AGENT',42,0,TIMESTAMP '2026-01-06 00:00:00',0),"
-                + "(12,99,'其他租户',1,'HUMAN',42,0,TIMESTAMP '2026-01-06 00:00:00',0),"
-                + "(13,9,'已删除',1,'HUMAN',42,0,TIMESTAMP '2026-01-06 00:00:00',1),"
-                + "(14,9,'外部待认领',1,'EXTERNAL',0,0,TIMESTAMP '2026-01-06 00:00:00',0),"
-                + "(15,9,'外部已派发未认领',1,'EXTERNAL',0,0,TIMESTAMP '2026-01-06 00:00:00',0),"
-                + "(16,9,'定时任务派发',1,'HUMAN',42,4,TIMESTAMP '2026-01-01 00:00:00',0)");
+                + "(1,9,'Pending decision low priority',1,'HUMAN',42,0,TIMESTAMP '2026-01-05 00:00:00',0),"
+                + "(2,9,'Pending decision high priority',1,'HUMAN',42,2,TIMESTAMP '2026-01-06 09:00:00',0),"
+                + "(3,9,'Node in progress',2,'HUMAN',42,0,TIMESTAMP '2026-01-07 00:00:00',0),"
+                + "(4,9,'In-progress dispatch',1,'HUMAN',42,0,TIMESTAMP '2026-01-06 08:00:00',0),"
+                + "(5,9,'New',1,'HUMAN',42,1,TIMESTAMP '2026-01-04 00:00:00',0),"
+                + "(6,9,'Pending decision medium priority',1,'HUMAN',42,1,TIMESTAMP '2026-01-03 00:00:00',0),"
+                + "(7,9,'Packaging only',1,'HUMAN',42,3,TIMESTAMP '2026-01-02 00:00:00',0),"
+                + "(8,9,'Done',3,'HUMAN',42,0,TIMESTAMP '2026-01-06 00:00:00',0),"
+                + "(9,9,'Canceled',4,'HUMAN',42,0,TIMESTAMP '2026-01-06 00:00:00',0),"
+                + "(10,9,'Someone else',1,'HUMAN',7,0,TIMESTAMP '2026-01-06 00:00:00',0),"
+                + "(11,9,'Agent-owned',1,'AGENT',42,0,TIMESTAMP '2026-01-06 00:00:00',0),"
+                + "(12,99,'Other tenant',1,'HUMAN',42,0,TIMESTAMP '2026-01-06 00:00:00',0),"
+                + "(13,9,'Deleted',1,'HUMAN',42,0,TIMESTAMP '2026-01-06 00:00:00',1),"
+                + "(14,9,'External unclaimed',1,'EXTERNAL',0,0,TIMESTAMP '2026-01-06 00:00:00',0),"
+                + "(15,9,'External dispatched unclaimed',1,'EXTERNAL',0,0,TIMESTAMP '2026-01-06 00:00:00',0),"
+                + "(16,9,'Scheduled-task dispatch',1,'HUMAN',42,4,TIMESTAMP '2026-01-01 00:00:00',0)");
         jdbc.execute("INSERT INTO dispatch (tenant_id,workitem_id,source_type,status,is_deleted) VALUES "
                 + "(9,1,'WORKITEM','SUCCEEDED',0),"
                 + "(9,2,'WORKITEM','SUCCEEDED',0),(9,2,'WORKITEM','PAUSED',0),"
@@ -342,8 +342,8 @@ class DeliveryOverviewDaoTest {
                     all.stream().map(DeliveryOverviewService.PendingWorkitemRow::getStatusCategory).toList());
 
             var first = all.get(0);
-            assertEquals("进行中派发", first.getTitle());
-            assertEquals("待处理", first.getStatusName());
+            assertEquals("In-progress dispatch", first.getTitle());
+            assertEquals("New", first.getStatusName());
             assertEquals(0, first.getPriority());
             assertNotNull(first.getGmtModified());
 
@@ -355,7 +355,7 @@ class DeliveryOverviewDaoTest {
                     .map(DeliveryOverviewService.PendingWorkitemRow::getId).toList());
             assertTrue(dao.listPendingWorkitems(9L, 42L, 8, 3).isEmpty());
 
-            // 未认领的外部工单即使处于待决策分类也不属于任何人的待处理列表
+            // Unclaimed external workitems belong to nobody's pending list even when in the pending-decision category
             assertTrue(dao.listPendingWorkitems(9L, 42L, 0, 100).stream()
                     .noneMatch(row -> row.getId() == 14L || row.getId() == 15L));
         }

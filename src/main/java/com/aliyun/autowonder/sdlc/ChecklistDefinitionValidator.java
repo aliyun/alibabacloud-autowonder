@@ -15,8 +15,8 @@ final class ChecklistDefinitionValidator {
         if (json == null || json.isBlank()) return;
         JsonNode items;
         try { items = MAPPER.readTree(json); }
-        catch (Exception e) { throw invalid("sdlc.checklist.json", null, "不是合法的 JSON"); }
-        if (!items.isArray()) throw invalid("sdlc.checklist.array", null, "必须为数组");
+        catch (Exception e) { throw invalid("sdlc.checklist.json", null, "is not valid JSON"); }
+        if (!items.isArray()) throw invalid("sdlc.checklist.array", null, "must be an array");
         Set<String> ids = new HashSet<>();
         for (int i = 0; i < items.size(); i++) {
             JsonNode item = items.get(i);
@@ -26,16 +26,16 @@ final class ChecklistDefinitionValidator {
             } else if (item.isObject() && text(item, "id") && text(item, "text")) {
                 id = item.get("id").asText();
                 if (item.has("allowNotApplicable") && !item.get("allowNotApplicable").isBoolean()) {
-                    throw invalid("sdlc.checklist.boolean", new Object[]{id}, "检查项 " + id + " 的 allowNotApplicable 必须为布尔值");
+                    throw invalid("sdlc.checklist.boolean", new Object[]{id}, "check " + id + " must have a boolean allowNotApplicable");
                 }
                 if (item.path("allowNotApplicable").asBoolean(false) && !text(item, "notApplicableWhen")) {
                     throw invalid("sdlc.checklist.condition", new Object[]{id},
-                            "检查项 " + id + " 允许不适用时必须填写 notApplicableWhen 条件");
+                            "check " + id + " requires a notApplicableWhen condition when opting out is allowed");
                 }
             } else {
-                throw invalid("sdlc.checklist.item", new Object[]{i + 1}, "第 " + (i + 1) + " 项必须为非空文本或包含非空 id、text 的对象");
+                throw invalid("sdlc.checklist.item", new Object[]{i + 1}, "item " + (i + 1) + " must be nonempty text or an object with nonempty id and text");
             }
-            if (!ids.add(id)) throw invalid("sdlc.checklist.duplicate", new Object[]{id}, "检查项 id 重复: " + id);
+            if (!ids.add(id)) throw invalid("sdlc.checklist.duplicate", new Object[]{id}, "has a duplicate check id: " + id);
         }
     }
 

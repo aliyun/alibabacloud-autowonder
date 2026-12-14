@@ -5,34 +5,34 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 一次重复工单检测（草稿预检或保存后任务）的持久化记录。 */
+/** Persisted record of one duplicate work item check (draft precheck or after-save task). */
 @Getter
 @Setter
 public class WorkitemDuplicateCheckDO {
     private Long id;
     private Long tenantId;
     private Long operatorId;
-    /** 保存后任务才有；草稿预检为 null。 */
+    /** Only for after-save tasks; null for draft prechecks. */
     private Long workitemId;
-    /** 前端表单会话标识，用于同一表单内请求去重；草稿预检才有。 */
+    /** Frontend form session identifier, used to deduplicate requests within the same form; only for draft prechecks. */
     private String formRequestId;
     private String title;
     private String titleFingerprint;
     private Long excludeWorkitemId;
-    /** 候选窗口起点，创建时固定，避免分批之间窗口漂移漏掉候选。 */
+    /** Candidate window start, fixed at creation to avoid window drift between batches missing candidates. */
     private Date candidateSince;
     private Integer candidateTotal;
-    /** 首次查询后持久化的完整候选快照 `[{"id":1,"title":".."}]`；非空后不再重查。 */
+    /** Full candidate snapshot `[{"id":1,"title":".."}]` persisted after the first query; never re-queried once non-empty. */
     private String candidateSnapshotJson;
-    /** 历史分批游标；单次全量分析不再作为行为依据。 */
+    /** Legacy batch cursor; single full analysis no longer uses it as a behavioral basis. */
     private Integer nextBatchIndex;
-    /** 创建时固定的稳定 Chief 调用标识；终态保留用于定位与取消。 */
+    /** Stable Chief call identifier fixed at creation; kept in terminal states for locating and canceling. */
     private String requestId;
     /** PENDING / RUNNING / SUCCEEDED / FAILED / CANCELED / SKIPPED */
     private String status;
     private String matchJson;
     private String error;
-    /** 超时后待尽力取消模型会话；取消失败只记 ERROR，不等待 ACK。 */
+    /** After timeout, best-effort cancellation of the model session is pending; a failed cancel only logs ERROR and does not wait for ACK. */
     private Integer cancelPending;
     private Date deadlineAt;
     private Date leaseUntil;

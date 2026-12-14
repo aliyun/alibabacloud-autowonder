@@ -20,7 +20,7 @@ describe('convergeStepsForTerminalStatus with unified status category', () => {
   });
 
   it('leaves steps untouched for unfinished categories and unknown values', () => {
-    for (const value of ['IN_PROGRESS', 'NEW', 'PENDING_DECISION', '不明状态']) {
+    for (const value of ['IN_PROGRESS', 'NEW', 'PENDING_DECISION', 'Unknown status']) {
       expect(convergeStepsForTerminalStatus(steps(), value).map(step => step.status))
         .toEqual(['done', 'active', 'pending']);
     }

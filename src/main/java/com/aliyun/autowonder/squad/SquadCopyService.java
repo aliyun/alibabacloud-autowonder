@@ -54,9 +54,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * 跨工作空间复制小队的编排：源快照只构建一次并用于全部目标；
- * 每个目标一次 REQUIRES_NEW 事务独立成败，成功与失败都落到复制操作记录，
- * 重复请求按记录回放，不重复创建成功副本。
+ * Orchestration of cross-workspace squad copies: the source snapshot is built once and used for all targets;
+ * each target succeeds or fails independently in its own REQUIRES_NEW transaction, and both outcomes are written
+ * to the copy operation record. Duplicate requests replay from the record and never recreate a successful copy.
  */
 @Service
 public class SquadCopyService {
@@ -113,8 +113,9 @@ public class SquadCopyService {
     }
 
     /**
-     * 复制前置检查：成员数字人缺少在线版本、或存在悬空依赖（失效成员关联等）时不合格，
-     * 并分别列出数字人与依赖引用，供页面在提交复制前阻止并展示原因。
+     * Copy pre-check: ineligible when member agents lack an online version or dangling dependencies exist
+     * (invalid member associations, etc.). Agents and dependency references are listed separately so the page
+     * can block the copy submission and show the reasons.
      */
     public CopyCheckResultVO checkCopy(long squadId, long sourceWorkspaceId) {
         SnapshotBuild build = buildSnapshot(squadId, sourceWorkspaceId);
@@ -126,7 +127,7 @@ public class SquadCopyService {
         return vo;
     }
 
-    /** 目标候选列表：分页前完成权限与有效性过滤，列表与总数条件一致。 */
+    /** Target candidate list: permission and validity filtering happen before pagination, so the list and the total use the same conditions. */
     public PageResult<CopyTargetVO> listCopyTargets(long sourceWorkspaceId, long userId,
                                                     String keyword, int page, int size) {
         int normalizedPage = page < 1 ? 1 : page;
@@ -156,7 +157,7 @@ public class SquadCopyService {
         String requestId = request.getRequestId().trim();
         if (requestId.length() > MAX_REQUEST_ID_LENGTH) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "validation.field_invalid",
-                    new Object[]{"requestId"}, "requestId 超过长度上限");
+                    new Object[]{"requestId"}, "requestId exceeds the maximum length");
         }
         List<Long> targetIds = request.getTargetWorkspaceIds() == null ? List.of()
                 : request.getTargetWorkspaceIds().stream().filter(Objects::nonNull).distinct()
@@ -167,7 +168,7 @@ public class SquadCopyService {
         if (targetIds.size() > MAX_TARGETS) {
             throw BizException.keyed(ErrorCode.SQUAD_COPY_TOO_MANY_TARGETS,
                     ErrorCode.SQUAD_COPY_TOO_MANY_TARGETS.getMessageKey(),
-                    new Object[]{MAX_TARGETS}, "目标数量超过上限 " + MAX_TARGETS);
+                    new Object[]{MAX_TARGETS}, "The number of targets exceeds the limit " + MAX_TARGETS);
         }
 
         String fingerprint = fingerprintOf(sourceWorkspaceId, squadId, targetIds);
@@ -207,7 +208,7 @@ public class SquadCopyService {
             }
 
             if (!validTargets.isEmpty()) {
-                // 提交前重新构建快照并比对摘要：检查与复制之间源配置变化时明确失败。
+                // Rebuild the snapshot and compare digests before submitting: fail explicitly if the source configuration changed between check and copy.
                 SnapshotBuild confirmed = buildSnapshot(squadId, sourceWorkspaceId);
                 if (!build.snapshot().snapshotRef().equals(confirmed.snapshot().snapshotRef())) {
                     throw new BizException(ErrorCode.SQUAD_COPY_SOURCE_CHANGED);
@@ -244,7 +245,7 @@ public class SquadCopyService {
         try {
             operationDao.insert(operation);
         } catch (DuplicateKeyException e) {
-            // 同一请求并发提交：另一个执行已占位，按回放语义返回已落库结果。
+            // Concurrent submission of the same request: another execution already holds the slot; return the persisted result with replay semantics.
             SquadCopyOperationDO raced = operationDao.find(sourceWorkspaceId, userId, requestId, targetId);
             if (raced != null && fingerprint.equals(raced.getRequestFingerprint())) {
                 return replayResult(raced);
@@ -266,7 +267,7 @@ public class SquadCopyService {
             return CopyTargetResultVO.failure(targetId, targetName, e.getCode(), message);
         } catch (RuntimeException e) {
             log.error("squad copy failed, squadId={}, targetWorkspaceId={}", squadId, targetId, e);
-            String message = SystemMessages.render("squad.copy.failed", null, "复制失败，请稍后重试");
+            String message = SystemMessages.render("squad.copy.failed", null, "The copy failed. Try again later");
             markFailed(operation, ErrorCode.SYSTEM_ERROR.getCode(), message, cleanupJson(ledger));
             return CopyTargetResultVO.failure(targetId, targetName,
                     ErrorCode.SYSTEM_ERROR.getCode(), message);
@@ -315,10 +316,10 @@ public class SquadCopyService {
         }
         String names = missing.stream()
                 .map(vo -> vo.getAgentName() == null ? "agent#" + vo.getAgentId() : vo.getAgentName())
-                .collect(Collectors.joining("、"));
+                .collect(Collectors.joining(", "));
         throw BizException.keyed(ErrorCode.SQUAD_COPY_NO_ONLINE_VERSION,
                 ErrorCode.SQUAD_COPY_NO_ONLINE_VERSION.getMessageKey(),
-                new Object[]{names}, "小队存在没有在线版本的数字员工: " + names);
+                new Object[]{names}, "The Squad has digital workers without an online version and cannot be copied: " + names);
     }
 
     private void markFailed(SquadCopyOperationDO operation, String errorCode, String message,
@@ -334,7 +335,7 @@ public class SquadCopyService {
         }
     }
 
-    /** 事务外资源补偿：包文件尽力删除，本地加密密文由数据库事务回滚，无需远端凭证清理。 */
+    /** Compensation of resources outside the transaction: package files are deleted best-effort; locally encrypted ciphertext rolls back with the database transaction, so no remote credential cleanup is needed. */
     private String cleanupJson(SquadCopyResourceLedger ledger) {
         List<SquadCopyResourceLedger.Entry> entries = ledger.entries();
         if (entries.isEmpty()) {
@@ -399,8 +400,9 @@ public class SquadCopyService {
     }
 
     /**
-     * 只读源空间构建一次快照：仅在线版本可复制，共享资源去重，
-     * 悬空引用与不支持的能力记入 missingDependencies 供逐目标失败。
+     * Builds the snapshot once from the read-only source workspace: only online versions are copyable, shared
+     * resources are deduplicated, and dangling references or unsupported capabilities are recorded in
+     * missingDependencies for per-target failures.
      */
     private SnapshotBuild buildSnapshot(long squadId, long sourceWorkspaceId) {
         SquadDO squad = squadDao.findById(squadId);

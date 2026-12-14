@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * One-click and automatic executor upgrades.
  *
  * <p>Every upgrade is a persisted {@code executor_update_task} row rather than Redis state, because
- * the panel has to keep showing 待升级 for executors that are offline right now and because a failed
+ * the panel has to keep showing Pending update for executors that are offline right now and because a failed
  * attempt has to survive a server restart. At most one task per executor is in flight; the target
  * version always comes from the single global {@code autowonder.runtime.recommended-version}, so
  * there is no per-executor override and no downgrade path.
@@ -45,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>Delivery is fire-and-forget over the executor WebSocket. The task carries its own deadline in
  * {@code next_attempt_at}: delivering pushes it out, and {@link ExecutorUpdateScheduler} fails the
  * attempt once it lapses in silence. The heartbeat hook ships a task whose attempt is due, plus one
- * that was never actually sent, which is how an offline executor picks up a 待升级 task the moment it
+ * that was never actually sent, which is how an offline executor picks up a Pending update task the moment it
  * reconnects without letting a ~30s heartbeat rhythm outrun the retry backoff.
  */
 @Service
@@ -70,7 +70,7 @@ public class ExecutorUpdateService {
     static final int MAX_ATTEMPTS = 3;
     /** Silence longer than this counts as a failed attempt, so a wedged client is retried instead of hanging. */
     static final long ATTEMPT_TIMEOUT_SECONDS = 1800;
-    /** How long an offline task waits before the scan looks at it again; it stays 待升级 meanwhile. */
+    /** How long an offline task waits before the scan looks at it again; it stays Pending update meanwhile. */
     static final long OFFLINE_RECHECK_SECONDS = 300;
     /**
      * How long a failed automatic upgrade keeps the platform from starting another one for the same
@@ -173,13 +173,13 @@ public class ExecutorUpdateService {
         String reported = reportedVersion(executor);
         OptionalInt comparison = RuntimeVersion.compare(reported, target);
         if (comparison.isPresent() && comparison.getAsInt() >= 0) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.update.up_to_date", new Object[]{target}, "执行器版本不低于目标版本 " + target + "，无需升级");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.update.up_to_date", new Object[]{target}, "The Executor version is at or above target version " + target + ". No update is needed.");
         }
         if (registry.isOnline(executorId) && !supportsUpgrade(executorId)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.update.unsupported", null, "当前客户端不支持远程升级，请先在本地升级客户端");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.update.unsupported", null, "This client does not support remote updates. Upgrade it locally first.");
         }
         if (taskDao.findActiveByExecutor(tenantId, executorId) != null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.update.active", null, "已有升级任务进行中，请等待结果");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.update.active", null, "An update is already in progress. Wait for the result.");
         }
         ExecutorUpdateTaskDO task = newTask(executor, target, reported, SOURCE_MANUAL, userId);
         taskDao.insert(task);
@@ -205,15 +205,15 @@ public class ExecutorUpdateService {
             }
             if (taskDao.findActiveByExecutor(tenantId, executorId) != null) {
                 skipped.add(new ExecutorUpdateSkipVO(executorId, executor.getName(),
-                        SystemMessages.render("executor.update.skip.active", null, "已有升级任务进行中"), "ACTIVE_TASK"));
+                        SystemMessages.render("executor.update.skip.active", null, "An update is already in progress."), "ACTIVE_TASK"));
                 continue;
             }
             if (registry.isOnline(executorId) && !supportsUpgrade(executorId)) {
                 skipped.add(new ExecutorUpdateSkipVO(executorId, executor.getName(),
-                        SystemMessages.render("executor.update.skip.unsupported", null, "客户端不支持远程升级"), "UNSUPPORTED_CLIENT"));
+                        SystemMessages.render("executor.update.skip.unsupported", null, "The client does not support remote updates."), "UNSUPPORTED_CLIENT"));
                 continue;
             }
-            // Offline executors are still scheduled: the task waits as 待升级 and ships on reconnect.
+            // Offline executors are still scheduled: the task waits as Pending update and ships on reconnect.
             ExecutorUpdateTaskDO task = newTask(executor, target, reported, SOURCE_BATCH, userId);
             taskDao.insert(task);
             deliver(task);
@@ -250,7 +250,7 @@ public class ExecutorUpdateService {
                 // whose client turned out to be too old on reconnect: the sweep reads Redis presence,
                 // which is exactly the signal that said "unknown" while this executor was offline.
                 LOGGER.info("executor upgrade refused by client capability executorId={}", executorId);
-                fail(active, "客户端不支持远程升级，请在本地升级客户端", true);
+                fail(active, "The client does not support remote updates. Upgrade it locally first.", true);
                 return;
             }
             if (dueForDelivery(active)) {
@@ -371,16 +371,16 @@ public class ExecutorUpdateService {
     private void reconcile(ExecutorUpdateTaskDO task) {
         ExecutorUpdateTaskDO newest = taskDao.findActiveByExecutor(task.getTenantId(), task.getExecutorId());
         if (newest != null && !Objects.equals(newest.getId(), task.getId())) {
-            fail(task, "已被新的升级任务取代", true);
+            fail(task, "Superseded by a newer update task", true);
             return;
         }
         if (!registry.isOnline(task.getExecutorId())) {
-            // Stays 待升级; the heartbeat hook ships it as soon as the executor is back.
+            // Stays Pending update; the heartbeat hook ships it as soon as the executor is back.
             taskDao.postpone(task.getId(), inSeconds(OFFLINE_RECHECK_SECONDS));
             return;
         }
         if (!supportsUpgrade(task.getExecutorId())) {
-            fail(task, "客户端不支持远程升级，请在本地升级客户端", true);
+            fail(task, "The client does not support remote updates. Upgrade it locally first.", true);
             return;
         }
         // listDeliverable only returns lapsed deadlines: undelivered means "send it now" (first attempt or
@@ -389,7 +389,7 @@ public class ExecutorUpdateService {
             deliver(task);
             return;
         }
-        fail(task, "等待客户端响应超时", false);
+        fail(task, "Timed out waiting for the client response", false);
     }
 
     private void autoScheduleOutdated() {
@@ -430,7 +430,7 @@ public class ExecutorUpdateService {
      *
      * <p>A task that was never actually sent is released regardless of its deadline, because the only
      * thing that postpones an unsent task is the offline branch of the sweep — holding it back for
-     * another 300s would break the promise that a 待升级 task ships the moment the executor reconnects.
+     * another 300s would break the promise that a Pending update task ships the moment the executor reconnects.
      * A consumed attempt always leaves {@code attempt_count} at 1 or more, so a retry still waits out
      * its backoff.
      */
@@ -600,7 +600,7 @@ public class ExecutorUpdateService {
     }
 
     private static String describe(String error) {
-        return error == null || error.isBlank() ? "客户端升级失败" : error;
+        return error == null || error.isBlank() ? "Client update failed" : error;
     }
 
     private static String truncate(String value) {

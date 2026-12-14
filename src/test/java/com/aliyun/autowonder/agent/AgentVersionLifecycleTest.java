@@ -207,7 +207,7 @@ class AgentVersionLifecycleTest {
         when(versionDao.findById(20L)).thenReturn(draft);
         when(versionDao.updateStatus(eq(20L), eq(100L), eq("PENDING_REVIEW"),
                 isNull(), isNull(), isNull(), eq(0), eq(7L))).thenReturn(1);
-        when(versionDao.updateSubmitNote(eq(20L), eq(100L), eq("重构 SOUL"), eq(1), eq(7L)))
+        when(versionDao.updateSubmitNote(eq(20L), eq(100L), eq("Refactor SOUL"), eq(1), eq(7L)))
                 .thenReturn(1);
         when(agentDao.updateStatus(eq(10L), eq(100L), eq("PENDING_REVIEW"),
                 isNull(), eq(20L), eq(1), eq(0), eq(7L))).thenReturn(1);
@@ -215,12 +215,12 @@ class AgentVersionLifecycleTest {
         updated.setStatus("PENDING_REVIEW");
         when(agentDao.findById(10L)).thenReturn(agent, updated);
 
-        service.submit(10L, 100L, 7L, "重构 SOUL");
+        service.submit(10L, 100L, 7L, "Refactor SOUL");
 
         org.mockito.InOrder order = inOrder(versionDao);
         order.verify(versionDao).updateStatus(eq(20L), eq(100L), eq("PENDING_REVIEW"),
                 isNull(), isNull(), isNull(), eq(0), eq(7L));
-        order.verify(versionDao).updateSubmitNote(20L, 100L, "重构 SOUL", 1, 7L);
+        order.verify(versionDao).updateSubmitNote(20L, 100L, "Refactor SOUL", 1, 7L);
     }
 
     @Test
@@ -240,7 +240,7 @@ class AgentVersionLifecycleTest {
         pending.setVersionNo(1);
         pending.setStatus("PENDING_REVIEW");
         pending.setRoleName("coder");
-        pending.setSubmitNote("说明");
+        pending.setSubmitNote("Description");
         pending.setVersion(0);
         when(agentDao.findById(10L)).thenReturn(agent);
         when(versionDao.findById(20L)).thenReturn(pending);

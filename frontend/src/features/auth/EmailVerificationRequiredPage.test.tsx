@@ -58,13 +58,13 @@ describe('EmailVerificationRequiredPage', () => {
         <Route path="/email-verification" element={<EmailVerificationRequiredPage />} />
       </Routes></MemoryRouter>
     </QueryClientProvider>);
-    await userEvent.type(await screen.findByLabelText(/^用户名/), 'alice');
-    await userEvent.type(screen.getByLabelText(/^密码/, { selector: 'input' }), 'test-password');
-    await userEvent.click(screen.getByRole('button', { name: /登\s*录/ }));
-    const username = await screen.findByLabelText('登录用户名');
+    await userEvent.type(await screen.findByLabelText(/^Username/), 'alice');
+    await userEvent.type(screen.getByLabelText(/^Password/, { selector: 'input' }), 'test-password');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    const username = await screen.findByLabelText('Login username');
     expect(username).toHaveValue('alice');
     expect(username).toHaveAttribute('readonly');
-    expect(screen.getByLabelText('邮箱')).toHaveValue('alice@old.invalid');
+    expect(screen.getByLabelText('Email')).toHaveValue('alice@old.invalid');
     const suffixes = await screen.findByTestId('email-suffix-hint');
     expect(within(suffixes).getByText('@corp.example')).toBeInTheDocument();
     expect(within(suffixes).getByText('@team.example')).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe('EmailVerificationRequiredPage', () => {
   it('fills asynchronously available identity without overwriting an edited or cleared email', async () => {
     useAuthStore.getState().setRestrictedToken('awev_identity');
     renderPage();
-    const email = await screen.findByLabelText('邮箱');
+    const email = await screen.findByLabelText('Email');
     expect(email).toHaveValue('');
     act(() => useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: 'Alice', email: 'alice@old.invalid' }));
     await waitFor(() => expect(email).toHaveValue('alice@old.invalid'));
@@ -122,7 +122,7 @@ describe('EmailVerificationRequiredPage', () => {
       ...flags, allowedSuffixes: ['corp.example'], resendIntervalSeconds: 60,
     }))));
     const { queryClient } = renderPage();
-    await screen.findByLabelText('邮箱');
+    await screen.findByLabelText('Email');
     await waitFor(() => expect(queryClient.getQueryState(EMAIL_VERIFICATION_POLICY_QUERY_KEY)?.status).toBe('success'));
     if (flags.suffixRestrictionEnabled) {
       expect(screen.getByTestId('email-suffix-hint')).toHaveTextContent('@corp.example');
@@ -158,15 +158,15 @@ describe('EmailVerificationRequiredPage', () => {
     );
 
     renderPage();
-    const email = await screen.findByLabelText('邮箱');
+    const email = await screen.findByLabelText('Email');
     expect(email).toHaveValue('alice@example.com');
 
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
-    expect(await screen.findByRole('button', { name: /秒后重发/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByRole('button', { name: /Resend in/ })).toBeDisabled();
     expect(sentAuthorization).toBe('Bearer awev_test');
 
-    await userEvent.type(screen.getByLabelText('邮箱验证码'), '123456');
-    await userEvent.click(screen.getByRole('button', { name: '验证并继续' }));
+    await userEvent.type(screen.getByLabelText('Email code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify and continue' }));
 
     expect(await screen.findByText('workspaces-page')).toBeInTheDocument();
     expect(useAuthStore.getState().accessToken).toBe('access-token');
@@ -181,7 +181,7 @@ describe('EmailVerificationRequiredPage', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: '退出登录' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
     expect(await screen.findByText('login-page')).toBeInTheDocument();
     expect(useAuthStore.getState().restrictedToken).toBeNull();
@@ -191,11 +191,11 @@ describe('EmailVerificationRequiredPage', () => {
     useAuthStore.getState().setRestrictedToken('awev_test');
     renderPage();
 
-    const email = await screen.findByLabelText('邮箱');
+    const email = await screen.findByLabelText('Email');
     await userEvent.clear(email);
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
 
-    expect(await screen.findByText('请先填写有效邮箱')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a valid email address first')).toBeInTheDocument();
   });
 
   it('reports a failed code send', async () => {
@@ -207,8 +207,8 @@ describe('EmailVerificationRequiredPage', () => {
     );
     renderPage();
 
-    await screen.findByLabelText('邮箱');
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
+    await screen.findByLabelText('Email');
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
 
     expect(await screen.findByText('boom')).toBeInTheDocument();
   });
@@ -218,23 +218,23 @@ describe('EmailVerificationRequiredPage', () => {
     server.use(http.post('/api/auth/email-verification/codes', async ({ request }) => {
       const { email } = await request.json() as { email: string };
       return email.endsWith('@gmaill.com')
-        ? HttpResponse.json({ success: false, code: '51006', message: '该邮箱后缀不在允许范围内' })
+        ? HttpResponse.json({ success: false, code: '51006', message: 'This email domain is not allowed' })
         : HttpResponse.json(ok({ challengeId: 'challenge-corrected', resendAt: '', expiresAt: '' }));
     }), http.post('/api/auth/email-verification/verify', () => HttpResponse.json({
-      success: false, code: '10409', message: '邮箱已被使用',
+      success: false, code: '10409', message: 'Email is already in use.',
     })));
     renderPage();
-    const email = await screen.findByLabelText('邮箱');
+    const email = await screen.findByLabelText('Email');
     await userEvent.type(email, 'alice@gmaill.com');
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
-    expect(await screen.findByText('该邮箱后缀不在允许范围内')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByText('This email domain is not allowed')).toBeInTheDocument();
     await userEvent.clear(email);
     await userEvent.type(email, 'alice@gmail.com');
-    expect(screen.queryByText('该邮箱后缀不在允许范围内')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
-    await userEvent.type(screen.getByLabelText('邮箱验证码'), '123456');
-    await userEvent.click(screen.getByRole('button', { name: '验证并继续' }));
-    expect(await screen.findByText('邮箱已被使用')).toBeInTheDocument();
+    expect(screen.queryByText('This email domain is not allowed')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    await userEvent.type(screen.getByLabelText('Email code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify and continue' }));
+    expect(await screen.findByText('Email is already in use.')).toBeInTheDocument();
     expect(useAuthStore.getState().restrictedToken).toBe('awev_test');
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
@@ -244,11 +244,11 @@ describe('EmailVerificationRequiredPage', () => {
     useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: 'Alice', email: 'alice@example.com' });
     renderPage();
 
-    await screen.findByLabelText('邮箱');
-    await userEvent.type(screen.getByLabelText('邮箱验证码'), '123456');
-    await userEvent.click(screen.getByRole('button', { name: '验证并继续' }));
+    await screen.findByLabelText('Email');
+    await userEvent.type(screen.getByLabelText('Email code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify and continue' }));
 
-    expect(await screen.findByText('请先发送验证码并填写')).toBeInTheDocument();
+    expect(await screen.findByText('Send a code and enter it first')).toBeInTheDocument();
   });
 
   it('reports a verification response without a session', async () => {
@@ -262,12 +262,12 @@ describe('EmailVerificationRequiredPage', () => {
     );
     renderPage();
 
-    await screen.findByLabelText('邮箱');
-    await userEvent.click(screen.getByRole('button', { name: '发送验证码' }));
-    await screen.findByRole('button', { name: /秒后重发/ });
-    await userEvent.type(screen.getByLabelText('邮箱验证码'), '123456');
-    await userEvent.click(screen.getByRole('button', { name: '验证并继续' }));
+    await screen.findByLabelText('Email');
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    await screen.findByRole('button', { name: /Resend in/ });
+    await userEvent.type(screen.getByLabelText('Email code'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Verify and continue' }));
 
-    expect(await screen.findByText('验证码无效或已过期')).toBeInTheDocument();
+    expect(await screen.findByText('The code is invalid or has expired')).toBeInTheDocument();
   });
 });

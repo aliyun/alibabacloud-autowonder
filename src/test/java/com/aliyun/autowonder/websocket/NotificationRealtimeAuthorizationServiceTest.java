@@ -6,7 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 通知主题必须只认 principal 自己的工作空间与本人 ID：伪造他人主题、缺位、溢出都要拒绝。
+ * Notification topics must only accept the principal's own workspace and user ID: forged topics
+ * for other users, missing parts, and overflow must all be rejected.
  */
 class NotificationRealtimeAuthorizationServiceTest {
 

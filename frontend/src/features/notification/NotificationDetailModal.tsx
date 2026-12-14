@@ -33,7 +33,7 @@ function splitDuplicateLinks(notification: Notification | null) {
   return submitted.length > 0 && duplicates.length > 0 ? { submitted, duplicates } : null;
 }
 
-/** 详情里能列出多个工单目标时，列表行必须先打开详情让用户挑选，而不是直接跳单一链接。 */
+/** When the details can list multiple work item targets, the list row must open the details first so the user can choose, instead of jumping straight to a single link. */
 export function hasDuplicateLinks(notification: Notification | null): boolean {
   return splitDuplicateLinks(notification) !== null;
 }

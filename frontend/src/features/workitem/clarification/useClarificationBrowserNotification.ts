@@ -14,12 +14,12 @@ export interface ClarificationNotificationIdentity {
 
 export interface UseClarificationBrowserNotificationOptions {
   identity: ClarificationNotificationIdentity;
-  /** 当前面板上真正活跃的待答 requestId（渲染后可见的那一张）。 */
+  /** The requestId of the pending question actually active on the current panel (the one visible after rendering). */
   activeRequestId: string | null;
-  /** 会话详情里的 pendingElicitations；只有首次快照落定后才作为「旧问题」基线。 */
+  /** pendingElicitations from the conversation details; serves as the "old questions" baseline only after the first snapshot settles. */
   initialPendingRequestIds: string[];
   snapshotReady: boolean;
-  /** 已结算/已回复/已投递的 requestId，不再提醒。 */
+  /** requestIds that are settled/answered/delivered; no further reminders. */
   resolvedRequestIds: string[];
   navigate: (path: string) => void;
 }
@@ -44,8 +44,9 @@ export function buildClarificationDeepLink(input: {
 }
 
 /**
- * 已打开的澄清面板里「新出现」的待答问题，只在标签页不可见时发一次通用浏览器提醒。
- * 刷新恢复的旧 pending、WS 重放、StrictMode 重跑、已结算问题与前台看过的问题都不提醒。
+ * "Newly appearing" pending questions in an already-open clarification panel get a single generic browser
+ * reminder, only while the tab is hidden. Old pendings restored on refresh, WS replays, StrictMode re-runs,
+ * settled questions and questions already seen in the foreground are not reminded.
  */
 export function useClarificationBrowserNotification(
   options: UseClarificationBrowserNotificationOptions,
@@ -56,7 +57,7 @@ export function useClarificationBrowserNotification(
   const identityRef = useRef(identity);
   identityRef.current = identity;
   const heldRef = useRef<Notification[]>([]);
-  // 每个会话一份：旧问题基线 + 已处理过的 requestId，二者都不再提醒。
+  // One per conversation: old-question baseline + already-handled requestIds; neither gets reminded again.
   const baselineRef = useRef<{ conversationId: number; ids: Set<string> } | null>(null);
   const handledRef = useRef<Set<string>>(new Set());
   const identityKeyRef = useRef<string | null>(null);
@@ -72,8 +73,8 @@ export function useClarificationBrowserNotification(
     heldRef.current = [];
   }, []);
 
-  // 会话身份变了就重建基线与去重集合，旧会话的异步任务不能串到新会话。
-  // 比较身份键而不是无条件清空：StrictMode 会重跑一次 effect，无条件清空会重复提醒同一题。
+  // Rebuild the baseline and dedup set when the conversation identity changes; async tasks from the old conversation must not leak into the new one.
+  // Compare the identity key instead of clearing unconditionally: StrictMode re-runs the effect once, and unconditional clearing would remind the same question twice.
   useEffect(() => {
     const key = [
       identity.workspaceId, identity.userId, identity.workitemId, identity.conversationId,
@@ -91,7 +92,7 @@ export function useClarificationBrowserNotification(
     if (identity.conversationId == null || !snapshotReady) return;
     const current = baselineRef.current;
     if (current && current.conversationId === identity.conversationId) return;
-    // 首次会话详情落定：这一刻的 pending 全是旧问题，不触发提醒。
+    // First conversation-detail snapshot settled: all pendings at this moment are old questions; do not trigger reminders.
     baselineRef.current = {
       conversationId: identity.conversationId,
       ids: new Set(initialPendingRequestIds),
@@ -101,7 +102,7 @@ export function useClarificationBrowserNotification(
 
   useEffect(() => {
     if (!activeRequestId) {
-      // 问题被回答/过期/收起：本页持有的系统通知一起关闭。
+      // Question answered/expired/collapsed: close the system notifications held by this page together.
       closeHeld();
       return;
     }
@@ -117,7 +118,7 @@ export function useClarificationBrowserNotification(
       return;
     }
 
-    // 无论前台还是后台都先记账：前台看过的问题切到后台不再补发。
+    // Record regardless of foreground or background: a question seen in the foreground is not re-sent after switching to background.
     handledRef.current.add(activeRequestId);
 
     const visibilityOf = deps.visibility
@@ -142,7 +143,7 @@ export function useClarificationBrowserNotification(
           captured.conversationId,
           activeRequestId,
         ),
-        // 桌面只给通用提示，不把 AI 问题正文或用户内容泄露到系统通知里。
+        // Desktop gets only a generic hint; do not leak the AI question body or user content into system notifications.
         title: i18n.t('workitem:clarificationBrowserTitle', { id: captured.workitemId }),
         body: i18n.t('workitem:clarificationBrowserBody'),
         workspaceId: captured.workspaceId,
@@ -165,14 +166,14 @@ export function useClarificationBrowserNotification(
         handle.close();
       }
     }).catch(() => {
-      /* 展示失败不影响站内行为 */
+      /* Display failure does not affect in-app behavior */
     });
   }, [activeRequestId, closeHeld, deps.show, deps.visibility, identity, navigate, resolvedRequestIds, snapshotReady]);
 
   useEffect(() => {
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        // 回到前台只关闭已弹出的系统通知，不新增任何页内提醒。
+        // Returning to the foreground only closes already-shown system notifications; no new in-page reminders.
         closeHeld();
       }
     };

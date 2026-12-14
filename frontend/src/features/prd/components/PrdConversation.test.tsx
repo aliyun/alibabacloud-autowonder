@@ -45,8 +45,8 @@ describe('PrdConversation API routing', () => {
     fireEvent.scroll(latest.closest('div[style*="40vh"]')!);
     expect(await screen.findByText('Older message')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Code only' }));
-    await userEvent.type(screen.getByRole('textbox', { name: '设计对话' }), 'Send from history');
-    await userEvent.click(screen.getByRole('button', { name: /发\s*送/ }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Design conversation' }), 'Send from history');
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('New message persisted')).toBeInTheDocument();
     expect(screen.queryByText('Older message')).toBeNull();
     view.unmount(); client.clear();
@@ -99,7 +99,7 @@ describe('PrdConversation API routing', () => {
     expect(screen.queryByText('internal prompt')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Code only' }));
     fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [new UploadFile(['image'], 'screen.png', { type: 'image/png' })] } });
-    await userEvent.click(screen.getByRole('button', { name: /发\s*送/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(submitted).toMatchObject({ agentId: 42, content: '', attachmentIds: [90] }));
     expect(uploaded).toBe(true);
     view.unmount(); client.clear();
@@ -122,11 +122,11 @@ describe('PrdConversation API routing', () => {
       }} /></QueryClientProvider>
     </MemoryRouter>);
     expect(await screen.findByText('Round the corners')).toBeInTheDocument();
-    expect(screen.getAllByText('已选中：Save').length).toBeGreaterThan(0);
-    expect(screen.getByText('已选中：Save changes')).toBeInTheDocument();
+    expect(screen.getAllByText('Selected: Save').length).toBeGreaterThan(0);
+    expect(screen.getByText('Selected: Save changes')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Code only' }));
-    await userEvent.type(screen.getByRole('textbox', { name: '设计对话' }), 'Make the button blue');
-    await userEvent.click(screen.getByRole('button', { name: /发\s*送/ }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Design conversation' }), 'Make the button blue');
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(submitted).toMatchObject({ content: 'Make the button blue',
       element: { tag: 'button', selector: '#save', text: 'Save changes' } }));
     expect(cleared).toHaveBeenCalledOnce();
@@ -158,10 +158,10 @@ describe('PrdConversation API routing', () => {
     expect(saved).not.toHaveBeenCalled();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Code only' }));
-    await user.type(screen.getByRole('textbox', { name: '设计对话' }), 'Generate PRD');
-    await user.click(screen.getByRole('button', { name: /发\s*送/ }));
+    await user.type(screen.getByRole('textbox', { name: 'Design conversation' }), 'Generate PRD');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(submitted).toEqual({ agentId: 42, content: 'Generate PRD', clientMessageId: expect.any(String), attachmentIds: [], browser: { codeOnly: true } }));
-    expect(screen.queryByRole('button', { name: '采用当前设计' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use current design' })).not.toBeInTheDocument();
     await waitFor(() => expect(onDraftChange).toHaveBeenCalledWith(expect.objectContaining({ conversationId: 50, turnId: 60 })));
     expect(saved).not.toHaveBeenCalled();
     view.unmount(); client.clear();
@@ -177,7 +177,7 @@ describe('PrdConversation API routing', () => {
         tag: 'button', selector: '#save', cssPath: 'body > button', xpath: '/html[1]/body[1]/button[1]',
       }} /></QueryClientProvider>
     </MemoryRouter>);
-    expect(await screen.findByText('已选中：#save')).toBeInTheDocument();
+    expect(await screen.findByText('Selected: #save')).toBeInTheDocument();
     view.unmount(); client.clear();
   });
   it('degrades safely when stored turns carry no or broken source context', async () => {
@@ -194,7 +194,7 @@ describe('PrdConversation API routing', () => {
     </MemoryRouter>);
     expect(await screen.findByText('raw first idea')).toBeInTheDocument();
     expect(screen.getByText('raw second idea')).toBeInTheDocument();
-    expect(screen.queryByText(/已选中/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Selected/)).not.toBeInTheDocument();
     view.unmount(); client.clear();
   });
 });

@@ -47,7 +47,7 @@
     <select id="findById" resultType="com.aliyun.autowonder.workitem.WorkitemDO">
         SELECT * FROM workitem WHERE id = #{id} AND is_deleted = 0 LIMIT 1
     </select>
-    <!-- 跨项目归属解析：不带 tenant_id 条件，被 TenantInterceptor 显式豁免租户改写，故只回传 tenant_id -->
+    <!-- Cross-workspace ownership resolution: no tenant_id condition; explicitly exempted from tenant rewriting by TenantInterceptor, so only tenant_id is returned -->
     <select id="findTenantIdById" resultType="java.lang.Long">
         SELECT tenant_id FROM workitem WHERE id = #{id} AND is_deleted = 0 LIMIT 1
     </select>
@@ -56,8 +56,8 @@
         WHERE id = #{id} AND tenant_id = #{tenantId} AND is_deleted = 0
         LIMIT 1 FOR UPDATE
     </select>
-    <!-- 同名预筛：用包含匹配保证是“去首尾空白后相等”的超集（不受 collation 与 TRIM 空白口径影响），
-         精确比较与自身排除由服务层完成。 -->
+    <!-- Same-title prefilter: containment matching guarantees a superset of "equal after trimming leading/trailing whitespace"
+         (unaffected by collation and TRIM whitespace semantics); exact comparison and self-exclusion are done in the service layer. -->
     <select id="listByExactTitleCandidate" resultType="com.aliyun.autowonder.workitem.WorkitemDO">
         SELECT id, tenant_id, work_type, title, status_node_id, creator_id, gmt_create
         FROM workitem
@@ -68,8 +68,8 @@
         ORDER BY id DESC
         LIMIT #{limit}
     </select>
-    <!-- 同意图检测唯一候选读取：只投影 id/title，按 id 升序流式消费；
-         MySQL 的 fetchSize=Integer.MIN_VALUE 由 IntentCandidateStreamingInterceptor 设置。 -->
+    <!-- The only candidate read for same-intent detection: project id/title only, consumed streaming in ascending id order;
+         MySQL's fetchSize=Integer.MIN_VALUE is set by IntentCandidateStreamingInterceptor. -->
     <select id="streamIntentCandidates" resultType="com.aliyun.autowonder.workitem.WorkitemDO"
             resultSetType="FORWARD_ONLY">
         SELECT id, title
@@ -93,8 +93,8 @@
           AND is_deleted = 0
         ORDER BY id DESC
     </select>
-    <!-- 派发事实：历史上成功启动过派发（离开排队/打包即视为已启动；
-         与 WorkitemClassificationEvaluator.dispatchStarted 同语义） -->
+    <!-- Dispatch fact: a dispatch successfully started in the past (leaving queueing/packaging counts as started;
+         same semantics as WorkitemClassificationEvaluator.dispatchStarted) -->
     <sql id="dispatchStarted" databaseId="autowonder-legacy">
         EXISTS (
             SELECT 1 FROM dispatch d
@@ -116,7 +116,7 @@
                                'WAITING_FOR_PAUSE','SUCCEEDED','FAILED','TIMEOUT','CANCELED')
         )
     </sql>
-    <!-- 当前存在活跃派发（已成功启动且未到终态，含暂停族状态；排队/打包中不算活跃） -->
+    <!-- An active dispatch currently exists (successfully started and not terminal, including the pause family; queueing/packaging does not count as active) -->
     <sql id="dispatchActive" databaseId="autowonder-legacy">
         EXISTS (
             SELECT 1 FROM dispatch d
@@ -154,8 +154,8 @@
         <foreach collection="ids" item="wid" open="(" separator="," close=")">#{wid}</foreach>
         AND <include refid="pendingHumanRequest"/>
     </select>
-    <!-- 看板统一分类（工单 #55395 规格 3.1）：与 WorkitemClassificationEvaluator.classify 同语义。
-         状态名称不参与判断；优先级自上而下：CANCELED > DONE > 待决策 > 执行中 > 待处理。 -->
+    <!-- Unified kanban classification (work item #55395 spec 3.1): same semantics as WorkitemClassificationEvaluator.classify.
+         Status names do not participate; priority top-down: CANCELED > DONE > pending decision > in progress > new. -->
     <sql id="kanbanCategoryExpr">
         CASE
             WHEN EXISTS (SELECT 1 FROM status_node sn WHERE sn.id = w.status_node_id
@@ -174,9 +174,9 @@
             ELSE 'NEW'
         END
     </sql>
-    <!-- 「我评论过的」（首期参与口径，工单 #55705）：本人成功提交的工单评论。
-         仅 source-aware 表有 source_type 列且必须限定 'WORKITEM'，否则会串入定时任务运行评论
-         （其 workitem_id 实际存 runId，可能与工单 id 撞号）；同工单多次评论由 EXISTS 天然去重。 -->
+    <!-- "Commented by me" (first-phase participation scope, work item #55705): work item comments successfully submitted by the user.
+         Only source-aware tables have the source_type column and it must be restricted to 'WORKITEM', otherwise scheduled task run comments
+         would leak in (their workitem_id actually stores runId, which can collide with work item ids); multiple comments on the same work item are naturally deduplicated by EXISTS. -->
     <sql id="myCommentParticipationFilter" databaseId="autowonder-legacy">
         EXISTS (
             SELECT 1 FROM workitem_comment wc
@@ -196,7 +196,7 @@
               AND wc.author_ref = #{currentUserId}
         )
     </sql>
-    <!-- 「我评论过的」默认排序键（工单 #55705 首期范围 5）：本人在该工单下最近一次评论时间。 -->
+    <!-- Default sort key for "commented by me" (work item #55705 first-phase scope 5): the user's most recent comment time on that work item. -->
     <sql id="myLastCommentTimeExpr" databaseId="autowonder-legacy">
         (SELECT MAX(wc_ord.gmt_create) FROM workitem_comment wc_ord
          WHERE wc_ord.tenant_id = w.tenant_id
@@ -212,23 +212,23 @@
            AND wc_ord.author_type = 'HUMAN'
            AND wc_ord.author_ref = #{currentUserId})
     </sql>
-    <!-- 工单 #57510 交付小队归属证据：派发来源。legacy 无 source_type 列，
-         source-aware 需限定 WORKITEM，避免定时任务 runId 等非工单来源串入。 -->
+    <!-- Work item #57510 delivery squad ownership evidence: dispatch source. Legacy has no source_type column;
+         source-aware must restrict to WORKITEM to avoid non-work-item sources such as scheduled task runIds leaking in. -->
     <sql id="squadDispatchSourceFence" databaseId="autowonder-source-aware">
           AND d.source_type = 'WORKITEM'
     </sql>
     <sql id="squadDispatchSourceFence" databaseId="autowonder-legacy">
     </sql>
-    <!-- 会话软删过滤：deleted_at 由 V051 引入，legacy（V037 前）schema 的 agent_conversation
-         没有该列，只能在 source-aware 下引用，否则 legacy 部署使用小队筛选会报 Unknown column。 -->
+    <!-- Conversation soft-delete filter: deleted_at was introduced by V051; agent_conversation in the legacy (pre-V037) schema
+         lacks the column, so it can only be referenced under source-aware, otherwise legacy deployments using the squad filter would report Unknown column. -->
     <sql id="squadConversationSoftDeleteFence" databaseId="autowonder-source-aware">
               AND c.deleted_at IS NULL
     </sql>
     <sql id="squadConversationSoftDeleteFence" databaseId="autowonder-legacy">
     </sql>
-    <!-- 归属口径：数字人当前隶属于启用小队（squad.is_deleted=0 AND status=0）且未被删除。
-         工单的任意派发（状态不限）或澄清/PRD 会话（未软删，已归档仍计入）都算执行过任务。
-         squadIds 非空时限定到所选小队（多队 OR）；未归属判断复用同一证据片段但不限定小队。 -->
+    <!-- Ownership basis: the agent currently belongs to an enabled squad (squad.is_deleted=0 AND status=0) and is not deleted.
+         Any dispatch of the work item (any status) or clarification/PRD conversation (not soft-deleted; archived still counts) counts as having executed a task.
+         When squadIds is non-empty, restrict to the selected squads (OR across squads); the unassigned check reuses the same evidence fragment without the squad restriction. -->
     <sql id="squadDispatchEvidence">
         EXISTS (
             SELECT 1
@@ -266,7 +266,7 @@
               </if>
         )
     </sql>
-    <!-- 外部 ID 在当前租户内独立筛选，避免每张工单重复扫描映射表；同一工单有多个来源也只计一次。 -->
+    <!-- External IDs are filtered independently within the current tenant, avoiding repeated mapping-table scans per work item; a work item with multiple sources still counts once. -->
     <sql id="keywordFilter">
         <if test="keyword != null and keyword != ''">
             <choose>
@@ -314,16 +314,16 @@
             AND <include refid="myCommentParticipationFilter"/>
         </if>
         <include refid="keywordFilter"/>
-        <!-- 看板状态列过滤：按统一分类（节点类别+指派+派发事实）先过滤再分页，避免翻页找执行中工单 -->
+        <!-- Kanban status-column filter: filter by unified classification (node category + assignment + dispatch facts) before paging, avoiding paging hunts for in-progress work items -->
         <if test="statusCategory != null">
             AND <include refid="kanbanCategoryExpr"/> = #{statusCategory}
         </if>
         <if test="tag != null and tag != ''">
             AND JSON_CONTAINS(w.tags, JSON_QUOTE(#{tag}))
         </if>
-        <!-- 定时工单聚合：待触发看 scheduled_start_at，已触发看 scheduled_start_triggered_at
-             （fireScheduledStartAt 触发时清空前者并打戳后者，因此两者互斥）；
-             参数为空时不追加任何条件，保证既有工单列表零回归 -->
+        <!-- Scheduled work item aggregation: pending trigger looks at scheduled_start_at, triggered looks at scheduled_start_triggered_at
+             (fireScheduledStartAt clears the former and stamps the latter when firing, so the two are mutually exclusive);
+             when the parameter is empty no condition is appended, guaranteeing zero regression for existing work item lists -->
         <choose>
             <when test="scheduledStart == 'ALL'">
                 AND (w.scheduled_start_at IS NOT NULL OR w.scheduled_start_triggered_at IS NOT NULL)
@@ -335,23 +335,23 @@
                 AND w.scheduled_start_triggered_at IS NOT NULL
             </when>
         </choose>
-        <!-- 创建时间高级筛选（工单 #55696）：createdFrom 为含下界，createdTo 为排他上界
-             （页面按当地时区取「结束日次日 00:00」的瞬间）；两者独立可空，
-             参数为空时不追加条件，保证既有列表/计数查询零回归 -->
+        <!-- Creation-time advanced filter (work item #55696): createdFrom is an inclusive lower bound, createdTo an exclusive upper bound
+             (the page takes the instant of "00:00 of the day after the end date" in its local timezone); both are independently nullable,
+             and when empty no condition is appended, guaranteeing zero regression for existing list/count queries -->
         <if test="createdFrom != null">AND w.gmt_create &gt;= #{createdFrom}</if>
         <if test="createdTo != null">AND w.gmt_create &lt; #{createdTo}</if>
-        <!-- 创建者高级筛选（工单 #56513）：多选之间为 OR，与其他筛选按 AND 组合；
-             参数缺省或空集合时不追加条件，保证既有列表/计数查询零回归 -->
+        <!-- Creator advanced filter (work item #56513): multiple selections are ORed, combined with other filters via AND;
+             when the parameter is absent or an empty set no condition is appended, guaranteeing zero regression for existing list/count queries -->
         <if test="creatorIds != null and creatorIds.size() > 0">
             AND w.creator_id IN
             <foreach collection="creatorIds" item="creatorId" open="(" separator="," close=")">
                 #{creatorId}
             </foreach>
         </if>
-        <!-- 标签逻辑条件（工单 #56796）：条件之间恒为 AND；
-             AND=同时包含全部标签，OR/IN=命中任一，NOT=一个都不包含（无标签工单也命中）。
-             标签走绑定参数并由数据库生成 JSON 数组，目标列为 NULL 时 AND/OR/IN 自然不命中；
-             参数缺省或空集合时不追加条件，保证既有列表/计数查询零回归。 -->
+        <!-- Tag logical conditions (work item #56796): conditions are always ANDed together;
+             AND=contains all tags, OR/IN=matches any, NOT=contains none (work items without tags also match).
+             Tags go through bind parameters and the database builds the JSON array; when the target column is NULL, AND/OR/IN naturally do not match;
+             when the parameter is absent or an empty set no condition is appended, guaranteeing zero regression for existing list/count queries. -->
         <if test="tagConditions != null and tagConditions.size() > 0">
             <foreach collection="tagConditions" item="cond">
                 <choose>
@@ -373,8 +373,8 @@
                 </choose>
             </foreach>
         </if>
-        <!-- 交付小队高级筛选（工单 #57510）：多小队 OR，与其他筛选 AND；
-             参数缺省或空集合时不追加条件，保证既有列表/计数查询零回归。 -->
+        <!-- Delivery squad advanced filter (work item #57510): OR across squads, AND with other filters;
+             when the parameter is absent or an empty set no condition is appended, guaranteeing zero regression for existing list/count queries. -->
         <if test="squadIds != null and squadIds.size() > 0">
             AND (
                 <include refid="squadDispatchEvidence"/>
@@ -387,19 +387,19 @@
             AND NOT <include refid="squadConversationEvidence"/>
         </if>
     </sql>
-    <!-- 「待我决策」：统一分类 = PENDING_DECISION 且当前责任人 = 当前登录人
-         （未结束 + 真人负责 + 历史成功启动过派发；外部待认领不属于任何人的「待我决策」）。
-         复用 kanbanCategoryExpr 保持分类规则不漂移；legacy/source-aware 差异由
-         dispatchStarted/dispatchActive 的 databaseId 变体承担。 -->
+    <!-- "Pending my decision": unified classification = PENDING_DECISION and current owner = current logged-in user
+         (not finished + human-owned + a dispatch successfully started in the past; external unclaimed items belong to nobody's "pending my decision").
+         Reuses kanbanCategoryExpr so classification rules do not drift; legacy/source-aware differences are handled by
+         the databaseId variants of dispatchStarted/dispatchActive. -->
     <sql id="pendingDecisionDispatchFilter">
             AND <include refid="kanbanCategoryExpr"/> = 'PENDING_DECISION'
             AND w.assignee_type = 'HUMAN'
             AND w.assignee_ref = #{currentUserId}
     </sql>
-    <!-- 工作台扩展过滤：仅 listExtended/countExtended 使用，因此可以安全引用扩展参数；
-         既有 list/count 不引用这些参数，避免 MyBatis ParamMap 缺键异常与行为漂移。 -->
+    <!-- Workbench extended filters: used only by listExtended/countExtended, so extension parameters can be referenced safely;
+         existing list/count do not reference these parameters, avoiding MyBatis ParamMap missing-key exceptions and behavior drift. -->
     <sql id="workbenchFilter">
-        <!-- 个人关系并集：同一查询内 OR 去重，列表与 count 共用，避免拼接多份分页结果 -->
+        <!-- Personal-relationship union: OR-deduplicated within one query, shared by list and count, avoiding stitching multiple paginated results -->
         <if test="mineScopes != null and mineScopes.size() > 0">
             AND (
             <foreach collection="mineScopes" item="scope" separator=" OR ">
@@ -420,7 +420,7 @@
             </foreach>
             )
         </if>
-        <!-- 多分类过滤：默认「未结束」与「已完成/已取消」都需一次表达 -->
+        <!-- Multi-category filter: by default both "not finished" and "done/canceled" must be expressible in one go -->
         <if test="statusCategories != null and statusCategories.size() > 0">
             AND <include refid="kanbanCategoryExpr"/> IN
             <foreach collection="statusCategories" item="category" open="(" separator="," close=")">
@@ -430,7 +430,7 @@
     </sql>
     <sql id="workbenchOrderBy">
         <choose>
-            <!-- 工作台按最近更新时间倒序：先排序再分页，同值以 id 倒序保持稳定 -->
+            <!-- Workbench orders by last-updated time descending: sort before paging, ties broken by id descending for stability -->
             <when test="sortBy == 'UPDATED'">
                 ORDER BY w.gmt_modified DESC, w.id DESC
             </when>
@@ -442,14 +442,14 @@
             </otherwise>
         </choose>
     </sql>
-    <!-- 列表/搜索语句设 10s 语句超时：驱动超时会在服务端 KILL QUERY，避免网关断开后慢查询继续堆积打满连接池 -->
+    <!-- List/search statements get a 10s statement timeout: a driver timeout issues KILL QUERY on the server, preventing slow queries from piling up and exhausting the connection pool after the gateway disconnects -->
     <select id="list" resultType="com.aliyun.autowonder.workitem.WorkitemDO" timeout="10">
         SELECT w.* FROM workitem w
         <where>
             <include refid="listFilter"/>
         </where>
         <choose>
-            <!-- 「我评论过的」按本人最近一次评论时间倒序，其余口径保持创建时间倒序不变 -->
+            <!-- "Commented by me" orders by the user's most recent comment time descending; other scopes keep creation-time descending unchanged -->
             <when test="mineScope == 'COMMENTED'">
                 ORDER BY <include refid="myLastCommentTimeExpr"/> DESC, w.id DESC
             </when>
@@ -507,7 +507,7 @@
         <if test="assigneeRef != null">AND w.assignee_ref = #{assigneeRef}</if>
         <include refid="keywordFilter"/>
     </sql>
-    <!-- 回收站列表：按删除时间倒序；存量无 deleted_at 的行排最后，按 id 倒序兜底 -->
+    <!-- Recycle bin list: ordered by deletion time descending; legacy rows without deleted_at sort last, with id descending as fallback -->
     <select id="listRecycled" resultType="com.aliyun.autowonder.workitem.WorkitemDO" timeout="10">
         SELECT w.* FROM workitem w
         <where>
@@ -584,7 +584,7 @@
         WHERE tenant_id = #{tenantId} AND is_deleted = 0 AND id IN
         <foreach collection="ids" item="wid" open="(" separator="," close=")">#{wid}</foreach>
     </select>
-    <!-- 定时执行扫描：仅命中已指派 AGENT 且绑定 SDLC 的到期工单 -->
+    <!-- Scheduled execution scan: only due work items assigned to an AGENT and bound to an SDLC -->
     <select id="findScheduledDue" resultType="com.aliyun.autowonder.workitem.WorkitemDO">
         SELECT * FROM workitem
         WHERE tenant_id IN (SELECT id FROM org WHERE is_deleted = 0)
@@ -596,13 +596,13 @@
         ORDER BY scheduled_start_at ASC
         LIMIT #{limit}
     </select>
-    <!-- CAS 清除：并发扫描时只有一个节点能成功；已清除的行返回 0 -->
+    <!-- CAS clear: under concurrent scans only one node succeeds; already-cleared rows return 0 -->
     <update id="clearScheduledStartAt">
         UPDATE workitem SET scheduled_start_at = NULL, version = version + 1, modifier_id = 0
         WHERE id = #{id} AND tenant_id = #{tenantId} AND version = #{version}
           AND scheduled_start_at IS NOT NULL AND is_deleted = 0
     </update>
-    <!-- 定时真正触发时清除计划时间并记录触发时间，供列表/详情页持续展示定时标识 -->
+    <!-- When the schedule actually fires, clear the planned time and record the trigger time, so list/detail pages keep showing the scheduled marker -->
     <update id="fireScheduledStartAt">
         UPDATE workitem SET scheduled_start_at = NULL, scheduled_start_triggered_at = NOW(3),
             version = version + 1, modifier_id = 0
@@ -619,7 +619,7 @@
             version = version + 1, modifier_id = #{modifierId}
         WHERE id = #{id} AND tenant_id = #{tenantId} AND version = #{version} AND is_deleted = 0
     </update>
-    <!-- 标签联想：未删除工单的 tags JSON 展开聚合，按使用次数降序、名称升序，LIMIT 由服务层固定为 200 -->
+    <!-- Tag suggestions: expand and aggregate the tags JSON of non-deleted work items, ordered by usage count descending then name ascending; LIMIT is fixed to 200 by the service layer -->
     <select id="listTagOptions" resultType="java.lang.String">
         SELECT jt.tag
         FROM workitem w

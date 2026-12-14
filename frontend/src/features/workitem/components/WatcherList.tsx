@@ -8,8 +8,8 @@ interface WatcherListProps {
 }
 
 /**
- * 工单关注人列表。关注关系独立于负责人/参与者，这里只展示当前有效的关注人；
- * 失去工作空间访问权的用户由后端过滤，不会出现在列表中。
+ * Work item watcher list. Watching is independent of owner/participants; only currently valid watchers are shown here.
+ * Users who lost workspace access are filtered out by the backend and never appear in the list.
  */
 export function WatcherList({ workitemId }: WatcherListProps) {
   const { t } = useTranslation('workitem');

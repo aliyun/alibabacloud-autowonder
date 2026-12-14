@@ -9,6 +9,6 @@ public class UpdateProfileRequest {
     private String nickname;
     private String email;
     private String phone;
-    /** 修改邮箱时携带的一次性验证 proof；未改邮箱时不要求。 */
+    /** One-time verification proof carried when changing the email; not required when the email is unchanged. */
     private String emailVerificationProof;
 }

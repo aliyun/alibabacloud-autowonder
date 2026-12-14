@@ -3,15 +3,15 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 
 interface Props {
   children: ReactNode;
-  /** 溢出时悬停展示的内容，默认为 children 本身 */
+  /** Content shown on hover when overflowing; defaults to the children themselves */
   tooltip?: ReactNode;
-  /** 省略行数，默认单行 */
+  /** Number of lines before ellipsis; defaults to a single line */
   lines?: number;
   placement?: 'top' | 'topLeft' | 'topRight' | 'bottom' | 'bottomLeft' | 'bottomRight';
   style?: CSSProperties;
 }
 
-/** 单行/多行省略文本；仅当内容实际被截断时才显示悬停提示。 */
+/** Single/multi-line ellipsized text; shows the hover tooltip only when the content is actually truncated. */
 export function EllipsisText({ children, tooltip, lines = 1, placement = 'top', style }: Props) {
   const ref = useRef<HTMLSpanElement>(null);
   const [overflow, setOverflow] = useState(false);
@@ -20,7 +20,7 @@ export function EllipsisText({ children, tooltip, lines = 1, placement = 'top', 
     const el = ref.current;
     if (!el) return;
     const measure = () => {
-      // rc-table 重建行/隐藏时 RO 会以 0×0 触发，会把已判定的溢出状态误清掉，这里直接忽略。
+      // When rc-table rebuilds/hides rows the RO fires with 0×0, which would wrongly clear an already determined overflow state; ignore it here.
       if (el.clientWidth === 0 && el.clientHeight === 0) return;
       const next = lines === 1 ? el.scrollWidth > el.clientWidth : el.scrollHeight > el.clientHeight;
       setOverflow(prev => (prev === next ? prev : next));

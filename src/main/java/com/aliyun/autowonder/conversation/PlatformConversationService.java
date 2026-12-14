@@ -21,10 +21,11 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * 平台管家对话的业务入口。
+ * Business entry point for platform assistant conversations.
  *
- * <p>所有方法都先过 {@link PlatformConversationAccessService}，再动数据：读取直接放行，
- * 写入只认 Owner。会话归属人一旦落库就不再改变，改名、归档、分享都不会影响它。
+ * <p>Every method goes through {@link PlatformConversationAccessService} before touching data: reads
+ * are admitted directly, writes recognize only the Owner. Once persisted, the conversation owner never
+ * changes; renaming, archiving and sharing do not affect it.
  */
 @Service
 public class PlatformConversationService {
@@ -76,8 +77,9 @@ public class PlatformConversationService {
     }
 
     /**
-     * 新建会话，调用者即不可变更的 Owner。
-     * Chief 没有可用的在线版本时直接拒绝，避免建出一个发不出消息的空会话。
+     * Create a conversation; the caller becomes the immutable Owner.
+     * Reject outright when the Chief has no usable online version, to avoid creating an empty
+     * conversation that cannot send messages.
      */
     @Transactional
     public PlatformConversationVO create(Long tenantId, Long ownerUserId, Long agentId, String title) {
@@ -127,7 +129,7 @@ public class PlatformConversationService {
                 PlatformTurnVO::getId, PlatformTurnVO::getDirection, PlatformTurnVO::getStatus, PlatformTurnVO::getGmtCreate,
                 () -> turnDao.findActiveHistoryTurn(tenantId, conversationId));
 
-        // 列表页不查这些：挂起卡片和命令快照都要额外读 Redis，逐会话查会白跑 N 次。
+        // The list page does not fetch these: pending cards and command snapshots each need extra Redis reads, and per-conversation queries would waste N round trips.
         PlatformConversationVO vo = toVO(conv, userId);
         vo.setTurns(turns);
         vo.setTurnsHasMore(page.hasMore());
@@ -197,7 +199,7 @@ public class PlatformConversationService {
                         .build());
     }
 
-    /** 刷新页面后据此恢复「正在回复」的状态，不用等下一条事件推过来。 */
+    /** After a page refresh, restore the "replying" state from this without waiting for the next pushed event. */
     private void applyProcessing(PlatformConversationVO vo, List<AgentConversationTurnDO> history) {
         // A later status query can observe completion while these history rows still lack its reply.
         AgentConversationTurnDO processing = ConversationTurnSnapshot.activeInbound(history);
@@ -208,17 +210,19 @@ public class PlatformConversationService {
     }
 
     /**
-     * PATCH 一次可能同时带改名和归档，必须落在同一个事务、同一条 update 里。
+     * A single PATCH may carry both a rename and an archive; they must land in the same transaction
+     * and the same update.
      *
-     * <p>拆成「先 rename 再 archive」两次调用时，前一个已提交、后一个抛异常，
-     * 会话就停在「改了名没归档」的半截状态，而客户端拿到的是失败响应。
+     * <p>Split into "rename first, then archive" calls, the first commits and the second throws,
+     * leaving the conversation half-updated ("renamed but not archived") while the client receives a
+     * failure response.
      */
     @Transactional
     public PlatformConversationVO patch(Long tenantId, Long conversationId, Long userId,
             String title, Boolean archived) {
         AgentConversationDO conv = accessService.requireBodyWrite(tenantId, conversationId, userId);
         if (title == null && archived == null) {
-            // 空 PATCH 不该白写一次库：version 与 gmt_modified 被顶上去，却什么都没改。
+            // An empty PATCH should not write to the database for nothing: version and gmt_modified would bump while nothing changed.
             return toVO(conv, userId);
         }
         String nextTitle = null;
@@ -257,7 +261,7 @@ public class PlatformConversationService {
         return toVO(conv, userId);
     }
 
-    /** 归档只是把会话从默认列表里收起来，Owner 随时可以取消归档继续聊。 */
+    /** Archiving only tucks the conversation away from the default list; the Owner can unarchive and keep chatting at any time. */
     @Transactional
     public PlatformConversationVO archive(Long tenantId, Long conversationId, Long userId,
             boolean archived) {
@@ -275,7 +279,7 @@ public class PlatformConversationService {
         convDao.markPlatformDeleted(tenantId, conversationId, conv.getOwnerUserId(), new Date());
     }
 
-    /** 分享只给只读权限：被分享人看得到正文，但不能续聊、不能改名、不能确认任何写操作。 */
+    /** Sharing grants read-only access: the grantee can see the body but cannot continue the chat, rename, or confirm any write operation. */
     @Transactional
     public List<PlatformShareVO> share(Long tenantId, Long conversationId, Long ownerUserId,
             Long granteeUserId) {
@@ -313,7 +317,7 @@ public class PlatformConversationService {
             throw new BizException(ErrorCode.PLATFORM_CONVERSATION_DELETED);
         }
         if (content == null || content.isBlank()) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "conversation.message_required", null, "消息内容不能为空");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "conversation.message_required", null, "Message content must not be blank.");
         }
         AgentDO agent = requireUsableChief(tenantId, conv.getAgentId());
         Long executorId = executorRouter.selectPlatform(tenantId, conv.getAgentId(),
@@ -325,9 +329,10 @@ public class PlatformConversationService {
         if (executorId != null && !executorId.equals(conv.getExecutorId())) {
             convDao.updateExecutor(tenantId, conversationId, executorId);
         }
-        // uk_external_msg 是 (tenant_id, external_msg_id)，幂等键必须自带会话身份：
-        // 只拼客户端给的 clientMessageId 时，同租户两个会话复用同一个 id 就会撞键，
-        // 后到的那条被当成重复静默丢弃，用户消息凭空消失且没有任何报错。
+        // uk_external_msg is (tenant_id, external_msg_id), so the idempotency key must carry the
+        // conversation identity: concatenating only the client-supplied clientMessageId would collide
+        // when two conversations in the same tenant reuse one id, and the later message would be
+        // silently dropped as a duplicate — the user message vanishes without any error.
         String externalMsgId = EXTERNAL_MESSAGE_PREFIX + conversationId + ":"
                 + (clientMessageId == null || clientMessageId.isBlank()
                         ? UUID.randomUUID().toString() : clientMessageId);
@@ -341,12 +346,12 @@ public class PlatformConversationService {
         AgentConversationDO conv = accessService.requireBodyWrite(tenantId, conversationId, userId);
         AgentConversationTurnDO turn = turnDao.findByConversationTurn(tenantId, conversationId, turnId);
         if (turn == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "conversation.turn_not_found", null, "轮次不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "conversation.turn_not_found", null, "Conversation turn not found.");
         }
         conversationService.requestTurnCancel(tenantId, conv.getId(), turnId);
     }
 
-    /** 回答卡片会驱动挂起的 Agent 继续本轮，属于写操作，只认 Owner。 */
+    /** Answering a card drives the pending Agent to continue this turn; it is a write operation and recognizes only the Owner. */
     @Transactional
     public void replyElicitation(Long tenantId, Long conversationId, Long userId, String requestId,
             String action, String content) {
@@ -355,8 +360,8 @@ public class PlatformConversationService {
     }
 
     /**
-     * 用户改过名就不再覆盖；否则按首条消息生成一个能认出来的标题，
-     * 免得会话列表里全是空白行。
+     * Never overwrite a title the user has set; otherwise generate a recognizable title from the first
+     * message so the conversation list is not full of blank rows.
      */
     private void applyAutoTitle(Long tenantId, AgentConversationDO conv, String content) {
         if (TITLE_SOURCE_USER.equals(conv.getTitleSource())
@@ -430,7 +435,7 @@ public class PlatformConversationService {
     }
 
     /**
-     * @param agentCache 一次调用内的 Agent 查询缓存，列表页用来消掉逐行查询
+     * @param agentCache per-call Agent lookup cache, used by the list page to eliminate per-row queries
      */
     private PlatformConversationVO toVO(AgentConversationDO conv, Long userId,
             Map<Long, AgentDO> agentCache) {
@@ -459,7 +464,7 @@ public class PlatformConversationService {
                         ConversationProtocolFeatures.ATTACHMENT_MANIFEST_V1))
                 .artifactOutputSupported(supports(executorOnline, executorId,
                         ConversationProtocolFeatures.ARTIFACT_OUTPUT_V1))
-                // 能力缺失时前端必须把写操作入口整个隐藏，而不是让用户点了再报错。
+                // When the capability is missing the frontend must hide the write-operation entry entirely, not let the user click and then get an error.
                 .actionPlanSupported(supports(executorOnline, executorId,
                         ConversationProtocolFeatures.ACTION_PLAN_V1))
                 .cliSessionRef(conv.getCliSessionRef())
@@ -470,8 +475,8 @@ public class PlatformConversationService {
     }
 
     private AgentDO cachedAgent(Map<Long, AgentDO> cache, Long agentId) {
-        // 用 containsKey 而不是 computeIfAbsent：查不到时返回的 null 也要缓存，
-        // 否则一个已删除的 Chief 会让列表里每一行都重新查一次库。
+        // Use containsKey instead of computeIfAbsent: the null returned for a missing agent must also
+        // be cached, otherwise a deleted Chief makes every list row re-query the database.
         if (!cache.containsKey(agentId)) {
             cache.put(agentId, agentDao.findById(agentId));
         }
@@ -482,7 +487,7 @@ public class PlatformConversationService {
         return executorOnline && runtimePresence.supportsProtocolFeature(executorId, feature);
     }
 
-    /** 供 Controller 在放行事件流之前做归属校验。 */
+    /** For the Controller to validate ownership before admitting the event stream. */
     public void verifyReadable(Long tenantId, Long conversationId, Long userId) {
         accessService.requireBodyRead(tenantId, conversationId, userId);
     }

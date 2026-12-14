@@ -12,7 +12,7 @@ public class ClarificationAttachmentVO {
     private String name;
     private String contentType;
     private Long size;
-    /** 服务端按魔数确认可安全内联预览的位图（PNG/JPEG/GIF/WEBP/BMP）。 */
+    /** Bitmaps (PNG/JPEG/GIF/WEBP/BMP) confirmed safe for inline preview by server-side magic-number sniffing. */
     private boolean previewable;
     private Date gmtCreate;
 }

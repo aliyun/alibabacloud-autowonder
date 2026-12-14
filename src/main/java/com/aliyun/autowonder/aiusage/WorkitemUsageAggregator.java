@@ -16,9 +16,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * 工单级 credits 汇总：同一数字人被 CR 打回后重跑会产生多个 dispatch，
- * 这里按 dispatch 的时间顺序为每个数字人编号 run，明细与总计口径一致。
- * 需求澄清会话的用量按数字人合并为一条 CLARIFICATION 明细，排在执行轮次之后。
+ * Work-item-level credits summary: rerunning the same agent after a CR rejection
+ * produces multiple dispatches; runs are numbered per agent in dispatch time order,
+ * so line items and the total share the same basis. Usage from requirement clarification
+ * conversations is merged per agent into one CLARIFICATION line item, placed after the execution runs.
  */
 public final class WorkitemUsageAggregator {
 
@@ -34,11 +35,11 @@ public final class WorkitemUsageAggregator {
     }
 
     /**
-     * @param usageRows         dispatch_ai_usage 行
-     * @param dispatches        本工单的派发列表，run 轮次按其时间顺序编号
-     * @param clarificationRows 绑定本工单的需求澄清会话用量行，按数字人合并
-     * @param agentNameResolver agentId -> 展示名，可为 null
-     * @return 没有任何正数 credits 时返回 null，调用方据此不展示
+     * @param usageRows         dispatch_ai_usage rows
+     * @param dispatches        dispatch list of this work item; run indexes follow their time order
+     * @param clarificationRows usage rows of requirement clarification conversations bound to this work item, merged per agent
+     * @param agentNameResolver agentId -> display name, may be null
+     * @return null when there are no positive credits; callers then display nothing
      */
     public static WorkitemUsageSummaryVO summarize(List<DispatchAiUsageDO> usageRows,
                                                    List<DispatchDO> dispatches,
@@ -70,7 +71,7 @@ public final class WorkitemUsageAggregator {
             addRun(runs, dispatch.getAgentId(), runIndex, credits, agentNameResolver);
         }
 
-        // usage 行里存在但派发列表缺失的 dispatch：轮次续在该数字人已有轮次之后，保证总计等于明细之和
+        // Dispatches present in usage rows but missing from the dispatch list: their runs continue after that agent's existing runs, keeping the total equal to the sum of line items
         for (Map.Entry<Long, BigDecimal> entry : new TreeMap<>(creditsByDispatchId).entrySet()) {
             Long agentId = agentByDispatchId.get(entry.getKey());
             int runIndex = nextRunByAgent.merge(agentKey(agentId), 1, Integer::sum);
@@ -89,7 +90,7 @@ public final class WorkitemUsageAggregator {
         return summary;
     }
 
-    /** 澄清用量按数字人合并成一条明细；返回实际计入明细的总额，保证总计等于明细之和。 */
+    /** Clarification usage is merged per agent into one line item; returns the total actually counted in line items, keeping the total equal to their sum. */
     private static BigDecimal addClarificationRuns(List<WorkitemUsageRunVO> runs,
                                                    List<AgentConversationUsageDO> clarificationRows,
                                                    Function<Long, String> agentNameResolver) {

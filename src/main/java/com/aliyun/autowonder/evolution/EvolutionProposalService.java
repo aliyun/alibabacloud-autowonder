@@ -128,9 +128,9 @@ public class EvolutionProposalService {
                     "Memory proposals are retired; use the canonical memory store");
         }
         JSONObject patch = requireObject(proposal.getCandidatePatchJson());
-        // 发布按 assetType 写入 REPO/SKILL 资源域，在任何写入前校验操作者未被禁用目标域。
+        // Release writes to the REPO/SKILL resource domain per assetType; verify the operator has not disabled the target domain before any write.
         domainGuard.requireWritableDomains(tenantId, userId,
-                "发布演进提案", "access.action.publish_an_evolution_proposal",
+                "publish an evolution proposal", "access.action.publish_an_evolution_proposal",
                 assetDomain(proposal.getAssetType()));
         Map<String, Object> release = new LinkedHashMap<>();
         release.put("proposalId", proposalId);
@@ -305,7 +305,7 @@ public class EvolutionProposalService {
 		return !blank(patch.getString("packageOssRef"));
 	}
 
-    /** 提案 assetType 对应的资源域；release/rollback 只存在 REPO_RELATION 与 SKILL 两种。 */
+    /** Resource domain for the proposal's assetType; release/rollback only covers REPO_RELATION and SKILL. */
     static WorkspaceDomain assetDomain(String assetType) {
         if ("REPO_RELATION".equals(assetType)) {
             return WorkspaceDomain.REPO;

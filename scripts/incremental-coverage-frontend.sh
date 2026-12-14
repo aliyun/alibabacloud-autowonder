@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# 增量代码行/分支覆盖度检查（前端，vitest + coverage-v8）。
-# 用法：
+# Incremental line/branch coverage check (frontend, vitest + coverage-v8).
+# Usage:
 #   ./scripts/incremental-coverage-frontend.sh [BASE_SHA] [HEAD_SHA]
-# 默认对比 origin/master..HEAD，只统计本分支新增行（语句/分支）的覆盖情况。
-# 门槛：行 >= 80%，分支 >= 80%。
-# 依赖：@vitest/coverage-v8@0.34.6（--no-save 安装，不污染 lockfile）。
+# Defaults to comparing origin/master..HEAD; only lines added on this branch (statements/branches) are counted.
+# Gates: line >= 80%, branch >= 80%.
+# Dependency: @vitest/coverage-v8@0.34.6 (installed with --no-save so the lockfile stays clean).
 set -euo pipefail
 
 BASE_SHA="${1:-origin/master}"
@@ -18,22 +18,22 @@ frontend="${repo_root}/frontend"
 cd "${frontend}"
 
 if ! git rev-parse --verify -q "${BASE_SHA}" >/dev/null; then
-  echo "BASE_SHA '${BASE_SHA}' 不存在（若要用 origin/master 请先 git fetch）" >&2
+  echo "BASE_SHA '${BASE_SHA}' does not exist (run git fetch first if you want origin/master)" >&2
   exit 2
 fi
 
-# vitest coverage provider 未随 lockfile 分发，按需临时安装（不写 package.json/lock）。
+# The vitest coverage provider is not distributed with the lockfile; install it on demand (without touching package.json/lock).
 if [[ ! -d node_modules/@vitest/coverage-v8 ]]; then
-  echo "== 安装 @vitest/coverage-v8（--no-save，不改 lockfile）=="
+  echo "== Installing @vitest/coverage-v8 (--no-save, lockfile unchanged) =="
   npm install --no-save --no-package-lock @vitest/coverage-v8@0.34.6 >/dev/null
 fi
-# 本机 node_modules 只有 darwin-x64 的 esbuild 二进制时补 arm64（同样不落 lockfile）。
+# If the local node_modules only has the darwin-x64 esbuild binary, add arm64 (also without touching the lockfile).
 if [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] \
    && [[ ! -d node_modules/@esbuild/darwin-arm64 ]]; then
   npm install --no-save --no-package-lock @esbuild/darwin-arm64@0.18.20 >/dev/null
 fi
 
-echo "== 前端增量覆盖度：${BASE_SHA}..${HEAD_SHA} =="
+echo "== Frontend incremental coverage: ${BASE_SHA}..${HEAD_SHA} =="
 rm -rf .cov-inc
 npx vitest run --coverage.enabled --coverage.reporter=json \
   --coverage.reportsDirectory=.cov-inc \
@@ -70,8 +70,8 @@ def key_for(src):
 
 out = subprocess.run(['git', 'diff', '--name-only', base, head],
                      capture_output=True, text=True).stdout
-# coverage-final.json 的 key 是绝对路径，以 frontend/src/... 结尾，可直接 endswith 匹配；
-# 但 git diff 的 pathspec 需相对当前目录（脚本已 cd 到 frontend/）。
+# coverage-final.json keys are absolute paths ending in frontend/src/..., so endswith matching works directly;
+# but git diff pathspecs must be relative to the current directory (the script already cd'd into frontend/).
 targets = [p for p in out.splitlines()
            if p.startswith('frontend/src/') and not p.endswith(('.test.ts', '.test.tsx'))]
 
@@ -100,10 +100,10 @@ for path in targets:
 
 line_pct = tc / ta * 100 if ta else 100.0
 branch_pct = bc / ba * 100 if ba else 100.0
-print(f"增量文件数: {len(targets)}")
-print(f"增量行覆盖:   {line_pct:.1f}% ({tc}/{ta})")
-print(f"增量分支覆盖: {branch_pct:.1f}% ({bc}/{ba})")
+print(f"Incremental files: {len(targets)}")
+print(f"Incremental line coverage:   {line_pct:.1f}% ({tc}/{ta})")
+print(f"Incremental branch coverage: {branch_pct:.1f}% ({bc}/{ba})")
 ok = line_pct >= min_line and branch_pct >= min_branch
-print(f"门槛: 行 >= {min_line:.0f}% / 分支 >= {min_branch:.0f}% → {'PASS' if ok else 'FAIL'}")
+print(f"Gates: line >= {min_line:.0f}% / branch >= {min_branch:.0f}% → {'PASS' if ok else 'FAIL'}")
 sys.exit(0 if ok else 1)
 PY

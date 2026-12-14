@@ -9,7 +9,7 @@ import RealtimeDashboard from './RealtimeDashboard';
 
 vi.mock('./api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api')>();
-  // 非 Error 的 rejection 不带 message，用于覆盖错误描述的本地化兜底文案。
+  // A non-Error rejection carries no message, covering the localized fallback copy for the error description.
   return { ...actual, getRealtimeDashboard: () => Promise.reject({ code: 'UNEXPECTED' }) };
 });
 
@@ -29,6 +29,6 @@ it('falls back to the localized retry message when the realtime error carries no
   const router = createMemoryRouter([{ path: '/insights', element: <RealtimeDashboard /> }], { initialEntries: ['/insights'] });
   render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
 
-  expect(await screen.findByText('看板数据加载失败')).toBeInTheDocument();
-  expect(screen.getByText('请稍后重试')).toBeInTheDocument();
+  expect(await screen.findByText('Failed to load dashboard data')).toBeInTheDocument();
+  expect(screen.getByText('Try again later')).toBeInTheDocument();
 });

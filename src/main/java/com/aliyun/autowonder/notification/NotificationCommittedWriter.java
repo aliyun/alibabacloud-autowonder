@@ -5,11 +5,12 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 在独立事务里提交一条通知。
+ * Commits a notification in an independent transaction.
  *
- * <p>`@TransactionalEventListener(AFTER_COMMIT)` 回调中业务事务已提交但连接仍绑定在本线程，
- * 直接插入会沿用该连接（autoCommit=false），要等监听器返回、连接归还并复位 autoCommit 才真正可见，
- * 实时发布会因此读到 404。REQUIRES_NEW 会挂起旧连接、用新事务在方法返回前完成提交。
+ * <p>Inside an `@TransactionalEventListener(AFTER_COMMIT)` callback the business transaction has committed but the
+ * connection is still bound to this thread; a direct insert would reuse that connection (autoCommit=false) and only
+ * become visible after the listener returns, the connection is released and autoCommit is reset — the realtime
+ * publish would read a 404. REQUIRES_NEW suspends the old connection and commits in a new transaction before the method returns.
  */
 @Component
 public class NotificationCommittedWriter {

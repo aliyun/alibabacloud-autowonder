@@ -136,9 +136,9 @@ class WorkitemControllerTest {
         WorkitemController controller = new WorkitemController(service, mock(GuidanceService.class),
                 mock(WorkitemWatcherService.class), mock(WorkitemOwningWorkspaceResolver.class));
         setContext(WorkspaceAccessLevel.READ_ONLY);
-        when(service.listTagOptions(100L)).thenReturn(List.of("发布", "线上"));
+        when(service.listTagOptions(100L)).thenReturn(List.of("release", "production"));
 
-        assertEquals(List.of("发布", "线上"), controller.listTagOptions().getData());
+        assertEquals(List.of("release", "production"), controller.listTagOptions().getData());
 
         verify(service).listTagOptions(100L);
     }
@@ -164,7 +164,7 @@ class WorkitemControllerTest {
                 mock(WorkitemWatcherService.class), mock(WorkitemOwningWorkspaceResolver.class));
         setContext(WorkspaceAccessLevel.READ_WRITE);
         var http = MockMvcBuilders.standaloneSetup(controller).build();
-        String reason = "  人工验收通过 \"approved\"\n保留原文  ";
+        String reason = "  Manual acceptance passed \"approved\"\nkeep raw text  ";
         var request = new TransitionRequest();
         request.setToNodeId(21L);
         request.setFromNodeId(20L);
@@ -191,7 +191,7 @@ class WorkitemControllerTest {
                 mock(WorkitemWatcherService.class), mock(WorkitemOwningWorkspaceResolver.class));
         setContext(WorkspaceAccessLevel.READ_WRITE);
         var request = new TransitionRequest();
-        request.setReason("不能单独记录备注");
+        request.setReason("A note cannot be recorded alone");
 
         BizException ex = assertThrows(BizException.class, () -> controller.transition(1L, request));
         assertEquals(ErrorCode.ILLEGAL_TRANSITION.getCode(), ex.getCode());
@@ -206,14 +206,14 @@ class WorkitemControllerTest {
                 mock(WorkitemWatcherService.class), resolver);
         setContext(WorkspaceAccessLevel.READ_ONLY);
         when(service.get(WORKITEM_ID)).thenThrow(new BizException(ErrorCode.WORKITEM_NOT_FOUND));
-        when(resolver.resolve(WORKITEM_ID, 7L, 100L)).thenReturn(Optional.of(owning(200L, "项目B")));
+        when(resolver.resolve(WORKITEM_ID, 7L, 100L)).thenReturn(Optional.of(owning(200L, "Workspace B")));
 
         WorkitemInOtherWorkspaceException thrown = assertThrows(WorkitemInOtherWorkspaceException.class,
                 () -> controller.get(WORKITEM_ID));
 
         assertEquals(WORKITEM_ID, thrown.getWorkitemId());
         assertEquals(200L, thrown.getWorkspaceId());
-        assertEquals("项目B", thrown.getWorkspaceName());
+        assertEquals("Workspace B", thrown.getWorkspaceName());
     }
 
     @Test
@@ -297,7 +297,7 @@ class WorkitemControllerTest {
                 mock(WorkitemWatcherService.class), mock(WorkitemOwningWorkspaceResolver.class));
         setContext(WorkspaceAccessLevel.READ_ONLY);
         PageResult<WorkitemVO> page = new PageResult<>(List.of(), 0L, 1, 20);
-        String tagConditions = "[{\"op\":\"AND\",\"tags\":[\"前端\"]}]";
+        String tagConditions = "[{\"op\":\"AND\",\"tags\":[\"frontend\"]}]";
         when(service.list(null, null, null, null, null, false, null, 100L, 7L, null, null, null,
                 null, null, null, tagConditions, null, false, null, null, null, 1, 20)).thenReturn(page);
 

@@ -44,7 +44,7 @@ const permLevelColorKeys: Record<string, StatusColorKey> = {
   READ: 'gray', WRITE: 'blue', ADMIN: 'violet',
 };
 
-/** 优先显示模板名称（当前生效值可复用已查到的 name）；未知/未加载时退回 #id。 */
+/** Prefer the SDLC template name (the effective value can reuse the already-fetched name); fall back to #id when unknown/not loaded. */
 function sdlcLabel(sdlcId?: number | null, name?: string) {
   if (sdlcId == null) return i18n.t('display.notBound', { ns: 'agent' });
   return name || `#${sdlcId}`;
@@ -65,7 +65,7 @@ function EmptyHint({ text }: { text: string }) {
   return <Text type="secondary">{text}</Text>;
 }
 
-/** 原型 13 id-item：标签 11px text-3 在上，值 12px 在下。 */
+/** Prototype 13 id-item: 11px text-3 label on top, 12px value below. */
 function NamedAttribute({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="aw-desc-item">
@@ -75,7 +75,7 @@ function NamedAttribute({ label, children }: { label: string; children: ReactNod
   );
 }
 
-/** 仅绑定了 SDLC 时才发起单查，解析不出名称时退回 #id。 */
+/** Only issue the single-item query when an SDLC is bound; fall back to #id when the name cannot be resolved. */
 function useSdlcName(sdlcId?: number | null) {
   const { data } = useQuery({
     queryKey: ['sdlc', sdlcId],
@@ -133,7 +133,7 @@ export function AgentDetailPage() {
   const [versionPageNo, setVersionPageNo] = useState(1);
   const [versionPageSize, setVersionPageSize] = usePageSizePreference(
     'autowonder.agentDetail.versions.pageSize', [10, 20, 50], 10);
-  // 当前生效版本的完整绑定（仓库/能力/环境变量）：编辑页同一数据源，详情页只读展示。
+  // Full bindings of the currently effective version (repositories/capabilities/environment variables): same data source as the edit page, shown read-only on the detail page.
   const { data: onlineVersion, isLoading: versionDetailLoading } = useAgentVersion(
     agentId, agent?.latestVersionNo ?? 0,
   );
@@ -272,7 +272,7 @@ export function AgentDetailPage() {
 
   return (
     <div>
-      {/* 原型 13 agent-head：返回 + AI 头像 + 名称/tags + 版本 sub，操作按钮右置 */}
+      {/* Prototype 13 agent-head: back + AI avatar + name/tags + version sub, action buttons on the right */}
       <div style={{ marginBottom: 16 }}>
         <div className="aw-detail-title" style={{ gap: 10 }}>
           <PageBackButton to="/agents" label={t('actions.backList')} />

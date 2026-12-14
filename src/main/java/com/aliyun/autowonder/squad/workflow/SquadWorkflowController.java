@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/squads/{id}/workflow")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看小队工作流",
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view a Squad workflow",
         actionKey = "access.action.view_squad_workflow")
 public class SquadWorkflowController {
 

@@ -33,8 +33,8 @@ class InAppCommentMentionedListenerTest {
         NotifyEvent sent = captor.getValue();
         assertEquals(1L, sent.getTenantId());
         assertEquals("COMMENT_MENTION", sent.getType());
-        assertEquals("有人在评论中@了你", sent.getTitle());
-        assertEquals("Alice 在「Fix login bug」@了你：please review this", sent.getContent());
+        assertEquals("You were mentioned in a comment", sent.getTitle());
+        assertEquals("Alice mentioned you in work item “Fix login bug”: please review this", sent.getContent());
         assertEquals("/workitems/42", sent.getLink());
         assertEquals("WORKITEM", sent.getRefType());
         assertEquals(42L, sent.getRefId());
@@ -45,8 +45,8 @@ class InAppCommentMentionedListenerTest {
     @Test
     void onMentionedFromScheduledTaskRunLinksToRunDetailPage() {
         WorkitemCommentMentionedEvent event = new WorkitemCommentMentionedEvent(
-                1L, 10482L, "AutoWonder 功能增量分析报告", 200L, 99L,
-                "AGENT", 40013L, "功能增量分析员", "req-1", "分析完成 @蔡何",
+                1L, 10482L, "AutoWonder Feature Increment Analysis Report", 200L, 99L,
+                "AGENT", 40013L, "Feature Increment Analyst", "req-1", "Analysis complete @Cai He",
                 WorkitemCommentMentionedEvent.SOURCE_SCHEDULED_TASK_RUN);
 
         listener.onMentioned(event);
@@ -56,8 +56,8 @@ class InAppCommentMentionedListenerTest {
 
         NotifyEvent sent = captor.getValue();
         assertEquals("COMMENT_MENTION", sent.getType());
-        assertEquals("有人在定时任务评论中@了你", sent.getTitle());
-        assertEquals("功能增量分析员 在定时任务「AutoWonder 功能增量分析报告」的执行记录评论中@了你：分析完成 @蔡何",
+        assertEquals("You were mentioned in a Scheduled task comment", sent.getTitle());
+        assertEquals("Feature Increment Analyst mentioned you in a run comment for Scheduled task “AutoWonder Feature Increment Analysis Report”: Analysis complete @Cai He",
                 sent.getContent());
         assertEquals("/scheduled-task-runs/10482", sent.getLink());
         assertEquals("SCHEDULED_TASK_RUN", sent.getRefType());
@@ -92,7 +92,7 @@ class InAppCommentMentionedListenerTest {
         ArgumentCaptor<NotifyEvent> captor = ArgumentCaptor.forClass(NotifyEvent.class);
         verify(notifyService).notify(captor.capture());
 
-        assertEquals("Bob 在「title」@了你：", captor.getValue().getContent());
+        assertEquals("Bob mentioned you in work item “title”: ", captor.getValue().getContent());
     }
 
     @Test

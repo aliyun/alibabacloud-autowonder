@@ -9,16 +9,16 @@ import { PlatformBrand } from './PlatformBrand';
 
 it.each(['/workspaces', '/workitems'])('shows the configured brand and navigates to %s', (to) => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  client.setQueryData(BRANDING_QUERY_KEY, { ...DEFAULT_BRANDING, platformName: '测试平台', logoUrl: '/custom-logo.svg' });
+  client.setQueryData(BRANDING_QUERY_KEY, { ...DEFAULT_BRANDING, platformName: 'Test Platform', logoUrl: '/custom-logo.svg' });
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/detail']}><Routes>
     <Route path="/detail" element={<PlatformBrand to={to} />} />
-    <Route path={to} element={<h1>目标列表</h1>} />
+    <Route path={to} element={<h1>Target list</h1>} />
   </Routes></MemoryRouter></QueryClientProvider>);
-  const link = screen.getByRole('link', { name: /测试平台，返回/ });
+  const link = screen.getByRole('link', { name: /Test Platform, back to/ });
   expect(link).toHaveAttribute('href', to);
   expect(link.querySelector('img')).toHaveAttribute('src', '/custom-logo.svg');
   fireEvent.click(link);
-  expect(screen.getByRole('heading', { name: '目标列表' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Target list' })).toBeInTheDocument();
 });
 
 it('renders neutral placeholders instead of the default brand until branding data arrives', () => {
@@ -41,7 +41,7 @@ it('falls back to the bundled logo when the configured logo fails to load', () =
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(BRANDING_QUERY_KEY, { ...DEFAULT_BRANDING, platformName: 'The Legion', logoUrl: '/legion-logo.svg' });
   render(<QueryClientProvider client={client}><MemoryRouter><PlatformBrand to="/workspaces" /></MemoryRouter></QueryClientProvider>);
-  const img = screen.getByRole('link', { name: /The Legion，返回/ }).querySelector('img')!;
+  const img = screen.getByRole('link', { name: /The Legion, back to/ }).querySelector('img')!;
   expect(img).toHaveAttribute('src', '/legion-logo.svg');
   fireEvent.error(img);
   expect(img.getAttribute('src')).toMatch(/\/logo\.svg$/);
@@ -54,6 +54,6 @@ it('keeps the bundled logo when the platform has none configured', () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
   client.setQueryData(BRANDING_QUERY_KEY, { ...DEFAULT_BRANDING, platformName: 'The Legion', logoUrl: '' });
   render(<QueryClientProvider client={client}><MemoryRouter><PlatformBrand to="/workitems" /></MemoryRouter></QueryClientProvider>);
-  const img = screen.getByRole('link', { name: /The Legion，返回/ }).querySelector('img')!;
+  const img = screen.getByRole('link', { name: /The Legion, back to/ }).querySelector('img')!;
   expect(img).toHaveAttribute('src', '/logo.svg');
 });

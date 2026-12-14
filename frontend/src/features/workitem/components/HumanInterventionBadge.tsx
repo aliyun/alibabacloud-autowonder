@@ -12,8 +12,9 @@ export type HumanInterventionInput = Pick<
 > & { assigneeDisplayName?: string | null; statusName?: string | null };
 
 /**
- * 「需人工」标签与「待决策」列完全同条件（规格 3.2）：仅消费服务端统一下发的
- * 看板分类，不再按状态名称或运行态单独判断。
+ * The "Human action" tag uses exactly the same condition as the "Pending decision" column (spec 3.2):
+ * it only consumes the unified dashboard category delivered by the server, and no longer judges
+ * separately by status name or runtime state.
  */
 export function isHumanInterventionRequired(input: { statusCategory?: string | null }): boolean {
   return statusCategoryOf(input) === 'PENDING_DECISION';

@@ -43,7 +43,7 @@ export function NewWorkitemModal({ open, onClose }: NewWorkitemModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
 
-  // 取消数字员工选择后清除不再有效的启动安排，避免提交残留参数。
+  // After deselecting the agent, clear the now-invalid start schedule to avoid submitting leftover parameters.
   useEffect(() => {
     if (agentId == null) {
       setStartMode('now');
@@ -80,7 +80,7 @@ export function NewWorkitemModal({ open, onClose }: NewWorkitemModalProps) {
           contentMd: values.contentMd,
           priority: values.priority,
         };
-        // 带附件时先创建未分配工单，上传附件后再分配：首次派发的任务包必须已包含图片。
+        // With attachments, first create an unassigned work item, upload the attachments, then assign: the first dispatched task package must already include the images.
         if (values.agentId != null && !hasAttachments) {
           params.assigneeType = 'AGENT';
           params.assigneeRef = values.agentId;

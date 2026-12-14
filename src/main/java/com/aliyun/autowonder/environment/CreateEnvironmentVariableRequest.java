@@ -11,7 +11,7 @@ public class CreateEnvironmentVariableRequest {
     private String name;
     private String value;
     private String description;
-    /** 前端选中的预置键；服务端有限注册表校验后才记录说明来源。 */
+    /** Preset key selected in the frontend; the server records the description source only after validating it against a limited registry. */
     private String presetKey;
 
     public CreateEnvironmentVariableRequest(String name, String value, String description) {

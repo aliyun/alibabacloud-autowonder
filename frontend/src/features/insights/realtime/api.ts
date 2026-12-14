@@ -32,7 +32,7 @@ export interface Kpi {
   activeSquads: number;
   onlineAgents: number;
   avgLoad: number;
-  /** 旧后端没有该项：成本面板缺失时按未取到数据处理。 */
+  /** Older backends lack this item: when missing, the cost panel treats it as data not fetched. */
   cost?: CostKpi | null;
 }
 
@@ -93,7 +93,7 @@ export interface CompletedWorkitem {
 
 export interface RealtimeDashboard {
   kpi: Kpi;
-  /** 增量字段：旧后端缺失时成本面板不渲染构成条。 */
+  /** Incremental field: when older backends lack it, the cost panel does not render the composition bar. */
   costComposition?: CostComposition | null;
   inventory: Inventory;
   squads: SquadLine[];
@@ -120,7 +120,7 @@ export interface RunningWorkitem {
   runningDispatchCount: number;
 }
 
-/** 今日新建明细行：与卡片的 todayCreatedWorkitems 同口径（排除已取消）。 */
+/** Today-created detail rows: same scope as the card's todayCreatedWorkitems (excluding canceled). */
 export interface TodayCreatedWorkitem {
   workitemId: number;
   title: string | null;
@@ -161,7 +161,7 @@ export async function getRealtimeDashboard(): Promise<RealtimeDashboard> {
   return resp.data;
 }
 
-/** 成本面板按所选范围/员工取 kpi.cost；来源构成由服务端恒定按全员聚合并随响应返回。 */
+/** The cost panel fetches kpi.cost for the selected range/agent; the source composition is always aggregated server-side over all agents and returned with the response. */
 export async function getRealtimeCost(range: number, agentId: number | 'all'): Promise<RealtimeDashboard> {
   const resp = await apiClient.get<RealtimeDashboard>('/api/dashboard/realtime', { params: { range, agentId } });
   return resp.data;

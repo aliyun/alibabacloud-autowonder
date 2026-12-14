@@ -19,9 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 基于 H2 的仓库有效引用查询回归测试，覆盖工单场景
- * “在线版本绑定仓库 → 草稿解绑（未发布仍阻止删除）→ 发布后允许删除”，
- * 以及普通历史版本、已删除数字人、已删除版本、跨工作空间数据均不计入有效引用。
+ * H2-based regression test for the repository active-reference query, covering the work item scenario
+ * "online version binds a repository → draft unbinds (deletion still blocked before publish) → deletion allowed after publish",
+ * and verifying that ordinary historical versions, deleted agents, deleted versions, and cross-workspace data
+ * are all excluded from active references.
  */
 class AgentRepoPermActiveRefDaoTest {
 
@@ -100,7 +101,7 @@ class AgentRepoPermActiveRefDaoTest {
     @Test
     void onlineVersionReferenceIsReported() throws Exception {
         insertVersion(900L, TENANT, AGENT, 3, 0);
-        insertAgent(AGENT, TENANT, "AW全栈开发", 900L, null, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", 900L, null, 0);
         insertPerm(TENANT, 900L, REPO);
 
         List<AgentRepoRefDO> refs = dao.listActiveRefsByRepoId(REPO, TENANT);
@@ -108,7 +109,7 @@ class AgentRepoPermActiveRefDaoTest {
         assertEquals(1, refs.size());
         AgentRepoRefDO ref = refs.get(0);
         assertEquals(AGENT, ref.getAgentId().longValue());
-        assertEquals("AW全栈开发", ref.getAgentName());
+        assertEquals("AW Full-stack Dev", ref.getAgentName());
         assertEquals(900L, ref.getAgentVersionId().longValue());
         assertEquals(3, ref.getVersionNo().intValue());
         assertEquals(AgentRepoRefDO.TYPE_ONLINE, ref.getRefType());
@@ -117,7 +118,7 @@ class AgentRepoPermActiveRefDaoTest {
     @Test
     void editingDraftReferenceIsReported() throws Exception {
         insertVersion(901L, TENANT, AGENT, 4, 0);
-        insertAgent(AGENT, TENANT, "AW全栈开发", null, 901L, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", null, 901L, 0);
         insertPerm(TENANT, 901L, REPO);
 
         List<AgentRepoRefDO> refs = dao.listActiveRefsByRepoId(REPO, TENANT);
@@ -154,7 +155,7 @@ class AgentRepoPermActiveRefDaoTest {
     void onlineAndEditingReferencesAreBothReported() throws Exception {
         insertVersion(900L, TENANT, AGENT, 3, 0);
         insertVersion(901L, TENANT, AGENT, 4, 0);
-        insertAgent(AGENT, TENANT, "AW全栈开发", 900L, 901L, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", 900L, 901L, 0);
         insertPerm(TENANT, 900L, REPO);
         insertPerm(TENANT, 901L, REPO);
 
@@ -167,10 +168,10 @@ class AgentRepoPermActiveRefDaoTest {
 
     @Test
     void draftUnbindBeforePublishStillBlockedByOnlineVersion() throws Exception {
-        // 工单验收 1：在线版本 v1 仍绑定仓库，草稿 v2 已解绑但尚未发布
+        // Work item acceptance 1: online version v1 still binds the repository; draft v2 has unbound but is not yet published
         insertVersion(900L, TENANT, AGENT, 1, 0);
         insertVersion(901L, TENANT, AGENT, 2, 0);
-        insertAgent(AGENT, TENANT, "AW全栈开发", 900L, 901L, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", 900L, 901L, 0);
         insertPerm(TENANT, 900L, REPO);
 
         List<AgentRepoRefDO> refs = dao.listActiveRefsByRepoId(REPO, TENANT);
@@ -182,10 +183,10 @@ class AgentRepoPermActiveRefDaoTest {
 
     @Test
     void publishedUnbindVersionAllowsDeleteEvenIfHistoryKeepsPerm() throws Exception {
-        // 工单验收 2：解绑后的 v2 已发布为在线版本，历史 v1 仍保留权限快照
+        // Work item acceptance 2: the unbound v2 has been published as the online version; historical v1 still keeps its permission snapshot
         insertVersion(900L, TENANT, AGENT, 1, 0);
         insertVersion(901L, TENANT, AGENT, 2, 0);
-        insertAgent(AGENT, TENANT, "AW全栈开发", 901L, null, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", 901L, null, 0);
         insertPerm(TENANT, 900L, REPO);
 
         assertTrue(dao.listActiveRefsByRepoId(REPO, TENANT).isEmpty());
@@ -193,11 +194,11 @@ class AgentRepoPermActiveRefDaoTest {
 
     @Test
     void historicalVersionOnlyDoesNotBlock() throws Exception {
-        // 工单验收 3：仅普通历史版本引用仓库
+        // Work item acceptance 3: only ordinary historical versions reference the repository
         insertVersion(900L, TENANT, AGENT, 1, 0);
         insertVersion(901L, TENANT, AGENT, 2, 0);
         insertVersion(902L, TENANT, AGENT, 3, 0);
-        insertAgent(AGENT, TENANT, "AW全栈开发", 902L, null, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", 902L, null, 0);
         insertPerm(TENANT, 900L, REPO);
         insertPerm(TENANT, 901L, REPO);
 
@@ -206,9 +207,9 @@ class AgentRepoPermActiveRefDaoTest {
 
     @Test
     void deletedAgentDoesNotBlock() throws Exception {
-        // 工单验收 4：已删除数字人的权限记录不计入有效引用
+        // Work item acceptance 4: permission records of deleted agents do not count as active references
         insertVersion(900L, TENANT, AGENT, 1, 0);
-        insertAgent(AGENT, TENANT, "已删除数字人", 900L, null, 1);
+        insertAgent(AGENT, TENANT, "Deleted agent", 900L, null, 1);
         insertPerm(TENANT, 900L, REPO);
 
         assertTrue(dao.listActiveRefsByRepoId(REPO, TENANT).isEmpty());
@@ -216,9 +217,9 @@ class AgentRepoPermActiveRefDaoTest {
 
     @Test
     void deletedAgentVersionDoesNotBlock() throws Exception {
-        // 工单验收 4：已删除数字人版本的权限记录不计入有效引用
+        // Work item acceptance 4: permission records of deleted agent versions do not count as active references
         insertVersion(900L, TENANT, AGENT, 1, 1);
-        insertAgent(AGENT, TENANT, "AW全栈开发", 900L, null, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", 900L, null, 0);
         insertPerm(TENANT, 900L, REPO);
 
         assertTrue(dao.listActiveRefsByRepoId(REPO, TENANT).isEmpty());
@@ -226,13 +227,13 @@ class AgentRepoPermActiveRefDaoTest {
 
     @Test
     void referencesFromOtherWorkspaceAreIgnored() throws Exception {
-        // 工单验收 6：另一工作空间的数字人与权限记录不影响当前工作空间的判定
+        // Work item acceptance 6: agents and permission records from another workspace do not affect the current workspace's decision
         insertVersion(910L, OTHER_TENANT, OTHER_AGENT, 1, 0);
-        insertAgent(OTHER_AGENT, OTHER_TENANT, "他空间数字人", 910L, null, 0);
+        insertAgent(OTHER_AGENT, OTHER_TENANT, "Agent in another workspace", 910L, null, 0);
         insertPerm(OTHER_TENANT, 910L, REPO);
 
         insertVersion(900L, TENANT, AGENT, 1, 0);
-        insertAgent(AGENT, TENANT, "AW全栈开发", 900L, null, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", 900L, null, 0);
         insertPerm(OTHER_TENANT, 900L, REPO);
 
         assertTrue(dao.listActiveRefsByRepoId(REPO, TENANT).isEmpty());
@@ -241,7 +242,7 @@ class AgentRepoPermActiveRefDaoTest {
     @Test
     void permissionsOnOtherRepoAreIgnored() throws Exception {
         insertVersion(900L, TENANT, AGENT, 1, 0);
-        insertAgent(AGENT, TENANT, "AW全栈开发", 900L, null, 0);
+        insertAgent(AGENT, TENANT, "AW Full-stack Dev", 900L, null, 0);
         insertPerm(TENANT, 900L, OTHER_REPO);
 
         assertTrue(dao.listActiveRefsByRepoId(REPO, TENANT).isEmpty());

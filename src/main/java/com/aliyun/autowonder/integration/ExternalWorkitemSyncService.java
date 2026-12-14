@@ -28,11 +28,11 @@ public class ExternalWorkitemSyncService {
     public AoneSyncResult syncLocalWorkitem(long workitemId, long tenantId, long userId) {
         ExternalWorkitemLinkDO link = linkDao.findByWorkitem(tenantId, AoneIntegrationService.PROVIDER, workitemId);
         if (link == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "integration.sync_link_missing", new Object[0], "当前工单未关联 Aone 工单");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "integration.sync_link_missing", new Object[0], "This work item is not linked to an Aone work item");
         }
         ExternalProjectBindingDO binding = bindingDao.findById(link.getBindingId());
         if (binding == null || !Long.valueOf(tenantId).equals(binding.getTenantId())) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "integration.sync_binding_missing", new Object[0], "Aone 托管配置不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "integration.sync_binding_missing", new Object[0], "Aone integration configuration does not exist");
         }
         return aoneInboundSyncService.refreshIssueIds(binding, List.of(link.getExternalWorkitemId()), userId);
     }

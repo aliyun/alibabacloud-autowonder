@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Date;
 
-/** 周期清理已上传但 24 小时仍未发送的澄清附件，避免 OSS 与元数据长期滞留。 */
+/** Periodically clean up clarification attachments uploaded but still unsent after 24 hours, so OSS objects and metadata do not linger. */
 @Component
 public class ClarificationAttachmentCleanupTask {
 
@@ -32,7 +32,7 @@ public class ClarificationAttachmentCleanupTask {
                 log.info("clarification attachment orphan cleanup removed={}", deleted);
             }
         } catch (RuntimeException e) {
-            // 调度线程不能因单次清理失败退出；异常留给下一轮重试。
+            // The scheduler thread must not exit because one cleanup failed; leave the exception for the next round to retry.
             log.warn("clarification attachment orphan cleanup failed: {}", e.getMessage());
         }
     }

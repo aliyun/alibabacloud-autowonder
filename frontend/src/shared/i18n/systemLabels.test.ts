@@ -6,21 +6,21 @@ describe('system label resolver', () => {
   afterEach(async () => { await i18n.changeLanguage('zh-CN'); });
 
   it('translates only registered system keys', async () => {
-    expect(getSystemLabel('statusNode.TASK.doing', '进行中')).toBe('进行中');
+    expect(getSystemLabel('statusNode.TASK.doing', 'In Progress')).toBe('In Progress');
     await i18n.changeLanguage('en-US');
-    expect(getSystemLabel('statusTemplate.REQ', '需求默认流程')).toBe('Requirement Default Flow');
-    expect(getSystemLabel('statusNode.TASK.doing', '进行中')).toBe('In Progress');
-    expect(getSystemLabel('statusNode.BUG.closed', '已关闭')).toBe('Closed');
-    expect(getSystemLabel('statusTransition.forward', '前进')).toBe('Advance');
-    expect(getSystemLabel('envPreset.qoder', '自定义说明')).toContain('Qoder API key');
+    expect(getSystemLabel('statusTemplate.REQ', 'Requirement Default Flow')).toBe('Requirement Default Flow');
+    expect(getSystemLabel('statusNode.TASK.doing', 'In Progress')).toBe('In Progress');
+    expect(getSystemLabel('statusNode.BUG.closed', 'Closed')).toBe('Closed');
+    expect(getSystemLabel('statusTransition.forward', 'Advance')).toBe('Advance');
+    expect(getSystemLabel('envPreset.qoder', 'Custom description')).toContain('Qoder API key');
   });
 
   it('falls back to the original value for missing and unknown keys', async () => {
     await i18n.changeLanguage('en-US');
-    expect(getSystemLabel(undefined, '用户自建')).toBe('用户自建');
-    expect(getSystemLabel(null, '用户自建')).toBe('用户自建');
-    expect(getSystemLabel('', '用户自建')).toBe('用户自建');
-    expect(getSystemLabel('statusNode.REQ.unknown', '用户自建')).toBe('用户自建');
+    expect(getSystemLabel(undefined, 'User-created')).toBe('User-created');
+    expect(getSystemLabel(null, 'User-created')).toBe('User-created');
+    expect(getSystemLabel('', 'User-created')).toBe('User-created');
+    expect(getSystemLabel('statusNode.REQ.unknown', 'User-created')).toBe('User-created');
     expect(getSystemLabel('user.custom', 'Custom')).toBe('Custom');
   });
 });

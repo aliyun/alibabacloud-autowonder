@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** HTTP contract of commenting with an @agent on a closed delivery. */
 class WorkitemCommentDeliveryClosedHttpTest {
-    private static final String REQUEST = "{\"contentMd\":\"@AW全栈开发 看下\",\"targetAgentIds\":[40013]}";
+    private static final String REQUEST = "{\"contentMd\":\"@AW full-stack developer please take a look\",\"targetAgentIds\":[40013]}";
 
     private WorkitemService workitemService;
     private GuidanceService guidanceService;
@@ -65,27 +65,22 @@ class WorkitemCommentDeliveryClosedHttpTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("13024"))
-                .andExpect(jsonPath("$.message").value(language.equals("en-US")
-                        ? "Comment not sent: delivery for this work item is closed, so the mentioned "
-                                + "digital worker cannot start. Reopen delivery and retry, or remove "
-                                + "the mention and send a normal comment."
-                        : "评论未发送：该工单的交付已关闭，无法启动被 @ 的数字员工。"
-                                + "请先重新打开交付后重试，或移除数字员工 @ 后发送普通评论。"));
+                .andExpect(jsonPath("$.message").value("Comment not sent: delivery for this work item is closed, so the mentioned "
+                        + "digital worker cannot start. Reopen delivery and retry, or remove "
+                        + "the mention and send a normal comment."));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"zh-CN", "en-US"})
     void otherCommentConflictsKeepTheirOwnCodeAndReason(String language) throws Exception {
         stubCommentSavedThen(BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.interaction",
-                new Object[0], "该 Worker 正在处理评论交互，请稍后再试"));
+                new Object[0], "This Worker is processing a comment interaction. Try again later."));
 
         http.perform(post("/api/workitems/50/comments").header("Accept-Language", language)
                         .contentType("application/json").content(REQUEST))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("10409"))
-                .andExpect(jsonPath("$.message").value(language.equals("en-US")
-                        ? "This Worker is processing a comment interaction. Try again later."
-                        : "该 Worker 正在处理评论交互，请稍后再试"));
+                .andExpect(jsonPath("$.message").value("This Worker is processing a comment interaction. Try again later."));
     }
 
     @Test
@@ -96,7 +91,7 @@ class WorkitemCommentDeliveryClosedHttpTest {
                 .thenReturn(comment);
 
         http.perform(post("/api/workitems/50/comments").contentType("application/json")
-                        .content("{\"contentMd\":\"普通评论\"}"))
+                        .content("{\"contentMd\":\"Normal comment\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(600));
@@ -113,6 +108,6 @@ class WorkitemCommentDeliveryClosedHttpTest {
 
     private static BizException closedDeliveryRejection() {
         return BizException.keyed(ErrorCode.WORKITEM_DELIVERY_CLOSED,
-                "workitem.comment.delivery_closed", new Object[0], "交付已关闭，评论未发送，无法启动数字员工");
+                "workitem.comment.delivery_closed", new Object[0], "Delivery is closed; comment not sent; the digital worker cannot start");
     }
 }

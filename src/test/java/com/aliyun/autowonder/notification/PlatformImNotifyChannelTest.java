@@ -52,8 +52,8 @@ class PlatformImNotifyChannelTest {
         notification.setTenantId(7L);
         notification.setRecipientId(9L);
         notification.setType("USER_REGISTRATION_REVIEW");
-        notification.setTitle("有新用户注册，请审核");
-        notification.setContent("用户 A 提交了注册申请");
+        notification.setTitle("A new user registered. Please review.");
+        notification.setContent("User A submitted a registration request");
         notification.setLink("/workspaces/branding?tab=user-management");
 
         assertTrue(channel.deliver(notification));
@@ -63,8 +63,8 @@ class PlatformImNotifyChannelTest {
         assertEquals("system-notification:77:DINGTALK:9", task.getValue().notificationKey());
         assertEquals("DINGTALK", task.getValue().provider());
         assertEquals("USER_REGISTRATION_REVIEW", task.getValue().notificationType());
-        assertEquals("有新用户注册，请审核", task.getValue().notificationTitle());
-        assertEquals("用户 A 提交了注册申请", task.getValue().notificationContent());
+        assertEquals("A new user registered. Please review.", task.getValue().notificationTitle());
+        assertEquals("User A submitted a registration request", task.getValue().notificationContent());
         assertEquals("https://auto.example.com/workspaces/branding?tab=user-management",
                 task.getValue().notificationLink());
         assertTrue(task.getValue().bypassesLegacyImPreference());
@@ -83,7 +83,7 @@ class PlatformImNotifyChannelTest {
         channel.deliverBatch(List.of(genericNotification(77L, 9L), genericNotification(78L, 10L)));
 
         verify(queue, times(2)).enqueue(any());
-        // 一批收件人只读一次平台渠道就绪状态。
+        // A batch of recipients reads the platform channel readiness only once.
         verify(configs, times(1)).isReady("DINGTALK");
     }
 
@@ -120,8 +120,8 @@ class PlatformImNotifyChannelTest {
         notification.setTenantId(7L);
         notification.setRecipientId(recipientId);
         notification.setType("USER_REGISTRATION_REVIEW");
-        notification.setTitle("有新用户注册，请审核");
-        notification.setContent("用户 A 提交了注册申请");
+        notification.setTitle("A new user registered. Please review.");
+        notification.setContent("User A submitted a registration request");
         return notification;
     }
 }

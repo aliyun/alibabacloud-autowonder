@@ -1,8 +1,8 @@
-/* 评论 & 时间线（原型 05c .activity-feed）；工单详情与定时任务运行详情共用。 */
+/* Comments & timeline (prototype 05c .activity-feed); shared by the work item detail and scheduled task run detail pages. */
 html .aw-tl-head { flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
 .aw-tl-count { font-size: 12px; color: var(--aw-text-3); }
 
-/* 一条连续轴线：x=14 与 28px 头像槽中心对齐；首条从头像中心起、末条止于中心，单条不画 */
+/* One continuous axis line: x=14 aligns with the center of the 28px avatar slot; the first item starts at the avatar center and the last ends at the center; a single item draws no line */
 .aw-tl-feed { position: relative; min-width: 0; }
 .aw-tl-entry { position: relative; min-width: 0; padding-bottom: 24px; }
 .aw-tl-entry::before {
@@ -59,10 +59,10 @@ html .aw-tl-head { flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
   line-height: 16px;
 }
 .aw-tlc-author { min-width: 0; font-size: 12px; font-weight: 600; color: var(--aw-text); overflow-wrap: anywhere; }
-/* 时间贴行尾，与系统事件的时间右对齐；复制槽位固定在时间左侧，悬停显隐不挤动时间 */
+/* Time hugs the end of the row, right-aligned with system event times; the copy slot is fixed to the left of the time, and hover show/hide does not shift the time */
 .aw-tlc-time { font-size: 11px; color: var(--aw-text-3); white-space: nowrap; }
 
-/* 复制钮仅悬停/聚焦时出现（原型 .feed-copy 24×24 text-3）；占位固定，避免悬停时时间跳动 */
+/* The copy button appears only on hover/focus (prototype .feed-copy 24×24 text-3); the slot is reserved so the time does not jump on hover */
 .aw-tlc-ops { display: inline-flex; align-items: center; flex-shrink: 0; margin-left: auto; opacity: 0; pointer-events: none; }
 .aw-tlc:hover .aw-tlc-ops,
 .aw-tlc-ops:focus-within { opacity: 1; pointer-events: auto; }
@@ -83,7 +83,7 @@ html .aw-tlc-ops .ant-btn {
 html .aw-tlc-ops .ant-btn:not(:disabled):hover { background: var(--aw-gray-bg); color: var(--aw-text); }
 html .aw-tlc-ops .ant-btn .aw-stroke-icon { width: 14px; height: 14px; }
 
-/* 整条评论折叠钮：头部行尾常驻的安静图标钮，折叠后只留作者/时间行 */
+/* Whole-comment collapse button: a quiet icon button permanently at the end of the header row; when collapsed only the author/time row remains */
 .aw-tlc-fold {
   display: inline-flex;
   align-items: center;
@@ -105,7 +105,7 @@ html .aw-tlc-ops .ant-btn .aw-stroke-icon { width: 14px; height: 14px; }
 
 .aw-tlc-body { min-width: 0; margin-top: 8px; color: var(--aw-text); font-size: 13px; line-height: 22px; overflow-wrap: anywhere; }
 
-/* 长评论默认折叠：限高 + 底部渐隐 + 展开/收起切换 */
+/* Long comments collapse by default: height cap + bottom fade + expand/collapse toggle */
 .aw-tlc-body--clamped { max-height: 220px; overflow: hidden; }
 .aw-tlc-body--clamped {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
@@ -115,7 +115,7 @@ html button.aw-tlc-toggle.ant-btn { height: auto; padding: 0; margin-top: 2px; f
 html button.aw-tlc-toggle.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
 .aw-tlc-toggle--open .aw-stroke-icon { transform: rotate(180deg); }
 
-/* 系统事件：轻量图标行，无可点击行面 */
+/* System events: lightweight icon rows with no clickable row surface */
 .aw-tle { color: var(--aw-text-2); cursor: default; }
 .aw-event-icon {
   position: relative;
@@ -145,7 +145,7 @@ html button.aw-tlc-toggle.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
 }
 .aw-tle-title { min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
 .aw-tle-time { margin-left: auto; font-size: 11px; color: var(--aw-text-3); white-space: nowrap; }
-/* 人工流转备注：与事件标题同列、换行展示原文。 */
+/* Manual transition note: in the same column as the event title, wrapping to show the original text. */
 .aw-tle-note {
   grid-column: 2;
   min-width: 0;
@@ -156,7 +156,7 @@ html button.aw-tlc-toggle.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
   white-space: pre-wrap;
 }
 
-/* 加载更早（原型 .feed-load：缩进到正文列，link 色 12px） */
+/* Load earlier (prototype .feed-load: indented to the body column, link color 12px) */
 html .aw-tl-load-earlier.ant-btn {
   height: auto;
   max-width: calc(100% - 40px);
@@ -172,7 +172,7 @@ html .aw-tl-load-earlier.ant-btn {
 html .aw-tl-load-earlier.ant-btn:not(:disabled):hover { color: var(--aw-primary-hover); }
 html .aw-tl-load-earlier.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
 
-/* 评论区滚动到底懒加载更早记录：常驻行高避免跳动，加载时中线分隔 + 小号加载指示 */
+/* Scrolling to the bottom of the comment area lazy-loads earlier records: a permanent row height avoids jumps; while loading, a center divider + small loading indicator */
 .aw-tl-loadmore {
   display: flex;
   align-items: center;
@@ -193,7 +193,7 @@ html .aw-tl-load-earlier.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
 }
 .aw-tl-loadmore .ant-spin { display: inline-flex; align-items: center; line-height: 1; }
 
-/* 评论输入框停靠在活动卡内底部（原型 .review-composer） */
+/* The comment input docks at the bottom inside the activity card (prototype .review-composer) */
 .aw-review-composer {
   position: sticky;
   bottom: 0;
@@ -211,7 +211,7 @@ html .aw-tl-load-earlier.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
   .aw-tle-time { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 }
 
-/* 评论与 AI 回复 Markdown（原型 05c .feed-body / .reply-body）：GFM 散文而非气泡；0-2-x 特异性压过全局 .aw-markdown 规则 */
+/* Comment and AI reply Markdown (prototype 05c .feed-body / .reply-body): GFM prose rather than bubbles; 0-2-x specificity overrides the global .aw-markdown rules */
 .aw-markdown.aw-feed-md { min-width: 0; font-size: 13px; line-height: 22px !important; color: var(--aw-text); }
 .aw-markdown.aw-feed-md > :first-child { margin-top: 0; }
 .aw-markdown.aw-feed-md > :last-child { margin-bottom: 0; }
@@ -265,7 +265,7 @@ html .aw-tl-load-earlier.ant-btn .aw-stroke-icon { width: 12px; height: 12px; }
 .aw-markdown.aw-feed-md :is(th, td) { padding: 6px 8px; border: none; border-bottom: 1px solid var(--aw-border); background: transparent; vertical-align: top; }
 .aw-markdown.aw-feed-md th { color: var(--aw-text-2); font-weight: 600; text-align: left; }
 .aw-markdown.aw-feed-md tbody tr:last-child td { border-bottom: none; }
-/* @提及（原型 .feed-mention）：纯链接色，压过 MarkdownView 的内联胶囊样式 */
+/* @mentions (prototype .feed-mention): plain link color, overriding MarkdownView's inline pill style */
 .aw-markdown.aw-feed-md span[data-type="mention"] {
   padding: 0 !important;
   border-radius: 0 !important;

@@ -1,7 +1,7 @@
 import { i18n } from '@/shared/i18n';
 import type { StatusColorKey } from '@/shared/ui/StatusTag';
 
-/** 看板分类 → StatusTag 色板键；列表状态列与看板卡片共用。 */
+/** Dashboard category → StatusTag palette key; shared by the list status column and dashboard cards. */
 export const STATUS_CATEGORY_TAG_COLOR: Record<string, StatusColorKey> = {
   NEW: 'gray',
   IN_PROGRESS: 'blue',
@@ -17,8 +17,9 @@ export const workTypeMap: Record<string, { color: string; label: string }> = {
 };
 
 /**
- * 优先级展示映射，与创建表单 P0～P3（紧急/高/中/低）语义一致：
- * 列表、看板、详情共用，存储值直接映射中文标签，不再单独显示数字。
+ * Priority display mapping, consistent with the create form's P0–P3 (urgent/high/medium/low) semantics:
+ * shared by list, dashboard and detail; stored values map directly to display labels, numbers are no
+ * longer shown separately.
  */
 export const priorityMap: Record<number, { color: string; label: string }> = {
   0: { color: 'red', get label() { return i18n.t('workitem:priority.urgent'); } },
@@ -32,7 +33,7 @@ export const UNKNOWN_PRIORITY: { color: string; label: string } = {
   get label() { return i18n.t('workitem:priority.unknown'); },
 };
 
-/** 未知优先级值显示「未知优先级」，不映射为低优先级、不改数据。 */
+/** Unknown priority values display "Unknown priority"; not mapped to low priority, data unchanged. */
 export function getPriorityMeta(priority: number): { color: string; label: string } {
   return priorityMap[priority] ?? UNKNOWN_PRIORITY;
 }
@@ -44,11 +45,11 @@ export interface StatusColumn {
 }
 
 export interface WorkitemStatusInput {
-  /** 服务端按统一口径（规格 3.1）下发的看板分类。 */
+  /** Dashboard category delivered by the server under the unified basis (spec 3.1). */
   statusCategory?: string | null;
 }
 
-/** 默认看板的四个列；CANCELED 只作为筛选值，不进入默认看板（规格 3.1 优先级 0）。 */
+/** The four columns of the default dashboard; CANCELED is only a filter value and does not enter the default dashboard (spec 3.1, priority 0). */
 export const STATUS_COLUMNS: StatusColumn[] = [
   { key: 'NEW', get title() { return i18n.t('workitem:status.new'); }, color: 'var(--aw-border)' },
   { key: 'IN_PROGRESS', get title() { return i18n.t('workitem:status.inProgress'); }, color: 'var(--aw-accent-text)' },
@@ -56,15 +57,15 @@ export const STATUS_COLUMNS: StatusColumn[] = [
   { key: 'DONE', get title() { return i18n.t('workitem:status.done'); }, color: 'var(--aw-success-deep)' },
 ];
 
-/** 已取消列仅在状态筛选显式选中「已取消」时展示。 */
+/** The canceled column is shown only when "Canceled" is explicitly selected in the status filter. */
 export const CANCELED_STATUS_COLUMN: StatusColumn = {
   key: 'CANCELED', get title() { return i18n.t('workitem:status.canceled'); }, color: 'var(--aw-muted)',
 };
 
-/** 状态筛选下拉：四个看板列 + 已取消，用于查看默认看板隐藏的已取消工单。 */
+/** Status filter dropdown: the four dashboard columns + canceled, for viewing canceled work items hidden by the default dashboard. */
 export const STATUS_FILTER_COLUMNS: StatusColumn[] = [...STATUS_COLUMNS, CANCELED_STATUS_COLUMN];
 
-/** 读取服务端下发的看板分类；缺失时按待处理兜底（规格 3.1：状态名称不参与判断）。 */
+/** Read the dashboard category delivered by the server; fall back to New when missing (spec 3.1: status names do not participate in the decision). */
 export function statusCategoryOf(item?: WorkitemStatusInput | null): string {
   if (!item || !item.statusCategory) return 'NEW';
   return item.statusCategory;

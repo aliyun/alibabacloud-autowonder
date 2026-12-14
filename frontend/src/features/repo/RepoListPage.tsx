@@ -16,7 +16,7 @@ import { TimeCell } from '@/shared/ui/TimeCell';
 
 const MISSING = '-';
 
-/** 列表 tab 一次拉取第一页 100 条；页脚分页器与查询共用同一组参数。 */
+/** The list tab fetches the first page of 100 rows at once; the footer pager and the query share the same parameter set. */
 const REPO_LIST_PAGE = 1;
 const REPO_LIST_SIZE = 100;
 
@@ -110,7 +110,7 @@ export function RepoListPage() {
 
   return (
     <>
-      {/* 页面标题、Tab 与新建仓库页头操作由 ReposHubPage 的 HubPageShell 提供。 */}
+      {/* The page title, tabs and new-repository head action are provided by ReposHubPage's HubPageShell. */}
       <TableCard
         flush
         className="aw-repos"

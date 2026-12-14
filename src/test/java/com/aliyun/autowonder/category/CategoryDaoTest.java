@@ -27,11 +27,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 基于 H2 的分类 DAO 回归测试，直接执行生产 CategoryDao.xml / SkillCategoryRefDao.xml /
- * SkillDao.xml 的真实 SQL，锁死：
- * 1) uk_tenant_parent_name 对 NULL 父分类不去重（顶级同名靠应用层锁定读串行化）；
- * 2) uk_tenant_asset 收敛一资产一行，upsert 幂等且可替换主分类；
- * 3) skill 列表的分类过滤 / 未分类过滤只作用于本租户且忽略墓碑关联。
+ * H2-based category DAO regression tests executing the real SQL from production CategoryDao.xml / SkillCategoryRefDao.xml /
+ * SkillDao.xml, pinning down:
+ * 1) uk_tenant_parent_name does not deduplicate NULL parents (top-level same names are serialized by app-level locking reads);
+ * 2) uk_tenant_asset converges to one row per asset; upsert is idempotent and can replace the primary category;
+ * 3) skill list category / uncategorized filters apply only within the tenant and ignore tombstone associations.
  */
 class CategoryDaoTest {
 
@@ -129,18 +129,18 @@ class CategoryDaoTest {
 
     @Test
     void insertGeneratesIdAndRoundTripsThroughLockedRead() {
-        CategoryDO node = insertCategory(null, "编码");
+        CategoryDO node = insertCategory(null, "Coding");
 
         assertNotNull(node.getId());
         CategoryDO loaded = categoryDao.findByIdAndTenantForUpdate(node.getId(), TENANT);
-        assertEquals("编码", loaded.getName());
+        assertEquals("Coding", loaded.getName());
         assertNull(loaded.getParentId());
         assertEquals(0, loaded.getVersion());
     }
 
     @Test
     void findByIdScopesToTenantAndExcludesSoftDeletedRows() throws Exception {
-        CategoryDO node = insertCategory(null, "编码");
+        CategoryDO node = insertCategory(null, "Coding");
 
         assertNull(categoryDao.findByIdAndTenantForUpdate(node.getId(), 999L));
         assertNull(categoryDao.findByIdAndTenant(node.getId(), 999L));
@@ -156,7 +156,7 @@ class CategoryDaoTest {
         CategoryDO first = insertCategory(null, "a");
         CategoryDO second = insertCategory(null, "a");
         insertCategory(null, "c");
-        insertCategory(999L, null, "别的租户");
+        insertCategory(999L, null, "Another tenant");
 
         List<CategoryDO> rows = categoryDao.listByTenant(TENANT);
 
@@ -169,45 +169,45 @@ class CategoryDaoTest {
 
     @Test
     void findSiblingByNameDistinguishesNullParentFromExplicitParent() {
-        CategoryDO root = insertCategory(null, "前端");
-        CategoryDO child = insertCategory(root.getId(), "前端");
+        CategoryDO root = insertCategory(null, "Frontend");
+        CategoryDO child = insertCategory(root.getId(), "Frontend");
 
-        assertEquals(root.getId(), categoryDao.findSiblingByNameForUpdate(TENANT, null, "前端").getId());
+        assertEquals(root.getId(), categoryDao.findSiblingByNameForUpdate(TENANT, null, "Frontend").getId());
         assertEquals(child.getId(),
-                categoryDao.findSiblingByNameForUpdate(TENANT, root.getId(), "前端").getId());
-        assertNull(categoryDao.findSiblingByNameForUpdate(TENANT, null, "不存在"));
-        assertNull(categoryDao.findSiblingByNameForUpdate(999L, null, "前端"));
+                categoryDao.findSiblingByNameForUpdate(TENANT, root.getId(), "Frontend").getId());
+        assertNull(categoryDao.findSiblingByNameForUpdate(TENANT, null, "Nonexistent"));
+        assertNull(categoryDao.findSiblingByNameForUpdate(999L, null, "Frontend"));
     }
 
     @Test
     void uniqueKeyRejectsDuplicateSiblingUnderSameExplicitParent() {
-        CategoryDO parent = insertCategory(null, "编码");
-        insertCategory(parent.getId(), "前端");
+        CategoryDO parent = insertCategory(null, "Coding");
+        insertCategory(parent.getId(), "Frontend");
 
         assertThrows(DataIntegrityViolationException.class,
-                () -> insertCategory(parent.getId(), "前端"));
+                () -> insertCategory(parent.getId(), "Frontend"));
     }
 
     @Test
     void topLevelDuplicateNamesRelyOnAppLevelGuardBecauseUkSkipsNullParent() {
-        // MySQL 唯一键对 NULL parent_id 不去重：顶级同名在 DB 层可以共存，
-        // 判重只能靠 findSiblingByNameForUpdate 的锁定读 + 写事务串行化
-        insertCategory(null, "顶级");
-        insertCategory(null, "顶级");
+        // MySQL unique keys do not deduplicate NULL parent_id: top-level same names can coexist at the DB layer,
+        // so duplicate checks must rely on findSiblingByNameForUpdate's locking read + write-transaction serialization
+        insertCategory(null, "Top level");
+        insertCategory(null, "Top level");
 
         assertEquals(2, categoryDao.listByTenant(TENANT).size());
-        assertNotNull(categoryDao.findSiblingByNameForUpdate(TENANT, null, "顶级"));
+        assertNotNull(categoryDao.findSiblingByNameForUpdate(TENANT, null, "Top level"));
     }
 
     @Test
     void countChildrenCountsOnlyLiveChildrenOfSameParentInTenant() throws Exception {
-        CategoryDO parent = insertCategory(null, "编码");
-        CategoryDO other = insertCategory(null, "测试");
-        insertCategory(parent.getId(), "前端");
-        insertCategory(parent.getId(), "工程");
-        insertCategory(other.getId(), "前端");
-        insertCategory(999L, parent.getId(), "跨租户");
-        CategoryDO deleted = insertCategory(parent.getId(), "废弃");
+        CategoryDO parent = insertCategory(null, "Coding");
+        CategoryDO other = insertCategory(null, "Testing");
+        insertCategory(parent.getId(), "Frontend");
+        insertCategory(parent.getId(), "Engineering");
+        insertCategory(other.getId(), "Frontend");
+        insertCategory(999L, parent.getId(), "Cross-tenant");
+        CategoryDO deleted = insertCategory(parent.getId(), "Deprecated");
         exec("UPDATE asset_category SET is_deleted = 1 WHERE id = " + deleted.getId());
 
         assertEquals(2, categoryDao.listChildIdsForUpdate(TENANT, parent.getId()).size());
@@ -215,47 +215,47 @@ class CategoryDaoTest {
 
     @Test
     void updateBumpsVersionAndRejectsStaleVersion() {
-        CategoryDO node = insertCategory(null, "编码");
+        CategoryDO node = insertCategory(null, "Coding");
 
-        assertEquals(1, categoryDao.update(node.getId(), TENANT, null, "研发", "说明", 0, USER));
+        assertEquals(1, categoryDao.update(node.getId(), TENANT, null, "R&D", "Description", 0, USER));
 
         CategoryDO reloaded = categoryDao.findByIdAndTenantForUpdate(node.getId(), TENANT);
-        assertEquals("研发", reloaded.getName());
-        assertEquals("说明", reloaded.getDescription());
+        assertEquals("R&D", reloaded.getName());
+        assertEquals("Description", reloaded.getDescription());
         assertEquals(1, reloaded.getVersion());
 
-        // 旧版本号再更新：0 行生效，内容不变
-        assertEquals(0, categoryDao.update(node.getId(), TENANT, null, "旧", null, 0, USER));
-        assertEquals("研发", categoryDao.findByIdAndTenantForUpdate(node.getId(), TENANT).getName());
+        // Updating again with the old version: 0 rows affected, content unchanged
+        assertEquals(0, categoryDao.update(node.getId(), TENANT, null, "Old", null, 0, USER));
+        assertEquals("R&D", categoryDao.findByIdAndTenantForUpdate(node.getId(), TENANT).getName());
     }
 
     @Test
     void deleteIsPhysicalAndFreesTheNameSlotImmediately() {
-        CategoryDO parent = insertCategory(null, "编码");
-        CategoryDO child = insertCategory(parent.getId(), "前端");
+        CategoryDO parent = insertCategory(null, "Coding");
+        CategoryDO child = insertCategory(parent.getId(), "Frontend");
 
         assertEquals(1, categoryDao.delete(child.getId(), TENANT));
         assertNull(categoryDao.findByIdAndTenantForUpdate(child.getId(), TENANT));
 
-        // 空节点物理删除不留墓碑，同名槽位立即可复用
-        CategoryDO revived = insertCategory(parent.getId(), "前端");
+        // Physically deleting an empty node leaves no tombstone; the same-name slot is immediately reusable
+        CategoryDO revived = insertCategory(parent.getId(), "Frontend");
         assertNotEquals(child.getId(), revived.getId());
     }
 
     @Test
     void upsertInsertsReplacesAndIsIdempotentPerUniqueAssetRow() {
         SkillDO skill = insertSkill("SKILL", "s");
-        CategoryDO cat1 = insertCategory(null, "一");
-        CategoryDO cat2 = insertCategory(null, "二");
+        CategoryDO cat1 = insertCategory(null, "One");
+        CategoryDO cat2 = insertCategory(null, "Two");
 
         assertEquals(1, refDao.upsert(TENANT, "SKILL", skill.getId(), cat1.getId(), USER));
-        // 重复设置同一分类命中 uk_tenant_asset 的 UPDATE 分支；H2 与 MySQL 的受影响行数语义不同
-        // （MySQL 更新算 2 行），所以断言可观察的不变量而不是返回行数
+        // Setting the same category again hits uk_tenant_asset's UPDATE branch; H2 and MySQL differ in affected-row semantics
+        // (MySQL counts an update as 2 rows), so assert observable invariants rather than the returned row count
         refDao.upsert(TENANT, "SKILL", skill.getId(), cat1.getId(), USER);
         assertEquals(cat1.getId(), refDao.findByAsset(TENANT, "SKILL", skill.getId()).getCategoryId());
         assertEquals(1L, rawCountByAsset(skill.getId()));
 
-        // 替换主分类：同一资产仍只有一行关联
+        // Replace the primary category: the same asset still has only one association row
         refDao.upsert(TENANT, "SKILL", skill.getId(), cat2.getId(), USER);
         assertEquals(cat2.getId(), refDao.findByAsset(TENANT, "SKILL", skill.getId()).getCategoryId());
         assertTrue(refDao.listIdsByCategoryForUpdate(TENANT, cat1.getId()).isEmpty());
@@ -274,7 +274,7 @@ class CategoryDaoTest {
     @Test
     void findByAssetFiltersTenantAndAssetType() {
         SkillDO skill = insertSkill("SKILL", "s");
-        CategoryDO cat = insertCategory(null, "一");
+        CategoryDO cat = insertCategory(null, "One");
         refDao.upsert(TENANT, "SKILL", skill.getId(), cat.getId(), USER);
         refDao.upsert(TENANT, "MCP", skill.getId(), cat.getId(), USER);
 
@@ -285,7 +285,7 @@ class CategoryDaoTest {
 
     @Test
     void listByAssetsReturnsOnlyRequestedLiveAssets() {
-        CategoryDO cat = insertCategory(null, "一");
+        CategoryDO cat = insertCategory(null, "One");
         SkillDO s1 = insertSkill("SKILL", "s1");
         SkillDO s2 = insertSkill("SKILL", "s2");
         SkillDO s3 = insertSkill("SKILL", "s3");
@@ -297,17 +297,17 @@ class CategoryDaoTest {
 
         assertEquals(2, refs.size());
         assertTrue(refs.stream().allMatch(ref -> cat.getId().equals(ref.getCategoryId())));
-        // 空列表必须返回空结果，而不是全表
+        // An empty list must return an empty result, not the whole table
         assertTrue(refDao.listByAssets(TENANT, "SKILL", List.of()).isEmpty());
     }
 
     @Test
     void deleteByAssetRemovesTagAndRetagReinserts() {
         SkillDO skill = insertSkill("SKILL", "s");
-        CategoryDO cat = insertCategory(null, "一");
+        CategoryDO cat = insertCategory(null, "One");
         refDao.upsert(TENANT, "SKILL", skill.getId(), cat.getId(), USER);
 
-        // 跨租户删除互不影响
+        // Cross-tenant deletes do not affect each other
         assertEquals(0, refDao.deleteByAsset(999L, "SKILL", skill.getId()));
         assertNotNull(refDao.findByAsset(TENANT, "SKILL", skill.getId()));
 
@@ -315,14 +315,14 @@ class CategoryDaoTest {
         assertNull(refDao.findByAsset(TENANT, "SKILL", skill.getId()));
         assertTrue(refDao.listIdsByCategoryForUpdate(TENANT, cat.getId()).isEmpty());
 
-        // 取消打标物理删除，重新打标再次插入
+        // Untagging is a physical delete; retagging inserts again
         refDao.upsert(TENANT, "SKILL", skill.getId(), cat.getId(), USER);
         assertEquals(cat.getId(), refDao.findByAsset(TENANT, "SKILL", skill.getId()).getCategoryId());
     }
 
     @Test
     void countByCategoryScopesToTenant() {
-        CategoryDO cat = insertCategory(null, "一");
+        CategoryDO cat = insertCategory(null, "One");
         SkillDO mine = insertSkill("SKILL", "mine");
         SkillDO otherTenant = insertSkill("SKILL", "other");
         refDao.upsert(TENANT, "SKILL", mine.getId(), cat.getId(), USER);
@@ -333,7 +333,7 @@ class CategoryDaoTest {
 
     @Test
     void skillListFiltersByCategoryIdsThroughRealSql() {
-        CategoryDO cat = insertCategory(null, "编码");
+        CategoryDO cat = insertCategory(null, "Coding");
         SkillDO tagged1 = insertSkill("SKILL", "t1");
         SkillDO tagged2 = insertSkill("MCP", "t2");
         SkillDO untagged = insertSkill("SKILL", "u");
@@ -344,19 +344,19 @@ class CategoryDaoTest {
         assertEquals(2, rows.size());
         assertTrue(rows.stream().noneMatch(s -> s.getId().equals(untagged.getId())));
 
-        // 分类过滤与类型过滤叠加：MCP 的打标技能不计入 SKILL 类型
+        // Category filter stacked with type filter: tagged MCP skills are not counted under the SKILL type
         assertEquals(1L, skillDao.count(TENANT, "SKILL", List.of(cat.getId()), false));
         assertEquals(1, skillDao.list(TENANT, "SKILL", List.of(cat.getId()), false, 0, 20).size());
 
-        // 分类集合过滤（含子分类展开后的多个 id）同样生效
-        CategoryDO cat2 = insertCategory(null, "测试");
+        // Category-set filtering (multiple ids after expanding child categories) works as well
+        CategoryDO cat2 = insertCategory(null, "Testing");
         List<SkillDO> both = skillDao.list(TENANT, null, List.of(cat.getId(), cat2.getId()), false, 0, 20);
         assertEquals(2, both.size());
     }
 
     @Test
     void skillListUncategorizedReturnsOnlyUntaggedRows() {
-        CategoryDO cat = insertCategory(null, "编码");
+        CategoryDO cat = insertCategory(null, "Coding");
         SkillDO tagged = insertSkill("SKILL", "t1");
         SkillDO untagged = insertSkill("SKILL", "u");
         refDao.upsert(TENANT, "SKILL", tagged.getId(), cat.getId(), USER);
@@ -370,7 +370,7 @@ class CategoryDaoTest {
 
     @Test
     void skillListWithoutCategoryFiltersKeepsLegacyBehavior() {
-        CategoryDO cat = insertCategory(null, "编码");
+        CategoryDO cat = insertCategory(null, "Coding");
         SkillDO tagged = insertSkill("SKILL", "t1");
         SkillDO untagged = insertSkill("SKILL", "u");
         refDao.upsert(TENANT, "SKILL", tagged.getId(), cat.getId(), USER);
@@ -381,16 +381,16 @@ class CategoryDaoTest {
 
     @Test
     void softDeletedRefsAreIgnoredByCategoryFilters() throws Exception {
-        CategoryDO cat = insertCategory(null, "编码");
+        CategoryDO cat = insertCategory(null, "Coding");
         SkillDO tagged = insertSkill("SKILL", "t1");
         refDao.upsert(TENANT, "SKILL", tagged.getId(), cat.getId(), USER);
         exec("UPDATE asset_category_ref SET is_deleted = 1 WHERE asset_id = " + tagged.getId());
 
-        // 墓碑关联不命中分类过滤
+        // Tombstone associations do not match the category filter
         assertTrue(skillDao.list(TENANT, null, List.of(cat.getId()), false, 0, 20).isEmpty());
         assertEquals(0L, skillDao.count(TENANT, null, List.of(cat.getId()), false));
         assertTrue(refDao.listIdsByCategoryForUpdate(TENANT, cat.getId()).isEmpty());
-        // 也不把技能算作“已分类”：未分类筛选要把它找回来
+        // Nor is the skill counted as "categorized": the uncategorized filter must find it again
         assertEquals(1, skillDao.list(TENANT, null, null, true, 0, 20).size());
     }
 }

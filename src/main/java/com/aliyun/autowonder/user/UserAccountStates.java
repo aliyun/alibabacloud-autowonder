@@ -1,22 +1,24 @@
 package com.aliyun.autowonder.user;
 
 /**
- * 账号状态判定与展示名解析的唯一实现。
+ * The single implementation of account-state determination and display-name resolution.
  *
- * <p>状态口径（与平台用户管理列表、详情一致）：
+ * <p>State definitions (consistent with the platform user-management list and detail views):
  * <ul>
- *   <li>{@link #NORMAL} 正常用户（未逻辑删除、非存量匿名化）</li>
- *   <li>{@link #PENDING_REVIEW} 自助注册待审核（{@code status = 2}，未逻辑删除）</li>
- *   <li>{@link #DELETED} 已逻辑删除（数据保留、只读、可恢复），用户名释放为 {@code #deleted-{id}}，
- *       原名保存在 {@code deleted_username}</li>
- *   <li>{@link #DEACTIVATED} 存量已注销/停用（{@code status = 1} 且无可用凭据：密码为 {@code DEACTIVATED}
- *       哨兵或为空；纯 SSO 账号没有密码哈希），与 {@code AuthFilter} 的停用口径一致，永不可恢复、只读</li>
+ *   <li>{@link #NORMAL} normal user (not logically deleted, not legacy-anonymized)</li>
+ *   <li>{@link #PENDING_REVIEW} self-service registration pending review ({@code status = 2}, not logically deleted)</li>
+ *   <li>{@link #DELETED} logically deleted (data retained, read-only, restorable); the username is released as
+ *       {@code #deleted-{id}} and the original name is kept in {@code deleted_username}</li>
+ *   <li>{@link #DEACTIVATED} legacy deactivated/canceled ({@code status = 1} with no usable credentials: the password
+ *       is the {@code DEACTIVATED} sentinel or empty; pure SSO accounts have no password hash). Matches the
+ *       {@code AuthFilter} deactivation definition; never restorable, read-only</li>
  * </ul>
  *
- * <p>数据库 {@code user.status} 取值：0 正常、1 停用/注销、2 待审核。
+ * <p>Database {@code user.status} values: 0 normal, 1 deactivated/canceled, 2 pending review.
  *
- * <p>展示名规则（需求 §5，全平台唯一实现）：已删除用户直接展示 {@code deleted_username} 快照，
- * 不加任何标签；其余用户昵称优先、为空回退用户名。
+ * <p>Display-name rules (requirement §5, the single platform-wide implementation): deleted users show the
+ * {@code deleted_username} snapshot directly, without any label; for everyone else the nickname takes priority,
+ * falling back to the username when empty.
  */
 public final class UserAccountStates {
 
@@ -25,12 +27,12 @@ public final class UserAccountStates {
     public static final String DEACTIVATED = "DEACTIVATED";
     public static final String DELETED = "DELETED";
 
-    /** user.status：0 正常。 */
+    /** user.status: 0 normal. */
     public static final int STATUS_NORMAL = 0;
-    /** user.status：2 自助注册待审核。 */
+    /** user.status: 2 self-service registration pending review. */
     public static final int STATUS_PENDING_REVIEW = 2;
 
-    /** 历史匿名化用户的密码哨兵值，用于识别存量"已注销"账号。 */
+    /** Password sentinel for historically anonymized users, used to identify legacy "deactivated" accounts. */
     public static final String LEGACY_DEACTIVATED_HASH = "DEACTIVATED";
 
     private UserAccountStates() {
@@ -41,9 +43,10 @@ public final class UserAccountStates {
     }
 
     /**
-     * status = 1 且没有可用凭据即为停用：历史匿名化哨兵，或纯 SSO/无密码账号（password_hash 为空）。
-     * 与 {@code AuthFilter} 拒绝 status=1 且 hash 为空或哨兵的口径一致，避免同一账号在登录拦截、
-     * 行内 canCreateWorkspace 与列表筛选中得出不同结论。
+     * status = 1 with no usable credentials means deactivated: the historical anonymization sentinel, or a pure
+     * SSO/passwordless account (empty password_hash). Matches the {@code AuthFilter} rule that rejects status=1
+     * with an empty or sentinel hash, so the same account never gets different verdicts in login interception,
+     * the row-level canCreateWorkspace flag and list filtering.
      */
     public static boolean isLegacyDeactivated(UserDO user) {
         return user != null
@@ -58,12 +61,12 @@ public final class UserAccountStates {
                 && Integer.valueOf(STATUS_PENDING_REVIEW).equals(user.getStatus());
     }
 
-    /** 可正常登录/使用平台的有效账号：未删除、非待审、非存量注销。 */
+    /** A valid account that can log in and use the platform normally: not deleted, not pending review, not legacy-deactivated. */
     public static boolean isActive(UserDO user) {
         return NORMAL.equals(statusOf(user));
     }
 
-    /** 只用 {@link UserDO} 本地字段即可判定，无需额外查询。 */
+    /** Determined from local {@link UserDO} fields alone; no extra queries needed. */
     public static String statusOf(UserDO user) {
         if (isDeleted(user)) {
             return DELETED;
@@ -74,7 +77,7 @@ public final class UserAccountStates {
         return isLegacyDeactivated(user) ? DEACTIVATED : NORMAL;
     }
 
-    /** 已删除用户展示原名快照；正常/存量已注销用户昵称优先、为空回退用户名。 */
+    /** Deleted users show the original-name snapshot; normal/legacy-deactivated users prefer the nickname, falling back to the username when empty. */
     public static String displayName(UserDO user) {
         if (user == null) {
             return null;

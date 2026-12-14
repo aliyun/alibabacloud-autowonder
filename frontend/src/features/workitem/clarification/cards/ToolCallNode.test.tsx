@@ -12,8 +12,8 @@ const call = (over: Partial<TimelineToolCall> = {}): TimelineToolCall => ({
 
 describe('ToolCallNode', () => {
   it('shows the ACP title instead of the raw tool name when available', () => {
-    render(<ToolCallNode tool={call({ toolKind: 'execute', title: '运行单元测试' })} />);
-    expect(screen.getByText('运行单元测试')).toBeInTheDocument();
+    render(<ToolCallNode tool={call({ toolKind: 'execute', title: 'Run unit tests' })} />);
+    expect(screen.getByText('Run unit tests')).toBeInTheDocument();
     expect(screen.getByTestId('tool-icon-execute')).toBeInTheDocument();
   });
 
@@ -24,16 +24,16 @@ describe('ToolCallNode', () => {
     const titleNode = screen.getByTestId('tool-call-title');
     expect(titleNode).toHaveTextContent(title);
     expect(titleNode).toHaveAttribute('title', title);
-    // 单行省略由 .aw-cl-step > summary .t 的样式承担
+    // Single-line ellipsis is handled by the .aw-cl-step > summary .t styles
     expect(titleNode).toHaveClass('t');
     expect(titleNode.closest('summary')).not.toBeNull();
   });
 
   it('keeps a short title readable and status visible', () => {
-    render(<ToolCallNode tool={call({ toolKind: 'read', title: '读取 repo-map.json' })} />);
+    render(<ToolCallNode tool={call({ toolKind: 'read', title: 'Read repo-map.json' })} />);
 
-    expect(screen.getByTestId('tool-call-title')).toHaveTextContent('读取 repo-map.json');
-    expect(screen.getByText('已完成')).toBeInTheDocument();
+    expect(screen.getByTestId('tool-call-title')).toHaveTextContent('Read repo-map.json');
+    expect(screen.getByText('Completed')).toBeInTheDocument();
   });
 
   it('falls back to the tool name and a generic icon without ACP data', () => {
@@ -52,14 +52,14 @@ describe('ToolCallNode', () => {
   });
 
   it('falls back to the generic icon for a kind outside the declared enum', () => {
-    // toolKind 是执行器原样透传的 JSON，ACP 扩枚举时不能渲染出一个没有图标的空位
+    // toolKind is JSON passed through verbatim by the executor; when ACP extends the enum we must not render an icon-less blank
     render(<ToolCallNode tool={call({ toolKind: 'teleport' as never })} />);
     expect(screen.getByTestId('tool-icon-other')).toBeInTheDocument();
   });
 
   it('tags the call status so failures stand out', () => {
     const failed = render(<ToolCallNode tool={call({ status: 'failed' })} />);
-    expect(screen.getByText('失败')).toHaveClass('aw-cl-st-fail');
+    expect(screen.getByText('Failed')).toHaveClass('aw-cl-st-fail');
     failed.unmount();
 
     const done = render(<ToolCallNode tool={call({ status: 'completed' })} />);
@@ -70,13 +70,13 @@ describe('ToolCallNode', () => {
     expect(running.container.querySelector('.aw-cl-st-run')).not.toBeNull();
   });
 
-  // F23：diff 是「Agent 改了什么」的唯一凭据，必须展示路径与前后文本。
+  // F23: diffs are the only evidence of "what the Agent changed"; the path and both sides of the text must be shown.
   it('renders diffs with their path and both sides of the change', () => {
     render(
       <ToolCallNode
         tool={call({
           toolKind: 'edit',
-          title: '编辑 hooks.ts',
+          title: 'Edit hooks.ts',
           diffs: [
             { path: 'src/hooks.ts', oldText: 'const a = 1;', newText: 'const a = 2;' },
             { path: 'src/new.ts', oldText: null, newText: 'created' },
@@ -90,7 +90,7 @@ describe('ToolCallNode', () => {
     expect(screen.getByTestId('tool-diff-old-0')).toHaveTextContent('const a = 1;');
     expect(screen.getByTestId('tool-diff-new-0')).toHaveTextContent('const a = 2;');
 
-    // 新建文件没有 oldText，不能渲染出一个空的删除块
+    // A newly created file has no oldText; do not render an empty deletion block
     expect(screen.getByTestId('tool-diff-1')).toHaveTextContent('src/new.ts');
     expect(screen.queryByTestId('tool-diff-old-1')).toBeNull();
     expect(screen.getByTestId('tool-diff-new-1')).toHaveTextContent('created');
@@ -106,7 +106,7 @@ describe('ToolCallNode', () => {
     expect(screen.queryByTestId('tool-diff-new-0')).toBeNull();
   });
 
-  // F24：终端输出走非标准 _meta，渲染成终端块才看得懂。
+  // F24: terminal output arrives via non-standard _meta; rendering it as a terminal block makes it readable.
   it('renders terminal output as a terminal block', () => {
     render(<ToolCallNode tool={call({ toolKind: 'execute', terminalOutput: '$ ls\nREADME.md' })} />);
     const terminal = screen.getByTestId('tool-terminal-output');

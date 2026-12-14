@@ -1,4 +1,4 @@
--- 项目配置备份历史。请在发布代码前手动执行；不会自动执行迁移。
+-- Project config backup history. Execute manually before releasing the code; the migration does not run automatically.
 CREATE TABLE IF NOT EXISTS `project_backup` (
   `id` CHAR(36) NOT NULL,
   `tenant_id` BIGINT NOT NULL,
@@ -13,4 +13,4 @@ CREATE TABLE IF NOT EXISTS `project_backup` (
   `gmt_finished` DATETIME(3) NULL,
   PRIMARY KEY (`id`),
   KEY `idx_project_backup_tenant_created` (`tenant_id`, `gmt_create`, `id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目配置备份历史';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Project config backup history';

@@ -26,8 +26,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 提交工具只接受属于本次工作流会话、且由会话 Owner 本人签发的对话凭证；
- * 任何普通工作空间凭证或他人令牌都必须在进入快照状态机前被挡住。
+ * The submission tool only accepts conversation credentials that belong to this workflow conversation and were
+ * issued by the conversation Owner personally; any ordinary workspace credential or someone else's token must be
+ * blocked before entering the snapshot state machine.
  */
 class SquadWorkflowSubmissionGuardTest {
 

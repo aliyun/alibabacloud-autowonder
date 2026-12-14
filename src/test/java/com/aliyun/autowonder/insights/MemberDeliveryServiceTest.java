@@ -38,7 +38,7 @@ class MemberDeliveryServiceTest {
         assertEquals(2, report.members().size());
         assertEquals(0, report.members().get(0).getTotal());
         assertEquals(6, report.members().get(0).getTotal() + report.members().get(1).getTotal());
-        assertEquals("未归属成员", report.members().get(1).getMemberName());
+        assertEquals("Unassigned member", report.members().get(1).getMemberName());
         assertEquals(6, report.summary().getTotal());
         assertEquals(4, report.summary().getCreated());
         assertEquals(4, report.members().get(1).getCreated());
@@ -89,15 +89,15 @@ class MemberDeliveryServiceTest {
 
     @Test void historicalOriginIsOptionalAndOnlySetOnMissingCurrentNonNullId() throws Exception {
         var dao=mock(MemberDeliveryDao.class);
-        var authored=new MemberDeliveryService.Member(); authored.setMemberId(7L);authored.setMemberName("历史成员 #8");
+        var authored=new MemberDeliveryService.Member(); authored.setMemberId(7L);authored.setMemberName("Historical member #8");
         when(dao.members(9L)).thenReturn(List.of(authored));
         when(dao.counts(eq(9L),any(),any())).thenReturn(List.of(
                 row(8L,"REQ",1,1,0,0,0,0,0), row(null,"TASK",0,2,0,0,0,0,0)));
         var report=new MemberDeliveryService(dao).get(9L,TODAY.minusDays(6).toString(),TODAY.toString());
         var mapper=new com.fasterxml.jackson.databind.ObjectMapper();
         var json=mapper.valueToTree(report.members());
-        assertEquals("历史成员 #8",report.members().get(1).getMemberName());
-        assertEquals(3,report.summary().getTotal()); assertEquals("未归属成员",report.members().get(2).getMemberName());
+        assertEquals("Historical member #8",report.members().get(1).getMemberName());
+        assertEquals(3,report.summary().getTotal()); assertEquals("Unassigned member",report.members().get(2).getMemberName());
         assertEquals(1,report.summary().getCreated());
         assertEquals(1,json.get(1).path("created").asLong());
         assertFalse(json.get(0).has("memberNameKind")); assertFalse(json.get(2).has("memberNameKind"));
@@ -130,7 +130,7 @@ class MemberDeliveryServiceTest {
         assertEquals(2, all.summary().getRequirements());
         assertEquals(9, all.members().get(0).getTotal());
         assertEquals(6, all.members().get(0).getCreated());
-        // summary 是成员行之和，created 也遵守同一恒等式。
+        // The summary is the sum of the member rows; created obeys the same identity.
         assertEquals(all.summary().getCreated(),
                 all.members().stream().mapToLong(MemberDeliveryService.Member::getCreated).sum());
 
@@ -141,7 +141,7 @@ class MemberDeliveryServiceTest {
         assertEquals(1, defects.summary().getInProgress());
         assertEquals(0, defects.summary().getNotStarted());
         assertEquals(0, defects.summary().getRequirements());
-        // 类型筛选不影响 members 明细：表格始终是全部类型口径。
+        // The type filter does not affect the members detail: the table always uses the all-types scope.
         assertEquals(9, defects.members().get(0).getTotal());
         assertEquals(6, defects.members().get(0).getCreated());
         assertEquals(4, defects.members().get(0).getCompleted());

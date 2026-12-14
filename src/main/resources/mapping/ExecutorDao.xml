@@ -58,8 +58,9 @@
         UPDATE executor SET token_ref = #{tokenRef}
         WHERE id = #{id} AND is_deleted = 0
     </update>
-    <!-- 每次成功接入都以本次连接的值整体更新（含 NULL）：旧客户端重连不上报主机名时必须清掉，
-         绝不能让上一台机器的 hostname 拼到本次连接的 IP 上（会话可被同名执行器替换，属实际可达场景）。 -->
+    <!-- Every successful connect updates wholesale with this connection's values (including NULL): when an older client
+         reconnects without reporting a hostname it must be cleared; the previous machine's hostname must never be paired
+         with this connection's IP (a session can be replaced by an executor of the same name, a reachable real-world case). -->
     <update id="updateLastConnectInfo">
         UPDATE executor SET last_connect_ip = #{lastConnectIp},
             last_connect_hostname = #{lastConnectHostname}, modifier_id = #{modifierId}
@@ -89,9 +90,10 @@
             modifier_id = #{modifierId}
         WHERE id = #{id} AND tenant_id = #{tenantId} AND config_version = #{expectedVersion} AND is_deleted = 0
     </update>
-    <!-- 恢复缺失类型的历史执行器：类型守卫为「仍为空」，并发下已补齐或本就有类型的执行器不会被改写。
-         空白判定必须用 TRIM：executor 表为 utf8mb4 无显式 COLLATE，MySQL 8 默认 utf8mb4_0900_ai_ci（NO PAD），
-         纯空白 '  ' <> ''，等值守卫会漏掉这类历史行导致恢复 UPDATE 匹配 0 行。 -->
+    <!-- Recover legacy executors with a missing type: the type guard is "still empty", so under concurrency executors
+         already filled in or already typed are never rewritten. The blank check must use TRIM: the executor table is
+         utf8mb4 without an explicit COLLATE, MySQL 8 defaults to utf8mb4_0900_ai_ci (NO PAD), so pure whitespace
+         '  ' <> ''; an equality guard would miss these legacy rows and the recovery UPDATE would match 0 rows. -->
     <update id="updateLaunchConfigWithClientKind">
         UPDATE executor SET client_kind = #{clientKind}, launch_config = #{launchConfig},
             config_version = config_version + 1, modifier_id = #{modifierId}

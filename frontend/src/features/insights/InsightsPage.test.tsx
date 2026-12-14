@@ -7,7 +7,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/test/mocks/server';
 import { InsightsPage } from './InsightsPage';
 
-// antd Tooltip 延迟出现，负向断言必须等过该延迟，否则回归会被漏过。
+// antd Tooltip appears after a delay; negative assertions must wait past that delay, otherwise regressions slip through.
 async function waitPastTooltipDelay() {
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
 }
@@ -25,8 +25,8 @@ function renderPage() {
   );
 }
 
-// 页面默认 realtime tab 会挂载 RealtimeDashboard 并触发快照、流水线、实时与数字员工查询；
-// 各用例按需显式打桩，避免 MSW 严格模式报未处理请求。
+// The page's default realtime tab mounts RealtimeDashboard and triggers snapshot, pipeline, realtime and agent queries;
+// each case stubs what it needs explicitly so MSW strict mode does not report unhandled requests.
 const overviewHandler = http.get('/api/dashboard/overview', () =>
   HttpResponse.json(ok(overviewDashboardPayload)),
 );
@@ -55,8 +55,8 @@ describe('InsightsPage', () => {
       http.get('/api/insights/workers', () => { unrelated.push('workers'); return HttpResponse.json(ok([])); }),
     );
     const { container } = renderPage();
-    expect(await screen.findByText('正在计算交付数据…')).toBeInTheDocument();
-    expect(container.querySelector('.ant-tabs-tab-active')?.textContent).toBe('交付数据分析');
+    expect(await screen.findByText('Calculating delivery data…')).toBeInTheDocument();
+    expect(container.querySelector('.ant-tabs-tab-active')?.textContent).toBe('Delivery analytics');
     await waitPastTooltipDelay();
     expect(unrelated).toEqual([]);
   });
@@ -68,9 +68,9 @@ describe('InsightsPage', () => {
       pipelineHealthHandler,
       http.get('/api/insights/metrics', () => HttpResponse.json(ok(metricsPayload()))),
       http.get('/api/insights/audit', () => HttpResponse.json(ok({ items: [], total: 0 }))),
-      http.get('/api/insights/workers', () => HttpResponse.json(ok([{ id: 12, name: '验收数字员工' }]))),
+      http.get('/api/insights/workers', () => HttpResponse.json(ok([{ id: 12, name: 'Acceptance agent' }]))),
       http.get('/api/insights/member-delivery', () => HttpResponse.json(ok(memberDeliveryPayload))),
-      // 下线后页面（含切换 tab）不得再请求需求交付接口：命中即记录，断言为零。
+      // After retirement the page (including tab switches) must never request the requirement delivery API again: record any hit and assert zero.
       http.get('/api/insights/requirement-delivery', ({ request }) => {
         legacyRequests.push(new URL(request.url).search);
         return HttpResponse.json(ok(null));
@@ -81,24 +81,24 @@ describe('InsightsPage', () => {
     const user = userEvent.setup();
     const { container } = renderPage();
 
-    // 首帧即按「工单交付」渲染，旧偏好在一次 effect 后写回 members
-    expect(await screen.findByText('所选周期统计')).toBeInTheDocument();
-    expect(await screen.findByText('成员甲')).toBeInTheDocument();
+    // The first frame already renders "Work item delivery"; the legacy preference is written back to members after one effect.
+    expect(await screen.findByText('Selected period statistics')).toBeInTheDocument();
+    expect(await screen.findByText('Member A')).toBeInTheDocument();
     const tabBar = container.querySelector('.insights-page .ant-tabs') as HTMLElement;
-    expect(tabBar.querySelector('.ant-tabs-tab-active')?.textContent).toBe('工单交付');
-    expect(screen.queryByRole('tab', { name: '需求交付' })).toBeNull();
+    expect(tabBar.querySelector('.ant-tabs-tab-active')?.textContent).toBe('Work item delivery');
+    expect(screen.queryByRole('tab', { name: 'Requirement delivery' })).toBeNull();
     await waitFor(() => expect(window.localStorage.getItem('aw:insights:v1:anonymous:none:tab')).toBe('"members"'));
 
-    // 点击可见的标签文本切换 tab
-    await user.click(screen.getByText('实时看板'));
-    expect(await screen.findByText('正在运行')).toBeInTheDocument();
+    // Switch tabs by clicking the visible label text.
+    await user.click(screen.getByText('Realtime dashboard'));
+    expect(await screen.findByText('Running')).toBeInTheDocument();
     expect(legacyRequests).toHaveLength(0);
   });
 });
 
 const memberDeliveryPayload = {
   summary: { created: 1, total: 1, completed: 1, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 },
-  members: [{ memberId: 1, memberName: '成员甲', created: 1, total: 1, completed: 1, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 }],
+  members: [{ memberId: 1, memberName: 'Member A', created: 1, total: 1, completed: 1, inProgress: 0, notStarted: 0, pendingDecision: 0, requirements: 0 }],
 };
 
 const realtimeDashboardPayload = {
@@ -146,10 +146,10 @@ function metricsPayload(cost: unknown = costPayload) {
 }
 
 const insightsWorkersHandler = http.get('/api/insights/workers', () =>
-  HttpResponse.json(ok([{ id: 12, name: '验收数字员工' }])),
+  HttpResponse.json(ok([{ id: 12, name: 'Acceptance agent' }])),
 );
 
-// 页面级审计查询与 tab 无关，始终随 InsightsPage 挂载发起，必须一并打桩。
+// The page-level audit query is independent of the tab: it always fires when InsightsPage mounts, so it must be stubbed too.
 function insightsAuditHandler(requests: string[] = []) {
   return http.get('/api/insights/audit', ({ request }) => {
     requests.push(new URL(request.url).search);
@@ -174,14 +174,14 @@ function realtimeCostPayload(range = 7, agentId = 'all') {
       scope: 'ALL_AGENTS',
       total: 82.61,
       sources: [
-        { key: 'WORKITEM_EXECUTION', name: '工单执行', credits: 76, share: 0.92 },
-        { key: 'REQUIREMENT_CLARIFY', name: '需求澄清', credits: 6.61, share: 0.08 },
+        { key: 'WORKITEM_EXECUTION', name: 'Task execution', credits: 76, share: 0.92 },
+        { key: 'REQUIREMENT_CLARIFY', name: 'Requirement clarification', credits: 6.61, share: 0.08 },
       ],
     },
   };
 }
 
-// 成本面板与实时快照共用 /api/dashboard/realtime：只有带 range/agentId 的请求属于成本取数。
+// The cost panel shares /api/dashboard/realtime with the realtime snapshot: only requests carrying range/agentId belong to cost fetching.
 function realtimeRouteHandler(requests: string[], resolve = realtimeCostPayload) {
   return http.get('/api/dashboard/realtime', ({ request }) => {
     const url = new URL(request.url);
@@ -197,7 +197,7 @@ function realtimeRouteHandler(requests: string[], resolve = realtimeCostPayload)
 
 describe('InsightsPage realtime credits cost', () => {
   beforeEach(() => {
-    // 偏好按用户维度落在 localStorage：切 tab / 筛选会跨用例残留，这里逐个用例复位。
+    // Preferences are stored per user in localStorage: tab switches / filters leak across cases, so reset them for each case.
     window.localStorage.clear();
     window.localStorage.setItem('aw:insights:v1:anonymous:none:tab', JSON.stringify('realtime'));
   });
@@ -216,33 +216,33 @@ describe('InsightsPage realtime credits cost', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const region = await screen.findByRole('region', { name: '成本分析' });
-    expect(await within(region).findByText('总 Credits')).toBeInTheDocument();
-    const stats = within(within(region).getByText('总 Credits').closest('.cost-card') as HTMLElement);
+    const region = await screen.findByRole('region', { name: 'Cost analysis' });
+    expect(await within(region).findByText('Total Credits')).toBeInTheDocument();
+    const stats = within(within(region).getByText('Total Credits').closest('.cost-card') as HTMLElement);
     expect(stats.getByText('82.61')).toBeInTheDocument();
     expect(stats.getByText('12.5')).toBeInTheDocument();
     expect(stats.getByText('2.75')).toBeInTheDocument();
 
-    // 来源构成紧凑条与统计块同屏，图例带绝对值与占比
+    // The compact source composition bar shares the screen with the stats block; the legend carries absolute values and shares.
     expect(within(region).getByTestId('cost-composition-bar')).toBeInTheDocument();
-    expect(within(region).getByRole('list', { name: 'Credits 来源图例' })).toHaveTextContent('工单执行');
-    expect(screen.getByTestId('cost-composition-chip')).toHaveTextContent('全部数字员工 · 近7天');
+    expect(within(region).getByRole('list', { name: 'Credits source legend' })).toHaveTextContent('Task execution');
+    expect(screen.getByTestId('cost-composition-chip')).toHaveTextContent('All agents · Last 7 days');
 
-    // 实时看板既有 KPI 与成本卡同屏可见
-    expect(await screen.findByText('正在运行')).toBeInTheDocument();
-    // 原指标页的合成卡片不得出现在实时看板
-    expect(screen.queryByText('效率')).not.toBeInTheDocument();
-    expect(screen.queryByText('稳定')).not.toBeInTheDocument();
-    expect(screen.queryByText('安全')).not.toBeInTheDocument();
-    // 首屏按近 7 天、全部数字员工取数
+    // The realtime dashboard's existing KPIs and the cost card are visible on the same screen.
+    expect(await screen.findByText('Running')).toBeInTheDocument();
+    // The metrics page's synthetic cards must not appear on the realtime dashboard.
+    expect(screen.queryByText('Efficiency')).not.toBeInTheDocument();
+    expect(screen.queryByText('Stability')).not.toBeInTheDocument();
+    expect(screen.queryByText('Security')).not.toBeInTheDocument();
+    // The first screen fetches with the last 7 days and all agents.
     expect(costRequests.at(-1)).toBe('?range=7&agentId=all');
 
-    await user.hover(within(region).getByText('总 Credits'));
+    await user.hover(within(region).getByText('Total Credits'));
     await waitPastTooltipDelay();
 
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
-    expect(screen.queryByText('总 Token:')).not.toBeInTheDocument();
-    expect(within(region).getByText('总 Credits')).toBeInTheDocument();
+    expect(screen.queryByText('Total tokens:')).not.toBeInTheDocument();
+    expect(within(region).getByText('Total Credits')).toBeInTheDocument();
   });
 
   it('renders zero credits without NaN when there is no usage data', async () => {
@@ -261,11 +261,11 @@ describe('InsightsPage realtime credits cost', () => {
 
     renderPage();
 
-    const region = await screen.findByRole('region', { name: '成本分析' });
-    await within(region).findByText('总 Credits');
-    const stats = within(within(region).getByText('总 Credits').closest('.cost-card') as HTMLElement);
+    const region = await screen.findByRole('region', { name: 'Cost analysis' });
+    await within(region).findByText('Total Credits');
+    const stats = within(within(region).getByText('Total Credits').closest('.cost-card') as HTMLElement);
     await waitFor(() => expect(stats.getAllByText('0')).toHaveLength(3));
-    expect(within(region).getByText('所选范围暂无 Credits 消耗')).toBeInTheDocument();
+    expect(within(region).getByText('No credits consumed in the selected range')).toBeInTheDocument();
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
   });
 
@@ -284,15 +284,15 @@ describe('InsightsPage realtime credits cost', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const region = await screen.findByRole('region', { name: '成本分析' });
-    await user.click(within(region).getByRole('combobox', { name: '成本数字员工' }));
-    const workerOptions = await screen.findAllByText('验收数字员工');
+    const region = await screen.findByRole('region', { name: 'Cost analysis' });
+    await user.click(within(region).getByRole('combobox', { name: 'Cost Agent' }));
+    const workerOptions = await screen.findAllByText('Acceptance agent');
     await user.click(workerOptions[workerOptions.length - 1]);
-    await user.click(within(region).getByText('近30天'));
+    await user.click(within(region).getByText('Last 30 days'));
 
     await waitFor(() => expect(costRequests.at(-1)).toBe('?range=30&agentId=12'));
-    // 切员工后构成条锁定为全员口径
-    expect(screen.getByTestId('cost-composition-chip')).toHaveTextContent('全部数字员工口径 · 不随上方员工筛选联动');
+    // After switching the agent, the composition bar locks to the all-agents scope.
+    expect(screen.getByTestId('cost-composition-chip')).toHaveTextContent('All agents scope · unaffected by the agent filter above');
 
     // Cost filters must neither fetch the hidden audit tab nor write its preferences.
     expect(auditRequests).toEqual([]);
@@ -308,7 +308,7 @@ describe('InsightsPage realtime credits cost', () => {
           return HttpResponse.json(ok(realtimeDashboardPayload));
         }
         return HttpResponse.json(
-          { success: false, code: '50000', message: 'realtime 成本聚合失败', data: null, traceId: null },
+          { success: false, code: '50000', message: 'realtime cost aggregation failed', data: null, traceId: null },
           { status: 500 },
         );
       }),
@@ -321,14 +321,14 @@ describe('InsightsPage realtime credits cost', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Credits 成本加载失败')).toBeInTheDocument();
-    expect(screen.getByText('realtime 成本聚合失败')).toBeInTheDocument();
-    expect(screen.queryByText('总 Credits')).not.toBeInTheDocument();
+    expect(await screen.findByText('Failed to load Credits cost')).toBeInTheDocument();
+    expect(screen.getByText('realtime cost aggregation failed')).toBeInTheDocument();
+    expect(screen.queryByText('Total Credits')).not.toBeInTheDocument();
 
-    // 成本接口失败不影响实时看板其余模块
-    expect(await screen.findByText('正在运行')).toBeInTheDocument();
-    expect(screen.getByText('工单分类')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: '流水线健康' })).toBeInTheDocument();
+    // A failing cost API does not affect the rest of the realtime dashboard.
+    expect(await screen.findByText('Running')).toBeInTheDocument();
+    expect(screen.getByText('Work item categories')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Pipeline health' })).toBeInTheDocument();
   });
 
   it('keeps the cost query independent from the overview refresh button', async () => {
@@ -349,13 +349,13 @@ describe('InsightsPage realtime credits cost', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await screen.findByText('正在运行');
+    await screen.findByText('Running');
     const costRequestsBefore = costRequests.length;
     const overviewRequestsBefore = overviewRequests;
 
-    // 工单概况的手动刷新只刷新自身快照，成本筛选在自身面板内独立取数。
-    // antd 会用「ant-btn」在中文两字间插空格，且图标自带 aria-label，故用正则匹配
-    await user.click(screen.getByRole('button', { name: /刷\s*新/ }));
+    // The work item overview's manual refresh only refreshes its own snapshot; cost filters fetch independently within their own panel.
+    // Match by regex: antd icons carry their own aria-label, so the accessible name may include extra text.
+    await user.click(screen.getByRole('button', { name: /Refresh/ }));
 
     await waitFor(() => expect(overviewRequests).toBeGreaterThan(overviewRequestsBefore));
     expect(costRequests).toHaveLength(costRequestsBefore);

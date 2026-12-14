@@ -12,9 +12,9 @@ import { i18n } from '@/shared/i18n';
 import type { TimelineItem } from '@/shared/types/workitem';
 
 const mockWorkitem = {
-  id: '1', workType: 'REQ', title: '评论区逐条停止', contentMd: '# 背景',
-  templateId: null, statusNodeId: null, statusName: '开发中', sdlcId: '10',
-  sdlcName: '标准流程', assigneeType: 'AGENT', assigneeRef: '100',
+  id: '1', workType: 'REQ', title: 'Per-comment execution stop', contentMd: '# Background',
+  templateId: null, statusNodeId: null, statusName: 'In Development', sdlcId: '10',
+  sdlcName: 'Standard Workflow', assigneeType: 'AGENT', assigneeRef: '100',
   assigneeName: 'Coder-01', priority: 1, version: 3,
   gmtCreate: '2026-10-29T06:00:00Z', gmtModified: '2026-10-29T06:00:00Z',
 };
@@ -27,17 +27,17 @@ const timelineItem: TimelineItem = {
   id: 1,
   type: 'comment',
   authorId: 7,
-  authorName: '淘飞',
+  authorName: 'Taofei',
   authorType: 'HUMAN',
   isAgent: false,
-  content: '请检查接口兼容性',
+  content: 'Please check API compatibility',
   gmtCreate: '2026-10-29T06:00:00Z',
   interactions: [{
     guidanceId: 9,
     dispatchId: 91,
     executionStatus: 'RUNNING',
     targetAgentId: 40013,
-    targetAgentName: 'AW全栈开发',
+    targetAgentName: 'AW Full-stack Development',
     status: 'DELIVERED',
     controlEligible: true,
     cancelRequested: false,
@@ -98,10 +98,10 @@ describe('WorkitemDetailPage comment interaction stop wiring', () => {
     renderPage();
 
     const timeline = await screen.findByTestId('workitem-timeline-section');
-    await userEvent.click(within(timeline).getByRole('button', { name: '结束本次执行' }));
+    await userEvent.click(within(timeline).getByRole('button', { name: 'End this execution' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByText('结束执行 #91？').length).toBeGreaterThan(0);
-    await userEvent.click(within(dialog).getByRole('button', { name: '结束本次执行' }));
+    expect(within(dialog).getAllByText('End execution #91?').length).toBeGreaterThan(0);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'End this execution' }));
 
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({ action: 'cancel', dispatchId: 91, force: false });
@@ -114,9 +114,9 @@ describe('WorkitemDetailPage comment interaction stop wiring', () => {
 
     renderPage();
 
-    expect(await screen.findByText('请检查接口兼容性')).toBeInTheDocument();
+    expect(await screen.findByText('Please check API compatibility')).toBeInTheDocument();
     const timeline = screen.getByTestId('workitem-timeline-section');
-    expect(within(timeline).queryByRole('button', { name: '结束本次执行' })).not.toBeInTheDocument();
+    expect(within(timeline).queryByRole('button', { name: 'End this execution' })).not.toBeInTheDocument();
   });
 
   it('shows the interaction control to ADMIN members', async () => {
@@ -126,11 +126,11 @@ describe('WorkitemDetailPage comment interaction stop wiring', () => {
     renderPage();
 
     const timeline = await screen.findByTestId('workitem-timeline-section');
-    expect(within(timeline).getByRole('button', { name: '结束本次执行' })).toBeInTheDocument();
+    expect(within(timeline).getByRole('button', { name: 'End this execution' })).toBeInTheDocument();
   });
 
   it('refetches the timeline and reports the card-local failure when the stop request fails', async () => {
-    // 非活动态卡片：避免 2s 快轮询干扰「失败后是否回读时间线」的计数断言。
+    // Non-active card: keep the 2s fast polling from interfering with the "is the timeline refetched after failure" count assertion.
     const failedItem: TimelineItem = {
       ...timelineItem,
       interactions: [{ ...timelineItem.interactions![0], status: 'FAILED' }],
@@ -143,7 +143,7 @@ describe('WorkitemDetailPage comment interaction stop wiring', () => {
         return ok([failedItem]);
       }),
       http.post('/api/workitems/1/recovery', () => HttpResponse.json(
-        { success: false, code: '500', message: '执行状态已变化', traceId: null, data: null },
+        { success: false, code: '500', message: 'The execution state changed', traceId: null, data: null },
         { status: 500 },
       )),
     );
@@ -152,12 +152,12 @@ describe('WorkitemDetailPage comment interaction stop wiring', () => {
 
     const timeline = await screen.findByTestId('workitem-timeline-section');
     await waitFor(() => expect(timelineCalls).toBe(1));
-    await userEvent.click(within(timeline).getByRole('button', { name: '结束本次执行' }));
+    await userEvent.click(within(timeline).getByRole('button', { name: 'End this execution' }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: '结束本次执行' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'End this execution' }));
 
     await waitFor(() => expect(within(timeline).getByRole('alert'))
-      .toHaveTextContent('结束请求失败。当前状态未确认，请刷新状态后重试。'));
+      .toHaveTextContent('The end request failed. The current state is unconfirmed; refresh and try again.'));
     await waitFor(() => expect(timelineCalls).toBe(2));
   });
 
@@ -166,7 +166,7 @@ describe('WorkitemDetailPage comment interaction stop wiring', () => {
       ...timelineItem,
       interactions: [
         { ...timelineItem.interactions![0], guidanceId: 9, dispatchId: 91 },
-        { ...timelineItem.interactions![0], guidanceId: 10, dispatchId: 92, targetAgentName: 'AW代码评审工程师' },
+        { ...timelineItem.interactions![0], guidanceId: 10, dispatchId: 92, targetAgentName: 'AW Code Reviewer' },
       ],
     };
     const posts: Array<{ dispatchId: number }> = [];
@@ -182,19 +182,19 @@ describe('WorkitemDetailPage comment interaction stop wiring', () => {
     renderPage();
 
     const timeline = await screen.findByTestId('workitem-timeline-section');
-    const stopButtons = () => within(timeline).getAllByRole('button', { name: '结束本次执行' });
+    const stopButtons = () => within(timeline).getAllByRole('button', { name: 'End this execution' });
     expect(stopButtons()).toHaveLength(2);
 
     await userEvent.click(stopButtons()[0]);
     let dialogs = await screen.findAllByRole('dialog');
-    await userEvent.click(within(dialogs[dialogs.length - 1]).getByRole('button', { name: '结束本次执行' }));
+    await userEvent.click(within(dialogs[dialogs.length - 1]).getByRole('button', { name: 'End this execution' }));
     await waitFor(() => expect(posts).toHaveLength(1));
 
-    // 第一个确认框在请求完成前保持打开并 loading；直接派发点击打开第二张卡片的确认框。
+    // The first confirm dialog stays open and loading until its request completes; dispatch a click directly to open the second card's confirm dialog.
     fireEvent.click(stopButtons()[1]);
     await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(2));
     dialogs = screen.getAllByRole('dialog');
-    await userEvent.click(within(dialogs[dialogs.length - 1]).getByRole('button', { name: '结束本次执行' }));
+    await userEvent.click(within(dialogs[dialogs.length - 1]).getByRole('button', { name: 'End this execution' }));
     await waitFor(() => expect(posts).toHaveLength(2));
     expect(posts.map((post) => post.dispatchId)).toEqual([91, 92]);
     await waitFor(() => expect(stopButtons()[0].className).toContain('ant-btn-loading'));

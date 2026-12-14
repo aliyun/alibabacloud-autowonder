@@ -3,7 +3,7 @@ package com.aliyun.autowonder.workspace.guide.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 引导资格与进度；无资格时 eligible=false，其余字段保持默认值。 */
+/** Guide eligibility and progress; when not eligible, eligible=false and the other fields keep their defaults. */
 @Getter
 @Setter
 public class WorkspaceGuideVO {
@@ -14,8 +14,8 @@ public class WorkspaceGuideVO {
     private Long conversationId;
     private String clientMessageId;
     private Integer version;
-    /** 账号级「不再提示」偏好；读取成功才有意义，读取失败由接口整体报错。 */
+    /** Account-level "don't show again" preference; meaningful only when the read succeeds — a read failure fails the whole endpoint. */
     private boolean globallyDisabled;
-    /** 57450 空间初始化能力是否已随平台技能目录安装；缺失时不能宣称可接力。 */
+    /** Whether the 57450 workspace initialization capability is installed with the platform skill catalog; when missing, the guide must not claim it can take over. */
     private boolean capabilityReady;
 }

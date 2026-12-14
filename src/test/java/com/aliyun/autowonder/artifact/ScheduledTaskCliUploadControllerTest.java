@@ -265,7 +265,7 @@ class ScheduledTaskCliUploadControllerTest {
     @Test
     void newlySupportedFormatsUploadSuccessfully() throws Exception {
         String token = mintToken();
-        byte[] docx = TestArchives.docx("验收标准");
+        byte[] docx = TestArchives.docx("Acceptance criteria");
         byte[] doc = TestArchives.doc();
         byte[] zip = TestArchives.zipOf("notes/readme.txt", "read me".getBytes(StandardCharsets.UTF_8));
 
@@ -378,7 +378,7 @@ class ScheduledTaskCliUploadControllerTest {
     @Test
     void issuedTokenStopsWorkingOnceOperatorForbiddenFromScheduledTaskDomain() throws Exception {
         String token = mintToken();
-        // 定时任务文档上传与 REST 入口同属 SCHEDULEDTASK 域，禁用后立即拒绝。
+        // Scheduled task document uploads belong to the same SCHEDULEDTASK domain as the REST entry point; rejected immediately once disabled.
         WorkspaceMemberDO forbidden = member(TENANT_ID, "READ_WRITE", 0, 0);
         forbidden.setReadOnlyDomains("[\"SCHEDULEDTASK\"]");
         when(workspaceMemberDao.findByWorkspaceAndUser(TENANT_ID, USER_ID)).thenReturn(forbidden);
@@ -389,7 +389,7 @@ class ScheduledTaskCliUploadControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("10403"));
 
-        // 仅禁用 ARTIFACT 不影响定时任务文档上传（域按实际资源判定）。
+        // Disabling only ARTIFACT does not affect scheduled task document uploads (the domain is determined by the actual resource).
         WorkspaceMemberDO artifactOnly = member(TENANT_ID, "READ_WRITE", 0, 0);
         artifactOnly.setReadOnlyDomains("[\"ARTIFACT\"]");
         when(workspaceMemberDao.findByWorkspaceAndUser(TENANT_ID, USER_ID)).thenReturn(artifactOnly);

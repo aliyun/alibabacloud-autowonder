@@ -32,16 +32,16 @@ const DEBOUNCED_FIND_TIMEOUT = 4000;
 
 const memberWorkspace: WorkspaceListItem = {
   id: 1,
-  name: '星云工坊',
-  description: '多 Agent 研发协作空间',
+  name: 'Nebula Workshop',
+  description: 'Multi-agent R&D collaboration workspace',
   membershipStatus: 'MEMBER',
   accessLevel: 'ADMIN',
 };
 
 const pendingWorkspace: WorkspaceListItem = {
   id: 2,
-  name: '云效集成平台',
-  description: '连接 Aone 工单与执行器集群',
+  name: 'Yunxiao Integration Platform',
+  description: 'Connects Aone work items and executor clusters',
   membershipStatus: 'PENDING',
   accessLevel: null,
   pendingRequestId: 77,
@@ -49,8 +49,8 @@ const pendingWorkspace: WorkspaceListItem = {
 
 const notMemberWorkspace: WorkspaceListItem = {
   id: 3,
-  name: '数据中台',
-  description: '离线与实时数据资产',
+  name: 'Data Middle Platform',
+  description: 'Offline and real-time data assets',
   membershipStatus: 'NOT_MEMBER',
   accessLevel: null,
 };
@@ -125,7 +125,7 @@ describe('AllWorkspacesTab', () => {
   it.each(['name', 'description'] as const)('shows the complete long %s on hover', async (field) => {
     const restoreMeasurements = mockEllipsisOverflow();
     try {
-      const workspace = { ...memberWorkspace, [field]: '超长工作空间内容'.repeat(30) };
+      const workspace = { ...memberWorkspace, [field]: 'Overlong workspace content'.repeat(30) };
       useListHandler(() => pageEnvelope([workspace]));
       renderTab();
       const card = await screen.findByTestId('all-workspace-card-1');
@@ -166,31 +166,31 @@ describe('AllWorkspacesTab', () => {
     const pendingCard = screen.getByTestId('all-workspace-card-2');
     const notMemberCard = screen.getByTestId('all-workspace-card-3');
 
-    expect(within(memberCard).getByText('星云工坊')).toBeInTheDocument();
-    expect(within(memberCard).getByText('已加入')).toHaveClass('ws-membership');
-    expect(within(memberCard).queryByRole('button', { name: /申请权限/ })).not.toBeInTheDocument();
+    expect(within(memberCard).getByText('Nebula Workshop')).toBeInTheDocument();
+    expect(within(memberCard).getByText('Member')).toHaveClass('ws-membership');
+    expect(within(memberCard).queryByRole('button', { name: /Request access/ })).not.toBeInTheDocument();
 
     const memberEnter = within(memberCard).getByTestId('all-workspace-enter-1');
     // Membership must be in the accessibility tree, not carried only by badge absence
     // and opacity. The accessible name has to say the user is already a member.
-    expect(memberEnter).toHaveAccessibleName('进入工作空间 星云工坊（已加入）');
-    expect(screen.getByRole('button', { name: /已加入/ })).toBe(memberEnter);
+    expect(memberEnter).toHaveAccessibleName('Open workspace Nebula Workshop (member)');
+    expect(screen.getByRole('button', { name: /\(member\)/ })).toBe(memberEnter);
     // The non-member rows must not be reachable under a membership-implying name.
-    expect(screen.queryAllByRole('button', { name: /已加入/ })).toHaveLength(1);
+    expect(screen.queryAllByRole('button', { name: /\(member\)/ })).toHaveLength(1);
     expect(memberEnter).not.toHaveAttribute('aria-busy', 'true');
     // A plain member holds no manage rights, so no edit/delete entries ride along.
     expect(within(memberCard).queryByTestId('all-workspace-manage-area-1')).not.toBeInTheDocument();
 
-    expect(within(pendingCard).getByText('审批中')).toBeInTheDocument();
-    expect(within(pendingCard).queryByRole('button', { name: /申请权限/ })).not.toBeInTheDocument();
+    expect(within(pendingCard).getByText('Pending review')).toBeInTheDocument();
+    expect(within(pendingCard).queryByRole('button', { name: /Request access/ })).not.toBeInTheDocument();
 
-    expect(within(notMemberCard).getByText('未加入')).toBeInTheDocument();
-    expect(within(notMemberCard).getByRole('button', { name: /申请权限/ })).toBeInTheDocument();
+    expect(within(notMemberCard).getByText('Not a member')).toBeInTheDocument();
+    expect(within(notMemberCard).getByRole('button', { name: /Request access/ })).toBeInTheDocument();
 
     // Only enterable cards expose an activation control, and that control is a nested
     // <button>; the card wrapper itself stays a plain <div> for every membership status,
     // so non-members are never reachable as buttons at all.
-    expect(screen.getAllByRole('button', { name: /申请权限/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Request access/ })).toHaveLength(1);
     expect(memberEnter.tagName).toBe('BUTTON');
     expect(memberCard.tagName).toBe('DIV');
     expect(pendingCard.tagName).not.toBe('BUTTON');
@@ -202,7 +202,7 @@ describe('AllWorkspacesTab', () => {
 
     renderTab();
 
-    expect(await screen.findByText(/共 57 个工作空间/)).toBeInTheDocument();
+    expect(await screen.findByText(/57 workspaces/)).toBeInTheDocument();
     await waitFor(() => {
       expect(listRequests[0]).toMatchObject({ page: '1', size: '20' });
     });
@@ -223,7 +223,7 @@ describe('AllWorkspacesTab', () => {
 
     renderTab();
 
-    expect(await screen.findByText('平台上还没有任何工作空间')).toBeInTheDocument();
+    expect(await screen.findByText('There are no workspaces yet')).toBeInTheDocument();
   });
 
   it('shows a retryable failure instead of the empty state when the list request fails', async () => {
@@ -235,7 +235,7 @@ describe('AllWorkspacesTab', () => {
           return HttpResponse.json({
             success: false,
             code: '10002',
-            message: '服务暂时不可用',
+            message: 'Service temporarily unavailable',
             data: null,
             traceId: null,
           }, { status: 500 });
@@ -249,7 +249,7 @@ describe('AllWorkspacesTab', () => {
 
     expect(await screen.findByTestId('all-workspaces-error')).toBeInTheDocument();
     expect(screen.queryByTestId('all-workspaces-empty')).not.toBeInTheDocument();
-    expect(screen.getByText('工作空间列表加载失败，请稍后重试')).toBeInTheDocument();
+    expect(screen.getByText('Could not load workspaces. Please try again later.')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('all-workspaces-retry'));
 
@@ -265,8 +265,8 @@ describe('AllWorkspacesTab', () => {
 
     expect(await screen.findByTestId('all-workspace-card-3')).toBeInTheDocument();
 
-    await user.type(screen.getByPlaceholderText('搜索工作空间名称或描述'), '不存在的关键字');
-    expect(await screen.findByText(/没有匹配「不存在的关键字」的工作空间/, {},
+    await user.type(screen.getByPlaceholderText('Search workspace names or descriptions'), 'nonexistent keyword');
+    expect(await screen.findByText(/No workspaces match “nonexistent keyword”/, {},
       { timeout: DEBOUNCED_FIND_TIMEOUT })).toBeInTheDocument();
   });
 
@@ -275,11 +275,11 @@ describe('AllWorkspacesTab', () => {
     const wide = Array.from({ length: 20 }, (_, index) => ({
       ...notMemberWorkspace,
       id: 100 + index,
-      name: `工作空间 ${index}`,
+      name: `Workspace ${index}`,
     }));
     useListHandler((req) => {
       if (req.keyword === 'terra') {
-        return pageEnvelope([{ ...memberWorkspace, id: 900, name: 'Terra 空间' }], 1, 1, 20);
+        return pageEnvelope([{ ...memberWorkspace, id: 900, name: 'Terra workspace' }], 1, 1, 20);
       }
       return pageEnvelope(wide, 60, Number(req.page), 20);
     });
@@ -292,9 +292,9 @@ describe('AllWorkspacesTab', () => {
       expect(listRequests.some((req) => req.page === '2')).toBe(true);
     });
 
-    await user.type(screen.getByRole('textbox', { name: /搜索工作空间/ }), 'terra');
+    await user.type(screen.getByRole('textbox', { name: /Search workspaces/ }), 'terra');
 
-    expect(await screen.findByText('Terra 空间', {},
+    expect(await screen.findByText('Terra workspace', {},
       { timeout: DEBOUNCED_FIND_TIMEOUT })).toBeInTheDocument();
     const keywordRequests = listRequests.filter((req) => req.keyword !== null);
     const terraRequests = keywordRequests.filter((req) => req.keyword === 'terra');
@@ -326,7 +326,7 @@ describe('AllWorkspacesTab', () => {
   it('shows pagination and requests page 2 when clicked', async () => {
     const user = userEvent.setup();
     useListHandler((req) => pageEnvelope(
-      [{ ...memberWorkspace, id: Number(req.page) === 2 ? 77 : 1, name: Number(req.page) === 2 ? '第二页空间' : '星云工坊' }],
+      [{ ...memberWorkspace, id: Number(req.page) === 2 ? 77 : 1, name: Number(req.page) === 2 ? 'Page-two workspace' : 'Nebula Workshop' }],
       44,
       Number(req.page),
       20,
@@ -337,7 +337,7 @@ describe('AllWorkspacesTab', () => {
     await screen.findByTestId('all-workspace-card-1');
     await user.click(screen.getByTitle('2'));
 
-    expect(await screen.findByText('第二页空间')).toBeInTheDocument();
+    expect(await screen.findByText('Page-two workspace')).toBeInTheDocument();
     await waitFor(() => {
       expect(listRequests.some((req) => req.page === '2')).toBe(true);
     });
@@ -368,7 +368,7 @@ describe('AllWorkspacesTab', () => {
       expect(switchCalls).toBe(1);
       expect(useAuthStore.getState().accessToken).toBe('switched-token');
       expect(useAuthStore.getState().currentWorkspace?.id).toBe(1);
-      expect(useAuthStore.getState().currentWorkspace?.name).toBe('星云工坊');
+      expect(useAuthStore.getState().currentWorkspace?.name).toBe('Nebula Workshop');
       expect(useAuthStore.getState().accessLevel).toBe('ADMIN');
     });
     await waitFor(() => {
@@ -425,7 +425,7 @@ describe('AllWorkspacesTab', () => {
     let switchCalls = 0;
     let releaseSwitch: (() => void) | null = null;
     const switchGate = new Promise<void>((resolve) => { releaseSwitch = resolve; });
-    const secondMember = { ...memberWorkspace, id: 2, name: '第二空间' };
+    const secondMember = { ...memberWorkspace, id: 2, name: 'Second workspace' };
     useListHandler(() => pageEnvelope([memberWorkspace, secondMember]));
     server.use(
       http.post('/api/workspaces/:id/switch', async () => {
@@ -454,7 +454,7 @@ describe('AllWorkspacesTab', () => {
       expect(switchCalls).toBeGreaterThanOrEqual(1);
     });
     expect(firstEnter).toHaveAttribute('aria-busy', 'true');
-    expect(firstEnter).toHaveAccessibleName('正在进入工作空间 星云工坊（已加入）');
+    expect(firstEnter).toHaveAccessibleName('Opening workspace Nebula Workshop (member)');
     expect(firstEnter).toBeDisabled();
     expect(secondEnter).toBeDisabled();
     expect(secondEnter).not.toHaveAttribute('aria-busy', 'true');
@@ -481,7 +481,7 @@ describe('AllWorkspacesTab', () => {
     let switchCalls = 0;
     let releaseSwitch: (() => void) | null = null;
     const switchGate = new Promise<void>((resolve) => { releaseSwitch = resolve; });
-    const secondMember = { ...memberWorkspace, id: 2, name: '第二空间' };
+    const secondMember = { ...memberWorkspace, id: 2, name: 'Second workspace' };
     useListHandler(() => pageEnvelope([memberWorkspace, secondMember]));
     server.use(
       http.post('/api/workspaces/:id/switch', async () => {
@@ -535,7 +535,7 @@ describe('AllWorkspacesTab', () => {
           {
             success: false,
             code: '11001',
-            message: '你已不是该工作空间成员',
+            message: 'Not a member of this workspace',
             data: null,
             traceId: 'trace-11001',
           },
@@ -551,7 +551,7 @@ describe('AllWorkspacesTab', () => {
     const enter = await screen.findByTestId('all-workspace-enter-1');
     await user.click(enter);
 
-    expect(await screen.findByText('你已不是该工作空间成员')).toBeInTheDocument();
+    expect(await screen.findByText('Not a member of this workspace')).toBeInTheDocument();
     // A failed switch must release the guard, otherwise one error wedges the grid.
     await waitFor(() => {
       expect(enter).toBeEnabled();
@@ -589,9 +589,9 @@ describe('AllWorkspacesTab', () => {
     renderTab();
 
     const card = await screen.findByTestId('all-workspace-card-3');
-    await user.click(within(card).getByRole('button', { name: /申请权限/ }));
+    await user.click(within(card).getByRole('button', { name: /Request access/ }));
 
-    expect(await screen.findByText('申请加入「数据中台」')).toBeInTheDocument();
+    expect(await screen.findByText('Request to join Data Middle Platform')).toBeInTheDocument();
 
     // Ordering guarantee instead of a fixed sleep: MSW's request:start fires for every
     // request as it begins, in order. A switch POST triggered by the click would be
@@ -617,7 +617,7 @@ describe('AllWorkspacesTab', () => {
         {
           success: false,
           code: '11001',
-          message: '你已不是该工作空间成员',
+          message: 'Not a member of this workspace',
           data: null,
           traceId: 'trace-11001',
         },
@@ -631,7 +631,7 @@ describe('AllWorkspacesTab', () => {
     renderTab();
     await user.click(await screen.findByTestId('all-workspace-enter-1'));
 
-    expect(await screen.findByText('你已不是该工作空间成员')).toBeInTheDocument();
+    expect(await screen.findByText('Not a member of this workspace')).toBeInTheDocument();
     expect(screen.getByTestId('location-path')).toHaveTextContent('/workspaces');
   });
 
@@ -643,8 +643,8 @@ describe('AllWorkspacesTab', () => {
     const { queryClient } = renderTab();
 
     const card = await screen.findByTestId('all-workspace-card-3');
-    await user.click(within(card).getByRole('button', { name: /申请权限/ }));
-    expect(await screen.findByText('申请加入「数据中台」')).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: /Request access/ }));
+    expect(await screen.findByText('Request to join Data Middle Platform')).toBeInTheDocument();
 
     // Out-of-band change: an admin approved the request while the dialog sat open.
     // staleTime is 0, so this refetch window is realistic rather than contrived.
@@ -653,13 +653,13 @@ describe('AllWorkspacesTab', () => {
 
     // The modal must not stay open offering a submission the server will reject.
     await waitFor(() => {
-      expect(screen.queryByText('申请加入「数据中台」')).not.toBeInTheDocument();
+      expect(screen.queryByText('Request to join Data Middle Platform')).not.toBeInTheDocument();
     });
     // Closing silently would read as a bug, so the reason is surfaced.
-    expect(await screen.findByText(/加入状态已更新/)).toBeInTheDocument();
-    expect(await screen.findByText('审批中')).toBeInTheDocument();
+    expect(await screen.findByText(/membership status has changed/)).toBeInTheDocument();
+    expect(await screen.findByText('Pending review')).toBeInTheDocument();
     expect(within(screen.getByTestId('all-workspace-card-3'))
-      .queryByRole('button', { name: /申请权限/ })).not.toBeInTheDocument();
+      .queryByRole('button', { name: /Request access/ })).not.toBeInTheDocument();
   });
 
   it('keeps the modal open when the target merely leaves the current result page', async () => {
@@ -674,20 +674,20 @@ describe('AllWorkspacesTab', () => {
     const { queryClient } = renderTab();
 
     const card = await screen.findByTestId('all-workspace-card-3');
-    await user.click(within(card).getByRole('button', { name: /申请权限/ }));
-    expect(await screen.findByText('申请加入「数据中台」')).toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: /Request access/ }));
+    expect(await screen.findByText('Request to join Data Middle Platform')).toBeInTheDocument();
 
     // Refetch the current page while the modal is open. Typing behind its mask
     // races the dialog's autofocus and is not the invariant this test exercises.
-    useListHandler(() => pageEnvelope([{ ...notMemberWorkspace, id: 9, name: '别的空间' }]));
+    useListHandler(() => pageEnvelope([{ ...notMemberWorkspace, id: 9, name: 'Another workspace' }]));
     await act(async () => {
       await queryClient.invalidateQueries({ queryKey: ['workspaces', 'all'] });
     });
-    expect(await screen.findByText('别的空间', {},
+    expect(await screen.findByText('Another workspace', {},
       { timeout: DEBOUNCED_FIND_TIMEOUT })).toBeInTheDocument();
 
-    expect(screen.getByText('申请加入「数据中台」')).toBeInTheDocument();
-    expect(screen.queryByText(/加入状态已更新/)).not.toBeInTheDocument();
+    expect(screen.getByText('Request to join Data Middle Platform')).toBeInTheDocument();
+    expect(screen.queryByText(/membership status has changed/)).not.toBeInTheDocument();
   });
 
   it('keeps the previous list visible while a new keyword is being fetched', async () => {
@@ -696,13 +696,13 @@ describe('AllWorkspacesTab', () => {
     const secondPending = new Promise<void>((resolve) => { releaseSecond = resolve; });
     useListHandler((req) => {
       if (req.keyword === 'z') {
-        return pageEnvelope([{ ...memberWorkspace, id: 500, name: '延迟结果' }], 1, 1, 20);
+        return pageEnvelope([{ ...memberWorkspace, id: 500, name: 'Delayed result' }], 1, 1, 20);
       }
       return pageEnvelope([memberWorkspace], 1, 1, 20);
     });
 
     renderTab();
-    await screen.findByText('星云工坊');
+    await screen.findByText('Nebula Workshop');
 
     server.use(
       http.get('/api/workspaces/all', async ({ request }) => {
@@ -713,17 +713,17 @@ describe('AllWorkspacesTab', () => {
           size: params.get('size'),
         });
         await secondPending;
-        return HttpResponse.json(pageEnvelope([{ ...memberWorkspace, id: 500, name: '延迟结果' }], 1, 1, 20));
+        return HttpResponse.json(pageEnvelope([{ ...memberWorkspace, id: 500, name: 'Delayed result' }], 1, 1, 20));
       }),
     );
 
-    await user.type(screen.getByRole('textbox', { name: /搜索工作空间/ }), 'z');
+    await user.type(screen.getByRole('textbox', { name: /Search workspaces/ }), 'z');
 
     await waitFor(() => {
       expect(listRequests.some((req) => req.keyword === 'z')).toBe(true);
     });
     // Placeholder data keeps the old row on screen instead of blanking the grid.
-    expect(screen.getByText('星云工坊')).toBeInTheDocument();
+    expect(screen.getByText('Nebula Workshop')).toBeInTheDocument();
     expect(screen.queryByTestId('all-workspaces-loading')).not.toBeInTheDocument();
     // The in-place refetch hint is the visible payoff of keeping the rows mounted:
     // without it the grid would look frozen rather than updating.
@@ -732,7 +732,7 @@ describe('AllWorkspacesTab', () => {
     });
 
     releaseSecond!();
-    expect(await screen.findByText('延迟结果')).toBeInTheDocument();
+    expect(await screen.findByText('Delayed result')).toBeInTheDocument();
     // ...and it must clear once the response lands, or it would read as a stuck spinner.
     await waitFor(() => {
       expect(screen.queryByTestId('all-workspaces-refetching')).not.toBeInTheDocument();
@@ -746,11 +746,11 @@ describe('AllWorkspacesTab', () => {
 
     await screen.findByTestId('all-workspace-card-2');
     expect(within(screen.getByTestId('all-workspace-card-2'))
-      .getByRole('button', { name: /撤销申请/ })).toBeInTheDocument();
+      .getByRole('button', { name: /Withdraw request/ })).toBeInTheDocument();
     expect(within(screen.getByTestId('all-workspace-card-1'))
-      .queryByRole('button', { name: /撤销申请/ })).not.toBeInTheDocument();
+      .queryByRole('button', { name: /Withdraw request/ })).not.toBeInTheDocument();
     expect(within(screen.getByTestId('all-workspace-card-3'))
-      .queryByRole('button', { name: /撤销申请/ })).not.toBeInTheDocument();
+      .queryByRole('button', { name: /Withdraw request/ })).not.toBeInTheDocument();
   });
 
   it('cancels the pending request only after confirmation and refetches the list', async () => {
@@ -769,16 +769,16 @@ describe('AllWorkspacesTab', () => {
     renderTab();
 
     const card = await screen.findByTestId('all-workspace-card-2');
-    await user.click(within(card).getByRole('button', { name: /撤销申请/ }));
+    await user.click(within(card).getByRole('button', { name: /Withdraw request/ }));
 
     // FR-3: a confirmation dialog stands between the click and the destructive call.
-    expect(await screen.findByText(/确定撤销加入「云效集成平台」的申请吗/)).toBeInTheDocument();
+    expect(await screen.findByText(/Withdraw your request to join Yunxiao Integration Platform/)).toBeInTheDocument();
     expect(cancelCalls).toBe(0);
 
     const listCallsBefore = listRequests.length;
-    await user.click(screen.getByRole('button', { name: '确认撤销' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm withdrawal' }));
 
-    expect(await screen.findByText('申请已撤销，可随时再次申请')).toBeInTheDocument();
+    expect(await screen.findByText('Request withdrawn. You can apply again at any time.')).toBeInTheDocument();
     expect(cancelCalls).toBe(1);
     // request:start fires asynchronously via MSW's emitter, so poll instead of
     // asserting the instant the success toast appears. The match is origin-agnostic
@@ -787,10 +787,10 @@ describe('AllWorkspacesTab', () => {
       startedRequests.filter((r) => r.startsWith('POST ')
         && r.endsWith('/api/workspaces/2/access-requests/77/cancel')),
     ).toHaveLength(1));
-    // The success path must invalidate the discovery list so the card flips back to 可申请.
+    // The success path must invalidate the discovery list so the card flips back to the requestable state.
     await waitFor(() => expect(listRequests.length).toBeGreaterThan(listCallsBefore));
     await waitFor(() => {
-      expect(screen.queryByText(/确定撤销加入「云效集成平台」的申请吗/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Withdraw your request to join Yunxiao Integration Platform/)).not.toBeInTheDocument();
     });
   });
 
@@ -802,7 +802,7 @@ describe('AllWorkspacesTab', () => {
         {
           success: false,
           code: '12014',
-          message: '权限申请记录不存在',
+          message: 'Access request not found',
           data: null,
           traceId: 'trace-12014',
         },
@@ -813,11 +813,11 @@ describe('AllWorkspacesTab', () => {
     renderTab();
 
     const card = await screen.findByTestId('all-workspace-card-2');
-    await user.click(within(card).getByRole('button', { name: /撤销申请/ }));
-    await user.click(await screen.findByRole('button', { name: '确认撤销' }));
+    await user.click(within(card).getByRole('button', { name: /Withdraw request/ }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm withdrawal' }));
 
-    expect(await screen.findByText('权限申请记录不存在')).toBeInTheDocument();
-    expect(screen.queryByText('申请已撤销，可随时再次申请')).not.toBeInTheDocument();
+    expect(await screen.findByText('Access request not found')).toBeInTheDocument();
+    expect(screen.queryByText('Request withdrawn. You can apply again at any time.')).not.toBeInTheDocument();
   });
 
   it('styles the apply control as an enabled brand button rather than a disabled one', async () => {
@@ -837,7 +837,7 @@ describe('AllWorkspacesTab', () => {
     expect(apply).not.toHaveAttribute('disabled');
     expect(apply.tagName).toBe('BUTTON');
     expect(apply).toHaveAttribute('type', 'button');
-    expect(apply).toHaveAccessibleName('申请权限');
+    expect(apply).toHaveAccessibleName('Request access');
   });
 
   it('marks ordinary unjoined cards without putting status or actions inside the selectively styled mark/name', async () => {
@@ -849,8 +849,8 @@ describe('AllWorkspacesTab', () => {
     // These are CSS hooks and DOM boundaries, not proof of visual contrast in jsdom:
     // is-unjoined selects the gray card, .ws-mark opacity .65 and .ws-name secondary color.
     for (const [workspace, status, action] of [
-      [notMemberWorkspace, '未加入', '申请权限'],
-      [pendingWorkspace, '审批中', '撤销申请'],
+      [notMemberWorkspace, 'Not a member', 'Request access'],
+      [pendingWorkspace, 'Pending review', 'Withdraw request'],
     ] as const) {
       const card = screen.getByTestId(`all-workspace-card-${workspace.id}`);
       expect(card).toHaveClass('ws-card', 'is-unjoined');
@@ -895,7 +895,7 @@ describe('AllWorkspacesTab', () => {
     expect(enter.tagName).toBe('BUTTON');
     expect(enter).toHaveAttribute('type', 'button');
     expect(enter).toBeEnabled();
-    const background = within(memberCard).getByRole('button', { name: '查看工作空间背景 星云工坊' });
+    const background = within(memberCard).getByRole('button', { name: 'View workspace background Nebula Workshop' });
     expect(enter).not.toContainElement(background);
     expect(background).toHaveClass('ws-background');
     expect(memberCard.querySelector('.ws-foot')).toContainElement(background);
@@ -920,24 +920,24 @@ describe('AllWorkspacesTab', () => {
     expect(within(card).queryByTestId(/apply-access-/)).not.toBeInTheDocument();
     const enter = within(card).getByTestId('all-workspace-enter-3');
     expect(enter).toBeEnabled();
-    // Not a member, so the accessible name must not claim 已加入 either.
-    expect(enter).toHaveAccessibleName('进入工作空间 数据中台');
+    // Not a member, so the accessible name must not claim Member either.
+    expect(enter).toHaveAccessibleName('Open workspace Data Middle Platform');
     // Manageable non-members use the normal card contract, not is-unjoined styling.
     expect(card).toHaveClass('ws-card');
     expect(card).not.toHaveClass('is-unjoined');
     expect(enter).toHaveClass('ws-card-enter');
     expect(within(card).getByTestId('all-workspace-manage-area-3')).toBeInTheDocument();
     expect(within(card).getByTestId('all-workspace-edit-3'))
-      .toHaveAccessibleName('编辑工作空间 数据中台');
+      .toHaveAccessibleName('Edit workspace Data Middle Platform');
     expect(within(card).getByTestId('all-workspace-delete-3'))
-      .toHaveAccessibleName('删除工作空间 数据中台');
+      .toHaveAccessibleName('Delete workspace Data Middle Platform');
 
     // The manage entries open the shared lifecycle dialogs against this workspace.
     await user.click(within(card).getByTestId('all-workspace-edit-3'));
-    expect(await screen.findByText('编辑「数据中台」')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /取\s*消/ }));
+    expect(await screen.findByText('Edit Data Middle Platform')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(within(card).getByTestId('all-workspace-delete-3'));
-    expect(await screen.findByText('删除「数据中台」')).toBeInTheDocument();
+    expect(await screen.findByText('Delete Data Middle Platform')).toBeInTheDocument();
     expect(screen.getByTestId('workspace-delete-consequences')).toBeInTheDocument();
   });
 
@@ -977,7 +977,7 @@ describe('AllWorkspacesTab', () => {
     'hides private background and counts from an ordinary $membershipStatus card even when returned',
     async (workspace) => {
       useListHandler(() => pageEnvelope([{
-        ...workspace, canManage: false, background: '私有技术路线 <b>不可公开</b>',
+        ...workspace, canManage: false, background: 'Private tech roadmap <b>not public</b>',
         memberCount: 0, workitemCount: 9,
       }]));
 
@@ -986,16 +986,16 @@ describe('AllWorkspacesTab', () => {
       expect(card).toHaveClass('ws-card', 'is-unjoined');
       expect(card.querySelector('.ws-stats')).not.toBeInTheDocument();
       expect(card.querySelector('.ws-count')).not.toBeInTheDocument();
-      expect(within(card).queryByRole('button', { name: /查看工作空间背景/ })).not.toBeInTheDocument();
-      expect(screen.queryByText('私有技术路线 <b>不可公开</b>')).not.toBeInTheDocument();
-      expect(within(card).queryByText('0 名成员')).not.toBeInTheDocument();
-      expect(within(card).queryByText('9 个工单')).not.toBeInTheDocument();
+      expect(within(card).queryByRole('button', { name: /View workspace background/ })).not.toBeInTheDocument();
+      expect(screen.queryByText('Private tech roadmap <b>not public</b>')).not.toBeInTheDocument();
+      expect(within(card).queryByText('0 members')).not.toBeInTheDocument();
+      expect(within(card).queryByText('9 work items')).not.toBeInTheDocument();
       expect(within(card).queryByTestId(/all-workspace-enter-/)).not.toBeInTheDocument();
       expect(within(card).queryByTestId(/all-workspace-manage-area-/)).not.toBeInTheDocument();
-      expect(within(card).getByText(workspace.membershipStatus === 'PENDING' ? '审批中' : '未加入'))
+      expect(within(card).getByText(workspace.membershipStatus === 'PENDING' ? 'Pending review' : 'Not a member'))
         .toHaveClass('ws-membership');
       expect(within(card).getByRole('button', {
-        name: workspace.membershipStatus === 'PENDING' ? '撤销申请' : '申请权限',
+        name: workspace.membershipStatus === 'PENDING' ? 'Withdraw request' : 'Request access',
       })).toBeEnabled();
     },
   );
@@ -1004,7 +1004,7 @@ describe('AllWorkspacesTab', () => {
     const user = userEvent.setup();
     const workspace = {
       ...memberWorkspace, accessLevel: 'READ_ONLY' as const, canManage: false,
-      background: '原始背景 <strong>不是 HTML</strong>\n第二行 & 原文',
+      background: 'Raw background <strong>not HTML</strong>\nSecond line & original',
     };
     useListHandler(() => pageEnvelope([workspace]));
     server.use(http.get('/api/__ordering_sentinel__', () => new HttpResponse(null, { status: 204 })));
@@ -1012,7 +1012,7 @@ describe('AllWorkspacesTab', () => {
     renderTab();
     const card = await screen.findByTestId('all-workspace-card-1');
     const enter = within(card).getByTestId('all-workspace-enter-1');
-    const background = within(card).getByRole('button', { name: '查看工作空间背景 星云工坊' });
+    const background = within(card).getByRole('button', { name: 'View workspace background Nebula Workshop' });
     expect(background).toHaveClass('ws-background');
     expect(background).toHaveAttribute('type', 'button');
     expect(enter).not.toContainElement(background);
@@ -1025,9 +1025,11 @@ describe('AllWorkspacesTab', () => {
     const text = dialog.querySelector('.ws-background-text');
     expect(text?.textContent).toBe(workspace.background);
     expect(text?.querySelector('*')).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: /^编\s*辑$/ })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /^Edit$/ })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: /^关\s*闭$/ }));
+    // antd's built-in close X is also named "Close" now; the footer action is the close affordance under test.
+    const footer = dialog.querySelector('.ant-modal-footer') as HTMLElement;
+    await user.click(within(footer).getByRole('button', { name: /^Close$/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // Await a later request rather than sleeping to expose any accidental switch POST.
@@ -1040,7 +1042,7 @@ describe('AllWorkspacesTab', () => {
 
   it('lets a canManage non-member edit from background without claiming membership or switching', async () => {
     const user = userEvent.setup();
-    const workspace = { ...notMemberWorkspace, canManage: true, background: '管理者可编辑的原始背景' };
+    const workspace = { ...notMemberWorkspace, canManage: true, background: 'Raw background editable by managers' };
     useListHandler(() => pageEnvelope([workspace]));
     server.use(http.get('/api/__ordering_sentinel__', () => new HttpResponse(null, { status: 204 })));
 
@@ -1048,19 +1050,19 @@ describe('AllWorkspacesTab', () => {
     const card = await screen.findByTestId('all-workspace-card-3');
     expect(card).toHaveClass('ws-card');
     expect(card).not.toHaveClass('is-unjoined');
-    expect(within(card).getByTestId('all-workspace-enter-3')).toHaveAccessibleName('进入工作空间 数据中台');
-    expect(within(card).getByText('可管理')).toHaveClass('ws-membership');
-    expect(within(card).queryByText('已加入')).not.toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: /已加入/ })).not.toBeInTheDocument();
+    expect(within(card).getByTestId('all-workspace-enter-3')).toHaveAccessibleName('Open workspace Data Middle Platform');
+    expect(within(card).getByText('Manageable')).toHaveClass('ws-membership');
+    expect(within(card).queryByText('Member')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /\(member\)/ })).not.toBeInTheDocument();
     expect(within(card).queryByTestId('apply-access-3')).not.toBeInTheDocument();
-    await user.click(within(card).getByRole('button', { name: '查看工作空间背景 数据中台' }));
+    await user.click(within(card).getByRole('button', { name: 'View workspace background Data Middle Platform' }));
 
-    const dialog = await screen.findByRole('dialog', { name: '数据中台' });
+    const dialog = await screen.findByRole('dialog', { name: 'Data Middle Platform' });
     expect(dialog.querySelector('.ws-background-text')?.textContent).toBe(workspace.background);
-    await user.click(within(dialog).getByRole('button', { name: /^编\s*辑$/ }));
-    const edit = await screen.findByRole('dialog', { name: '编辑「数据中台」' });
-    expect(within(edit).getByRole('textbox', { name: '工作空间背景' })).toHaveValue(workspace.background);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '数据中台' }))
+    await user.click(within(dialog).getByRole('button', { name: /^Edit$/ }));
+    const edit = await screen.findByRole('dialog', { name: 'Edit Data Middle Platform' });
+    expect(within(edit).getByRole('textbox', { name: 'Workspace background' })).toHaveValue(workspace.background);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Data Middle Platform' }))
       .not.toBeInTheDocument());
 
     await fetch('/api/__ordering_sentinel__');
@@ -1075,11 +1077,11 @@ describe('AllWorkspacesTab', () => {
     { ...notMemberWorkspace, canManage: true },
   ])('closes an open background when a live response revokes readability for $membershipStatus', async (workspace) => {
     const user = userEvent.setup();
-    let live: WorkspaceListItem = { ...workspace, background: '撤权后不可继续读取的背景', memberCount: 4, workitemCount: 8 };
+    let live: WorkspaceListItem = { ...workspace, background: 'Background no longer readable after revocation', memberCount: 4, workitemCount: 8 };
     useListHandler(() => pageEnvelope([live]));
     const { queryClient } = renderTab();
     const card = await screen.findByTestId(`all-workspace-card-${workspace.id}`);
-    await user.click(within(card).getByRole('button', { name: `查看工作空间背景 ${workspace.name}` }));
+    await user.click(within(card).getByRole('button', { name: `View workspace background ${workspace.name}` }));
     expect(await screen.findByRole('dialog', { name: workspace.name })).toBeInTheDocument();
     expect(screen.getByText(live.background!)).toBeInTheDocument();
 
@@ -1095,21 +1097,21 @@ describe('AllWorkspacesTab', () => {
     const updated = screen.getByTestId(`all-workspace-card-${workspace.id}`);
     expect(updated).toHaveClass('is-unjoined');
     expect(updated.querySelector('.ws-stats')).not.toBeInTheDocument();
-    expect(within(updated).queryByRole('button', { name: /查看工作空间背景/ })).not.toBeInTheDocument();
+    expect(within(updated).queryByRole('button', { name: /View workspace background/ })).not.toBeInTheDocument();
     expect(within(updated).queryByTestId(/all-workspace-enter-/)).not.toBeInTheDocument();
-    expect(within(updated).getByRole('button', { name: '申请权限' })).toBeEnabled();
+    expect(within(updated).getByRole('button', { name: 'Request access' })).toBeEnabled();
   });
 
   it.each(['zh-CN', 'en-US'] as const)('keeps real zero, plural counts and original name/background in %s', async (locale) => {
     const previousLanguage = i18n.language;
     const user = userEvent.setup();
-    const name = '星云 Atlas <原文>';
-    const backgroundText = '研发原文 / Original context <b>不是标记</b>\n第二行 & untouched';
+    const name = 'Nebula Atlas <original>';
+    const backgroundText = 'R&D original / Original context <b>not markup</b>\nSecond line & untouched';
     const workspaces: WorkspaceListItem[] = [0, 1, 2].map((count) => ({
-      ...memberWorkspace, id: 100 + count, name: count === 0 ? name : `原文空间 ${count}`,
+      ...memberWorkspace, id: 100 + count, name: count === 0 ? name : `Original workspace ${count}`,
       memberCount: count, workitemCount: count, background: backgroundText,
     }));
-    workspaces.push({ ...memberWorkspace, id: 103, name: '缺失计数原文', memberCount: null, workitemCount: undefined });
+    workspaces.push({ ...memberWorkspace, id: 103, name: 'Missing-count original', memberCount: null, workitemCount: undefined });
     useListHandler(() => pageEnvelope(workspaces));
 
     try {
@@ -1118,30 +1120,34 @@ describe('AllWorkspacesTab', () => {
       await screen.findByTestId('all-workspace-card-100');
       for (const count of [0, 1, 2]) {
         const card = screen.getByTestId(`all-workspace-card-${100 + count}`);
-        const memberLabel = locale === 'zh-CN' ? `${count} 名成员` : `${count} ${count === 1 ? 'member' : 'members'}`;
-        const workitemLabel = locale === 'zh-CN' ? `${count} 个工单` : `${count} ${count === 1 ? 'work item' : 'work items'}`;
+        // zh-CN only has the "other" plural category, so its mirrored English copy keeps the
+        // plural form even for 1; en-US distinguishes "one". Derive the form from the same
+        // Intl.PluralRules categories i18next uses.
+        const category = new Intl.PluralRules(locale).select(count);
+        const memberLabel = `${count} ${category === 'one' ? 'member' : 'members'}`;
+        const workitemLabel = `${count} ${category === 'one' ? 'work item' : 'work items'}`;
         expect(card.querySelectorAll('.ws-count')).toHaveLength(2);
         expect(within(card).getByText(memberLabel)).toBeInTheDocument();
         expect(within(card).getByTitle(memberLabel)).toHaveClass('ws-count');
         expect(within(card).getByText(workitemLabel)).toBeInTheDocument();
         expect(within(card).getByTitle(workitemLabel)).toHaveClass('ws-count');
         expect(within(card).getByRole('button', {
-          name: `${locale === 'zh-CN' ? '查看工作空间背景' : 'View workspace background'} ${workspaces[count].name}`,
-        })).toHaveTextContent(locale === 'zh-CN' ? '背景' : 'Background');
+          name: `View workspace background ${workspaces[count].name}`,
+        })).toHaveTextContent('Background');
       }
       const missing = screen.getByTestId('all-workspace-card-103');
       expect(missing.querySelectorAll('.ws-count')).toHaveLength(0);
       expect(within(missing).getByRole('button', {
-        name: `${locale === 'zh-CN' ? '查看工作空间背景' : 'View workspace background'} 缺失计数原文`,
+        name: 'View workspace background Missing-count original',
       })).toBeInTheDocument();
 
       const card = screen.getByTestId('all-workspace-card-100');
       expect(within(card).getByText(name).textContent).toBe(name);
       expect(within(card).getByTestId('all-workspace-enter-100')).toHaveAccessibleName(
-        locale === 'zh-CN' ? `进入工作空间 ${name}（已加入）` : `Open workspace ${name} (member)`,
+        `Open workspace ${name} (member)`,
       );
       await user.click(within(card).getByRole('button', {
-        name: `${locale === 'zh-CN' ? '查看工作空间背景' : 'View workspace background'} ${name}`,
+        name: `View workspace background ${name}`,
       }));
       const dialog = await screen.findByRole('dialog', { name });
       expect(dialog.querySelector('.ws-background-text')?.textContent).toBe(backgroundText);
@@ -1159,14 +1165,14 @@ describe('AllWorkspacesTab', () => {
     await screen.findByTestId('all-workspace-card-3');
 
     await user.tab();
-    expect(screen.getByRole('textbox', { name: /搜索工作空间/ })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: /Search workspaces/ })).toHaveFocus();
     await user.tab();
     expect(screen.getByTestId('all-workspace-enter-1')).toHaveFocus();
     // The background is its own keyboard stop between entering a readable card and
     // applying to the next card; the plain card wrappers themselves are not stops.
     await user.tab();
     expect(within(screen.getByTestId('all-workspace-card-1'))
-      .getByRole('button', { name: '查看工作空间背景 星云工坊' })).toHaveFocus();
+      .getByRole('button', { name: 'View workspace background Nebula Workshop' })).toHaveFocus();
     await user.tab();
     expect(screen.getByTestId('apply-access-3')).toHaveFocus();
   });

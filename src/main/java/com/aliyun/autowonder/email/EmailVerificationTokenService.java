@@ -12,10 +12,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 短期凭证：
+ * Short-lived credentials:
  * <ul>
- *   <li>受限验证凭证（awev_）：15 分钟，只用于邮箱验证/更换邮箱接口，不能刷新成普通会话。</li>
- *   <li>邮箱验证 proof（awevp_）：绑定用途、用户与目标邮箱的一次性凭据，保存时消费。</li>
+ *   <li>Restricted verification credential (awev_): 15 minutes, only for the email verification/change endpoints; cannot be refreshed into a normal session.</li>
+ *   <li>Email verification proof (awevp_): a one-time credential bound to the purpose, user and target email, consumed on save.</li>
  * </ul>
  */
 @Service
@@ -79,7 +79,7 @@ public class EmailVerificationTokenService {
         return token;
     }
 
-    /** 原子消费 proof：用途、用户、目标邮箱任一不符即拒绝，且不保留可用凭据。 */
+    /** Atomically consumes the proof: any mismatch of purpose, user or target email is rejected, and no usable credential is left behind. */
     public void consumeProof(String proof, EmailVerificationPurpose purpose, Long userId, String email) {
         if (proof == null || !proof.startsWith(PROOF_PREFIX)) {
             throw new BizException(ErrorCode.EMAIL_VERIFICATION_PROOF_INVALID);

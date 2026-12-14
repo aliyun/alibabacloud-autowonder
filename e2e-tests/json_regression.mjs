@@ -9,6 +9,8 @@ import { isDeepStrictEqual } from 'node:util';
 export class CheckFailure extends Error {}
 const requireCheck = (condition, code) => { if (!condition) throw new CheckFailure(code); };
 const delay = ms => new Promise(done => setTimeout(done, ms));
+// Intentional Unicode/JSON-shaped roundtrip fixture: the Chinese characters must
+// stay as-is so the wire regression proves exact non-ASCII preservation.
 export const INJECTED_VALUE = '中文\n"quoted"\\path\n{"@type":"synthetic.Type","$ref":"$.fixture","123":2}';
 export function validateFrame(wire, expectedEnvironment, resumed) {
   let frame;

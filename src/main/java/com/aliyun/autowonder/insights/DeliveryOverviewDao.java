@@ -9,31 +9,31 @@ import java.util.List;
 @Mapper
 public interface DeliveryOverviewDao {
 
-    /** 区间 [start, end) 内创建的工单（全部类型）。 */
+    /** Work items created within [start, end) (all types). */
     List<DeliveryOverviewService.CreatedWorkitem> listCreatedWorkitems(
             @Param("tenantId") long tenantId, @Param("start") Date start, @Param("end") Date end);
 
-    /** 区间 [start, end) 内创建的工单总数。 */
+    /** Total number of work items created within [start, end). */
     long countCreatedWorkitems(
             @Param("tenantId") long tenantId, @Param("start") Date start, @Param("end") Date end);
 
-    /** 区间 [start, end) 内创建的工单分页明细：创建时间降序（最新在前）。 */
+    /** Paged details of work items created within [start, end): creation time descending (newest first). */
     List<DeliveryOverviewService.CreatedWorkitemRow> listCreatedWorkitemsPage(
             @Param("tenantId") long tenantId, @Param("start") Date start, @Param("end") Date end,
             @Param("offset") long offset, @Param("limit") int limit);
 
-    /** 区间 [start, end) 内交付完成的工单数；完成时间取最近一次进入 DONE 类节点的状态事件。 */
+    /** Number of work items delivered within [start, end); completion time is the latest status event entering a DONE-category node. */
     long countDeliveredWorkitems(
             @Param("tenantId") long tenantId, @Param("start") Date start, @Param("end") Date end);
 
-    /** 与完成数同口径的真实完成时间行，每个工单仅取最近一次进入 DONE 的事件。 */
+    /** Actual completion-time rows under the same scope as the completion count; only the latest event entering DONE is taken per work item. */
     List<DeliveryOverviewService.DeliveredWorkitem> listDeliveredWorkitems(
             @Param("tenantId") long tenantId, @Param("start") Date start, @Param("end") Date end);
 
-    /** 当前用户待处理工单总数（未完成/取消且处理人为本人的工单）。 */
+    /** Total number of the current user's pending work items (not completed/canceled and handled by the user). */
     long countPendingWorkitems(@Param("tenantId") long tenantId, @Param("currentUserId") long currentUserId);
 
-    /** 当前用户待处理工单分页：待决策优先，再按优先级升序（0 最高）、更新时间降序。 */
+    /** Paged pending work items of the current user: pending decision first, then priority ascending (0 is highest), update time descending. */
     List<DeliveryOverviewService.PendingWorkitemRow> listPendingWorkitems(
             @Param("tenantId") long tenantId, @Param("currentUserId") long currentUserId,
             @Param("offset") long offset, @Param("limit") int limit);

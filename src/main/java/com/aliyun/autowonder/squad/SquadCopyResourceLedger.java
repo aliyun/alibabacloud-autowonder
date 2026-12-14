@@ -4,9 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 单目标复制事务内创建的事务外资源台账：事务提交时无需处理，
- * 事务回滚时由编排层按台账补偿（对象存储尽力删除；本地加密密文随数据库事务回滚，无远端凭证资源需要删除）。
- * 台账只保存引用名与 ossRef，不保存任何明文凭证。
+ * Ledger of resources created outside the transaction during a single-target copy: nothing to do on commit;
+ * on rollback the orchestration layer compensates according to the ledger (best-effort object-storage deletion;
+ * locally encrypted ciphertext rolls back with the database transaction, so no remote credential resources need deletion).
+ * The ledger stores only reference labels and ossRef, never any plaintext credentials.
  */
 public class SquadCopyResourceLedger {
 

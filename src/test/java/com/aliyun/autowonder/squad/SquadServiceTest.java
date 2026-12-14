@@ -53,13 +53,13 @@ class SquadServiceTest {
     @Test
     void create_inserts_squad() {
         CreateSquadRequest req = new CreateSquadRequest();
-        req.setName("开发小队");
-        req.setDescription("负责核心功能");
+        req.setName("Development squad");
+        req.setDescription("Responsible for core features");
 
         SquadVO vo = service.create(req, 100L, 7L);
-        assertEquals("开发小队", vo.getName());
+        assertEquals("Development squad", vo.getName());
         verify(squadDao).insert(argThat((SquadDO s) ->
-                s.getTenantId() == 100L && "开发小队".equals(s.getName())));
+                s.getTenantId() == 100L && "Development squad".equals(s.getName())));
     }
 
     @Test
@@ -117,7 +117,7 @@ class SquadServiceTest {
 
         SdlcDO flow = new SdlcDO();
         flow.setId(30L);
-        flow.setName("全栈交付");
+        flow.setName("Full-stack delivery");
         flow.setWorkType("REQ");
         flow.setStatus("ENABLED");
         when(sdlcDao.listByIds(any())).thenReturn(List.of(flow));
@@ -132,7 +132,7 @@ class SquadServiceTest {
 
         assertEquals(1, vo.getSdlcs().size());
         assertEquals(30L, vo.getSdlcs().get(0).getId());
-        assertEquals("全栈交付", vo.getSdlcs().get(0).getName());
+        assertEquals("Full-stack delivery", vo.getSdlcs().get(0).getName());
         assertEquals("REQ", vo.getSdlcs().get(0).getWorkType());
         assertEquals("ENABLED", vo.getSdlcs().get(0).getStatus());
 
@@ -254,7 +254,7 @@ class SquadServiceTest {
         SquadDO squad = new SquadDO();
         squad.setId(10L);
         squad.setTenantId(100L);
-        squad.setName("交付小队");
+        squad.setName("Delivery squad");
         squad.setVersion(0);
         when(squadDao.list(0, 20)).thenReturn(List.of(squad));
 
@@ -394,47 +394,47 @@ class SquadServiceTest {
         when(memberDao.listBySquad(10L)).thenReturn(List.of(m1, m2));
         AgentDO agent = new AgentDO();
         agent.setId(1L);
-        agent.setName("测试Agent");
+        agent.setName("Test Agent");
         agent.setOnlineVersionId(100L);
         AgentDO agent2 = new AgentDO();
         agent2.setId(2L);
-        agent2.setName("测试Agent2");
+        agent2.setName("Test Agent2");
         agent2.setOnlineVersionId(101L);
         when(agentDao.listByIds(100L, List.of(1L, 2L))).thenReturn(List.of(agent, agent2));
         AgentVersionDO ver = new AgentVersionDO();
         ver.setId(100L);
         ver.setRoleName("前端开发工程师");
         ver.setRoleCode("DEVELOPER");
-        ver.setResponsibilities("负责前端页面实现和接口联调");
+        ver.setResponsibilities("Responsible for frontend page implementation and API integration");
         ver.setSdlcId(200L);
         AgentVersionDO ver2 = new AgentVersionDO();
         ver2.setId(101L);
         ver2.setRoleName("测试工程师");
         ver2.setRoleCode("QA");
-        ver2.setResponsibilities("负责测试验证");
+        ver2.setResponsibilities("Responsible for test verification");
         ver2.setSdlcId(200L);
         when(agentVersionDao.listByIds(eq(100L), anySet())).thenReturn(List.of(ver, ver2));
         SdlcDO sdlc = new SdlcDO();
         sdlc.setId(200L);
-        sdlc.setName("前端标准流");
+        sdlc.setName("Frontend standard flow");
         when(sdlcDao.findById(200L)).thenReturn(sdlc);
         SdlcStepDO step1 = new SdlcStepDO();
         step1.setId(201L);
         step1.setSdlcId(200L);
         step1.setStepOrder(1);
-        step1.setName("需求澄清");
+        step1.setName("Requirement clarification");
         step1.setHandlerType("AGENT");
         step1.setHandlerRoleRef("PM_PRODUCT");
         SdlcStepDO step2 = new SdlcStepDO();
         step2.setId(202L);
         step2.setSdlcId(200L);
         step2.setStepOrder(2);
-        step2.setName("开发实现");
+        step2.setName("Development implementation");
         step2.setHandlerType("AGENT");
         step2.setHandlerRoleRef("DEVELOPER");
         when(sdlcStepDao.listBySdlc(200L)).thenReturn(List.of(step2, step1));
         when(executorDao.listByAgentIds(100L, List.of(1L, 2L)))
-                .thenReturn(List.of(squadExecutor(91L, 1L, "测试Agent"), squadExecutor(92L, 2L, "测试Agent2")));
+                .thenReturn(List.of(squadExecutor(91L, 1L, "Test Agent"), squadExecutor(92L, 2L, "Test Agent2")));
         when(executorRegistry.isOnline(91L)).thenReturn(true);
 
         List<SquadMemberVO> result = service.listMembers(10L, 100L);
@@ -442,16 +442,16 @@ class SquadServiceTest {
         assertEquals(1L, result.get(0).getAgentId());
         assertTrue(result.get(0).isExecutorOnline());
         assertFalse(result.get(1).isExecutorOnline());
-        assertEquals("测试Agent", result.get(0).getAgentName());
+        assertEquals("Test Agent", result.get(0).getAgentName());
         assertEquals("DEVELOPER", result.get(0).getRoleCode());
         assertEquals("前端开发工程师", result.get(0).getRoleName());
-        assertEquals("负责前端页面实现和接口联调", result.get(0).getResponsibilities());
+        assertEquals("Responsible for frontend page implementation and API integration", result.get(0).getResponsibilities());
         assertEquals(200L, result.get(0).getSdlcId());
-        assertEquals("前端标准流", result.get(0).getSdlcName());
+        assertEquals("Frontend standard flow", result.get(0).getSdlcName());
         assertEquals(2, result.get(0).getSdlcSteps().size());
-        assertEquals("需求澄清", result.get(0).getSdlcSteps().get(0).getName());
-        assertEquals("开发实现", result.get(0).getSdlcSteps().get(1).getName());
-        assertEquals("前端标准流", result.get(1).getSdlcName());
+        assertEquals("Requirement clarification", result.get(0).getSdlcSteps().get(0).getName());
+        assertEquals("Development implementation", result.get(0).getSdlcSteps().get(1).getName());
+        assertEquals("Frontend standard flow", result.get(1).getSdlcName());
         verify(sdlcDao, times(1)).findById(200L);
         verify(sdlcStepDao, times(1)).listBySdlc(200L);
     }

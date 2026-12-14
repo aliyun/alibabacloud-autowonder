@@ -19,11 +19,11 @@ function buildAction(overrides: Partial<LiveActivityAction> = {}): LiveActivityA
     eventTime: '2026-09-02T10:00:00Z',
     eventType: 'step.started',
     actionType: 'SDLC_STEP',
-    summary: '开始编码实现',
+    summary: 'Starting coding implementation',
     status: 'RUNNING',
     stepId: 100,
     stepKey: 'coding',
-    stepName: '编码实现',
+    stepName: 'Coding implementation',
     agentId: 5,
     dispatchId: 10,
     attempt: 1,
@@ -52,7 +52,7 @@ describe('LiveActivityPanel', () => {
     });
     render(<LiveActivityPanel dispatchId={10} />);
     expect(screen.getByTestId('live-activity-awaiting')).toBeTruthy();
-    expect(screen.getByText(/正在等待 Agent 上报实时动作/)).toBeTruthy();
+    expect(screen.getByText(/Waiting for the agent to report live activity/)).toBeTruthy();
   });
 
   it('shows loading spinner initially', () => {
@@ -61,23 +61,23 @@ describe('LiveActivityPanel', () => {
       truncated: false, awaitingRuntime: false, loading: true, error: null,
     });
     render(<LiveActivityPanel dispatchId={10} />);
-    expect(screen.getByText(/加载实时动态/)).toBeTruthy();
+    expect(screen.getByText(/Loading live activity/)).toBeTruthy();
   });
 
   it('renders current action prominently', () => {
-    const action = buildAction({ summary: '正在执行测试' });
+    const action = buildAction({ summary: 'Running tests' });
     mockUseLiveActivity.mockReturnValue({
       actions: [action], currentAction: action, lastUpdatedAt: '2026-09-02T10:00:00Z',
       lastSeq: 1, truncated: false, awaitingRuntime: false, loading: false, error: null,
     });
     render(<LiveActivityPanel dispatchId={10} />);
     expect(screen.getByTestId('live-activity-panel')).toBeTruthy();
-    expect(screen.getByTestId('live-activity-current').textContent).toContain('正在执行测试');
+    expect(screen.getByTestId('live-activity-current').textContent).toContain('Running tests');
   });
 
   it.each([
-    ['RECOVERING', '执行器正在恢复任务'],
-    ['UNKNOWN', '执行器连接状态暂不可确认，等待恢复'],
+    ['RECOVERING', 'The executor is recovering this task'],
+    ['UNKNOWN', 'Executor connection status is unavailable; waiting for recovery'],
   ] as const)('shows %s health instead of a stale running action', (runtimeState, message) => {
     const action = buildAction();
     mockUseLiveActivity.mockReturnValue({
@@ -114,20 +114,20 @@ describe('LiveActivityPanel', () => {
       lastSeq: 1, truncated: false, awaitingRuntime: false, loading: false, error: null,
     });
     render(<LiveActivityPanel dispatchId={10} />);
-    expect(screen.getByTestId('live-activity-updated').textContent).toContain('最近更新于');
+    expect(screen.getByTestId('live-activity-updated').textContent).toContain('Last updated');
   });
 
   it('renders action timeline in collapse', () => {
     const actions = [
-      buildAction({ eventId: 'e1', seq: 1, summary: '准备上下文' }),
-      buildAction({ eventId: 'e2', seq: 2, summary: '开始编码', actionType: 'SDLC_STEP' }),
+      buildAction({ eventId: 'e1', seq: 1, summary: 'Preparing context' }),
+      buildAction({ eventId: 'e2', seq: 2, summary: 'Starting coding', actionType: 'SDLC_STEP' }),
     ];
     mockUseLiveActivity.mockReturnValue({
       actions, currentAction: actions[1], lastUpdatedAt: '2026-09-02T10:00:00Z',
       lastSeq: 2, truncated: false, awaitingRuntime: false, loading: false, error: null,
     });
     render(<LiveActivityPanel dispatchId={10} />);
-    expect(screen.getByText(/近期动作（2）/)).toBeTruthy();
+    expect(screen.getByText(/Recent actions \(2\)/)).toBeTruthy();
   });
 
   it('shows only the newest five actions while collapsed', () => {
@@ -153,7 +153,7 @@ describe('LiveActivityPanel', () => {
       truncated: false, awaitingRuntime: false, loading: false, error: null,
     });
     render(<LiveActivityPanel dispatchId={10} />);
-    for (const label of ['Skill 加载', 'Plugin 加载', 'MCP 加载', 'Skill 调用', 'MCP 调用']) {
+    for (const label of ['Skill loading', 'Plugin loading', 'MCP loading', 'Skill call', 'MCP call']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
   });
@@ -165,7 +165,7 @@ describe('LiveActivityPanel', () => {
       lastSeq: 5, truncated: true, awaitingRuntime: false, loading: false, error: null,
     });
     render(<LiveActivityPanel dispatchId={10} />);
-    expect(screen.getByText(/已裁剪/)).toBeTruthy();
+    expect(screen.getByText(/Trimmed/)).toBeTruthy();
   });
 
   it('does not keep waiting after terminal failure even if the server awaiting flag is stale', () => {
@@ -179,7 +179,7 @@ describe('LiveActivityPanel', () => {
   });
 
   it('does not show awaiting for completed dispatch with history', () => {
-    const actions = [buildAction({ status: 'COMPLETED', summary: '执行完成' })];
+    const actions = [buildAction({ status: 'COMPLETED', summary: 'Execution completed' })];
     mockUseLiveActivity.mockReturnValue({
       actions, currentAction: null, lastUpdatedAt: '2026-09-02T10:00:00Z',
       lastSeq: 1, truncated: false, awaitingRuntime: false, loading: false, error: null,
@@ -194,24 +194,24 @@ describe('LiveActivityPanel', () => {
     mockUseLiveActivity.mockReturnValue({ actions: [action], currentAction: action,
       lastUpdatedAt: null, lastSeq: 1, truncated: false, awaitingRuntime: false, loading: false, error: null });
     const view = render(<LiveActivityPanel dispatchId={10} summaryOnly />);
-    expect(screen.getByTestId('live-activity-current')).toHaveTextContent('MCP 调用 · autowonder.get_dispatch_turn');
+    expect(screen.getByTestId('live-activity-current')).toHaveTextContent('MCP call · autowonder.get_dispatch_turn');
     expect(screen.getByTestId('live-activity-current')).not.toHaveTextContent('OUTPUT TRUNCATED');
-    expect(screen.getByText('失败')).toBeInTheDocument();
+    expect(screen.getByText('Failed')).toBeInTheDocument();
     view.rerender(<LiveActivityPanel dispatchId={10} />);
     expect(screen.getByTestId('live-activity-current')).toHaveTextContent(action.summary!);
   });
 
   it('keeps the compact health notice, latest action and updated stamp together', () => {
-    const action = buildAction({ actionType: 'MCP_CALL', summaryTarget: 'autowonder.get_dispatch_turn', summary: '调用轨迹' });
+    const action = buildAction({ actionType: 'MCP_CALL', summaryTarget: 'autowonder.get_dispatch_turn', summary: 'Call trace' });
     mockUseLiveActivity.mockReturnValue({
       actions: [action], currentAction: action, lastUpdatedAt: '2026-09-02T10:00:00Z',
       lastSeq: 1, truncated: false, awaitingRuntime: false, loading: false, error: null,
       runtimeState: 'RECOVERING',
     });
     render(<LiveActivityPanel dispatchId={10} summaryOnly />);
-    expect(screen.getByTestId('live-activity-health')).toHaveTextContent('执行器正在恢复任务');
-    expect(screen.getByTestId('live-activity-current')).toHaveTextContent('MCP 调用 · autowonder.get_dispatch_turn');
-    expect(screen.getByTestId('live-activity-updated')).toHaveTextContent('最近更新于');
+    expect(screen.getByTestId('live-activity-health')).toHaveTextContent('The executor is recovering this task');
+    expect(screen.getByTestId('live-activity-current')).toHaveTextContent('MCP call · autowonder.get_dispatch_turn');
+    expect(screen.getByTestId('live-activity-updated')).toHaveTextContent('Last updated');
   });
 
 });

@@ -68,8 +68,8 @@ class DispatchUsageReportIntegrationTest {
     }
 
     /**
-     * CR-B1 的 "timed_out + 上传成功 + 多 step 同 model" 交错：TIMEOUT 不被 fence，
-     * usage.json 已按 artifact 入库；随后到达的仅用量补发必须复用同一批 per-step 行。
+     * CR-B1 "timed_out + successful upload + multiple steps sharing one model" interleaving: TIMEOUT is not fenced,
+     * and usage.json has already been persisted via the artifact; a later usage-only redelivery must reuse the same per-step rows.
      */
     @Test
     void artifactDeliveryKeepsPerStepRowsAndInterleavedUsageReportAddsNoRows() throws Exception {
@@ -100,7 +100,7 @@ class DispatchUsageReportIntegrationTest {
         }
     }
 
-    /** 先经仅用量端点、后收到 artifact 入库时，仍保持每个 step 单行且合计不变。 */
+    /** When the usage-only endpoint runs first and the artifact is persisted afterwards, each step still keeps a single row and the totals stay unchanged. */
     @Test
     void usageReportBeforeArtifactDeliveryKeepsSingleRowPerStep() throws Exception {
         DriverManagerDataSource ds = newDataSource();

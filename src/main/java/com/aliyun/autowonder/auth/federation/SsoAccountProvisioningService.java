@@ -15,10 +15,13 @@ import java.security.SecureRandom;
 import java.util.Date;
 
 /**
- * 首次 SSO 登录的开通编排：创建无本地密码的普通账号并建立企业身份绑定，两步在同一事务内完成。
- * 连接配置了用户名声明时，账号 username 取映射值；开启同名账号自动绑定时，只绑定尚未被任何
- * SSO 身份占用、用户名精确匹配且状态正常的本地账号，冲突一律拒绝而不是覆盖。
- * 不调用普通注册流程（因此没有首个管理员初始化），不创建工作空间成员关系，也不按邮箱合并账号。
+ * Provisioning orchestration for first SSO login: creates a regular account without a local password and
+ * establishes the enterprise identity binding, both steps in the same transaction. When the connection
+ * configures a username claim, the account username takes the mapped value; when same-username auto-binding
+ * is enabled, only local accounts that are not yet occupied by any SSO identity, whose username matches
+ * exactly, and whose status is normal are bound; conflicts are always rejected rather than overwritten.
+ * Does not call the regular registration flow (so there is no first-admin initialization), does not create
+ * workspace memberships, and does not merge accounts by email.
  */
 @Service
 public class SsoAccountProvisioningService {
@@ -43,15 +46,17 @@ public class SsoAccountProvisioningService {
     }
 
     /**
-     * 无绑定首登的解析结果：binding 为 null 表示当前连接既不允许自动建号也无同名账号可绑定，
-     * 调用方应改为签发手动绑定票据。created 表示本次是否新建了账号。
+     * Resolution result of a first login without a binding: binding being null means the current connection
+     * neither allows auto-provisioning nor has a same-username account to bind, and the caller should issue
+     * a manual binding ticket instead. created indicates whether an account was newly created this time.
      */
     public record ProvisionOutcome(FederatedIdentityDO binding, boolean created) {
     }
 
     /**
-     * 并发首次登录时唯一键兜底：竞争失败方以 {@link ProvisionRaceException} 结束并整体回滚，
-     * 不会留下没有绑定的孤立账号；调用方回读胜出方已建立的绑定。
+     * Unique-key fallback for concurrent first logins: the losing side ends with {@link ProvisionRaceException}
+     * and rolls back entirely, leaving no orphan account without a binding; the caller reads back the binding
+     * established by the winner.
      */
     @Transactional
     public ProvisionOutcome provision(ExternalIdentity identity, FederationConnectionDO connection) {
@@ -77,13 +82,15 @@ public class SsoAccountProvisioningService {
         return new ProvisionOutcome(bind(identity, resolved.user().getId()), resolved.created());
     }
 
-    /** 建号结果：created=false 表示写库时撞上了并发创建的同名账号并复用了它。 */
+    /** Account creation result: created=false means the write hit a concurrently created same-username account and reused it. */
     private record ResolvedUser(UserDO user, boolean created) {
     }
 
     /**
-     * 解析并校验用户名映射：未配置用户名声明时返回 null（沿用旧的随机用户名建号行为）；
-     * 已配置但取值为空、超长、使用保留前缀或含控制字符时明确报错，不静默随机建号、不截断。
+     * Resolves and validates the username mapping: returns null when no username claim is configured
+     * (keeping the legacy random-username account creation behavior); when configured but the value is
+     * empty, too long, uses a reserved prefix, or contains control characters, fails explicitly instead of
+     * silently creating a random account or truncating.
      */
     private String mappedUsername(ExternalIdentity identity, FederationConnectionDO connection) {
         String claim = connection == null ? null : trimToNull(connection.getUsernameClaim());
@@ -94,7 +101,7 @@ public class SsoAccountProvisioningService {
         if (value == null) {
             throw mappingInvalid(connection, "username claim " + claim + " is missing from the assertion");
         }
-        // 软删除会把本地用户名改写为 #deleted-{id}，映射值不得落入该保留命名空间。
+        // Soft deletion rewrites the local username to #deleted-{id}; the mapped value must not fall into that reserved namespace.
         if (value.startsWith(UserService.RESERVED_USERNAME_PREFIX)) {
             throw mappingInvalid(connection, "username claim value uses the reserved prefix");
         }
@@ -110,7 +117,7 @@ public class SsoAccountProvisioningService {
         return value;
     }
 
-    /** 沿用旧行为：生成随机 sso_ 用户名；用户名碰撞换值重试，邮箱冲突留空继续。 */
+    /** Keeps the legacy behavior: generate a random sso_ username; retry with a new value on username collision, and continue with an empty email on email conflict. */
     private ResolvedUser createGeneratedUser(ExternalIdentity identity) {
         String nickname = normalize(identity.displayName(), MAX_NICKNAME_LENGTH);
         String email = normalize(identity.email(), MAX_EMAIL_LENGTH);
@@ -122,11 +129,11 @@ public class SsoAccountProvisioningService {
                 return new ResolvedUser(user, true);
             } catch (DuplicateKeyException e) {
                 if (userDao.findByUsername(username) != null) {
-                    // 用户名碰撞：换一个生成值重试。
+                    // Username collision: retry with a different generated value.
                     continue;
                 }
                 if (email != null) {
-                    // 邮箱唯一键冲突：邮箱留空不阻断开通，也不合并账号。
+                    // Email unique-key conflict: leave the email empty without blocking provisioning, and do not merge accounts.
                     email = null;
                     continue;
                 }
@@ -137,8 +144,10 @@ public class SsoAccountProvisioningService {
     }
 
     /**
-     * 按映射值创建账号：用户名冲突时，若连接允许按用户名绑定则绑定该账号（并发场景下的合法匹配），
-     * 否则明确报冲突；邮箱冲突时保留账号但不写入被占用邮箱，并留下可诊断日志。
+     * Creates an account from the mapped value: on username conflict, bind that account if the connection
+     * allows binding by username (a legitimate match in concurrent scenarios), otherwise report the conflict
+     * explicitly; on email conflict, keep the account but do not write the occupied email, and leave a
+     * diagnosable log.
      */
     private ResolvedUser createMappedUser(ExternalIdentity identity, String mappedUsername,
                                           FederationConnectionDO connection) {
@@ -174,10 +183,13 @@ public class SsoAccountProvisioningService {
     }
 
     /**
-     * 同名自动绑定的统一准入：状态/权限 → 用户名精确匹配 → 加锁复查已有身份绑定。
-     * <p>数据库用户名唯一键在常见排序规则下不区分大小写，映射值只是大小写不同也视为被占用，
-     * 不得借此绑定另一个人的账号。锁定目标账号行后再做加锁读，可让并发首次绑定串行化：
-     * 先提交的绑定对后到者可见，第二个身份得到明确的冲突结果而不是共享同一账号。
+     * Unified admission for same-username auto-binding: status/permissions → exact username match → locking
+     * re-check of existing identity bindings.
+     * <p>The database username unique key is case-insensitive under common collations, so a mapped value
+     * differing only in case is also considered occupied and must not be used to bind someone else's account.
+     * Locking the target account row before the locking read serializes concurrent first bindings: the binding
+     * committed first is visible to later arrivals, and the second identity gets an explicit conflict result
+     * instead of sharing the same account.
      */
     private void requireAutoBindable(FederationConnectionDO connection, UserDO candidate,
                                      String mappedUsername) {
@@ -200,8 +212,9 @@ public class SsoAccountProvisioningService {
     }
 
     /**
-     * 自动绑定只面向普通正常账号：停用、软删除、待审与高权限账号一律拒绝，
-     * 这些账号仍可通过账号密码手动绑定路径认领该企业身份。
+     * Auto-binding targets only regular normal accounts: disabled, soft-deleted, pending-review, and
+     * privileged accounts are all rejected; those accounts can still claim the enterprise identity via
+     * the manual account-password binding path.
      */
     private void requireBindable(FederationConnectionDO connection, UserDO user) {
         if (Integer.valueOf(1).equals(user.getIsDeleted())) {
@@ -247,10 +260,10 @@ public class SsoAccountProvisioningService {
         user.setUsername(username);
         user.setNickname(nickname);
         user.setEmail(email);
-        // 纯 SSO 账号不设置本地密码。
+        // Pure SSO accounts do not set a local password.
         user.setPasswordHash(null);
         user.setStatus(0);
-        // 与 V083 的 NOT NULL DEFAULT 0 对齐：insert 显式绑定该列，缺省会写入 NULL 并违反约束。
+        // Aligned with V083's NOT NULL DEFAULT 0: the insert binds this column explicitly, otherwise NULL would be written and violate the constraint.
         user.setVerificationInvalidated(0);
         return user;
     }
@@ -303,7 +316,7 @@ public class SsoAccountProvisioningService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    /** 同一外部身份并发首次登录的竞争失败方：调用方回读已建立的绑定或按身份冲突处理。 */
+    /** The losing side of concurrent first logins for the same external identity: the caller reads back the established binding or treats it as an identity conflict. */
     public static class ProvisionRaceException extends RuntimeException {
         private static final long serialVersionUID = 1L;
 

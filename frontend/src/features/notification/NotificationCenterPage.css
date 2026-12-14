@@ -1,10 +1,12 @@
-/* 原型 17 通知列表：二行式（左列标题/摘要，右侧「时间 + 操作」整组垂直居中）。
- * 用户明确不要外层卡片框，列表直接平铺在内容框架内，只保留行间分割线。 */
+/* Prototype 17 notification list: two-line layout (title/summary in the left column,
+ * the "time + actions" group on the right vertically centered as a whole).
+ * The user explicitly does not want an outer card frame; the list lies flat inside the
+ * content frame, keeping only row separators. */
 .ntf-list .ant-list-item.ntf-item {
   display: flex;
   align-items: center;
   gap: 10px;
-  /* 无外层框后去掉左右内缩，内容与页头/页签左对齐 */
+  /* With no outer frame, drop the horizontal inset so content aligns with the page header/tabs */
   padding: 10px 0;
   border-bottom: 1px solid var(--aw-border);
   cursor: pointer;
@@ -30,7 +32,7 @@
   flex-shrink: 0;
 }
 
-/* 长标题单行省略，完整标题与正文在详情弹窗里查看 */
+/* Long titles truncate to one line with an ellipsis; the full title and body are shown in the detail modal */
 .ntf-title {
   min-width: 0;
   font-size: 13px;
@@ -81,7 +83,8 @@
   white-space: nowrap;
 }
 
-/* 右侧整组：时间与操作同一水平线，整体随行垂直居中；操作列定宽保证跨行右缘一致 */
+/* Right-side group: time and actions share one horizontal line, vertically centered with the row;
+ * a fixed-width actions column keeps the right edge consistent across rows */
 .ntf-side {
   flex-shrink: 0;
   display: inline-flex;
@@ -106,7 +109,7 @@
   align-items: center;
 }
 
-/* 窄视口：右侧改为「时间在上、操作在下」的右对齐列 */
+/* Narrow viewport: the right side becomes a right-aligned column with time on top and actions below */
 @media (max-width: 900px) {
   .ntf-side {
     flex-direction: column;
@@ -115,7 +118,7 @@
   }
 }
 
-/* 「···」行内操作入口：跟时间同一水平线，低频操作展开到菜单里 */
+/* "···" inline actions entry: on the same horizontal line as the time; low-frequency actions expand into a menu */
 .ntf-more {
   display: inline-flex;
   align-items: center;
@@ -150,7 +153,8 @@
   outline-offset: 1px;
 }
 
-/* 通知详情弹窗：沿用仓库既有弹窗规范（content 去默认内距、头部满宽分割线、正文区滚动） */
+/* Notification detail modal: follows the repo's existing modal conventions (content drops default padding,
+ * full-width header separator, scrolling body area) */
 .ntf-detail-modal .ant-modal-content {
   display: flex;
   flex-direction: column;

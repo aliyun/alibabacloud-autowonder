@@ -27,7 +27,7 @@ function ok(data: unknown) {
   return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data });
 }
 
-function conversationPayload(id = 1, content = '历史提问') {
+function conversationPayload(id = 1, content = 'Historical question') {
   return {
     id,
     agentId: 42,
@@ -59,7 +59,7 @@ function mockBackend(conversations = [conversationPayload()]) {
   submittedContents = [];
   server.use(
     http.get('/api/squads', () => ok({
-      list: [{ id: 9, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }],
+      list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }],
       total: 1, pageNum: 1, pageSize: 100,
     })),
     http.get('/api/squads/:squadId/members', () =>
@@ -75,7 +75,7 @@ function mockBackend(conversations = [conversationPayload()]) {
         return ok(null);
       }),
   );
-  // 进入面板会先解析「最近一次会话」：默认无记录，既有用例走本地预填链路。
+  // Entering the panel first resolves the "latest conversation": by default there is no record, so existing cases go through the local prefill path.
   mockLatestClarificationConversation();
 }
 
@@ -101,7 +101,7 @@ function renderPanel(props: PanelProps = {}) {
   return {
     view,
     queryClient,
-    // RightPanel 切全屏走的是同一个实例的 prop 变化，用 rerender 复现
+    // RightPanel fullscreen switching is a prop change on the same instance; reproduce it with rerender
     rerenderWith: (override: PanelProps) => act(() => updatePanelProps(override)),
   };
 }
@@ -110,8 +110,8 @@ function sendModeEntry() {
   return screen.getByTestId('clarification-send-mode-select');
 }
 
-/** 入口自身要「标明当前模式」（AC-03），所以断言精确相等：
- *  '回车发送' 是 'Shift+回车发送' 的子串，用 toContain 会让默认态误判成已切换。 */
+/** The entry itself must "indicate the current mode" (AC-03), so assert exact equality:
+ *  'Enter to send' is a substring of 'Shift+Enter to send'; toContain would misread the default state as switched. */
 function currentSendModeLabel() {
   return sendModeEntry().textContent?.trim() ?? '';
 }
@@ -123,16 +123,16 @@ async function chooseSendMode(label: string) {
 
 async function openPanel(props: PanelProps = {}) {
   const panel = renderPanel(props);
-  const textarea = await screen.findByPlaceholderText('输入消息...');
+  const textarea = await screen.findByPlaceholderText('Enter a message...');
   return { ...panel, textarea };
 }
 
-/** 聚焦发生在 requestAnimationFrame 里，等一拍再断言。 */
+/** Focus happens inside requestAnimationFrame; wait a beat before asserting. */
 async function settle() {
   await new Promise((resolve) => { setTimeout(resolve, 50); });
 }
 
-describe('需求澄清面板自动聚焦（FR-001~FR-004）', () => {
+describe('Clarification panel auto-focus (FR-001~FR-004)', () => {
   beforeEach(() => {
     resetUserSettingStore();
     writeClarificationPrefill('100', { squadId: 9, agentId: 42 });
@@ -143,59 +143,59 @@ describe('需求澄清面板自动聚焦（FR-001~FR-004）', () => {
     vi.restoreAllMocks();
   });
 
-  it('AC-01: 进入非全屏面板后输入框自动获得焦点，不需要用户再点一次', async () => {
+  it('AC-01: the input auto-focuses after entering the non-fullscreen panel, without another user click', async () => {
     mockBackend();
     await openPanel();
 
     await waitForComposerFocus({ focused: true });
   });
 
-  it('AC-02: 全屏模式进入后同样自动聚焦', async () => {
+  it('AC-02: entering fullscreen mode also auto-focuses', async () => {
     mockBackend();
     await openPanel({ fullscreen: true });
 
     await waitForComposerFocus({ focused: true });
   });
 
-  it('AC-02: 由非全屏切入全屏时重新聚焦（RightPanel 复用同一实例，不会重新挂载）', async () => {
+  it('AC-02: switching from non-fullscreen to fullscreen refocuses (RightPanel reuses the same instance, no remount)', async () => {
     mockBackend();
     const { rerenderWith, textarea } = await openPanel();
     await waitForComposerFocus({ focused: true });
     const editor = document.querySelector('.ProseMirror');
-    await typeComposer('全屏切换保留 **草稿**');
+    await typeComposer('Fullscreen switch keeps the **draft**');
 
     await act(async () => { (document.activeElement as HTMLElement | null)?.blur(); });
     await waitForComposerFocus({ focused: false });
 
     rerenderWith({ fullscreen: true });
     expect(document.querySelector('.ProseMirror')).toBe(editor);
-    expect(textarea).toHaveValue('全屏切换保留 **草稿**');
+    expect(textarea).toHaveValue('Fullscreen switch keeps the **draft**');
     expect(screen.getByTestId('clarification-composer-mirror')).toBe(textarea);
     await waitForComposerFocus({ focused: true });
   });
 
-  it('FR-003: 切换会话不会把焦点抢回输入框', async () => {
-    mockBackend([conversationPayload(202, '最新会话消息'), conversationPayload(101, '历史会话消息')]);
+  it('FR-003: switching conversations does not steal focus back to the input', async () => {
+    mockBackend([conversationPayload(202, 'Latest conversation message'), conversationPayload(101, 'Historical conversation message')]);
     await openPanel();
     await waitForComposerFocus({ focused: true });
-    expect(await screen.findByText('最新会话消息')).toBeInTheDocument();
+    expect(await screen.findByText('Latest conversation message')).toBeInTheDocument();
 
-    // 用户已经把焦点移到别处（例如去点消息上的复制按钮）
+    // The user has moved focus elsewhere (e.g. to click the copy button on a message)
     await act(async () => { (document.activeElement as HTMLElement | null)?.blur(); });
 
     const selector = screen.getByTestId('clarification-conversation-select');
     fireEvent.mouseDown(within(selector).getByRole('combobox'));
-    fireEvent.click(await screen.findByText(/会话 #101/));
-    expect(await screen.findByText('历史会话消息')).toBeInTheDocument();
+    fireEvent.click(await screen.findByText(/Conversation #101/));
+    expect(await screen.findByText('Historical conversation message')).toBeInTheDocument();
 
     await settle();
-    expect(screen.getByPlaceholderText('输入消息...')).not.toHaveFocus();
+    expect(screen.getByPlaceholderText('Enter a message...')).not.toHaveFocus();
   });
 
-  it('FR-004: 输入行还在禁用态时不聚焦，等它真正可用后才把光标交过去', async () => {
+  it('FR-004: no focus while the input row is still disabled; hand the cursor over only once it is truly usable', async () => {
     mockBackend();
     let payload = {
-      ...conversationPayload(1, '正在回复'),
+      ...conversationPayload(1, 'Reply in progress'),
       processingStatus: 'PROCESSING' as string | null,
       processingTurnId: 11 as number | null,
     };
@@ -217,7 +217,7 @@ describe('需求澄清面板自动聚焦（FR-001~FR-004）', () => {
   });
 });
 
-describe('需求澄清面板发送方式（FR-005~FR-010 / AC-03~AC-07）', () => {
+describe('Clarification panel send mode (FR-005~FR-010 / AC-03~AC-07)', () => {
   beforeEach(() => {
     resetUserSettingStore();
     writeClarificationPrefill('100', { squadId: 9, agentId: 42 });
@@ -228,87 +228,87 @@ describe('需求澄清面板发送方式（FR-005~FR-010 / AC-03~AC-07）', () =
     vi.restoreAllMocks();
   });
 
-  it('AC-03+FR-006: 输入框旁的入口标明当前模式，默认是 Shift+回车发送', async () => {
+  it('AC-03+FR-006: the entry beside the input indicates the current mode; the default is Shift+Enter to send', async () => {
     mockBackend();
     await openPanel();
 
     expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS['shift-enter']);
   });
 
-  it('AC-04: 默认模式下回车只换行不发送，Shift+回车发送且不注入换行', async () => {
+  it('AC-04: in the default mode Enter only inserts a newline; Shift+Enter sends without injecting a newline', async () => {
     mockBackend();
     const { textarea } = await openPanel();
 
-    await typeComposer('第一行');
+    await typeComposer('First line');
     pressComposerKey({ key: 'Enter' });
     await settle();
     expect(submittedContents).toEqual([]);
-    expect(textarea).toHaveValue('第一行');
+    expect(textarea).toHaveValue('First line');
 
     pressComposerKey({ key: 'Enter', shiftKey: true });
-    await waitFor(() => expect(submittedContents).toEqual(['第一行']));
-    // 发送即清空输入框，说明 Shift+回车没有被当成换行注入内容
+    await waitFor(() => expect(submittedContents).toEqual(['First line']));
+    // Sending clears the input, proving Shift+Enter was not injected into the content as a newline
     expect(textarea).toHaveValue('');
   });
 
-  it('AC-05: 切换为回车发送后，回车发送、Shift+回车换行', async () => {
+  it('AC-05: after switching to Enter to send, Enter sends and Shift+Enter inserts a newline', async () => {
     mockBackend();
     const { textarea } = await openPanel();
 
     await chooseSendMode(SEND_MODE_LABELS.enter);
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS.enter));
 
-    await typeComposer('走回车');
+    await typeComposer('Via Enter');
     pressComposerKey({ key: 'Enter', shiftKey: true });
     await settle();
     expect(submittedContents).toEqual([]);
-    expect(textarea).toHaveValue('走回车');
+    expect(textarea).toHaveValue('Via Enter');
 
     pressComposerKey({ key: 'Enter' });
-    await waitFor(() => expect(submittedContents).toEqual(['走回车']));
+    await waitFor(() => expect(submittedContents).toEqual(['Via Enter']));
   });
 
-  it('FR-007: 回车发送模式下输入法组合期的回车仍然不发送', async () => {
+  it('FR-007: in Enter-to-send mode, Enter during IME composition still does not send', async () => {
     seedUserSetting(CLARIFICATION_SEND_MODE_KEY, '"enter"');
     mockBackend();
     const { textarea } = await openPanel();
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS.enter));
 
-    await typeComposer('候选词');
+    await typeComposer('Candidate word');
     const pm = () => document.querySelector('.ProseMirror') as HTMLElement;
     fireEvent.compositionStart(pm());
-    // jsdom 的 KeyboardEvent 不带 isComposing，构造后手工补上（等价于 IME 组合期的回车）
+    // jsdom's KeyboardEvent has no isComposing; add it manually after construction (equivalent to Enter during IME composition)
     const composingEnter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
     Object.defineProperty(composingEnter, 'isComposing', { value: true });
     pm().dispatchEvent(composingEnter);
     await settle();
     expect(submittedContents).toEqual([]);
-    expect(textarea).toHaveValue('候选词');
+    expect(textarea).toHaveValue('Candidate word');
 
     fireEvent.compositionEnd(pm());
     pressComposerKey({ key: 'Enter' });
-    await waitFor(() => expect(submittedContents).toEqual(['候选词']));
+    await waitFor(() => expect(submittedContents).toEqual(['Candidate word']));
   });
 
-  it('AC-06/AC-07: 切换写入用户级偏好，重新挂载面板后偏好保持', async () => {
+  it('AC-06/AC-07: switching writes the user-level preference; the preference survives a panel remount', async () => {
     mockBackend();
     const first = await openPanel();
     await chooseSendMode(SEND_MODE_LABELS.enter);
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS.enter));
 
-    // 模拟刷新页面 / 换设备：全新 QueryClient，只能靠服务端存的偏好恢复
+    // Simulate a page refresh / device switch: a brand-new QueryClient can only restore from the server-stored preference
     first.view.unmount();
     await openPanel();
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS.enter));
 
-    await typeComposer('刷新后');
+    await typeComposer('After refresh');
     pressComposerKey({ key: 'Enter' });
-    await waitFor(() => expect(submittedContents).toEqual(['刷新后']));
-    // 这条用例要挂载两次完整面板（模拟刷新 / 换设备），请求与渲染量是同文件其他
-    // 用例的两倍，全量套件并行时 5s 默认超时不够。只放宽这一条，不动全局 testTimeout。
+    await waitFor(() => expect(submittedContents).toEqual(['After refresh']));
+    // This case mounts the full panel twice (simulating refresh / device switch), so its request and render volume is double
+    // the other cases in this file; the 5s default timeout is not enough when the whole suite runs in parallel. Relax only this case, not the global testTimeout.
   }, 20000);
 
-  it('偏好读取失败时静默回落到默认发送方式，面板照常可用', async () => {
+  it('silently falls back to the default send mode when reading the preference fails; the panel stays usable', async () => {
     mockBackend();
     server.use(
       http.get('/api/users/me/settings/:key', () => HttpResponse.json(
@@ -319,12 +319,12 @@ describe('需求澄清面板发送方式（FR-005~FR-010 / AC-03~AC-07）', () =
     await openPanel();
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS['shift-enter']));
 
-    await typeComposer('兜底');
+    await typeComposer('Fallback');
     pressComposerKey({ key: 'Enter', shiftKey: true });
-    await waitFor(() => expect(submittedContents).toEqual(['兜底']));
+    await waitFor(() => expect(submittedContents).toEqual(['Fallback']));
   });
 
-  it('偏好写入失败时回滚模式，界面标注与实际按键行为保持一致', async () => {
+  it('rolls the mode back when writing the preference fails, keeping the UI label consistent with actual key behavior', async () => {
     mockBackend();
     server.use(
       http.put('/api/users/me/settings/:key', () => HttpResponse.json(
@@ -339,18 +339,18 @@ describe('需求澄清面板发送方式（FR-005~FR-010 / AC-03~AC-07）', () =
     await chooseSendMode(SEND_MODE_LABELS.enter);
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS['shift-enter']));
 
-    // 回滚之后裸回车依旧只换行，不会出现「标着回车发送却发不出去」
-    await typeComposer('没保存上');
+    // After the rollback a bare Enter still only inserts a newline — no "labeled Enter to send but cannot send"
+    await typeComposer('Not saved');
     pressComposerKey({ key: 'Enter' });
     await settle();
     expect(submittedContents).toEqual([]);
-    expect(textarea).toHaveValue('没保存上');
+    expect(textarea).toHaveValue('Not saved');
   });
 
-  it('AC-03: 回复进行中只剩「终止响应」按钮时，发送方式入口依然在', async () => {
+  it('AC-03: while a reply is in progress and only the "Stop response" button remains, the send-mode entry is still there', async () => {
     mockBackend();
     const processing = {
-      ...conversationPayload(1, '正在回复'),
+      ...conversationPayload(1, 'Reply in progress'),
       processingStatus: 'PROCESSING' as string | null,
       processingTurnId: 11 as number | null,
       cancelSupported: true,
@@ -362,16 +362,16 @@ describe('需求澄清面板发送方式（FR-005~FR-010 / AC-03~AC-07）', () =
 
     await openPanel();
 
-    expect(await screen.findByText('终止响应')).toBeInTheDocument();
+    expect(await screen.findByText('Stop response')).toBeInTheDocument();
     expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS['shift-enter']);
   });
 });
 
-describe('发送方式快速连续切换的落库一致性（工单 55511）', () => {
+describe('Persisted consistency of rapid send-mode switching (Work item 55511)', () => {
   beforeEach(() => {
     resetUserSettingStore();
-    // 上一组用例的 message.error toast 会挂在 document.body 上跨用例残留，
-    // RTL 清理不掉 antd 的全局 holder，不 destroy 会让后面的文本断言命中多个节点。
+    // The previous group's message.error toasts hang on document.body and linger across cases;
+    // RTL cannot clean up antd's global holder — without destroy, later text assertions would match multiple nodes.
     message.destroy();
     writeClarificationPrefill('100', { squadId: 9, agentId: 42 });
   });
@@ -389,7 +389,7 @@ describe('发送方式快速连续切换的落库一致性（工单 55511）', (
     );
   }
 
-  it('旧保存失败不覆盖新选择：失败时已切走则静默放弃，最终选择与落库一致', async () => {
+  it('an old save failure does not override the new choice: if already switched away when it fails, drop it silently; the final choice matches what is persisted', async () => {
     mockBackend();
     let releaseFirstPut: (() => void) | null = null;
     const firstPutHeld = new Promise<void>((resolve) => { releaseFirstPut = resolve; });
@@ -410,27 +410,27 @@ describe('发送方式快速连续切换的落库一致性（工单 55511）', (
     const first = await openPanel();
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS['shift-enter']));
 
-    // 第一次切换的 PUT 悬停在飞，第二次切换已经发生
+    // The first switch's PUT is held in flight while the second switch already happens
     await chooseSendMode(SEND_MODE_LABELS.enter);
     await chooseSendMode(SEND_MODE_LABELS['shift-enter']);
     await settle();
-    // 保存串行：第二个 PUT 必须排在第一个后面，不能并发抢跑
+    // Saves are serialized: the second PUT must queue behind the first, never race ahead concurrently
     expect(putCalls).toBe(1);
 
     releaseFirstPut!();
     await waitFor(() => expect(putCalls).toBe(2));
 
-    // 旧失败不回滚新选择，也不弹「保存失败」
+    // The old failure neither rolls back the new choice nor pops a "save failed" toast
     expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS['shift-enter']);
-    expect(screen.queryByText('发送方式保存失败，请重试')).not.toBeInTheDocument();
+    expect(screen.queryByText('Could not save the send mode. Please try again.')).not.toBeInTheDocument();
 
-    // 最终落库值 = 最终界面选择：重新挂载（模拟刷新/换设备）从服务端恢复
+    // Final persisted value = final UI choice: remount (simulating refresh/device switch) restores from the server
     first.view.unmount();
     await openPanel();
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS['shift-enter']));
   });
 
-  it('连续切换全部保存失败时回滚到最后落库值，且只提示一次', async () => {
+  it('rolls back to the last persisted value when every rapid switch fails to save, with only one notice', async () => {
     mockBackend();
     seedUserSetting(CLARIFICATION_SEND_MODE_KEY, '"enter"');
     let releaseFirstPut: (() => void) | null = null;
@@ -455,13 +455,13 @@ describe('发送方式快速连续切换的落库一致性（工单 55511）', (
     expect(putCalls).toBe(1);
 
     releaseFirstPut!();
-    // 第二个 PUT 也失败：界面回到最后落库值（enter），第一条的失败已被新选择取代、静默
+    // The second PUT also fails: the UI returns to the last persisted value (enter); the first failure was superseded by the new choice and stays silent
     await waitFor(() => expect(putCalls).toBe(2));
     await waitFor(() => expect(currentSendModeLabel()).toBe(SEND_MODE_LABELS.enter));
-    expect(await screen.findAllByText('发送方式保存失败，请重试')).toHaveLength(1);
+    expect(await screen.findAllByText('Could not save the send mode. Please try again.')).toHaveLength(1);
   });
 
-  it('偏好落定前用户已切换：本地选择不被服务端旧值盖回', async () => {
+  it('the user switched before the preference settled: the local choice is not overwritten by the stale server value', async () => {
     mockBackend();
     let releaseGet: (() => void) | null = null;
     const heldGet = new Promise<void>((resolve) => { releaseGet = resolve; });
@@ -481,7 +481,7 @@ describe('发送方式快速连续切换的落库一致性（工单 55511）', (
   });
 });
 
-describe('发送区底部操作行布局', () => {
+describe('Send area bottom action row layout', () => {
   beforeEach(() => {
     resetUserSettingStore();
     message.destroy();
@@ -504,21 +504,21 @@ describe('发送区底部操作行布局', () => {
       justifyContent: 'space-between',
     });
 
-    const textarea = within(composer).getByPlaceholderText('输入消息...');
+    const textarea = within(composer).getByPlaceholderText('Enter a message...');
     const select = within(actions).getByTestId('clarification-send-mode-select');
-    const sendButton = within(actions).getByRole('button', { name: '发送消息' });
+    const sendButton = within(actions).getByRole('button', { name: 'Send message' });
     expect(textarea.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(select.compareDocumentPosition(sendButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }
 
-  it('将发送方式和发送按钮放在输入框下方同一行的左右两侧', async () => {
+  it('places the send mode and send button on the left and right of the same row below the input', async () => {
     mockBackend();
     await openPanel();
 
     assertBottomActionsLayout();
   });
 
-  it('全屏和非全屏模式保持相同的底部操作行布局', async () => {
+  it('fullscreen and non-fullscreen modes keep the same bottom action row layout', async () => {
     mockBackend();
     const { rerenderWith } = await openPanel({ fullscreen: true });
     const editor = document.querySelector('.ProseMirror');
@@ -529,10 +529,10 @@ describe('发送区底部操作行布局', () => {
     assertBottomActionsLayout();
   });
 
-  it('终止响应替换右侧发送按钮时保留左侧发送方式', async () => {
+  it('keeps the left send mode when Stop response replaces the right send button', async () => {
     mockBackend();
     const processing = {
-      ...conversationPayload(1, '正在回复'),
+      ...conversationPayload(1, 'Reply in progress'),
       processingStatus: 'PROCESSING' as string | null,
       processingTurnId: 11 as number | null,
       cancelSupported: true,
@@ -545,9 +545,9 @@ describe('发送区底部操作行布局', () => {
     await openPanel();
     const actions = screen.getByTestId('clarification-input-actions');
 
-    const stopButton = await within(actions).findByRole('button', { name: /终止响应/ });
+    const stopButton = await within(actions).findByRole('button', { name: /Stop response/ });
     expect(actions.lastElementChild).toBe(stopButton);
-    expect(within(actions).queryByRole('button', { name: '发送消息' })).not.toBeInTheDocument();
+    expect(within(actions).queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument();
     expect(within(actions).getByTestId('clarification-send-mode-select')).toBeInTheDocument();
   });
 });
@@ -570,24 +570,24 @@ describe('Clarification routed live locale changes', () => {
     seedUserSetting(CLARIFICATION_SEND_MODE_KEY, '"enter"');
     mockBackend();
     const { textarea } = await openPanel();
-    await waitFor(() => expect(currentSendModeLabel()).toBe('回车发送'));
+    await waitFor(() => expect(currentSendModeLabel()).toBe('Enter to send'));
     const editor = document.querySelector('.ProseMirror');
-    await typeComposer('我的 **draft**');
+    await typeComposer('My **draft**');
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(currentSendModeLabel()).toBe('Enter to send');
     expect(screen.getByRole('button', { name: 'Switch agent' })).toBeInTheDocument();
     expect(screen.getByTestId('clarification-conversation-select')).toHaveTextContent('Conversation #1');
-    expect(screen.getByText('历史提问')).toBeInTheDocument();
+    expect(screen.getByText('Historical question')).toBeInTheDocument();
     expect(screen.getByText('Agent-X')).toBeInTheDocument();
-    expect(textarea).toHaveValue('我的 **draft**');
+    expect(textarea).toHaveValue('My **draft**');
     expect(document.querySelector('.ProseMirror')).toBe(editor);
     await typeComposer('');
     expect(editor?.querySelector('[data-placeholder="Enter a message..."]')).not.toBeNull();
-    await typeComposer('我的 **draft**');
+    await typeComposer('My **draft**');
     pressComposerKey({ key: 'Enter' });
-    await waitFor(() => expect(submittedContents).toEqual(['我的 **draft**']));
+    await waitFor(() => expect(submittedContents).toEqual(['My **draft**']));
     await act(async () => { await i18n.changeLanguage('zh-CN'); });
-    expect(currentSendModeLabel()).toBe('回车发送');
+    expect(currentSendModeLabel()).toBe('Enter to send');
   });
 
   it('resolves a queued save failure notice in the locale at completion without losing the draft', async () => {
@@ -599,13 +599,13 @@ describe('Clarification routed live locale changes', () => {
       return HttpResponse.json({ success: false, code: '10000', message: 'boom', data: null }, { status: 500 });
     }));
     const { textarea } = await openPanel();
-    await typeComposer('保留草稿');
-    await chooseSendMode('回车发送');
+    await typeComposer('Keep the draft');
+    await chooseSendMode('Enter to send');
     await act(async () => { await i18n.changeLanguage('en-US'); });
     release();
     expect(await screen.findByText('Could not save the send mode. Please try again.')).toBeInTheDocument();
     expect(currentSendModeLabel()).toBe('Shift+Enter to send');
-    expect(textarea).toHaveValue('保留草稿');
+    expect(textarea).toHaveValue('Keep the draft');
   });
 });
 
@@ -615,19 +615,19 @@ it('renders malformed conversation dates harmlessly while preserving the convers
   mockBackend([{ ...conversationPayload(), gmtCreate: '', lastTurnAt: 'malformed timestamp' }]);
   try {
     await openPanel();
-    expect(await screen.findByText('历史提问')).toBeInTheDocument();
-    // 05d：选中态只展示「会话 #id · 最近 X」，「创建 Y」仅出现在下拉菜单项的副行
+    expect(await screen.findByText('Historical question')).toBeInTheDocument();
+    // 05d: the selected state shows only "Conversation #id · Last active X"; "Created Y" appears only in the dropdown menu item's subline
     const selector = screen.getByTestId('clarification-conversation-select');
-    expect(selector).toHaveTextContent('会话 #1');
-    expect(selector).toHaveTextContent('最近 —');
+    expect(selector).toHaveTextContent('Conversation #1');
+    expect(selector).toHaveTextContent('Last active —');
     fireEvent.mouseDown(within(selector).getByRole('combobox'));
-    const option = await screen.findByRole('option', { name: /会话 #1/ });
+    const option = await screen.findByRole('option', { name: /Conversation #1/ });
     const menuItem = document.querySelector('.ant-select-item-option .aw-cl-menu-item');
     expect(menuItem).not.toBeNull();
-    expect(menuItem).toHaveTextContent('最近 —');
-    expect(menuItem).toHaveTextContent('创建 —');
+    expect(menuItem).toHaveTextContent('Last active —');
+    expect(menuItem).toHaveTextContent('Created —');
     expect(option).toBeInTheDocument();
-    expect(screen.getByText('历史提问')).toBeInTheDocument();
+    expect(screen.getByText('Historical question')).toBeInTheDocument();
   } finally {
     clearClarificationPrefill('100');
   }

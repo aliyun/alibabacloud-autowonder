@@ -123,8 +123,8 @@ class UserImIdentityServiceTest {
         verify(provider).send(command.capture());
         assertEquals("DINGTALK", command.getValue().provider());
         assertEquals("staff-001", command.getValue().externalUserId());
-        assertEquals("Acme Platform 协作通知测试成功", command.getValue().title());
-        assertTrue(command.getValue().markdown().contains("Acme Platform 协作通知测试成功"));
+        assertEquals("Acme Platform collaboration notification test succeeded", command.getValue().title());
+        assertTrue(command.getValue().markdown().contains("Acme Platform collaboration notification test succeeded"));
     }
 
     @Test

@@ -42,12 +42,13 @@ public class UserService {
             Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$");
     private static final Pattern PHONE_PATTERN = Pattern.compile("^\\+?[0-9][0-9 -]*$");
     /**
-     * 逻辑删除墓碑用户名（{@code #deleted-{id}}）的保留命名空间，注册禁用。
-     * uk_username 沿用库默认排序规则（大小写/重音不敏感），只比对 {@code #deleted-} 字面量
-     * 拦不住 {@code #DELETED-{id}}、{@code #déleted-{id}} 等等价变体，故整个 {@code #} 前缀保留。
+     * Reserved namespace for logical-deletion tombstone usernames ({@code #deleted-{id}}); registration is forbidden here.
+     * uk_username inherits the database default collation (case/accent-insensitive), so comparing only the
+     * {@code #deleted-} literal would not stop equivalent variants like {@code #DELETED-{id}} or {@code #déleted-{id}};
+     * the entire {@code #} prefix is therefore reserved.
      */
     public static final String RESERVED_USERNAME_PREFIX = "#";
-    /** 与前端一致的最短密码长度。 */
+    /** Minimum password length, consistent with the frontend. */
     private static final int MIN_PASSWORD_LENGTH = 6;
 
     private final UserDao userDao;
@@ -63,7 +64,8 @@ public class UserService {
     private final ApplicationEventPublisher eventPublisher;
 
     /**
-     * 可选邮箱验证依赖：保留既有构造签名，应用运行时由 Spring 注入；缺失时按“未开启验证”处理。
+     * Optional email-verification dependencies: the existing constructor signature is preserved and Spring injects
+     * these at runtime; when absent, treat verification as disabled.
      */
     @Autowired(required = false)
     private EmailVerificationPolicyService emailVerificationPolicyService;
@@ -92,23 +94,24 @@ public class UserService {
     }
 
     /**
-     * 自助注册：审核开关在事务内只读取一次，据此写入待审核或正常状态。
-     * 开关关闭时保留原注册后跳转；已存在的待审账号不因开关变化而被改写。
+     * Self-service registration: the review switch is read once inside the transaction and decides whether the
+     * account is written as pending review or normal. With the switch off the original post-registration redirect
+     * is kept; existing pending accounts are never rewritten when the switch changes.
      */
     @Transactional
     public RegisterResponse register(RegisterRequest req) {
         if (req.getUsername() == null || req.getUsername().isBlank()) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.username_required", null,
-                    "用户名不能为空");
+                    "Username is required.");
         }
-        // 逻辑删除会把用户名改写为 #deleted-{id} 以释放唯一键；墓碑名必须对注册不可达，
-        // 否则同名占位行会让后续删除撞 uk_username。
+        // Logical deletion rewrites the username to #deleted-{id} to free the unique key; tombstone names must be
+        // unreachable from registration, or a same-name placeholder row would make a later deletion collide with uk_username.
         if (req.getUsername().startsWith(RESERVED_USERNAME_PREFIX)) {
             throw new BizException(ErrorCode.USER_ADMIN_USERNAME_RESERVED);
         }
         if (userDao.findByUsername(req.getUsername()) != null) {
             throw BizException.keyed(ErrorCode.CONFLICT, "user.username_exists", null,
-                    "用户名已存在");
+                    "Username already exists.");
         }
         boolean reviewRequired = featureSwitchService.registrationReviewEnabled();
         boolean emailVerificationOn = emailVerificationPolicyService != null
@@ -120,14 +123,15 @@ public class UserService {
         }
         if (emailVerificationOn && (email == null || emailVerificationService == null)) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.email_required", null,
-                    "邮箱不能为空");
+                    "Email is required");
         }
         UserDO user = new UserDO();
         user.setUsername(req.getUsername());
         user.setEmail(email);
         user.setVerificationInvalidated(0);
         if (emailVerificationOn) {
-            // 注册先验证邮箱：验证凭据在插入成功后消费，插入失败不消耗凭据。
+            // Registration verifies the email first: the verification proof is consumed after a successful insert,
+            // so a failed insert does not burn the proof.
             Date verifiedAt = new Date();
             user.setVerifiedEmail(email);
             user.setVerifiedAt(verifiedAt);
@@ -142,10 +146,11 @@ public class UserService {
             userDao.insert(user);
         } catch (DuplicateKeyException e) {
             throw BizException.keyed(ErrorCode.CONFLICT, "user.email_in_use", null,
-                    "邮箱已被使用");
+                    "Email is already in use.");
         }
         if (emailVerificationOn) {
-            // 同一事务语义内消费注册验证凭据：凭据无效会回滚建号。
+            // Consume the registration verification proof within the same transaction semantics: an invalid proof
+            // rolls back account creation.
             emailVerificationService.consumeRegisterProof(req.getEmailVerificationProof(), email);
         }
         // New-install initialization: the first active user registered on a platform that has
@@ -158,7 +163,8 @@ public class UserService {
         if (reviewRequired) {
             response.setReviewRequired(true);
             response.setAdministratorContacts(workspaceCreationPermissionService.availableAdministratorContacts());
-            // 提交后监听器负责按接收者语言发送平台站内通知；单条失败不影响注册结果。
+            // After commit, listeners send the platform in-app notification in each recipient's language; a single
+            // failure does not affect the registration result.
             eventPublisher.publishEvent(new UserRegistrationReviewRequestedEvent(
                     user.getId(), user.getNickname(), user.getUsername()));
         }
@@ -171,12 +177,13 @@ public class UserService {
         if (user == null || user.getPasswordHash() == null
                 || !PasswordEncoderUtil.matches(req.getPassword(), user.getPasswordHash())) {
             throw BizException.keyed(ErrorCode.UNAUTHORIZED, "user.credentials_incorrect", null,
-                    "用户名或密码错误");
+                    "Incorrect username or password.");
         }
         if (UserAccountStates.isLegacyDeactivated(user)) {
             throw new BizException(ErrorCode.DEACTIVATION_ACCOUNT_DISABLED);
         }
-        // 正确凭据下待审账号不签发会话，只返回审核提示与管理员联系方式；错误凭据保持原错误。
+        // With correct credentials a pending account gets no session — only the review hint and administrator
+        // contacts; wrong credentials keep the original error.
         if (UserAccountStates.isPendingReview(user)) {
             throw new RegistrationReviewPendingException(
                     workspaceCreationPermissionService.availableAdministratorContacts());
@@ -190,7 +197,7 @@ public class UserService {
         }
     }
 
-    /** 后台轮询与自动重连只换发访问令牌，不顺延会话到期时间。 */
+    /** Background polling and auto-reconnect only reissue the access token; they do not extend the session expiry. */
     public String refreshAccessToken(String refreshToken, Long workspaceId) {
         return refreshAccessToken(refreshToken, workspaceId, false);
     }
@@ -198,18 +205,18 @@ public class UserService {
     public String refreshAccessToken(String refreshToken, Long workspaceId, boolean userActivity) {
         if (refreshToken == null || refreshToken.isBlank()) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.refresh_token_required", null,
-                    "refreshToken 不能为空");
+                    "refreshToken is required.");
         }
         Long userId = sessionService.getUserIdByRefresh(refreshToken);
         if (userId == null) {
             throw BizException.keyed(ErrorCode.UNAUTHORIZED, "user.refresh_token_expired", null,
-                    "刷新令牌无效或已过期");
+                    "Refresh token is invalid or expired.");
         }
-        // 待审或已删除账号即使仍持有刷新令牌也不能换发访问令牌。
+        // Pending or deleted accounts cannot reissue an access token even if they still hold a refresh token.
         UserDO sessionUser = userDao.findById(userId);
         if (sessionUser == null) {
             throw BizException.keyed(ErrorCode.UNAUTHORIZED, "user.refresh_token_expired", null,
-                    "刷新令牌无效或已过期");
+                    "Refresh token is invalid or expired.");
         }
         if (UserAccountStates.isPendingReview(sessionUser)) {
             throw new RegistrationReviewPendingException(
@@ -221,11 +228,12 @@ public class UserService {
         if (userActivity && sessionService.extendRefreshSession(
                 refreshToken, (int) jwtProperties.getRefreshTtlSeconds())
                 == SessionService.RenewalOutcome.SESSION_MISSING) {
-            // 读取会话后、顺延前被登出或撤销：不能为已失效的会话签出新的访问令牌。
+            // Signed out or revoked after reading the session but before extending it: never sign a new access
+            // token for an invalidated session.
             throw BizException.keyed(ErrorCode.UNAUTHORIZED, "user.refresh_token_expired", null,
-                    "刷新令牌无效或已过期");
+                    "Refresh token is invalid or expired.");
         }
-        // 邮箱验证门禁：刷新令牌不能绕过，受限账号必须先完成验证。
+        // Email-verification gate: the refresh token cannot bypass it; restricted accounts must complete verification first.
         if (emailVerificationPolicyService != null) {
             emailVerificationPolicyService.requireUsable(sessionUser);
         }
@@ -256,21 +264,21 @@ public class UserService {
     public void changePassword(Long userId, ChangePasswordRequest req) {
         if (req.getOldPassword() == null || req.getOldPassword().isBlank()) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.old_password_required", null,
-                    "旧密码不能为空");
+                    "Old password is required.");
         }
         if (req.getNewPassword() == null || req.getNewPassword().isBlank()) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.new_password_required", null,
-                    "新密码不能为空");
+                    "New password is required.");
         }
         UserDO user = userDao.findById(userId);
         if (user == null) {
             throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null,
-                    "用户不存在");
+                    "User does not exist.");
         }
         if (user.getPasswordHash() == null
                 || !PasswordEncoderUtil.matches(req.getOldPassword(), user.getPasswordHash())) {
             throw BizException.keyed(ErrorCode.UNAUTHORIZED, "user.old_password_incorrect", null,
-                    "旧密码不正确");
+                    "Incorrect old password.");
         }
         userDao.updatePasswordHash(userId, PasswordEncoderUtil.encode(req.getNewPassword()));
     }
@@ -279,28 +287,29 @@ public class UserService {
         UserDO user = userDao.findById(userId);
         if (user == null) {
             throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null,
-                    "用户不存在");
+                    "User does not exist.");
         }
         return toProfileVO(user);
     }
 
     /**
-     * 管理员重置密码：无原密码校验，但密码强度门槛与注册一致（至少 {@value #MIN_PASSWORD_LENGTH} 位）。
-     * 账号状态守卫（已删除/已注销只读）由调用方 UserAdminService 统一执行。
+     * Admin password reset: no old-password check, but the password-strength threshold matches registration
+     * (at least {@value #MIN_PASSWORD_LENGTH} characters). The account-state guard (deleted/deactivated accounts
+     * are read-only) is enforced uniformly by the caller UserAdminService.
      */
     public void resetPassword(Long targetUserId, String newPassword) {
         if (newPassword == null || newPassword.isBlank()) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.new_password_required", null,
-                    "新密码不能为空");
+                    "New password is required.");
         }
         if (newPassword.length() < MIN_PASSWORD_LENGTH) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.new_password_too_short",
                     new Object[]{MIN_PASSWORD_LENGTH},
-                    "新密码至少 " + MIN_PASSWORD_LENGTH + " 位");
+                    "New password must be at least " + MIN_PASSWORD_LENGTH + " characters");
         }
         if (userDao.updatePasswordHash(targetUserId, PasswordEncoderUtil.encode(newPassword)) != 1) {
             throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null,
-                    "用户不存在");
+                    "User does not exist.");
         }
     }
 
@@ -311,58 +320,60 @@ public class UserService {
     private UserProfileVO updateProfile(Long userId, UpdateProfileRequest req, boolean adminInitiated) {
         if (req == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.request_required", null,
-                    "请求不能为空");
+                    "Request is required.");
         }
         String nickname = trimToNull(req.getNickname());
         if (nickname == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.nickname_required", null,
-                    "昵称不能为空");
+                    "Nickname is required.");
         }
         if (nickname.length() > 64) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.nickname_too_long", new Object[]{64},
-                    "昵称最多 64 个字符");
+                    "Nickname must not exceed 64 characters.");
         }
         String email = trimToNull(req.getEmail());
         if (email != null) {
             if (email.length() > 128) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.email_too_long", new Object[]{128},
-                    "邮箱最多 128 个字符");
+                    "Email must not exceed 128 characters.");
             }
             if (!EMAIL_PATTERN.matcher(email).matches()) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.email_invalid", null,
-                    "邮箱格式不正确");
+                    "Invalid email format.");
             }
         }
         String phone = trimToNull(req.getPhone());
         if (phone != null) {
             if (phone.length() > 32) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.phone_too_long", new Object[]{32},
-                    "联系方式最多 32 个字符");
+                    "Contact information must not exceed 32 characters.");
             }
             if (!PHONE_PATTERN.matcher(phone).matches()) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.phone_invalid", null,
-                    "联系方式仅支持数字、空格、连字符，可带国际区号前缀 +");
+                    "Contact information supports only digits, spaces and hyphens, with an optional + international dialing prefix.");
             }
         }
         UserDO existing = userDao.findById(userId);
         if (existing == null) {
             throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null,
-                    "用户不存在");
+                    "User does not exist.");
         }
         boolean verificationOn = emailVerificationPolicyService != null
                 && emailVerificationPolicyService.verificationEnabled();
         String currentEmail = trimToNull(existing.getEmail());
         boolean emailChanged = !Objects.equals(currentEmail, email);
         if (!emailChanged) {
-            // 当前邮箱本来未验证时的就地验证：验证码校验通过并点击保存后必须落库，
-            // 首次验证时间保持原值；未携带 proof 时维持未验证状态。
+            // In-place verification when the current email was unverified: once the code check passes and save is
+            // clicked it must be persisted, keeping the original first-verification time; without a proof the
+            // unverified state is kept.
             String proof = req.getEmailVerificationProof();
             boolean proofProvided = proof != null && !proof.isBlank();
             if (verificationOn && !adminInitiated && email != null && proofProvided) {
                 if (emailVerificationService == null) {
                     throw new BizException(ErrorCode.EMAIL_VERIFICATION_DISABLED);
                 }
-                // proof 有效期内可能发生后缀策略变更，消费前按当前策略复检。
+                // The suffix policy may change while the proof is still valid; re-check against the current policy
+                // before consuming it.
                 if (emailVerificationPolicyService != null
                         && !emailVerificationPolicyService.isEmailCompliant(email)) {
                     throw new BizException(ErrorCode.EMAIL_SUFFIX_NOT_ALLOWED);
@@ -376,7 +387,7 @@ public class UserService {
                             email, now, firstVerifiedAt, 0);
                 } catch (DuplicateKeyException e) {
                     throw BizException.keyed(ErrorCode.CONFLICT, "user.email_in_use", null,
-                            "邮箱已被使用");
+                            "Email is already in use.");
                 }
                 return getProfile(userId);
             }
@@ -384,14 +395,14 @@ public class UserService {
             return getProfile(userId);
         }
 
-        // 邮箱验证关闭时后缀白名单仍然约束修改邮箱。
+        // Even with email verification off, the suffix whitelist still constrains email changes.
         if (email != null && emailVerificationPolicyService != null
                 && !emailVerificationPolicyService.isEmailCompliant(email)) {
             throw new BizException(ErrorCode.EMAIL_SUFFIX_NOT_ALLOWED);
         }
         if (verificationOn && email == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "user.email_required", null,
-                    "邮箱不能为空");
+                    "Email is required");
         }
 
         String verifiedEmail = null;
@@ -399,7 +410,8 @@ public class UserService {
         Date firstVerifiedAt = existing.getFirstVerifiedAt();
         int invalidated = 1;
         if (verificationOn && !adminInitiated) {
-            // 普通个人资料：新邮箱验证成功并点击保存才原子替换；proof 绑定本人、用途与目标邮箱。
+            // Regular profile: the new email is atomically replaced only after successful verification and clicking
+            // save; the proof is bound to the user, the purpose and the target email.
             if (emailVerificationService == null) {
                 throw new BizException(ErrorCode.EMAIL_VERIFICATION_DISABLED);
             }
@@ -417,12 +429,12 @@ public class UserService {
                     verifiedEmail, verifiedAt, firstVerifiedAt, invalidated);
         } catch (DuplicateKeyException e) {
             throw BizException.keyed(ErrorCode.CONFLICT, "user.email_in_use", null,
-                    "邮箱已被使用");
+                    "Email is already in use.");
         }
         return getProfile(userId);
     }
 
-    /** 管理员改邮箱：不要求本人 proof，但新邮箱立即标记为未验证，由用户自行验证。 */
+    /** Admin email change: no proof from the user is required, but the new email is immediately marked unverified for the user to verify themselves. */
     public UserProfileVO updateProfileByAdmin(Long userId, UpdateProfileRequest req) {
         return updateProfile(userId, req, true);
     }

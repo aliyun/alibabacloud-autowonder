@@ -53,10 +53,10 @@ public class ExecutorRestartService {
 
     public JSONObject applyLaunchCommand(long id, long tenantId, long userId, Integer version, String restartMode) {
         if (restartMode != null && !Set.of("WHEN_IDLE", "FORCE").contains(restartMode)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.invalid_mode", null, "无效的在线应用重启方式");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.invalid_mode", null, "Invalid restart mode for applying a startup command.");
         }
         if (version == null) throw BizException.keyed(ErrorCode.PARAM_INVALID,
-                "executor.config.version_required", null, "缺少启动配置版本号");
+                "executor.config.version_required", null, "The startup configuration version is required.");
         var config = launchConfigs.requireCompleteConfig(id, tenantId, version);
         JSONObject launch = new JSONObject(true);
         String targetVersion = Boolean.TRUE.equals(config.runtimeVersionPinned) ? config.runtimeVersion : presence.currentVersion(id);
@@ -76,24 +76,24 @@ public class ExecutorRestartService {
     private JSONObject request(long id, long tenantId, long userId, boolean update, JSONObject launch, Integer version, String restartMode) {
         ExecutorDO executor = dao.findById(id);
         if (executor == null || !Objects.equals(executor.getTenantId(), tenantId)) throw new BizException(ErrorCode.EXECUTOR_NOT_FOUND);
-        if (!registry.isOnline(id)) throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.offline", null, "执行器离线，无法远程重启");
+        if (!registry.isOnline(id)) throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.offline", null, "The Executor is offline and cannot be restarted remotely.");
         String feature = launch != null ? "EXECUTOR_LAUNCH_COMMAND_V1" : update ? "EXECUTOR_UPDATE_RESTART_V1" : "EXECUTOR_RESTART_V1";
         if (launch != null && !presence.supportsProtocolFeature(id, feature)) throw BizException.keyed(ErrorCode.PARAM_INVALID,
-                "executor.command.online_unsupported", null, "当前客户端不支持在线应用启动命令，请先在本地升级客户端");
+                "executor.command.online_unsupported", null, "This client does not support applying startup commands online. Upgrade it locally first.");
         if (!presence.supportsProtocolFeature(id, feature)) throw BizException.keyed(ErrorCode.PARAM_INVALID,
                 update ? "executor.restart.update_unsupported" : "executor.restart.unsupported", null,
-                update ? "当前客户端不支持发布版更新，请在本地更新源码或升级客户端" : "当前客户端不支持远程重启，请先在本地升级客户端");
+                update ? "This client does not support release updates. Update the source locally or upgrade the client." : "This client does not support remote restart. Upgrade it locally first.");
         if (restartMode != null && !presence.supportsProtocolFeature(id, "EXECUTOR_RESTART_POLICY_V1")) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.policy_unsupported", null,
-                    "当前客户端不支持选择重启方式，请先升级客户端");
+                    "This client does not support restart policies. Upgrade the client first.");
         }
-        if (executor.getLastStartedAt() == null) throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.started_at_required", null, "等待客户端首次上报启动时间后再重试");
+        if (executor.getLastStartedAt() == null) throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.started_at_required", null, "Wait for the client to report its startup time, then try again.");
         String requestId = UUID.randomUUID().toString();
-        if (!redis.setIfAbsent(lock(id), restartMode == null ? "1" : requestId, 600L)) throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.active", null, "已有重启请求，请等待结果");
+        if (!redis.setIfAbsent(lock(id), restartMode == null ? "1" : requestId, 600L)) throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.restart.active", null, "A restart request is already in progress. Wait for the result.");
         JSONObject result = new JSONObject(true);
         result.put("requestId", requestId);
         if (restartMode != null) result.put("restartMode", restartMode);
-        result.put("status", "REQUESTED"); result.put("message", "已发送，等待客户端响应");
+        result.put("status", "REQUESTED"); result.put("message", "Request sent. Waiting for the client response.");
         result.put("messageOrigin", "SYSTEM");
         result.put("issuedAt", Instant.now().toString()); result.put("update", update);
         result.put("requestedBy", userId);
@@ -113,7 +113,7 @@ public class ExecutorRestartService {
             if (session != null && session.getSession().isOpen()) session.sendText(frame.toJSONString());
             else redis.publish(WsDispatchTransport.BROADCAST_CHANNEL, frame.toJSONString());
         } catch (Exception e) {
-            result.put("status", "FAILED"); result.put("message", "发送失败，请稍后重试");
+            result.put("status", "FAILED"); result.put("message", "Send failed. Try again later.");
             result.put("messageOrigin", "SYSTEM"); save(id, result); release(id, result);
         }
         return response(result);
@@ -163,7 +163,7 @@ public class ExecutorRestartService {
         JSONObject result = JSON.parseObject(raw);
         if (ACTIVE.contains(result.getString("status")) && Instant.parse(result.getString("progressAt") == null ? result.getString("issuedAt") : result.getString("progressAt")).isBefore(now.minusSeconds(600))) {
             result.put("status", "TIMED_OUT"); result.put("message", result.containsKey("restartMode")
-                    ? "在线应用长时间未收到客户端进度或重启心跳，请检查客户端" : "未收到重启后的心跳，请检查客户端");
+                    ? "No client progress or restart heartbeat was received for the online application. Check the client." : "No heartbeat was received after the restart. Check the client.");
             result.put("messageOrigin", "SYSTEM");
         }
         return result;
@@ -206,7 +206,7 @@ public class ExecutorRestartService {
         if (current.containsKey("targetRuntimeVersion")
                 && !Objects.equals(frame.getString("version"), current.getString("targetRuntimeVersion"))
                 && RuntimeVersion.compare(frame.getString("version"), current.getString("targetRuntimeVersion")).orElse(1) != 0) return;
-        current.put("status", "COMPLETED"); current.put("message", "客户端已重新启动并上线");
+        current.put("status", "COMPLETED"); current.put("message", "The client has restarted and is online.");
         current.put("messageOrigin", "SYSTEM");
         current.put("completedAt", Instant.now().toString()); save(id, current); release(id, current);
     }

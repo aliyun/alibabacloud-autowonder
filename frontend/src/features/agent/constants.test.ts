@@ -8,10 +8,10 @@ it('localizes known codes while preserving custom content for unknown and object
   await i18n.changeLanguage('en-US');
   expect(getAgentRoleLabel('QA', '测试工程师')).toBe('QA engineer');
   for (const code of ['CUSTOM', 'constructor', '__proto__', 'toString']) {
-    expect(getAgentRoleLabel(code, '<strong>用户角色</strong>')).toBe('<strong>用户角色</strong>');
+    expect(getAgentRoleLabel(code, '<strong>User role</strong>')).toBe('<strong>User role</strong>');
     expect(getEvolutionModeLabel(code)).toBe('Not set');
   }
-  expect(getAgentRoleLabel(null, '自定义角色')).toBe('自定义角色');
+  expect(getAgentRoleLabel(null, 'Custom role')).toBe('Custom role');
   expect(getAgentRoleLabel('CUSTOM')).toBe('CUSTOM');
   expect(getAgentRoleLabel()).toBe('');
 });
@@ -26,8 +26,8 @@ it('returns fresh bilingual labels with canonical option values and evolution co
     { value: 'AUTO_PROPOSAL', label: 'Automatic proposals' },
   ]);
   await i18n.changeLanguage('zh-CN');
-  expect(getAgentRoleNameOptions()).toContainEqual({ value: '前端开发', label: '前端开发' });
-  expect(getAgentRoleCodeOptions()).toContainEqual({ value: 'QA', label: 'QA（测试工程师）' });
+  expect(getAgentRoleNameOptions()).toContainEqual({ value: '前端开发', label: 'Frontend development' });
+  expect(getAgentRoleCodeOptions()).toContainEqual({ value: 'QA', label: 'QA (QA engineer)' });
 });
 
 it('localizes finite agent/version statuses and preserves unknown codes including prototype names', async () => {
@@ -36,5 +36,5 @@ it('localizes finite agent/version statuses and preserves unknown codes includin
     .toEqual(['Draft', 'Pending review', 'Approved', 'Rejected', 'Online', 'Offline', 'Rolled back']);
   for (const code of ['constructor', '__proto__', 'CUSTOM']) expect(getAgentStatusLabel(code)).toBe(code);
   await i18n.changeLanguage('zh-CN');
-  expect(getAgentStatusLabel('PENDING_REVIEW')).toBe('待审核');
+  expect(getAgentStatusLabel('PENDING_REVIEW')).toBe('Pending review');
 });

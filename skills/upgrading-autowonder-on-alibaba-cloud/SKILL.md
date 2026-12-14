@@ -1,6 +1,6 @@
 ---
 name: upgrading-autowonder-on-alibaba-cloud
-description: Use when upgrading the software of an existing AutoWonder community deployment on Alibaba Cloud, especially when the user says “开始升级” or needs upgrade inventory, environment comparison, database migration planning, staged release distribution, rolling activation, acceptance, or rollback analysis. Do not use for creating infrastructure, first-time deployment, scale-out, or teardown.
+description: Use when upgrading the software of an existing AutoWonder community deployment on Alibaba Cloud, especially when the user says “start upgrade” or needs upgrade inventory, environment comparison, database migration planning, staged release distribution, rolling activation, acceptance, or rollback analysis. Do not use for creating infrastructure, first-time deployment, scale-out, or teardown.
 ---
 
 # Upgrading AutoWonder On Alibaba Cloud
@@ -63,7 +63,7 @@ an unsealed or deployment-host unit.
 Release sealing must be retry-safe: create the migrations archive in a temporary
 file and atomically replace any prior read-only sealed archive.
 
-When the user says “开始升级”, enter this workflow immediately. Do not route the
+When the user says “start upgrade”, enter this workflow immediately. Do not route the
 request back through the new-deployment questionnaire. This skill owns software
 inventory, exact-version planning, candidate environment validation, release
 staging, database migrations, rolling activation, acceptance, and upgrade

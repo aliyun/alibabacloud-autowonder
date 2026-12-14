@@ -3,7 +3,7 @@ package com.aliyun.autowonder.category.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 批量打标的逐项结果：失败不中断整批，调用方可按失败项幂等重试。 */
+/** Per-item results of a bulk assignment: failures do not abort the batch, and callers can idempotently retry failed items. */
 @Getter
 @Setter
 public class BatchSkillCategoryResultVO {

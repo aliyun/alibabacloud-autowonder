@@ -32,7 +32,7 @@ describe('workitem watch api', () => {
   });
 
   it('gets the watcher list endpoint and unwraps the participants', async () => {
-    const watchers = [{ userId: 100, name: '蔡何', roleName: '关注人' }];
+    const watchers = [{ userId: 100, name: 'Cai He', roleName: 'Watcher' }];
     vi.mocked(apiClient.get).mockResolvedValue({ data: watchers } as never);
 
     await expect(getWatchers('42')).resolves.toEqual(watchers);

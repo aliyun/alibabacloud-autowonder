@@ -37,7 +37,7 @@ describe('NotificationBell', () => {
       const get = vi.spyOn(apiClient, 'get');
       renderBell(false);
       await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
-      expect(screen.getByRole('button', { name: '通知中心' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
       expect(get).not.toHaveBeenCalled();
     } finally {
       vi.restoreAllMocks();
@@ -46,7 +46,7 @@ describe('NotificationBell', () => {
   });
   it('renders an accessible notification action', () => {
     renderBell(false);
-    expect(screen.getByRole('button', { name: '通知中心' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
   });
 
   it('shows the unread dot when there are unread notifications', async () => {
@@ -65,10 +65,10 @@ describe('NotificationBell', () => {
     );
     const { container } = renderBell();
 
-    // 先等接口真的返回 0，否则「没有圆点」可能只是请求还没落地
+    // Wait until the endpoint actually returns 0; otherwise "no dot" might just mean the request has not landed yet
     await waitFor(() => expect(countCalls).toBe(1));
     await waitFor(() => expect(container.querySelector('.aw-bell-dot')).toBeNull());
-    expect(screen.getByRole('button', { name: '通知中心' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
   });
 
   it('navigates to the notification center when clicked', async () => {
@@ -76,20 +76,20 @@ describe('NotificationBell', () => {
     const { container } = renderBell();
     await waitFor(() => expect(container.querySelector('.aw-bell-dot')).not.toBeNull());
 
-    await userEvent.click(screen.getByRole('button', { name: '通知中心' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
 
     expect(await screen.findByTestId('notifications-page')).toBeInTheDocument();
   });
 
-  // NB-3：铃铛必须是语义正确且可聚焦的按钮，键盘用户才能进入通知中心。
-  // Enter/Space 的激活由浏览器对原生 button 的默认行为保证，jsdom 不实现该默认动作，
-  // 故这里锁定「暴露为 button + 可聚焦 + 点击可导航」，不去模拟按键触发点击。
+  // NB-3: the bell must be a semantically correct, focusable button so keyboard users can reach the notification center.
+  // Enter/Space activation is guaranteed by the browser's default behavior for native buttons; jsdom does not implement that default action,
+  // so this pins "exposed as a button + focusable + click navigates" instead of simulating key-triggered clicks.
   it('is exposed as a focusable button that opens the notification center', async () => {
     mockUnreadCount(2);
     const { container } = renderBell();
     await waitFor(() => expect(container.querySelector('.aw-bell-dot')).not.toBeNull());
 
-    const bell = screen.getByRole('button', { name: '通知中心' });
+    const bell = screen.getByRole('button', { name: 'Notifications' });
     bell.focus();
     expect(bell).toHaveFocus();
 
@@ -116,11 +116,11 @@ describe('NotificationBell', () => {
     renderBell();
     await waitFor(() => expect(document.querySelector('.aw-bell-dot')).not.toBeNull());
 
-    await userEvent.click(screen.getByRole('button', { name: '通知中心' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }));
 
     expect(await screen.findByTestId('notifications-page')).toBeInTheDocument();
-    expect(screen.queryByText('暂无通知')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /全部已读/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('No notifications')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mark all as read/ })).not.toBeInTheDocument();
     expect(listCalls).toBe(0);
   });
 

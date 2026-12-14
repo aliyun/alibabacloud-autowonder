@@ -15,18 +15,18 @@ function renderModal(props: ModalProps = {}) {
   return { ...view, onConfirm, onSkip, onClose };
 }
 
-/** antd Modal 渲染在 body 上的 portal 里，container 拿不到，只能从 baseElement 找关闭图标。 */
+/** antd Modal renders into a portal on body, which container cannot reach; the close icon must be found via baseElement. */
 function clickCloseIcon(baseElement: HTMLElement) {
   const closeIcon = baseElement.querySelector('.ant-modal-close');
   expect(closeIcon).not.toBeNull();
   return userEvent.click(closeIcon as Element);
 }
 
-/** antd 默认 autoInsertSpace 会在两个中文字符之间插空格，「跳过」的可访问名实际是 "跳 过"。 */
-const SKIP_BUTTON = /^跳\s*过$/;
-const CONFIRM_BUTTON = '确认，去澄清';
-/** 用部分匹配的可访问名：既锁定是 checkbox，又不被 antd 对中文文案的空白处理影响。 */
-const REMEMBER_CHECKBOX = { name: /记住我的选项/ };
+/** antd's autoInsertSpace only inserts a space between two CJK characters; the label is now the English "Skip", so match it directly. */
+const SKIP_BUTTON = /^Skip$/;
+const CONFIRM_BUTTON = 'Continue to clarification';
+/** Use a partial-match accessible name: pins it as the checkbox without depending on the full label wording. */
+const REMEMBER_CHECKBOX = { name: /Remember my choice/ };
 
 function rememberCheckbox() {
   return screen.getByRole('checkbox', REMEMBER_CHECKBOX);
@@ -38,7 +38,7 @@ describe('ClarifyReminderModal', () => {
       <ClarifyReminderModal open={false} onConfirm={vi.fn()} onSkip={vi.fn()} onClose={vi.fn()} />,
     );
 
-    expect(screen.queryByText('建议先完成需求澄清')).toBeNull();
+    expect(screen.queryByText('Complete requirement clarification first')).toBeNull();
     expect(screen.queryByRole('button', { name: SKIP_BUTTON })).toBeNull();
     expect(screen.queryByRole('checkbox', REMEMBER_CHECKBOX)).toBeNull();
   });
@@ -46,18 +46,18 @@ describe('ClarifyReminderModal', () => {
   it('suggests finishing clarification and offers both skip and confirm', () => {
     renderModal();
 
-    expect(screen.getByText('建议先完成需求澄清')).toBeInTheDocument();
-    expect(screen.getByText(/建议先完成 AI 需求澄清，以提升后续交付质量/)).toBeInTheDocument();
+    expect(screen.getByText('Complete requirement clarification first')).toBeInTheDocument();
+    expect(screen.getByText(/Complete AI requirement clarification first to improve delivery quality/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: SKIP_BUTTON })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: CONFIRM_BUTTON })).toBeInTheDocument();
   });
 
-  it('offers an unticked 下次不再提醒 opt-out (工单 54819)', () => {
+  it('offers an unticked do-not-remind-again opt-out (work item 54819)', () => {
     renderModal();
 
-    // 默认不勾选：降噪是用户主动选的，不能替他决定以后都不提醒
+    // Unchecked by default: noise reduction is the user's active choice; we must not decide for them to never be reminded again
     expect(rememberCheckbox()).toBeInTheDocument();
-    expect(rememberCheckbox()).toHaveAccessibleName('记住我的选项，下次不再提醒');
+    expect(rememberCheckbox()).toHaveAccessibleName('Remember my choice and do not remind me again');
     expect(rememberCheckbox()).not.toBeChecked();
   });
 
@@ -131,7 +131,7 @@ describe('ClarifyReminderModal', () => {
     await userEvent.click(rememberCheckbox());
     await clickCloseIcon(baseElement);
 
-    // 关闭图标只代表「我先不决定」，勾了也不该被当成一次决定上报
+    // The close icon only means "I'm not deciding yet"; even a checked box must not be reported as a decision
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSkip).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
@@ -151,7 +151,7 @@ describe('ClarifyReminderModal', () => {
     rerender(<ClarifyReminderModal open={false} onConfirm={onConfirm} onSkip={onSkip} onClose={onClose} />);
     rerender(<ClarifyReminderModal open onConfirm={onConfirm} onSkip={onSkip} onClose={onClose} />);
 
-    // 上一次是用关闭图标退出的，偏好没落盘，重开时不该留着勾选态误导用户
+    // Last time the user exited via the close icon, so the preference was not persisted; reopening must not keep the checked state and mislead the user
     expect(rememberCheckbox()).not.toBeChecked();
     expect(onSkip).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();

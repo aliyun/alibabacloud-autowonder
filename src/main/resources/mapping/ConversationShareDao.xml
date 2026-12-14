@@ -18,7 +18,7 @@
         id, tenant_id, conversation_id, grantee_user_id, permission, created_by, revoked_at, gmt_create
     </sql>
 
-    <!-- uk_conversation_grantee 让「撤销后再分享」复用同一行，避免唯一键冲突 -->
+    <!-- uk_conversation_grantee lets "revoke then share again" reuse the same row, avoiding unique-key conflicts -->
     <insert id="upsertReadShare">
         INSERT INTO conversation_share
         (tenant_id, conversation_id, grantee_user_id, permission, created_by, revoked_at)

@@ -6,7 +6,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** 工单级 credits 汇总：总计 + 按数字人执行轮次拆分的明细。 */
+/** Work-item-level credits summary: total plus line items split by agent execution run. */
 @Getter
 @Setter
 public class WorkitemUsageSummaryVO {

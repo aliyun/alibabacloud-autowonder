@@ -13,9 +13,9 @@ public class UserProfileVO {
     private String nickname;
     private String email;
     private String phone;
-    /** 只读：当前登录用户是否可以创建空间（服务端最终会再次校验）。 */
+    /** Read-only: whether the current logged-in user can create workspaces (the server validates again at the end). */
     private boolean canCreateWorkspace;
-    /** 当前邮箱是否已完成归属验证（来自 verified_email 快照与后缀策略）。 */
+    /** Whether the current email has completed ownership verification (from the verified_email snapshot and the suffix policy). */
     private boolean emailVerified;
     private Date emailVerifiedAt;
 }

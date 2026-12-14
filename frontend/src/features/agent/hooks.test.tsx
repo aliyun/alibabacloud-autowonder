@@ -30,7 +30,7 @@ function jsonOk(data: unknown) {
   return HttpResponse.json({ success: true, code: '0', message: '', data, traceId: null });
 }
 
-// 与 App.tsx 的全局默认保持一致，用例只由 hook 自身的刷新策略驱动
+// Matches the App.tsx global defaults; the tests are driven only by the hook's own refresh policy
 function makeClient() {
   return new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 30_000, refetchOnWindowFocus: false } },
@@ -49,13 +49,13 @@ async function flushAsync() {
   });
 }
 
-describe('审核角标与待审核列表的缓存一致性', () => {
+describe('Cache consistency between the review badge and the pending review list', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
   });
 
-  it('角标缓存落后于列表时，列表刷新联动角标重取服务端真值', async () => {
+  it('when the badge cache lags the list, a list refresh makes the badge refetch the server truth', async () => {
     let countCalls = 0;
     const client = makeClient();
     const wrapper = makeWrapper(client);
@@ -68,7 +68,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     const badge = renderHook(() => useAgentPendingReviewCount(), { wrapper });
     await waitFor(() => expect(badge.result.current.data).toBe(0));
 
-    // 后台新增待审数字员工：列表查得到，角标此刻才返回新值
+    // A new pending agent appears in the background: the list can see it, and only now does the badge return the new value
     let listCalls = 0;
     server.use(
       http.get('/api/agents', () => {
@@ -90,7 +90,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     expect(countCalls).toBe(2);
   });
 
-  it('角标缓存有值而列表已无待审条目时，角标同步清零', async () => {
+  it('when the badge cache has a value but the list has no pending items, the badge syncs to zero', async () => {
     let countCalls = 0;
     const client = makeClient();
     const wrapper = makeWrapper(client);
@@ -103,7 +103,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     const badge = renderHook(() => useAgentPendingReviewCount(), { wrapper });
     await waitFor(() => expect(badge.result.current.data).toBe(1));
 
-    // 其他成员/MCP 审核通过后，列表与角标接口都应返回空
+    // After another member/MCP approves, both the list and badge endpoints should return empty
     server.use(
       http.get('/api/agents', () => jsonOk([])),
       http.get('/api/agents/reviews/count', () => {
@@ -120,7 +120,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     expect(countCalls).toBe(2);
   });
 
-  it('列表与角标一致时不产生额外请求', async () => {
+  it('no extra requests when the list and badge agree', async () => {
     let listCalls = 0;
     let countCalls = 0;
     const client = makeClient();
@@ -147,7 +147,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     expect(client.getQueryData(PENDING_REVIEW_COUNT_QUERY_KEY)).toBe(2);
   });
 
-  it('窗口重新获得焦点时列表与角标都重取最新数据', async () => {
+  it('both list and badge refetch the latest data when the window regains focus', async () => {
     let listCalls = 0;
     let countCalls = 0;
     const client = makeClient();
@@ -185,7 +185,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     expect(countCalls).toBe(2);
   });
 
-  it('审核列表每次挂载都重新拉取，不命中旧缓存', async () => {
+  it('the review list refetches on every mount instead of hitting the stale cache', async () => {
     let listCalls = 0;
     const client = makeClient();
     const wrapper = makeWrapper(client);
@@ -207,7 +207,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     expect(listCalls).toBe(2);
   });
 
-  it('角标刷新值变化且与列表不一致时，联动列表重取服务端真值', async () => {
+  it('when a badge refresh changes the value and disagrees with the list, the list refetches the server truth', async () => {
     let listCalls = 0;
     let countCalls = 0;
     const client = makeClient();
@@ -228,7 +228,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     const list = renderHook(() => usePendingReviews(), { wrapper });
     await waitFor(() => expect(list.result.current.data).toEqual([]));
 
-    // 后台新增待审数字员工：角标轮询先看到新值，列表此刻仍是旧缓存
+    // A new pending agent appears in the background: the badge polling sees the new value first while the list still holds the stale cache
     server.use(
       http.get('/api/agents', () => {
         listCalls += 1;
@@ -252,7 +252,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     expect(countCalls).toBe(2);
   });
 
-  it('角标值未变化时，列表刷新不会反向触发额外请求', async () => {
+  it('when the badge value is unchanged, a list refresh does not trigger extra requests in reverse', async () => {
     let listCalls = 0;
     let countCalls = 0;
     const client = makeClient();
@@ -284,7 +284,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
     expect(countCalls).toBe(1);
   });
 
-  it('角标首次加载与列表不一致时不触发列表刷新', async () => {
+  it('a first badge load that disagrees with the list does not trigger a list refresh', async () => {
     let listCalls = 0;
     let countCalls = 0;
     const client = makeClient();
@@ -313,7 +313,7 @@ describe('审核角标与待审核列表的缓存一致性', () => {
 });
 
 
-describe('数字员工流程选项', () => {
+describe('Agent workflow options', () => {
   function sdlcRow(id: string, name: string, status: string) {
     return {
       id, name, description: '', workType: null, status, isDefault: 0,
@@ -325,15 +325,15 @@ describe('数字员工流程选项', () => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     server.use(http.get('/api/sdlcs', () => jsonOk([
-      sdlcRow('4', '用户流程', 'ENABLED'),
-      sdlcRow('5', '草稿流程', 'DRAFT'),
+      sdlcRow('4', 'User workflow', 'ENABLED'),
+      sdlcRow('5', 'Draft workflow', 'DRAFT'),
     ])));
 
     const { result } = renderHook(() => useAgentSdlcOptions(), { wrapper: makeWrapper(makeClient()) });
 
     await waitFor(() => expect(result.current.options).toHaveLength(2));
-    expect(result.current.options[0]).toEqual({ value: 4, name: '用户流程', status: 'ENABLED', label: '用户流程 (启用)' });
-    expect(result.current.options[1].label).toBe('草稿流程 (草稿)');
+    expect(result.current.options[0]).toEqual({ value: 4, name: 'User workflow', status: 'ENABLED', label: 'User workflow (Enabled)' });
+    expect(result.current.options[1].label).toBe('Draft workflow (Draft)');
     expect(result.current.isError).toBe(false);
   });
 

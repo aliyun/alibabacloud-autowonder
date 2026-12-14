@@ -73,7 +73,7 @@ class FrontendProjectProbeServiceTest {
         assertFalse(app.getEvidence().isEmpty());
         assertTrue(app.getEvidence().stream().allMatch(e -> e.getFact() != null && e.getFilePath() != null));
         // Routing genuinely absent => reported as unknown, never invented.
-        assertTrue(app.getUnknowns().stream().anyMatch(u -> u.contains("路由")));
+        assertTrue(app.getUnknowns().stream().anyMatch(u -> u.contains("routing")));
     }
 
     @Test

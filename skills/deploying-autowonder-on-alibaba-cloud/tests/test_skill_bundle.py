@@ -202,16 +202,16 @@ class SkillBundleTest(unittest.TestCase):
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         catalog = (SKILL_ROOT / "references/input-catalog.md").read_text(encoding="utf-8")
         combined = skill + catalog
-        self.assertIn("请提供部署区域，比如北京、杭州", combined)
-        self.assertIn("请复制下面的模板并填写", combined)
+        self.assertIn("Please provide the deployment region, for example Beijing or Hangzhou", combined)
+        self.assertIn("Copy the template below and fill it in", combined)
         self.assertIn("auto-wonder-prod", combined)
         self.assertIn("current workspace contents", combined)
         self.assertIn("never ask", combined.lower())
         self.assertIn("backend.hcl", combined)
         self.assertIn("persistent", combined)
         self.assertIn("unattended", combined)
-        self.assertNotIn("生命周期与执行方式", combined)
-        self.assertNotIn("拓扑与规格", combined)
+        self.assertNotIn("Lifecycle and execution mode", combined)
+        self.assertNotIn("Topology and specifications", combined)
         self.assertIn("ALB", combined)
         for obsolete in (
             "Environment and suffix",

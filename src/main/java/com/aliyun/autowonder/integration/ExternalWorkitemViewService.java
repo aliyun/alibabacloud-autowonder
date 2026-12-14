@@ -94,8 +94,8 @@ public class ExternalWorkitemViewService {
     public static String formatPrincipalName(ExternalPrincipalVO principal) {
         if (principal == null) return null;
         if (principal.getDisplayName() != null && !principal.getDisplayName().isBlank()) return principal.getDisplayName();
-        if ("AONE".equals(principal.getProvider())) return "Aone 用户（staffId: " + principal.getSubjectId() + "）";
-        if (principal.getProvider() != null && !principal.getProvider().isBlank()) return principal.getProvider() + " 用户（ID: " + principal.getSubjectId() + "）";
+        if ("AONE".equals(principal.getProvider())) return "Aone user (staffId: " + principal.getSubjectId() + ")";
+        if (principal.getProvider() != null && !principal.getProvider().isBlank()) return principal.getProvider() + " user (ID: " + principal.getSubjectId() + ")";
         return principal.getSubjectId();
     }
 
@@ -103,14 +103,14 @@ public class ExternalWorkitemViewService {
         if (principal == null) return null;
         if (principal.getDisplayName() == null || principal.getDisplayName().isBlank()) return formatPrincipalName(principal);
         String provider = "AONE".equals(principal.getProvider()) ? "Aone" : principal.getProvider();
-        if (provider == null || provider.isBlank()) return principal.getDisplayName() + "（" + principal.getSubjectId() + "）";
-        return principal.getDisplayName() + "（" + provider + " · " + principal.getSubjectId() + "）";
+        if (provider == null || provider.isBlank()) return principal.getDisplayName() + " (" + principal.getSubjectId() + ")";
+        return principal.getDisplayName() + " (" + provider + " · " + principal.getSubjectId() + ")";
     }
 
     public static String formatPrincipalCompactName(ExternalPrincipalVO principal) {
         if (principal == null) return null;
         if (principal.getDisplayName() != null && !principal.getDisplayName().isBlank()
-                && principal.getSubjectId() != null && !principal.getSubjectId().isBlank()) return principal.getDisplayName() + "（" + principal.getSubjectId() + "）";
+                && principal.getSubjectId() != null && !principal.getSubjectId().isBlank()) return principal.getDisplayName() + " (" + principal.getSubjectId() + ")";
         return formatPrincipalName(principal);
     }
 

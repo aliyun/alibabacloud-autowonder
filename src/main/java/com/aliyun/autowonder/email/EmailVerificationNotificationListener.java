@@ -17,8 +17,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import java.util.List;
 
 /**
- * 强制存量验证开启通知：平台范围、仅站内渠道，接收者按各自 ui.locale 渲染。
- * 通知失败不影响已经生效的强制策略；单用户失败不阻塞其他接收者。
+ * Broadcast notification when forced verification of existing users is enabled: platform scope, in-app channel only,
+ * rendered per recipient's ui.locale. Notification failures do not affect the already-effective forced policy;
+ * a single user's failure does not block other recipients.
  */
 @Component
 public class EmailVerificationNotificationListener {
@@ -51,7 +52,7 @@ public class EmailVerificationNotificationListener {
         }
     }
 
-    /** 按策略版本去重后向未验证存量用户发送通知；失败计数写入事件行便于补偿。 */
+    /** After deduplication by policy version, notifies unverified existing users; failure counts are written to the event row for compensation. */
     public void dispatch(long policyVersion) {
         dispatch(policyVersion, true);
     }
@@ -63,7 +64,7 @@ public class EmailVerificationNotificationListener {
                 return;
             }
         } else {
-            // 人工重放保留去重行与历史，仅确保该版本存在记录行以便更新本次计数。
+            // Manual replay keeps the dedupe row and history; it only ensures a record row exists for this version so this run's counts can be updated.
             noticeDao.insertIfAbsent(policyVersion);
         }
         List<UserDO> recipients = userDao.listUnverifiedActiveUsers();
@@ -83,8 +84,8 @@ public class EmailVerificationNotificationListener {
     }
 
     /**
-     * 人工补偿入口：对仍处于有效范围内的策略版本重新通知当前未验证用户。
-     * 保留原有去重记录与历史，仅覆盖写入本次发送计数；仅平台管理员可触发。
+     * Manual compensation entry point: re-notifies currently unverified users for a policy version still within the valid range.
+     * Keeps the original dedupe record and history, only overwriting this run's send counts; only platform administrators may trigger it.
      */
     public void replay(long policyVersion) {
         long currentVersion = policyService.getPolicy().getVersion();
@@ -101,9 +102,9 @@ public class EmailVerificationNotificationListener {
         event.setTenantId(0L);
         event.setScope(NotificationScope.PLATFORM);
         event.setType(TYPE_EMAIL_VERIFICATION_REQUIRED);
-        event.setTitle("平台要求验证邮箱");
+        event.setTitle("Your platform requires email verification");
         event.setTitleKey("notification.email_verification_required.title");
-        event.setContent("平台已要求验证邮箱。完成验证前，已登录会话、个人令牌及自动化访问将受限。");
+        event.setContent("Your platform now requires email verification. Until you verify, existing sessions, personal tokens and automations are restricted.");
         event.setContentKey("notification.email_verification_required.content");
         event.setLink(LINK);
         event.setRefType(TYPE_EMAIL_VERIFICATION_REQUIRED);

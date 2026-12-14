@@ -6,8 +6,9 @@ import lombok.Setter;
 import java.io.Serializable;
 
 /**
- * 回调完成后下发的一次性票据：LOGIN 票据携带已绑定的 AW 用户，用于换取会话；
- * BINDING 票据携带已验证的外部身份，用于在受保护流程中完成首次绑定。
+ * One-time ticket issued after the callback completes: a LOGIN ticket carries the bound AW user and is
+ * exchanged for a session; a BINDING ticket carries the verified external identity and completes the
+ * first-time binding in a protected flow.
  */
 @Getter
 @Setter
@@ -24,7 +25,7 @@ public class FederationTicket implements Serializable {
     private String displayName;
     private String email;
     private String feishuUserId;
-    /** 已完成站内校验的回跳目标，供完成页恢复原页面。 */
+    /** Return target that already passed same-site validation, used by the completion page to restore the original page. */
     private String returnPath;
     private Long userId;
 }

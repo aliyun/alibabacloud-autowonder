@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventWindowBoundary, registerEventWindow } from './eventContentWindows';
 import type { EventContentWindow } from './types';
 
-/** jsdom 没有布局和滚动：手动驱动 IntersectionObserver 与 document 的 scroll。 */
+/** jsdom has no layout or scrolling: drive IntersectionObserver and document scroll manually. */
 function mockWindowObserver() {
   const callbacks: IntersectionObserverCallback[] = [];
   const original = globalThis.IntersectionObserver;
@@ -55,7 +55,7 @@ describe('EventWindowBoundary reading intent', () => {
   it('ignores layout and scroll-anchoring changes without a reading input', async () => {
     const restore = vi.fn(async () => {});
     mount(restore);
-    // 窗口替换/高度变化会把 scrollTop 往小改，旧实现据此重新导航。
+    // Window replacement/height changes push scrollTop downward; the old implementation re-navigated on that basis.
     act(() => { scrollTo(300); scrollTo(120); scrollTo(40); });
     await act(async () => { await Promise.resolve(); });
     expect(restore).not.toHaveBeenCalled();
@@ -68,11 +68,11 @@ describe('EventWindowBoundary reading intent', () => {
     unregister.push(registerEventWindow('event:1:2:9', restore));
     views.push(render(<EventWindowBoundary window={{ key: 'event:1:2:9', first: 0, last: 7, total: 40, evicted: true }}
       direction="restore" />));
-    // 可见时的首次内容恢复保持自动。
+    // The first content restore while visible stays automatic.
     act(() => { observer.intersect(); });
     await act(async () => { await Promise.resolve(); });
     expect(restore).toHaveBeenCalledTimes(1);
-    // 之后的布局滚动不得再触发恢复。
+    // Subsequent layout scrolls must not trigger restore again.
     act(() => { scrollTo(200); scrollTo(400); });
     await act(async () => { await Promise.resolve(); });
     expect(restore).toHaveBeenCalledTimes(1);
@@ -99,7 +99,7 @@ describe('EventWindowBoundary reading intent', () => {
     Object.defineProperty(root(), 'clientWidth', { configurable: true, value: 300 });
     const restore = vi.fn(async () => {});
     mount(restore);
-    // 内容区按下（未命中滚动条）不算阅读意图，拖动滚动条才算。
+    // A mouse-down in the content area (not on the scrollbar) is not reading intent; only dragging the scrollbar counts.
     act(() => { scrollTo(400); fireEvent.mouseDown(root(), { clientX: 100 }); scrollTo(260); });
     await act(async () => { await Promise.resolve(); });
     expect(restore).not.toHaveBeenCalled();
@@ -115,12 +115,12 @@ describe('EventWindowBoundary reading intent', () => {
     const restore = vi.fn(async () => {});
     mount(restore);
     act(() => { scrollTo(400); fireEvent.mouseDown(root(), { clientX: 380 }); });
-    // 拖动超过阅读意图窗口后，mousemove 续期仍让继续拖动可以翻阅历史。
+    // After the drag outlives the reading-intent window, mousemove renewals still let continued dragging page through history.
     now += 1_000;
     act(() => { fireEvent.mouseMove(root(), { buttons: 1 }); scrollTo(300); });
     await act(async () => { await Promise.resolve(); });
     expect(restore).toHaveBeenCalledTimes(1);
-    // 按键已松开时 mousemove 不产生新的阅读意图。
+    // When the button is already released, mousemove produces no new reading intent.
     now += 1_000;
     act(() => { fireEvent.mouseMove(root(), { buttons: 0 }); scrollTo(200); });
     await act(async () => { await Promise.resolve(); });
@@ -143,10 +143,10 @@ describe('EventWindowBoundary reading intent', () => {
     mount(restore);
     act(() => { scrollTo(400); fireEvent.wheel(root(), { deltaY: -100 }); });
     expect(restore).toHaveBeenCalledTimes(1);
-    // 批次在途时窗口内容被替换：旧实现会再次 re-arm 并交叉改写。
+    // Window content is replaced while a batch is in flight: the old implementation would re-arm again and cross-rewrite.
     act(() => { scrollTo(360); fireEvent.wheel(root(), { deltaY: -100 }); });
     await act(async () => { release?.(); await Promise.resolve(); await Promise.resolve(); });
-    // 批次结束后，布局/锚定滚动早已超出这次阅读手势的意图窗口。
+    // After the batch ends, layout/anchoring scrolls are already beyond this reading gesture's intent window.
     now += 10_000;
     act(() => { scrollTo(700); scrollTo(250); scrollTo(150); });
     await act(async () => { await Promise.resolve(); });
@@ -157,12 +157,12 @@ describe('EventWindowBoundary reading intent', () => {
     const restore = vi.fn(async () => {});
     const { observer, view } = mount(restore);
     act(() => { scrollTo(400); });
-    // 窗口边界随游标变化重挂：新的监听不得把布局滚动当成阅读动作。
+    // The window boundary remounts as the cursor changes: the new listener must not treat layout scroll as a reading action.
     view.rerender(<EventWindowBoundary window={historyWindow(92, 200)} direction="earlier" />);
     act(() => { observer.intersect(); scrollTo(300); scrollTo(120); });
     await act(async () => { await Promise.resolve(); });
     expect(restore).not.toHaveBeenCalled();
-    // 重挂后真实阅读入口仍可用。
+    // After remounting, the real reading entry still works.
     act(() => { fireEvent.wheel(root(), { deltaY: -100 }); });
     await act(async () => { await Promise.resolve(); });
     expect(restore).toHaveBeenCalledTimes(1);

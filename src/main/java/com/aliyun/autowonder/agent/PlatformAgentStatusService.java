@@ -12,7 +12,7 @@ import static com.aliyun.autowonder.agent.dto.PlatformAgentStatusVO.STATE_NOT_CO
 import static com.aliyun.autowonder.agent.dto.PlatformAgentStatusVO.STATE_OFFLINE;
 import static com.aliyun.autowonder.agent.dto.PlatformAgentStatusVO.STATE_OK;
 
-/** 汇总当前工作空间平台数字人 Chief of Staff 的执行器配置与在线状态。 */
+/** Summarizes the executor configuration and online status of the current workspace's platform agent Chief of Staff. */
 @Service
 public class PlatformAgentStatusService {
 

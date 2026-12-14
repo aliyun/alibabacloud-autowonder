@@ -10,17 +10,17 @@ import { WorkitemClarificationPanel } from '../src/features/workitem/clarificati
 import { readClarificationPrefill, writeClarificationPrefill } from '../src/features/workitem/clarification/prefill';
 
 /**
- * 工单 56281「修复评论 @ 后无法选择需求澄清数字人」真实浏览器 fixture。
- * 单一 Panel harness：挂 WorkitemClarificationPanel，用 axios adapter 模拟全部面板 API。
- * 覆盖：
- *  - 交付进度为空/非空统一走「小队 → 成员」选择器，未绑定 SDLC 的数字人可选，
- *    创建请求 agentId 正确（AC1/AC2/AC3）；
- *  - 本地记忆预填自动选中（AC4）；URL 会话/数字人恢复与优先级（AC5/AC6）；
- *  - 手动选择优先于迟到的 URL 恢复（AC6）；PROCESSING 轮询不覆盖会话/选择/草稿（AC7）；
- *  - 切换小队清空数字人、仅选小队不创建（AC3/AC8）；失败有界重试、无请求风暴（AC9）；
- *  - 中英 i18n 文案（AC9）。
- * 每页 init 经 localStorage('aw.squadselect.init') 注入（addInitScript 先于模块执行），
- * 保证「挂载当帧」就能读到恢复源/预填/失败开关，与真实 URL 恢复时序一致。
+ * Real-browser fixture for work item 56281 "fix: cannot select the requirement clarification agent after @ in a comment".
+ * A single Panel harness: mounts WorkitemClarificationPanel and mocks every panel API with an axios adapter.
+ * Coverage:
+ *  - Empty/non-empty delivery progress both go through the unified "squad → member" selector; agents without an SDLC binding remain selectable,
+ *    and the create request carries the correct agentId (AC1/AC2/AC3);
+ *  - Local-memory prefill auto-selects (AC4); URL conversation/agent restore and its priority (AC5/AC6);
+ *  - Manual selection wins over a late URL restore (AC6); PROCESSING polling does not overwrite the conversation/selection/draft (AC7);
+ *  - Switching squads clears the agent; selecting only a squad does not create (AC3/AC8); bounded retries on failure, no request storms (AC9);
+ *  - zh-CN/en-US i18n copy (AC9).
+ * Per-page init is injected via localStorage('aw.squadselect.init') (addInitScript runs before modules),
+ * guaranteeing the restore source/prefill/failure switches are readable "on the mount frame", matching real URL-restore timing.
  */
 
 interface InitBlob {
@@ -29,9 +29,9 @@ interface InitBlob {
   conversations?: Record<string, Array<Record<string, unknown>>>;
   holdDetails?: number[];
   failListAgents?: number[];
-  /** 服务端「最近一次会话」（工单 57463）：缺省/null=该工单没有会话；'fail'=查询失败；对象=命中。 */
+  /** Server-side "latest conversation" (work item 57463): absent/null = the work item has no conversation; 'fail' = the query failed; object = a hit. */
   latest?: { id: number; agentId: number } | null | 'fail';
-  /** 挂起 /latest 响应，等 releaseLatest() 放行：用于断言加载态与迟到结果。 */
+  /** Hold the /latest response until releaseLatest() lets it through: used to assert the loading state and late results. */
   holdLatest?: boolean;
 }
 
@@ -47,15 +47,15 @@ const INIT: InitBlob = (() => {
 })();
 
 const SQUADS = [
-  { id: 21, name: '澄清小队', description: '需求澄清', memberCount: 2, gmtCreate: '2026-01-01T00:00:00' },
-  { id: 22, name: '交付小队', description: '交付', memberCount: 1, gmtCreate: '2026-01-01T00:00:00' },
+  { id: 21, name: 'Clarification squad', description: 'Requirement clarification', memberCount: 2, gmtCreate: '2026-01-01T00:00:00' },
+  { id: 22, name: 'Delivery squad', description: 'Delivery', memberCount: 1, gmtCreate: '2026-01-01T00:00:00' },
 ];
 
-/** 77 是「未绑定 SDLC 的需求澄清数字人」：不在任何交付进度里，仍必须可选（工单 56281）。 */
+/** 77 is the "requirement clarification agent without an SDLC binding": it is in no delivery progress yet must remain selectable (work item 56281). */
 const MEMBERS: Record<number, Array<Record<string, unknown>>> = {
   21: [
-    { agentId: 77, agentName: '需求澄清专员', roleCode: '', sdlcId: null },
-    { agentId: 78, agentName: 'AW_FS_DEV-乙', roleCode: 'AW_FS_DEV', sdlcId: 5 },
+    { agentId: 77, agentName: 'Requirement clarification specialist', roleCode: '', sdlcId: null },
+    { agentId: 78, agentName: 'AW_FS_DEV-B', roleCode: 'AW_FS_DEV', sdlcId: 5 },
   ],
   22: [
     { agentId: 79, agentName: 'AW_MERGE_RELEASE_DEPLOY', roleCode: 'AW_MERGE_RELEASE_DEPLOY', sdlcId: 3 },
@@ -147,7 +147,7 @@ function listSnapshot(conv: Record<string, unknown>): Record<string, unknown> {
   return { ...conv, pendingElicitations: [...((conv.pendingElicitations as unknown[]) ?? [])] };
 }
 
-/** 服务端「最近活跃」排序口径：last_turn_at 优先，空值用 gmt_create 兜底，同值按 id 倒序。 */
+/** Server-side "most recently active" ordering basis: last_turn_at first, gmt_create as the fallback for null values, ties broken by id descending. */
 function lastActiveAt(conv: Record<string, unknown>): string {
   const raw = conv.lastTurnAt ?? conv.gmtCreate;
   return raw == null ? '' : String(raw);
@@ -162,7 +162,7 @@ function sortedList(agentId: number): Array<Record<string, unknown>> {
     });
 }
 
-/** 「工单最近一次会话」：缺省/null 表示该工单没有任何会话。 */
+/** "Work item's latest conversation": absent/null means the work item has no conversation at all. */
 function latestSnapshot(): Record<string, unknown> | null {
   const spec = INIT.latest;
   if (!spec || spec === 'fail') return null;
@@ -170,7 +170,7 @@ function latestSnapshot(): Record<string, unknown> | null {
   return listSnapshot(existing ?? convPayload(spec.id, spec.agentId));
 }
 
-// 与 client.ts 响应拦截器契约一致：adapter 返回 {success,code,...} 信封，拦截器解包出 data。
+// Consistent with the client.ts response-interceptor contract: the adapter returns the {success,code,...} envelope and the interceptor unwraps data.
 apiClient.defaults.adapter = async (config) => {
   const url = (config.url || '').split('?')[0];
   const method = (config.method || 'get').toLowerCase();
@@ -259,8 +259,8 @@ function SquadPanelHarness() {
   const clientRef = useRef<QueryClient | null>(null);
   if (!clientRef.current) {
     clientRef.current = new QueryClient({
-      // 计数类断言依赖确定性：关闭窗口聚焦重拉与默认重试，面板自身的
-      // clarificationQueryRetry（有界 2 次重试）是 query 级配置，不受此默认值影响。
+      // Count-based assertions rely on determinism: disable window-focus refetching and default retries; the panel's own
+      // clarificationQueryRetry (bounded, 2 retries) is a query-level option and is unaffected by this default.
       defaultOptions: {
         queries: { retry: false, refetchOnWindowFocus: false },
         mutations: { retry: false },

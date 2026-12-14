@@ -25,7 +25,7 @@ class MemoryTopicServiceTest {
         when(stores.findActive(7L, "ORG", 0L)).thenReturn(store(13L, "ORG", 0L));
         when(stores.lockById(7L, 13L)).thenReturn(store(13L, "ORG", 0L));
         when(acls.listByStore(7L, 13L)).thenReturn(List.of());
-        MemoryTopicRequest topic = new MemoryTopicRequest("topic.md", "feedback", "标题", "说明", "正文", 1, "key-1");
+        MemoryTopicRequest topic = new MemoryTopicRequest("topic.md", "feedback", "Title", "Description", "Body", 1, "key-1");
 
         assertThrows(MemoryStoreApplicationService.MemoryAccessDeniedException.class,
                 () -> service.createForUser(7L, 9L, false, "ORG", 0L, topic));

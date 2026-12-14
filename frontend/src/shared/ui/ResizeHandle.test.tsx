@@ -9,7 +9,7 @@ beforeEach(() => {
   document.body.style.userSelect = '';
 });
 
-// jsdom 没有 PointerEvent 构造器，fireEvent.pointer* 会丢失坐标，用 MouseEvent 派生 pointer 事件
+// jsdom has no PointerEvent constructor and fireEvent.pointer* loses coordinates; derive pointer events from MouseEvent
 function firePointer(type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', target: HTMLElement, coords: { clientX?: number; clientY?: number } = {}) {
   fireEvent(target, new MouseEvent(type, { bubbles: true, cancelable: true, ...coords }));
 }
@@ -25,11 +25,11 @@ describe('ResizeHandle', () => {
     firePointer('pointerdown', handle, { clientX: 500, clientY: 200 });
     firePointer('pointermove', handle, { clientX: 440, clientY: 200 });
 
-    // 向左拖 60px → 400 + 60
+    // Drag left 60px → 400 + 60
     expect(onChange).toHaveBeenLastCalledWith(460);
 
     firePointer('pointermove', handle, { clientX: 530, clientY: 200 });
-    // 向右拖 30px → 400 - 30
+    // Drag right 30px → 400 - 30
     expect(onChange).toHaveBeenLastCalledWith(370);
   });
 
@@ -43,11 +43,11 @@ describe('ResizeHandle', () => {
     firePointer('pointerdown', handle, { clientX: 100, clientY: 300 });
     firePointer('pointermove', handle, { clientX: 100, clientY: 220 });
 
-    // 向上拖 80px → 500 + 80
+    // Drag up 80px → 500 + 80
     expect(onChange).toHaveBeenLastCalledWith(580);
 
     firePointer('pointermove', handle, { clientX: 100, clientY: 350 });
-    // 向下拖 50px → 500 - 50
+    // Drag down 50px → 500 - 50
     expect(onChange).toHaveBeenLastCalledWith(450);
   });
 
@@ -138,7 +138,7 @@ describe('ResizeHandle', () => {
 
     const handle = screen.getByTestId('resize-handle-vertical');
     firePointer('pointerdown', handle, { clientX: 0, clientY: 300 });
-    // 向上拖 200px → 100 + 200 = 300 → 被实测上限 240 钳制，而非滞后的 max=120
+    // Drag up 200px → 100 + 200 = 300 → clamped by the live-measured bound 240, not the stale max=120
     firePointer('pointermove', handle, { clientX: 0, clientY: 100 });
     expect(onChange).toHaveBeenLastCalledWith(240);
   });

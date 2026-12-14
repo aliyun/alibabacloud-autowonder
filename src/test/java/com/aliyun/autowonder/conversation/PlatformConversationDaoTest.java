@@ -23,9 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 基于 H2 的平台管家会话持久层回归测试。断言全部围绕一条不可让步的边界：
- * SQL 本身就必须把 tenant / channel / owner_user_id 钉死，任何越权读取或改写都要在 DAO 层直接落空，
- * 而不是指望上层每次都记得再判一次 Owner。
+ * H2-based persistence regression tests for platform assistant conversations. Every assertion revolves
+ * around one non-negotiable boundary: the SQL itself must pin down tenant / channel / owner_user_id,
+ * and any unauthorized read or write must come up empty at the DAO layer, instead of hoping the upper
+ * layers remember to check the Owner again every time.
  */
 class PlatformConversationDaoTest {
 
@@ -133,7 +134,7 @@ class PlatformConversationDaoTest {
         row.setAgentId(AGENT);
         row.setChannel(PlatformConversationChannel.CHANNEL);
         row.setChannelConversationId(opaqueId);
-        row.setTitle("会话 " + opaqueId);
+        row.setTitle("Conversation " + opaqueId);
         row.setTitleSource("AUTO");
         row.setStatus("ACTIVE");
         row.setLastTurnAt(new Date(System.currentTimeMillis() - lastTurnMillisAgo));
@@ -147,7 +148,7 @@ class PlatformConversationDaoTest {
         return row.getId();
     }
 
-    /** insert 必须把 owner_user_id 落库，否则 Owner 边界从第一行就丢了。 */
+    /** insert must persist owner_user_id, otherwise the Owner boundary is lost from the very first row. */
     @Test
     void insertPersistsImmutableOwnerAndTitle() {
         long id = insertPlatform("conv-owner", OWNER, 0);
@@ -155,13 +156,13 @@ class PlatformConversationDaoTest {
         AgentConversationDO loaded = conversationDao.findById(TENANT, id);
         assertEquals(OWNER, loaded.getOwnerUserId());
         assertEquals(PlatformConversationChannel.CHANNEL, loaded.getChannel());
-        assertEquals("会话 conv-owner", loaded.getTitle());
+        assertEquals("Conversation conv-owner", loaded.getTitle());
         assertEquals("AUTO", loaded.getTitleSource());
         assertNull(loaded.getArchivedAt());
         assertNull(loaded.getDeletedAt());
     }
 
-    /** 历史列表是最高频的读取路径，别人的会话、别的渠道、已删除的都不能出现。 */
+    /** The history list is the highest-frequency read path; other people's conversations, other channels and deleted ones must never appear. */
     @Test
     void listPlatformByOwnerOnlySeesTheCallersOwnLiveConversations() {
         long mine = insertPlatform("conv-mine", OWNER, 0);
@@ -184,7 +185,7 @@ class PlatformConversationDaoTest {
         assertEquals(mine, rows.get(0).getId());
     }
 
-    /** 跨租户 / 跨 Owner 猜测都必须落空，这是分享链接被转发后唯一的兜底。 */
+    /** Cross-tenant / cross-Owner guesses must all come up empty; this is the only fallback once a share link is forwarded. */
     @Test
     void listPlatformByOwnerIsScopedToTenantAndOwner() {
         insertPlatform("conv-mine", OWNER, 0);
@@ -205,25 +206,25 @@ class PlatformConversationDaoTest {
                 ids(conversationDao.listPlatformByOwner(TENANT, OWNER, null, null, 20, 0)));
     }
 
-    /** 搜索只按标题与 opaque id 模糊匹配，且不能借搜索绕开 Owner 过滤。 */
+    /** Search fuzzy-matches only title and opaque id, and must not use search to bypass the Owner filter. */
     @Test
     void listPlatformByOwnerFiltersByKeywordWithinTheOwner() {
         long alpha = insertPlatform("conv-alpha", OWNER, 0);
         long beta = insertPlatform("conv-beta", OWNER, 0);
-        conversationDao.updatePlatformMetadata(TENANT, beta, OWNER, "月度发布计划", "USER", null);
+        conversationDao.updatePlatformMetadata(TENANT, beta, OWNER, "Monthly release plan", "USER", null);
         insertPlatform("conv-alpha-intruder", INTRUDER, 0);
 
-        // 同名的入侵者会话必须被 Owner 过滤挡掉，只剩自己的那一行。
+        // An intruder conversation with the same name must be blocked by the Owner filter, leaving only your own row.
         assertEquals(List.of(alpha),
                 ids(conversationDao.listPlatformByOwner(TENANT, OWNER, null, "conv-alpha", 20, 0)));
         assertEquals(List.of(beta),
-                ids(conversationDao.listPlatformByOwner(TENANT, OWNER, null, "发布计划", 20, 0)));
+                ids(conversationDao.listPlatformByOwner(TENANT, OWNER, null, "release plan", 20, 0)));
         assertTrue(conversationDao.listPlatformByOwner(TENANT, OWNER, null, "intruder", 20, 0).isEmpty());
-        // 空串等价于不过滤；空白串的裁剪是服务层职责，不在 DAO 断言。
+        // An empty string means no filter; trimming blank strings is the service layer's job, not asserted at the DAO.
         assertEquals(2, conversationDao.listPlatformByOwner(TENANT, OWNER, null, "", 20, 0).size());
     }
 
-    /** 侧边栏顺序必须是最近一轮在前；翻页不能重复也不能漏。 */
+    /** Sidebar order must put the most recent turn first; paging must neither duplicate nor skip. */
     @Test
     void listPlatformByOwnerOrdersByLastTurnAndPages() {
         long stale = insertPlatform("conv-stale", OWNER, 60_000);
@@ -237,20 +238,20 @@ class PlatformConversationDaoTest {
                 ids(conversationDao.listPlatformByOwner(TENANT, OWNER, null, null, 1, 1)));
     }
 
-    /** 重命名把 title_source 记成 USER，之后自动标题不得再覆盖用户的手改。 */
+    /** Renaming records title_source as USER; afterwards auto titles must never overwrite the user's manual change. */
     @Test
     void updatePlatformMetadataRenamesAndMarksUserSource() {
         long id = insertPlatform("conv-rename", OWNER, 0);
 
-        assertEquals(1, conversationDao.updatePlatformMetadata(TENANT, id, OWNER, "我的标题", "USER", null));
+        assertEquals(1, conversationDao.updatePlatformMetadata(TENANT, id, OWNER, "My title", "USER", null));
 
         AgentConversationDO renamed = conversationDao.findById(TENANT, id);
-        assertEquals("我的标题", renamed.getTitle());
+        assertEquals("My title", renamed.getTitle());
         assertEquals("USER", renamed.getTitleSource());
         assertNull(renamed.getArchivedAt());
     }
 
-    /** 归档与取消归档共用同一条语句：传时间即归档，传 null 即恢复。 */
+    /** Archive and unarchive share one statement: passing a timestamp archives, passing null restores. */
     @Test
     void updatePlatformMetadataArchivesAndRestores() {
         long id = insertPlatform("conv-archive", OWNER, 0);
@@ -263,17 +264,17 @@ class PlatformConversationDaoTest {
         assertNull(conversationDao.findById(TENANT, id).getArchivedAt());
     }
 
-    /** 非 Owner 的改写必须影响 0 行，即使他拿到了会话 ID。 */
+    /** A non-Owner write must affect 0 rows, even with the conversation ID in hand. */
     @Test
     void updatePlatformMetadataRefusesNonOwner() {
         long id = insertPlatform("conv-guard", OWNER, 0);
 
-        assertEquals(0, conversationDao.updatePlatformMetadata(TENANT, id, INTRUDER, "劫持", "USER", null));
-        assertEquals(0, conversationDao.updatePlatformMetadata(TENANT + 1, id, OWNER, "劫持", "USER", null));
-        assertEquals("会话 conv-guard", conversationDao.findById(TENANT, id).getTitle());
+        assertEquals(0, conversationDao.updatePlatformMetadata(TENANT, id, INTRUDER, "hijack", "USER", null));
+        assertEquals(0, conversationDao.updatePlatformMetadata(TENANT + 1, id, OWNER, "hijack", "USER", null));
+        assertEquals("Conversation conv-guard", conversationDao.findById(TENANT, id).getTitle());
     }
 
-    /** 遗留渠道没有 Owner，平台侧的改写语句必须对它完全无效。 */
+    /** Legacy channels have no Owner; the platform-side write statements must be completely ineffective on them. */
     @Test
     void updatePlatformMetadataDoesNotTouchLegacyChannels() {
         AgentConversationDO legacy = new AgentConversationDO();
@@ -284,7 +285,7 @@ class PlatformConversationDaoTest {
         legacy.setStatus("ACTIVE");
         assertEquals(1, conversationDao.insert(legacy));
 
-        assertEquals(0, conversationDao.updatePlatformMetadata(TENANT, legacy.getId(), OWNER, "劫持", "USER", null));
+        assertEquals(0, conversationDao.updatePlatformMetadata(TENANT, legacy.getId(), OWNER, "hijack", "USER", null));
         assertEquals(0, conversationDao.markPlatformDeleted(TENANT, legacy.getId(), OWNER, new Date()));
         assertNull(conversationDao.findById(TENANT, legacy.getId()).getDeletedAt());
     }
@@ -295,13 +296,13 @@ class PlatformConversationDaoTest {
 
         assertEquals(0, conversationDao.markPlatformDeleted(TENANT, id, INTRUDER, new Date()));
         assertEquals(1, conversationDao.markPlatformDeleted(TENANT, id, OWNER, new Date()));
-        // 第二次删除必须 0 行，重复点击不能把 deleted_at 往后推。
+        // The second delete must affect 0 rows; repeated clicks must not push deleted_at later.
         assertEquals(0, conversationDao.markPlatformDeleted(TENANT, id, OWNER, new Date()));
         assertNotNull(conversationDao.findById(TENANT, id).getDeletedAt());
         assertTrue(conversationDao.listPlatformByOwner(TENANT, OWNER, null, null, 20, 0).isEmpty());
     }
 
-    /** 重复分享同一人不能撞 uk_conversation_grantee，必须原地复活那行。 */
+    /** Sharing with the same person again must not hit uk_conversation_grantee; it must revive that row in place. */
     @Test
     void upsertReadShareKeepsOneRowPerGrantee() {
         long conversation = insertPlatform("conv-share", OWNER, 0);
@@ -315,7 +316,7 @@ class PlatformConversationDaoTest {
         assertEquals(OWNER, shares.get(0).getCreatedBy());
     }
 
-    /** 撤销后再分享是常见操作，必须复用同一行并把 revoked_at 清空。 */
+    /** Revoke then share again is a common operation; it must reuse the same row and clear revoked_at. */
     @Test
     void revokeThenReshareReusesTheSameRow() {
         long conversation = insertPlatform("conv-reshare", OWNER, 0);
@@ -325,8 +326,8 @@ class PlatformConversationDaoTest {
         assertNull(shareDao.findActive(TENANT, conversation, INTRUDER));
         assertTrue(shareDao.listActive(TENANT, conversation).isEmpty());
 
-        // 命中已撤销那行时 ON DUPLICATE KEY UPDATE 返回 2（MySQL 语义：更新算 2 行），
-        // 所以断言可观察的不变量而不是受影响行数：复活后仍然只有一行且 revoked_at 已清空。
+        // Hitting an already-revoked row makes ON DUPLICATE KEY UPDATE return 2 (MySQL semantics: an update counts as 2 rows),
+        // so assert the observable invariant instead of the affected-row count: after revival there is still one row and revoked_at is cleared.
         shareDao.upsertReadShare(TENANT, conversation, INTRUDER, OWNER);
 
         List<ConversationShareDO> reshares = shareDao.listActive(TENANT, conversation);
@@ -335,7 +336,7 @@ class PlatformConversationDaoTest {
         assertNotNull(shareDao.findActive(TENANT, conversation, INTRUDER));
     }
 
-    /** 只有 Owner（created_by）能撤销；被分享人不能自己解除，也不能替别人解除。 */
+    /** Only the Owner (created_by) may revoke; a grantee cannot unshare themselves or revoke for someone else. */
     @Test
     void revokeIsOnlyPossibleForTheShareCreator() {
         long conversation = insertPlatform("conv-revoke", OWNER, 0);
@@ -345,7 +346,7 @@ class PlatformConversationDaoTest {
         assertEquals(0, shareDao.revoke(TENANT + 1, conversation, INTRUDER, OWNER, new Date()));
         assertNotNull(shareDao.findActive(TENANT, conversation, INTRUDER));
         assertEquals(1, shareDao.revoke(TENANT, conversation, INTRUDER, OWNER, new Date()));
-        // 已撤销的再撤一次必须 0 行，重复点击不能刷新 revoked_at。
+        // Revoking an already-revoked share again must affect 0 rows; repeated clicks must not refresh revoked_at.
         assertEquals(0, shareDao.revoke(TENANT, conversation, INTRUDER, OWNER, new Date()));
     }
 
@@ -375,7 +376,7 @@ class PlatformConversationDaoTest {
         return row;
     }
 
-    /** 同一 Turn 内 INPUT 先于 OUTPUT，同方向按 display_order 排，前端才能按原顺序渲染。 */
+    /** Within one Turn, INPUT comes before OUTPUT and same-direction rows sort by display_order, so the frontend can render in the original order. */
     @Test
     void listByTurnKeepsInputBeforeOutputInDisplayOrder() {
         turnArtifactDao.insert(reference(100L, 11L, "OUTPUT", "GENERATED", 0, "{\"n\":\"out-0\"}"));
@@ -394,8 +395,8 @@ class PlatformConversationDaoTest {
     }
 
     /**
-     * uk_turn_artifact_direction 是重投与重试的兜底：同一 Turn 同一文件同一方向只能有一行，
-     * 但 INPUT 与 OUTPUT 各自独立，不能互相顶掉。
+     * uk_turn_artifact_direction is the fallback for redelivery and retries: one Turn + one file + one
+     * direction may have only one row, but INPUT and OUTPUT are independent and must not displace each other.
      */
     @Test
     void turnArtifactUniqueKeyBlocksDuplicateDirectionOnly() {
@@ -407,7 +408,7 @@ class PlatformConversationDaoTest {
 
         List<ConversationTurnArtifactDO> rows = turnArtifactDao.listByTurn(TENANT, 100L);
         assertEquals(2, rows.size());
-        // 被拒绝的重复插入不能改写已经固化的清单。
+        // A rejected duplicate insert must not rewrite the already-frozen manifest.
         assertEquals("{\"v\":1}", rows.get(0).getManifestJson());
     }
 

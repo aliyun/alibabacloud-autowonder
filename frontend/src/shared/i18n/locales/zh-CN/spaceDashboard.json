@@ -1,83 +1,83 @@
 {
   "scope": {
-    "platform": "统计范围：全平台 {{total}} 个空间",
-    "platformDetail": "已排除停用空间与回收站空间",
-    "managed": "统计范围：你管理的 {{total}} 个空间",
-    "managedDetail": "统计你负责或拥有管理员角色的空间；已排除停用与回收站空间"
+    "platform": "Scope: {{total}} workspaces platform-wide",
+    "platformDetail": "Disabled workspaces and recycled workspaces are excluded",
+    "managed": "Scope: {{total}} workspaces you manage",
+    "managedDetail": "Workspaces you own or administer; disabled and recycled workspaces are excluded"
   },
   "section": {
-    "agents": "数字员工",
-    "agentsSubtitle": "当前快照，不随时间窗口变化",
-    "delivery": "工单交付",
-    "cost": "成本分析"
+    "agents": "Digital workers",
+    "agentsSubtitle": "Current snapshot, not affected by the time window",
+    "delivery": "Workitem delivery",
+    "cost": "Cost analysis"
   },
   "agents": {
-    "workspaceCount": "空间数量",
-    "workspaceHint": "已排除停用与回收站空间",
-    "agentCount": "数字员工数量",
-    "agentHint": "不含平台内置数字人",
-    "agentTooltip": "仅统计普通数字员工，含草稿、评审中、在线、离线全部状态",
-    "humanCount": "真人数量",
-    "humanHint": "跨空间去重",
-    "humanTooltip": "同一真人属于多个空间只计 1 人；已排除已移除成员与已删除用户",
-    "squadCount": "数字小队数量",
-    "squadHint": "不含已解散小队"
+    "workspaceCount": "Workspaces",
+    "workspaceHint": "Disabled and recycled workspaces excluded",
+    "agentCount": "Digital workers",
+    "agentHint": "Platform built-in workers excluded",
+    "agentTooltip": "Standard digital workers only, including draft, in review, online and offline",
+    "humanCount": "People",
+    "humanHint": "Deduplicated across workspaces",
+    "humanTooltip": "A person in several workspaces counts once; removed members and deleted accounts are excluded",
+    "squadCount": "Squads",
+    "squadHint": "Disbanded squads excluded"
   },
   "delivery": {
-    "workitem": "工单",
-    "workitemHint": "{{days}} 天窗口内创建",
-    "workitemTooltip": "窗口内创建的工单数，含已取消与已完成；按创建时间统计",
-    "completed": "已完成",
-    "completedHint": "完成时间落在 {{days}} 天窗口内",
-    "completedTooltip": "当前已完成，且最近一次进入完成节点的时间落在窗口内；与工单口径不同，不可相加",
-    "inProgress": "进行中",
-    "inProgressHint": "窗口内创建且当前未结束",
-    "inProgressTooltip": "创建于窗口内，当前状态为初始或进行中（含待决策）",
-    "topCompleted": "已完成工单最多的空间",
-    "bottomCompleted": "已完成工单最少的空间",
-    "rankHint": "点击空间名可跳转该空间洞察页",
-    "rankZeroHint": "0 单的空间同样计入"
+    "workitem": "Workitems",
+    "workitemHint": "Created within the {{days}}-day window",
+    "workitemTooltip": "Workitems created in the window, including canceled and completed ones; measured by creation time",
+    "completed": "Completed",
+    "completedHint": "Completed within the {{days}}-day window",
+    "completedTooltip": "Currently completed with the latest entry into a done node inside the window; a different basis from workitems, do not add them up",
+    "inProgress": "In progress",
+    "inProgressHint": "Created in the window and still open",
+    "inProgressTooltip": "Created in the window and currently in an initial or in-progress state, including pending decisions",
+    "topCompleted": "Workspace with the most completed workitems",
+    "bottomCompleted": "Workspace with the fewest completed workitems",
+    "rankHint": "Select a workspace name to open its insights page",
+    "rankZeroHint": "Workspaces with zero completions are included"
   },
   "cost": {
-    "total": "Credits 总消耗数",
-    "totalHint": "{{days}} 天窗口内全部 AI 消耗",
-    "totalTooltip": "派发执行与会话两条用量来源汇总，含平台助手等非工单会话；未计价记录按 0 计",
-    "dailyAverage": "日均 Credits 消耗数",
-    "dailyHint": "分母：窗口自然日 {{days}} 天",
-    "dailyTooltip": "按自然日天数平均，无消耗的日期同样计入分母",
-    "perWorkitem": "单任务 Credits 消耗数",
-    "perWorkitemHint": "分母：交付窗口内已完成 {{done}} 单（全部类型）",
-    "perWorkitemUnavailableHint": "分母：交付窗口内无已完成工单",
-    "perWorkitemTooltip": "分子为空间全部 AI 消耗，含非工单会话，因此显著高于真实工单成本，是成本上界",
+    "total": "Total credits",
+    "totalHint": "All AI usage within the {{days}}-day window",
+    "totalTooltip": "Dispatches and conversations combined, including non-workitem chats such as the platform assistant; unpriced records count as zero",
+    "dailyAverage": "Credits per day",
+    "dailyHint": "Denominator: {{days}} natural days in the window",
+    "dailyTooltip": "Averaged over natural days; days without usage still count",
+    "perWorkitem": "Credits per completed workitem",
+    "perWorkitemHint": "Denominator: {{done}} completed workitems of all types in the delivery window",
+    "perWorkitemUnavailableHint": "Denominator: no completed workitems in the delivery window",
+    "perWorkitemTooltip": "The numerator is all AI usage including non-workitem chats, so this is an upper bound of the real workitem cost",
     "unavailableValue": "--",
-    "topCredits": "消耗 Credits 最多的空间",
-    "bottomCredits": "消耗 Credits 最少的空间",
-    "rankHint": "点击空间名可跳转该空间洞察页",
-    "rankZeroHint": "0 消耗的空间同样计入"
+    "topCredits": "Workspace consuming the most credits",
+    "bottomCredits": "Workspace consuming the fewest credits",
+    "rankHint": "Select a workspace name to open its insights page",
+    "rankZeroHint": "Workspaces with zero usage are included"
   },
   "workType": {
-    "label": "工单类型",
-    "REQ": "需求",
-    "BUG": "缺陷",
-    "TASK": "任务"
+    "label": "Workitem type",
+    "REQ": "Requirement",
+    "BUG": "Defect",
+    "TASK": "Task"
   },
   "rank": {
-    "empty": "暂无数据",
-    "more": "等 {{total}} 个空间",
-    "moreTooltip": "并列共 {{total}} 个空间，仅展示前 {{shown}} 个：{{names}}",
-    "drilldown": "跳转到「{{name}}」洞察页",
-    "drilldownWithValue": "跳转到「{{name}}」洞察页 · {{value}}"
+    "empty": "No data",
+    "more": "and {{total}} more workspaces",
+    "moreTooltip": "{{total}} workspaces tie; only the first {{shown}} are shown: {{names}}",
+    "drilldown": "Open the insights page of {{name}}",
+    "drilldownWithValue": "Open the insights page of {{name}} · {{value}}"
   },
   "range": {
-    "delivery": "工单交付统计日期范围",
-    "cost": "成本分析统计日期范围",
-    "custom": "自定义"
+    "delivery": "Delivery statistics date range",
+    "cost": "Cost statistics date range",
+    "custom": "Custom"
   },
   "state": {
-    "error": "看板数据加载失败",
-    "retry": "重试",
-    "forbiddenTitle": "无权限访问空间级看板",
-    "forbiddenDescription": "空间级看板仅对平台管理员和空间管理员开放。",
-    "backToWorkspaces": "返回工作空间列表"
+    "error": "Failed to load the dashboard data",
+    "retry": "Retry",
+    "forbiddenTitle": "No permission to view the workspace dashboard",
+    "forbiddenDescription": "The workspace dashboard is available to platform admins and workspace admins only.",
+    "backToWorkspaces": "Back to workspaces"
   }
 }

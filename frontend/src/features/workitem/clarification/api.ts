@@ -35,7 +35,7 @@ export async function listClarificationConversations(
   return resp.data;
 }
 
-/** 工单维度最近一次澄清会话（跨数字人）。服务端没有会话时返回 data=null。 */
+/** Latest clarification conversation for the work item (across agents). Returns data=null when the server has no conversation. */
 export async function getLatestClarificationConversation(
   workitemId: number | string,
 ): Promise<ClarificationConversation | null> {
@@ -63,7 +63,7 @@ export async function getClarificationConversation(
 
 export interface SubmitClarificationTurnOptions {
   attachmentIds?: number[];
-  /** 由调用方持有以便失败重试复用：服务端按它去重，避免超时重发产生两条消息。 */
+  /** Held by the caller so failed retries can reuse it: the server dedupes by it, avoiding two messages from a timeout resend. */
   clientMessageId?: string;
 }
 
@@ -81,7 +81,7 @@ export async function submitClarificationTurn(
   });
 }
 
-/** 单文件上限 20MB，与 ClarificationAttachmentService.MAX_FILE_BYTES 对齐。 */
+/** 20MB per-file limit, aligned with ClarificationAttachmentService.MAX_FILE_BYTES. */
 export async function uploadClarificationAttachment(
   workitemId: number | string,
   conversationId: number,
@@ -96,7 +96,7 @@ export async function uploadClarificationAttachment(
     {
       signal: options.signal,
       transformRequest: [(data, headers) => {
-        // 交给浏览器生成 multipart boundary，不能沿用实例默认的 application/json。
+        // Let the browser generate the multipart boundary; do not keep the instance default application/json.
         if (headers) {
           headers.delete?.('Content-Type');
           delete headers['Content-Type'];
@@ -123,8 +123,8 @@ async function attachmentBytes(
   attachmentId: number,
   mode: 'preview' | 'download',
 ): Promise<Blob> {
-  // 这两个端点返回裸字节而非 Result 信封，走 apiClient 会被响应拦截器判为失败；
-  // 也不能用 window.open —— 工作空间权限校验依赖 Authorization 头。
+  // These two endpoints return raw bytes instead of a Result envelope; apiClient's response interceptor would treat that as a failure.
+  // window.open is not an option either — workspace permission checks rely on the Authorization header.
   const token = useAuthStore.getState().accessToken;
   const response = await fetch(
     `${base(workitemId)}/${conversationId}/attachments/${attachmentId}/${mode}`,
@@ -146,7 +146,7 @@ async function attachmentErrorMessage(response: Response): Promise<string> {
     const text = (await response.text()).trim();
     if (text) return text;
   } catch {
-    // 二进制或空响应体：退回状态文案。
+    // Binary or empty response body: fall back to the status text.
   }
   return response.statusText || i18n.t('workitem:clarification.attachmentLoadFailed');
 }
@@ -159,7 +159,7 @@ export async function fetchClarificationAttachmentPreview(
   return attachmentBytes(workitemId, conversationId, attachmentId, 'preview');
 }
 
-/** 浏览器直接下载：后端统一按 octet-stream + attachment 下发，避免 HTML/SVG 内联执行。 */
+/** Direct browser download: the backend always serves octet-stream + attachment to prevent inline HTML/SVG execution. */
 export async function downloadClarificationAttachment(
   workitemId: number | string,
   conversationId: number,
@@ -175,7 +175,7 @@ export async function downloadClarificationAttachment(
   document.body.appendChild(link);
   link.click();
   link.remove();
-  // 同步 revoke 会让 Safari/Firefox 在浏览器接管 blob 之前失效 URL。
+  // Revoking synchronously would invalidate the URL in Safari/Firefox before the browser takes over the blob.
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
@@ -189,8 +189,8 @@ export async function cancelClarificationTurn(
   );
 }
 
-/** content 以字符串承载：requestedSchema 是任意 JSON Schema，答案结构由 Agent 决定，
- *  原样透传回执行器最安全，服务端与前端都不重排。 */
+/** content is carried as a string: requestedSchema is an arbitrary JSON Schema and the answer structure is decided by the agent,
+ *  so passing it through to the executor unchanged is safest; neither server nor frontend reorders it. */
 export async function replyClarificationElicitation(
   workitemId: number | string,
   conversationId: number,
@@ -204,8 +204,8 @@ export async function replyClarificationElicitation(
   );
 }
 
-/** 打开会话时触发带外命令探针：服务端去重后拉起执行器抓取斜杠命令，
- *  结果经实时 acp_commands 事件回推；失败静默，下次打开重试。 */
+/** Opening a conversation triggers an out-of-band command probe: after server-side dedupe the executor is launched to fetch slash commands,
+ *  and results are pushed back via the realtime acp_commands event; failures are silent and retried on the next open. */
 export async function refreshClarificationCommands(
   workitemId: number | string,
   conversationId: number,
@@ -213,7 +213,7 @@ export async function refreshClarificationCommands(
   await apiClient.post(`${base(workitemId)}/${conversationId}/commands/refresh`);
 }
 
-/** 现有 GET /events 只支持 afterId 且上限 200，取不全一轮，故单开按轮次端点。 */
+/** The existing GET /events only supports afterId with a cap of 200, which cannot fetch a whole turn, hence a dedicated per-turn endpoint. */
 export async function getClarificationTurnEvents(
   workitemId: number | string,
   conversationId: number,

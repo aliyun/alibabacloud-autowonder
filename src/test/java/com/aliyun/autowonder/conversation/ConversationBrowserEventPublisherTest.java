@@ -21,8 +21,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * 信封构造是所有浏览器推送的唯一出口：字段名错一个，前端所有卡片、状态、
- * 事件都收不到，而这种错误不会有任何异常。
+ * Envelope construction is the single outlet for all browser pushes: one wrong field name and the
+ * frontend receives no cards, statuses or events at all, with no exception raised anywhere.
  */
 class ConversationBrowserEventPublisherTest {
 
@@ -93,7 +93,7 @@ class ConversationBrowserEventPublisherTest {
         return (Map<String, Object>) event.getValue();
     }
 
-    /** 主题与事件名是前端订阅的契约，payload 必须是解析后的对象而不是字符串。 */
+    /** The topic and event name are the frontend subscription contract; the payload must be a parsed object, not a string. */
     @Test
     void committedCardPublishesExactlyOnce() {
         org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
@@ -127,7 +127,7 @@ class ConversationBrowserEventPublisherTest {
 
     @Test
     void publishesEnvelopeOnConversationTopic() {
-        publisher.publish(1L, 10L, 20L, 7L, "text", "{\"type\":\"text\",\"content\":\"你好\"}");
+        publisher.publish(1L, 10L, 20L, 7L, "text", "{\"type\":\"text\",\"content\":\"Hello\"}");
 
         verify(realtime).publish(org.mockito.ArgumentMatchers.eq("conversation:10"),
                 org.mockito.ArgumentMatchers.eq("CONVERSATION_TURN_EVENT"), any());
@@ -136,11 +136,11 @@ class ConversationBrowserEventPublisherTest {
         assertEquals(20L, event.get("turnId"));
         assertEquals(7L, event.get("eventSeq"));
         assertEquals("text", event.get("eventType"));
-        assertEquals("你好",
+        assertEquals("Hello",
                 ((Map<String, Object>) event.get("payload")).get("content"));
     }
 
-    /** 没有 payload 的事件不该带一个 null 字段，前端按 key 存在性判断。 */
+    /** Events without a payload must not carry a null field; the frontend checks key presence. */
     @Test
     void omitsPayloadWhenNull() {
         publisher.publish(1L, 10L, 20L, 7L, "turn_end", null);
@@ -149,9 +149,10 @@ class ConversationBrowserEventPublisherTest {
     }
 
     /**
-     * 工单 53308：多问题卡片的题目顺序只存在于 requestedSchema.properties 的键序里。
-     * payload 在这里被解析、再由 ConversationRealtimePublisher 序列化一次才推到浏览器，
-     * 所以断言最终推出去的文本键序，才是用户真正看到的题目顺序。
+     * Work item 53308: the question order of a multi-question card exists only in the key order of
+     * requestedSchema.properties. The payload is parsed here and serialized once more by
+     * ConversationRealtimePublisher before reaching the browser, so asserting the key order of the
+     * final pushed text is what matches the question order the user actually sees.
      */
     @Test
     void preservesMultiQuestionOrderInPushedPayload() {
@@ -161,7 +162,7 @@ class ConversationBrowserEventPublisherTest {
                 "verify", "collab", "deploy", "scope", "owner");
     }
 
-    /** 键序还必须稳定：同一份载荷推多次都要是同一个顺序，否则用户每次收到的题目都在变。 */
+    /** Key order must also be stable: pushing the same payload repeatedly must yield the same order, otherwise the questions change on every receipt. */
     @Test
     void preservesSameQuestionOrderOnEveryPush() {
         for (int i = 0; i < 20; i++) {
@@ -177,13 +178,13 @@ class ConversationBrowserEventPublisherTest {
         }
     }
 
-    /** 单问题卡片是既有主路径，保序改动不能让推给前端的载荷变形。 */
+    /** Single-question cards are the existing main path; the order-preserving change must not deform the payload pushed to the frontend. */
     @Test
     void preservesSingleQuestionPayload() {
         publisher.publish(1L, 10L, 20L, 7L, "acp_elicitation",
                 "{\"type\":\"acp_elicitation\",\"data\":{\"requestId\":\"req-1\","
                         + "\"requestedSchema\":{\"type\":\"object\","
-                        + "\"properties\":{\"only\":{\"type\":\"string\",\"title\":\"验证方式\"}}}}}");
+                        + "\"properties\":{\"only\":{\"type\":\"string\",\"title\":\"Verification method\"}}}}}");
 
         Map<String, Object> event = capturePublished();
         assertEquals("acp_elicitation", event.get("eventType"));
@@ -192,7 +193,7 @@ class ConversationBrowserEventPublisherTest {
         assertQuestionOrder(pushed, "only");
     }
 
-    /** 保序只改键序，不改载荷类型：数组 payload 仍要按数组推给前端。 */
+    /** Order preservation changes only key order, not payload types: array payloads must still be pushed to the frontend as arrays. */
     @Test
     void keepsArrayPayloadAsArray() {
         publisher.publish(1L, 10L, 20L, 7L, "batch", "[{\"b\":1},{\"a\":2}]");
@@ -202,34 +203,35 @@ class ConversationBrowserEventPublisherTest {
         assertEquals(2, ((List<?>) payload).size());
     }
 
-    /** 一次提问携带多个问题的载荷：题目整体在 requestedSchema.properties，键序即题目顺序。 */
+    /** Payload of one elicitation carrying multiple questions: the questions live together in requestedSchema.properties, and key order is question order. */
     private String multiQuestionPayload() {
         return "{\"type\":\"acp_elicitation\",\"data\":{\"requestId\":\"req-1\",\"mode\":\"form\","
-                + "\"message\":\"请确认以下问题\","
-                + "\"requestedSchema\":{\"type\":\"object\",\"title\":\"需求澄清\","
+                + "\"message\":\"Please confirm the following questions\","
+                + "\"requestedSchema\":{\"type\":\"object\",\"title\":\"Requirement clarification\","
                 + "\"properties\":{"
-                + "\"verify\":{\"type\":\"string\",\"title\":\"验证方式\"},"
-                + "\"collab\":{\"type\":\"string\",\"title\":\"协同模式\"},"
-                + "\"deploy\":{\"type\":\"string\",\"title\":\"部署环境\"},"
-                + "\"scope\":{\"type\":\"string\",\"title\":\"影响范围\"},"
-                + "\"owner\":{\"type\":\"string\",\"title\":\"负责人\"}},"
+                + "\"verify\":{\"type\":\"string\",\"title\":\"Verification method\"},"
+                + "\"collab\":{\"type\":\"string\",\"title\":\"Collaboration mode\"},"
+                + "\"deploy\":{\"type\":\"string\",\"title\":\"Deployment environment\"},"
+                + "\"scope\":{\"type\":\"string\",\"title\":\"Impact scope\"},"
+                + "\"owner\":{\"type\":\"string\",\"title\":\"Owner\"}},"
                 + "\"required\":[\"verify\"]}}}";
     }
 
     /**
-     * 断言推出去的文本里的题目键序。刻意不用解析器读回来比对：解析器自身的重排会把
-     * 问题掩盖掉，而这段文本才是浏览器真正收到并据以渲染的内容。
+     * Assert question key order in the pushed text. Deliberately not parsing it back for comparison:
+     * the parser's own reordering would mask the problem, and this text is what the browser actually
+     * receives and renders from.
      */
     private static void assertQuestionOrder(String pushedJson, String... expected) {
         int previous = -1;
         for (String key : expected) {
             int at = pushedJson.indexOf("\"" + key + "\"");
-            assertTrue(at > previous, "题目 " + key + " 的顺序不对: " + pushedJson);
+            assertTrue(at > previous, "Wrong order for question " + key + ": " + pushedJson);
             previous = at;
         }
     }
 
-    /** 状态事件的信封在这里统一构造，调用方不该各自手拼 JSON。 */
+    /** The status event envelope is built here in one place; callers should not hand-assemble JSON themselves. */
     @Test
     void buildsStatusEventPayload() {
         publisher.publishStatusEvent(1L, 10L, 20L, "canceled");
@@ -242,8 +244,9 @@ class ConversationBrowserEventPublisherTest {
     }
 
     /**
-     * 服务端直推的 eventSeq 必须与 Runtime 每轮从 1 递增的序号错开：前端按
-     * (turnId, eventSeq) 去重，撞号会让事件被当成重复静默丢弃。
+     * Server-pushed eventSeq must stay clear of the runtime's per-turn sequence incrementing from 1:
+     * the frontend deduplicates by (turnId, eventSeq), and a collision makes events get silently
+     * dropped as duplicates.
      */
     @Test
     void serverPushedEventSeqIsMonotonicAndFarAboveRuntimeSeq() {
@@ -256,10 +259,10 @@ class ConversationBrowserEventPublisherTest {
         long first = (Long) ((Map<String, Object>) event.getAllValues().get(0)).get("eventSeq");
         long second = (Long) ((Map<String, Object>) event.getAllValues().get(1)).get("eventSeq");
         assertTrue(second > first, first + " -> " + second);
-        assertTrue(first > 1_000_000L, "服务端序号必须远离 Runtime 的小序号: " + first);
+        assertTrue(first > 1_000_000L, "Server sequence numbers must stay far above the runtime's small ones: " + first);
     }
 
-    /** 非法 payload 只该丢这一条推送，不能把调用方的业务流程掀翻。 */
+    /** An invalid payload should drop only this one push, never overturn the caller's business flow. */
     @Test
     void swallowsUnparsablePayload() {
         publisher.publish(1L, 10L, 20L, 7L, "text", "not json");
@@ -267,7 +270,7 @@ class ConversationBrowserEventPublisherTest {
         verify(realtime, never()).publish(anyString(), anyString(), any());
     }
 
-    /** 推送通道自身抛异常同样不能外溢：状态已落库，推送是 best-effort。 */
+    /** Exceptions from the push channel itself must not escape either: the state is persisted, and pushing is best-effort. */
     @Test
     void swallowsRealtimePublisherFailure() {
         doThrow(new IllegalStateException("ws down")).when(realtime)
@@ -276,7 +279,7 @@ class ConversationBrowserEventPublisherTest {
         publisher.publish(1L, 10L, 20L, 7L, "text", "{}");
     }
 
-    /** 精简部署里没有 WS 组件，事件推送整体降级而不是报错。 */
+    /** Slim deployments have no WS component; event pushing degrades as a whole instead of erroring. */
     @Test
     void isNoopWithoutRealtimePublisher() {
         publisherWith(null).publish(1L, 10L, 20L, 7L, "text", "{}");

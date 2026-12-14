@@ -20,7 +20,7 @@ class ExternalActorIdentityResolverTest {
     void resolvesHumanNamesFromLiveProfilesAndDeletedSnapshots() {
         UserDO live = new UserDO();
         live.setId(1L);
-        live.setNickname("蔡何");
+        live.setNickname("Cai He");
         when(users.findByIdIncludingDeleted(1L)).thenReturn(live);
 
         UserDO deleted = new UserDO();
@@ -29,8 +29,8 @@ class ExternalActorIdentityResolverTest {
         deleted.setDeletedUsername("bob");
         when(users.findByIdIncludingDeleted(2L)).thenReturn(deleted);
 
-        assertIdentity("HUMAN", 1L, "蔡何", "用户: 蔡何（ID: 1）");
-        assertIdentity("HUMAN", 2L, "bob", "用户: bob（ID: 2）");
+        assertIdentity("HUMAN", 1L, "Cai He", "User: Cai He (ID: 1)");
+        assertIdentity("HUMAN", 2L, "bob", "User: bob (ID: 2)");
     }
 
     @Test
@@ -47,9 +47,9 @@ class ExternalActorIdentityResolverTest {
 
         when(users.findByIdIncludingDeleted(5L)).thenReturn(null);
 
-        assertIdentity("HUMAN", 3L, "carol", "用户: carol（ID: 3）");
-        assertIdentity("HUMAN", 4L, "用户", "用户: 用户（ID: 4）");
-        assertIdentity("HUMAN", 5L, "用户", "用户: 用户（ID: 5）");
+        assertIdentity("HUMAN", 3L, "carol", "User: carol (ID: 3)");
+        assertIdentity("HUMAN", 4L, "User", "User: User (ID: 4)");
+        assertIdentity("HUMAN", 5L, "User", "User: User (ID: 5)");
     }
 
     @Test
@@ -65,12 +65,12 @@ class ExternalActorIdentityResolverTest {
         when(agents.findById(22L)).thenReturn(blankNamed);
         when(agents.findById(23L)).thenReturn(null);
 
-        assertIdentity("AGENT", 21L, "tester", "Agent: tester（ID: 21）");
-        assertIdentity("AGENT", 22L, "数字员工", "Agent: 数字员工（ID: 22）");
-        assertIdentity("AGENT", 23L, "数字员工", "Agent: 数字员工（ID: 23）");
-        assertIdentity("AGENT", null, "系统", "AutoWonder 系统");
-        assertIdentity("HUMAN", null, "系统", "AutoWonder 系统");
-        assertIdentity(null, 7L, "系统", "AutoWonder 系统");
+        assertIdentity("AGENT", 21L, "tester", "Agent: tester (ID: 21)");
+        assertIdentity("AGENT", 22L, "Agent", "Agent: Agent (ID: 22)");
+        assertIdentity("AGENT", 23L, "Agent", "Agent: Agent (ID: 23)");
+        assertIdentity("AGENT", null, "System", "AutoWonder System");
+        assertIdentity("HUMAN", null, "System", "AutoWonder System");
+        assertIdentity(null, 7L, "System", "AutoWonder System");
     }
 
     private void assertIdentity(String actorType, Long actorRef, String displayName, String sourceText) {

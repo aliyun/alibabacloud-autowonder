@@ -98,7 +98,7 @@ describe('workspace session recovery', () => {
     await recoverWorkspaceSession();
     expect(useAuthStore.getState().accessToken).toBe('bound-access');
     expect(useAuthStore.getState().refreshToken).toBe('refresh-session');
-    await userEvent.click(await screen.findByRole('button', { name: '重试恢复会话' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry session recovery' }));
     await waitFor(() => expect(useAuthStore.getState().accessToken).toBe('unbound-access'));
     expect(calls).toBe(2);
   });

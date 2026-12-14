@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 回环 HTTP 桩覆盖默认传输实现：请求构造、表单编码、失败语义与中断恢复。 */
+/** Loopback HTTP stubs covering the default transport: request construction, form encoding, failure semantics, and interrupt recovery. */
 class JdkFederationHttpTransportTest {
     private HttpServer server;
     private String baseUrl;
@@ -145,7 +145,7 @@ class JdkFederationHttpTransportTest {
             try {
                 exchange.sendResponseHeaders(200, 0);
             } catch (IOException ignored) {
-                // 客户端中断后连接已关闭；桩服务器无需再响应。
+                // The connection is already closed after the client interrupt; the stub server no longer needs to respond.
             } finally {
                 exchange.close();
             }
@@ -164,18 +164,18 @@ class JdkFederationHttpTransportTest {
         });
         try {
             worker.start();
-            assertTrue(arrived.await(5, TimeUnit.SECONDS), "桩服务器未收到请求");
+            assertTrue(arrived.await(5, TimeUnit.SECONDS), "stub server did not receive the request");
             worker.interrupt();
             worker.join(5000);
         } finally {
             release.countDown();
         }
 
-        assertFalse(worker.isAlive(), "中断后传输调用未返回");
+        assertFalse(worker.isAlive(), "transport call did not return after the interrupt");
         Throwable thrown = failure.get();
-        assertTrue(thrown instanceof IOException, "预期 IOException，实际: " + thrown);
-        assertTrue(thrown.getMessage().contains("interrupted"), "异常信息不含中断语义: " + thrown);
-        assertTrue(interruptFlagRestored.get(), "中断标记未恢复");
+        assertTrue(thrown instanceof IOException, "expected IOException but got: " + thrown);
+        assertTrue(thrown.getMessage().contains("interrupted"), "exception message lacks interrupt semantics: " + thrown);
+        assertTrue(interruptFlagRestored.get(), "interrupt flag was not restored");
     }
 
     private static final class RecordingHandler implements HttpHandler {

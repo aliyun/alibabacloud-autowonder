@@ -6,11 +6,11 @@ import org.springframework.stereotype.Component;
 public class ExternalCommentFormatter {
 
     public String format(String identityName, String sourceText, String body) {
-        String name = blank(identityName) ? "系统" : identityName.trim();
-        String source = blank(sourceText) ? "AutoWonder 系统" : sourceText.trim();
+        String name = blank(identityName) ? "System" : identityName.trim();
+        String source = blank(sourceText) ? "AutoWonder System" : sourceText.trim();
         String content = body == null ? "" : body.trim();
         return "AutoWonder · " + name + "\n"
-                + "来源：" + source + "\n\n"
+                + "Source: " + source + "\n\n"
                 + content;
     }
 

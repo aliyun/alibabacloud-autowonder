@@ -3,7 +3,7 @@ package com.aliyun.autowonder.spacedashboard;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 空间级看板统计范围内的一个工作空间；名称与 mapping 的 resultType 对齐。 */
+/** One workspace within the statistics scope of the workspace dashboard; names align with the mapping's resultType. */
 @Getter
 @Setter
 public class ScopedWorkspace {

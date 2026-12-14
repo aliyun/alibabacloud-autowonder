@@ -33,7 +33,7 @@ describe('BrandBootstrap', () => {
 
   it('renders a neutral loading state in the stored light preference without any brand node', () => {
     render(<BrandBootstrap failed={false} retrying={false} onRetry={() => {}} />);
-    expect(screen.getByRole('status')).toHaveTextContent('正在加载平台配置');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading platform configuration…');
     expect(screen.queryByText('AutoWonder')).not.toBeInTheDocument();
     expect(document.querySelector('img')).toBeNull();
     expect(document.documentElement.dataset.appearance).toBe('light');
@@ -59,13 +59,13 @@ describe('BrandBootstrap', () => {
   it('offers a usable retry in the failure state and locks it while retrying', () => {
     const onRetry = vi.fn();
     const view = render(<BrandBootstrap failed retrying={false} onRetry={onRetry} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('平台配置加载失败');
-    expect(screen.getByRole('alert')).toHaveTextContent('请检查网络连接后重试');
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load the platform configuration');
+    expect(screen.getByRole('alert')).toHaveTextContent('Check your network connection and try again.');
     expect(document.querySelector('img')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '重试' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     view.rerender(<BrandBootstrap failed retrying onRetry={onRetry} />);
-    expect(screen.getByRole('button', { name: '重试中…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Retrying…' })).toBeDisabled();
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 

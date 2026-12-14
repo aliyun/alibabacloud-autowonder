@@ -19,7 +19,7 @@ export async function buildDirectoryZip(filesLike: File[] | FileList): Promise<F
   return new File([blob], `${sanitizeFileName(rootName)}.zip`, { type: 'application/zip' });
 }
 
-/** 与 antd Tree 的 DataNode 结构兼容，便于直接作为 treeData 传入。 */
+/** Compatible with antd Tree's DataNode structure so it can be passed directly as treeData. */
 export interface SkillPackageTreeNode {
   title: string;
   key: string;
@@ -45,8 +45,8 @@ export function formatBytes(size: number): string {
 }
 
 /**
- * 后端给的是扁平路径列表，这里按 '/' 还原层级。
- * 显式 DIR 记录与隐式补出的目录必须去重，否则同名目录会出现两次。
+ * The backend returns a flat path list; rebuild the hierarchy here by '/'.
+ * Explicit DIR records and implicitly inferred directories must be deduplicated, otherwise a directory appears twice.
  */
 export function buildPackageTree(files: SkillPackageFile[]): SkillPackageTreeNode[] {
   const root: SkillPackageTreeNode[] = [];
@@ -54,7 +54,7 @@ export function buildPackageTree(files: SkillPackageFile[]): SkillPackageTreeNod
   const dirPaths = new Set<string>();
   const collectDirPath = (dirPath: string) => {
     let current = dirPath;
-    // 已登记说明其祖先也已登记，可提前终止
+    // Already registered means its ancestors are registered too, so stop early
     while (current && !dirPaths.has(current)) {
       dirPaths.add(current);
       current = parentOf(current);
@@ -74,7 +74,7 @@ export function buildPackageTree(files: SkillPackageFile[]): SkillPackageTreeNod
       return existing;
     }
     const children: SkillPackageTreeNode[] = [];
-    // 先登记再挂到父级，避免自引用路径导致无限递归
+    // Register before attaching to the parent to avoid infinite recursion from self-referencing paths
     dirs.set(dirPath, children);
     const node: SkillPackageTreeNode = { title: lastSegment(dirPath), key: dirPath, children };
     const parent = parentOf(dirPath);
@@ -87,7 +87,7 @@ export function buildPackageTree(files: SkillPackageFile[]): SkillPackageTreeNod
       ensureDir(file.path);
       continue;
     }
-    // 退化包里 a 与 a/b 并存时 a 已是目录，再挂同名叶子会让 Tree 拿到重复 key
+    // In a degenerate package where both a and a/b exist, a is already a directory; attaching a same-named leaf would give the Tree a duplicate key
     if (dirPaths.has(file.path)) {
       continue;
     }
@@ -125,7 +125,7 @@ function lastSegment(path: string): string {
   return index < 0 ? path : path.substring(index + 1);
 }
 
-/** 目录优先，其后按路径末段排序；按 title 排会把体积后缀也算进去。 */
+/** Directories first, then sort by the last path segment; sorting by title would include the size suffix. */
 function sortTree(nodes: SkillPackageTreeNode[]): SkillPackageTreeNode[] {
   const sorted = [...nodes].sort((a, b) => {
     const aIsDir = a.children ? 1 : 0;

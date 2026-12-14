@@ -14,7 +14,7 @@ function item(over: Record<string, unknown>) {
     eventId: 1, eventType: 'thinking', dispatchAttempt: 1, eventSeq: 1,
     occurredAt: '2026-01-01T00:00:00Z', state: 'READY', truncated: false,
     detailAvailable: false, summary: '', contentLength: 1, totalSegments: 1,
-    payload: JSON.stringify({ type: 'thinking', content: '过程' }), ...over,
+    payload: JSON.stringify({ type: 'thinking', content: 'process' }), ...over,
   };
 }
 
@@ -28,7 +28,7 @@ function renderToggle(coveredQuestionIds?: ReadonlySet<string>) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      {/* 9 是 OUT 气泡（详情挂在这里），8 是事件真正落库的 IN 轮次 */}
+      {/* 9 is the OUT bubble (details attach here); 8 is the IN turn where events are actually persisted */}
       <TurnDetailToggle workitemId="100" conversationId={1} turnId={9} eventTurnId={8} coveredQuestionIds={coveredQuestionIds} />
     </QueryClientProvider>,
   );
@@ -48,19 +48,19 @@ describe('TurnDetailToggle', () => {
 
     renderToggle();
     const expand = screen.getByTestId('turn-detail-toggle-9');
-    expect(expand).toHaveTextContent('查看执行详情');
+    expect(expand).toHaveTextContent('View execution details');
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(calls).toBe(0);
-    expect(screen.queryByText('思考过程')).not.toBeInTheDocument();
+    expect(screen.queryByText('Thinking process')).not.toBeInTheDocument();
 
     fireEvent.click(expand);
-    expect(await screen.findByText('思考过程')).toBeInTheDocument();
+    expect(await screen.findByText('Thinking process')).toBeInTheDocument();
     expect(calls).toBe(1);
-    expect(screen.getByTestId('turn-detail-toggle-9')).toHaveTextContent('收起执行详情');
+    expect(screen.getByTestId('turn-detail-toggle-9')).toHaveTextContent('Hide execution details');
 
     fireEvent.click(screen.getByTestId('turn-detail-toggle-9'));
-    expect(screen.queryByText('思考过程')).not.toBeInTheDocument();
-    expect(screen.getByTestId('turn-detail-toggle-9')).toHaveTextContent('查看执行详情');
+    expect(screen.queryByText('Thinking process')).not.toBeInTheDocument();
+    expect(screen.getByTestId('turn-detail-toggle-9')).toHaveTextContent('View execution details');
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(calls).toBe(1);
   });
@@ -99,27 +99,27 @@ describe('TurnDetailToggle', () => {
 
     renderToggle();
     toggleDetails();
-    expect(await screen.findByText('思考过程')).toBeInTheDocument();
+    expect(await screen.findByText('Thinking process')).toBeInTheDocument();
     toggleDetails();
     toggleDetails();
-    expect(screen.getByText('思考过程')).toBeInTheDocument();
+    expect(screen.getByText('Thinking process')).toBeInTheDocument();
     await new Promise(resolve => setTimeout(resolve, 50));
-    expect(screen.getByText('思考过程')).toBeInTheDocument();
+    expect(screen.getByText('Thinking process')).toBeInTheDocument();
     expect(cursors[0]).toBeNull();
     expect(cursors.slice(1).every(cursor => cursor === '1')).toBe(true);
   });
 
   it('replays the process without repeating the reply text already in the bubble', async () => {
-    const reply = '没在想什么特别的。当前无待办任务。';
+    const reply = 'Nothing particular on my mind. No pending tasks right now.';
     summaries([
-      item({ eventId: 1, eventSeq: 1, payload: JSON.stringify({ type: 'thinking', content: '先看看有没有待办' }) }),
+      item({ eventId: 1, eventSeq: 1, payload: JSON.stringify({ type: 'thinking', content: 'Let me check whether there are any pending tasks' }) }),
       item({ eventId: 2, eventSeq: 2, eventType: 'text', payload: JSON.stringify({ type: 'text', content: reply }) }),
     ]);
 
     renderToggle();
     toggleDetails();
 
-    expect(await screen.findByText('思考过程')).toBeInTheDocument();
+    expect(await screen.findByText('Thinking process')).toBeInTheDocument();
     expect(screen.queryByText(reply)).toBeNull();
   });
 
@@ -134,17 +134,17 @@ describe('TurnDetailToggle', () => {
     toggleDetails();
     expect(container.querySelector('.ant-spin')).toBeNull();
     await act(async () => { finish(); });
-    await waitFor(() => expect(screen.queryByText('无执行详情')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('No execution details')).not.toBeInTheDocument());
   });
 
   it('surfaces a load failure instead of silently showing nothing', async () => {
     server.use(http.get(SUMMARIES, () => HttpResponse.json(
-      { success: false, code: 'BOOM', message: '炸了', traceId: null, data: null },
+      { success: false, code: 'BOOM', message: 'Boom', traceId: null, data: null },
       { status: 500 },
     )));
     renderToggle();
     toggleDetails();
-    expect(await screen.findByText('执行详情加载失败')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load execution details')).toBeInTheDocument();
   });
 
   it('suppresses only visible history identities and keeps event-only legacy questions', async () => {
@@ -181,13 +181,13 @@ describe('TurnDetailToggle', () => {
     toggleDetails();
     await waitFor(() => expect(calls).toBe(2));
     expect(await screen.findByText('Bash')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '加载更多执行详情' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more execution details' })).not.toBeInTheDocument();
   });
 
   it('streams large output into requested historical details', async () => {
     summaries([item({
       eventId: 77, eventSeq: 1, eventType: 'tool_result', detailAvailable: true,
-      truncated: true, summary: '大输出摘要', payload: null, totalSegments: 1,
+      truncated: true, summary: 'Large output summary', payload: null, totalSegments: 1,
     })]);
     let contentCalls = 0;
     server.use(http.get(CONTENT, () => {
@@ -196,13 +196,13 @@ describe('TurnDetailToggle', () => {
         success: true, code: '0',
         data: { ...emptyContentSegment(), eventId: 77, projectionVersion: 'v2-semantic',
           content: JSON.stringify({ type: 'display_content', eventType: 'tool_result',
-            field: 'output', text: '完整输出正文', metadata: { type: 'tool_result', tool: 'Bash' } }), hasMore: false },
+            field: 'output', text: 'Full output body', metadata: { type: 'tool_result', tool: 'Bash' } }), hasMore: false },
       });
     }));
 
     renderToggle();
     toggleDetails();
-    expect(await screen.findByText('完整输出正文')).toBeInTheDocument();
+    expect(await screen.findByText('Full output body')).toBeInTheDocument();
     expect(contentCalls).toBe(1);
   });
 });

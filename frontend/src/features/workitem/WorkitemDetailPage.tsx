@@ -53,7 +53,7 @@ import type { Artifact, CommentInteraction, Participant } from '@/shared/types/w
 
 const CLARIFY_MIN_WIDTH = 320;
 
-// 模块级空数组：查询数据未就绪时不生成新引用，避免时间线 memo 被空数组默认值击穿。
+// Module-level empty arrays: no new references are created while query data is not ready, so the timeline memo is not invalidated by empty-array defaults.
 const EMPTY_PARTICIPANTS: Participant[] = [];
 const EMPTY_ARTIFACTS: Artifact[] = [];
 
@@ -65,7 +65,7 @@ export function WorkitemDetailPage() {
   const accessCommand = useAccessCommand();
   const accessLevel = useAuthStore((state) => state.accessLevel);
   const readOnlyDomains = useAuthStore((state) => state.readOnlyDomains);
-  // 与后端一致：读写级即可编辑，角色勾选「工单」只读后收回入口。
+  // Consistent with the backend: read-write access is enough to edit; the entry is withdrawn once the role marks "work item" read-only.
   const tagsEditable = accessLevel !== null && allows(accessLevel, 'READ_WRITE')
     && (accessLevel === 'ADMIN' || !readOnlyDomains.includes('WORKITEM'));
   const canControlInteraction = accessLevel !== null && allows(accessLevel, 'READ_WRITE')
@@ -74,7 +74,7 @@ export function WorkitemDetailPage() {
   const [interactionPending, setInteractionPending] = useState<Record<number, InteractionStopAction>>({});
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [clarifyReminderOpen, setClarifyReminderOpen] = useState(false);
-  // localStorage 不是响应式的：挂载时读一次进 state，本次会话内勾选后立刻生效，不必刷新页面
+  // localStorage is not reactive: read it once into state on mount; checking the box takes effect immediately within this session, no page refresh needed
   const [clarifyReminderSuppressed, setClarifyReminderSuppressed] = useState(isClarifyReminderSuppressed);
   const [assignHumanOpen, setAssignHumanOpen] = useState(false);
   const [transitionOpen, setTransitionOpen] = useState(false);
@@ -87,13 +87,13 @@ export function WorkitemDetailPage() {
   const leftScrollRef = useRef<HTMLDivElement>(null);
   const commentRef = useRef<HTMLDivElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  // Router 导航可以延后提交。同帧的全屏/会话上报必须累积到尚未提交的 URL，
-  // 否则后一次上报会用旧 searchParams 覆盖前一次变更。
+  // Router navigation may commit lazily. Fullscreen/conversation reports in the same frame must accumulate onto the not-yet-committed URL,
+  // otherwise a later report would overwrite the earlier change with stale searchParams.
   const clarifySearchRef = useRef({ committed: searchParams, pending: searchParams });
   if (clarifySearchRef.current.committed !== searchParams) {
     clarifySearchRef.current = { committed: searchParams, pending: searchParams };
   }
-  // 澄清视图状态挂在 URL 上：刷新后仍停在原工单的原澄清会话并恢复全屏态（工单 53035）
+  // Clarification view state lives in the URL: after a refresh, stay on the same work item's same clarification conversation and restore fullscreen state (work item 53035)
   const clarifyView = readClarifyView(searchParams);
   const panelMode = clarifyView.mode;
   const [clarifyWidth, setClarifyWidth] = useState<number | null>(null);
@@ -105,14 +105,14 @@ export function WorkitemDetailPage() {
     setTransitionReason('');
   }, [id]);
 
-  // 依赖 react-router 按 location.search 记忆化的 searchParams：交付进度在轮询，
-  // 但轮询不改 search，回调标识因此稳定，澄清面板的上下文上报 effect 不会被无谓地反复触发。
+  // Relies on react-router memoizing searchParams by location.search: delivery progress polls,
+  // but polling does not change search, so callback identities stay stable and the clarification panel's context-reporting effect is not needlessly retriggered.
   const updateClarifyView = useCallback((patch: Partial<ClarifyView>) => {
     const current = clarifySearchRef.current.pending;
     const next = writeClarifyView(current, patch);
     if (isSameClarifyView(readClarifyView(next), readClarifyView(current))) return;
     clarifySearchRef.current.pending = next;
-    // replace：刷新能恢复即可，不该让每次进出澄清都往浏览历史里塞一条
+    // replace: restoring on refresh is enough; entering/leaving clarification should not push an entry into browser history every time
     setSearchParams(next, { replace: true });
   }, [setSearchParams]);
   const handleClarifyContextChange = useCallback(
@@ -121,7 +121,7 @@ export function WorkitemDetailPage() {
   );
 
   const { data: workitem, isLoading, isError, error } = useWorkitem(id || '');
-  // 当前项目查不到不等于工单不存在：服务端确认用户对归属项目有权限时才下发 13023（单 55699）
+  // Not found in the current project does not mean the work item does not exist: the server only returns 13023 after confirming the user has permission on the owning project (ticket 55699)
   const owningWorkspace = readWorkitemOwningWorkspace(error);
   const templateId = workitem?.templateId != null ? Number(workitem.templateId) : null;
   const validTemplateId = templateId != null && Number.isFinite(templateId) ? templateId : null;
@@ -149,7 +149,7 @@ export function WorkitemDetailPage() {
     [artifacts, requirementDocuments],
   );
 
-  // 每条交互只携带自己的 dispatchId：确认框、loading 和失败都按 dispatch 隔离。
+  // Each interaction carries only its own dispatchId: confirm dialogs, loading, and failures are all isolated per dispatch.
   const runInteractionAction = useCallback(async (dispatchId: number, action: InteractionStopAction) => {
     await accessCommand('READ_WRITE', t('delivery.endExecution'), async () => {
       setInteractionPending((current) => ({ ...current, [dispatchId]: action }));
@@ -196,21 +196,21 @@ export function WorkitemDetailPage() {
     queryClient.invalidateQueries({ queryKey: ['workitem', id, 'clarification'] });
   };
   const hasSdlc = workitem.sdlcId != null;
-  // 澄清材料就是左栏「澄清材料 (AI 生成)」卡片的数据源：有内容即视为已完成澄清
+  // Clarification materials are the data source of the left panel's "Clarification materials (AI generated)" card: any content counts as clarification completed
   const clarificationDone = Boolean(clarification?.contentMd?.trim());
-  // 需求文档已经就位，说明需求信息不缺，没必要再引导去澄清（工单 54819）
+  // Requirement documents are already in place, so requirement information is not missing; no need to guide the user to clarification (work item 54819)
   const hasRequirementDocuments = requirementDocuments.length > 0;
-  // 只在「首次启动交付 + 尚未完成澄清 + 没有需求文档 + 用户没说过别再提醒」时引导（工单 53315 / 54819）；
-  // 按钮已变成「重新指派」说明不是首次
+  // Only guide when "first delivery start + clarification not completed + no requirement documents + user has not said stop reminding" (work items 53315 / 54819);
+  // the button already showing "Reassign" means it is not the first time
   const shouldRemindClarify = AI_CLARIFICATION_ENABLED
     && !hasSdlc && !clarificationDone && !hasRequirementDocuments && !clarifyReminderSuppressed;
   const handleStartDeliveryClick = () => accessCommand(
     'READ_WRITE',
     hasSdlc ? t('detail.reassignCommand') : t('detail.startDeliveryCommand'),
-    // 引导弹窗只是插在原流程前面：跳过就照旧打开启动交付弹窗
+    // The guide modal only inserts itself before the original flow: skipping opens the start-delivery modal as usual
     () => (shouldRemindClarify ? setClarifyReminderOpen(true) : setDeliveryOpen(true)),
   );
-  // 只有跳过和去澄清算用户做了决定，关闭图标不算，所以落偏好收在这一个入口（工单 54819）
+  // Only skip and go-to-clarify count as the user making a decision; the close icon does not, so persisting the preference is confined to this single entry (work item 54819)
   const rememberClarifyReminderChoice = (rememberChoice: boolean) => {
     if (!rememberChoice) return;
     suppressClarifyReminder();
@@ -226,12 +226,12 @@ export function WorkitemDetailPage() {
     setClarifyReminderOpen(false);
     setDeliveryOpen(true);
   };
-  // 宽度上限保证左栏工单正文区至少保留 480px 可用宽度
+  // The width cap guarantees the left panel's work item body area keeps at least 480px of usable width
   const clarifyMaxWidth = Math.max(
     CLARIFY_MIN_WIDTH,
     Math.min(720, window.innerWidth * 0.65, window.innerWidth - 480),
   );
-  // 流转候选（规格 3.3）：当前模板内除当前节点外的全部节点；推荐边只决定排序与推荐标记，不拦截。
+  // Transition candidates (spec 3.3): all nodes in the current template except the current node; recommended edges only determine ordering and the recommendation mark, they do not block.
   const recommendedNodeIds = new Set((templateDetail?.transitions ?? [])
     .filter((transition) => Number(transition.fromNodeId) === currentStatusNodeId)
     .map((transition) => Number(transition.toNodeId)));
@@ -282,7 +282,7 @@ export function WorkitemDetailPage() {
 
   return (
     <div className="aw-detail-page" style={{ height: '100%' }}>
-      {/* Left Panel：原型 05c 主栏为画布上的并列白卡（头部 / 需求与设计 / 评论&时间线） */}
+      {/* Left Panel: prototype 05c's main column is side-by-side white cards on the canvas (header / requirements & design / comments & timeline) */}
       <section className="aw-detail-main aw-wi-main">
         <div
           data-testid="workitem-scroll-region"
@@ -399,7 +399,7 @@ export function WorkitemDetailPage() {
         </div>
       </section>
 
-      {/* Right Panel：原型 05 右栏 380 轨道，透明底直接挂画布；澄清模式接管时恢复面板底色 */}
+      {/* Right Panel: prototype 05's right column 380 track, transparent background mounted directly on the canvas; restore the panel background when clarification mode takes over */}
       <div
         ref={rightPanelRef}
         data-testid="workitem-right-panel"

@@ -1,7 +1,7 @@
 import { i18n } from '@/shared/i18n';
 import type { ElicitationField } from './schemaForm';
 
-/** 「有其他想法」在控件 value 里的哨兵值；不会出现在回传载荷里。 */
+/** Sentinel value for "Other ideas" in the control value; never appears in the submitted payload. */
 export const OTHER_SENTINEL = '__other__';
 
 export type AnswerValues = Record<string, unknown>;
@@ -20,7 +20,7 @@ function selectedArray(value: unknown): string[] {
   return (value as string[] | undefined) ?? [];
 }
 
-/** 该字段是否已作答；供步骤点「已答」态、推进校验与提交校验复用。 */
+/** Whether this field has been answered; reused by the step-dot "answered" state, advance validation and submit validation. */
 export function isFieldAnswered(field: ElicitationField, values: AnswerValues, other: OtherText): boolean {
   const value = values[field.name];
   if (field.control === 'select') {
@@ -35,8 +35,8 @@ export function isFieldAnswered(field: ElicitationField, values: AnswerValues, o
 }
 
 /**
- * 尚未作答的题目。提交前用它确认用户是否真的要按现有答案提交，历史卡片也用它
- * 标注「N 题未作答」。json 控件把内容展开成任意键，字段名本身不出现，不能算未答。
+ * Questions not yet answered. Used before submit to confirm the user really wants to submit with the current answers; history cards also use it
+ * to mark "N questions unanswered". The json control spreads its content into arbitrary keys, so the field name itself never appears and must not count as unanswered.
  */
 export function unansweredFields(
   fields: ElicitationField[],
@@ -47,8 +47,8 @@ export function unansweredFields(
 }
 
 /**
- * 把作答编码回 schema 已声明的原字段：单选替换、多选追加自定义值、文本逐字。
- * 绝不产生 q0_note 等未声明顶层字段——实测 Qoder 会过滤掉。
+ * Encode answers back into the original fields declared by the schema: single-select replaces, multiselect appends custom values, text verbatim.
+ * Never produce undeclared top-level fields like q0_note — Qoder was observed to filter them out.
  */
 export function computeElicitationContent(
   fields: ElicitationField[],
@@ -69,7 +69,7 @@ export function computeElicitationContent(
           Object.assign(content, parsed as Record<string, unknown>);
         }
       } catch {
-        // 非法 JSON 不回传，交由校验拦截
+        // Invalid JSON is not submitted; validation intercepts it
       }
       continue;
     }
@@ -91,7 +91,7 @@ export function computeElicitationContent(
       continue;
     }
 
-    // text / boolean / number：原值逐字（false、0 不算空）
+    // text / boolean / number: raw value verbatim (false and 0 are not blank)
     if (!isBlank(value)) content[field.name] = value;
   }
 
@@ -100,7 +100,7 @@ export function computeElicitationContent(
 
 export interface ElicitationValidation {
   errors: Record<string, string>;
-  /** 第一个未通过必填校验的题序，全通过为 -1。 */
+  /** Index of the first question failing required validation; -1 when all pass. */
   firstInvalidIndex: number;
 }
 

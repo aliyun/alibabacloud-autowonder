@@ -22,8 +22,8 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * 邮件发送配置的草稿/生效生命周期：测试结果绑定完整配置版本与密钥版本，
- * 未经同版本测试不能替换生效配置；失败保留此前生效配置。
+ * Draft/active lifecycle of mail delivery settings: test results are bound to the full config version and secret version;
+ * the active config cannot be replaced without a same-version test; failures keep the previously active config.
  */
 @Service
 public class MailSettingsService {
@@ -94,7 +94,7 @@ public class MailSettingsService {
         if (MailConfig.AUTH_PASSWORD.equals(config.getAuthMode()) && !hasText(secretRef)) {
             throw new BizException(ErrorCode.MAIL_SETTINGS_INVALID);
         }
-        // 免认证模式不得残留凭据。
+        // No-auth mode must not leave credentials behind.
         if (MailConfig.AUTH_NONE.equals(config.getAuthMode())) {
             secretRef = null;
         }
@@ -145,7 +145,7 @@ public class MailSettingsService {
         return get();
     }
 
-    /** 测试当前表单：使用保留的有效密钥或本次新填密钥；测试成功不自动保存配置字段。 */
+    /** Tests the current form: uses the retained valid secret or the newly entered one; a successful test does not auto-save config fields. */
     @Transactional
     public MailTestResultVO test(long userId, TestMailRequest request) {
         MailConfig config = toConfig(request);
@@ -176,7 +176,7 @@ public class MailSettingsService {
         String failureCode = null;
         try {
             smtpMailSender.send(config, decrypt(secretRef), recipient,
-                    "AutoWonder 邮件配置测试 / Mail settings test",
+                    "AutoWonder Mail settings test",
                     "This is a test message from AutoWonder platform mail settings. "
                             + "SMTP acceptance does not guarantee final delivery.");
             success = true;
@@ -217,7 +217,7 @@ public class MailSettingsService {
         return fingerprint(active, nullSafe(row.getActiveSecretVersion())).equals(row.getTestedFingerprint());
     }
 
-    /** 真实发信统一使用生效配置；未配置或解密失败一律按发送失败处理，绝不放行验证。 */
+    /** Real mail delivery always uses the active config; missing config or decryption failure is always treated as a send failure, never letting verification pass. */
     public void sendActiveMail(String recipient, String subject, String body) {
         MailSettingsDO row = mailSettingsDao.find();
         MailConfig config = row == null ? null : parseConfig(row.getActiveConfig());
@@ -246,7 +246,7 @@ public class MailSettingsService {
         try {
             mailSettingsDao.insert(created);
         } catch (org.springframework.dao.DuplicateKeyException concurrentInsert) {
-            // 并发创建：以已存在的行为准。
+            // Concurrent creation: the existing row wins.
         }
         MailSettingsDO reloaded = mailSettingsDao.find();
         if (reloaded == null) {
@@ -278,7 +278,7 @@ public class MailSettingsService {
         }
         config.setFromAddress(fromAddress);
         if (request.getFromName() != null && containsLineBreak(request.getFromName())) {
-            // 拒绝换行注入发件字段。
+            // Reject line-break injection in sender fields.
             throw new BizException(ErrorCode.MAIL_SETTINGS_INVALID);
         }
         config.setFromName(trimToNull(request.getFromName()));

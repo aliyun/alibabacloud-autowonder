@@ -80,11 +80,11 @@ class ScheduledTaskRunControllerTest {
         ScheduledTaskRunDao runDao = mock(ScheduledTaskRunDao.class);
         ScheduledTaskRunCommentService comments = mock(ScheduledTaskRunCommentService.class);
         CommentVO comment = new CommentVO();
-        when(comments.addHumanComment(1L, 9L, 7L, "请复核失败日志", List.of(21L), List.of(10000L)))
+        when(comments.addHumanComment(1L, 9L, 7L, "Please review the failure logs", List.of(21L), List.of(10000L)))
                 .thenReturn(comment);
         assumeUser(1L, 7L);
         ScheduledTaskRunController.RunCommentRequest request = new ScheduledTaskRunController.RunCommentRequest();
-        request.setContentMd("请复核失败日志");
+        request.setContentMd("Please review the failure logs");
         request.setTargetAgentIds(List.of(21L));
         request.setTargetHumanIds(List.of(10000L));
 
@@ -93,7 +93,7 @@ class ScheduledTaskRunControllerTest {
                 mock(ScheduledTaskRunParticipantService.class)).comment(9L, request);
 
         assertTrue(result.isSuccess());
-        verify(comments).addHumanComment(1L, 9L, 7L, "请复核失败日志", List.of(21L), List.of(10000L));
+        verify(comments).addHumanComment(1L, 9L, 7L, "Please review the failure logs", List.of(21L), List.of(10000L));
     }
 
     @Test
@@ -119,16 +119,16 @@ class ScheduledTaskRunControllerTest {
         ScheduledTaskRunDO run = runningRun();
         when(runDao.findById(1L, 9L)).thenReturn(run);
         List<ScheduledRunMentionCandidateVO> candidates = List.of(new ScheduledRunMentionCandidateVO());
-        when(participants.getMentionCandidates(1L, run, "缺", 30)).thenReturn(candidates);
+        when(participants.getMentionCandidates(1L, run, "missing", 30)).thenReturn(candidates);
         assumeUser(1L, 7L);
 
         Result<List<ScheduledRunMentionCandidateVO>> result = newController(runDao,
                 mock(ScheduledTaskRunService.class), mock(ScheduledTaskRunDispatchControlService.class),
-                mock(ScheduledTaskRunCommentService.class), participants).mentionCandidates(9L, "缺", 30);
+                mock(ScheduledTaskRunCommentService.class), participants).mentionCandidates(9L, "missing", 30);
 
         assertTrue(result.isSuccess());
         assertEquals(candidates, result.getData());
-        verify(participants).getMentionCandidates(1L, run, "缺", 30);
+        verify(participants).getMentionCandidates(1L, run, "missing", 30);
     }
 
     @Test

@@ -153,12 +153,14 @@ class ArtifactShareRequestServiceTest {
     void requestValidationKeepsRawReceiptAndLocalizesOnlyFreshFailure(String language,String problem) {
         ArtifactDO artifact=new ArtifactDO(); artifact.setWorkitemId(99L);artifact.setDispatchId(6L);artifact.setName("report.md");
         when(artifacts.findWorkitemByTenantAndId(100L,301L)).thenReturn(artifact);
+        // Production diagnostics are now English; both locales render the same English message,
+        // and the raw exception diagnostic must equal it exactly.
         String diagnostic=switch(problem) {
-            case "digest" -> "分享本轮产物必须提供文件内容的 64 位 SHA-256";
-            case "mismatch" -> "artifactId 与 name 不一致";
-            case "duplicate" -> "本派发同名产物已申请分享另一内容版本，请勿覆盖原申请";
-            case "path" -> "无效的产物路径";
-            default -> "产物路径必须是规范的 output 相对路径";
+            case "digest" -> "Sharing an artifact from this dispatch requires its 64-character SHA-256 digest";
+            case "mismatch" -> "artifactId and name do not match";
+            case "duplicate" -> "An artifact with this name has already been requested with different content in this dispatch. Do not overwrite the original request";
+            case "path" -> "Invalid artifact path";
+            default -> "The artifact path must be a canonical path relative to output";
         };
         String english=switch(problem) {
             case "digest" -> "Sharing an artifact from this dispatch requires its 64-character SHA-256 digest";

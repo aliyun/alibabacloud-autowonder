@@ -68,7 +68,7 @@ class DispatchLiveActivityServiceTest {
         DispatchDO dispatch = buildDispatch(1L, 100L, 1001L);
         when(dispatchDao.findById(1L)).thenReturn(dispatch);
         when(eventDao.listByDispatchInArrivalOrder(100L, 1L)).thenReturn(List.of(
-                buildEvent("step.started", 1L, "开始编码"),
+                buildEvent("step.started", 1L, "Start coding"),
                 buildEvent("bash.completed", 2L, "npm test passed")
         ));
 
@@ -222,9 +222,9 @@ class DispatchLiveActivityServiceTest {
     void handoffEventsAreDisplayableAndCategorized() {
         assertTrue(DispatchLiveActivityService.isDisplayable("handoff.submitted"));
         assertEquals("HANDOFF", DispatchLiveActivityService.actionType("handoff.submitted", new JSONObject()));
-        assertEquals("已提交交接", DispatchLiveActivityService.label("HANDOFF", "handoff.submitted"));
-        assertEquals("交接已接收", DispatchLiveActivityService.label("HANDOFF", "handoff.accepted"));
-        assertEquals("交接处理", DispatchLiveActivityService.label("HANDOFF", "handoff.unknown"));
+        assertEquals("Handoff submitted", DispatchLiveActivityService.label("HANDOFF", "handoff.submitted"));
+        assertEquals("Handoff accepted", DispatchLiveActivityService.label("HANDOFF", "handoff.accepted"));
+        assertEquals("Handoff processing", DispatchLiveActivityService.label("HANDOFF", "handoff.unknown"));
     }
 
     @Test
@@ -256,23 +256,23 @@ class DispatchLiveActivityServiceTest {
     }
 
     @Test
-    void labelReturnsChineseDescriptions() {
-        assertEquals("准备任务包与上下文", DispatchLiveActivityService.label("CONTEXT_PREPARE", "package.loaded"));
-        assertEquals("准备工作仓库", DispatchLiveActivityService.label("REPO_PREPARE", "repo.cloned"));
-        assertEquals("执行命令", DispatchLiveActivityService.label("COMMAND", "bash.started"));
-        assertEquals("开始执行", DispatchLiveActivityService.label("DISPATCH", "dispatch.started"));
-        assertEquals("检索或读取代码", DispatchLiveActivityService.label("SEARCH_READ", "agent.tool_use"));
+    void labelReturnsSystemDescriptions() {
+        assertEquals("Prepare task package and context", DispatchLiveActivityService.label("CONTEXT_PREPARE", "package.loaded"));
+        assertEquals("Prepare working repository", DispatchLiveActivityService.label("REPO_PREPARE", "repo.cloned"));
+        assertEquals("Execute command", DispatchLiveActivityService.label("COMMAND", "bash.started"));
+        assertEquals("Start execution", DispatchLiveActivityService.label("DISPATCH", "dispatch.started"));
+        assertEquals("Search or read code", DispatchLiveActivityService.label("SEARCH_READ", "agent.tool_use"));
     }
 
     @Test
     void loadedCapabilitiesAreCompletedPreparationRatherThanRunningCalls() {
         DispatchDO dispatch = buildDispatch(1L, 100L, 1001L);
         String[][] cases = {
-                {"skill.loaded", "SKILL_LOAD", "已加载 Skill"},
-                {"plugin.loaded", "PLUGIN_LOAD", "已加载 Plugin"},
-                {"mcp.loaded", "MCP_LOAD", "已加载 MCP 服务"},
-                {"skill.invoked", "SKILL", "调用 Skill"},
-                {"mcp.call", "MCP_CALL", "调用 MCP 工具"}
+                {"skill.loaded", "SKILL_LOAD", "Skill loaded"},
+                {"plugin.loaded", "PLUGIN_LOAD", "Plugin loaded"},
+                {"mcp.loaded", "MCP_LOAD", "MCP service loaded"},
+                {"skill.invoked", "SKILL", "Invoke Skill"},
+                {"mcp.call", "MCP_CALL", "Call MCP tool"}
         };
         for (String[] testCase : cases) {
             DispatchRuntimeEventDO event = buildEvent(testCase[0], 1L, null);
@@ -313,7 +313,7 @@ class DispatchLiveActivityServiceTest {
         event.setEventType(eventType);
         event.setMessage(message);
         event.setEventTime(new Date());
-        event.setStepName("编码实现");
+        event.setStepName("Coding implementation");
         return event;
     }
 
@@ -357,12 +357,12 @@ class DispatchLiveActivityServiceTest {
         try {
             DispatchDO dispatch = buildDispatch(1L, 100L, 1001L);
             var fallback = buildEvent("step.started", 1L, null);
-            var raw = buildEvent("step.started", 2L, "开始 SDLC 步骤");
+            var raw = buildEvent("step.started", 2L, "Start SDLC step");
             raw.setDetailJson("{\"summaryOrigin\":\"SYSTEM_FALLBACK\"}");
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
             assertEquals("Start SDLC step", service.toAction(dispatch, fallback).getSummary());
-            assertEquals("开始 SDLC 步骤", service.toAction(dispatch, raw).getSummary());
-            assertNull(fallback.getMessage()); assertEquals("开始 SDLC 步骤", raw.getMessage());
+            assertEquals("Start SDLC step", service.toAction(dispatch, raw).getSummary());
+            assertNull(fallback.getMessage()); assertEquals("Start SDLC step", raw.getMessage());
         } finally { org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous); }
     }
 
@@ -375,9 +375,9 @@ class DispatchLiveActivityServiceTest {
         var action = service.toAction(dispatch,fallback);
         assertEquals("SYSTEM_FALLBACK",action.getSummaryOrigin());
         assertNotNull(action.getSummaryTarget()); assertTrue(action.getSummaryTarget().length() <= 49);
-        var raw = buildEvent("bash.started",2L,"执行命令 <b>raw</b>"); raw.setDetailJson("{\"summaryOrigin\":\"SYSTEM_FALLBACK\"}");
+        var raw = buildEvent("bash.started",2L,"Execute command <b>raw</b>"); raw.setDetailJson("{\"summaryOrigin\":\"SYSTEM_FALLBACK\"}");
         assertNull(service.toAction(dispatch,raw).getSummaryOrigin()); assertNull(service.toAction(dispatch,raw).getSummaryTarget());
-        assertEquals("执行命令 <b>raw</b>",raw.getMessage());
+        assertEquals("Execute command <b>raw</b>",raw.getMessage());
         var unknown = buildEvent("unknown.raw",3L,"raw"); assertNull(service.toAction(dispatch,unknown));
     }
 

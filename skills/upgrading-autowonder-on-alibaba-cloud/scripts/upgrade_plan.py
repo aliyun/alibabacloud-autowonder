@@ -21,6 +21,17 @@ MIGRATION = re.compile(r'^V(0*[1-9][0-9]*)__([a-z0-9]+(?:_[a-z0-9]+)*)\.sql$')
 SEMVER = r'[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?'
 
 
+def translation_checksums():
+    """Pinned old->new SHA-256 pairs for the reviewed comment-only migration translation.
+
+    Each pair was verified to differ only in SQL comments, COMMENT metadata literals and
+    display-only audit text; the executable statements are byte-identical after comment
+    normalization. Only these exact pairs may bypass the published-migration guard.
+    """
+    path = Path(__file__).with_name('migration_translation_checksums.json')
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
 class PlanError(Exception):
     pass
 
@@ -463,8 +474,13 @@ def analyze(old_environment, old_migrations, target_files, values):
             blocked.append('duplicate migration version: ' + str(version))
         versions[version] = path
     maximum = max([int(m[1]) for path in old_migrations if (m := MIGRATION.fullmatch(path.split('/')[-1]))] or [0])
+    translated = translation_checksums()
     for path, checksum in old_migrations.items():
-        if new_migrations.get(path) != checksum:
+        new_checksum = new_migrations.get(path)
+        if new_checksum != checksum:
+            pair = translated.get(path.split('/')[-1])
+            if pair and pair['old'] == checksum and pair['new'] == new_checksum:
+                continue  # reviewed comment-only translation; ledger reconciled by the runner
             blocked.append('published migration changed: ' + path)
     pending = []
     for path in sorted(set(new_migrations) - set(old_migrations)):

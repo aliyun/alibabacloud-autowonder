@@ -108,8 +108,9 @@ public class CompletionFactQuery {
     }
 
     /**
-     * 旧快照事实缺少 workType 时，兼容逻辑会把每条事实都当作匹配所有类型，筛选形同虚设。
-     * 此时记 WARN 并按租户限频触发一次异步重建，让快照尽快补上类型；本次请求仍按兼容语义返回。
+     * When legacy snapshot facts lack workType, the compatibility logic treats every fact as matching all types,
+     * making the filter ineffective. In that case, log a WARN and trigger one rate-limited asynchronous rebuild per
+     * tenant so the snapshot gets types filled in soon; the current request still returns under the compatibility semantics.
      */
     private void triggerRebuildWhenWorkTypeMissing(long tenantId,
                                                    List<HumanAgentParticipationFact> facts,
@@ -133,7 +134,7 @@ public class CompletionFactQuery {
         refreshService.requestRefresh(tenantId);
     }
 
-    /** 只认已知工单类型；缺省、ALL 和无法识别的值都按不过滤处理。 */
+    /** Only known work item types are accepted; missing, ALL, and unrecognized values are all treated as no filtering. */
     private static String normalizeWorkType(String workType) {
         if (workType == null) return null;
         String normalized = workType.trim().toUpperCase(Locale.ROOT);
@@ -141,7 +142,7 @@ public class CompletionFactQuery {
                 ? normalized : null;
     }
 
-    /** 旧快照缺失 workType 的事实没有类型信息，按匹配所有类型处理。 */
+    /** Facts from legacy snapshots missing workType carry no type information and are treated as matching all types. */
     private static boolean matchesWorkType(HumanAgentParticipationFact fact, String workType) {
         return !hasWorkType(fact) || workType.equalsIgnoreCase(fact.workType().trim());
     }
@@ -156,7 +157,7 @@ public class CompletionFactQuery {
                                      LocalDate startInclusive, LocalDate endInclusive, ZoneId zone) {
         LocalDate completedDate = fact.completedAt().atZone(zone).toLocalDate();
         if (completedDate.isBefore(startInclusive) || completedDate.isAfter(endInclusive)) return;
-        // 同一工单在快照与尾重叠时保留快照事实，历史值不随实时重建变化。
+        // When the same work item overlaps between the snapshot and the tail, keep the snapshot fact so historical values do not change with realtime rebuilds.
         merged.putIfAbsent(fact.workitemId(), fact);
     }
 

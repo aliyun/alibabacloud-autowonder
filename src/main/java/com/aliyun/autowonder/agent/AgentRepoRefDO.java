@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 仓库的有效引用来源：只有未删除数字人的当前在线版本或当前编辑版本才算有效引用。
+ * Valid reference sources for a repository: only the current online version or the current editing version of a non-deleted agent counts as a valid reference.
  */
 @Getter
 @Setter

@@ -57,8 +57,8 @@ class PlatformAgentSeederTest {
         assertEquals("APPROVED", version.getStatus());
         assertEquals("chief_of_staff", version.getRoleCode());
         assertNull(version.getSdlcId());
-        assertTrue(version.getResponsibilities().contains("职责说明"));
-        assertTrue(version.getBusinessBackground().contains("灵魂"));
+        assertTrue(version.getResponsibilities().contains("Responsibilities"));
+        assertTrue(version.getBusinessBackground().contains("Soul"));
         assertTrue(version.getIdentityJson().contains("\"evolutionMode\":\"ASSISTED\""));
 
         verify(agentDao).updateStatus(11L, 100L, "ONLINE", 12L, null, 1, 0, 7L);

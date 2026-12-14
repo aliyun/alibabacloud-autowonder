@@ -201,7 +201,7 @@ class UserAdminServiceTest {
     @Test
     void updateProfileDelegatesToTheSelfServiceValidationAndAuditsTheTarget() {
         UserDO target = normalUser(TARGET_ID, "alice");
-        target.setNickname("爱丽丝");
+        target.setNickname("Alice");
         when(userDao.findByIdIncludingDeleted(TARGET_ID)).thenReturn(target);
 
         service.updateProfile(TARGET_ID, new UpdateProfileRequest(), OPERATOR_ID);
@@ -210,7 +210,7 @@ class UserAdminServiceTest {
         AuditLogRecord record = recordedAudit();
         assertEquals("USER_PROFILE_UPDATE", record.getAction());
         assertEquals(TARGET_ID, record.getTargetId());
-        assertEquals("爱丽丝", record.getDetail().get("targetName"));
+        assertEquals("Alice", record.getDetail().get("targetName"));
     }
 
     @Test

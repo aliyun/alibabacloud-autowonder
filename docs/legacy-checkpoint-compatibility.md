@@ -1,69 +1,45 @@
-# 历史 checkpoint 的目录引用兼容
+# Directory-reference compatibility for legacy checkpoints
 
-## 问题与范围
+## Problem and scope
 
-部分旧 Runtime 在 checkpoint 的 `reference_only` 发布记录中写入了执行目录
-`t/<tenant>/workitem/<workitem>/dispatch/<source>/`，同时省略了文件正文。
-新版 Runtime 要求引用指向具体对象，因此即使文件已成功上传，恢复仍会报
-`ARTIFACT_REFERENCE_INVALID`。工单 55411、来源执行 13378 的两份历史 checkpoint
-属于这一情况。
+Some older Runtimes wrote the execution directory
+`t/<tenant>/workitem/<workitem>/dispatch/<source>/` into a checkpoint's `reference_only` publication records while omitting the file body.
+Newer Runtimes require references to point at concrete objects, so recovery reports
+`ARTIFACT_REFERENCE_INVALID` even when the files were uploaded successfully. The two legacy checkpoints of work item 55411, source execution 13378, fall into this case.
 
-本修复只改变服务端生成恢复候选的过程。无需升级 Runtime、修改协议、迁移数据库、
-调整 Redis 或更改调度状态机。正常新 checkpoint 仍使用原 URL、原 SHA 和原序号。
+This fix only changes how the server generates recovery candidates. No Runtime upgrade, protocol change, database migration, Redis adjustment, or dispatch state-machine change is needed. Normal new checkpoints still use the original URLs, SHAs, and sequence numbers.
 
-## 兼容规则
+## Compatibility rules
 
-1. 校验原归档的长度、SHA、来源 dispatch 和 checkpoint 序号。
-2. 只识别 v2 checkpoint 发布清单中与来源执行目录完全相同的旧 `reference_only` 引用。
-3. 在同租户、同工单、同来源执行的 WORKITEM 产物记录中查找对应文件；验证对象路径、
-   实际字节长度和 SHA。缺失、冲突或校验失败时不猜测。
-4. 仅将 accepted/attempt 发布清单中的旧目录引用替换为已验证的具体对象引用。
-   步骤状态、原完成时间、receipt 身份、仓库内容及文件属性不变。
-5. 将结果写入原对象旁的 `.compat-exact-ref-v1.tar.gz` 副本，使用现有候选 URL/SHA
-   字段下发。原对象及数据库中的 durable receipt 保持不变；顶层 URL/SHA 与首个候选一致。
+1. Validate the original archive's length, SHA, source dispatch, and checkpoint sequence number.
+2. Recognize only legacy `reference_only` references in v2 checkpoint publication manifests that exactly match the source execution directory.
+3. Look for the corresponding file among WORKITEM artifact records of the same tenant, work item, and source execution; verify the object path, actual byte length, and SHA. Never guess when data is missing, conflicting, or fails validation.
+4. Replace legacy directory references only in accepted/attempt publication manifests with verified concrete object references. Step states, original completion times, receipt identities, repository content, and file attributes are unchanged.
+5. Write the result into a `.compat-exact-ref-v1.tar.gz` copy next to the original object and deliver it using the existing candidate URL/SHA fields. The original object and the durable receipts in the database stay unchanged; the top-level URL/SHA matches the first candidate.
 
-副本内容确定，已有同名对象内容不一致时不覆盖。原 checkpoint 被保留策略淘汰时，
-同时清理其兼容副本。正常归档只扫描必要元数据，不把无关文件正文全部保存在内存中。
+The copy's content is deterministic; an existing object with the same name but different content is never overwritten. When the original checkpoint is evicted by the retention policy, its compatibility copy is cleaned up as well. Normal archives scan only the necessary metadata and do not keep unrelated file bodies entirely in memory.
 
-不能证明可修复时保留原候选，由 Runtime 继续原有候选回退和错误处理；**不会清空恢复
-状态并伪装成新任务执行**。含未完成 publication journal 的归档不在此次窄范围修复内。
-归档、展开大小、成员数量、JSON 和单产物大小均有限制，拒绝不安全路径、链接和重复成员。
+When repair cannot be proven, the original candidate is kept and the Runtime continues its existing candidate fallback and error handling; **recovery state is never cleared to masquerade as a new task execution**. Archives with unfinished publication journals are outside this narrow fix. Archive size, expanded size, member count, JSON, and per-artifact size are all limited; unsafe paths, links, and duplicate members are rejected.
 
-## 部署与恢复
+## Deployment and recovery
 
-部署服务端即可在下一次恢复派发时按需兼容旧 checkpoint；没有批量改写线上数据的步骤。
-已经 FAILED 的执行不会仅因部署自动复活，应通过现有“继续执行”入口创建恢复执行。
-仍然排队的恢复执行在正常派发时自动使用兼容候选。
+Deploying the server is enough: legacy checkpoints are made compatible on demand at the next recovery dispatch; there is no step that bulk-rewrites live data. Executions already FAILED do not automatically revive just because of the deployment; create a recovery execution through the existing "Continue" entry point. Recovery executions still queued automatically use compatible candidates when dispatched normally.
 
-真实文件已丢失或内容不匹配的情况不会被本修复掩盖，需要按原有错误处理。
+Cases where the real file is lost or its content does not match are not masked by this fix and must follow the original error handling.
 
-## 验证记录（2026-09-19）
+## Verification record (2026-09-19)
 
-- 基线：`origin/master` 的 `9c6dae9417990f71b65263a8bbc33c895b60933f`，独立 worktree。
-- 全量 Maven：4,695 项，0 失败、0 错误；1 项需显式开启的 Aone 手工测试跳过。
-- 相关单测：24 项通过，覆盖来源身份、对象实际 SHA、缺失/跨工单/冲突引用、
-  原对象不变、副本冲突、文件属性保留、重试链候选和顶层校验和一致性。
-- 独立设计 review 和实现 review 已完成；内存扫描问题已收敛，未新增缓存或协议。
-- 使用 npm 正式包 Runtime 0.2.163（commit `7c8d49bce59e`，darwin/amd64）及真实 Qoder。
-  此机 darwin/arm64 二进制启动被终止，未使用本地修改或编译的 Runtime 替代。
-- 55411 的原始两个归档、两份文件、执行/重试链和步骤状态在隔离 MySQL/MinIO 中重建。
-  原归档在 0.2.163 中复现相同错误；兼容副本恢复后两个已完成步骤不重跑，只进入剩余步骤。
-  最终独立重测中，执行 13409 成功完成剩余步骤，并自动创建唯一 QA 派发 13412，
-  无人工重放结果。未启动 QA 执行器，不将下游 QA 的实际执行计入本次验证。
-- 新 checkpoint 对照：0.2.163 新建两步任务，第一步完成后暂停第二步并继续执行，恢复成功；
-  执行 13410 暂停后恢复为 13411 并成功结束；原 checkpoint 字节、URL/SHA 未改写，
-  第一完成步骤的状态完整相同且未重跑，新精确对象引用有效，没有生成兼容副本。
+- Baseline: `9c6dae9417990f71b65263a8bbc33c895b60933f` on `origin/master`, in an independent worktree.
+- Full Maven run: 4,695 tests, 0 failures, 0 errors; 1 Aone manual test requiring explicit enablement skipped.
+- Related unit tests: 24 passed, covering source identity, actual object SHA, missing/cross-work-item/conflicting references, original-object immutability, copy conflicts, file attribute preservation, retry-chain candidates, and top-level checksum consistency.
+- Independent design review and implementation review completed; the memory-scan concern was resolved without adding caches or protocol changes.
+- Used the official npm package Runtime 0.2.163 (commit `7c8d49bce59e`, darwin/amd64) with real Qoder. The darwin/arm64 binary on this machine was killed at startup; no locally modified or compiled Runtime was substituted.
+- The two original archives, both files, the execution/retry chain, and step states of 55411 were rebuilt in isolated MySQL/MinIO. The original archives reproduce the same error on 0.2.163; after recovery with the compatibility copy, the two completed steps are not rerun and only the remaining steps proceed. In the final independent retest, execution 13409 successfully completed the remaining steps and automatically created the single QA dispatch 13412, with no manual result replay. The QA executor was not started, and downstream QA's actual execution is not counted in this verification.
+- New checkpoint control: 0.2.163 created a two-step task, paused the second step after the first completed, and continued; recovery succeeded. Execution 13410 resumed as 13411 after pausing and finished successfully; the original checkpoint bytes and URL/SHA were not rewritten, the first completed step's state was fully identical and not rerun, the new exact object reference was valid, and no compatibility copy was generated.
 
-最终运行：`aw-internal-e2e-9c6dae9417-d4eca4e0`。标准 `--start` 通过，
-`--check` 的存储、数据面、核心功能和 smoke 检查通过，ERROR 为 0；
-但日志门禁仍返回 `LOG_FAILURE`，不宣称整套 E2E 全绿：
+Final run: `aw-internal-e2e-9c6dae9417-d4eca4e0`. The standard `--start` passed; `--check`'s storage, data-plane, core-function, and smoke checks passed with 0 ERRORs; but the log gate still returned `LOG_FAILURE`, so the full E2E suite is not claimed green:
 
-- Qoder 的 `/api/mcp` GET/405 及关联 Spring 告警，按用户明确要求视为已知问题，不修复。
-- 两个成功恢复执行的 `observability/usage.json` 均为 `{"usage":null}`，触发
-  4 条 `DispatchAiUsageService reason=no_entries` 告警。Runtime 没有用量条目时会生成此内容，
-  服务端现有逻辑跳过用量入库；本次没有修改 Runtime、用量处理或日志扫描规则。
-  此项仍单独保留，不把恢复场景成功等同于全部功能无异常。
+- Qoder's `/api/mcp` GET/405 and the associated Spring warnings are treated as known issues per the user's explicit request and are not fixed.
+- Both successfully recovered executions had `observability/usage.json` equal to `{"usage":null}`, triggering 4 `DispatchAiUsageService reason=no_entries` warnings. The Runtime produces this content when it has no usage entries, and the server's existing logic skips usage persistence; this run modified neither the Runtime, usage handling, nor log-scan rules. This item is kept separate: a successful recovery scenario is not equated with all functions being anomaly-free.
 
-生产数据仅用于只读快照。测试凭据、原始业务数据及签名 URL 不进入仓库。
-隔离边界包括本地平台/存储、新测试凭据、禁止外部提交/部署；未声称重演生产 Git、部署
-或 QA 的全部外部环境。本次最终运行无认证故障。
+Production data was used only for read-only snapshots. Test credentials, raw business data, and signed URLs do not enter the repository. The isolation boundary includes local platform/storage, new test credentials, and a ban on external submission/deployment; no claim is made of reproducing production Git, deployment, or QA's full external environment. This final run had no authentication failures.

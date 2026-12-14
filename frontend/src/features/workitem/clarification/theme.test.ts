@@ -3,8 +3,8 @@ import { CLARIFICATION_THEME, agentBlockStyle, userBubbleStyle } from './theme';
 
 describe('clarification theme', () => {
   it('keeps agent replies flat: no background, border or padding', () => {
-    // 方案 A 的核心不变量：AI 回复直接落在白底上，不套气泡。
-    // 一旦有人给它加回底色或边框，这条会红。
+    // Core invariant of plan A: AI replies land directly on the white background, without a bubble.
+    // If anyone adds a background color or border back, this test goes red.
     const style = agentBlockStyle();
     expect(style).not.toHaveProperty('backgroundColor');
     expect(style).not.toHaveProperty('border');
@@ -19,14 +19,14 @@ describe('clarification theme', () => {
   });
 
   it('never sets whiteSpace on either style', () => {
-    // 继承 pre-wrap 会把 markdown 块级元素间的换行渲染成字面空行，
-    // 产生大块行间距空白；whiteSpace 必须由调用方按内容类型决定。
+    // Inheriting pre-wrap would render newlines between markdown block elements as literal blank lines,
+    // producing large line-gap whitespace; whiteSpace must be decided by the caller per content type.
     expect(userBubbleStyle()).not.toHaveProperty('whiteSpace');
     expect(agentBlockStyle()).not.toHaveProperty('whiteSpace');
   });
 
   it('uses the shared appearance tokens for every surface', () => {
-    // 锁定公共外观令牌，避免澄清面板回退为固定浅色。
+    // Lock the shared appearance tokens so the clarification panel cannot regress to fixed light colors.
     expect(CLARIFICATION_THEME.surface).toBe('var(--aw-panel)');
     expect(CLARIFICATION_THEME.hairline).toBe('var(--aw-border)');
     expect(CLARIFICATION_THEME.controlBorder).toBe('var(--aw-border)');
@@ -39,8 +39,8 @@ describe('clarification theme', () => {
   });
 
   it('carries no fixed content width token', () => {
-    // 全屏居中列上限（1080px）只落在面板的 fullscreenColumnStyle，不进主题令牌；
-    // 曾经的 contentMaxWidth: 760 在超宽屏横向空出大半（工单 53035），删掉后要钉住。
+    // The fullscreen centered-column cap (1080px) lives only in the panel's fullscreenColumnStyle, not in theme tokens;
+    // the former contentMaxWidth: 760 left most of ultra-wide screens horizontally empty (Work item 53035) — pin its removal.
     expect(CLARIFICATION_THEME).not.toHaveProperty('contentMaxWidth');
     expect(Object.keys(CLARIFICATION_THEME).some((key) => /width/i.test(key))).toBe(false);
   });

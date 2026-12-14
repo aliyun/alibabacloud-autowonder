@@ -8,26 +8,26 @@ import java.util.Optional;
  * integration compatibility; the action label is the single source for timeline presentation.
  */
 public enum WorkitemEventType {
-    CREATE("工单已创建"),
-    STATUS_CHANGE("工单状态已变更"),
-    ASSIGN("交付负责人已变更"),
-    EDIT("工单内容已更新"),
-    DELETE("工单已删除"),
-    RESTORE("工单已从回收站恢复"),
-    COMMENT("新增评论"),
-    TAG_CHANGE("工单标签已更新"),
-    EXECUTION_CONTROL("执行控制"),
-    DELIVERY_CONTROL("交付控制"),
+    CREATE("Work item created"),
+    STATUS_CHANGE("Work item status changed"),
+    ASSIGN("Delivery owner changed"),
+    EDIT("Work item content updated"),
+    DELETE("Work item deleted"),
+    RESTORE("Work item restored from the recycle bin"),
+    COMMENT("Comment added"),
+    TAG_CHANGE("Work item tags updated"),
+    EXECUTION_CONTROL("Execution control"),
+    DELIVERY_CONTROL("Delivery control"),
 
-    AONE_IMPORT("已从 Aone 工单导入"),
-    AONE_UPDATE("已从 Aone 工单同步更新"),
-    EXTERNAL_IMPORT("已从外部工单导入"),
-    EXTERNAL_UPDATE("已从外部工单同步更新"),
-    EXTERNAL_BUSINESS_OWNER_CHANGE("外部业务负责人已变更"),
-    EXTERNAL_LIFECYCLE_CHANGE("来源工单生命周期已变更"),
-    EXTERNAL_COMMENT_EDIT("外部评论信息已更新"),
-    EXTERNAL_COMMENT_AUTHOR_CHANGE("外部评论作者身份已更新"),
-    EXTERNAL_COMMENT_DELETE("外部评论已删除");
+    AONE_IMPORT("Imported from Aone work item"),
+    AONE_UPDATE("Synced from Aone work item"),
+    EXTERNAL_IMPORT("Imported from external work item"),
+    EXTERNAL_UPDATE("Synced from external work item"),
+    EXTERNAL_BUSINESS_OWNER_CHANGE("External business owner changed"),
+    EXTERNAL_LIFECYCLE_CHANGE("Source work item lifecycle changed"),
+    EXTERNAL_COMMENT_EDIT("External comment information updated"),
+    EXTERNAL_COMMENT_AUTHOR_CHANGE("External comment author identity updated"),
+    EXTERNAL_COMMENT_DELETE("External comment deleted");
 
     private final String actionLabel;
 

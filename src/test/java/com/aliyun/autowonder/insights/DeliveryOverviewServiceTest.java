@@ -58,7 +58,7 @@ class DeliveryOverviewServiceTest {
                                                                         int priority, Date createdAt) {
         var row = new DeliveryOverviewService.CreatedWorkitemRow();
         row.setId(id);
-        row.setTitle("工单 " + id);
+        row.setTitle("Work item " + id);
         row.setStatusName(statusName);
         row.setStatusCategory(category);
         row.setPriority(priority);
@@ -70,8 +70,8 @@ class DeliveryOverviewServiceTest {
                                                                          Date gmtModified) {
         var row = new DeliveryOverviewService.PendingWorkitemRow();
         row.setId(id);
-        row.setTitle("工单 " + id);
-        row.setStatusName("状态 " + id);
+        row.setTitle("Work item " + id);
+        row.setStatusName("Status " + id);
         row.setStatusCategory(category);
         row.setPriority(priority);
         row.setGmtModified(gmtModified);
@@ -154,7 +154,7 @@ class DeliveryOverviewServiceTest {
         when(dao.listCreatedWorkitems(eq(9L), any(Date.class), any(Date.class))).thenReturn(List.of(
                 created(10L, at("2026-01-05T00:30:00")),
                 created(11L, at("2026-01-05T10:00:00")),
-                // UTC 前一天 17:30 = 上海次日 01:30，必须落入 01-06 桶
+                // UTC previous-day 17:30 = Shanghai next-day 01:30, must fall into the 01-06 bucket
                 created(12L, Date.from(Instant.parse("2026-01-05T17:30:00Z")))));
         currentThenPrevious(0L, 0L);
 
@@ -228,7 +228,7 @@ class DeliveryOverviewServiceTest {
 
     @Test
     void roundsDailyAverageToOneDecimal() {
-        // 三天区间：23/3 = 7.666… → 7.7，1/3 = 0.333… → 0.3
+        // Three-day range: 23/3 = 7.666… → 7.7, 1/3 = 0.333… → 0.3
         currentThenPrevious(23L, 0L);
         assertEquals(7.7, service.overview(9L, START, END).getDelivered().getDailyAverage());
 
@@ -282,7 +282,7 @@ class DeliveryOverviewServiceTest {
         assertEquals(50, explicit.getPageSize());
         verify(dao).listPendingWorkitems(9L, 42L, 100, 50);
 
-        // N1：超大 page 下 offset 必须按 long 计算，否则溢出为负值传给 SQL
+        // N1: with a huge page the offset must be computed as long, otherwise it overflows to a negative value passed to SQL
         PageResult<PendingWorkitemVO> huge = service.pending(9L, 42L, Integer.MAX_VALUE, 200);
         assertEquals(Integer.MAX_VALUE, huge.getPageNum());
         assertEquals(200, huge.getPageSize());
@@ -302,8 +302,8 @@ class DeliveryOverviewServiceTest {
         assertEquals(3, page.getList().size());
         PendingWorkitemVO decision = page.getList().get(0);
         assertEquals(11L, decision.getId());
-        assertEquals("工单 11", decision.getTitle());
-        assertEquals("状态 11", decision.getStatusName());
+        assertEquals("Work item 11", decision.getTitle());
+        assertEquals("Status 11", decision.getStatusName());
         assertEquals("PENDING_DECISION", decision.getStatusCategory());
         assertEquals(0, decision.getPriority());
         assertEquals(DeliveryOverviewService.REASON_AWAITING_DECISION, decision.getReason());
@@ -355,7 +355,7 @@ class DeliveryOverviewServiceTest {
             assertEquals(20, page.getPageSize());
             assertEquals(7L, page.getTotal());
         }
-        // 半开区间 [2026-01-05, 2026-01-08) 在上海时区下的 UTC 边界
+        // UTC boundaries of the half-open range [2026-01-05, 2026-01-08) in the Shanghai timezone
         verify(dao, org.mockito.Mockito.times(4)).listCreatedWorkitemsPage(9L,
                 at("2026-01-05T00:00:00"), at("2026-01-08T00:00:00"), 0L, 20);
 
@@ -364,7 +364,7 @@ class DeliveryOverviewServiceTest {
         assertEquals(200, capped.getPageSize());
         verify(dao).listCreatedWorkitemsPage(9L, at("2026-01-05T00:00:00"), at("2026-01-08T00:00:00"), 200L, 200);
 
-        // N1 同类：超大 page 下 offset 必须按 long 计算，否则溢出为负值传给 SQL
+        // Same as N1: with a huge page the offset must be computed as long, otherwise it overflows to a negative value passed to SQL
         PageResult<CreatedWorkitemVO> huge = service.created(9L, START, END, Integer.MAX_VALUE, 200);
         assertEquals(Integer.MAX_VALUE, huge.getPageNum());
         verify(dao).listCreatedWorkitemsPage(9L, at("2026-01-05T00:00:00"), at("2026-01-08T00:00:00"),
@@ -376,7 +376,7 @@ class DeliveryOverviewServiceTest {
         when(dao.countCreatedWorkitems(9L, at("2026-01-05T00:00:00"), at("2026-01-08T00:00:00"))).thenReturn(2L);
         when(dao.listCreatedWorkitemsPage(9L, at("2026-01-05T00:00:00"), at("2026-01-08T00:00:00"), 0L, 20))
                 .thenReturn(List.of(
-                        createdRow(21L, "待处理", "NEW", 0, at("2026-01-06T09:00:00")),
+                        createdRow(21L, "New", "NEW", 0, at("2026-01-06T09:00:00")),
                         createdRow(22L, null, "IN_PROGRESS", 2, at("2026-01-05T09:00:00"))));
 
         PageResult<CreatedWorkitemVO> page = service.created(9L, START, END, null, null);
@@ -387,8 +387,8 @@ class DeliveryOverviewServiceTest {
         assertEquals(2, page.getList().size());
         CreatedWorkitemVO first = page.getList().get(0);
         assertEquals(21L, first.getId());
-        assertEquals("工单 21", first.getTitle());
-        assertEquals("待处理", first.getStatusName());
+        assertEquals("Work item 21", first.getTitle());
+        assertEquals("New", first.getStatusName());
         assertEquals("NEW", first.getStatusCategory());
         assertEquals(0, first.getPriority());
         assertEquals("2026-01-06T01:00:00Z", first.getCreatedAt());

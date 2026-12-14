@@ -66,7 +66,7 @@ function useVisibility(enabled: boolean) {
   return { ref, visible: enabled && visible && foreground };
 }
 
-// 只在内容呈现时记录高度：隐藏时内容与测量发生在同一次提交，事后测量得到的是塌陷后的高度。
+// Record the height only while the content is presented: when hidden, content and measurement happen in the same commit, so measuring afterwards yields the collapsed height.
 function useRetainedHeight(ref: RefObject<HTMLDivElement | null>, showing: boolean, minimum: number,
   cache?: Map<number, number>, key?: number) {
   const height = useRef(key != null ? cache?.get(key) ?? minimum : minimum);
@@ -212,7 +212,7 @@ function QuestionWindow({ entries, enabled = true, onSettledQuestions, ...props 
   }, [page, visible, failed, loading, load, onSettledQuestions, props.turnId, ref]);
   const durable = new Set(page?.items.map(card => card.requestId));
   const height = useRetainedHeight(ref, visible && !!page, 1);
-  // 重新进入可视区时保留离开时的高度直到内容恢复，否则先塌陷再撑开会推挤后续消息。
+  // When re-entering the visible area, keep the height from when it left until the content restores; otherwise collapsing first and expanding again would push subsequent messages around.
   return <div ref={ref} style={{ maxHeight: 600, overflowY: 'auto', minHeight: visible && (page || failed) ? 1 : height.current }}
     onScroll={event => { const element = event.currentTarget;
       if (element.scrollTop <= 100 && page?.older) load(true);

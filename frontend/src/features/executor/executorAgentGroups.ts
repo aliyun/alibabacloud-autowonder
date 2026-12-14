@@ -37,7 +37,7 @@ export function summarizeExecutorStatus(executors: readonly ExecutorVO[]): Execu
   return summary;
 }
 
-// 返回 null/空白表示该执行器无法归属到任何具名 Agent，统一落到「未知 Agent」分组。
+// Returning null/blank means the executor cannot be attributed to any named Agent; it falls into the "Unknown Agent" group.
 export function buildExecutorAgentGroups(
   executors: readonly ExecutorVO[],
   resolveLabel: (agentId: number, agentName: string | null) => string | null,

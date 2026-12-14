@@ -21,23 +21,23 @@ const ROW = {
   executorId: 40,
   status: 'SUCCEEDED',
   attempt: 1,
-  resultSummary: '构建通过, PR 已创建',
+  resultSummary: 'Build passed, PR created',
   error: null,
   packageOssRef: null,
   gmtCreate: '2026-07-11T14:22:00',
   gmtModified: '2026-07-11T14:22:40',
-  workitemTitle: '登录页重构',
-  agentName: '前端开发',
+  workitemTitle: 'Login page refactor',
+  agentName: 'Frontend development',
   agentVersionNo: 7,
   executorName: 'dev-01',
   artifacts: null,
 };
 
 const LONG_MARKDOWN = [
-  '### 执行结果',
+  '### Execution result',
   '',
-  '- 构建通过',
-  '- 已创建 PR',
+  '- Build passed',
+  '- PR created',
   '',
   '```text',
   'very long output',
@@ -66,7 +66,7 @@ beforeEach(async () => {
 it('updates the actual cached executions route while retaining filters, page and open detail', async () => {
   const requests: URL[] = [];
   let supportingRequests = 0;
-  const raw = { ...ROW, workitemTitle: '<b>自定义工单</b>', agentName: '<i>自定义 Agent</i>', executorName: '<em>原始执行器</em>' };
+  const raw = { ...ROW, workitemTitle: '<b>Custom work item</b>', agentName: '<i>Custom Agent</i>', executorName: '<em>Raw executor</em>' };
   server.use(
     http.get('/api/dispatches', ({ request }) => {
       requests.push(new URL(request.url));
@@ -74,7 +74,7 @@ it('updates the actual cached executions route while retaining filters, page and
     }),
     http.get('/api/agents', () => {
       supportingRequests += 1;
-      return HttpResponse.json({ success: true, data: [{ id: 20, name: '筛选 Agent', avatarUrl: null, status: 'ONLINE', onlineVersionId: 30, editingVersionId: null, latestVersionNo: 7, version: 1, gmtCreate: ROW.gmtCreate }] });
+      return HttpResponse.json({ success: true, data: [{ id: 20, name: 'Filter Agent', avatarUrl: null, status: 'ONLINE', onlineVersionId: 30, editingVersionId: null, latestVersionNo: 7, version: 1, gmtCreate: ROW.gmtCreate }] });
     }),
     http.get('/api/dispatches/312', () => {
       supportingRequests += 1;
@@ -87,13 +87,13 @@ it('updates the actual cached executions route while retaining filters, page and
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
   const user = userEvent.setup();
-  const heading = await screen.findByRole('heading', { name: '执行记录' });
-  const input = screen.getByPlaceholderText('工单 ID');
+  const heading = await screen.findByRole('heading', { name: 'Executions' });
+  const input = screen.getByPlaceholderText('Work item ID');
   await act(async () => { await user.type(input, '312'); });
   await waitFor(() => expect(requests[requests.length - 1]?.searchParams.get('workitem_id')).toBe('312'));
-  await act(async () => { await user.click(screen.getByText('近 7 天')); });
+  await act(async () => { await user.click(screen.getByText('Last 7 days')); });
   await act(async () => { await user.click(screen.getAllByRole('combobox')[0]); });
-  const agentOption = await screen.findByText('筛选 Agent');
+  const agentOption = await screen.findByText('Filter Agent');
   await act(async () => { await user.click(agentOption); });
   await screen.findByTitle('2');
   await act(async () => { await user.click(screen.getByTitle('2')); });
@@ -102,10 +102,10 @@ it('updates the actual cached executions route while retaining filters, page and
     expect(requests[requests.length - 1]?.searchParams.get('agent_id')).toBe('20');
     expect(requests[requests.length - 1]?.searchParams.get('time_range')).toBe('7d');
   });
-  await act(async () => { await user.click(screen.getByText('详情')); });
+  await act(async () => { await user.click(screen.getByText('Details')); });
   const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByText('执行详情 · #312');
-  const markdown = within(dialog).getByRole('heading', { name: '执行结果' });
+  await within(dialog).findByText('Execution details · #312');
+  const markdown = within(dialog).getByRole('heading', { name: 'Execution result' });
   await waitFor(() => expect(client.isFetching()).toBe(0));
   const cachedQueries = client.getQueryCache().getAll().map(query => [query, query.state.data] as const);
   const requestCount = requests.length;
@@ -122,16 +122,16 @@ it('updates the actual cached executions route while retaining filters, page and
   for (const [query, data] of cachedQueries) expect(query.state.data).toBe(data);
   expect(screen.getByRole('dialog')).toBe(dialog);
   expect(within(dialog).getByText('Execution details · #312')).toBeInTheDocument();
-  expect(within(dialog).getByRole('heading', { name: '执行结果' })).toBe(markdown);
+  expect(within(dialog).getByRole('heading', { name: 'Execution result' })).toBe(markdown);
   expect(within(dialog).getByText('No artifacts')).toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: 'View Agent' })).toBeEnabled();
-  // 抽屉头部状态标签 + 时间线步骤 + 键值区状态行共三处
+  // Three places: the drawer header status tag + the timeline step + the status row in the key-value section
   expect(within(dialog).getAllByText('Succeeded')).toHaveLength(3);
-  expect(screen.getAllByText('<b>自定义工单</b>')[0].querySelector('b')).toBeNull();
-  expect(within(dialog).getByText('#312 <b>自定义工单</b>').querySelector('b')).toBeNull();
-  expect(within(dialog).getByText('<i>自定义 Agent</i>').querySelector('i')).toBeNull();
-  // 执行器名以身份组件渲染（表格与抽屉各一处），时间列拆为日期/时间两行
-  const cell = screen.getAllByText('<em>原始执行器</em>')[0].closest('tr')!;
+  expect(screen.getAllByText('<b>Custom work item</b>')[0].querySelector('b')).toBeNull();
+  expect(within(dialog).getByText('#312 <b>Custom work item</b>').querySelector('b')).toBeNull();
+  expect(within(dialog).getByText('<i>Custom Agent</i>').querySelector('i')).toBeNull();
+  // The executor name renders via the identity component (once in the table, once in the drawer); the time column splits into date/time lines
+  const cell = screen.getAllByText('<em>Raw executor</em>')[0].closest('tr')!;
   expect(within(cell).getByText('7/11/2026')).toBeInTheDocument();
   expect(within(cell).getByText('14:22:00')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
@@ -144,9 +144,9 @@ it('updates the actual cached executions route while retaining filters, page and
   await waitFor(() => expect(requests[requests.length - 1]?.searchParams.get('page')).toBe('2'));
   const filteredRequestCount = requests.length;
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
-  expect(screen.getByRole('heading', { name: '执行记录' })).toBe(heading);
-  expect(screen.getByText('共 21 条')).toBeInTheDocument();
-  expect(screen.getByText('成功', { selector: '.ant-select-selection-item' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Executions' })).toBe(heading);
+  expect(screen.getByText('21 executions')).toBeInTheDocument();
+  expect(screen.getByText('Succeeded', { selector: '.ant-select-selection-item' })).toBeInTheDocument();
   expect(screen.getByTitle('2')).toHaveClass('ant-pagination-item-active');
   expect(requests).toHaveLength(filteredRequestCount);
   expect(supportingRequests).toBe(supportingRequestCount);
@@ -156,44 +156,45 @@ it('updates the actual cached executions route while retaining filters, page and
 // Catch a drawer that only updates via a parent rerender or rewrites server/user content.
 it('updates an independently mounted failed drawer and keeps raw errors and artifacts safe', async () => {
   server.use(http.get('/api/dispatches/312', () => HttpResponse.json({ success: true, data: {
-    ...ROW, status: 'FAILED', error: '<b>服务器原始错误</b>', resultSummary: LONG_MARKDOWN,
-    artifacts: [{ id: 9, workitemId: 312, dispatchId: 312, name: '<i>产物原名</i>', type: '<b>自定义类型</b>', size: 15, gmtCreate: ROW.gmtCreate }],
+    ...ROW, status: 'FAILED', error: '<b>Server raw error</b>', resultSummary: LONG_MARKDOWN,
+    artifacts: [{ id: 9, workitemId: 312, dispatchId: 312, name: '<i>Original artifact name</i>', type: '<b>Custom type</b>', size: 15, gmtCreate: ROW.gmtCreate }],
   } })));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><MemoryRouter><ExecutionDetailDrawer dispatchId={312} open onClose={() => {}} /></MemoryRouter></QueryClientProvider>);
   const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByText('错误');
+  await within(dialog).findByText('Error');
   expect(within(within(dialog).getByRole('alert')).queryByRole('img')).not.toBeInTheDocument();
-  const rawError = within(dialog).getByText('<b>服务器原始错误</b>');
+  const rawError = within(dialog).getByText('<b>Server raw error</b>');
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(within(dialog).getByText('Error')).toBeInTheDocument();
   expect(within(dialog).getAllByText('Failed')).toHaveLength(3);
   expect(within(dialog).getByText('Pending')).toBeInTheDocument();
   expect(within(dialog).getByText('Acknowledged')).toBeInTheDocument();
   expect(within(dialog).getByText('1 artifact')).toBeInTheDocument();
-  expect(within(dialog).getByText('<b>服务器原始错误</b>')).toBe(rawError);
+  expect(within(dialog).getByText('<b>Server raw error</b>')).toBe(rawError);
   expect(rawError.querySelector('b')).toBeNull();
-  expect(within(dialog).getByText('<i>产物原名</i>').querySelector('i')).toBeNull();
-  expect(within(dialog).getByText('<b>自定义类型</b>').querySelector('b')).toBeNull();
+  expect(within(dialog).getByText('<i>Original artifact name</i>').querySelector('i')).toBeNull();
+  expect(within(dialog).getByText('<b>Custom type</b>').querySelector('b')).toBeNull();
   expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
-  expect(within(dialog).getByText('错误')).toBeInTheDocument();
-  expect(within(dialog).getByText('产物 (1)')).toBeInTheDocument();
-  expect(within(dialog).getAllByText('失败')).toHaveLength(3);
+  expect(within(dialog).getByText('Error')).toBeInTheDocument();
+  // zh-CN only defines the _other plural category, so one artifact renders as "1 artifacts" there.
+  expect(within(dialog).getByText('1 artifacts')).toBeInTheDocument();
+  expect(within(dialog).getAllByText('Failed')).toHaveLength(3);
 });
 
 // Catch stale module-load translations and inherited-object lookup as a known status.
 it('resolves finite status metadata in the current language with safe raw unknown fallback', async () => {
   const known = [
-    ['PENDING', '待处理', 'Pending', 'gray'], ['PACKAGING', '打包中', 'Packaging', 'blue'],
-    ['DISPATCHED', '已派发', 'Dispatched', 'blue'], ['ACKED', '已确认', 'Acknowledged', 'blue'],
-    ['RUNNING', '运行中', 'Running', 'blue'], ['SUCCEEDED', '成功', 'Succeeded', 'green'],
-    ['FAILED', '失败', 'Failed', 'red'], ['TIMEOUT', '已超时', 'Timed out', 'amber'], ['CANCELED', '已取消', 'Canceled', 'gray'],
+    ['PENDING', 'Pending', 'Pending', 'gray'], ['PACKAGING', 'Packaging', 'Packaging', 'blue'],
+    ['DISPATCHED', 'Dispatched', 'Dispatched', 'blue'], ['ACKED', 'Acknowledged', 'Acknowledged', 'blue'],
+    ['RUNNING', 'Running', 'Running', 'blue'], ['SUCCEEDED', 'Succeeded', 'Succeeded', 'green'],
+    ['FAILED', 'Failed', 'Failed', 'red'], ['TIMEOUT', 'Timed out', 'Timed out', 'amber'], ['CANCELED', 'Canceled', 'Canceled', 'gray'],
   ];
   for (const [locale, labelIndex] of [['zh-CN', 1], ['en-US', 2]] as const) {
     await i18n.changeLanguage(locale);
     for (const row of known) expect(statusMeta(row[0])).toEqual({ label: row[labelIndex], color: row[3] });
-    for (const status of ['FUTURE_STATUS', 'constructor', '__proto__', 'toString', '<b>未知状态</b>']) {
+    for (const status of ['FUTURE_STATUS', 'constructor', '__proto__', 'toString', '<b>Unknown status</b>']) {
       expect(statusMeta(status)).toEqual({ label: status, color: 'gray' });
     }
   }
@@ -216,9 +217,9 @@ describe('ExecutionListPage', () => {
       })),
     );
     renderPage();
-    expect(await screen.findByText('执行记录')).toBeInTheDocument();
-    expect(await screen.findByText('前端开发')).toBeInTheDocument();
-    expect(screen.getByText('成功')).toBeInTheDocument();
+    expect(await screen.findByText('Executions')).toBeInTheDocument();
+    expect(await screen.findByText('Frontend development')).toBeInTheDocument();
+    expect(screen.getByText('Succeeded')).toBeInTheDocument();
   });
 
   it('opens the detail drawer on row action click', async () => {
@@ -237,13 +238,13 @@ describe('ExecutionListPage', () => {
       })),
     );
     renderPage();
-    const detail = await screen.findByText('详情');
+    const detail = await screen.findByText('Details');
     fireEvent.click(detail);
     await waitFor(() =>
-      expect(screen.getByText('执行详情 · #312')).toBeInTheDocument(),
+      expect(screen.getByText('Execution details · #312')).toBeInTheDocument(),
     );
-    expect(screen.getByText('结果摘要')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '执行结果' })).toBeInTheDocument();
+    expect(screen.getByText('Result summary')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Execution result' })).toBeInTheDocument();
   });
 
   it('sends time_range=7d when segment changed', async () => {
@@ -262,8 +263,8 @@ describe('ExecutionListPage', () => {
       })),
     );
     renderPage();
-    await screen.findByText('执行记录');
-    fireEvent.click(screen.getByText('近 7 天'));
+    await screen.findByText('Executions');
+    fireEvent.click(screen.getByText('Last 7 days'));
     await waitFor(() => expect(lastUrl).toContain('time_range=7d'));
   });
 });

@@ -14,7 +14,7 @@ class DingTalkSignatureTest {
     @Test
     void verifyRejectsExpiredTimestamp() {
         String sig = DingTalkSignature.sign("secret", "1700000000000");
-        // now 远晚于 ts,超过窗口
+        // now is far later than ts, beyond the window
         assertFalse(DingTalkSignature.verify("secret", "1700000000000", sig,
                 1700000000000L + 10_000_000L, 3_600_000L));
     }

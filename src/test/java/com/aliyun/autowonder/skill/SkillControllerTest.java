@@ -29,12 +29,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * QA-2 回归护栏：SkillController.list 此前 0 个测试调用（jacoco MISSED 第 136 行），
- * 本次工单的核心修复「列表按当前工作空间隔离 + 返回带 total 的分页结构」在控制器层没有任何可执行断言。
- * 这里用 mock 的 SkillService 直接驱动 controller.list(...)，锁死三件事：
- * 1) 租户 id 来自 AutoWonderContext 当前工作空间，而非硬编码常量；
- * 2) 返回体是 PageResult，且 list/total/pageNum/pageSize 与前端契约对齐（total 可大于当前页条数）；
- * 3) 无工作空间上下文时抛 WORKSPACE_NOT_MEMBER，绝不落到跨租户查询。
+ * QA-2 regression guard: SkillController.list previously had 0 test invocations (jacoco MISSED line 136),
+ * and the core fix of this work item — "list isolated by current workspace + paginated structure with total" — had no executable assertion at the controller layer.
+ * Here a mocked SkillService drives controller.list(...) directly, locking down three things:
+ * 1) the tenant id comes from the current workspace in AutoWonderContext, not a hardcoded constant;
+ * 2) the response is a PageResult whose list/total/pageNum/pageSize align with the frontend contract (total may exceed the current page size);
+ * 3) without a workspace context it throws WORKSPACE_NOT_MEMBER and never falls through to a cross-tenant query.
  */
 class SkillControllerTest {
 
@@ -69,7 +69,7 @@ class SkillControllerTest {
 
         Result<PageResult<SkillVO>> result = controller.list(null, null, true, false, 1, 20);
 
-        // 控制器必须把上下文里的当前工作空间透传给 service；若哪天改回硬编码常量，这里的 verify 会失败
+        // The controller must pass the current workspace from the context through to the service; if anyone reverts to a hardcoded constant, this verify fails
         verify(skillService).listPage(WORKSPACE_ID, null, null, true, false, 1, 20);
         assertTrue(result.isSuccess());
         assertSame(page, result.getData());
@@ -86,7 +86,7 @@ class SkillControllerTest {
 
         assertNotNull(data);
         assertEquals(2, data.getList().size());
-        // total 是分页总数，可远大于当前页条数——这正是工单原症状「只回一页、前端拿不到 total」的修复点
+        // total is the pagination total and can far exceed the current page size — this is exactly the fix for the original symptom "only one page returned, frontend cannot get total"
         assertEquals(45L, data.getTotal());
         assertEquals(1, data.getPageNum());
         assertEquals(20, data.getPageSize());
@@ -111,7 +111,7 @@ class SkillControllerTest {
     void listForwardsCategoryFiltersToService() {
         AutoWonderContext.get().setCurrentWorkspaceId(WORKSPACE_ID);
         PageResult<SkillVO> page = new PageResult<>(List.of(), 0L, 1, 20);
-        // includeDescendants=false：只查当前节点；uncategorized=true：只查未分类
+        // includeDescendants=false: query only the current node; uncategorized=true: query only uncategorized
         when(skillService.listPage(WORKSPACE_ID, "SKILL", 5L, false, true, 1, 20)).thenReturn(page);
 
         Result<PageResult<SkillVO>> result = controller.list("SKILL", 5L, false, true, 1, 20);
@@ -122,7 +122,7 @@ class SkillControllerTest {
 
     @Test
     void listWithoutWorkspaceContextThrowsInsteadOfQueryingAcrossTenants() {
-        // 显式清空上下文：没有当前工作空间时，宁可抛错也不能用一个默认租户去查，否则就是跨租户串数
+        // Explicitly clear the context: without a current workspace, throwing is preferable to querying with a default tenant, which would leak data across tenants
         AutoWonderContext.destroy();
 
         BizException ex = assertThrows(BizException.class, () -> controller.list(null, null, true, false, 1, 20));
@@ -134,7 +134,7 @@ class SkillControllerTest {
     void setCategoryRequiresExplicitCategoryIdField() throws Exception {
         AutoWonderContext.get().setCurrentWorkspaceId(WORKSPACE_ID);
         AutoWonderContext.get().setUserId(USER_ID);
-        // 缺 categoryId 字段是参数错误：显式 null（取消打标）与缺字段必须区分
+        // A missing categoryId field is a parameter error: explicit null (unassign) and a missing field must be distinguished
         JsonNode body = new ObjectMapper().readTree("{\"skillId\":1}");
 
         BizException ex = assertThrows(BizException.class, () -> controller.setCategory(1L, body));
@@ -204,7 +204,7 @@ class SkillControllerTest {
         return vo;
     }
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"false,'{}','缺少 categoryId 参数','The categoryId parameter is required'", "true,'{}','缺少 skillIds 参数','The skillIds parameter is required'", "true,'{\"skillIds\":[0]}','skillIds 必须是数字数组','skillIds must be an array of numbers'", "true,'{\"skillIds\":[1]}','缺少 categoryId 参数','The categoryId parameter is required'", "false,'{\"categoryId\":0}','categoryId 必须是正整数或 null','categoryId must be a positive integer or null'"})
+    @org.junit.jupiter.params.provider.CsvSource({"false,'{}','The categoryId parameter is required','The categoryId parameter is required'", "true,'{}','The skillIds parameter is required','The skillIds parameter is required'", "true,'{\"skillIds\":[0]}','skillIds must be an array of numbers','skillIds must be an array of numbers'", "true,'{\"skillIds\":[1]}','The categoryId parameter is required','The categoryId parameter is required'", "false,'{\"categoryId\":0}','categoryId must be a positive integer or null','categoryId must be a positive integer or null'"})
     void categoryValidationKeepsOrderStatusAndRawRequest(boolean batch, String json, String raw, String en) throws Exception {
         var body = new ObjectMapper().readTree(json);
         var error = assertThrows(BizException.class, () -> {if(batch) controller.batchSetCategory(body); else controller.setCategory(1L,body);});
@@ -224,7 +224,7 @@ class SkillControllerTest {
         when(dao.findById(1L)).thenReturn(skill);
         var connection=new SkillConnectionTestService(dao);
         if(branch.equals("raw")){
-            var result=new com.aliyun.autowonder.skill.dto.SkillConnectionTestVO();result.setSuccess(false);result.setMessage("<b>raw</b>MCP 配置为空");
+            var result=new com.aliyun.autowonder.skill.dto.SkillConnectionTestVO();result.setSuccess(false);result.setMessage("<b>raw</b>MCP configuration is empty");
             connection=mock(SkillConnectionTestService.class);when(connection.test(1L,WORKSPACE_ID,null)).thenReturn(result);
         }
         var current=new SkillController(skillService,mock(SkillPackageService.class),connection,categoryService);
@@ -233,13 +233,13 @@ class SkillControllerTest {
         var body=new ObjectMapper().readTree(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/skills/1/connection-test"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
         assertTrue(body.path("success").asBoolean());assertEquals("0",body.path("code").asText());var data=body.path("data");
-        assertEquals(branch.equals("raw") ? "<b>raw</b>MCP 配置为空" : "MCP 配置为空",data.path("message").asText());
+        assertEquals(branch.equals("raw") ? "<b>raw</b>MCP configuration is empty" : "MCP configuration is empty",data.path("message").asText());
         assertTrue(data.has("durationMs"));assertTrue(!data.has("ownedFailureArgs"));
         if(branch.equals("owned"))assertEquals("EMPTY_CONFIG",data.path("ownedFailureCode").asText());
         else {assertTrue(data.path("durationMs").isNull());assertTrue(!data.has("ownedFailureCode"));}
-        var rawSkill=new SkillVO();rawSkill.setModifierName("用户 #7");
+        var rawSkill=new SkillVO();rawSkill.setModifierName("User #7");
         assertTrue(!new ObjectMapper().valueToTree(rawSkill).has("modifierNameKind"));
-        assertEquals("用户 #7",rawSkill.getModifierName());
+        assertEquals("User #7",rawSkill.getModifierName());
     }
 
 }

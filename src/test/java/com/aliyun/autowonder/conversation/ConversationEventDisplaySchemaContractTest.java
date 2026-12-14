@@ -17,10 +17,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * V083 与 canonical schema 的契约测试。
+ * Contract test between V083 and the canonical schema.
  *
- * <p>`docs/autowonder-schema.sql` 是新建数据库（本地、e2e）的唯一来源，`docs/migration/V116`
- * 是存量库的增量路径；两者必须描述同一结构，否则新环境会因缺列/缺表直接不可用。
+ * <p>`docs/autowonder-schema.sql` is the single source for newly created databases (local, e2e);
+ * `docs/migration/V116` is the incremental path for existing databases. Both must describe the same
+ * structure, otherwise a fresh environment is immediately unusable due to missing columns/tables.
  */
 class ConversationEventDisplaySchemaContractTest {
 
@@ -36,10 +37,10 @@ class ConversationEventDisplaySchemaContractTest {
         String schema = read(SCHEMA);
 
         assertTrue(migration.contains("ADD COLUMN queue_class VARCHAR(16) NOT NULL DEFAULT 'REALTIME'"),
-                "迁移必须新增 queue_class，且默认 REALTIME");
+                "the migration must add queue_class defaulting to REALTIME");
         assertTrue(columnNames(tableBlock(schema, DISPLAY_TABLE)).contains("queue_class"),
-                "canonical schema 的 conversation_event_display 必须包含 queue_class，"
-                        + "否则新库执行 insertTask/listClaimableIdsByClass 会 Unknown column");
+                "conversation_event_display in the canonical schema must contain queue_class, "
+                        + "otherwise insertTask/listClaimableIdsByClass on a fresh database hits Unknown column");
     }
 
     @Test
@@ -49,7 +50,7 @@ class ConversationEventDisplaySchemaContractTest {
 
         List<String> claimColumns = indexColumns(migration, "idx_display_claim_class");
         assertEquals(claimColumns, indexColumns(schema, "idx_display_claim_class"),
-                "认领索引必须与 ORDER BY (turn_id DESC, id ASC) 对齐且两处一致");
+                "the claim index must align with ORDER BY (turn_id DESC, id ASC) and match in both places");
         assertEquals(List.of("status", "queue_class", "turn_id", "id"), claimColumns);
 
         List<String> turnColumns = indexColumns(migration, "idx_display_turn_class");
@@ -67,7 +68,7 @@ class ConversationEventDisplaySchemaContractTest {
         Set<String> schemaColumns = columnNames(tableBlock(schema, SCAN_TABLE));
 
         assertEquals(migrationColumns, schemaColumns,
-                "历史发现 checkpoint 表在迁移与 canonical schema 中必须同构");
+                "the history-discovery checkpoint table must be structurally identical in the migration and the canonical schema");
         assertEquals(new LinkedHashSet<>(List.of(
                         "scan_key", "last_raw_id", "high_water_raw_id", "generation", "quiet_until",
                         "gmt_modified")),

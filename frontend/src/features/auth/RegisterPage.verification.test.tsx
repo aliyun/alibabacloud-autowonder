@@ -60,17 +60,17 @@ describe('RegisterPage email verification', () => {
 
     renderPage();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'carol');
-    await user.type(screen.getByLabelText(/昵称/), 'Carol');
-    await user.type(screen.getByLabelText(/^邮箱$/), 'carol@example.com');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'secret1');
+    await user.type(screen.getByLabelText(/Username/), 'carol');
+    await user.type(screen.getByLabelText(/Display name/), 'Carol');
+    await user.type(screen.getByLabelText(/^Email$/), 'carol@example.com');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'secret1');
 
-    const sendButton = await screen.findByRole('button', { name: '发送验证码' });
+    const sendButton = await screen.findByRole('button', { name: 'Send code' });
     await user.click(sendButton);
-    expect(await screen.findByRole('button', { name: /秒后重发/ })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /Resend in/ })).toBeDisabled();
 
-    await user.type(screen.getByLabelText('邮箱验证码'), '123456');
-    await user.click(screen.getByRole('button', { name: /注\s*册/ }));
+    await user.type(screen.getByLabelText('Email code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
     await waitFor(() => expect(registerBody).not.toBeNull());
     expect(registerBody).toMatchObject({
@@ -82,8 +82,8 @@ describe('RegisterPage email verification', () => {
 
   it('keeps the classic form when verification is disabled', async () => {
     renderPage();
-    expect(screen.queryByLabelText('邮箱验证码')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /注\s*册/ })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email code')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
   });
 
   it('shows suffix restrictions independently of email verification', async () => {
@@ -103,14 +103,14 @@ describe('RegisterPage email verification', () => {
     restricted = false;
     await act(async () => { await queryClient.invalidateQueries({ queryKey: EMAIL_VERIFICATION_POLICY_QUERY_KEY }); });
     await waitFor(() => expect(screen.queryByTestId('email-suffix-hint')).toBeNull());
-    expect(screen.getByLabelText('邮箱验证码')).toBeInTheDocument();
+    expect(screen.getByLabelText('Email code')).toBeInTheDocument();
 
     restricted = true; enabled = false;
     await act(async () => { await queryClient.invalidateQueries({ queryKey: EMAIL_VERIFICATION_POLICY_QUERY_KEY }); });
     expect(await screen.findByTestId('email-suffix-hint')).toHaveTextContent('@example.com');
-    await waitFor(() => expect(screen.queryByLabelText('邮箱验证码')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Email code')).toBeNull());
     expect(screen.getByTestId('email-suffix-hint')).toHaveTextContent('@gmail.com');
-    expect(screen.queryByRole('button', { name: '发送验证码' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send code' })).toBeNull();
 
     restricted = false;
     await act(async () => { await queryClient.invalidateQueries({ queryKey: EMAIL_VERIFICATION_POLICY_QUERY_KEY }); });
@@ -134,8 +134,8 @@ describe('RegisterPage email verification', () => {
 
     renderPage();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/^邮箱$/), 'carol@example.com');
-    await user.click(await screen.findByRole('button', { name: '发送验证码' }));
+    await user.type(screen.getByLabelText(/^Email$/), 'carol@example.com');
+    await user.click(await screen.findByRole('button', { name: 'Send code' }));
 
     expect(await screen.findByText('boom')).toBeInTheDocument();
   });
@@ -155,12 +155,12 @@ describe('RegisterPage email verification', () => {
 
     renderPage();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/用户名/), 'carol');
-    await user.type(screen.getByLabelText(/昵称/), 'Carol');
-    await user.type(screen.getByLabelText(/^邮箱$/), 'carol@example.com');
-    await user.type(screen.getByLabelText(/密码/, { selector: 'input' }), 'secret1');
-    await user.click(screen.getByRole('button', { name: /注\s*册/ }));
+    await user.type(screen.getByLabelText(/Username/), 'carol');
+    await user.type(screen.getByLabelText(/Display name/), 'Carol');
+    await user.type(screen.getByLabelText(/^Email$/), 'carol@example.com');
+    await user.type(screen.getByLabelText(/Password/, { selector: 'input' }), 'secret1');
+    await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
-    expect(await screen.findByText('请先发送验证码并填写')).toBeInTheDocument();
+    expect(await screen.findByText('Send a code and enter it first')).toBeInTheDocument();
   });
 });

@@ -93,7 +93,7 @@ class WorkspaceAccessReviewedListenerTest {
         assertEquals("USER", task.getValue().actorType());
         assertEquals("APPROVED", task.getValue().sourceType());
         assertEquals(7L, task.getValue().actorRef());
-        assertEquals("王五", task.getValue().actorDisplayName());
+        assertEquals("Wang Wu", task.getValue().actorDisplayName());
         assertEquals("READ_WRITE", task.getValue().commentContentMd());
         assertFalse(task.getValue().isScheduledTaskRun());
     }
@@ -105,14 +105,14 @@ class WorkspaceAccessReviewedListenerTest {
         when(fixture.identityService.find(9L, PROVIDER)).thenReturn(identity("staff-9"));
 
         fixture.listener.onWorkspaceAccessReviewed(new WorkspaceAccessReviewedEvent(
-                100L, 555L, 9L, 7L, "王五", "研发效能部", "READ_WRITE", "REJECTED", "请先完成安全培训"));
+                100L, 555L, 9L, 7L, "Wang Wu", "R&D Efficiency Department", "READ_WRITE", "REJECTED", "Please complete the security training first"));
 
         ArgumentCaptor<ImNotificationTask> task = ArgumentCaptor.forClass(ImNotificationTask.class);
         verify(fixture.queue).enqueue(task.capture());
         assertEquals(ImNotificationTask.TYPE_WORKSPACE_ACCESS_REVIEWED, task.getValue().notificationType());
         assertEquals("USER", task.getValue().actorType());
         assertEquals("REJECTED", task.getValue().sourceType());
-        assertEquals("请先完成安全培训", task.getValue().commentContentMd());
+        assertEquals("Please complete the security training first", task.getValue().commentContentMd());
     }
 
     @Test
@@ -143,13 +143,13 @@ class WorkspaceAccessReviewedListenerTest {
         when(fixture.identityService.find(9L, PROVIDER)).thenReturn(identity("staff-9"));
 
         assertDoesNotThrow(() -> fixture.listener.onWorkspaceAccessReviewed(new WorkspaceAccessReviewedEvent(
-                100L, 555L, 9L, 7L, "王五", null, "READ_WRITE", "APPROVED", null)));
+                100L, 555L, 9L, 7L, "Wang Wu", null, "READ_WRITE", "APPROVED", null)));
         verify(fixture.queue).enqueue(any());
     }
 
     private static WorkspaceAccessReviewedEvent approved() {
         return new WorkspaceAccessReviewedEvent(
-                100L, 555L, 9L, 7L, "王五", "研发效能部", "READ_WRITE", "APPROVED", null);
+                100L, 555L, 9L, 7L, "Wang Wu", "R&D Efficiency Department", "READ_WRITE", "APPROVED", null);
     }
 
     private static UserImIdentityDO identity(String externalUserId) {

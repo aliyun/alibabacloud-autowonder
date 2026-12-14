@@ -35,8 +35,8 @@ class SystemAdminServiceTest {
         // fallback read of findFirstActiveUserId exists to silently restore the privilege.
         assertFalse(service.isSystemAdmin(10000L));
         BizException error = assertThrows(BizException.class,
-                () -> service.requireSystemAdmin(10000L, "修改平台配置"));
-        assertTrue(error.getMessage().contains("仅平台管理员可以修改平台配置"));
+                () -> service.requireSystemAdmin(10000L, "update platform configuration"));
+        assertTrue(error.getMessage().contains("Only platform administrators may update platform configuration"));
         verify(userDao, never()).findFirstActiveUserId();
     }
 
@@ -49,7 +49,7 @@ class SystemAdminServiceTest {
         // D3: is_admin is the flag, so a later user promoted by an operator is an admin even
         // though they are not the first active user.
         assertTrue(service.isSystemAdmin(10001L));
-        assertDoesNotThrow(() -> service.requireSystemAdmin(10001L, "查看工作空间回收站"));
+        assertDoesNotThrow(() -> service.requireSystemAdmin(10001L, "view the workspace recycle bin"));
         verify(userDao, never()).findFirstActiveUserId();
     }
 
@@ -65,8 +65,8 @@ class SystemAdminServiceTest {
         // An unreadable row simply means "not an admin" — there is no legacy rule to fall through to.
         assertFalse(service.isSystemAdmin(10003L));
         BizException error = assertThrows(BizException.class,
-                () -> service.requireSystemAdmin(10002L, "查看工作空间回收站"));
-        assertTrue(error.getMessage().contains("仅平台管理员可以查看工作空间回收站"));
+                () -> service.requireSystemAdmin(10002L, "view the workspace recycle bin"));
+        assertTrue(error.getMessage().contains("Only platform administrators may view the workspace recycle bin"));
     }
 
     @Test
@@ -214,7 +214,7 @@ class SystemAdminServiceTest {
         PlatformAdminVO self = vo.getAdmins().get(0);
         assertTrue(self.isSelf());
         assertFalse(self.isRemovable());
-        assertEquals("平台管理员不可移除自己", self.getRemoveDisabledReason());
+        assertEquals("Platform administrators cannot remove themselves", self.getRemoveDisabledReason());
 
         PlatformAdminVO other = vo.getAdmins().get(1);
         assertEquals("bob", other.getUsername());
@@ -243,7 +243,7 @@ class SystemAdminServiceTest {
         PlatformAdminVO only = vo.getAdmins().get(0);
         assertFalse(only.isSelf());
         assertFalse(only.isRemovable());
-        assertEquals("平台管理员至少保留一名，无法移除最后一名", only.getRemoveDisabledReason());
+        assertEquals("At least one platform administrator must remain; the last administrator cannot be removed", only.getRemoveDisabledReason());
     }
 
     @Test
@@ -337,7 +337,7 @@ class SystemAdminServiceTest {
         BizException error = assertThrows(BizException.class,
                 () -> service.addPlatformAdmin(10002L, 10003L));
 
-        assertTrue(error.getMessage().contains("仅平台管理员可以添加平台管理员"));
+        assertTrue(error.getMessage().contains("Only platform administrators may add a platform administrator"));
         // Authorization runs before the target is even read.
         verify(userDao, never()).findById(10003L);
         verify(userDao, never()).markSystemAdmin(any());
@@ -366,7 +366,7 @@ class SystemAdminServiceTest {
         BizException error = assertThrows(BizException.class,
                 () -> service.removePlatformAdmin(10000L, 10000L));
 
-        assertTrue(error.getMessage().contains("平台管理员不可移除自己"));
+        assertTrue(error.getMessage().contains("Platform administrators cannot remove themselves"));
         verify(userDao, never()).revokeSystemAdmin(any());
     }
 
@@ -381,7 +381,7 @@ class SystemAdminServiceTest {
         BizException error = assertThrows(BizException.class,
                 () -> service.removePlatformAdmin(10000L, 10001L));
 
-        assertTrue(error.getMessage().contains("平台管理员至少保留一名"));
+        assertTrue(error.getMessage().contains("At least one platform administrator must remain"));
         verify(userDao, never()).revokeSystemAdmin(any());
     }
 
@@ -410,7 +410,7 @@ class SystemAdminServiceTest {
         BizException error = assertThrows(BizException.class,
                 () -> service.removePlatformAdmin(10002L, 10001L));
 
-        assertTrue(error.getMessage().contains("仅平台管理员可以移除平台管理员"));
+        assertTrue(error.getMessage().contains("Only platform administrators may remove a platform administrator"));
         verify(userDao, never()).revokeSystemAdmin(any());
     }
 
@@ -423,13 +423,13 @@ class SystemAdminServiceTest {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
-        "add,添加平台管理员,Only platform administrators may add a platform administrator",
-        "remove,移除平台管理员,Only platform administrators may remove a platform administrator",
-        "search,搜索平台管理员候选人,Only platform administrators may search platform administrator candidates",
-        "branding,修改平台配置,Only platform administrators may update platform configuration",
-        "logo,上传平台 Logo,Only platform administrators may upload the platform Logo",
-        "feishu,配置协作通知,Only platform administrators may configure collaboration notifications",
-        "dingtalk,配置协作通知,Only platform administrators may configure collaboration notifications"
+        "add,add a platform administrator,Only platform administrators may add a platform administrator",
+        "remove,remove a platform administrator,Only platform administrators may remove a platform administrator",
+        "search,search platform administrator candidates,Only platform administrators may search platform administrator candidates",
+        "branding,update platform configuration,Only platform administrators may update platform configuration",
+        "logo,upload the platform Logo,Only platform administrators may upload the platform Logo",
+        "feishu,configure collaboration notifications,Only platform administrators may configure collaboration notifications",
+        "dingtalk,configure collaboration notifications,Only platform administrators may configure collaboration notifications"
     })
     void allSevenActualAdminGuardsKeepRaw403AndStopBeforeWrites(String branch, String action, String english) {
         UserDao dao = mock(UserDao.class);
@@ -450,7 +450,7 @@ class SystemAdminServiceTest {
         BizException error = assertThrows(BizException.class, operation::run);
         assertEquals(BizException.class, error.getClass());
         assertEquals("10403", error.getCode());
-        assertEquals("仅平台管理员可以" + action, error.getMessage());
+        assertEquals("Only platform administrators may " + action, error.getMessage());
         assertEquals(error.getMessage(), error.getLocalizedMessage());
         assertNull(error.getCause());
         verify(dao, never()).findById(10001L);
@@ -473,11 +473,11 @@ class SystemAdminServiceTest {
     void freshRosterProjectsKnownReasonWithSameAuthoredNames(boolean self) {
         UserDao dao = mock(UserDao.class);
         when(dao.findById(10000L)).thenReturn(user(10000L, 1));
-        when(dao.listSystemAdmins()).thenReturn(List.of(user(self ? 10000L : 10001L, "<b>平台管理员不可移除自己</b>", 1, 0)));
+        when(dao.listSystemAdmins()).thenReturn(List.of(user(self ? 10000L : 10001L, "<b>Platform administrators cannot remove themselves</b>", 1, 0)));
         SystemAdminService service = new SystemAdminService(dao);
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         var row = service.listPlatformAdmins(10000L).getAdmins().get(0);
-        assertEquals("<b>平台管理员不可移除自己</b>", row.getNickname());
+        assertEquals("<b>Platform administrators cannot remove themselves</b>", row.getNickname());
         assertFalse(row.isRemovable());
         assertEquals(self, row.isSelf());
         assertEquals(self ? "Platform administrators cannot remove themselves" : "At least one platform administrator must remain; the last administrator cannot be removed", row.getRemoveDisabledReason());
@@ -490,10 +490,10 @@ class SystemAdminServiceTest {
         when(dao.findById(10000L)).thenReturn(user(10000L, 1));
         when(dao.findById(10001L)).thenReturn(user(10001L, 1));
         when(dao.countSystemAdmins()).thenReturn(1L);
-        when(dao.listSystemAdmins()).thenReturn(List.of(user(self ? 10000L : 10001L, "<b>平台管理员不可移除自己</b>", 1, 0)));
+        when(dao.listSystemAdmins()).thenReturn(List.of(user(self ? 10000L : 10001L, "<b>Platform administrators cannot remove themselves</b>", 1, 0)));
         SystemAdminService service = new SystemAdminService(dao);
         BizException error = assertThrows(BizException.class, () -> service.removePlatformAdmin(10000L, self ? 10000L : 10001L));
-        String diagnostic = self ? "平台管理员不可移除自己" : "平台管理员至少保留一名，无法移除最后一名";
+        String diagnostic = self ? "Platform administrators cannot remove themselves" : "At least one platform administrator must remain; the last administrator cannot be removed";
         String english = self ? "Platform administrators cannot remove themselves" : "At least one platform administrator must remain; the last administrator cannot be removed";
         assertEquals(self ? "31003" : "31004", error.getCode());
         assertEquals(diagnostic, error.getMessage());
@@ -502,7 +502,7 @@ class SystemAdminServiceTest {
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         assertEquals(english, com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
         var row = service.listPlatformAdmins(10000L).getAdmins().get(0);
-        assertEquals("<b>平台管理员不可移除自己</b>", row.getNickname());
+        assertEquals("<b>Platform administrators cannot remove themselves</b>", row.getNickname());
         assertEquals(english, row.getRemoveDisabledReason());
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.CHINA);
         assertEquals(diagnostic, service.listPlatformAdmins(10000L).getAdmins().get(0).getRemoveDisabledReason());
@@ -512,10 +512,10 @@ class SystemAdminServiceTest {
     void oldTwoArgumentAdminGuardKeepsRawCollisionAndNullCause() {
         UserDao dao = mock(UserDao.class); SystemAdminService service = new SystemAdminService(dao);
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
-        for (String action : new String[]{"添加平台管理员", "<b>修改平台配置</b>", "future", null}) {
+        for (String action : new String[]{"add a platform administrator", "<b>update platform configuration</b>", "future", null}) {
             var error = assertThrows(BizException.class, () -> service.requireSystemAdmin(null, action));
             assertEquals("10403", error.getCode()); assertNull(error.getCause()); assertNull(error.getMessageKey());
-            assertEquals("仅平台管理员可以" + action, com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
+            assertEquals("Only platform administrators may " + action, com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
         }
         org.mockito.Mockito.verifyNoInteractions(dao);
     }

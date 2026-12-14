@@ -22,7 +22,7 @@ describe('PrdHtmlPreview', () => {
   it('asks for a placeholder before any version is chosen', () => {
     render(<PrdHtmlPreview workitemId={1} versionId={null} viewport={PRESET_VIEWPORTS.FIT} />);
 
-    expect(screen.getByText('在左侧描述需求或添加截图，设计生成后会自动显示在这里。')).toBeInTheDocument();
+    expect(screen.getByText('Describe your requirements or add screenshots on the left. The design will appear here automatically.')).toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -57,8 +57,8 @@ describe('PrdHtmlPreview', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })));
     render(<PrdHtmlPreview workitemId={1} versionId={9} viewport={PRESET_VIEWPORTS.FIT} />);
 
-    expect(await screen.findByText('文档加载失败')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load the document')).toBeInTheDocument();
     // antd renders the two-character label with an inserted space, so match the accessible name loosely.
-    expect(screen.getByRole('button', { name: /重\s*试/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 });

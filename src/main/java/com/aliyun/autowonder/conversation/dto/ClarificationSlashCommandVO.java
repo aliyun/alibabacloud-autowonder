@@ -3,8 +3,8 @@ package com.aliyun.autowonder.conversation.dto;
 import lombok.Data;
 
 /**
- * 斜杠命令快照的单条命令。命令是会话级能力数据，只用于前端补全 `/` 触发的
- * 命令面板，不进轮次事件流。
+ * One command in the slash-command snapshot. Commands are conversation-level capability data, used
+ * only for the frontend's `/`-triggered command palette completion; they do not enter the turn event stream.
  */
 @Data
 public class ClarificationSlashCommandVO {

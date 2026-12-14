@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 平台邮件发送配置视图：不回传密钥，只回传是否已配置。 */
+/** Platform mail delivery settings view: never returns the secret, only whether one is configured. */
 @Getter
 @Setter
 public class MailSettingsVO {

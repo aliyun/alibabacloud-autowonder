@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-/** 按空间的 Credits 聚合行；名称与 mapping 的 resultType 对齐。 */
+/** Per-workspace credits aggregation row; names align with the mapping's resultType. */
 @Getter
 @Setter
 public class WorkspaceCredits {

@@ -28,8 +28,8 @@ import java.util.List;
  *
  * <p>The model returns structured design data only — never HTML. The document is rendered afterwards
  * by {@link PrdHtmlRenderer} from the parsed model, so an untrusted or malformed HTML fragment from
- * the model cannot reach a stored version. That is also what makes the spec's "禁止分别生成后产生内容
- * 偏差" requirement structural rather than a convention.
+ * the model cannot reach a stored version. That is also what makes the spec's "no content drift
+ * from generating them separately" requirement structural rather than a convention.
  *
  * <p>Tools are disabled for this scene (see {@code AiWorkerPool.allowedToolsFor}): repository access
  * happens in the separate probe scene, and the design is derived from the frozen profile snapshot so
@@ -74,19 +74,19 @@ public class PrdDesignAdapter implements SceneAdapter {
     @Override
     public String buildSystemPrompt(AiSessionDO session) {
         StringBuilder sb = new StringBuilder();
-        sb.append("你是资深产品设计师，负责为 AutoWonder 平台的工单编写 PRD 设计。\n\n");
-        sb.append("硬性规则，必须遵守：\n");
-        sb.append("1. 仅进行需求澄清与设计，不修改仓库或发起交付。可以读取本次会话提供的截图和附件作为设计参考；目标项目技术事实以用户配置及已有上下文为准，不臆测仓库内容。\n");
-        sb.append("2. 最终答案只输出一个 JSON 对象，不要输出解释、前言、后记或 Markdown 代码块标记。\n");
-        sb.append("3. 顶层输出结构化 JSON。pages[].mockHtml 必须包含可直接预览的 HTML/CSS 原型，使用模拟数据，禁止外部请求；不要用文字描述代替页面。系统会在隔离预览中渲染它。优先输出 pages 以便用户尽早看到原型。\n");
-        sb.append("4. 需求项必须带稳定编号 key（形如 REQ-001）和至少一条 acceptanceCriteria。");
-        sb.append("修改既有版本时，沿用原 key，不要重新编号。\n");
-        sb.append("5. 画像中标记为「未知项」的内容不得写成既有能力；涉及尚未实现的接口，status 必须填 PLANNED 或 TO_BE_CONFIRMED，");
-        sb.append("只有画像证据支持已存在的接口才填 EXISTING。\n");
-        sb.append("6. 无法确定的事项写入 openQuestions；会阻塞开发或验收的标记 blocking=true，不要臆测答案。\n");
-        sb.append("7. 用户自行编写的名称与文案保持原样，不要翻译或改写。\n\n");
-        sb.append("生成内容默认中文；用户指定英文时使用英文并设置 language=en-US。修改版本时保留原 language，除非用户要求切换。\n");
-        sb.append("JSON Schema：\n").append(schema());
+        sb.append("You are a senior product designer responsible for writing PRD designs for work items on the AutoWonder platform.\n\n");
+        sb.append("Hard rules, mandatory:\n");
+        sb.append("1. Only perform requirement clarification and design; do not modify the repository or start a delivery. You may read the screenshots and attachments provided in this conversation as design references; base technical facts about the target project on the user's configuration and existing context, and do not guess repository contents.\n");
+        sb.append("2. Output exactly one JSON object as the final answer; no explanations, preamble, postscript, or Markdown code fence markers.\n");
+        sb.append("3. Output structured JSON at the top level. pages[].mockHtml must contain a directly previewable HTML/CSS prototype using mock data, with no external requests; do not replace pages with textual descriptions. The system renders it in an isolated preview. Output pages first so the user sees the prototype as early as possible.\n");
+        sb.append("4. Every requirement must carry a stable key (such as REQ-001) and at least one acceptanceCriteria. ");
+        sb.append("When editing an existing version, keep the original keys; do not renumber them.\n");
+        sb.append("5. Anything marked as an unknown in the profile must not be written as an existing capability; for interfaces that are not yet implemented, status must be PLANNED or TO_BE_CONFIRMED, ");
+        sb.append("and only interfaces whose existence is supported by profile evidence may be EXISTING.\n");
+        sb.append("6. Put anything you cannot determine into openQuestions; mark items that would block development or acceptance with blocking=true, and do not guess answers.\n");
+        sb.append("7. Keep names and copy written by the user as-is; do not translate or rewrite them.\n\n");
+        sb.append("Generated content defaults to English; when the user asks for Chinese, use Chinese and set language=zh-CN. When editing a version, keep the original language unless the user asks to switch.\n");
+        sb.append("JSON Schema:\n").append(schema());
         return sb.toString();
     }
 
@@ -100,14 +100,14 @@ public class PrdDesignAdapter implements SceneAdapter {
             throw new BizException(ErrorCode.WORKITEM_NOT_FOUND);
         }
         if (workitem != null) {
-            sb.append("【工单需求】\n标题：").append(nz(workitem.getTitle())).append("\n")
+            sb.append("[Work item requirement]\nTitle: ").append(nz(workitem.getTitle())).append("\n")
               .append(truncate(workitem.getContentMd())).append("\n\n");
         }
         if (workitemId != null) {
             ClarificationDO clarification = clarificationDao.findByWorkitem(workitemId);
             if (clarification != null && clarification.getContentMd() != null
                     && !clarification.getContentMd().isBlank()) {
-                sb.append("【需求澄清结论】\n").append(truncate(clarification.getContentMd())).append("\n\n");
+                sb.append("[Requirement clarification conclusions]\n").append(truncate(clarification.getContentMd())).append("\n\n");
             }
         }
 
@@ -115,10 +115,10 @@ public class PrdDesignAdapter implements SceneAdapter {
         appendCurrentDesign(sb, session.getTenantId(), workitemId);
 
         if (userInput != null && !userInput.isBlank()) {
-            sb.append("【本次修改意见】\n").append(truncate(userInput)).append("\n\n");
-            sb.append("请在当前版本基础上按修改意见产出新的完整 JSON。未涉及的部分保持不变，需求 key 不要重新编号。");
+            sb.append("[Revision feedback for this round]\n").append(truncate(userInput)).append("\n\n");
+            sb.append("Based on the current version, produce a new complete JSON following the revision feedback. Keep untouched parts unchanged and do not renumber requirement keys.");
         } else {
-            sb.append("请依据上述需求与项目画像，产出完整 PRD 设计 JSON。");
+            sb.append("Based on the requirement and project profile above, produce the complete PRD design JSON.");
         }
         return sb.toString();
     }
@@ -130,33 +130,33 @@ public class PrdDesignAdapter implements SceneAdapter {
         PrdDesignDO design = designDao.findByWorkitem(workspaceId, workitemId);
         if (design != null && design.getTargetConfigJson() != null) {
             PrdProjectSnapshot config = designService.targetSnapshot(design);
-            sb.append("【用户配置的目标前端项目】\n")
-              .append("仓库 ID：").append(config.getRepoId()).append("\n")
-              .append("应用目录：").append(config.getAppRoot()).append("\n")
-              .append("项目说明（用户原文）：\n").append(nz(config.getProjectNotes())).append("\n")
-              .append("这些信息由用户填写，未经过仓库探测。不得将未提供的信息或接口写成已核实事实。")
-              .append("交付沿用仓库现有分支配置。\n\n");
+            sb.append("[User-configured target frontend project]\n")
+              .append("Repository ID: ").append(config.getRepoId()).append("\n")
+              .append("App directory: ").append(config.getAppRoot()).append("\n")
+              .append("Project notes (user's original text):\n").append(nz(config.getProjectNotes())).append("\n")
+              .append("This information was filled in by the user and has not been probed from the repository. Do not present unprovided information or interfaces as verified facts. ")
+              .append("Delivery follows the repository's existing branch configuration.\n\n");
             return;
         }
         if (design == null || design.getTargetProfileId() == null) {
-            sb.append("【目标前端项目画像】\n未选定目标项目。本次为概念设计：");
-            sb.append("所有页面与接口依赖必须标记为 PLANNED 或 TO_BE_CONFIRMED，并在 openQuestions 中列出")
-              .append("blocking=true 的「目标项目未确定」问题。\n\n");
+            sb.append("[Target frontend project profile]\nNo target project selected. This round is a concept design: ");
+            sb.append("all page and interface dependencies must be marked PLANNED or TO_BE_CONFIRMED, and openQuestions must list a ")
+              .append("blocking=true question stating that the target project is undetermined.\n\n");
             return;
         }
         FrontendProjectProfileDO profile = profileDao.findById(design.getTargetProfileId(), workspaceId);
         if (profile == null) {
-            sb.append("【目标前端项目画像】\n画像不可读取，按未选定目标项目处理。\n\n");
+            sb.append("[Target frontend project profile]\nThe profile cannot be read; treat this as no target project selected.\n\n");
             return;
         }
-        sb.append("【目标前端项目画像】\n")
-          .append("仓库 ID：").append(profile.getRepoId()).append("\n")
-          .append("应用根目录：").append(nz(profile.getAppRoot())).append("\n")
-          .append("提交：").append(nz(profile.getCommitSha())).append("\n")
-          .append("探测器版本：").append(nz(profile.getDetectorVersion())).append("\n")
+        sb.append("[Target frontend project profile]\n")
+          .append("Repository ID: ").append(profile.getRepoId()).append("\n")
+          .append("App root directory: ").append(nz(profile.getAppRoot())).append("\n")
+          .append("Commit: ").append(nz(profile.getCommitSha())).append("\n")
+          .append("Detector version: ").append(nz(profile.getDetectorVersion())).append("\n")
           .append(truncate(profile.getProfileJson())).append("\n")
-          .append("画像中 facts 为已核实事实，inferences 为推断，unknowns 为未知项。")
-          .append("unknowns 不得写成既有能力。\n\n");
+          .append("In the profile, facts are verified facts, inferences are inferences, and unknowns are unknown items. ")
+          .append("Unknowns must not be written as existing capabilities.\n\n");
     }
 
     private void appendCurrentDesign(StringBuilder sb, Long workspaceId, Long workitemId) {
@@ -171,8 +171,8 @@ public class PrdDesignAdapter implements SceneAdapter {
         if (latest == null || latest.getDesignJson() == null) {
             return;
         }
-        sb.append("【当前设计版本 v").append(latest.getVersionNo())
-          .append("（").append(latest.getStatus()).append("）】\n")
+        sb.append("[Current design version v").append(latest.getVersionNo())
+          .append(" (").append(latest.getStatus()).append(")]\n")
           .append(truncate(latest.getDesignJson())).append("\n\n");
     }
 
@@ -208,7 +208,7 @@ public class PrdDesignAdapter implements SceneAdapter {
         List<String> problems = PrdDesignCodec.normalizeKeys(data);
         if (!problems.isEmpty()) {
             return BizException.keyed(ErrorCode.AI_CONFIRM_VALIDATION_FAILED, "prd.confirmation.blocked",
-                    new Object[]{String.join("；", problems)},
+                    new Object[]{String.join("; ", problems)},
                     "prd design not confirmable: " + String.join("; ", problems));
         }
         return null;
@@ -217,7 +217,7 @@ public class PrdDesignAdapter implements SceneAdapter {
     @Override
     public void persistConfirmedResult(AiSessionDO session, String resultJson) {
         domainGuard.requireWritableDomains(session.getTenantId(), AutoWonderContext.get().getUserId(),
-                "设计 PRD", "access.action.design_prd", WorkspaceDomain.PRD);
+                "design a PRD", "access.action.design_prd", WorkspaceDomain.PRD);
         Long workitemId = session.getBizRefId();
         long userId = AutoWonderContext.get().getUserId();
 
@@ -240,39 +240,39 @@ public class PrdDesignAdapter implements SceneAdapter {
         return """
                 {
                   "language": "zh-CN|en-US",
-                  "title": "PRD 标题",
-                  "background": "背景",
-                  "goals": "目标",
-                  "userRoles": ["用户角色"],
-                  "inScope": ["本次范围"],
-                  "nonGoals": ["非目标"],
-                  "featureEntries": [{ "location": "入口位置", "capability": "功能" }],
-                  "userFlows": [{ "order": 1, "actor": "角色", "action": "动作" }],
+                  "title": "PRD title",
+                  "background": "Background",
+                  "goals": "Goals",
+                  "userRoles": ["User role"],
+                  "inScope": ["In scope this round"],
+                  "nonGoals": ["Non-goal"],
+                  "featureEntries": [{ "location": "Entry location", "capability": "Capability" }],
+                  "userFlows": [{ "order": 1, "actor": "Role", "action": "Action" }],
                   "pages": [{
-                    "pageKey": "页面稳定标识",
-                    "name": "页面名称",
-                    "route": "路由",
-                    "layout": "布局说明",
-                    "interactions": ["交互说明"],
-                    "normalState": "正常状态",
-                    "loadingState": "加载状态",
-                    "emptyState": "空状态",
-                    "errorState": "错误状态",
-                    "forbiddenState": "权限不足状态",
-                    "mockHtml": "可选：原型片段，仅用模拟数据"
+                    "pageKey": "Stable page identifier",
+                    "name": "Page name",
+                    "route": "Route",
+                    "layout": "Layout description",
+                    "interactions": ["Interaction description"],
+                    "normalState": "Normal state",
+                    "loadingState": "Loading state",
+                    "emptyState": "Empty state",
+                    "errorState": "Error state",
+                    "forbiddenState": "Access-denied state",
+                    "mockHtml": "Optional: prototype fragment, mock data only"
                   }],
-                  "dataFields": [{ "name": "字段名", "type": "类型", "required": true,
-                                   "validation": "校验规则", "description": "说明" }],
-                  "interfaces": [{ "name": "接口名", "method": "GET", "path": "/api/...",
-                                   "status": "EXISTING|PLANNED|TO_BE_CONFIRMED", "description": "说明" }],
-                  "targetProjectAdaptation": "与目标项目的适配与复用方案",
-                  "requirements": [{ "key": "REQ-001", "title": "需求标题", "description": "需求说明",
-                                     "priority": "P0", "acceptanceCriteria": ["验收标准"],
+                  "dataFields": [{ "name": "Field name", "type": "Type", "required": true,
+                                   "validation": "Validation rule", "description": "Description" }],
+                  "interfaces": [{ "name": "API name", "method": "GET", "path": "/api/...",
+                                   "status": "EXISTING|PLANNED|TO_BE_CONFIRMED", "description": "Description" }],
+                  "targetProjectAdaptation": "Adaptation and reuse plan for the target project",
+                  "requirements": [{ "key": "REQ-001", "title": "Requirement title", "description": "Requirement description",
+                                     "priority": "P0", "acceptanceCriteria": ["Acceptance criterion"],
                                      "excluded": false }],
-                  "openQuestions": [{ "key": "Q-001", "question": "待确认问题", "blocking": true,
+                  "openQuestions": [{ "key": "Q-001", "question": "Question to confirm", "blocking": true,
                                       "resolved": false, "resolution": null }],
-                  "risks": ["风险"],
-                  "changeLog": "本版变更说明"
+                  "risks": ["Risk"],
+                  "changeLog": "Changes in this version"
                 }
                 """;
     }
@@ -286,6 +286,6 @@ public class PrdDesignAdapter implements SceneAdapter {
             return "";
         }
         return value.length() <= MAX_CONTEXT_CHARS
-                ? value : value.substring(0, MAX_CONTEXT_CHARS) + "\n…（已截断）";
+                ? value : value.substring(0, MAX_CONTEXT_CHARS) + "\n…(truncated)";
     }
 }

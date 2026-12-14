@@ -38,7 +38,7 @@ public class MemoryDirectoryService {
         var memberList = agentIds.isEmpty() ? List.<com.aliyun.autowonder.squad.SquadMemberDO>of()
                 : members.listByAgentIds(tenantId, agentIds);
         List<Owner> result = new ArrayList<>();
-        result.add(owner("ORG", 0, "组织共享记忆", List.of(), visible, administrator));
+        result.add(owner("ORG", 0, "Organization shared memory", List.of(), visible, administrator));
         for (var squad : squadList) result.add(owner("SQUAD", squad.getId(), squad.getName(), List.of(), visible, administrator));
         for (var agent : agentList) {
             List<String> names = memberList.stream().filter(m -> Objects.equals(m.getAgentId(), agent.getId()))
@@ -72,7 +72,7 @@ public class MemoryDirectoryService {
             document.setBody(topic.body());
         } catch (IllegalArgumentException | org.yaml.snakeyaml.error.YAMLException error) {
             // Existing malformed files remain viewable as-is; do not invent metadata.
-            document.setDescription("元信息无法解析，可在文件详情中查看原文");
+            document.setDescription("Metadata could not be parsed. View the original text in the file details.");
             document.setDescriptionKind("METADATA_PARSE_WARNING");
         }
     }

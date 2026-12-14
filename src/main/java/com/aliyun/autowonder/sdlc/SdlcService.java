@@ -106,8 +106,8 @@ public class SdlcService {
         return new PageResult<>(items, sdlcDao.count(workType, status, tenantId, squadIds), p, sz);
     }
 
-    // 列表 VO 的 steps 恒为 null（不拉 MEDIUMTEXT 明细），改用一次聚合查询填 stepCount，
-    // 否则前端只能按 steps 长度兜底成 0。
+    // List VOs always have steps = null (no MEDIUMTEXT details fetched); fill stepCount with one
+    // aggregate query instead, otherwise the frontend can only fall back to 0 via steps length.
     private void fillStepCounts(List<SdlcVO> vos) {
         if (vos.isEmpty()) {
             return;
@@ -121,7 +121,7 @@ public class SdlcService {
             countById.put(count.getSdlcId(), count.getCnt());
         }
         for (SdlcVO vo : vos) {
-            // GROUP BY 不会给「无步骤」的 SDLC 产出记录，这里补 0 而不是留 null
+            // GROUP BY produces no row for SDLCs with no steps; fill 0 here instead of leaving null
             Integer count = countById.get(vo.getId());
             vo.setStepCount(count == null ? 0 : count);
         }
@@ -175,9 +175,9 @@ public class SdlcService {
         String workitemSample = workitemIds.stream().map(id -> "#" + id).collect(java.util.stream.Collectors.joining(", "));
         String agentReferences = null;
         if (workitemCount > 0) {
-            StringBuilder part = new StringBuilder("工单 ").append(workitemCount).append(" 个");
+            StringBuilder part = new StringBuilder("Work item references: ").append(workitemCount);
             if (!workitemIds.isEmpty()) {
-                part.append("(");
+                part.append(" (");
                 for (int i = 0; i < workitemIds.size(); i++) {
                     if (i > 0) {
                         part.append(", ");
@@ -185,7 +185,7 @@ public class SdlcService {
                     part.append("#").append(workitemIds.get(i));
                 }
                 if (workitemCount > workitemIds.size()) {
-                    part.append(" 等");
+                    part.append(" and more");
                 }
                 part.append(")");
             }
@@ -202,10 +202,10 @@ public class SdlcService {
                 }
             }
             agentReferences = String.join(", ", names);
-            refs.add("数字员工 " + agentIds.size() + " 个(" + agentReferences + ")");
+            refs.add("Agent references: " + agentIds.size() + " (" + agentReferences + ")");
         }
-        String diagnostic = ErrorCode.SDLC_DELETE_IN_USE.getMessage()
-                + ": 引用源: " + String.join("; ", refs) + "。请先解除上述引用后再删除。";
+        String diagnostic = "Cannot delete this workflow because it is in use. " + String.join("; ", refs)
+                + ". Remove these references before deleting.";
         if (workitemCount == 0) {
             return BizException.keyed(ErrorCode.SDLC_DELETE_IN_USE, "sdlc.delete_in_use.agents",
                     new Object[]{String.valueOf(agentIds.size()), agentReferences}, diagnostic);
@@ -255,7 +255,8 @@ public class SdlcService {
     }
 
     /**
-     * 唯一键冲突（并发新增或历史软删除占位）时重新计算序号重试，避免直接暴露系统内部错误。
+     * On unique-key conflicts (concurrent inserts or legacy soft-deleted placeholders), recompute
+     * the order and retry instead of surfacing an internal system error.
      */
     private void insertStepWithOrderRetry(SdlcStepDO step, long sdlcId, long tenantId) {
         int maxAttempts = 3;
@@ -288,7 +289,7 @@ public class SdlcService {
         requireValidJson("checklistJson", checklistJson);
         ChecklistDefinitionValidator.validate(checklistJson);
         requireValidJson("gatePolicyJson", gatePolicyJson);
-        // 读出原行后按「请求是否携带」逐字段覆盖再整行写回：未携带的字段保留原值而不是被写成 NULL
+        // Read the original row, override field by field based on whether the request carries it, then write the whole row back: absent fields keep their old values instead of being written as NULL
         if (req.getName() != null) {
             step.setName(req.getName());
         }
@@ -304,7 +305,7 @@ public class SdlcService {
         if (req.getRequired() != null) {
             step.setRequired(req.getRequired());
         }
-        // timeoutSeconds/retryBudget 支持显式 null 恢复未配置，请求体未携带时保持原值
+        // timeoutSeconds/retryBudget accept an explicit null to restore "unconfigured"; absent request fields keep their old values
         if (req.isTimeoutSecondsPresent()) {
             step.setTimeoutSeconds(req.getTimeoutSeconds());
         }
@@ -413,8 +414,8 @@ public class SdlcService {
         }
     }
 
-    // 步骤内容级编辑（instructionMd/checklistJson/gatePolicyJson 等）不改变流程结构，
-    // 相比 requireEditable 额外放行 ACTIVE 流程，与结构变更（增删步骤、调整顺序）区分开。
+    // Step content-level edits (instructionMd/checklistJson/gatePolicyJson etc.) do not change the workflow structure;
+    // unlike requireEditable this also allows ACTIVE workflows, keeping them distinct from structural changes (adding/removing steps, reordering).
     private void requireContentEditable(SdlcDO sdlc) {
         if (!"DRAFT".equals(sdlc.getStatus())
                 && !"DISABLED".equals(sdlc.getStatus())
@@ -424,14 +425,14 @@ public class SdlcService {
         }
     }
 
-    // MySQL JSON 列不接受空串写入（ERROR 3140），空白输入归一化为 null，
-    // 既实现「清空字段」语义，又避免 DataIntegrityViolation 被映射为误导性 409。
+    // MySQL JSON columns reject empty-string writes (ERROR 3140); normalize blank input to null,
+    // which both implements "clear the field" semantics and avoids DataIntegrityViolation being mapped to a misleading 409.
     private String normalizeJson(String value) {
         return value == null || value.isBlank() ? null : value;
     }
 
-    // 可空文本列的 PATCH 语义：请求未携带(null)保留原值，显式空白串视为清空，
-    // 与 normalizeJson 对 JSON 列「空串即清空」的既有约定一致。
+    // PATCH semantics for nullable text columns: an absent request field (null) keeps the old value, an explicit blank string clears it,
+    // consistent with normalizeJson's existing "empty string means clear" convention for JSON columns.
     private String mergeNullableText(String incoming, String current) {
         if (incoming == null) {
             return current;
@@ -439,9 +440,9 @@ public class SdlcService {
         return incoming.isBlank() ? null : incoming;
     }
 
-    // sdlc_step 的 checklist_json/gate_policy_json 是 MySQL JSON 列，
-    // 非法 JSON 写入会触发 DataIntegrityViolation 并被映射为误导性的 409「数据冲突」，
-    // 因此在写库前做语法校验并以参数错误（400）快速失败。
+    // sdlc_step's checklist_json/gate_policy_json are MySQL JSON columns;
+    // writing invalid JSON triggers DataIntegrityViolation, which gets mapped to a misleading 409 "data conflict",
+    // so validate syntax before writing and fail fast with a parameter error (400).
     private void requireValidJson(String field, String value) {
         if (value == null || value.isBlank()) {
             return;
@@ -451,7 +452,7 @@ public class SdlcService {
             if ("gatePolicyJson".equals(field) && (!node.isObject()
                     || node.has("humanApprovalRequired") && !node.get("humanApprovalRequired").isBoolean()
                     || node.has("askWhenUnclear") && !node.get("askWhenUnclear").isBoolean())) {
-                throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.human_gate_policy_invalid", null, "gatePolicyJson 必须是对象，humanApprovalRequired 和 askWhenUnclear 必须是布尔值");
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.human_gate_policy_invalid", null, "gatePolicyJson must be an object, and humanApprovalRequired and askWhenUnclear must be booleans.");
             }
             if ("gatePolicyJson".equals(field) && node.has("humanApprovers")) {
                 var approvers = node.get("humanApprovers");
@@ -459,21 +460,21 @@ public class SdlcService {
                         || approvers.has("includeCreator") && !approvers.get("includeCreator").isBoolean()
                         || approvers.has("userIds") && !approvers.get("userIds").isArray()
                         || approvers.has("identityTags") && !approvers.get("identityTags").isArray()) {
-                    throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.human_approvers_invalid", null, "humanApprovers 需要 includeCreator 布尔值、userIds 和 identityTags 数组");
+                    throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.human_approvers_invalid", null, "humanApprovers must use a boolean includeCreator and arrays for userIds and identityTags.");
                 }
                 for (var id : approvers.path("userIds")) {
-                    if (!id.isIntegralNumber() || !id.canConvertToLong() || id.asLong() <= 0) throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.approver_id_invalid", null, "审批人 ID 必须为正整数");
+                    if (!id.isIntegralNumber() || !id.canConvertToLong() || id.asLong() <= 0) throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.approver_id_invalid", null, "Approver IDs must be positive integers.");
                 }
                 for (var tag : approvers.path("identityTags")) {
-                    if (!tag.isTextual() || tag.asText().isBlank() || tag.asText().length() > 32) throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.approver_tag_invalid", null, "审批身份标签必须为 1 至 32 字的文本");
+                    if (!tag.isTextual() || tag.asText().isBlank() || tag.asText().length() > 32) throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.approver_tag_invalid", null, "Approver identity tags must contain between 1 and 32 characters.");
                 }
                 if (!approvers.path("includeCreator").asBoolean() && approvers.path("userIds").isEmpty() && approvers.path("identityTags").isEmpty()) {
-                    throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.approver_selection_required", null, "请至少选择一位审批人、身份标签或工单创建人");
+                    throw BizException.keyed(ErrorCode.PARAM_INVALID, "sdlc.approver_selection_required", null, "Select at least one approver, identity tag, or the work item creator.");
                 }
             }
         } catch (JsonProcessingException e) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID,
-                    "sdlc.json_invalid", new Object[]{field}, field + " 不是合法的 JSON");
+                    "sdlc.json_invalid", new Object[]{field}, field + " is not valid JSON");
         }
     }
 

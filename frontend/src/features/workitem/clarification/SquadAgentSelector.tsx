@@ -13,9 +13,11 @@ export interface SquadAgentSelection {
 }
 
 /**
- * 数字人当前所属小队（URL 刷新恢复用，工单 56281）：恢复身份必须与候选范围
- * 同口径——解析不出来的数字人本来也选不出来，此时调用方不该恢复它。
- * 小队列表走全量分页，避免超过单页上限后把真实归属漏判成「不在任何小队」。
+ * The squad the agent currently belongs to (for restoring state on URL refresh, work item 56281):
+ * the restored identity must use the same basis as the candidate scope — an agent that cannot be
+ * resolved could not be selected anyway, so the caller should not restore it.
+ * The squad list uses full pagination to avoid misjudging a real membership as "not in any squad"
+ * once the single-page limit is exceeded.
  */
 export async function findSquadIdForAgent(agentId: number): Promise<number | null> {
   const squads = await listAllSquads();

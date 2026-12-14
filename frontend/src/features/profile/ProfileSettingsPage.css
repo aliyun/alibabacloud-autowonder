@@ -1,4 +1,4 @@
-/* 原型 17b：页头账号摘要 + 左侧分组导航 + 单层内容卡（frameless 路由） */
+/* Prototype 17b: page-head account summary + left group navigation + single-layer content card (frameless route) */
 .prof-head-card { padding: 16px 20px; }
 .prof-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .prof-account { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

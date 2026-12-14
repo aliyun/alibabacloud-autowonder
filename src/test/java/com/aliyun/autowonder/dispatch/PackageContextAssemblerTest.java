@@ -234,7 +234,7 @@ class PackageContextAssemblerTest {
         workitem.setId(200L);
         workitem.setTenantId(TENANT);
         when(workitemDao.findById(200L)).thenReturn(workitem);
-        WorkitemCommentDO local = comment(10L, "  不可删除验收条件\n", "HUMAN", 7L);
+        WorkitemCommentDO local = comment(10L, "  Acceptance criteria must not be removed\n", "HUMAN", 7L);
         WorkitemCommentDO foreign = comment(11L, "foreign secret", "HUMAN", 8L);
         foreign.setTenantId(TENANT + 1);
         WorkitemCommentDO unscoped = comment(12L, "unscoped secret", "HUMAN", 8L);
@@ -245,7 +245,7 @@ class PackageContextAssemblerTest {
         PackageContext context = assembler.assemble(dispatch(), version());
 
         assertEquals(1, context.getComments().size());
-        assertEquals("  不可删除验收条件\n", context.getComments().get(0).contentMd());
+        assertEquals("  Acceptance criteria must not be removed\n", context.getComments().get(0).contentMd());
         assertFalse(context.getCommentsMd().contains("secret"));
     }
 
@@ -305,10 +305,10 @@ class PackageContextAssemblerTest {
         when(guidanceDao.findById(2L)).thenReturn(trigger);
         when(guidanceDao.listByWorkitem(TENANT, 200L)).thenReturn(List.of(older, unrelated, trigger));
 
-        WorkitemCommentDO firstQuestion = comment(10L, "图应该固定角色吗？", "HUMAN", 10004L);
-        WorkitemCommentDO firstReply = comment(11L, "是，角色固定，流转用箭头。", "AGENT", 400L);
-        WorkitemCommentDO start = comment(20L, "好的，开始", "HUMAN", 10004L);
-        WorkitemCommentDO unrelatedQuestion = comment(30L, "另一个问题", "HUMAN", 10004L);
+        WorkitemCommentDO firstQuestion = comment(10L, "Should the diagram fix the roles?", "HUMAN", 10004L);
+        WorkitemCommentDO firstReply = comment(11L, "Yes, roles are fixed; use arrows for transitions.", "AGENT", 400L);
+        WorkitemCommentDO start = comment(20L, "OK, let's start", "HUMAN", 10004L);
+        WorkitemCommentDO unrelatedQuestion = comment(30L, "Another question", "HUMAN", 10004L);
         when(commentDao.findById(TENANT, 10L)).thenReturn(firstQuestion);
         when(commentDao.findById(TENANT, 11L)).thenReturn(firstReply);
         when(commentDao.findById(TENANT, 20L)).thenReturn(start);
@@ -316,10 +316,10 @@ class PackageContextAssemblerTest {
 
         PackageContext context = assembler.assemble(rework, version());
 
-        assertTrue(context.getInteractionContextMd().contains("图应该固定角色吗？"));
-        assertTrue(context.getInteractionContextMd().contains("是，角色固定，流转用箭头。"));
-        assertTrue(context.getInteractionContextMd().contains("好的，开始"));
-        assertFalse(context.getInteractionContextMd().contains("另一个问题"));
+        assertTrue(context.getInteractionContextMd().contains("Should the diagram fix the roles?"));
+        assertTrue(context.getInteractionContextMd().contains("Yes, roles are fixed; use arrows for transitions."));
+        assertTrue(context.getInteractionContextMd().contains("OK, let's start"));
+        assertFalse(context.getInteractionContextMd().contains("Another question"));
     }
 
     @Test
@@ -351,7 +351,7 @@ class PackageContextAssemblerTest {
         when(guidanceDao.findById(2L)).thenReturn(trigger);
         when(guidanceDao.listByWorkitem(TENANT, 200L)).thenReturn(List.of(trigger));
         when(commentDao.findById(TENANT, 20L))
-                .thenReturn(comment(20L, "开始", "HUMAN", 10004L));
+                .thenReturn(comment(20L, "Start", "HUMAN", 10004L));
 
         PackageContext context = assembler.assemble(rework, version());
 
@@ -365,7 +365,7 @@ class PackageContextAssemblerTest {
         workitem.setTenantId(TENANT);
         when(workitemDao.findById(200L)).thenReturn(workitem);
         SdlcStepDO step = workflowStep(300L, 50L, 1, "review", "implementation", "review scope",
-                "[{\"id\":\"tests\",\"text\":\"测试通过\",\"allowNotApplicable\":true,\"notApplicableWhen\":\"仅澄清\",\"checked\":true,\"status\":\"NOT_APPLICABLE\",\"reason\":\"prior run\"}]",
+                "[{\"id\":\"tests\",\"text\":\"Tests pass\",\"allowNotApplicable\":true,\"notApplicableWhen\":\"Clarification only\",\"checked\":true,\"status\":\"NOT_APPLICABLE\",\"reason\":\"prior run\"}]",
                 "{\"checklistRequired\":true}");
         when(stepDao.findById(300L)).thenReturn(step);
         when(stepDao.listForExecution(TENANT, 50L)).thenReturn(List.of(step));
@@ -374,7 +374,7 @@ class PackageContextAssemblerTest {
         Map<?, ?> workflow = (Map<?, ?>) steps.get(0);
         Map<?, ?> check = (Map<?, ?>) ((List<?>) workflow.get("checklist")).get(0);
         assertEquals(true, check.get("allowNotApplicable"));
-        assertEquals("仅澄清", check.get("notApplicableWhen"));
+        assertEquals("Clarification only", check.get("notApplicableWhen"));
         assertEquals(false, check.get("checked"));
         assertFalse(check.containsKey("status"));
         assertFalse(check.containsKey("reason"));
@@ -551,7 +551,7 @@ class PackageContextAssemblerTest {
         WorkitemDO workitem = new WorkitemDO();
         workitem.setId(200L);
         workitem.setTenantId(TENANT);
-        workitem.setTitle("[E2E] 浏览器标签页 favicon 改为阿里云 Logo");
+        workitem.setTitle("[E2E] Change the browser tab favicon to the Alibaba Cloud logo");
         when(workitemDao.findById(200L)).thenReturn(workitem);
         AgentRepoPermDO write = new AgentRepoPermDO();
         write.setTenantId(TENANT);
@@ -755,13 +755,13 @@ class PackageContextAssemblerTest {
         when(memoryRefDao.listByVersion(401L)).thenReturn(List.of());
         when(dispatchDao.listSucceededByWorkitem(TENANT, 200L)).thenReturn(List.of());
 
-        SdlcStepDO current = workflowStep(300L, 900L, 1, "需求理解", "analysis",
-                "阅读需求并判断是否满足。", "[\"确认范围\",\"识别风险\"]",
+        SdlcStepDO current = workflowStep(300L, 900L, 1, "Requirement understanding", "analysis",
+                "Read the requirement and judge whether it is satisfied.", "[\"Confirm scope\",\"Identify risks\"]",
                 "{\"requiresReview\":true,\"requiredEvidence\":[{\"kind\":\"CODE_REVIEW\",\"acceptedStates\":[\"OPEN\"]}],"
                         + "\"gitDelivery\":{\"scope\":\"CHANGED\",\"branch\":\"CURRENT\",\"requireRemoteHead\":true}}");
-        SdlcStepDO next = workflowStep(301L, 900L, 2, "编码实现", "implementation",
-                "基于 worktree 完成实现。", null, null);
-        SdlcStepDO crossTenant = workflowStep(302L, 900L, 3, "泄露", "bad", "bad", null, null);
+        SdlcStepDO next = workflowStep(301L, 900L, 2, "Coding implementation", "implementation",
+                "Complete the implementation based on the worktree.", null, null);
+        SdlcStepDO crossTenant = workflowStep(302L, 900L, 3, "Leak", "bad", "bad", null, null);
         crossTenant.setTenantId(999L);
         when(stepDao.findById(300L)).thenReturn(current);
         when(stepDao.listForExecution(TENANT, 900L)).thenReturn(List.of(current, next, crossTenant));
@@ -774,13 +774,13 @@ class PackageContextAssemblerTest {
         List<Map<String, Object>> steps = (List<Map<String, Object>>) sdlc.get("steps");
         assertEquals(2, steps.size());
         assertEquals("300", steps.get(0).get("id"));
-        assertEquals("需求理解", steps.get(0).get("name"));
+        assertEquals("Requirement understanding", steps.get(0).get("name"));
         assertEquals("analysis", steps.get(0).get("kind"));
         assertEquals(true, steps.get(0).get("required"));
-        assertEquals("阅读需求并判断是否满足。", steps.get(0).get("instruction"));
+        assertEquals("Read the requirement and judge whether it is satisfied.", steps.get(0).get("instruction"));
         assertEquals(List.of(
-                Map.of("id", "cl_0", "text", "确认范围", "checked", false),
-                Map.of("id", "cl_1", "text", "识别风险", "checked", false)),
+                Map.of("id", "cl_0", "text", "Confirm scope", "checked", false),
+                Map.of("id", "cl_1", "text", "Identify risks", "checked", false)),
                 steps.get(0).get("checklist"));
         assertEquals(true, ((Map<String, Object>) steps.get(0).get("gatePolicy")).get("requiresReview"));
         List<Map<String, Object>> requiredEvidence = (List<Map<String, Object>>)
@@ -910,7 +910,7 @@ class PackageContextAssemblerTest {
         WorkitemCommentDO comment = new WorkitemCommentDO();
         comment.setId(21L); comment.setTenantId(TENANT); comment.setWorkitemId(200L);
         comment.setAuthorType("HUMAN"); comment.setAuthorRef(10004L);
-        comment.setContentMd("请重新处理");
+        comment.setContentMd("Please rework this");
         when(commentDao.findById(TENANT, 21L)).thenReturn(comment);
 
         DispatchDO previousWorker = new DispatchDO();
@@ -1259,7 +1259,7 @@ class PackageContextAssemblerTest {
                 .getRoster().get("humanTeammates");
 
         assertEquals(List.of(41L, 42L), humans.stream().map(human -> human.get("userId")).toList());
-        assertTrue(humans.stream().allMatch(human -> "空间成员".equals(human.get("relation"))));
+        assertTrue(humans.stream().allMatch(human -> "Workspace member".equals(human.get("relation"))));
         verify(userDao).listByIds(List.of(41L, 42L, 43L));
         verify(userDao, never()).findById(anyLong());
     }
@@ -1364,10 +1364,10 @@ class PackageContextAssemblerTest {
         List<Map<String, Object>> humans = (List<Map<String, Object>>) roster.get("humanTeammates");
         assertTrue(humans.stream().anyMatch(h ->
                         Long.valueOf(42L).equals(h.get("userId"))
-                                && "指派操作人".equals(h.get("relation"))
-                                && "需求决策人".equals(h.get("role"))
+                                && "Assigning operator".equals(h.get("relation"))
+                                && "Requirement decision maker".equals(h.get("role"))
                                 && "Zhang".equals(h.get("name"))),
-                "roster must include the assign-operator as 需求决策人 even when assignee is an AGENT");
+                "roster must include the assign-operator as Requirement decision maker even when assignee is an AGENT");
     }
 
     @SuppressWarnings("unchecked")
@@ -1391,7 +1391,7 @@ class PackageContextAssemblerTest {
         Map<String, Object> roster = ctx.getRoster();
         List<Map<String, Object>> humans = (List<Map<String, Object>>) roster.get("humanTeammates");
         assertEquals(1, humans.size());
-        assertEquals("指派操作人", humans.get(0).get("relation"));
+        assertEquals("Assigning operator", humans.get(0).get("relation"));
     }
 
     @SuppressWarnings("unchecked")
@@ -1428,14 +1428,14 @@ class PackageContextAssemblerTest {
         when(squadMemberDao.listByAgent(400L)).thenReturn(List.of());
 
         StatusNodeDO current = new StatusNodeDO();
-        current.setId(51L); current.setCode("developing"); current.setName("开发中"); current.setCategory("IN_PROGRESS");
+        current.setId(51L); current.setCode("developing"); current.setName("In Development"); current.setCategory("IN_PROGRESS");
         when(statusNodeDao.findById(51L)).thenReturn(current);
 
         StatusNodeDO n1 = new StatusNodeDO();
-        n1.setId(50L); n1.setCode("new"); n1.setName("新建"); n1.setCategory("INIT");
+        n1.setId(50L); n1.setCode("new"); n1.setName("New"); n1.setCategory("INIT");
         StatusNodeDO n2 = current;
         StatusNodeDO n3 = new StatusNodeDO();
-        n3.setId(52L); n3.setCode("released"); n3.setName("已发布"); n3.setCategory("DONE");
+        n3.setId(52L); n3.setCode("released"); n3.setName("Released"); n3.setCategory("DONE");
         when(statusNodeDao.listByTemplateId(50L)).thenReturn(List.of(n1, n2, n3));
 
         PackageContext ctx = assembler.assemble(dispatch(), version());
@@ -1445,7 +1445,7 @@ class PackageContextAssemblerTest {
         Map<String, Object> cur = (Map<String, Object>) ws.get("currentStatus");
         assertEquals(51L, cur.get("nodeId"));
         assertEquals("developing", cur.get("code"));
-        assertEquals("开发中", cur.get("name"));
+        assertEquals("In Development", cur.get("name"));
         assertEquals("IN_PROGRESS", cur.get("category"));
 
         List<Map<String, Object>> statuses = (List<Map<String, Object>>) ws.get("statuses");
@@ -1512,7 +1512,7 @@ class PackageContextAssemblerTest {
         assertEquals(com.aliyun.autowonder.common.error.ErrorCode.REPO_NAME_INVALID.getCode(), ex.getCode());
         assertTrue(ex.getMessage().contains("api-tool-agent/terraform-provider-alicloud"), ex.getMessage());
         assertTrue(ex.getMessage().contains("#10"), ex.getMessage());
-        assertTrue(ex.getMessage().contains("仓库中心"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("repository center"), ex.getMessage());
         assertTrue(ex.getMessage().contains("namespace/repo-name"), ex.getMessage());
     }
 
@@ -1588,7 +1588,7 @@ class PackageContextAssemblerTest {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
             String message = com.aliyun.autowonder.common.result.Result.fail(ex).getMessage();
             assertTrue(message.startsWith("Repository “ns/<b>raw</b>” (#17)"));
-            assertFalse(message.contains("仓库名称")); assertEquals("ns/<b>raw</b>", repo.getName());
+            assertFalse(message.contains("The repository name “")); assertEquals("ns/<b>raw</b>", repo.getName());
         } finally { org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous); }
     }
 

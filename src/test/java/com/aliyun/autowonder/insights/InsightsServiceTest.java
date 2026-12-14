@@ -44,7 +44,7 @@ class InsightsServiceTest {
     @Test
     void getAuditDelegatesWorkerAndTimeRangeFilters() {
         InsightAuditItemVO item = new InsightAuditItemVO();
-        item.setWorker("验收数字员工");
+        item.setWorker("Acceptance agent");
         item.setEventType("REJECT");
         when(insightsDao.listAuditItems(eq(1L), eq("medium"), eq(12L), eq("7d"), eq(50), eq(50)))
                 .thenReturn(List.of(item));
@@ -54,7 +54,7 @@ class InsightsServiceTest {
         InsightAuditPageVO page = service.getAudit(1L, "medium", 12L, "7d", 2, 50);
 
         assertEquals(1, page.getTotal());
-        assertEquals("验收数字员工", page.getItems().get(0).getWorker());
+        assertEquals("Acceptance agent", page.getItems().get(0).getWorker());
         verify(insightsDao).listAuditItems(1L, "medium", 12L, "7d", 50, 50);
         verify(insightsDao).countAuditItems(1L, "medium", 12L, "7d");
     }

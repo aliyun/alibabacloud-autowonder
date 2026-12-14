@@ -31,9 +31,9 @@ const profile = {
   routers: ['React Router'],
   i18nLibraries: ['react-i18next'],
   testTools: ['Vitest'],
-  inferences: ['存在 HTML 页面入口，推断为可独立部署的前端应用'],
+  inferences: ['An HTML page entry exists; inferred to be a frontend application that can be deployed independently'],
   unknowns: [],
-  evidence: [{ fact: '前端框架为 React', filePath: 'frontend/package.json' }],
+  evidence: [{ fact: 'The frontend framework is React', filePath: 'frontend/package.json' }],
 };
 
 const succeededProbe = {
@@ -68,7 +68,7 @@ describe('FrontendProjectsPanel', () => {
     renderPanel();
 
     expect(await screen.findByTestId('frontend-projects-empty')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '探测前端项目' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Probe frontend projects' })).toBeInTheDocument();
   });
 
   it('renders detected applications with the fact/inference/unknown split', async () => {
@@ -85,7 +85,7 @@ describe('FrontendProjectsPanel', () => {
   it('separates evidence, inferences and unknowns in the detail drawer', async () => {
     server.use(http.get('/api/repos/1/frontend-projects/latest', () => ok({
       ...succeededProbe,
-      profiles: [{ ...profile, unknowns: ['未能识别路由方案，页面结构需人工确认'] }],
+      profiles: [{ ...profile, unknowns: ['The routing solution could not be identified; the page structure needs manual confirmation'] }],
     })));
     const user = userEvent.setup();
     renderPanel();
@@ -93,12 +93,12 @@ describe('FrontendProjectsPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'frontend' }));
 
     const detail = await screen.findByTestId('frontend-project-detail');
-    expect(within(detail).getByText('事实')).toBeInTheDocument();
-    expect(within(detail).getByText('前端框架为 React')).toBeInTheDocument();
+    expect(within(detail).getByText('Facts')).toBeInTheDocument();
+    expect(within(detail).getByText('The frontend framework is React')).toBeInTheDocument();
     expect(within(detail).getByText('frontend/package.json')).toBeInTheDocument();
-    expect(within(detail).getByText('推断')).toBeInTheDocument();
-    expect(within(detail).getByText('未知项')).toBeInTheDocument();
-    expect(within(detail).getByText('未能识别路由方案，页面结构需人工确认')).toBeInTheDocument();
+    expect(within(detail).getByText('Inferences')).toBeInTheDocument();
+    expect(within(detail).getByText('Unknowns')).toBeInTheDocument();
+    expect(within(detail).getByText('The routing solution could not be identified; the page structure needs manual confirmation')).toBeInTheDocument();
   });
 
   it('keeps polling while a probe runs and stops once it succeeds', async () => {
@@ -111,12 +111,12 @@ describe('FrontendProjectsPanel', () => {
     }));
     renderPanel();
 
-    expect(await screen.findByText('探测进行中')).toBeInTheDocument();
+    expect(await screen.findByText('Probe running')).toBeInTheDocument();
     // While RUNNING the re-probe entry is disabled so a run cannot be started twice.
-    expect(screen.getByRole('button', { name: '重新探测' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Re-probe' })).toBeDisabled();
 
-    await waitFor(() => expect(screen.getByText('成功')).toBeInTheDocument(), { timeout: 6000 });
-    expect(screen.getByRole('button', { name: '重新探测' })).toBeEnabled();
+    await waitFor(() => expect(screen.getByText('Succeeded')).toBeInTheDocument(), { timeout: 6000 });
+    expect(screen.getByRole('button', { name: 'Re-probe' })).toBeEnabled();
   });
 
   it('reports a failed probe with its reason and keeps a retry entry', async () => {
@@ -130,7 +130,7 @@ describe('FrontendProjectsPanel', () => {
     renderPanel();
 
     expect(await screen.findByText('permission denied (publickey)')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '重新探测' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Re-probe' })).toBeEnabled();
   });
 
   it('reports a succeeded probe that found no frontend application', async () => {
@@ -139,7 +139,7 @@ describe('FrontendProjectsPanel', () => {
     })));
     renderPanel();
 
-    expect(await screen.findByText('未识别出前端应用')).toBeInTheDocument();
+    expect(await screen.findByText('No frontend application detected')).toBeInTheDocument();
   });
 
   it('starts a probe through the access-gated command', async () => {
@@ -154,7 +154,7 @@ describe('FrontendProjectsPanel', () => {
     const user = userEvent.setup();
     renderPanel('READ_WRITE');
 
-    await user.click(await screen.findByRole('button', { name: '探测前端项目' }));
+    await user.click(await screen.findByRole('button', { name: 'Probe frontend projects' }));
 
     await waitFor(() => expect(probed).toBe(true));
   });
@@ -171,7 +171,7 @@ describe('FrontendProjectsPanel', () => {
     const user = userEvent.setup();
     renderPanel('READ_ONLY');
 
-    await user.click(await screen.findByRole('button', { name: '探测前端项目' }));
+    await user.click(await screen.findByRole('button', { name: 'Probe frontend projects' }));
 
     await waitFor(() => expect(probed).toBe(false));
   });
@@ -194,7 +194,7 @@ describe('FrontendProjectsPanel', () => {
       </QueryClientProvider>,
     );
 
-    await user.click(await screen.findByRole('button', { name: '探测前端项目' }));
+    await user.click(await screen.findByRole('button', { name: 'Probe frontend projects' }));
 
     await waitFor(() => expect(probed).toBe(false));
   });
@@ -203,7 +203,7 @@ describe('FrontendProjectsPanel', () => {
     server.use(http.get('/api/repos/1/frontend-projects/latest', () => ok(succeededProbe)));
     renderPanel();
     expect(await screen.findByText('frontend')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '重新探测' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Re-probe' })).toBeInTheDocument();
 
     await vi.waitFor(async () => {
       await i18n.changeLanguage('en-US');

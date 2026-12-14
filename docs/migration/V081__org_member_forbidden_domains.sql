@@ -1,17 +1,17 @@
--- 工作空间成员功能域限制（细粒度权限的最小形态）。
+-- Workspace member functional-domain restrictions (the minimal form of fine-grained permissions).
 --
--- 背景：三级访问级别（READ_ONLY/READ_WRITE/ADMIN）是全局递进的，无法表达
--- 「允许读写工单，但禁止修改 SDLC 流程」这类按功能域收回能力的诉求。
+-- Background: the three access levels (READ_ONLY/READ_WRITE/ADMIN) are globally progressive and cannot express
+-- requirements like "allow reading/writing work items but forbid modifying SDLC workflows", i.e. revoking capabilities per functional domain.
 --
--- 本迁移为 org_member 增加 forbidden_domains JSON 列，存放被禁用的功能域
--- （WorkspaceDomain 枚举名数组，如 ["SDLC","EXECUTOR"]）。语义对标 Cedar 的
--- forbid 覆盖 permit：成员先按访问级别获得能力，再按本列逐域收回。
--- NULL 表示无限制（存量行无需回填）。
+-- This migration adds a forbidden_domains JSON column to org_member holding the disabled functional domains
+-- (an array of WorkspaceDomain enum names, e.g. ["SDLC","EXECUTOR"]). The semantics mirror Cedar's
+-- forbid overriding permit: a member first gains capabilities from the access level, then has them revoked domain by domain via this column.
+-- NULL means no restrictions (legacy rows need no backfill).
 --
--- 锁死防护：所有者不可被修改（WORKSPACE_OWNER_MUTATION_PROTECTED）、平台管理员
--- 不经过成员行鉴权，两条既有路径保证成员管理入口恒可恢复，无需额外守卫。
+-- Lockout protection: the owner cannot be modified (WORKSPACE_OWNER_MUTATION_PROTECTED), and platform admins
+-- do not go through member-row authorization; these two existing paths guarantee the member management entry is always recoverable, so no extra guard is needed.
 --
--- 新安装无需本迁移：docs/autowonder-schema.sql 已包含该列。
+-- Fresh installs do not need this migration: docs/autowonder-schema.sql already includes the column.
 ALTER TABLE `org_member`
-    ADD COLUMN `forbidden_domains` JSON NULL COMMENT '禁用的功能域（WorkspaceDomain 枚举名数组）；NULL 表示无限制'
+    ADD COLUMN `forbidden_domains` JSON NULL COMMENT 'Disabled functional domains (array of WorkspaceDomain enum names); NULL means no restrictions'
     AFTER `identity_tags`;

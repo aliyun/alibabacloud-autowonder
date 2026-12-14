@@ -35,18 +35,18 @@ public class PrdDesignSchemaBootstrap implements ApplicationRunner {
     static final String CREATE_DESIGN_TABLE = """
             CREATE TABLE IF NOT EXISTS `prd_design` (
               `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT '所属工作空间（行隔离）',
-              `workitem_id` BIGINT UNSIGNED NOT NULL COMMENT '承载需求的工单',
-              `target_repo_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '目标前端应用所属仓库；概念设计阶段可为空',
-              `target_profile_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '目标前端应用画像快照',
-              `target_app_root` VARCHAR(512) DEFAULT NULL COMMENT '目标应用根目录',
-              `target_commit_sha` VARCHAR(64) DEFAULT NULL COMMENT '目标应用探测提交',
-              `target_config_json` MEDIUMTEXT DEFAULT NULL COMMENT '用户手工配置的目标项目快照',
-              `confirmed_version_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '已确认版本；NULL 表示尚未确认',
+              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning workspace (row isolation)',
+              `workitem_id` BIGINT UNSIGNED NOT NULL COMMENT 'Work item carrying the requirement',
+              `target_repo_id` BIGINT UNSIGNED DEFAULT NULL COMMENT 'Repository of the target frontend app; nullable during concept design',
+              `target_profile_id` BIGINT UNSIGNED DEFAULT NULL COMMENT 'Target frontend app profile snapshot',
+              `target_app_root` VARCHAR(512) DEFAULT NULL COMMENT 'Target app root directory',
+              `target_commit_sha` VARCHAR(64) DEFAULT NULL COMMENT 'Probed commit of the target app',
+              `target_config_json` MEDIUMTEXT DEFAULT NULL COMMENT 'Snapshot of the user-configured target project',
+              `confirmed_version_id` BIGINT UNSIGNED DEFAULT NULL COMMENT 'Confirmed version; NULL means not yet confirmed',
               `delivery_mode` VARCHAR(24) NOT NULL DEFAULT 'LEGACY' COMMENT 'LEGACY/PRD_DRIVEN',
-              `latest_version_no` INT NOT NULL DEFAULT 0 COMMENT '已分配的最大版本号',
-              `content_language` VARCHAR(16) DEFAULT NULL COMMENT '生成内容语言',
-              `version` INT NOT NULL DEFAULT 0 COMMENT '乐观并发版本',
+              `latest_version_no` INT NOT NULL DEFAULT 0 COMMENT 'Highest allocated version number',
+              `content_language` VARCHAR(16) DEFAULT NULL COMMENT 'Generated content language',
+              `version` INT NOT NULL DEFAULT 0 COMMENT 'Optimistic concurrency version',
               `creator_id` BIGINT UNSIGNED DEFAULT NULL,
               `modifier_id` BIGINT UNSIGNED DEFAULT NULL,
               `gmt_create` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -54,35 +54,35 @@ public class PrdDesignSchemaBootstrap implements ApplicationRunner {
               PRIMARY KEY (`id`),
               UNIQUE KEY `uk_prd_design_workitem` (`workspace_id`, `workitem_id`),
               KEY `idx_prd_design_repo` (`workspace_id`, `target_repo_id`)
-            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='工单 PRD 设计聚合根'
+            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Work item PRD design aggregate root'
             """;
 
     static final String CREATE_VERSION_TABLE = """
             CREATE TABLE IF NOT EXISTS `prd_design_version` (
               `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT '所属工作空间（行隔离）',
-              `design_id` BIGINT UNSIGNED NOT NULL COMMENT '所属设计',
-              `version_no` INT NOT NULL COMMENT '版本序号，从 1 起递增',
+              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning workspace (row isolation)',
+              `design_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning design',
+              `version_no` INT NOT NULL COMMENT 'Version number, increasing from 1',
               `status` VARCHAR(24) NOT NULL COMMENT 'DRAFT/PENDING_REVIEW/CONFIRMED',
-              `source_version_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '派生自哪个版本',
-              `design_json` LONGTEXT NOT NULL COMMENT '版本化结构化设计数据（唯一真相来源）',
-              `design_sha256` CHAR(64) NOT NULL COMMENT 'design_json 的 sha256',
-              `html_oss_ref` VARCHAR(512) DEFAULT NULL COMMENT '渲染出的 HTML PRD 对象存储引用',
-              `html_sha256` CHAR(64) DEFAULT NULL COMMENT 'HTML 内容的 sha256',
-              `html_size` BIGINT DEFAULT NULL COMMENT 'HTML 字节数',
-              `renderer_version` VARCHAR(64) DEFAULT NULL COMMENT 'HTML 渲染器版本',
-              `summary` VARCHAR(1024) DEFAULT NULL COMMENT '内容摘要',
-              `change_summary` VARCHAR(2048) DEFAULT NULL COMMENT '相对来源版本的变化摘要',
+              `source_version_id` BIGINT UNSIGNED DEFAULT NULL COMMENT 'Version this one was derived from',
+              `design_json` LONGTEXT NOT NULL COMMENT 'Versioned structured design data (single source of truth)',
+              `design_sha256` CHAR(64) NOT NULL COMMENT 'sha256 of design_json',
+              `html_oss_ref` VARCHAR(512) DEFAULT NULL COMMENT 'Object storage reference of the rendered HTML PRD',
+              `html_sha256` CHAR(64) DEFAULT NULL COMMENT 'sha256 of the HTML content',
+              `html_size` BIGINT DEFAULT NULL COMMENT 'HTML size in bytes',
+              `renderer_version` VARCHAR(64) DEFAULT NULL COMMENT 'HTML renderer version',
+              `summary` VARCHAR(1024) DEFAULT NULL COMMENT 'Content summary',
+              `change_summary` VARCHAR(2048) DEFAULT NULL COMMENT 'Change summary relative to the source version',
               `requirement_count` INT DEFAULT NULL,
               `open_question_count` INT DEFAULT NULL,
               `blocking_question_count` INT DEFAULT NULL,
-              `ai_session_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '产生该版本的生成任务',
+              `ai_session_id` BIGINT UNSIGNED DEFAULT NULL COMMENT 'Generation task that produced this version',
               `confirmed_by` BIGINT UNSIGNED DEFAULT NULL,
               `confirmed_at` DATETIME(3) DEFAULT NULL,
-              `confirmed_sha256` CHAR(64) DEFAULT NULL COMMENT '确认时绑定的内容摘要',
+              `confirmed_sha256` CHAR(64) DEFAULT NULL COMMENT 'Content digest bound at confirmation',
               `is_deleted` TINYINT NOT NULL DEFAULT 0,
               `deleted_at` DATETIME(3) DEFAULT NULL,
-              `version` INT NOT NULL DEFAULT 0 COMMENT '乐观并发版本',
+              `version` INT NOT NULL DEFAULT 0 COMMENT 'Optimistic concurrency version',
               `creator_id` BIGINT UNSIGNED DEFAULT NULL,
               `modifier_id` BIGINT UNSIGNED DEFAULT NULL,
               `gmt_create` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -91,22 +91,22 @@ public class PrdDesignSchemaBootstrap implements ApplicationRunner {
               UNIQUE KEY `uk_prd_version` (`workspace_id`, `design_id`, `version_no`),
               KEY `idx_prd_version_design` (`workspace_id`, `design_id`, `status`),
               KEY `idx_prd_version_session` (`workspace_id`, `ai_session_id`)
-            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='PRD 设计版本'
+            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='PRD design version'
             """;
 
     static final String CREATE_ACCEPTANCE_TABLE = """
             CREATE TABLE IF NOT EXISTS `prd_requirement_acceptance` (
               `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT '所属工作空间（行隔离）',
-              `workitem_id` BIGINT UNSIGNED NOT NULL COMMENT '所属工单',
-              `dispatch_id` BIGINT UNSIGNED NOT NULL COMMENT '产生该结果的交付',
-              `design_version_id` BIGINT UNSIGNED NOT NULL COMMENT '冻结的设计版本',
-              `requirement_key` VARCHAR(64) NOT NULL COMMENT '需求稳定编号',
+              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning workspace (row isolation)',
+              `workitem_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning work item',
+              `dispatch_id` BIGINT UNSIGNED NOT NULL COMMENT 'Delivery that produced this result',
+              `design_version_id` BIGINT UNSIGNED NOT NULL COMMENT 'Frozen design version',
+              `requirement_key` VARCHAR(64) NOT NULL COMMENT 'Stable requirement key',
               `implementation` VARCHAR(24) NOT NULL COMMENT 'IMPLEMENTED/PARTIAL/NOT_IMPLEMENTED',
               `verdict` VARCHAR(24) NOT NULL COMMENT 'PASSED/FAILED/NOT_VERIFIED/NOT_APPLICABLE',
               `note` VARCHAR(2048) DEFAULT NULL,
               `not_applicable_reason` VARCHAR(1024) DEFAULT NULL,
-              `evidence_json` JSON DEFAULT NULL COMMENT '证据引用：代码/MR/截图/测试/预览链接',
+              `evidence_json` JSON DEFAULT NULL COMMENT 'Evidence references: code/MR/screenshots/tests/preview links',
               `reported_at` DATETIME(3) DEFAULT NULL,
               `version` INT NOT NULL DEFAULT 0,
               `creator_id` BIGINT UNSIGNED DEFAULT NULL,
@@ -117,24 +117,24 @@ public class PrdDesignSchemaBootstrap implements ApplicationRunner {
               UNIQUE KEY `uk_prd_acceptance` (`workspace_id`, `dispatch_id`, `requirement_key`),
               KEY `idx_prd_acceptance_workitem` (`workspace_id`, `workitem_id`, `id`),
               KEY `idx_prd_acceptance_version` (`workspace_id`, `design_version_id`)
-            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='PRD 需求验收结果'
+            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='PRD requirement acceptance result'
             """;
 
     static final String CREATE_BINDING_TABLE = """
             CREATE TABLE IF NOT EXISTS `prd_delivery_binding` (
               `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT '所属工作空间（行隔离）',
-              `workitem_id` BIGINT UNSIGNED NOT NULL COMMENT '关联工单',
-              `dispatch_id` BIGINT UNSIGNED NOT NULL COMMENT '关联交付',
-              `design_id` BIGINT UNSIGNED NOT NULL COMMENT '设计聚合根',
-              `design_version_id` BIGINT UNSIGNED NOT NULL COMMENT '钉住的设计版本',
-              `version_no` INT NOT NULL COMMENT '钉住的版本序号',
-              `design_sha256` CHAR(64) NOT NULL COMMENT '钉住的内容摘要',
-              `html_sha256` CHAR(64) DEFAULT NULL COMMENT '钉住的 HTML 摘要',
-              `target_repo_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '目标仓库',
-              `target_profile_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '目标应用画像',
-              `target_app_root` VARCHAR(512) DEFAULT NULL COMMENT '目标应用根目录',
-              `target_commit_sha` VARCHAR(64) DEFAULT NULL COMMENT '探测提交',
+              `workspace_id` BIGINT UNSIGNED NOT NULL COMMENT 'Owning workspace (row isolation)',
+              `workitem_id` BIGINT UNSIGNED NOT NULL COMMENT 'Associated work item',
+              `dispatch_id` BIGINT UNSIGNED NOT NULL COMMENT 'Associated delivery',
+              `design_id` BIGINT UNSIGNED NOT NULL COMMENT 'Design aggregate root',
+              `design_version_id` BIGINT UNSIGNED NOT NULL COMMENT 'Pinned design version',
+              `version_no` INT NOT NULL COMMENT 'Pinned version number',
+              `design_sha256` CHAR(64) NOT NULL COMMENT 'Pinned content digest',
+              `html_sha256` CHAR(64) DEFAULT NULL COMMENT 'Pinned HTML digest',
+              `target_repo_id` BIGINT UNSIGNED DEFAULT NULL COMMENT 'Target repository',
+              `target_profile_id` BIGINT UNSIGNED DEFAULT NULL COMMENT 'Target app profile',
+              `target_app_root` VARCHAR(512) DEFAULT NULL COMMENT 'Target app root directory',
+              `target_commit_sha` VARCHAR(64) DEFAULT NULL COMMENT 'Probed commit',
               `version` INT NOT NULL DEFAULT 0,
               `creator_id` BIGINT UNSIGNED DEFAULT NULL,
               `modifier_id` BIGINT UNSIGNED DEFAULT NULL,
@@ -143,7 +143,7 @@ public class PrdDesignSchemaBootstrap implements ApplicationRunner {
               PRIMARY KEY (`id`),
               UNIQUE KEY `uk_prd_binding_dispatch` (`workspace_id`, `dispatch_id`),
               KEY `idx_prd_binding_workitem` (`workspace_id`, `workitem_id`, `id`)
-            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='PRD 交付冻结绑定'
+            ) ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='PRD delivery freeze binding'
             """;
 
     private final DataSource dataSource;

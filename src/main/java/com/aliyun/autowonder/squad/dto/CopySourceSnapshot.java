@@ -7,8 +7,8 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * 一次复制请求固定使用的源配置快照：只保留复制范围内的字段，
- * 排除仓库绑定、历史版本、审核信息、心跳与连接状态。
+ * Source configuration snapshot pinned for one copy request: keeps only the fields within the copy scope,
+ * excluding repository bindings, historical versions, review information, heartbeat and connection state.
  */
 public final class CopySourceSnapshot {
 
@@ -41,8 +41,8 @@ public final class CopySourceSnapshot {
     public List<String> missingDependencies() { return missingDependencies; }
 
     /**
-     * 源快照标识：源小队、成员在线版本、流程步骤、能力与执行器配置的规范化摘要，
-     * 用于审计本次复制固定的是哪一份源配置。
+     * Source snapshot reference: a normalized digest of the source squad, members' online versions, flow steps,
+     * capabilities and executor configuration, used to audit which source configuration this copy pinned.
      */
     public String snapshotRef() {
         StringBuilder material = new StringBuilder();

@@ -6,11 +6,11 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface WorkspaceCreationRequestDao {
 
-    /** 并发首写撞唯一键时抛 DuplicateKeyException，由调用方按幂等处理。 */
+    /** A concurrent first write that collides with the unique key throws DuplicateKeyException; the caller handles it idempotently. */
     int insertPending(@Param("userId") Long userId);
 
     WorkspaceCreationRequestDO findPendingByUser(@Param("userId") Long userId);
 
-    /** 结束待处理申请：只有仍处于待处理（pending_marker = 1）的记录会被更新。 */
+    /** Fulfills the pending request: only records still pending (pending_marker = 1) are updated. */
     int fulfillPendingByUser(@Param("userId") Long userId);
 }

@@ -69,7 +69,7 @@ class WorkitemClarificationConversationControllerTest {
         AutoWonderContext.destroy();
     }
 
-    /** S18：回答会改变会话状态并驱动 Agent 继续，必须要求 READ_WRITE。 */
+    /** S18: answering changes conversation state and drives the Agent to continue, so READ_WRITE is required. */
     @Test
     void replyElicitationRequiresReadWriteAccess() throws NoSuchMethodException {
         RequireWorkspaceAccess access = WorkitemClarificationConversationController.class
@@ -92,7 +92,7 @@ class WorkitemClarificationConversationControllerTest {
         verify(service).replyElicitation(1L, 10011L, 77L, "req-1", "accept", "{\"q0\":\"A\"}", 42L);
     }
 
-    /** AC-1 服务端链路：/latest 必须按当前工作空间委派给 Service，并原样返回 VO。 */
+    /** AC-1 server chain: /latest must delegate to the Service with the current workspace and return the VO verbatim. */
     @Test
     void latestDelegatesToServiceWithCurrentWorkspaceAndReturnsItsConversation() {
         ClarificationConversationVO vo = ClarificationConversationVO.builder()
@@ -108,7 +108,7 @@ class WorkitemClarificationConversationControllerTest {
         assertSame(vo, result.getData());
     }
 
-    /** 无会话时返回 data=null 而不是错误：前端据此区分「无记录」与「查询失败」。 */
+    /** With no conversation, return data=null instead of an error: the frontend uses this to distinguish "no record" from "query failed". */
     @Test
     void latestReturnsNullDataWhenWorkitemHasNoConversation() {
         when(service.getLatestConversation(1L, 10011L)).thenReturn(null);
@@ -119,7 +119,7 @@ class WorkitemClarificationConversationControllerTest {
         assertNull(result.getData());
     }
 
-    /** S15：按轮次取事件端点返回该轮全部事件，并先校验会话归属。 */
+    /** S15: the per-turn events endpoint returns all events of the turn and validates conversation ownership first. */
     @Test
     void turnEventsVerifiesOwnershipThenReturnsAllEventsOfThatTurn() throws Exception {
         AgentConversationTurnEventDO event = new AgentConversationTurnEventDO();
@@ -137,7 +137,7 @@ class WorkitemClarificationConversationControllerTest {
         assertEquals(event, ((List<?>) result.getData()).get(0));
     }
 
-    /** S16：不属于该工单的会话必须在取事件之前就被拒掉，别泄露别人的时间线。 */
+    /** S16: a conversation that does not belong to this work item must be rejected before fetching events; never leak someone else's timeline. */
     @Test
     void turnEventsRejectsConversationFromAnotherWorkitem() {
         doThrow(new IllegalArgumentException("conversation does not belong to this workitem"))
@@ -213,7 +213,7 @@ class WorkitemClarificationConversationControllerTest {
                 .getAnnotation(RequireWorkspaceAccess.class);
         assertNotNull(access);
         assertEquals(WorkspaceAccessLevel.READ_WRITE, access.value());
-        assertEquals("上传工单澄清附件", access.action());
+        assertEquals("upload Work item clarification attachments", access.action());
     }
 
     @Test
@@ -261,7 +261,7 @@ class WorkitemClarificationConversationControllerTest {
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         assertTrue(new String(response.getBody(), StandardCharsets.UTF_8)
-                .contains("附件不存在"));
+                .contains("Attachment not found"));
     }
 
     @Test

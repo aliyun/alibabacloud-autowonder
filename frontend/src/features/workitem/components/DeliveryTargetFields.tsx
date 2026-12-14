@@ -8,11 +8,11 @@ import './createFields.css';
 
 interface DeliveryTargetFieldsProps {
   form: FormInstance;
-  /** 交付弹窗必须选择小队与数字员工；工作台默认创建允许留空表示暂不指派。 */
+  /** The delivery modal must select a squad and an agent; workbench default creation allows leaving them blank to mean not assigning yet. */
   required: boolean;
 }
 
-/** 小队/数字员工选择联动，交付弹窗与工作台创建表单共用同一查询与校验来源。 */
+/** Squad/agent selection linkage; the delivery modal and the workbench create form share the same query and validation source. */
 export function DeliveryTargetFields({ form, required }: DeliveryTargetFieldsProps) {
   const { t } = useTranslation('workitem');
   const squadId = Form.useWatch('squadId', form);

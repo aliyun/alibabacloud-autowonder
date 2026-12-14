@@ -5,7 +5,7 @@
 
 .overview-meta-strip { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--aw-text-3); padding: 4px 0; }
 
-/* 原型 .btn.sm.ghost：透明底无边框，26px 高，hover 浅灰底不描边。 */
+/* Prototype .btn.sm.ghost: transparent background, no border, 26px tall; light gray background on hover, still borderless. */
 .overview-meta-strip .overview-refresh-btn.ant-btn {
   height: 26px;
   gap: 6px;
@@ -48,17 +48,17 @@
   overflow-wrap: anywhere;
 }
 
-/* 原型 .list-title-cell：标题列正文号字，其余列保持表格号字。 */
+/* Prototype .list-title-cell: the title column uses body-size text, the other columns keep table-size text. */
 .overview-table-card .ant-table-wrapper.ant-table-wrapper .ant-table-tbody > tr > td.overview-title-cell {
   font-size: 13px;
 }
 
-/* 原型 .dim：时间整列弱化色。 */
+/* Prototype .dim: the whole time column uses a muted color. */
 .overview-table-card .ant-table-wrapper.ant-table-wrapper .ant-table-tbody > tr > td.overview-time-cell {
   color: var(--aw-text-3);
 }
 
-/* 原型 .aw-table .mono / .dim：工单 ID 与需处理原因列。 */
+/* Prototype .aw-table .mono / .dim: the work item ID and reason columns. */
 .overview-table-card .overview-reason { color: var(--aw-text-3); }
 
 .overview-table-card .overview-cell-tag {
@@ -67,7 +67,7 @@
   overflow: hidden;
 }
 
-/* 原型修订：卡头标题下不加线、不加背景条，正文顶距归零，两张表格卡统一极简。 */
+/* Prototype revision: no line or background strip under the card-head title, zero top padding for the body; both table cards share the same minimal look. */
 .overview-table-card .aw-card-head { flex-wrap: wrap; border-bottom: none; }
 .overview-table-card .aw-card-body { padding-top: 0; }
 .overview-table-card .aw-card-title { min-width: 0; overflow-wrap: anywhere; }

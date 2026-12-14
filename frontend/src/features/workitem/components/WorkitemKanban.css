@@ -30,7 +30,7 @@
   font-size: 12px;
 }
 
-/* 原型 04 .kb-star：20×20、默认 text-3、hover 主色、已关注主色实心 */
+/* Prototype 04 .kb-star: 20×20, default text-3, hover primary color, watched = solid primary color */
 html .aw-kb-star.ant-btn.ant-btn {
   width: 20px;
   height: 20px;

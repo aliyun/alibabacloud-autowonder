@@ -51,7 +51,7 @@ public record ImRouteSnapshot(String provider, Long bindingId, String bindingMod
         try {
             return json.writeValueAsString(this);
         } catch (Exception e) {
-            throw new IllegalStateException("无法序列化路由快照", e);
+            throw new IllegalStateException("Failed to serialize the route snapshot", e);
         }
     }
 

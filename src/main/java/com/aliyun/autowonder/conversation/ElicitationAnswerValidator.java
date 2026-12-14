@@ -10,12 +10,14 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 会话问答的 schema 兜底：用户回传的 accept 载荷必须落在卡片声明的题目上，
- * 否则数字人会把「只答了一部分」当成完整答案继续执行。
+ * Schema fallback for conversation questions: the accept payload returned by the user must land on
+ * the questions declared by the card, otherwise the agent would treat "only partially answered" as a
+ * complete answer and keep executing.
  *
- * <p>口径对齐派发请求的 {@code DispatchRequestService#validateAnswer}（required、
- * 未知字段、类型），但会话卡片兼容更宽：没有 schema、schema 解析不出 properties，
- * 或含前端只能降级成 JSON 文本框的字段时，退回「仅校验是 JSON 对象」的历史行为。
+ * <p>The scope aligns with the dispatch request's {@code DispatchRequestService#validateAnswer}
+ * (required, unknown fields, types), but conversation cards are more permissive: with no schema, a
+ * schema whose properties cannot be parsed, or fields the frontend can only degrade to a JSON text
+ * box, fall back to the legacy "validate only that it is a JSON object" behavior.
  */
 final class ElicitationAnswerValidator {
 
@@ -57,15 +59,16 @@ final class ElicitationAnswerValidator {
         try {
             return JSON.parseObject(schemaJson);
         } catch (RuntimeException e) {
-            // 落库的 schema 读不出来时没有可依据的约束，退回仅对象校验。
+            // When the persisted schema cannot be read there is no constraint to rely on; fall back to object-only validation.
             return null;
         }
     }
 
     /**
-     * 只有整张卡片都能被前端的分步控件表达时才做严格校验。无法表达（object 等）
-     * 或数组没有可枚举选项的字段会降级成 JSON 文本框，回传内容按原 schema 展开，
-     * 与声明字段不再一一对应，此时不能按未知字段拒绝。
+     * Validate strictly only when the whole card can be expressed by the frontend's step-by-step
+     * controls. Fields that cannot be expressed (object, etc.) or arrays without enumerable options
+     * degrade to a JSON text box; the returned content then expands along the original schema and no
+     * longer maps one-to-one to the declared fields, so it must not be rejected as unknown fields.
      */
     private static JSONObject strictProperties(JSONObject schema) {
         JSONObject properties = schema == null ? null : schema.getJSONObject("properties");

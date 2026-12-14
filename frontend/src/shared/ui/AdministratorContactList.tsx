@@ -10,8 +10,9 @@ interface Props {
 }
 
 /**
- * 注册待审、待审登录与创建空间受限三处共用的联系人列表：
- * 每位管理员单独一项，昵称与邮箱同行；超出视口时列表区域内滚动。
+ * Contact list shared by registration-pending review, pending-review sign-in and restricted
+ * workspace creation: one item per administrator with nickname and email on the same row;
+ * the list scrolls within its area when it exceeds the viewport.
  */
 export function AdministratorContactList({ contacts, title, emptyText }: Props) {
   if (contacts.length === 0) {

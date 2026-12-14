@@ -57,9 +57,9 @@ class DebugLogDaoContractTest {
         String result = statement(xml, "updateOnResult");
         assertTrue(result.contains("WHERE id = #{id} AND status &lt;&gt; 'UPLOADED'"),
                 "result writeback must never regress an UPLOADED row (S9 monotonic guard;"
-                        + " FAILED→UPLOADED 补传仍允许)");
+                        + " FAILED→UPLOADED late uploads are still allowed)");
         assertTrue(result.contains("error_message = #{errorMessage}"),
-                "error_message stays unconditionally overwritten (UPLOADED 行可携带收尾注记)");
+                "error_message stays unconditionally overwritten (UPLOADED rows may carry a finalization note)");
         assertFalse(result.contains("<if test=\"errorMessage"),
                 "error_message must not gain an <if> guard");
 

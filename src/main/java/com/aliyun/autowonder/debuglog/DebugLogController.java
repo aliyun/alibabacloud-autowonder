@@ -16,10 +16,10 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-/** debug_log 只读查询（设计文档 §4.7），租户隔离沿用 AutoWonderContext 工作空间。 */
+/** Read-only debug_log queries (design doc §4.7); tenant isolation follows the AutoWonderContext workspace. */
 @RestController
 @RequestMapping("/api/debug-logs")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看 Debug 日志", actionKey = "access.action.view_debug_logs")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view Debug logs", actionKey = "access.action.view_debug_logs")
 public class DebugLogController {
 
     private final DebugLogService debugLogService;
@@ -43,7 +43,7 @@ public class DebugLogController {
             throw new BizException(ErrorCode.PARAM_INVALID);
         }
         if (source == ExecutionSourceType.SCHEDULED_TASK) {
-            // 定义本身不是可执行主体（与 DispatchService.enqueueSubject 同语义）
+            // The definition itself is not an executable subject (same semantics as DispatchService.enqueueSubject)
             throw new BizException(ErrorCode.PARAM_INVALID);
         }
         long workspaceId = currentWorkspaceId();

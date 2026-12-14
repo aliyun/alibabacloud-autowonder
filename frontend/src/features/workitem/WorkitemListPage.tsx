@@ -57,19 +57,19 @@ type ViewMode = WorkitemViewMode;
 type Scope = WorkitemListScope;
 type StatusCategory = WorkitemStatusCategory;
 
-/** 看板每列首屏加载条数，点「加载更多」按此步长递增 */
+/** Initial load count per dashboard column; clicking "Load more" increases by this step. */
 const KANBAN_COLUMN_PAGE_SIZE = 50;
 const ALL_STATUS_KEYS = STATUS_COLUMNS.map(col => col.key as StatusCategory);
 
 const SCOPE_STORAGE_KEY = 'autowonder.workitems.scope';
 const LEGACY_PENDING_KEY = 'autowonder.workitems.onlyMyPendingDecision';
 
-/** priorityMap 的 antd 色名 → StatusTag 色板键。 */
+/** antd color names from priorityMap → StatusTag palette keys. */
 const PRIORITY_TAG_COLOR: Record<string, StatusColorKey> = {
   red: 'red', orange: 'amber', blue: 'blue', default: 'gray',
 };
 
-/** 缺失值的占位符，语言无关。 */
+/** Placeholder for missing values; locale-independent. */
 const MISSING = '-';
 
 function readScopePreference(): Scope {
@@ -119,7 +119,7 @@ function creatorCellText(record: Workitem): string {
   return displayNameWithoutId(record.creatorDisplayName, record.creatorName) || '-';
 }
 
-/** 表头单行显示，禁止逐字换行；对齐遵循原型默认左对齐。 */
+/** Headers stay on one line with no per-character wrapping; alignment follows the prototype's default left alignment. */
 function withNowrapHeader(columns: ColumnsType<Workitem>): ColumnsType<Workitem> {
   return columns.map(column => ({ ...column, onHeaderCell: () => ({ style: { whiteSpace: 'nowrap' } }) }));
 }
@@ -220,7 +220,7 @@ export function WorkitemListPage() {
   const accessCommand = useAccessCommand();
   const kanbanTransition = useKanbanTransition();
   const [searchParams, setSearchParams] = useSearchParams();
-  // 地址栏是筛选条件的唯一数据源：分享链接与页面结果始终一致
+  // The address bar is the single source of truth for filter conditions: shared links and page results always agree
   const filters = useMemo(
     () => parseWorkitemListSearchParams(searchParams, readScopePreference()),
     [searchParams],
@@ -240,7 +240,7 @@ export function WorkitemListPage() {
     filtersRef.current = filters;
   }, [filters]);
 
-  // 筛选变更在 handler 内同步写回地址，避免依赖 Router transition 的提交时序
+  // Filter changes write back to the address synchronously inside the handler, avoiding reliance on the Router transition's commit timing
   const applyFilters = useCallback((patch: WorkitemListFilterPatch) => {
     const next = mergeWorkitemListFilters(filtersRef.current, patch);
     filtersRef.current = next;
@@ -249,7 +249,7 @@ export function WorkitemListPage() {
     setColumnSizes({});
   }, [setSearchParams]);
 
-  // 地址真正变化（前进/后退、手工改址或自身写回）时重置分页与列宽
+  // Reset pagination and column widths when the address actually changes (forward/back, manual edits, or our own write-back)
   const appliedSearchRef = useRef(searchParams.toString());
   useEffect(() => {
     const current = searchParams.toString();
@@ -261,8 +261,8 @@ export function WorkitemListPage() {
     setColumnSizes({});
   }, [searchParams]);
 
-  // 只在 URL 中对应值变化时回填输入框，避免覆盖用户尚未提交的输入；
-  // 标签按去空白后比较，保留用户输入框里的原始文本（提交时才 trim）。
+  // Backfill inputs only when the corresponding URL value changes, so unsubmitted user input is not overwritten;
+  // tags are compared after trimming whitespace, keeping the raw text in the user's input (trimmed only on submit).
   useEffect(() => {
     const next = keyword ?? '';
     setKeywordInput((prev) => (prev === next ? prev : next));
@@ -272,8 +272,8 @@ export function WorkitemListPage() {
     setTagInput((prev) => (prev.trim() === next ? prev : next));
   }, [tag]);
 
-  // 首屏把地址规范化为解析后的条件：补齐缺省 scope、丢弃非法值与未知参数，
-  // 保证复制出的地址与当前结果一致且可确定还原。
+  // On first load, normalize the address to the parsed conditions: fill in the default scope, drop invalid values and unknown parameters,
+  // so a copied address matches the current results and restores deterministically.
   const normalizedSearchRef = useRef(false);
   useEffect(() => {
     if (normalizedSearchRef.current) {
@@ -301,7 +301,7 @@ export function WorkitemListPage() {
     () => serializeTagConditions(advancedFilter.tagConditions),
     [advancedFilter.tagConditions],
   );
-  // 高级筛选与其他筛选条件以 AND 组合，表格与看板共用同一份查询条件
+  // Advanced filters combine with the other filter conditions via AND; the table and dashboard share the same query conditions
   const baseQuery = {
     workType,
     ...scopeToQuery(scope),
@@ -313,14 +313,14 @@ export function WorkitemListPage() {
     ...squadQuery,
   };
 
-  // 表格视图用全量分页查询；看板视图下只取 total 给页面标题用
+  // The table view uses the full paginated query; in the dashboard view only total is fetched for the page title
   const { data, isLoading } = useWorkitemList(
     { ...baseQuery, statusCategory, page: isKanban ? 1 : page, size: isKanban ? 1 : size },
   );
   const items = data?.list ?? [];
   const total = data?.total ?? 0;
 
-  // 看板每列各自带 statusCategory 去服务端查，列内容不再取决于全量列表的页码
+  // Each dashboard column queries the server with its own statusCategory; column content no longer depends on the full list's page number
   const visibleColumnKeys = statusCategory ? [statusCategory] : ALL_STATUS_KEYS;
   const kanbanColumns = useWorkitemKanbanColumns(
     baseQuery, visibleColumnKeys, columnSizes, KANBAN_COLUMN_PAGE_SIZE, isKanban,
@@ -352,7 +352,7 @@ export function WorkitemListPage() {
   const watchMutation = useToggleWatch();
   const queryClient = useQueryClient();
   const transitionMutation = useTransitionWorkitem();
-  // 只有在打开某一行的候选列表时才按需加载该行的模板，同一模板的工单共用 react-query 缓存
+  // Load a row's template on demand only when its candidate list is opened; work items sharing a template share the react-query cache
   const [transitionTarget, setTransitionTarget] = useState<Workitem | null>(null);
   const [pendingTransition, setPendingTransition] = useState<{ record: Workitem; node: StatusNode } | null>(null);
   const transitionTemplateId = transitionTarget?.templateId != null ? Number(transitionTarget.templateId) : null;
@@ -365,7 +365,7 @@ export function WorkitemListPage() {
       .filter((edge) => String(edge.fromNodeId) === String(transitionTarget?.statusNodeId))
       .map((edge) => String(edge.toNodeId)),
   ), [transitionTarget, transitionTemplate]);
-  // 候选口径与详情页一致：当前模板内除当前节点外的全部节点，推荐流转置顶
+  // Candidate scope matches the detail page: all nodes in the current template except the current one, with recommended transitions pinned to the top
   const transitionCandidates = useMemo(() => (transitionTemplate?.nodes ?? [])
     .filter((node) => String(node.id) !== String(transitionTarget?.statusNodeId))
     .sort((a, b) => Number(recommendedTransitionIds.has(String(b.id))) - Number(recommendedTransitionIds.has(String(a.id)))),
@@ -428,7 +428,7 @@ export function WorkitemListPage() {
           onSuccess: () => setPendingTransition(null),
           onError: (error) => {
             if ((error as ApiError).code === ErrorCodes.WORKITEM_VERSION_CONFLICT) {
-              // 版本冲突不写入，列表与行数据刷新后由用户重新选择目标状态
+              // On version conflict nothing is written; after the list and row data refresh, the user picks the target status again
               message.error(t('list.transitionVersionConflict'));
               void queryClient.invalidateQueries({ queryKey: ['workitems'] });
             } else {
@@ -605,8 +605,8 @@ export function WorkitemListPage() {
     setSize(nextSize);
   };
 
-  // 类型、状态与其它高级条件在同一弹窗内应用：一次写回全部条件，
-  // 应用创建者条件后顶部范围的「我的」类筛选不再有意义，统一回到「全部」。
+  // Type, status and other advanced conditions are applied in the same modal: all conditions are written back at once.
+  // Once a creator condition is applied, the "by me" scope filters at the top no longer make sense, so the scope resets to "All".
   const handleAdvancedFilterApply = (next: WorkitemAdvancedFilterDraft) => {
     const { workType: nextWorkType, statusCategory: nextStatusCategory, ...advancedFilterPatch } = next;
     const patch: WorkitemListFilterPatch = {
@@ -658,7 +658,7 @@ export function WorkitemListPage() {
   );
 
   return (
-    // 页面纵向填满 aw-content-frame：看板精确占据剩余高度，外层 frame 不再出现纵向滚动条（验收返修 14）
+    // The page fills aw-content-frame vertically: the dashboard takes exactly the remaining height so the outer frame no longer shows a vertical scrollbar (acceptance fix 14)
     <section className="aw-workitems-page">
       <PageHead
         title={t('list.title')}
@@ -686,7 +686,7 @@ export function WorkitemListPage() {
         }
       />
 
-      {/* 工具行（验收返修 2/3）：快速范围 Segmented 左对齐；搜索与筛选控件右对齐，搜索框在筛选下拉之前 */}
+      {/* Toolbar row (acceptance fixes 2/3): quick scope Segmented left-aligned; search and filter controls right-aligned, with the search box before the filter dropdown */}
       <Toolbar
         left={
           <Segmented
@@ -707,7 +707,7 @@ export function WorkitemListPage() {
             onChange={(event) => {
               const next = event.target.value;
               setKeywordInput(next);
-              // 清空输入框即撤销关键词条件，与回车提交保持同一语义
+              // Clearing the input removes the keyword condition, same semantics as submitting with Enter
               if (!next) {
                 applyFilters({ keyword: undefined });
               }

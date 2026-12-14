@@ -190,9 +190,9 @@ class ImNotificationWorkerSchedulerIsolationTest {
                 9L,
                 "USER",
                 3L,
-                "张三",
+                "Zhang San",
                 "rid-test",
-                "测试工单");
+                "Test work item");
     }
 
     private static UserImIdentityDO identity(String externalUserId) {
@@ -217,7 +217,7 @@ class ImNotificationWorkerSchedulerIsolationTest {
             properties.setMaxAttempts(3);
             when(contextResolver.resolve(org.mockito.ArgumentMatchers.any()))
                     .thenReturn(new ImNotificationMessageContext(
-                            "测试工作空间", "待处理", "https://test.example.com", 7L));
+                            "Test workspace", "New", "https://test.example.com", 7L));
             when(provider.provider()).thenReturn("DINGTALK");
             worker = new ImNotificationWorker(
                     queue,

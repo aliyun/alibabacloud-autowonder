@@ -37,7 +37,7 @@ class ScheduledTaskRunInteractionTest {
         doAnswer(i -> { ((WorkitemCommentDO) i.getArgument(0)).setId(9L); return null; }).when(comments).insert(any());
 
         var out = new ScheduledTaskRunCommentService(runs, comments)
-                .addAgentComment(1L, 77L, 20L, "分析完成");
+                .addAgentComment(1L, 77L, 20L, "Analysis complete");
 
         ArgumentCaptor<WorkitemCommentDO> captured = ArgumentCaptor.forClass(WorkitemCommentDO.class);
         verify(comments).insert(captured.capture());
@@ -71,7 +71,7 @@ class ScheduledTaskRunInteractionTest {
         ScheduledTaskRunCommentService service = new ScheduledTaskRunCommentService(runs, comments);
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
 
-        service.addAgentComment(1L, 77L, 20L, "@tester 请复核");
+        service.addAgentComment(1L, 77L, 20L, "@tester please review");
 
         verify(agents).findByExactName(1L, "tester");
         verify(comments).insert(any());
@@ -91,7 +91,7 @@ class ScheduledTaskRunInteractionTest {
         ScheduledTaskRunCommentService service = new ScheduledTaskRunCommentService(runs, comments);
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
 
-        service.addAgentComment(1L, 77L, 20L, "请复核", List.of(21L), List.of());
+        service.addAgentComment(1L, 77L, 20L, "Please review", List.of(21L), List.of());
 
         verify(comments).insert(any());
         verifyNoInteractions(mentions, guidance, agents);
@@ -109,7 +109,7 @@ class ScheduledTaskRunInteractionTest {
         ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
         ScheduledTaskRunDO run = new ScheduledTaskRunDO(); run.setId(77L); run.setWorkspaceId(1L);
         run.setExecutionSnapshotJson("{\"agentContexts\":[{\"agentId\":21,\"agentVersionId\":2}]}");
-        UserDO user = new UserDO(); user.setId(10000L); user.setUsername("caihe"); user.setNickname("蔡何");
+        UserDO user = new UserDO(); user.setId(10000L); user.setUsername("caihe"); user.setNickname("Cai He");
         WorkspaceMemberDO member = new WorkspaceMemberDO(); member.setStatus(0);
         when(runs.findById(1L, 77L)).thenReturn(run);
         doAnswer(i -> { ((WorkitemCommentDO) i.getArgument(0)).setId(9L); return null; }).when(comments).insert(any());
@@ -119,7 +119,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
         service.configureHumanMentions(users, members, null, events);
 
-        service.addAgentComment(1L, 77L, 20L, "分析完成", List.of(21L), List.of(10000L));
+        service.addAgentComment(1L, 77L, 20L, "Analysis complete", List.of(21L), List.of(10000L));
 
         ArgumentCaptor<WorkitemCommentMentionDO> mention = ArgumentCaptor.forClass(WorkitemCommentMentionDO.class);
         verify(mentions).insert(mention.capture());
@@ -144,7 +144,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
         service.configureHumanMentions(users, mock(WorkspaceMemberDao.class), null, mock(ApplicationEventPublisher.class));
 
-        service.addAgentComment(1L, 77L, 20L, "@蔡何 请查看", List.of(21L), List.of());
+        service.addAgentComment(1L, 77L, 20L, "@Cai He please take a look", List.of(21L), List.of());
 
         verify(comments).insert(any());
         verifyNoInteractions(mentions, guidance, users);
@@ -171,7 +171,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
         service.configureHumanMentions(users, members, null, events);
 
-        service.addAgentComment(1L, 77L, 20L, "@tester 请复核");
+        service.addAgentComment(1L, 77L, 20L, "@tester please review");
 
         verify(comments).insert(any());
         verifyNoInteractions(mentions, guidance, events);
@@ -194,7 +194,7 @@ class ScheduledTaskRunInteractionTest {
         ScheduledTaskRunCommentService service = new ScheduledTaskRunCommentService(runs, comments);
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
 
-        service.addHumanComment(1L, 77L, 10000L, "@tester 请复核");
+        service.addHumanComment(1L, 77L, 10000L, "@tester please review");
 
         ArgumentCaptor<WorkitemCommentMentionDO> mention = ArgumentCaptor.forClass(WorkitemCommentMentionDO.class);
         verify(mentions).insert(mention.capture());
@@ -226,7 +226,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
         service.configureHumanMentions(users, members, null, events);
 
-        service.addHumanComment(1L, 77L, 10000L, "@Bob 请查看");
+        service.addHumanComment(1L, 77L, 10000L, "@Bob please take a look");
 
         ArgumentCaptor<WorkitemCommentMentionDO> mention = ArgumentCaptor.forClass(WorkitemCommentMentionDO.class);
         verify(mentions).insert(mention.capture());
@@ -248,7 +248,7 @@ class ScheduledTaskRunInteractionTest {
         ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
         ScheduledTaskRunDO run = new ScheduledTaskRunDO(); run.setId(77L); run.setWorkspaceId(1L);
         run.setExecutionSnapshotJson("{\"agentContexts\":[{\"agentId\":21,\"agentVersionId\":2}]}");
-        UserDO user = new UserDO(); user.setId(10000L); user.setUsername("caihe"); user.setNickname("蔡何");
+        UserDO user = new UserDO(); user.setId(10000L); user.setUsername("caihe"); user.setNickname("Cai He");
         WorkspaceMemberDO member = new WorkspaceMemberDO(); member.setStatus(0);
         when(runs.findById(1L, 77L)).thenReturn(run);
         doAnswer(i -> { ((WorkitemCommentDO) i.getArgument(0)).setId(9L); return null; }).when(comments).insert(any());
@@ -258,7 +258,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
         service.configureHumanMentions(users, members, null, events);
 
-        service.addAgentComment(1L, 77L, 20L, "分析完成 @蔡何", List.of(), List.of(10000L));
+        service.addAgentComment(1L, 77L, 20L, "Analysis complete @Cai He", List.of(), List.of(10000L));
 
         ArgumentCaptor<WorkitemCommentMentionDO> mention = ArgumentCaptor.forClass(WorkitemCommentMentionDO.class);
         verify(mentions).insert(mention.capture());
@@ -266,7 +266,7 @@ class ScheduledTaskRunInteractionTest {
         assertEquals(77L, mention.getValue().getWorkitemId());
         assertEquals("HUMAN", mention.getValue().getTargetType());
         assertEquals(10000L, mention.getValue().getTargetRef());
-        assertEquals("蔡何", mention.getValue().getDisplayNameSnapshot());
+        assertEquals("Cai He", mention.getValue().getDisplayNameSnapshot());
         verify(events).publishEvent(any(WorkitemCommentMentionedEvent.class));
         verifyNoInteractions(guidance);
     }
@@ -291,7 +291,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureHumanMentions(users, members, null, events);
 
         assertThrows(BizException.class, () -> service.addAgentComment(1L, 77L, 20L,
-                "分析完成 @蔡何", List.of(), List.of(10000L)));
+                "Analysis complete @Cai He", List.of(), List.of(10000L)));
 
         verify(mentions, never()).insert(any());
         verifyNoInteractions(events, guidance);
@@ -313,7 +313,7 @@ class ScheduledTaskRunInteractionTest {
         ScheduledTaskRunCommentService service = new ScheduledTaskRunCommentService(runs, comments);
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
 
-        service.addHumanComment(1L, 77L, 10000L, "请复核失败日志", List.of(21L), List.of());
+        service.addHumanComment(1L, 77L, 10000L, "Please review the failure logs", List.of(21L), List.of());
 
         ArgumentCaptor<WorkitemCommentMentionDO> mention = ArgumentCaptor.forClass(WorkitemCommentMentionDO.class);
         verify(mentions).insert(mention.capture());
@@ -340,7 +340,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
 
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, () -> service.addHumanComment(
-                1L, 77L, 10000L, "请复核失败日志", List.of(22L), List.of()));
+                1L, 77L, 10000L, "Please review the failure logs", List.of(22L), List.of()));
         assertEquals("guidance target is not a frozen scheduled-run participant", failure.getMessage());
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
@@ -375,7 +375,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
         service.configureHumanMentions(users, members, null, events);
 
-        service.addHumanComment(1L, 77L, 10000L, "请复核失败日志 @Bob", List.of(20000L));
+        service.addHumanComment(1L, 77L, 10000L, "Please review the failure logs @Bob", List.of(20000L));
 
         ArgumentCaptor<WorkitemCommentMentionDO> mention = ArgumentCaptor.forClass(WorkitemCommentMentionDO.class);
         verify(mentions).insert(mention.capture());
@@ -400,7 +400,7 @@ class ScheduledTaskRunInteractionTest {
         ScheduledTaskRunCommentService service = new ScheduledTaskRunCommentService(runs, comments);
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
 
-        service.addHumanComment(1L, 77L, 10000L, "记录一下本次运行很顺利");
+        service.addHumanComment(1L, 77L, 10000L, "Just noting that this run went smoothly");
 
         verifyNoInteractions(guidance, mentions);
     }
@@ -417,18 +417,18 @@ class ScheduledTaskRunInteractionTest {
         ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
         ScheduledTaskRunDO run = new ScheduledTaskRunDO(); run.setId(77L); run.setWorkspaceId(1L);
         run.setExecutionSnapshotJson("{\"agentContexts\":[{\"agentId\":21,\"agentVersionId\":2}]}");
-        UserDO user = new UserDO(); user.setId(10000L); user.setUsername("caihe"); user.setNickname("蔡何");
+        UserDO user = new UserDO(); user.setId(10000L); user.setUsername("caihe"); user.setNickname("Cai He");
         WorkspaceMemberDO member = new WorkspaceMemberDO(); member.setStatus(0);
         when(runs.findById(1L, 77L)).thenReturn(run);
         doAnswer(i -> { ((WorkitemCommentDO) i.getArgument(0)).setId(9L); return null; }).when(comments).insert(any());
-        when(agents.findByExactName(1L, "蔡何")).thenReturn(List.of());
-        when(users.findByUsernameOrNickname("蔡何")).thenReturn(List.of(user));
+        when(agents.findByExactName(1L, "caihe")).thenReturn(List.of());
+        when(users.findByUsernameOrNickname("caihe")).thenReturn(List.of(user));
         when(members.findByWorkspaceAndUser(1L, 10000L)).thenReturn(member);
         ScheduledTaskRunCommentService service = new ScheduledTaskRunCommentService(runs, comments);
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
         service.configureHumanMentions(users, members, null, events);
 
-        service.addAgentComment(1L, 77L, 20L, "@蔡何 请查看");
+        service.addAgentComment(1L, 77L, 20L, "@caihe please take a look");
 
         ArgumentCaptor<WorkitemCommentMentionDO> mention = ArgumentCaptor.forClass(WorkitemCommentMentionDO.class);
         verify(mentions).insert(mention.capture());
@@ -456,12 +456,12 @@ class ScheduledTaskRunInteractionTest {
         doAnswer(i -> { new com.aliyun.autowonder.notification.InAppCommentMentionedListener(recipient.service)
                 .onMentioned(i.getArgument(0)); return null; }).when(events).publishEvent(any(WorkitemCommentMentionedEvent.class));
         service.addAgentComment(1L, 77L, 20L, "raw {0} <b>", List.of(), List.of(10L));
-        var task = new ScheduledTaskDO(); task.setName("定时任务运行 #77");
+        var task = new ScheduledTaskDO(); task.setName("Scheduled task run #77");
         when(tasks.findById(1L, 12L)).thenReturn(task);
         service.addAgentComment(1L, 77L, 20L, "raw {0} <b>", List.of(), List.of(10L));
         assertEquals(2, recipient.rows.size());
         verify(tasks, times(2)).findById(1L, 12L);
-        assertEquals("AGENT mentioned you in a run comment for Scheduled task “定时任务运行 #77”: raw {0} <b>", recipient.rows.get(1).getContent());
+        assertEquals("AGENT mentioned you in a run comment for Scheduled task “Scheduled task run #77”: raw {0} <b>", recipient.rows.get(1).getContent());
         assertEquals("AGENT mentioned you in a run comment for Scheduled task “Scheduled task run #77”: raw {0} <b>", recipient.rows.get(0).getContent());
     }
 
@@ -477,7 +477,7 @@ class ScheduledTaskRunInteractionTest {
         ScheduledTaskRunDO run = new ScheduledTaskRunDO(); run.setId(77L); run.setWorkspaceId(1L);
         run.setExecutionSnapshotJson("{\"agentContexts\":[{\"agentId\":21,\"agentVersionId\":2}]}");
         UserDO author = new UserDO(); author.setId(500L); author.setIsDeleted(1); author.setDeletedUsername("bob");
-        UserDO target = new UserDO(); target.setId(10000L); target.setUsername("caihe"); target.setNickname("蔡何");
+        UserDO target = new UserDO(); target.setId(10000L); target.setUsername("caihe"); target.setNickname("Cai He");
         when(runs.findById(1L, 77L)).thenReturn(run);
         doAnswer(i -> { ((WorkitemCommentDO) i.getArgument(0)).setId(9L); return null; }).when(comments).insert(any());
         when(users.findById(10000L)).thenReturn(target);
@@ -486,7 +486,7 @@ class ScheduledTaskRunInteractionTest {
         service.configureInteractions(mentions, guidance, agents, mock(RedisManager.class));
         service.configureHumanMentions(users, null, null, events);
 
-        service.addHumanComment(1L, 77L, 500L, "@蔡何 请复核", List.of(), List.of(10000L));
+        service.addHumanComment(1L, 77L, 500L, "@Cai He please review", List.of(), List.of(10000L));
 
         ArgumentCaptor<WorkitemCommentMentionedEvent> event = ArgumentCaptor.forClass(WorkitemCommentMentionedEvent.class);
         verify(events).publishEvent(event.capture());

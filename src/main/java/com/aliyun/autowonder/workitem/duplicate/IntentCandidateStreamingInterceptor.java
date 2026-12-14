@@ -22,9 +22,10 @@ import java.util.Locale;
 import java.util.Properties;
 
 /**
- * 同意图候选读取必须是真流式：Connector/J 只有 fetchSize=Integer.MIN_VALUE 才逐行拉取，
- * 否则驱动会先缓冲全部行。H2 等测试库拒绝负 fetchSize，因此只在 MySQL 连接上、
- * 只对候选扫描和工单进度扫描设置。
+ * Same-intent candidate reads must be truly streaming: Connector/J fetches row by row only with
+ * fetchSize=Integer.MIN_VALUE; otherwise the driver buffers all rows first. Test databases such as
+ * H2 reject negative fetchSize, so this is set only on MySQL connections and only for the candidate
+ * scan and the work item progress scan.
  */
 @Component
 @Intercepts({
@@ -55,7 +56,7 @@ public class IntentCandidateStreamingInterceptor implements Interceptor {
                 ((Statement) prepared).close();
                 throw ignored;
             }
-            // 设置失败不阻断查询：候选输入仍受应用字节上限与查询窗口保护。
+            // A failed setting does not block the query: candidate input is still protected by the application byte limit and query window.
             LOG.warn("duplicate intent streaming fetch size was not applied: {}", ignored.getMessage());
         }
         return prepared;
@@ -74,7 +75,7 @@ public class IntentCandidateStreamingInterceptor implements Interceptor {
     private static String mappedStatementId(Object target) {
         Object current = target;
         for (int depth = 0; depth < 5 && current != null; depth++) {
-            // 其他插件的 JDK 代理同样实现了 StatementHandler，必须先解包再读内部字段。
+            // JDK proxies from other plugins also implement StatementHandler; unwrap before reading internal fields.
             if (Proxy.isProxyClass(current.getClass())) {
                 current = pluginTarget(current);
                 continue;
@@ -92,7 +93,7 @@ public class IntentCandidateStreamingInterceptor implements Interceptor {
         return null;
     }
 
-    /** 其他 MyBatis 插件在外层时，target 是 Plugin 的 JDK 代理；逐层解包找到真实 handler。 */
+    /** When other MyBatis plugins wrap the outside, target is Plugin's JDK proxy; unwrap layer by layer to find the real handler. */
     private static Object pluginTarget(Object candidate) {
         if (!Proxy.isProxyClass(candidate.getClass())) {
             return null;

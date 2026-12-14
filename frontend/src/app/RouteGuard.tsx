@@ -17,7 +17,7 @@ export function RouteGuard({ children, requireWorkspace = true }: RouteGuardProp
   }
 
   if (requireWorkspace && !currentWorkspace) {
-    // 选择空间后要回到用户原本要访问的页面；认证入口自身不作为回跳目标，避免回到登录循环。
+    // After selecting a workspace, return to the page the user originally wanted; auth entries themselves are never redirect targets, avoiding a login loop.
     const blockedTarget = `${location.pathname}${location.search}${location.hash}`;
     const search = isAuthEntryPath(blockedTarget)
       ? ''

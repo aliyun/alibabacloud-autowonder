@@ -18,11 +18,11 @@ const record: AuditLog = {
   riskLevel: 'high',
   actorId: 7,
   actorType: 'HUMAN',
-  actorName: '张三',
+  actorName: 'Zhang San',
   targetType: 'workitem',
   targetId: 42,
   detail: null,
-  detailJson: '{"triggerType":"EVENT","triggerSource":"USER_CLICK","eventType":"workitem.delete","message":"删除工单 aone#123"}',
+  detailJson: '{"triggerType":"EVENT","triggerSource":"USER_CLICK","eventType":"workitem.delete","message":"Deleted work item aone#123"}',
   gmtCreate: '2026-07-01T10:11:12',
 };
 
@@ -68,22 +68,22 @@ describe('AuditLogPage v2 locale boundary', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByText('当前筛选 23 条')).toBeInTheDocument();
-    expect(screen.getByText('审计日志')).toBeInTheDocument();
-    expect(await screen.findByText(/工作空间内人工与数字员工的操作留痕/)).toBeInTheDocument();
-    for (const name of ['时间', '操作人', '模块 / 操作', '风险', '对象', '触发 / 事件', '摘要']) {
+    expect(await screen.findByText('23 records in current filter')).toBeInTheDocument();
+    expect(screen.getByText('Audit logs')).toBeInTheDocument();
+    expect(await screen.findByText(/Audit trail of human and digital-worker operations in this workspace/)).toBeInTheDocument();
+    for (const name of ['Time', 'Actor', 'Module / Action', 'Risk', 'Target', 'Trigger / Event', 'Summary']) {
       expect(screen.getAllByText(name).length).toBeGreaterThan(0);
     }
-    expect(screen.getByText('共 23 条')).toBeInTheDocument();
-    expect(screen.getByText('工单')).toBeInTheDocument();
-    expect(screen.getByText('高危')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('搜索详情关键词')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('开始日期')).toBeInTheDocument();
-    expect(screen.getByText('全部模块')).toBeInTheDocument();
+    expect(screen.getByText('23 records')).toBeInTheDocument();
+    expect(screen.getByText('Work item')).toBeInTheDocument();
+    expect(screen.getByText('High')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search detail keywords')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Start date')).toBeInTheDocument();
+    expect(screen.getByText('All modules')).toBeInTheDocument();
 
-    await user.click(screen.getByText('张三'));
+    await user.click(screen.getByText('Zhang San'));
     const dialog = await screen.findByRole('dialog');
-    const full = within(dialog).getByRole('region', { name: '完整记录' });
+    const full = within(dialog).getByRole('region', { name: 'Full record' });
     const json = full.querySelector('code')?.textContent;
     expect(json).toBe(JSON.stringify(record, null, 2));
     const frozen = [...requests];
@@ -113,15 +113,16 @@ describe('AuditLogPage v2 locale boundary', () => {
     expect(within(dialog).getByRole('region', { name: 'Full record' }).querySelector('code')?.textContent).toBe(json);
 
     await language('zh-CN');
-    expect(screen.getByText('当前筛选 23 条')).toBeInTheDocument();
-    expect(within(dialog).getByRole('region', { name: '完整记录' }).querySelector('code')?.textContent).toBe(json);
+    expect(screen.getByText('23 records in current filter')).toBeInTheDocument();
+    expect(within(dialog).getByRole('region', { name: 'Full record' }).querySelector('code')?.textContent).toBe(json);
   });
 
   it.each([0, 1, 2])('renders the count chip plural for %i records in both languages', async (count) => {
     stubAudit(count === 0 ? [] : [record], count);
     renderPage();
 
-    expect(await screen.findByText(`当前筛选 ${count} 条`)).toBeInTheDocument();
+    // zh-CN only defines the _other plural category, so the chip stays plural for one before switching to en-US.
+    expect(await screen.findByText(`${count} records in current filter`)).toBeInTheDocument();
     await language('en-US');
     expect(screen.getByText(count === 1 ? '1 record in current filter' : `${count} records in current filter`)).toBeInTheDocument();
   });
@@ -133,7 +134,7 @@ describe('AuditLogPage v2 locale boundary', () => {
     );
     renderPage();
 
-    expect(await screen.findByText('审计日志加载失败，请稍后重试')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load audit logs. Please try again later')).toBeInTheDocument();
     await language('en-US');
     expect(screen.getByText('Failed to load audit logs. Please try again later')).toBeInTheDocument();
   });

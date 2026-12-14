@@ -8,7 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-/** 定时任务只做兜底与保留期清理，任何一轮失败都不能让后续调度停摆。 */
+/** The scheduled task only does fallback work and retention cleanup; a failure in any round must never stall subsequent scheduling. */
 class SquadWorkflowRecoveryTaskTest {
 
     private SquadWorkflowService workflowService;

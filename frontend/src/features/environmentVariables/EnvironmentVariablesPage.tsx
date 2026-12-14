@@ -134,7 +134,7 @@ export function EnvironmentVariablesPage() {
     });
   };
 
-  // 弹窗内容按需挂载，首帧 setFieldsValue 会早于 Form 注册而丢失；改用 initialValues 回填。
+  // Modal content mounts on demand, so a first-frame setFieldsValue runs before the Form registers and is lost; use initialValues to backfill instead.
   const initialValues: VariableFormValues = editing && editing !== 'create'
     ? { name: editing.name, description: editing.description ?? '', value: '', replaceValue: false }
     : EMPTY_FORM_VALUES;
@@ -189,7 +189,7 @@ export function EnvironmentVariablesPage() {
           name: values.name,
           value: preset ? (values.value ?? '').trim() : values.value ?? '',
           description: values.description,
-          // 用户未改写预置说明时才声明来源；改写后按自定义内容保存。
+          // Declare the preset source only while the user has not rewritten the preset description; once rewritten, save it as custom content.
           presetKey: preset && !descriptionEdited ? preset.key : undefined,
         });
         if (!stillAuthorizedForFormWorkspace()) {

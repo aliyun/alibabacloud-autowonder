@@ -11,11 +11,11 @@ public class ConversationEventDisplayDO {
     public static final String STATUS_READY = "READY";
     public static final String STATUS_FAILED = "FAILED";
 
-    /** 实时新事件：当前活动轮次优先，不与历史积压争抢调度。 */
+    /** Realtime new events: the currently active turn takes priority and does not compete with the history backlog for scheduling. */
     public static final String CLASS_REALTIME = "REALTIME";
-    /** 用户正在阅读的轮次：受限交互优先级，高于后台回填。 */
+    /** The turn the user is reading: bounded interactive priority, above background backfill. */
     public static final String CLASS_INTERACTIVE = "INTERACTIVE";
-    /** 后台批量回填：最低优先级，只在自身预算内推进。 */
+    /** Background batch backfill: lowest priority, advances only within its own budget. */
     public static final String CLASS_HISTORY = "HISTORY";
 
     private Long id;

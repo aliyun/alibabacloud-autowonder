@@ -6,10 +6,11 @@ export interface WorkitemOwningWorkspace {
 }
 
 /**
- * 从 13023（工单属于其他项目）错误载荷解析归属项目。
+ * Parse the owning project from the 13023 (work item belongs to another project) error payload.
  *
- * 服务端只在用户对归属项目仍有权限时才下发该码与载荷；载荷缺失、类型非法时返回 null，
- * 调用方回退到普通「工单不存在」错误态，不猜测目标项目。
+ * The server only sends this code and payload when the user still has access to the owning project;
+ * returns null when the payload is missing or has invalid types. The caller falls back to the generic
+ * "work item not found" error state and does not guess the target project.
  */
 export function readWorkitemOwningWorkspace(error: unknown): WorkitemOwningWorkspace | null {
   if (!(error instanceof ApiError) || error.code !== ErrorCodes.WORKITEM_IN_OTHER_WORKSPACE) {

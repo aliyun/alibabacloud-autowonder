@@ -38,8 +38,9 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 会话 MCP 令牌是平台管家对话的唯一身份出口：它必须始终代表会话 Owner 本人，
- * 且任何篡改、过期、跨用户重放、跨租户查询都要以同一个未授权错误失败。
+ * The conversation MCP token is the only identity outlet of the platform Chief conversation: it
+ * must always act as the conversation owner personally, and any tampering, expiry, cross-user
+ * replay, or cross-tenant lookup must fail with the same unauthorized error.
  */
 class ConversationMcpTokenServiceTest {
     private static final long TENANT_ID = 10002L;
@@ -144,7 +145,7 @@ class ConversationMcpTokenServiceTest {
         assertEquals(TENANT_ID, principal.workspaceId());
         assertEquals(OWNER_ID, principal.userId());
         assertEquals(CONVERSATION_ID, principal.tokenId());
-        // 平台会话令牌只有只读上限，通用写工具走不通。
+        // Platform conversation tokens have a read-only ceiling; generic write tools cannot pass.
         assertEquals(WorkspaceAccessLevel.READ_ONLY, principal.accessLevel());
         assertEquals(McpAccessTokenService.CredentialType.CONVERSATION, principal.credentialType());
         assertTrue(principal.isWorkspaceScoped());
@@ -158,7 +159,7 @@ class ConversationMcpTokenServiceTest {
         WorkspaceAccessLevel ceiling =
                 tokens.authenticate(tokens.issue(row, OWNER_ID)).accessLevel();
 
-        // 闸门比对的是级别而不是令牌来源，所以只读上限代表谁本人都抬不动写权限。
+        // The gate compares levels, not token origin, so a read-only ceiling cannot be elevated to write permission no matter whom it represents.
         assertTrue(ceiling.allows(WorkspaceAccessLevel.READ_ONLY));
         assertFalse(ceiling.allows(WorkspaceAccessLevel.READ_WRITE));
         assertFalse(ceiling.allows(WorkspaceAccessLevel.ADMIN));
@@ -171,7 +172,7 @@ class ConversationMcpTokenServiceTest {
 
         McpAccessTokenService.Principal principal = tokens.authenticate(tokens.issue(row, OWNER_ID));
 
-        // 后台一次性检测只判断文本：令牌封顶只读，且不因缺少 Owner 而失效。
+        // The background one-shot check only judges text: the token is capped at read-only and does not become invalid for lacking an owner.
         assertEquals(WorkspaceAccessLevel.READ_ONLY, principal.accessLevel());
         assertEquals(OWNER_ID, principal.userId());
     }
@@ -191,7 +192,7 @@ class ConversationMcpTokenServiceTest {
             McpAccessTokenService.Principal principal =
                     tokens.authenticate(tokens.issue(row, INTRUDER_ID));
 
-            // 澄清会话要能上传确认稿并推进工单状态，对它降权会直接弄坏既有能力。
+            // Clarification conversations must be able to upload the confirmed draft and advance the work item status; downgrading them would break existing capability outright.
             assertEquals(WorkspaceAccessLevel.READ_WRITE, principal.accessLevel(), channel);
         }
     }
@@ -206,7 +207,7 @@ class ConversationMcpTokenServiceTest {
         McpAccessTokenService.Principal principal =
                 tokens.authenticate(tokens.issue(row, OWNER_ID));
         assertEquals(OWNER_ID, principal.userId());
-        // 工作流分析只允许提交图谱，不应携带项目写权限。
+        // Workflow analysis may only submit the diagram; it must not carry project write permission.
         assertEquals(WorkspaceAccessLevel.READ_ONLY, principal.accessLevel());
     }
 
@@ -249,7 +250,7 @@ class ConversationMcpTokenServiceTest {
     void authenticateRejectsATokenWhoseOwnerClaimWasRewritten() {
         AgentConversationDO row = platformConversation(OWNER_ID);
         stub(row);
-        // 入侵者手里有一枚签名合法但 uid 是自己的令牌，试图把 uid 改成 Owner。
+        // The intruder holds a validly signed token whose uid is their own, and tries to rewrite the uid to the owner.
         String stolen = ConversationMcpTokenService.PREFIX + jwtService.signConversation(
                 INTRUDER_ID, TENANT_ID, "conversation-mcp", CONVERSATION_ID,
                 AGENT_ID, AGENT_VERSION_ID, 3600L);
@@ -282,7 +283,7 @@ class ConversationMcpTokenServiceTest {
     void authenticateRejectsTheOlderScopedTokenThatCarriesNoAgentBinding() {
         AgentConversationDO row = platformConversation(OWNER_ID);
         stub(row);
-        // 旧格式仍然能签出合法签名，但没有 agent 绑定，不能被当作会话令牌降级使用。
+        // The old format can still be signed validly, but it has no agent binding and must not be usable as a downgraded conversation token.
         String legacy = ConversationMcpTokenService.PREFIX + jwtService.signScoped(
                 OWNER_ID, TENANT_ID, "conversation-mcp", CONVERSATION_ID, 24 * 60 * 60L);
 
@@ -302,8 +303,9 @@ class ConversationMcpTokenServiceTest {
     }
 
     /**
-     * 非轮次（会话）令牌分支：读取会话的依赖异常属于服务端故障，不能伪装成凭据失效；
-     * 依赖恢复后同一枚 token 仍然可用。
+     * Non-turn (conversation) token branch: a dependency exception while reading the conversation is
+     * a server-side failure and must not masquerade as credential expiry; once the dependency
+     * recovers, the same token still works.
      */
     @Test
     void conversationReadFailureIsADependencyErrorNotACredentialRejection() {
@@ -319,7 +321,7 @@ class ConversationMcpTokenServiceTest {
         assertFalse(failure.getMessage().contains(ErrorCode.UNAUTHORIZED.getMessage()));
         assertFalse(failure.getMessage().contains(token));
 
-        // 用 doReturn 恢复 throwing stub，避免 when 再次触发异常。
+        // Restore the throwing stub with doReturn so when does not trigger the exception again.
         doReturn(row).when(conversationDao).findById(TENANT_ID, CONVERSATION_ID);
         assertEquals(OWNER_ID, tokens.authenticate(token).userId());
     }
@@ -331,7 +333,7 @@ class ConversationMcpTokenServiceTest {
 
         assertUnauthorized(() -> tokens.authenticate(token));
 
-        // 会话必须按令牌里的租户查找，另一个租户下的同号会话永远查不到。
+        // The conversation must be looked up in the token's tenant; a same-id conversation in another tenant can never be found.
         verify(conversationDao).findById(TENANT_ID, CONVERSATION_ID);
         verifyNoMoreInteractions(conversationDao);
     }
@@ -352,7 +354,7 @@ class ConversationMcpTokenServiceTest {
 
     @Test
     void authenticateRejectsCrossUserReplayOfAnOwnersToken() {
-        // 入侵者先在自己的遗留渠道会话上拿到一枚合法令牌，再拿它去访问 Owner 的平台会话。
+        // The intruder first obtains a valid token on their own legacy-channel conversation, then uses it to access the owner's platform conversation.
         AgentConversationDO row = conversation("DINGTALK", null);
         String stolen = tokens.issue(row, INTRUDER_ID);
         row.setChannel(PlatformConversationChannel.CHANNEL);
@@ -399,7 +401,7 @@ class ConversationMcpTokenServiceTest {
                     assertThrows(BizException.class, () -> tokens.authenticate(candidate));
             assertEquals(ErrorCode.UNAUTHORIZED.getCode(), exception.getCode());
             assertEquals(ErrorCode.UNAUTHORIZED.getMessage(), exception.getMessage());
-            assertNull(exception.getCause(), "内部失败原因不能挂到异常链上");
+            assertNull(exception.getCause(), "the internal failure reason must not be attached to the exception chain");
         }
     }
 
@@ -438,7 +440,7 @@ class ConversationMcpTokenServiceTest {
     }
 
     /**
-     * 只改声明不重签名，用来验证令牌内容确实受签名保护。
+     * Rewrites a claim without re-signing, to verify the token content is genuinely protected by the signature.
      */
     private static String rewriteClaim(String token, String claim, long value) {
         String[] parts = jwtSegments(token);

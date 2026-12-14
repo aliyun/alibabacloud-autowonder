@@ -36,7 +36,7 @@ import { WorkspaceBackgroundModal } from './WorkspaceBackgroundModal';
 import { WorkspaceFormFields, type WorkspaceFormValues } from './WorkspaceFormFields';
 import './workspaceLifecycle.css';
 
-/** 只恢复站内安全路径；外部地址、协议相对地址与认证入口一律丢弃并回退默认首页。 */
+/** Only restore safe in-app paths; external addresses, protocol-relative addresses, and auth entries are all discarded and fall back to the default home page. */
 function safeReturnTo(value: string | null): string | null {
   const safe = sanitizeReturnPath(value);
   return safe && !isAuthEntryPath(safe) ? safe : null;
@@ -64,7 +64,7 @@ export function WorkspaceSelectPage() {
   useLocalizedValidation(form, showCreateForm);
   const [deniedContacts, setDeniedContacts] = useState<AdministratorContact[] | null>(null);
   const [requesting, setRequesting] = useState(false);
-  // 能力查询按当前账号隔离；点击创建卡时重新校验，不使用登录时缓存做最终判断。
+  // Capability queries are isolated per current account; re-validate when the create card is clicked, and do not use the login-time cache for the final decision.
   const permissionQuery = useQuery({
     queryKey: ['workspace-creation-permission', user?.id ?? null],
     queryFn: async () => {
@@ -87,15 +87,15 @@ export function WorkspaceSelectPage() {
   });
   const backgroundTarget = workspaces?.find(workspace => workspace.id === backgroundTargetId) ?? null;
 
-  // 入口可见性只影响 Tab 是否出现，安全边界在服务端（非管理员调用接口返回 403）。
+  // Entry visibility only affects whether the tab appears; the security boundary is on the server (non-admin API calls return 403).
   const canSeeDashboard = user?.isAdmin === true
     || (workspaces ?? []).some((workspace) => workspace.canManage === true);
   const requestedTab = searchParams.get('tab')
     ?? (location.pathname === '/workspaces/dashboard' ? 'dashboard' : 'mine');
   const knownTab = requestedTab === 'all' || requestedTab === 'dashboard' ? requestedTab : 'mine';
-  // 无管理权限却直接访问看板路径时展示无权限空态，不再静默回落到「我的工作空间」。
+  // When accessing the dashboard path directly without admin permission, show the no-permission empty state instead of silently falling back to "My workspaces".
   const dashboardDenied = knownTab === 'dashboard' && workspaces !== undefined && !canSeeDashboard;
-  // 列表未加载完成前先停留在「我的工作空间」，避免无权限判定尚未成立时提前挂载看板请求。
+  // Stay on "My workspaces" until the list finishes loading, to avoid mounting dashboard requests before the no-permission decision is established.
   const activeTab = knownTab === 'dashboard' && workspaces === undefined ? 'mine' : knownTab;
 
   const handleSwitch = (workspace: WorkspaceInfo, destination: string = '/') =>
@@ -128,7 +128,7 @@ export function WorkspaceSelectPage() {
       await refetch();
       await handleSwitch(resp.data);
     } catch (e) {
-      // 页面打开后撤权或直接调用接口：服务端拒绝并返回管理员联系方式，展示同款受限弹窗。
+      // Permission revoked after the page opened, or a direct API call: the server rejects and returns administrator contacts; show the same restricted dialog.
       if (e instanceof ApiError && e.code === ErrorCodes.WORKSPACE_CREATION_PERMISSION_DENIED) {
         setShowCreateForm(false);
         setDeniedContacts(readAdministratorContacts(e.data));
@@ -151,7 +151,7 @@ export function WorkspaceSelectPage() {
       setShowCreateForm(true);
       return;
     }
-    // 联系人只在这次显式拒绝探测中下发，普通能力查询不暴露管理员联系方式。
+    // Contacts are only delivered in this explicit denial probe; ordinary capability queries do not expose administrator contacts.
     try {
       const resp = await apiClient.get<{ administratorContacts: AdministratorContact[] | null }>(
         '/api/workspaces/creation-requests/me',
@@ -186,7 +186,7 @@ export function WorkspaceSelectPage() {
     disabled: permissionQuery.data?.pending,
   };
   const createWorkspaceCard = (
-    // 创建弹窗打开时把背后的创建卡从无障碍树中移除，避免与弹窗「创建」按钮重名。
+    // When the create dialog opens, remove the create card behind it from the accessibility tree to avoid a duplicate name with the dialog's "Create" button.
     <div className="ws-new-wrap" aria-hidden={showCreateForm || undefined}>
       <button type="button" data-testid="workspace-create-card"
         className={workspaces?.length === 0 ? 'ws-new ws-new--full' : 'ws-new'}
@@ -270,7 +270,7 @@ export function WorkspaceSelectPage() {
           ]}
         />}
         <Modal className="ws-modal" width={520} centered styles={{ mask: { backgroundColor: 'rgba(0,0,0,.45)' } }} title={t('workspace.createTitle')}
-          // 原型用原生 dialog，关闭后不把焦点还给「新建」卡片；antd 默认还原会留下 :focus-visible 主题色描边。
+          // The prototype uses a native dialog and does not return focus to the "Create" card after closing; antd's default focus restoration leaves a :focus-visible themed outline.
           focusTriggerAfterClose={false}
           open={showCreateForm} okText={t('action.create')} cancelText={t('action.cancel')}
           confirmLoading={creating} onOk={() => form.submit()}

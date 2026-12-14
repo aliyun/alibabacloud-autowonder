@@ -62,14 +62,14 @@
   gap: 16px;
 }
 
-/* 群聊卡表单在容器内独立成段；与 .aw-channel-section 共用同一 16px 节奏。 */
+/* The group-chat card form is a standalone section inside the container; it shares the same 16px rhythm as .aw-channel-section. */
 .aw-platform-group-content > form {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-/* Card 标题旁的状态标签行（对齐原型 panel-head + config-tags）。 */
+/* Status tag row next to the Card title (aligned with prototype panel-head + config-tags). */
 .aw-config-card-title {
   display: flex;
   align-items: center;
@@ -94,7 +94,7 @@
   flex-wrap: wrap;
 }
 
-/* 原型 config-check：开关与文字同行（gap 8），f-help 提示 11px/text-3 在下方；行距由父容器 gap 统一。 */
+/* Prototype config-check: switch and text on the same line (gap 8), f-help hint at 11px/text-3 below; line spacing is unified by the parent container gap. */
 .aw-config-check-row .aw-config-check {
   display: inline-flex;
   align-items: center;
@@ -112,7 +112,7 @@
   color: var(--aw-text-3);
 }
 
-/* Chrome 会把保存的登录凭据注入首个用户名+密码对；隐藏诱饵先行吸收，真实凭据保持空白。 */
+/* Chrome injects saved login credentials into the first username+password pair; hidden decoys absorb them first so the real credentials stay blank. */
 .aw-autofill-decoy {
   position: absolute;
   width: 1px;

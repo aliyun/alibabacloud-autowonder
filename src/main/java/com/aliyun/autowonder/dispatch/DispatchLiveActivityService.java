@@ -370,58 +370,58 @@ public class DispatchLiveActivityService {
     static String label(String actionType, String eventType) {
         String type = eventType == null ? "" : eventType.toLowerCase(Locale.ROOT);
         return switch (actionType) {
-            case "CONTEXT_PREPARE" -> SystemMessages.render("dispatch.activity.context", new Object[0], "准备任务包与上下文");
-            case "REPO_PREPARE" -> SystemMessages.render("dispatch.activity.repo", new Object[0], "准备工作仓库");
+            case "CONTEXT_PREPARE" -> SystemMessages.render("dispatch.activity.context", new Object[0], "Prepare task package and context");
+            case "REPO_PREPARE" -> SystemMessages.render("dispatch.activity.repo", new Object[0], "Prepare working repository");
             case "SDLC_STEP" -> switch (type) {
-                case "step.gate_started" -> SystemMessages.render("dispatch.activity.gate_start", new Object[0], "开始校验");
-                case "step.gate_finished" -> SystemMessages.render("dispatch.activity.gate_end", new Object[0], "校验完成");
-                case "step.fix_required" -> SystemMessages.render("dispatch.activity.fix", new Object[0], "需要修复");
-                case "step.failed" -> SystemMessages.render("dispatch.activity.step_failed", new Object[0], "步骤执行失败");
-                case "completion_requested" -> SystemMessages.render("dispatch.activity.completion", new Object[0], "请求完成校验");
-                default -> type.endsWith(".started") ? SystemMessages.render("dispatch.activity.step_start", new Object[0], "开始 SDLC 步骤") : SystemMessages.render("dispatch.activity.step_update", new Object[0], "SDLC 步骤更新");
+                case "step.gate_started" -> SystemMessages.render("dispatch.activity.gate_start", new Object[0], "Start validation");
+                case "step.gate_finished" -> SystemMessages.render("dispatch.activity.gate_end", new Object[0], "Validation completed");
+                case "step.fix_required" -> SystemMessages.render("dispatch.activity.fix", new Object[0], "Fix required");
+                case "step.failed" -> SystemMessages.render("dispatch.activity.step_failed", new Object[0], "Step execution failed");
+                case "completion_requested" -> SystemMessages.render("dispatch.activity.completion", new Object[0], "Request completion validation");
+                default -> type.endsWith(".started") ? SystemMessages.render("dispatch.activity.step_start", new Object[0], "Start SDLC step") : SystemMessages.render("dispatch.activity.step_update", new Object[0], "SDLC step update");
             };
             case "DISPATCH" -> switch (type) {
-                case "dispatch.started" -> SystemMessages.render("dispatch.activity.dispatch_start", new Object[0], "开始执行");
-                case "dispatch.completed" -> SystemMessages.render("dispatch.activity.dispatch_end", new Object[0], "执行完成");
-                case "dispatch.failed" -> SystemMessages.render("dispatch.activity.dispatch_failed", new Object[0], "执行失败");
-                case "dispatch.paused" -> SystemMessages.render("dispatch.activity.dispatch_paused", new Object[0], "执行已暂停");
-                case "dispatch.resumed" -> SystemMessages.render("dispatch.activity.dispatch_resumed", new Object[0], "执行已恢复");
-                default -> SystemMessages.render("dispatch.activity.dispatch_update", new Object[0], "调度状态更新");
+                case "dispatch.started" -> SystemMessages.render("dispatch.activity.dispatch_start", new Object[0], "Start execution");
+                case "dispatch.completed" -> SystemMessages.render("dispatch.activity.dispatch_end", new Object[0], "Execution completed");
+                case "dispatch.failed" -> SystemMessages.render("dispatch.activity.dispatch_failed", new Object[0], "Execution failed");
+                case "dispatch.paused" -> SystemMessages.render("dispatch.activity.dispatch_paused", new Object[0], "Execution paused");
+                case "dispatch.resumed" -> SystemMessages.render("dispatch.activity.dispatch_resumed", new Object[0], "Execution resumed");
+                default -> SystemMessages.render("dispatch.activity.dispatch_update", new Object[0], "Dispatch status update");
             };
             case "HANDOFF" -> switch (type) {
-                case "handoff.submitted" -> SystemMessages.render("dispatch.activity.handoff_submitted", new Object[0], "已提交交接");
-                case "handoff.accepted" -> SystemMessages.render("dispatch.activity.handoff_accepted", new Object[0], "交接已接收");
-                default -> SystemMessages.render("dispatch.activity.handoff", new Object[0], "交接处理");
+                case "handoff.submitted" -> SystemMessages.render("dispatch.activity.handoff_submitted", new Object[0], "Handoff submitted");
+                case "handoff.accepted" -> SystemMessages.render("dispatch.activity.handoff_accepted", new Object[0], "Handoff accepted");
+                default -> SystemMessages.render("dispatch.activity.handoff", new Object[0], "Handoff processing");
             };
-            case "ARTIFACT" -> SystemMessages.render("dispatch.activity.artifact", new Object[0], "生成并上传产物");
-            case "COMMAND" -> SystemMessages.render("dispatch.activity.command", new Object[0], "执行命令");
-            case "SKILL_LOAD" -> SystemMessages.render("dispatch.activity.skill_load", new Object[0], "已加载 Skill");
-            case "PLUGIN_LOAD" -> SystemMessages.render("dispatch.activity.plugin_load", new Object[0], "已加载 Plugin");
-            case "MCP_LOAD" -> SystemMessages.render("dispatch.activity.mcp_load", new Object[0], "已加载 MCP 服务");
-            case "MCP_CALL" -> SystemMessages.render("dispatch.activity.mcp_call", new Object[0], "调用 MCP 工具");
-            case "SKILL" -> SystemMessages.render("dispatch.activity.skill", new Object[0], "调用 Skill");
+            case "ARTIFACT" -> SystemMessages.render("dispatch.activity.artifact", new Object[0], "Generate and upload artifacts");
+            case "COMMAND" -> SystemMessages.render("dispatch.activity.command", new Object[0], "Execute command");
+            case "SKILL_LOAD" -> SystemMessages.render("dispatch.activity.skill_load", new Object[0], "Skill loaded");
+            case "PLUGIN_LOAD" -> SystemMessages.render("dispatch.activity.plugin_load", new Object[0], "Plugin loaded");
+            case "MCP_LOAD" -> SystemMessages.render("dispatch.activity.mcp_load", new Object[0], "MCP service loaded");
+            case "MCP_CALL" -> SystemMessages.render("dispatch.activity.mcp_call", new Object[0], "Call MCP tool");
+            case "SKILL" -> SystemMessages.render("dispatch.activity.skill", new Object[0], "Invoke Skill");
             case "SESSION" -> switch (type) {
-                case "session.started" -> SystemMessages.render("dispatch.activity.session_start", new Object[0], "会话开始");
-                case "session.resumed" -> SystemMessages.render("dispatch.activity.session_resumed", new Object[0], "会话恢复");
-                case "session.forked" -> SystemMessages.render("dispatch.activity.session_forked", new Object[0], "会话分叉");
-                case "session.interrupted" -> SystemMessages.render("dispatch.activity.session_interrupted", new Object[0], "会话中断");
-                case "session.completed" -> SystemMessages.render("dispatch.activity.session_end", new Object[0], "会话结束");
-                case "session.failed" -> SystemMessages.render("dispatch.activity.session_failed", new Object[0], "会话失败");
-                case "session.cancelled" -> SystemMessages.render("dispatch.activity.session_canceled", new Object[0], "会话取消");
-                default -> SystemMessages.render("dispatch.activity.session_update", new Object[0], "会话状态更新");
+                case "session.started" -> SystemMessages.render("dispatch.activity.session_start", new Object[0], "Session started");
+                case "session.resumed" -> SystemMessages.render("dispatch.activity.session_resumed", new Object[0], "Session resumed");
+                case "session.forked" -> SystemMessages.render("dispatch.activity.session_forked", new Object[0], "Session forked");
+                case "session.interrupted" -> SystemMessages.render("dispatch.activity.session_interrupted", new Object[0], "Session interrupted");
+                case "session.completed" -> SystemMessages.render("dispatch.activity.session_end", new Object[0], "Session ended");
+                case "session.failed" -> SystemMessages.render("dispatch.activity.session_failed", new Object[0], "Session failed");
+                case "session.cancelled" -> SystemMessages.render("dispatch.activity.session_canceled", new Object[0], "Session canceled");
+                default -> SystemMessages.render("dispatch.activity.session_update", new Object[0], "Session status update");
             };
             case "MODEL_TURN" -> switch (type) {
-                case "turn.started" -> SystemMessages.render("dispatch.activity.turn_start", new Object[0], "开始新一轮推理");
-                case "turn.completed" -> SystemMessages.render("dispatch.activity.turn_end", new Object[0], "本轮推理完成");
-                case "turn.failed" -> SystemMessages.render("dispatch.activity.turn_failed", new Object[0], "本轮推理失败");
-                case "turn.interrupted" -> SystemMessages.render("dispatch.activity.turn_interrupted", new Object[0], "本轮推理中断");
-                default -> SystemMessages.render("dispatch.activity.turn_update", new Object[0], "推理轮次更新");
+                case "turn.started" -> SystemMessages.render("dispatch.activity.turn_start", new Object[0], "Start a new reasoning turn");
+                case "turn.completed" -> SystemMessages.render("dispatch.activity.turn_end", new Object[0], "Reasoning turn completed");
+                case "turn.failed" -> SystemMessages.render("dispatch.activity.turn_failed", new Object[0], "Reasoning turn failed");
+                case "turn.interrupted" -> SystemMessages.render("dispatch.activity.turn_interrupted", new Object[0], "Reasoning turn interrupted");
+                default -> SystemMessages.render("dispatch.activity.turn_update", new Object[0], "Reasoning turn update");
             };
-            case "SUBAGENT" -> SystemMessages.render("dispatch.activity.subagent", new Object[0], "调度子代理");
-            case "SEARCH_READ" -> SystemMessages.render("dispatch.activity.search", new Object[0], "检索或读取代码");
-            case "FILE_EDIT" -> SystemMessages.render("dispatch.activity.edit", new Object[0], "修改文件");
-            case "TOOL" -> SystemMessages.render("dispatch.activity.tool", new Object[0], "调用工具");
-            default -> SystemMessages.render("dispatch.activity.agent", new Object[0], "Agent 进度更新");
+            case "SUBAGENT" -> SystemMessages.render("dispatch.activity.subagent", new Object[0], "Dispatch subagent");
+            case "SEARCH_READ" -> SystemMessages.render("dispatch.activity.search", new Object[0], "Search or read code");
+            case "FILE_EDIT" -> SystemMessages.render("dispatch.activity.edit", new Object[0], "Edit files");
+            case "TOOL" -> SystemMessages.render("dispatch.activity.tool", new Object[0], "Call tool");
+            default -> SystemMessages.render("dispatch.activity.agent", new Object[0], "Agent progress update");
         };
     }
 

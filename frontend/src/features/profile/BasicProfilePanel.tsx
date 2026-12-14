@@ -92,7 +92,7 @@ export function BasicProfilePanel() {
   }, [secondsLeft]);
 
   useEffect(() => {
-    // 更换目标邮箱后旧验证码与发送状态一律作废。
+    // Changing the target email invalidates any previous verification code and send state.
     if (challenge && sentTo && emailValue.trim() !== sentTo) {
       setChallenge(null);
       setSentTo('');

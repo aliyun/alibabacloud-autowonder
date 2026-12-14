@@ -2,8 +2,9 @@ import type { TFunction } from 'i18next';
 import type { Notification } from '@/shared/types/notification';
 import type { StatusColorKey } from '@/shared/ui/StatusTag';
 
-// 类型 Tag 配色（原型 ⑥ 字典色）：失败/超时红、等待人工与降级琥珀、成功与状态变更绿、
-// AI 会话紫、指派/评论/排队蓝、中性过程态灰；未知类型灰 + 原文。
+// Type Tag colors (prototype ⑥ dictionary colors): failed/timed-out red, waiting-for-human and degraded amber,
+// succeeded and status-changed green, AI session violet, assigned/comment/queued blue, neutral in-progress
+// states gray; unknown types gray + raw text.
 export const TYPE_TAG_COLOR: Record<string, StatusColorKey> = {
   SCHEDULED_TASK_RUN_FAILED: 'red',
   SCHEDULED_TASK_RUN_TIMED_OUT: 'red',
@@ -76,7 +77,7 @@ const refKeys = {
   SCHEDULED_TASK_RUN: 'refs.SCHEDULED_TASK_RUN',
 } as const;
 
-/** 缺少 refType/refId 时返回 null，详情元信息行据此省略关联段与分隔点。 */
+/** Returns null when refType/refId is missing; the detail meta line uses this to omit the related segment and its separator dot. */
 export function relatedText(notification: Notification | null, t: TFunction<'notification'>): string | null {
   if (!notification || (!notification.refType && notification.refId == null)) {
     return null;

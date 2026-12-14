@@ -35,7 +35,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** 会话桥接负责把一次生成尝试变成独立的 SQUAD_WORKFLOW 会话，并保证快照先绑定再派发首轮。 */
+/** The conversation bridge turns one generation attempt into an independent SQUAD_WORKFLOW conversation and guarantees the snapshot is bound before the first turn is dispatched. */
 class SquadWorkflowConversationBridgeImplTest {
 
     private static final long WORKSPACE_ID = 100L;

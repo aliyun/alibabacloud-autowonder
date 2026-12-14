@@ -9,6 +9,6 @@ import java.util.List;
 @Setter
 public class BatchSetSkillCategoryRequest {
     private List<Long> skillIds;
-    /** null 表示批量取消打标；字段缺省视为非法请求，由控制器校验。 */
+    /** null removes category assignments in bulk; an omitted field is an invalid request, validated by the controller. */
     private Long categoryId;
 }

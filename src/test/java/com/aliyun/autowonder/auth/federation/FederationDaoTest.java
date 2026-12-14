@@ -77,8 +77,8 @@ class FederationDaoTest {
     @Test
     void idpInsertGeneratesIdAndUpdatePersistsEditableFields() {
         FederationIdpDO idp = new FederationIdpDO();
-        idp.setName("AD FS 生产");
-        idp.setDescription("总部域控");
+        idp.setName("AD FS production");
+        idp.setDescription("HQ domain controller");
         idp.setEnabled(1);
         idp.setCreatedBy(USER);
 
@@ -86,19 +86,19 @@ class FederationDaoTest {
         assertNotNull(idp.getId());
 
         FederationIdpDO stored = idpDao.findById(idp.getId());
-        assertEquals("AD FS 生产", stored.getName());
-        assertEquals("总部域控", stored.getDescription());
+        assertEquals("AD FS production", stored.getName());
+        assertEquals("HQ domain controller", stored.getDescription());
         assertEquals(1, stored.getEnabled());
         assertEquals(USER, stored.getCreatedBy());
         assertNotNull(stored.getGmtCreate());
 
-        stored.setName("AD FS 灾备");
+        stored.setName("AD FS disaster recovery");
         stored.setEnabled(0);
         stored.setDescription(null);
         assertEquals(1, idpDao.update(stored));
 
         FederationIdpDO updated = idpDao.findById(stored.getId());
-        assertEquals("AD FS 灾备", updated.getName());
+        assertEquals("AD FS disaster recovery", updated.getName());
         assertEquals(0, updated.getEnabled());
         assertNull(updated.getDescription());
 
@@ -109,18 +109,18 @@ class FederationDaoTest {
 
     @Test
     void connectionLookupsCoverNameEnabledFlagAndIdpCount() {
-        Long idpId = insertIdp("Entra 租户 A");
-        Long samlId = insertConnection(idpId, samlConnection("AD FS 生产", 0));
-        Long oidcId = insertConnection(idpId, oidcConnection("Entra 租户 A 登录", 5));
-        Long disabledId = insertConnection(idpId, disabledConnection("停用的登录方式", 10));
+        Long idpId = insertIdp("Entra tenant A");
+        Long samlId = insertConnection(idpId, samlConnection("AD FS production", 0));
+        Long oidcId = insertConnection(idpId, oidcConnection("Entra tenant A sign-in", 5));
+        Long disabledId = insertConnection(idpId, disabledConnection("Disabled sign-in method", 10));
 
         assertEquals(List.of(samlId, oidcId, disabledId), connectionDao.listAll().stream()
                 .map(FederationConnectionDO::getId).toList());
         assertEquals(List.of(samlId, oidcId), connectionDao.listByEnabled(1).stream()
                 .map(FederationConnectionDO::getId).toList());
         assertEquals(disabledId, connectionDao.listByEnabled(0).get(0).getId());
-        assertEquals(oidcId, connectionDao.findByName("Entra 租户 A 登录").getId());
-        assertNull(connectionDao.findByName("不存在的登录方式"));
+        assertEquals(oidcId, connectionDao.findByName("Entra tenant A sign-in").getId());
+        assertNull(connectionDao.findByName("Nonexistent sign-in method"));
 
         FederationConnectionDO stored = connectionDao.findById(oidcId);
         assertEquals(idpId, stored.getIdpId());
@@ -144,11 +144,11 @@ class FederationDaoTest {
 
     @Test
     void connectionUpdateRewritesProtocolFieldsWithoutTouchingIdpOrProtocol() {
-        Long idpId = insertIdp("Entra 租户 A");
-        Long id = insertConnection(idpId, samlConnection("AD FS 生产", 0));
+        Long idpId = insertIdp("Entra tenant A");
+        Long id = insertConnection(idpId, samlConnection("AD FS production", 0));
 
         FederationConnectionDO stored = connectionDao.findById(id);
-        stored.setName("AD FS 生产 v2");
+        stored.setName("AD FS production v2");
         stored.setEnabled(0);
         stored.setIssuer("https://adfs2.corp.example.com/adfs/services/trust");
         stored.setSamlSsoUrl("https://adfs2.corp.example.com/adfs/ls");
@@ -163,7 +163,7 @@ class FederationDaoTest {
         assertEquals(1, connectionDao.update(stored));
 
         FederationConnectionDO updated = connectionDao.findById(id);
-        assertEquals("AD FS 生产 v2", updated.getName());
+        assertEquals("AD FS production v2", updated.getName());
         assertEquals(0, updated.getEnabled());
         assertEquals("https://adfs2.corp.example.com/adfs/services/trust", updated.getIssuer());
         assertEquals("https://adfs2.corp.example.com/adfs/ls", updated.getSamlSsoUrl());
@@ -180,17 +180,17 @@ class FederationDaoTest {
 
     @Test
     void connectionNameIsUnique() {
-        Long idpId = insertIdp("Entra 租户 A");
-        insertConnection(idpId, samlConnection("AD FS 生产", 0));
+        Long idpId = insertIdp("Entra tenant A");
+        insertConnection(idpId, samlConnection("AD FS production", 0));
 
         assertThrows(DataIntegrityViolationException.class,
-                () -> insertConnection(idpId, oidcConnection("AD FS 生产", 1)));
+                () -> insertConnection(idpId, oidcConnection("AD FS production", 1)));
     }
 
     @Test
     void identityBindingIsKeyedByProviderIssuerAndSubjectOnly() {
-        Long idpId = insertIdp("Entra 租户 A");
-        Long providerId = insertConnection(idpId, oidcConnection("Entra 租户 A 登录", 0));
+        Long idpId = insertIdp("Entra tenant A");
+        Long providerId = insertConnection(idpId, oidcConnection("Entra tenant A sign-in", 0));
 
         FederatedIdentityDO identity = new FederatedIdentityDO();
         identity.setProviderId(providerId);
@@ -223,8 +223,8 @@ class FederationDaoTest {
 
     @Test
     void lockingReadFindsTheAccountsExistingBinding() {
-        Long idpId = insertIdp("Entra 租户 A");
-        Long providerId = insertConnection(idpId, oidcConnection("Entra 租户 A 登录", 0));
+        Long idpId = insertIdp("Entra tenant A");
+        Long providerId = insertConnection(idpId, oidcConnection("Entra tenant A sign-in", 0));
         Long identityId = insertIdentity(providerId, "https://issuer/v2.0", "tenant-1:object-42", USER);
 
         FederatedIdentityDO locked = identityDao.findBindingForUpdate(USER);
@@ -236,8 +236,8 @@ class FederationDaoTest {
 
     @Test
     void sameSubjectFromDifferentIssuersBindsSeparately() {
-        Long idpId = insertIdp("AD FS 生产");
-        Long providerId = insertConnection(idpId, samlConnection("AD FS 生产", 0));
+        Long idpId = insertIdp("AD FS production");
+        Long providerId = insertConnection(idpId, samlConnection("AD FS production", 0));
 
         insertIdentity(providerId, "https://adfs-a/trust", "alice", USER);
         insertIdentity(providerId, "https://adfs-b/trust", "alice", OTHER_USER);
@@ -249,8 +249,8 @@ class FederationDaoTest {
 
     @Test
     void updateLastLoginRefreshesDisplayFieldsOnly() {
-        Long idpId = insertIdp("Entra 租户 A");
-        Long providerId = insertConnection(idpId, oidcConnection("Entra 租户 A 登录", 0));
+        Long idpId = insertIdp("Entra tenant A");
+        Long providerId = insertConnection(idpId, oidcConnection("Entra tenant A sign-in", 0));
         Long identityId = insertIdentity(providerId, "https://issuer/v2.0", "tenant-1:object-42", USER);
 
         assertEquals(1, identityDao.updateLastLogin(identityId, "Alice Zhang", "alice.zhang@corp.example.com"));
@@ -266,8 +266,8 @@ class FederationDaoTest {
 
     @Test
     void identityUniqueKeyRejectsDuplicateBinding() {
-        Long idpId = insertIdp("Entra 租户 A");
-        Long providerId = insertConnection(idpId, oidcConnection("Entra 租户 A 登录", 0));
+        Long idpId = insertIdp("Entra tenant A");
+        Long providerId = insertConnection(idpId, oidcConnection("Entra tenant A sign-in", 0));
         insertIdentity(providerId, "https://issuer/v2.0", "tenant-1:object-42", USER);
 
         assertThrows(DataIntegrityViolationException.class,
@@ -276,8 +276,8 @@ class FederationDaoTest {
 
     @Test
     void identityDeleteByIdRemovesTheBinding() {
-        Long idpId = insertIdp("Entra 租户 A");
-        Long providerId = insertConnection(idpId, oidcConnection("Entra 租户 A 登录", 0));
+        Long idpId = insertIdp("Entra tenant A");
+        Long providerId = insertConnection(idpId, oidcConnection("Entra tenant A sign-in", 0));
         Long identityId = insertIdentity(providerId, "https://issuer/v2.0", "tenant-1:object-42", USER);
 
         assertEquals(1, identityDao.deleteById(identityId));

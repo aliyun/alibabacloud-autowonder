@@ -10,6 +10,6 @@ public class AgentEnvironmentVariableRefVO {
     private final String name;
     private final String description;
     private final String value;
-    /** 预置说明展示键；用户编辑说明或改名后为 null。 */
+    /** Display key for the preset description; null once the user edits the description or renames it. */
     private final String descriptionLabelKey;
 }

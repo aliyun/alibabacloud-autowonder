@@ -44,8 +44,9 @@ public class AuthFilter extends OncePerRequestFilter {
     private static final Pattern WORKSPACE_RESTORE_PATH =
             Pattern.compile("^/api/workspaces/[0-9]+/restore$");
     private static final String WORKSPACE_RECYCLE_BIN_PATH = "/api/workspaces/recycle-bin";
-    // 空间发现列表按调用者可见范围统计，与 token 绑定的当前空间无关；绑定空间已失效时
-    // 仍要能列出全部空间，否则用户无法切换或申请，只能看到 403。
+    // The workspace discovery list is scoped to what the caller can see, independent of the token-bound
+    // current workspace; even when the bound workspace is invalid, all workspaces must still be listable,
+    // otherwise the user cannot switch or request access and only sees 403.
     private static final String WORKSPACE_ALL_PATH = "/api/workspaces/all";
     private static final Pattern CLI_WORKITEM_UPLOAD_PATH =
             Pattern.compile("^/api/cli/workitems/[0-9]+/requirement-documents$");
@@ -55,17 +56,20 @@ public class AuthFilter extends OncePerRequestFilter {
             Pattern.compile("^/api/cli/workitems/[0-9]+/requirement-documents/index$");
     private static final Pattern CLI_WORKITEM_DOWNLOAD_CONTENT_PATH =
             Pattern.compile("^/api/cli/workitems/[0-9]+/requirement-documents/[0-9]+/content$");
-    // 对外只读分享：仅 GET 且令牌形态匹配（awshare_ + 43 位 base64url）才放行，
-    // 其余 /api/share/** 仍走登录校验；端点自身只返回已显式暴露的产物。
+    // Public read-only sharing: only GET with a matching token shape (awshare_ + 43 base64url chars) is
+    // allowed; other /api/share/** still go through login validation; the endpoint itself only returns
+    // explicitly exposed artifacts.
     private static final Pattern SHARE_WORKITEM_PATH =
             Pattern.compile("^/api/share/workitems/awshare_[A-Za-z0-9_-]{43}(/(artifacts|requests)/[0-9]+)?$");
-    // path 模式 MCP 入口：/api/mcp/<个人令牌>[/(rpc)[/]]，放行后由 McpController 做令牌鉴权
+    // Path-mode MCP entry: /api/mcp/<personal token>[/(rpc)[/]]; after passing, McpController performs token authentication
     private static final Pattern PERSONAL_MCP_PATH_TOKEN_PATH =
             Pattern.compile("^/api/mcp/awmcp_[A-Za-z0-9_-]{43}(?:/(?:rpc/?)?)?$");
     private static final String PERSONAL_MCP_TOKEN_PREFIX = "/api/mcp/tokens";
     private static final String PERSONAL_USER_API_PREFIX = "/api/users/me/";
-    // 空间级看板按调用者可管理的空间集合统计，与 token 绑定的当前空间无关；当前空间被停用或删除时
-    // 若仍校验，看板会以 ORG_DELETED_OR_DISABLED 拒绝，而它并不依赖该空间。
+    // The space-level dashboard is scoped to the workspaces the caller can manage, independent of the
+    // token-bound current workspace; if validation still applied when the current workspace is disabled or
+    // deleted, the dashboard would be rejected with ORG_DELETED_OR_DISABLED even though it does not depend
+    // on that workspace.
     private static final String SPACE_DASHBOARD_PREFIX = "/api/space-dashboard/";
     private static final Pattern PLATFORM_USER_READ = Pattern.compile(
             "^/api/platform/users(?:/[0-9]+(?:/(?:workspaces|im-identity))?)?$");
@@ -81,7 +85,7 @@ public class AuthFilter extends OncePerRequestFilter {
     private final WorkspaceMemberDao workspaceMemberDao;
     private final WorkspaceDao workspaceDao;
     private final UserDao userDao;
-    /** 邮箱验证门禁与受限凭证；为 null 时保持既有行为（既有调用方与测试）。 */
+    /** Email verification gate and restricted credentials; when null, keep the existing behavior (existing callers and tests). */
     private final EmailVerificationPolicyService emailVerificationPolicyService;
     private final EmailVerificationTokenService emailVerificationTokenService;
 
@@ -155,13 +159,13 @@ public class AuthFilter extends OncePerRequestFilter {
                         ErrorCode.DEACTIVATION_ACCOUNT_DISABLED);
                 return;
             }
-            // 待审核账号即便持有旧令牌也不能调用任何受保护接口。
+            // Pending-review accounts cannot call any protected endpoint even if they hold an old token.
             if (Integer.valueOf(2).equals(user.getStatus())) {
                 writeFailure(response, HttpServletResponse.SC_UNAUTHORIZED,
                         ErrorCode.USER_REGISTRATION_PENDING_REVIEW);
                 return;
             }
-            // 邮箱验证门禁：已登录会话同样即时受限，不能只依赖前端跳转。
+            // Email verification gate: signed-in sessions are restricted immediately as well; do not rely only on frontend redirects.
             if (emailVerificationPolicyService != null
                     && emailVerificationPolicyService.requiresVerification(user)) {
                 writeFailure(response, HttpServletResponse.SC_FORBIDDEN,
@@ -236,8 +240,8 @@ public class AuthFilter extends OncePerRequestFilter {
     }
 
     /**
-     * 受限验证凭证：只放行读取本人资料，其他业务接口一律拒绝，
-     * 防止把 15 分钟受限凭证当作普通会话使用。
+     * Restricted verification credential: only reading one's own profile is allowed; all other business
+     * endpoints are rejected, preventing the 15-minute restricted credential from being used as a regular session.
      */
     private void handleRestrictedToken(HttpServletRequest request, HttpServletResponse response,
                                        FilterChain chain, String token)
@@ -326,7 +330,7 @@ public class AuthFilter extends OncePerRequestFilter {
         if (path.startsWith(PERSONAL_USER_API_PREFIX)) {
             return true;
         }
-        // 空间创建权限申请与能力查询属于平台级能力，不依赖 token 绑定的当前空间。
+        // Workspace creation permission requests and capability queries are platform-level capabilities and do not depend on the token-bound current workspace.
         if (path.startsWith("/api/workspaces/creation-requests")) {
             return true;
         }

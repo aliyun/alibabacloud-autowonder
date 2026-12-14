@@ -40,7 +40,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void pendingRegistrationRejectionCarriesAdministratorContacts() {
         var contacts = java.util.List.of(new com.aliyun.autowonder.user.dto.AdministratorContactVO(
-                "周宁", "zhou@example.com"));
+                "Zhou Ning", "zhou@example.com"));
 
         Result<RegistrationReviewDeniedVO> result = handler.handleRegistrationReviewPending(
                 new com.aliyun.autowonder.user.RegistrationReviewPendingException(contacts));
@@ -133,7 +133,7 @@ class GlobalExceptionHandlerTest {
         AutoWonderContext.get().setTraceId("trace-access");
         AutoWonderContext.get().setRequestId("request-access");
         WorkspaceAccessDeniedException error = new WorkspaceAccessDeniedException(
-                WorkspaceAccessLevel.READ_ONLY, WorkspaceAccessLevel.ADMIN, "管理工作空间");
+                WorkspaceAccessLevel.READ_ONLY, WorkspaceAccessLevel.ADMIN, "manage workspace");
 
         ResponseEntity<Result<WorkspaceAccessDeniedVO>> response =
                 handler.handleWorkspaceAccessDenied(error);
@@ -142,12 +142,12 @@ class GlobalExceptionHandlerTest {
         assertNotNull(response.getBody());
         assertFalse(response.getBody().isSuccess());
         assertEquals(ErrorCode.WORKSPACE_ACCESS_INSUFFICIENT.getCode(), response.getBody().getCode());
-        assertEquals("当前角色权限不足，无法管理工作空间", response.getBody().getMessage());
+        assertEquals("Your role does not have permission to manage workspace", response.getBody().getMessage());
         assertEquals("trace-access", response.getBody().getTraceId());
         assertEquals("request-access", response.getBody().getRequestId());
         assertEquals(WorkspaceAccessLevel.READ_ONLY, response.getBody().getData().getCurrent());
         assertEquals(WorkspaceAccessLevel.ADMIN, response.getBody().getData().getRequired());
-        assertEquals("管理工作空间", response.getBody().getData().getAction());
+        assertEquals("manage workspace", response.getBody().getData().getAction());
     }
 
     @Test
@@ -155,7 +155,7 @@ class GlobalExceptionHandlerTest {
         AutoWonderContext.get().setTraceId("trace-owning");
         AutoWonderContext.get().setRequestId("request-owning");
         WorkitemInOtherWorkspaceException error =
-                new WorkitemInOtherWorkspaceException(55698L, 200L, "项目B");
+                new WorkitemInOtherWorkspaceException(55698L, 200L, "Project B");
 
         ResponseEntity<Result<WorkitemOwningWorkspaceVO>> response =
                 handler.handleWorkitemInOtherWorkspace(error);
@@ -164,10 +164,10 @@ class GlobalExceptionHandlerTest {
         assertNotNull(response.getBody());
         assertFalse(response.getBody().isSuccess());
         assertEquals(ErrorCode.WORKITEM_IN_OTHER_WORKSPACE.getCode(), response.getBody().getCode());
-        assertEquals("该工单属于工作空间「项目B」，是否切换到该项目并打开？",
+        assertEquals("This work item belongs to the workspace \"Project B\". Switch to it and open the work item?",
                 response.getBody().getMessage());
         assertEquals(200L, response.getBody().getData().getWorkspaceId());
-        assertEquals("项目B", response.getBody().getData().getWorkspaceName());
+        assertEquals("Project B", response.getBody().getData().getWorkspaceName());
         assertEquals("trace-owning", response.getBody().getTraceId());
         assertEquals("request-owning", response.getBody().getRequestId());
     }
@@ -210,7 +210,7 @@ class GlobalExceptionHandlerTest {
         assertNotNull(response.getBody());
         assertFalse(response.getBody().isSuccess());
         assertEquals(ErrorCode.PARAM_INVALID.getCode(), response.getBody().getCode());
-        assertEquals("appKey 参数不合法", response.getBody().getMessage());
+        assertEquals("appKey is invalid", response.getBody().getMessage());
     }
 
     @Test
@@ -219,7 +219,7 @@ class GlobalExceptionHandlerTest {
         AutoWonderContext.get().setUserId(100L);
         WorkspaceVO visible = new WorkspaceVO();
         visible.setId(7L);
-        visible.setName("项目A");
+        visible.setName("Project A");
         when(workspaceService.listByUserWithAccess(100L)).thenReturn(java.util.List.of(visible));
         GlobalExceptionHandler structured = new GlobalExceptionHandler(workspaceService);
 
@@ -236,7 +236,7 @@ class GlobalExceptionHandlerTest {
         assertEquals("LEGACY_BINDING_OCCUPIED", data.getReason());
         assertEquals(1, data.getWorkspaces().size());
         assertEquals(7L, data.getWorkspaces().get(0).getWorkspaceId());
-        assertEquals("项目A", data.getWorkspaces().get(0).getWorkspaceName());
+        assertEquals("Project A", data.getWorkspaces().get(0).getWorkspaceName());
         assertTrue(data.isRestricted());
     }
 

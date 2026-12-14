@@ -110,11 +110,11 @@ public class ImNotificationFormatter {
     }
 
     private static String linkLabel(Locale locale) {
-        return SystemMessages.render("im.markdown.open_link", null, "查看详情", locale);
+        return SystemMessages.render("im.markdown.open_link", null, "Open details", locale);
     }
 
     private static String relatedLinksLabel(Locale locale) {
-        return SystemMessages.render("im.markdown.related_links", null, "相关链接", locale);
+        return SystemMessages.render("im.markdown.related_links", null, "Related links", locale);
     }
 
     private static String render(String template, Locale locale, Object... args) {
@@ -160,9 +160,9 @@ public class ImNotificationFormatter {
 
     private static String accessLevelLabel(String accessLevel, Locale locale) {
         return switch (safeText(accessLevel)) {
-            case "READ_ONLY" -> SystemMessages.render("notification.access.read_only", null, "只读", locale);
-            case "READ_WRITE" -> SystemMessages.render("notification.access.read_write", null, "读写", locale);
-            case "ADMIN" -> SystemMessages.render("notification.access.admin", null, "管理员", locale);
+            case "READ_ONLY" -> SystemMessages.render("notification.access.read_only", null, "Read-only", locale);
+            case "READ_WRITE" -> SystemMessages.render("notification.access.read_write", null, "Read-write", locale);
+            case "ADMIN" -> SystemMessages.render("notification.access.admin", null, "Administrator", locale);
             default -> safeText(accessLevel);
         };
     }

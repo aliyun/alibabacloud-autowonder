@@ -1,4 +1,4 @@
-/* ============ 原型 05 ⑨ Trace 时间线（.tr 双栏） ============ */
+/* ============ Prototype 05 ⑨ Trace timeline (.tr two columns) ============ */
 .runtime-trace-summary { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; padding-bottom:10px; font-size:12px; }
 .runtime-trace-summary .ant-tag { margin:0; }
 .runtime-trace-summary-meta { margin-left:auto; font-size:11px; color:var(--aw-text-3); }
@@ -10,7 +10,7 @@
 .runtime-trace-tl { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:6px; }
 .runtime-trace-tl svg { flex:none; color:var(--aw-text-3); }
 
-/* Runtime 与 SDLC 分组 */
+/* Runtime and SDLC groups */
 .runtime-trace-grp { display:flex; align-items:center; gap:6px; width:100%; padding:4px; border:0; border-radius:4px; background:none; font-size:11px; font-weight:600; color:var(--aw-text-2); }
 .runtime-trace-grp:hover { background:var(--aw-panel); }
 .runtime-trace-cnt { margin-left:auto; font-weight:400; color:var(--aw-text-3); }
@@ -19,7 +19,7 @@
 .runtime-trace-ev:hover, .runtime-trace-ev.is-selected { background:var(--aw-primary-weak); color:var(--aw-primary); }
 .runtime-trace-ev-reason { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--aw-error); }
 
-/* 会话卡 */
+/* Conversation card */
 .runtime-trace-sess { display:block; width:100%; padding:7px 9px; border:1px solid var(--aw-border); border-radius:6px; background:var(--aw-panel); color:var(--aw-text); }
 .runtime-trace-sess:hover, .runtime-trace-sess.is-selected { border-color:var(--aw-primary); }
 .runtime-trace-sess-r1 { display:flex; align-items:center; gap:6px; min-width:0; font-size:12px; font-weight:600; }
@@ -29,7 +29,7 @@
 .runtime-trace-bound { display:block; width:100%; padding:1px 2px; border:0; background:none; font-size:11px; color:var(--aw-warning-deep); overflow-wrap:anywhere; }
 .runtime-trace-bound:hover, .runtime-trace-bound.is-selected { color:var(--aw-primary); }
 
-/* Turn 卡 */
+/* Turn card */
 .runtime-trace-tc { min-width:0; border:1px solid var(--aw-border); border-radius:6px; background:var(--aw-panel); }
 .runtime-trace-tc.is-selected { border-color:var(--aw-primary); }
 .runtime-trace-th { display:flex; align-items:stretch; }
@@ -50,7 +50,7 @@
 .runtime-trace-fail { flex:none; height:16px; padding:0 5px; border-radius:4px; background:var(--aw-error-bg); font-size:11px; line-height:16px; color:var(--aw-error-deep); }
 .runtime-trace-tb { padding:2px 4px 6px; }
 
-/* 步骤行 */
+/* Step row */
 .runtime-trace-obs { display:flex; align-items:center; gap:6px; width:100%; min-width:0; padding:3px 4px; border:0; border-radius:4px; background:none; font-size:11px; color:var(--aw-text-2); }
 .runtime-trace-obs:hover { background:var(--aw-gray-bg); }
 .runtime-trace-obs.is-selected { background:var(--aw-primary-weak); color:var(--aw-primary); }
@@ -62,7 +62,7 @@
 .runtime-trace-dur { flex:none; margin-left:auto; color:var(--aw-text-3); }
 .runtime-trace-obs-children { margin-left:10px; padding-left:4px; border-left:1px solid var(--aw-border); }
 
-/* 右侧详情 */
+/* Right-side details */
 .runtime-trace-dh { display:flex; align-items:center; gap:8px; min-width:0; }
 .runtime-trace-dt { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:600; color:var(--aw-text); }
 .runtime-trace-dmeta { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:6px; font-size:11px; color:var(--aw-text-3); }

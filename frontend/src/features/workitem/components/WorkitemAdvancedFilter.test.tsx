@@ -19,17 +19,17 @@ import type { WorkitemStatusCategory } from '../api';
 
 const MEMBERS = [
   {
-    userId: 12, username: 'zhangsan', email: 'zhangsan@example.com', nickname: '张三',
+    userId: 12, username: 'zhangsan', email: 'zhangsan@example.com', nickname: 'Zhang San',
     joinedAt: '2026-01-01', owner: false, accessLevel: 'READ_WRITE', identityTags: [],
     roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [],
   },
   {
-    userId: 34, username: 'lisi', email: 'lisi@example.com', nickname: '李四',
+    userId: 34, username: 'lisi', email: 'lisi@example.com', nickname: 'Li Si',
     joinedAt: '2026-01-02', owner: false, accessLevel: 'READ_WRITE', identityTags: [],
     roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [],
   },
   {
-    userId: 56, username: 'wangwu', email: 'wangwu@example.com', nickname: '王五',
+    userId: 56, username: 'wangwu', email: 'wangwu@example.com', nickname: 'Wang Wu',
     joinedAt: '2026-01-03', owner: false, accessLevel: 'READ_WRITE', identityTags: [],
     roleId: 12, roleCode: 'READ_WRITE', roleName: null, readOnlyDomains: [],
   },
@@ -41,7 +41,7 @@ function useMembersServer(members: unknown[] = MEMBERS) {
   })));
 }
 
-const TAG_OPTIONS = ['前端', '后端', 'P1', '废弃', '甲', '乙', '丙'];
+const TAG_OPTIONS = ['frontend', 'backend', 'P1', 'deprecated', 'A', 'B', 'C'];
 
 function useTagOptionsServer(tags: string[] = TAG_OPTIONS) {
   server.use(http.get('/api/workitems/tag-options', () => HttpResponse.json({
@@ -50,9 +50,9 @@ function useTagOptionsServer(tags: string[] = TAG_OPTIONS) {
 }
 
 const SQUADS = [
-  { id: 11, name: '交付一队', description: '', memberCount: 1, gmtCreate: '2026-01-01' },
-  { id: 12, name: '交付二队', description: '', memberCount: 1, gmtCreate: '2026-01-02' },
-  { id: 13, name: '交付三队', description: '', memberCount: 1, gmtCreate: '2026-01-03' },
+  { id: 11, name: 'Delivery squad 1', description: '', memberCount: 1, gmtCreate: '2026-01-01' },
+  { id: 12, name: 'Delivery squad 2', description: '', memberCount: 1, gmtCreate: '2026-01-02' },
+  { id: 13, name: 'Delivery squad 3', description: '', memberCount: 1, gmtCreate: '2026-01-03' },
 ];
 
 function useSquadsServer(squads: unknown[] = SQUADS) {
@@ -83,13 +83,13 @@ function renderFilter(
 }
 
 async function openPanel() {
-  await userEvent.click(screen.getByRole('button', { name: /高级筛选/ }));
+  await userEvent.click(screen.getByRole('button', { name: /Advanced filters/ }));
   return screen.findByRole('dialog');
 }
 
 const dateInput = (dialog: HTMLElement, placeholder: string) => within(dialog).getByPlaceholderText(placeholder);
 
-/** 日期录入按 antd 自身的用例写法：先打开面板，改输入值后回车提交，避免依赖日历单元格。 */
+/** Date entry follows antd's own test style: open the panel, change the input value and press Enter to submit, avoiding reliance on calendar cells. */
 function typeDate(dialog: HTMLElement, placeholder: string, value: string) {
   const input = dateInput(dialog, placeholder);
   fireEvent.mouseDown(input);
@@ -100,7 +100,7 @@ function typeDate(dialog: HTMLElement, placeholder: string, value: string) {
 
 const dateValue = (dialog: HTMLElement, placeholder: string) => (dateInput(dialog, placeholder) as HTMLInputElement).value;
 
-/** 下拉选项在隐藏无障碍列表里以 value 作为文本，这里点可见的选项内容节点。 */
+/** Dropdown options use the value as text in the hidden accessibility list; click the visible option content node here. */
 async function pickCreatorOption(label: string) {
   const option = (await screen.findAllByText(label))
     .find((element) => element.classList.contains('ant-select-item-option-content'));
@@ -109,7 +109,7 @@ async function pickCreatorOption(label: string) {
 }
 
 function creatorCombobox(dialog: HTMLElement) {
-  return within(dialog).getByRole('combobox', { name: '创建者' });
+  return within(dialog).getByRole('combobox', { name: 'Creator' });
 }
 
 describe('WorkitemAdvancedFilter', () => {
@@ -119,9 +119,9 @@ describe('WorkitemAdvancedFilter', () => {
     useSquadsServer();
   });
 
-  /** 下拉选项在隐藏无障碍列表里以 value 作为文本，这里只在当前可见的下拉中点选项内容节点。 */
+  /** Dropdown options use the value as text in the hidden accessibility list; click the option content node only within the currently visible dropdown. */
   async function pickOption(label: string) {
-    // 相邻的两个下拉在关闭动画期间可能同时留在 DOM 中，取最后打开的那个
+    // Two adjacent dropdowns may both remain in the DOM during the closing animation; take the last one opened
     const dropdowns = Array.from(
       document.querySelectorAll<HTMLElement>('.ant-select-dropdown:not(.ant-select-dropdown-hidden)'),
     );
@@ -161,11 +161,11 @@ describe('WorkitemAdvancedFilter', () => {
 
     const dialog = await openPanel();
 
-    expect(within(dialog).getByText('创建时间')).toBeInTheDocument();
-    expect(within(dialog).getByText('创建者')).toBeInTheDocument();
-    expect(dateInput(dialog, '起始日期')).toBeInTheDocument();
-    expect(dateInput(dialog, '结束日期')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: /应\s*用/ })).toBeEnabled();
+    expect(within(dialog).getByText('Created time')).toBeInTheDocument();
+    expect(within(dialog).getByText('Creator')).toBeInTheDocument();
+    expect(dateInput(dialog, 'Start date')).toBeInTheDocument();
+    expect(dateInput(dialog, 'End date')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Apply/ })).toBeEnabled();
     expect(onApply).not.toHaveBeenCalled();
   });
 
@@ -173,12 +173,12 @@ describe('WorkitemAdvancedFilter', () => {
     const onApply = renderFilter();
     const dialog = await openPanel();
 
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '类型' }));
-    await pickOption('缺陷');
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '状态' }));
-    await pickOption('执行中');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Type' }));
+    await pickOption('Bug');
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Status' }));
+    await pickOption('In progress');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     expect(onApply).toHaveBeenCalledTimes(1);
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterDraft;
@@ -191,24 +191,24 @@ describe('WorkitemAdvancedFilter', () => {
   it('shows applied type and status as closable tags and restores them when reopening', async () => {
     renderFilter(EMPTY_ADVANCED_FILTER, { workType: 'BUG', statusCategory: 'DONE' });
 
-    expect(screen.getByTestId('workitem-worktype-filter-tag').textContent).toBe('类型：缺陷');
-    expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('状态：已完成');
+    expect(screen.getByTestId('workitem-worktype-filter-tag').textContent).toBe('Type: Bug');
+    expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('Status: Done');
 
     const dialog = await openPanel();
-    expect(within(dialog).getByText('缺陷')).toBeInTheDocument();
-    expect(within(dialog).getByText('已完成')).toBeInTheDocument();
+    expect(within(dialog).getByText('Bug')).toBeInTheDocument();
+    expect(within(dialog).getByText('Done')).toBeInTheDocument();
   });
 
   it('resets type and status back to empty in the draft', async () => {
     const onApply = renderFilter(EMPTY_ADVANCED_FILTER, { workType: 'BUG', statusCategory: 'DONE' });
     const dialog = await openPanel();
-    expect(within(dialog).getByText('缺陷')).toBeInTheDocument();
+    expect(within(dialog).getByText('Bug')).toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /重\s*置/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Reset/ }));
 
     expect(onApply).toHaveBeenCalledWith(EMPTY_ADVANCED_FILTER);
-    await waitFor(() => expect(within(dialog).queryByText('缺陷')).not.toBeInTheDocument());
-    expect(within(dialog).queryByText('已完成')).not.toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).queryByText('Bug')).not.toBeInTheDocument());
+    expect(within(dialog).queryByText('Done')).not.toBeInTheDocument();
   });
 
   it('clears the type or status condition without touching the other applied filters', async () => {
@@ -249,17 +249,17 @@ describe('WorkitemAdvancedFilter', () => {
         onApply={vi.fn()}
       />,
     );
-    expect(screen.getByTestId('workitem-worktype-filter-tag').textContent).toBe('类型：CUSTOM');
-    expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('状态：WEIRD');
+    expect(screen.getByTestId('workitem-worktype-filter-tag').textContent).toBe('Type: CUSTOM');
+    expect(screen.getByTestId('workitem-status-filter-tag').textContent).toBe('Status: WEIRD');
   });
 
   it('submits both bounds and closes the panel', async () => {
     const onApply = renderFilter();
     const dialog = await openPanel();
 
-    typeDate(dialog, '起始日期', '2026-10-01');
-    typeDate(dialog, '结束日期', '2026-10-10');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'Start date', '2026-10-01');
+    typeDate(dialog, 'End date', '2026-10-10');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     expect(onApply).toHaveBeenCalledTimes(1);
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
@@ -274,12 +274,12 @@ describe('WorkitemAdvancedFilter', () => {
     const dialog = await openPanel();
     const today = dayjs().startOf('day');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: '近一周' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Last 7 days' }));
 
-    expect(dateValue(dialog, '起始日期')).toBe(today.subtract(6, 'day').format('YYYY-MM-DD'));
-    expect(dateValue(dialog, '结束日期')).toBe(today.format('YYYY-MM-DD'));
+    expect(dateValue(dialog, 'Start date')).toBe(today.subtract(6, 'day').format('YYYY-MM-DD'));
+    expect(dateValue(dialog, 'End date')).toBe(today.format('YYYY-MM-DD'));
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     expect(onApply).toHaveBeenCalledTimes(1);
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
@@ -292,14 +292,14 @@ describe('WorkitemAdvancedFilter', () => {
     const dialog = await openPanel();
     const today = dayjs().startOf('day');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: '近一个月' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Last 30 days' }));
 
-    expect(dateValue(dialog, '起始日期')).toBe(today.subtract(29, 'day').format('YYYY-MM-DD'));
-    expect(dateValue(dialog, '结束日期')).toBe(today.format('YYYY-MM-DD'));
+    expect(dateValue(dialog, 'Start date')).toBe(today.subtract(29, 'day').format('YYYY-MM-DD'));
+    expect(dateValue(dialog, 'End date')).toBe(today.format('YYYY-MM-DD'));
 
     const adjustedEnd = today.subtract(1, 'day').format('YYYY-MM-DD');
-    typeDate(dialog, '结束日期', adjustedEnd);
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'End date', adjustedEnd);
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
     expect(applied.created.from?.format('YYYY-MM-DD')).toBe(today.subtract(29, 'day').format('YYYY-MM-DD'));
@@ -310,13 +310,13 @@ describe('WorkitemAdvancedFilter', () => {
     const onApply = renderFilter();
     const dialog = await openPanel();
 
-    typeDate(dialog, '起始日期', '2026-10-10');
-    typeDate(dialog, '结束日期', '2026-10-01');
+    typeDate(dialog, 'Start date', '2026-10-10');
+    typeDate(dialog, 'End date', '2026-10-01');
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('起始日期不能晚于结束日期');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Start date cannot be later than end date');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('起始日期不能晚于结束日期');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Start date cannot be later than end date');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(onApply).not.toHaveBeenCalled();
   });
@@ -324,26 +324,26 @@ describe('WorkitemAdvancedFilter', () => {
   it('resets the draft and every applied condition', async () => {
     const onApply = renderFilter({ ...EMPTY_ADVANCED_FILTER, created: { from: dayjs('2026-10-01'), to: dayjs('2026-10-10') }, creatorIds: [12], tagConditions: [] });
     const dialog = await openPanel();
-    expect(dateValue(dialog, '起始日期')).toBe('2026-10-01');
+    expect(dateValue(dialog, 'Start date')).toBe('2026-10-01');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /重\s*置/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Reset/ }));
 
     expect(onApply).toHaveBeenCalledWith(EMPTY_ADVANCED_FILTER);
-    await waitFor(() => expect(dateValue(dialog, '起始日期')).toBe(''));
+    await waitFor(() => expect(dateValue(dialog, 'Start date')).toBe(''));
   });
 
   it('starts from the applied condition each time the panel is reopened', async () => {
     renderFilter({ ...EMPTY_ADVANCED_FILTER, created: { from: dayjs('2026-10-01'), to: null }, creatorIds: [12], tagConditions: [] });
     let dialog = await openPanel();
-    expect(dateValue(dialog, '起始日期')).toBe('2026-10-01');
-    expect(dateValue(dialog, '结束日期')).toBe('');
+    expect(dateValue(dialog, 'Start date')).toBe('2026-10-01');
+    expect(dateValue(dialog, 'End date')).toBe('');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /取\s*消/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Cancel/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     dialog = await openPanel();
-    expect(dateValue(dialog, '起始日期')).toBe('2026-10-01');
-    expect(dateValue(dialog, '结束日期')).toBe('');
+    expect(dateValue(dialog, 'Start date')).toBe('2026-10-01');
+    expect(dateValue(dialog, 'End date')).toBe('');
   });
 
   it('labels a start-only and an end-only condition separately', () => {
@@ -353,7 +353,7 @@ describe('WorkitemAdvancedFilter', () => {
         onApply={vi.fn()}
       />,
     );
-    expect(screen.getByTestId('workitem-created-filter-tag').textContent).toMatch(/^创建时间：.+ 起$/);
+    expect(screen.getByTestId('workitem-created-filter-tag').textContent).toMatch(/^Created: from .+ onwards$/);
     first.unmount();
 
     renderWithProviders(
@@ -362,7 +362,7 @@ describe('WorkitemAdvancedFilter', () => {
         onApply={vi.fn()}
       />,
     );
-    expect(screen.getByTestId('workitem-created-filter-tag').textContent).toMatch(/^创建时间：.+ 及之前$/);
+    expect(screen.getByTestId('workitem-created-filter-tag').textContent).toMatch(/^Created: up to .+$/);
   });
 
   it('keeps the applied range visible as a closable tag and clears it on demand', async () => {
@@ -373,12 +373,12 @@ describe('WorkitemAdvancedFilter', () => {
     renderWithProviders(<Harness />);
     const dialog = await openPanel();
 
-    typeDate(dialog, '起始日期', '2026-10-01');
-    typeDate(dialog, '结束日期', '2026-10-10');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'Start date', '2026-10-01');
+    typeDate(dialog, 'End date', '2026-10-10');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     const tag = await screen.findByTestId('workitem-created-filter-tag');
-    expect(tag.textContent).toMatch(/^创建时间：.+ 至 .+$/);
+    expect(tag.textContent).toMatch(/^Created: .+ to .+$/);
 
     await userEvent.click(screen.getByTestId('workitem-created-filter-clear'));
 
@@ -391,13 +391,13 @@ describe('WorkitemAdvancedFilter', () => {
     const combobox = creatorCombobox(dialog);
 
     await userEvent.type(combobox, 'zhangsan');
-    await pickCreatorOption('张三');
+    await pickCreatorOption('Zhang San');
     await userEvent.type(combobox, 'LISI@EXAMPLE.COM');
-    await pickCreatorOption('李四');
-    await userEvent.type(combobox, '王五');
-    await pickCreatorOption('王五');
+    await pickCreatorOption('Li Si');
+    await userEvent.type(combobox, 'Wang Wu');
+    await pickCreatorOption('Wang Wu');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     expect(onApply).toHaveBeenCalledTimes(1);
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
@@ -409,12 +409,12 @@ describe('WorkitemAdvancedFilter', () => {
     renderFilter({ ...EMPTY_ADVANCED_FILTER, created: EMPTY_CREATED_TIME_RANGE, creatorIds: [12, 34, 56], tagConditions: [] });
 
     const tag = await screen.findByTestId('workitem-creator-filter-tag');
-    await waitFor(() => expect(tag).toHaveTextContent('创建者：张三、李四（共 3 人）'));
+    await waitFor(() => expect(tag).toHaveTextContent('Creators: Zhang San、Li Si (3 total)'));
 
     await userEvent.hover(tag);
 
     const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip).toHaveTextContent('张三、李四、王五');
+    expect(tooltip).toHaveTextContent('Zhang San、Li Si、Wang Wu');
   });
 
   it('falls back to the username and then to the user id for unresolvable creators', async () => {
@@ -422,7 +422,7 @@ describe('WorkitemAdvancedFilter', () => {
     renderFilter({ ...EMPTY_ADVANCED_FILTER, created: EMPTY_CREATED_TIME_RANGE, creatorIds: [77, 99], tagConditions: [] });
 
     const tag = await screen.findByTestId('workitem-creator-filter-tag');
-    await waitFor(() => expect(tag).toHaveTextContent('创建者：zhaoliu、#99'));
+    await waitFor(() => expect(tag).toHaveTextContent('Creators: zhaoliu、#99'));
   });
 
   it('clears only the creator condition from its own tag', async () => {
@@ -449,15 +449,15 @@ describe('WorkitemAdvancedFilter', () => {
   it('discards an unapplied creator selection when the panel is cancelled', async () => {
     const onApply = renderFilter();
     let dialog = await openPanel();
-    await userEvent.type(creatorCombobox(dialog), '张三');
-    await pickCreatorOption('张三');
+    await userEvent.type(creatorCombobox(dialog), 'Zhang San');
+    await pickCreatorOption('Zhang San');
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /取\s*消/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Cancel/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(onApply).not.toHaveBeenCalled();
 
     dialog = await openPanel();
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
     expect(onApply).toHaveBeenCalledWith(EMPTY_ADVANCED_FILTER);
   });
 
@@ -470,10 +470,10 @@ describe('WorkitemAdvancedFilter', () => {
     const dialog = await openPanel();
 
     await userEvent.click(creatorCombobox(dialog));
-    expect(await screen.findByText('成员列表加载失败')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load members')).toBeInTheDocument();
 
-    typeDate(dialog, '起始日期', '2026-10-01');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    typeDate(dialog, 'Start date', '2026-10-01');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     expect(onApply).toHaveBeenCalledTimes(1);
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
@@ -488,19 +488,19 @@ describe('WorkitemAdvancedFilter', () => {
 
     await userEvent.click(creatorCombobox(dialog));
 
-    expect(await screen.findByText('暂无成员')).toBeInTheDocument();
+    expect(await screen.findByText('No members')).toBeInTheDocument();
   });
 
   it('stays bilingual through the shared workitem namespace', async () => {
     renderFilter({ ...EMPTY_ADVANCED_FILTER, created: EMPTY_CREATED_TIME_RANGE, creatorIds: [12, 34], tagConditions: [] });
-    expect(await screen.findByText('创建者：张三、李四')).toBeInTheDocument();
-    const trigger = screen.getByRole('button', { name: /高级筛选/ });
+    expect(await screen.findByText('Creators: Zhang San、Li Si')).toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: /Advanced filters/ });
 
     await act(async () => { await i18n.changeLanguage('en-US'); });
     try {
       expect(screen.getByRole('button', { name: /Advanced filters/ })).toBe(trigger);
-      expect(await screen.findByText('Creators: 张三, 李四')).toBeInTheDocument();
-      // 语言切换后按钮名不再是中文，这里直接点击已定位的入口再按 role 取面板。
+      expect(await screen.findByText('Creators: Zhang San, Li Si')).toBeInTheDocument();
+      // The trigger keeps the same English name across locales; click the already-located entry directly and get the panel by role.
       await userEvent.click(trigger);
       const dialog = await screen.findByRole('dialog');
       expect(dateInput(dialog, 'Start date')).toBeInTheDocument();
@@ -521,14 +521,14 @@ describe('WorkitemAdvancedFilter', () => {
     const onApply = renderFilter();
     const dialog = await openPanel();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /添加条件/ }));
-    await pickConditionTags(dialog, 1, ['前端', 'P1']);
-    await pickConditionOp(dialog, 1, 'NOT（全部排除）');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Add condition/ }));
+    await pickConditionTags(dialog, 1, ['frontend', 'P1']);
+    await pickConditionOp(dialog, 1, 'NOT (none)');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     expect(onApply).toHaveBeenCalledTimes(1);
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
-    expect(applied.tagConditions).toEqual([{ rowId: 1, op: 'NOT', tags: ['前端', 'P1'] }]);
+    expect(applied.tagConditions).toEqual([{ rowId: 1, op: 'NOT', tags: ['frontend', 'P1'] }]);
     expect(applied.creatorIds).toEqual([]);
   });
 
@@ -536,42 +536,42 @@ describe('WorkitemAdvancedFilter', () => {
     const onApply = renderFilter();
     const dialog = await openPanel();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /添加条件/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Add condition/ }));
 
-    // 新增空条件不预弹错误，等待用户输入
+    // A newly added empty condition does not show an error up front; wait for user input
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('每条标签条件至少选择一个标签');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Each condition needs at least one tag');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(onApply).not.toHaveBeenCalled();
   });
 
   it('removes only the tag condition whose delete button was used', async () => {
     const onApply = renderFilter(withTagConditions(
-      { rowId: 1, op: 'AND', tags: ['前端'] },
-      { rowId: 2, op: 'OR', tags: ['后端'] },
+      { rowId: 1, op: 'AND', tags: ['frontend'] },
+      { rowId: 2, op: 'OR', tags: ['backend'] },
     ));
     const dialog = await openPanel();
 
-    await userEvent.click(within(tagConditionRow(dialog, 2)).getByRole('button', { name: '删除条件' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(tagConditionRow(dialog, 2)).getByRole('button', { name: 'Remove condition' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
-    expect(applied.tagConditions).toEqual([{ rowId: 1, op: 'AND', tags: ['前端'] }]);
+    expect(applied.tagConditions).toEqual([{ rowId: 1, op: 'AND', tags: ['frontend'] }]);
   });
 
   it('disables adding more conditions at the limit and explains why', async () => {
     const conditions: WorkitemTagConditionDraft[] = Array.from(
       { length: TAG_CONDITION_LIMIT },
-      (_, index) => ({ rowId: index + 1, op: 'AND', tags: ['前端'] }),
+      (_, index) => ({ rowId: index + 1, op: 'AND', tags: ['frontend'] }),
     );
     renderFilter(withTagConditions(...conditions));
     const dialog = await openPanel();
 
-    expect(within(dialog).getByRole('button', { name: /添加条件/ })).toBeDisabled();
-    expect(within(dialog).getByText('最多添加 30 条标签条件')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Add condition/ })).toBeDisabled();
+    expect(within(dialog).getByText('Up to 30 tag conditions')).toBeInTheDocument();
   });
 
   it('blocks apply with an inline error when the serialized conditions exceed the URL budget', async () => {
@@ -586,8 +586,8 @@ describe('WorkitemAdvancedFilter', () => {
     const onApply = renderFilter(withTagConditions(...conditions));
     const dialog = await openPanel();
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('标签条件过长，请减少标签数量');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Too many tags selected');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(onApply).not.toHaveBeenCalled();
@@ -598,12 +598,12 @@ describe('WorkitemAdvancedFilter', () => {
       ...EMPTY_ADVANCED_FILTER,
       created: { from: dayjs('2026-10-01'), to: null },
       creatorIds: [12],
-      tagConditions: [{ rowId: 1, op: 'AND', tags: ['前端'] }],
+      tagConditions: [{ rowId: 1, op: 'AND', tags: ['frontend'] }],
     });
     const dialog = await openPanel();
     expect(tagConditionRow(dialog, 1)).toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /重\s*置/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Reset/ }));
 
     expect(onApply).toHaveBeenCalledWith(EMPTY_ADVANCED_FILTER);
     await waitFor(() => expect(within(dialog).queryByTestId('workitem-tag-condition-row-1')).not.toBeInTheDocument());
@@ -611,29 +611,29 @@ describe('WorkitemAdvancedFilter', () => {
 
   it('keeps applied tag conditions as closable summaries and clears only that condition', async () => {
     const onApply = renderFilter(withTagConditions(
-      { rowId: 1, op: 'AND', tags: ['前端'] },
-      { rowId: 2, op: 'OR', tags: ['后端'] },
+      { rowId: 1, op: 'AND', tags: ['frontend'] },
+      { rowId: 2, op: 'OR', tags: ['backend'] },
     ));
 
     const summaries = await screen.findAllByTestId('workitem-tag-condition-tag');
     expect(summaries).toHaveLength(2);
-    expect(summaries[0]).toHaveTextContent('标签条件：AND（同时包含） 前端');
+    expect(summaries[0]).toHaveTextContent('Tag condition: AND (all) frontend');
 
     await userEvent.click(screen.getByTestId('workitem-tag-condition-clear-2'));
 
-    expect(onApply).toHaveBeenCalledWith(withTagConditions({ rowId: 1, op: 'AND', tags: ['前端'] }));
+    expect(onApply).toHaveBeenCalledWith(withTagConditions({ rowId: 1, op: 'AND', tags: ['frontend'] }));
   });
 
   it('folds more than two tags in the summary and shows all of them in a tooltip', async () => {
-    renderFilter(withTagConditions({ rowId: 1, op: 'NOT', tags: ['甲', '乙', '丙'] }));
+    renderFilter(withTagConditions({ rowId: 1, op: 'NOT', tags: ['A', 'B', 'C'] }));
 
     const summary = await screen.findByTestId('workitem-tag-condition-tag');
-    expect(summary).toHaveTextContent('标签条件：NOT（全部排除） 甲、乙…');
+    expect(summary).toHaveTextContent('Tag condition: NOT (none) A、B…');
 
     await userEvent.hover(summary);
 
     const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip).toHaveTextContent('标签条件：NOT（全部排除） 甲、乙、丙');
+    expect(tooltip).toHaveTextContent('Tag condition: NOT (none) A、B、C');
   });
 
   it('reports a tag option loading failure and keeps existing conditions removable', async () => {
@@ -641,15 +641,15 @@ describe('WorkitemAdvancedFilter', () => {
       { success: false, code: '500', message: 'boom', data: null },
       { status: 500 },
     )));
-    const onApply = renderFilter(withTagConditions({ rowId: 1, op: 'AND', tags: ['前端'] }));
+    const onApply = renderFilter(withTagConditions({ rowId: 1, op: 'AND', tags: ['frontend'] }));
     const dialog = await openPanel();
 
-    expect(await within(dialog).findByText('标签加载失败')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Failed to load tags')).toBeInTheDocument();
     expect(within(tagConditionRow(dialog, 1)).getAllByRole('combobox')[1]).toBeDisabled();
-    expect(within(dialog).getByRole('button', { name: /添加条件/ })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: /Add condition/ })).toBeDisabled();
 
-    await userEvent.click(within(tagConditionRow(dialog, 1)).getByRole('button', { name: '删除条件' }));
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(tagConditionRow(dialog, 1)).getByRole('button', { name: 'Remove condition' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
     expect(applied.tagConditions).toEqual([]);
@@ -662,26 +662,26 @@ describe('WorkitemAdvancedFilter', () => {
     renderFilter();
     const dialog = await openPanel();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /添加条件/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Add condition/ }));
     await userEvent.click(within(tagConditionRow(dialog, 1)).getAllByRole('combobox')[1]);
 
-    expect(await screen.findByText('暂无可选标签')).toBeInTheDocument();
+    expect(await screen.findByText('No tags available')).toBeInTheDocument();
   });
 
   function squadCombobox(dialog: HTMLElement) {
-    return within(dialog).getByRole('combobox', { name: '交付小队' });
+    return within(dialog).getByRole('combobox', { name: 'Squad' });
   }
 
   it('lists workspace squads with an unassigned option in the squad filter', async () => {
     renderFilter();
     const dialog = await openPanel();
 
-    expect(within(dialog).getByText('交付小队')).toBeInTheDocument();
-    expect(squadCombobox(dialog).closest('.ant-select-selector')).toHaveTextContent('选择交付小队（可多选）');
+    expect(within(dialog).getByText('Squad')).toBeInTheDocument();
+    expect(squadCombobox(dialog).closest('.ant-select-selector')).toHaveTextContent('Select squads (multiple)');
 
     await userEvent.click(squadCombobox(dialog));
 
-    for (const label of ['交付一队', '交付二队', '交付三队', '未归属小队']) {
+    for (const label of ['Delivery squad 1', 'Delivery squad 2', 'Delivery squad 3', 'Unassigned squad']) {
       expect((await screen.findAllByText(label)).length).toBeGreaterThan(0);
     }
   });
@@ -691,9 +691,9 @@ describe('WorkitemAdvancedFilter', () => {
     const dialog = await openPanel();
 
     await userEvent.click(squadCombobox(dialog));
-    await pickOption('交付一队');
-    await pickOption('未归属小队');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await pickOption('Delivery squad 1');
+    await pickOption('Unassigned squad');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
     expect(applied.squadIds).toEqual([]);
@@ -705,8 +705,8 @@ describe('WorkitemAdvancedFilter', () => {
     const dialog = await openPanel();
 
     await userEvent.click(squadCombobox(dialog));
-    await pickOption('交付一队');
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await pickOption('Delivery squad 1');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
     expect(applied.squadIds).toEqual([11]);
@@ -717,7 +717,7 @@ describe('WorkitemAdvancedFilter', () => {
     const onApply = renderFilter({ ...EMPTY_ADVANCED_FILTER, squadIds: [11, 12] });
     const tag = await screen.findByTestId('workitem-squad-filter-tag');
 
-    await waitFor(() => expect(tag).toHaveTextContent('交付小队：交付一队、交付二队'));
+    await waitFor(() => expect(tag).toHaveTextContent('Squad: Delivery squad 1、Delivery squad 2'));
 
     await userEvent.click(within(tag).getByTestId('workitem-squad-filter-clear'));
 
@@ -728,14 +728,14 @@ describe('WorkitemAdvancedFilter', () => {
     renderFilter({ ...EMPTY_ADVANCED_FILTER, squadIds: [11, 12, 13] });
 
     const tag = await screen.findByTestId('workitem-squad-filter-tag');
-    await waitFor(() => expect(tag).toHaveTextContent('交付小队：交付一队、交付二队（共 3 队）'));
+    await waitFor(() => expect(tag).toHaveTextContent('Squad: Delivery squad 1、Delivery squad 2 (3 total)'));
   });
 
   it('shows the unassigned label in the applied squad tag', async () => {
     renderFilter({ ...EMPTY_ADVANCED_FILTER, unassignedSquad: true });
 
     const tag = await screen.findByTestId('workitem-squad-filter-tag');
-    expect(tag).toHaveTextContent('交付小队：未归属小队');
+    expect(tag).toHaveTextContent('Squad: Unassigned squad');
   });
 
   it('warns when the squad list fails to load without blocking apply', async () => {
@@ -746,10 +746,10 @@ describe('WorkitemAdvancedFilter', () => {
     const onApply = renderFilter({ ...EMPTY_ADVANCED_FILTER, squadIds: [11] });
     const dialog = await openPanel();
 
-    expect(await within(dialog).findByText('交付小队列表加载失败')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: /应\s*用/ })).toBeEnabled();
+    expect(await within(dialog).findByText('Failed to load squads')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /Apply/ })).toBeEnabled();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /应\s*用/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Apply/ }));
 
     const applied = onApply.mock.calls[0][0] as WorkitemAdvancedFilterState;
     expect(applied.squadIds).toEqual([11]);

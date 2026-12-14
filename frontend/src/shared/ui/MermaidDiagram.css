@@ -1,4 +1,4 @@
-/* Mermaid 图形容器：超宽图在块内横向滚动，不撑破正文或预览弹窗。 */
+/* Mermaid diagram container: extra-wide diagrams scroll horizontally within the block instead of bursting the body or preview modal. */
 .aw-mermaid {
   margin: 16px 0;
   padding: 12px;

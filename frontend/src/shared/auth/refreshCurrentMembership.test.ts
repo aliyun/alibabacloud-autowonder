@@ -69,7 +69,7 @@ describe('refreshCurrentMembership', () => {
       http.get('/api/workspaces/current/membership', () => HttpResponse.json({
         success: false,
         code: '11001',
-        message: '当前工作空间成员身份已失效',
+        message: 'Not a member of this workspace',
         data: null,
         traceId: 'trace-removed',
       }, { status: 403 })),

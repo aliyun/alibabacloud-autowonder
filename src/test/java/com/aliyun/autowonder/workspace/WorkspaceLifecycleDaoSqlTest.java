@@ -183,7 +183,7 @@ class WorkspaceLifecycleDaoSqlTest {
         assertTrue(listMemberships.contains("o.owner_id"),
                 "listMembershipsByUser must select owner_id so isOwner needs no extra query, got: "
                         + listMemberships);
-        // RBAC：有效级别来自成员角色 JOIN，不允许回退成员行上的旧 access_level 字段。
+        // RBAC: the effective level comes from the member-role JOIN; never fall back to the legacy access_level column on the member row.
         assertTrue(listMemberships.contains("r.access_level"),
                 "listMembershipsByUser must select the joined role's access_level, got: "
                         + listMemberships);
@@ -223,7 +223,7 @@ class WorkspaceLifecycleDaoSqlTest {
         assertTrue(filter.contains("EXISTS (SELECT 1 FROM org_member m"),
                 "the original ADMIN must see them through their preserved membership row, got: "
                         + filter);
-        // RBAC：ADMIN 能力以成员角色 JOIN 判定，不回退成员行上的旧 access_level 字段。
+        // RBAC: ADMIN capability is decided by the member-role JOIN, with no fallback to the legacy access_level column on the member row.
         assertTrue(filter.contains("JOIN workspace_role r ON r.id = m.role_id AND r.tenant_id = m.tenant_id AND r.is_deleted = 0"),
                 "the role join must require the member's own non-deleted workspace role, got: " + filter);
         assertTrue(filter.contains("r.access_level = 'ADMIN'"),

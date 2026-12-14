@@ -17,7 +17,7 @@ export function ModelUpgradePolicyEditor({ executor }: { executor: ExecutorVO })
   const queryClient = useQueryClient();
   const accessLevel = useAuthStore(state => state.accessLevel);
   const readOnlyDomains = useAuthStore(state => state.readOnlyDomains);
-  // 与后端一致：读写级即可编辑，角色勾选 EXECUTOR 只读后收回。
+  // Same as the backend: read-write level can edit; revoked when the role marks EXECUTOR read-only.
   const canEdit = (accessLevel === 'READ_WRITE' || accessLevel === 'ADMIN')
     && !readOnlyDomains.includes('EXECUTOR');
   const policyQuery = useQuery({ queryKey: ['executor-model-upgrade-policy', executor.id], queryFn: () => getModelUpgradePolicy(executor.id), retry: false });

@@ -12,7 +12,7 @@ describe('MemoryDocumentEditor', () => {
     render(<MemoryDocumentEditor open writable saving={false} onCancel={vi.fn()} onSave={vi.fn()}
       document={{ id: 1, storeId: 1, path: 'MEMORY.md', contentMd: Array(201).fill('- [topic](topic.md) — hook').join('\n'), contentSha256: 'sha', byteSize: 0, modifiedAt: '2026-09-18T00:00:00Z', version: 2 }} />);
 
-    expect(await screen.findByText(/仍可保存/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /保\s*存/ })).toBeEnabled();
+    expect(await screen.findByText(/You can still save/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 });

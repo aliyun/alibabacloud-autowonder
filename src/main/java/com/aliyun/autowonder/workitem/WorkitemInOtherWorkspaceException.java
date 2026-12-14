@@ -1,8 +1,9 @@
 package com.aliyun.autowonder.workitem;
 
 /**
- * 工单存在于另一个项目，且当前用户有权访问该项目。
- * 详情接口据此提示切换项目，而不是把项目不匹配降级成「工单不存在」（单 55699）。
+ * The work item exists in another workspace and the current user has access to it.
+ * The detail endpoint uses this to suggest switching workspaces instead of degrading the
+ * workspace mismatch into "work item not found" (work item 55699).
  */
 public class WorkitemInOtherWorkspaceException extends RuntimeException {
 

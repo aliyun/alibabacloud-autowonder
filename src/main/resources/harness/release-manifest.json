@@ -2,11 +2,11 @@
   "manifestVersion": 1,
   "templateKey": "software-delivery",
   "version": "1.0.0",
-  "name": "软件研发交付小队",
-  "description": "自动化软件研发交付小队，适用于各类需求、BugFix等研发类任务（官方初始化模板母版）",
+  "name": "Software Delivery Squad",
+  "description": "Automated software delivery squad for requirements, bug fixes and other development tasks (official initialization template master)",
   "schemaVersion": 2,
   "configPath": "harness/harness-config.json",
-  "configSha256": "d631e1cf22fab6a6ec2ea8d5507a18369f2006f030486e3a44775b41a9d5cd79",
+  "configSha256": "deb8c2c7186f29abb94dfdb7fc925be50aa2f326efb80d8ac0b803b5376c852e",
   "skillPackagePath": "harness/skill",
   "defaultRoleModelFamily": "DEEPSEEK_FLASH",
   "roleModelFamilies": {
@@ -36,7 +36,7 @@
     "reasoningEffort": "medium",
     "maxConcurrentDispatches": 10,
     "memoryMode": "platform",
-    "nameSuffix": "默认执行器"
+    "nameSuffix": " Default Executor"
   },
   "repoPermissionRoles": {
     "READ": ["AW_AUTO_CR", "AW_AUTO_REQ_CLARIFIER", "AW_AUTO_PM"],

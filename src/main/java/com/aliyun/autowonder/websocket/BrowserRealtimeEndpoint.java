@@ -78,7 +78,8 @@ public class BrowserRealtimeEndpoint {
         }
         long workspaceId = payload.getCurrentWorkspaceId();
         long userId = payload.getUserId() != null ? payload.getUserId() : 0L;
-        // 长连接不能绕过邮箱验证门禁：鉴权时立即校验当前策略，并按原因区分关闭语义。
+        // A long-lived connection must not bypass the email verification gate: check the current
+        // policy immediately at authentication and distinguish close semantics by reason.
         switch (emailGate(userId)) {
             case UNKNOWN_USER -> {
                 closeQuietly(session, "unknown user");
@@ -102,7 +103,7 @@ public class BrowserRealtimeEndpoint {
                 session.getId(), workspaceId, userId);
     }
 
-    /** 区分「未知用户」与「需要邮箱验证」，避免把鉴权失败误报成验证拦截。 */
+    /** Distinguish "unknown user" from "email verification required" so an authentication failure is not misreported as a verification block. */
     private EmailGate emailGate(long userId) {
         if (userId <= 0) {
             return EmailGate.UNKNOWN_USER;
@@ -135,7 +136,8 @@ public class BrowserRealtimeEndpoint {
         if (principal == null) {
             return;
         }
-        // 业务动作边界重新检查：策略变更后既有长连接不继续读取数据。
+        // Re-check at the business action boundary: after a policy change, existing long-lived
+        // connections must not keep reading data.
         EmailGate gate = emailGate(principal.getUserId());
         if (gate != EmailGate.PASS) {
             log.warn("browser subscription denied sessionId={} userId={} reason={}",

@@ -17,7 +17,7 @@ public class ClarificationConversationVO {
     private boolean executorOnline;
     private boolean streamingSupported;
     private boolean cancelSupported;
-    /** 执行器声明 CONVERSATION_ACP_INTERACTION_V1 时为 true，前端据此启用卡片交互。 */
+    /** True when the executor declares CONVERSATION_ACP_INTERACTION_V1; the frontend enables card interaction based on this. */
     private boolean acpInteractionSupported;
     private String cliSessionRef;
     private String processingStatus;
@@ -27,12 +27,12 @@ public class ClarificationConversationVO {
     private List<ClarificationTurnVO> turns;
     private boolean turnsHasMore;
     private Long nextBeforeTurnId;
-    /** 仅详情接口填充：刷新页面后据此恢复未解决的问答卡片。 */
+    /** Populated only by the detail API: restores unresolved question cards after a page refresh. */
     private List<ClarificationElicitationVO> pendingElicitations;
     private List<ClarificationElicitationVO> answerDeliveries;
     /** Bounded settled questions, including expired and legacy answers; detail only. */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     private List<ClarificationElicitationVO> questionHistory;
-    /** 仅详情接口填充：上次探针缓存的斜杠命令快照，前端打开即秒显（可能为空）。 */
+    /** Populated only by the detail API: the slash-command snapshot cached by the last probe, shown instantly when the frontend opens (may be empty). */
     private List<ClarificationSlashCommandVO> availableCommands;
 }

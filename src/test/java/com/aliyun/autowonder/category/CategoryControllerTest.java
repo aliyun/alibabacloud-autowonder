@@ -28,8 +28,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 直接驱动 CategoryController 的薄层测试：租户 id / 用户 id 必须取自 AutoWonderContext，
- * PUT 请求体按「字段是否出现」解析（显式 null = 清空 / 移动到顶级，缺省 = 保持原值）。
+ * Thin-layer tests driving CategoryController directly: tenant id / user id must come from AutoWonderContext,
+ * and the PUT body is parsed by field presence (explicit null = clear / move to top level, absent = keep the old value).
  */
 class CategoryControllerTest {
 
@@ -78,7 +78,7 @@ class CategoryControllerTest {
 
     @Test
     void listReturnsWorkspaceScopedTree() {
-        List<CategoryVO> tree = List.of(vo(1L, "编码"));
+        List<CategoryVO> tree = List.of(vo(1L, "Coding"));
         when(categoryService.list(WORKSPACE_ID)).thenReturn(tree);
 
         Result<List<CategoryVO>> result = controller.list();
@@ -89,7 +89,7 @@ class CategoryControllerTest {
 
     @Test
     void getDelegatesWithTenantScope() {
-        CategoryVO vo = vo(2L, "前端");
+        CategoryVO vo = vo(2L, "Frontend");
         when(categoryService.get(2L, WORKSPACE_ID)).thenReturn(vo);
 
         assertSame(vo, controller.get(2L).getData());
@@ -98,13 +98,13 @@ class CategoryControllerTest {
 
     @Test
     void createDelegatesRequestTenantAndUser() {
-        CategoryVO created = vo(3L, "前端");
-        when(categoryService.create(argThat(req -> "前端".equals(req.getName())
+        CategoryVO created = vo(3L, "Frontend");
+        when(categoryService.create(argThat(req -> "Frontend".equals(req.getName())
                 && Long.valueOf(1L).equals(req.getParentId())), eq(WORKSPACE_ID), eq(USER_ID)))
                 .thenReturn(created);
 
         CreateCategoryRequest req = new CreateCategoryRequest();
-        req.setName("前端");
+        req.setName("Frontend");
         req.setParentId(1L);
 
         assertSame(created, controller.create(req).getData());
@@ -112,28 +112,28 @@ class CategoryControllerTest {
 
     @Test
     void updateParsesFieldPresenceAndExplicitNullParent() throws Exception {
-        CategoryVO updated = vo(4L, "编码");
+        CategoryVO updated = vo(4L, "Coding");
         when(categoryService.update(eq(4L), argThat(req -> req.isNamePresent()
-                && "新名".equals(req.getName())
+                && "New name".equals(req.getName())
                 && req.isParentIdPresent() && req.getParentId() == null
                 && req.isDescriptionPresent() && req.getDescription() == null),
                 eq(WORKSPACE_ID), eq(USER_ID))).thenReturn(updated);
 
-        JsonNode body = mapper.readTree("{\"name\":\"新名\",\"parentId\":null,\"description\":null}");
+        JsonNode body = mapper.readTree("{\"name\":\"New name\",\"parentId\":null,\"description\":null}");
 
         assertSame(updated, controller.update(4L, body).getData());
     }
 
     @Test
     void updateKeepsAbsentFieldsUnmarked() throws Exception {
-        CategoryVO updated = vo(4L, "编码");
+        CategoryVO updated = vo(4L, "Coding");
         when(categoryService.update(eq(4L), argThat(req -> !req.isNamePresent()
                 && !req.isParentIdPresent() && !req.isDescriptionPresent()),
                 eq(WORKSPACE_ID), eq(USER_ID))).thenReturn(updated);
 
         assertSame(updated, controller.update(4L, mapper.readTree("{}")).getData());
 
-        // null 请求体（无 body）同样视为“全部缺省”
+        // A null request body (no body) is likewise treated as "all fields absent"
         assertSame(updated, controller.update(4L, null).getData());
         verify(categoryService, times(2)).update(eq(4L), argThat(req -> true), eq(WORKSPACE_ID), eq(USER_ID));
     }
@@ -162,7 +162,7 @@ class CategoryControllerTest {
         AutoWonderContext.get().setUserId(null);
 
         CreateCategoryRequest req = new CreateCategoryRequest();
-        req.setName("前端");
+        req.setName("Frontend");
 
         BizException ex = assertThrows(BizException.class, () -> controller.create(req));
         assertEquals(ErrorCode.UNAUTHORIZED.getCode(), ex.getCode());
@@ -174,14 +174,14 @@ class CategoryControllerTest {
     void manualParentRuleIsBilingualWhileCreateParserStillUsesGenericBadRequest(String value) throws Exception {
         var body=mapper.readTree("{\"parentId\":"+value+"}");
         var error=assertThrows(BizException.class,()->controller.update(1L,body));
-        assertEquals("parentId 必须是正整数或 null",error.getMessage()); assertEquals(ErrorCode.PARAM_INVALID.getCode(),error.getCode());
+        assertEquals("parentId must be a positive integer or null",error.getMessage()); assertEquals(ErrorCode.PARAM_INVALID.getCode(),error.getCode());
         assertEquals(BizException.class,error.getClass()); assertNull(error.getCause()); verifyNoInteractions(categoryService);
         try {
             for(var locale:List.of(java.util.Locale.CHINA,java.util.Locale.US)) {
                 org.springframework.context.i18n.LocaleContextHolder.setLocale(locale);
                 var result=new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleBiz(error);
                 assertEquals(400,result.getStatusCodeValue());
-                assertEquals(locale.equals(java.util.Locale.US)?"parentId must be a positive integer or null":"parentId 必须是正整数或 null",result.getBody().getMessage());
+                assertEquals("parentId must be a positive integer or null",result.getBody().getMessage());
                 var parserError=assertThrows(com.fasterxml.jackson.core.JsonProcessingException.class,()->mapper.readValue(body.toString(),CreateCategoryRequest.class));
                 var generic=new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleMessageNotReadable(
                     new org.springframework.http.converter.HttpMessageNotReadableException("raw parser",parserError));

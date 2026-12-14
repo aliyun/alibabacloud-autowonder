@@ -109,7 +109,7 @@ export function AgentListPage() {
     [filteredAgents, squadNameById, t],
   );
 
-  // 原型 06 分组头带折叠态（caret）；复用 SDLC 分组折叠的同一交互模式。
+  // Prototype 06 group header with collapse state (caret); reuses the same interaction pattern as SDLC group collapsing.
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() => new Set());
   const toggleGroup = (key: string) => setCollapsedGroups((previous) => {
     const next = new Set(previous);
@@ -181,7 +181,7 @@ export function AgentListPage() {
           >
             {t('display.refresh')}
           </Button>
-          {/* 系统平台智能体为出厂内置，不支持新建。 */}
+          {/* System platform agents are built in at the factory; creating new ones is not supported. */}
           {kindTab === 'STANDARD' && (
             <Button type="primary" icon={<AwStrokeIcon name="plus" />} aria-label={t('display.createAction')}
               onClick={() => accessCommand('READ_WRITE', t('display.createAction'), () => navigate('/agents/new'))}>
@@ -380,7 +380,7 @@ function getAgentColumns({ sdlcText, onView, onEdit, onDelete, canEditTags }: Ag
               onClick={() => onEdit(agent)}
             />
           </Tooltip>
-          {/* 与详情页同规则：使用中或系统平台智能体不可删除。 */}
+          {/* Same rule as the detail page: agents in use or system platform agents cannot be deleted. */}
           {isAgentDeletable(agent) && (
             <Popconfirm
               title={t('display.confirmDelete')}

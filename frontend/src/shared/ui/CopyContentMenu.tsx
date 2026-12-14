@@ -8,9 +8,9 @@ import { markdownToPlainText } from '@/shared/lib/markdownToPlainText';
 interface CopyContentMenuProps {
   contentMd?: string | null;
   tooltip?: string;
-  /** 渲染为 icon + 文字按钮（与「编辑」等文字按钮统一视觉）；缺省保持图标钮 */
+  /** Renders as an icon + text button (visually consistent with text buttons like "Edit"); defaults to an icon-only button */
   withLabel?: boolean;
-  /** 追加到文字按钮的类名（卡片头 ghost 契约等由调用方决定）；图标钮路径不适用 */
+  /** Extra class name appended to the text button (card-head ghost contract etc. is up to the caller); not applicable to the icon-button path */
   className?: string;
 }
 

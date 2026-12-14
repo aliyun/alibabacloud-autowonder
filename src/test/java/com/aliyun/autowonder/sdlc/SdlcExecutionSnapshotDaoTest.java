@@ -37,9 +37,9 @@ class SdlcExecutionSnapshotDaoTest {
             var dao = session.getMapper(SdlcExecutionSnapshotDao.class);
             assertEquals("frozen", dao.frozenWorkflowHash(dispatch, java.sql.Timestamp.valueOf("2026-10-22 10:00:01")));
             assertNull(dao.frozenWorkflowHash(dispatch, java.sql.Timestamp.valueOf("2026-10-22 09:59:59")));
-            var snapshot = SdlcExecutionSnapshot.from(9, 5, Map.of("steps", List.of(Map.of("id", "10", "name", "用户内容"))));
+            var snapshot = SdlcExecutionSnapshot.from(9, 5, Map.of("steps", List.of(Map.of("id", "10", "name", "User content"))));
             var measured = SdlcExecutionSnapshot.from(9, 5, Map.of("stageTimingEnabled", true,
-                    "steps", List.of(Map.of("id", "10", "name", "用户内容"))));
+                    "steps", List.of(Map.of("id", "10", "name", "User content"))));
             assertEquals(snapshot.getContentHash(), measured.getContentHash());
             dao.insert(snapshot); dao.insert(measured);
             var saved = dao.find(9, 5, snapshot.getContentHash());

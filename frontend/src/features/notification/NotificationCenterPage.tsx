@@ -41,7 +41,7 @@ function summaryOf(content: string | null): string {
   return content.length > SUMMARY_LENGTH ? `${content.slice(0, SUMMARY_LENGTH)}...` : content;
 }
 
-/** `?notificationId=` 深链只接受正整数；畸形值不触发任何请求。 */
+/** The `?notificationId=` deep link only accepts positive integers; malformed values trigger no request. */
 export function parseNotificationDeepLink(value: string | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
   const id = Number(value);
@@ -64,17 +64,17 @@ export function NotificationCenterPage() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Notification | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  // 收进「…」菜单后，Popconfirm 不能再包住单个行内按钮，改为按行受控打开。
+  // Once tucked into the "…" menu, Popconfirm can no longer wrap a single inline button, so open it per row in controlled mode instead.
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const deepLinkId = parseNotificationDeepLink(searchParams.get('notificationId'));
-  // 同一个 ID 只自动打开一次，关闭详情后不因详情缓存再次弹出。
+  // The same ID auto-opens only once; after closing the details it must not pop up again because of the detail cache.
   const openedDeepLinkRef = useRef<number | null>(null);
   const [permission, setPermission] = useState<BrowserNotificationPermission>(getBrowserNotificationPermission);
 
   const status = tab === 'ALL' ? undefined : (tab as NotificationStatusFilter);
 
-  // 与顶栏铃铛共用 ['notifications','unread-count'] 缓存，页头描述里的未读数与角标同源。
+  // Shares the ['notifications','unread-count'] cache with the header bell, so the unread count in the page description and the badge come from the same source.
   const { data: unreadCount = 0 } = useQuery({
     queryKey: ['notifications', 'unread-count'],
     queryFn: getUnreadNotificationCount,
@@ -85,18 +85,18 @@ export function NotificationCenterPage() {
     queryFn: () => listNotifications({ status, page, size: PAGE_SIZE }),
   });
 
-  // 直接写 data?.items ?? [] 每次渲染都会得到新数组，下游 useMemo 的依赖会恒变
+  // Writing data?.items ?? [] inline would produce a new array on every render, constantly changing downstream useMemo dependencies
   const items = useMemo(() => data?.items ?? [], [data]);
   const total = data?.total ?? 0;
 
-  // 删除末页唯一一行、或在「未读」页把该行置已读后 total 会收缩，而受控 Pagination 不会自行回退页码，
-  // 这里把越界页码收敛到最后一页；只在非加载态钳制，否则请求在途时 total 暂为 0 会把页码打回第 1 页。
+  // Deleting the only row on the last page, or marking that row read on the "Unread" tab, shrinks total, and controlled Pagination won't roll the page number back on its own;
+  // clamp out-of-range page numbers to the last page here. Only clamp when not loading, otherwise total is temporarily 0 while a request is in flight and would knock the page back to page 1.
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   useEffect(() => {
     if (!isLoading && page > pageCount) setPage(pageCount);
   }, [isLoading, page, pageCount]);
 
-  // 铃铛角标与列表同挂 ['notifications'] 前缀，一次失效同时刷新两处（FR-1/FR-5/FR-6/FR-7）
+  // The bell badge and the list both hang off the ['notifications'] prefix, so one invalidation refreshes both (FR-1/FR-5/FR-6/FR-7)
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['notifications'] });
   };
@@ -124,14 +124,14 @@ export function NotificationCenterPage() {
     openedDeepLinkRef.current = deepLinkId;
     setSelected(record);
     setDetailOpen(true);
-    // 成功读取后才标已读，读取失败的深链不能误报已读。
+    // Only mark read after a successful fetch; a deep link that failed to load must not falsely report read.
     if (record.status === 'UNREAD') {
       markRead.mutate(record.id);
     }
   }, [deepLinkId, deepLinkQuery.data, markRead]);
 
   useEffect(() => {
-    // 权限可能在浏览器站点设置里被改动；回到页面时重新读取真实状态。
+    // Permission may have been changed in the browser site settings; re-read the real state when returning to the page.
     const refreshPermission = () => setPermission(getBrowserNotificationPermission());
     window.addEventListener('focus', refreshPermission);
     document.addEventListener('visibilitychange', refreshPermission);
@@ -144,7 +144,7 @@ export function NotificationCenterPage() {
   const enableBrowserNotifications = async () => {
     setPermission(await requestBrowserNotificationPermission());
   };
-  // JSX 里不直接写状态比较字面量，避免被判成未走 i18n 的 UI 文本。
+  // Don't write state-comparison literals directly in JSX, to avoid being flagged as UI text that bypasses i18n.
   const canRequestBrowserPermission = permission === 'default';
 
   const markAllRead = useMutation({
@@ -162,11 +162,11 @@ export function NotificationCenterPage() {
     onError: () => message.error(i18n.t('notification:deleteFailed')),
   });
 
-  // 通知接口只校验「是否为当前工作空间成员」，不区分读写级别，所以这里不套 runWithAccess：
-  // 那会比后端更严，把只读成员清理自己通知的能力也挡掉。
-  // 抽成具名函数而非内联在 onConfirm 上，是为了符合 accessSourceGuard 对确认类变更的扫描约定。
-  // 删除仍要返回 Promise，antd 才会保持气泡打开并进入 loading，禁用态也才落得到 DOM 上；
-  // 吞掉 rejection 是因为 onError 已经提示过，否则 antd 会把它再抛成未处理异常。
+  // The notification API only checks "is a member of the current workspace" and does not distinguish read/write levels, so don't wrap this in runWithAccess:
+  // that would be stricter than the backend and also block read-only members from cleaning up their own notifications.
+  // Extracted into a named function instead of inlining it on onConfirm to satisfy accessSourceGuard's scanning convention for confirm-style mutations.
+  // Delete must still return a Promise so antd keeps the bubble open and enters loading, and the disabled state actually lands in the DOM;
+  // the rejection is swallowed because onError already showed a message, otherwise antd would rethrow it as an unhandled exception.
   const handleDelete = (id: number) => remove.mutateAsync(id).catch(() => {});
   const handleMarkAllRead = () => markAllRead.mutate();
 
@@ -178,8 +178,8 @@ export function NotificationCenterPage() {
     }
   };
 
-  // 单一目标的通知点击整行就直接进入关联页面；重复工单提醒在详情里有多个工单目标，
-  // 先留在详情里让用户选择，没有 link 的通知也只能看详情。
+  // For single-target notifications, clicking the whole row goes straight to the related page; duplicate work item reminders have multiple work item targets in the details,
+  // so stay in the details first and let the user choose; notifications without a link can only be viewed in the details.
   const directLinkOf = (item: Notification): string | null => (
     item.link && !hasDuplicateLinks(item) ? item.link : null
   );
@@ -196,7 +196,7 @@ export function NotificationCenterPage() {
     navigate(target);
   };
 
-  // 关闭详情只移除深链参数，保留其他查询参数。
+  // Closing the details only removes the deep-link param, keeping the other query params.
   const closeDetail = () => {
     setDetailOpen(false);
     if (searchParams.has('notificationId')) {
@@ -206,7 +206,7 @@ export function NotificationCenterPage() {
     }
   };
 
-  // 标记已读后该行可能因筛选而离开当前页，此时回退到打开抽屉时的快照，避免详情突然变空
+  // After marking read, the row may leave the current page due to filtering; fall back to the snapshot from when the drawer was opened, so the details don't suddenly go empty
   const detail = useMemo(() => {
     if (!selected) return null;
     return items.find((item) => item.id === selected.id) ?? selected;
@@ -217,10 +217,10 @@ export function NotificationCenterPage() {
     setPage(1);
   };
 
-  // 原型 17「···」行内操作菜单：低频操作收进菜单，行内只留一个入口；点击不能触发行点击。
+  // Prototype 17 "···" inline actions menu: low-frequency actions go into the menu, leaving only one entry inline; clicking it must not trigger the row click.
   const rowMenu = (item: Notification) => {
     const items: MenuProps['items'] = [];
-    // 整行直达关联页面后，仍要有一个入口能看完整正文与关联对象。
+    // Even though the whole row goes straight to the related page, there must still be an entry to view the full body and related objects.
     if (directLinkOf(item)) {
       items.push({
         key: 'detail',
@@ -243,11 +243,11 @@ export function NotificationCenterPage() {
       danger: true,
       icon: <AwStrokeIcon name="trash" size={14} />,
       label: t('delete'),
-      // 菜单挂在 Popconfirm 的触发节点下，React 事件会冒泡到 Popconfirm 的 onClick 把它立即关掉。
+      // The menu hangs under Popconfirm's trigger node, so React events bubble up to Popconfirm's onClick and close it immediately.
       onClick: ({ domEvent }) => { domEvent.stopPropagation(); setDeleteTarget(item.id); },
     });
 
-    // 删除仍走二次确认：确认气泡由菜单项触发的 deleteTarget 控制，并锚在这一行的「···」上。
+    // Deletion still goes through a second confirmation: the confirm bubble is controlled by deleteTarget triggered from the menu item, anchored on this row's "···".
     return (
       <Popconfirm
         open={deleteTarget === item.id}
@@ -258,9 +258,9 @@ export function NotificationCenterPage() {
         okText={t('confirmDelete')}
         cancelText={t('cancel')}
         onCancel={() => setDeleteTarget(null)}
-        // 重复确认会让第二次请求命中后端 0 行分支抛 NOT_FOUND，弹出与事实不符的「删除失败」
+        // Repeated confirmation would make the second request hit the backend's 0-row branch and throw NOT_FOUND, popping a "delete failed" message that contradicts reality
         okButtonProps={{ disabled: remove.isPending, 'aria-label': t('confirmDelete') }}
-        // 返回 Promise 才会让 antd 在请求在途时保持气泡打开并加载，确认按钮的禁用态才落得到 DOM 上。
+        // Only by returning a Promise does antd keep the bubble open and loading while the request is in flight, so the confirm button's disabled state actually lands in the DOM.
         onConfirm={() => handleDelete(item.id).finally(() => setDeleteTarget(null))}
       >
         <Dropdown trigger={['click']} menu={{ items }}>
@@ -290,7 +290,7 @@ export function NotificationCenterPage() {
         }
       />
 
-      {/* 原型 17 perm-bar：primary-weak 底 + 主色图标 + 权限说明 + 右置开启按钮 */}
+      {/* Prototype 17 perm-bar: primary-weak background + primary-color icon + permission description + right-aligned enable button */}
       <div
         style={{
           display: 'flex',
@@ -306,7 +306,7 @@ export function NotificationCenterPage() {
           <AwStrokeIcon name="alert-c" size={14} />
         </span>
         <span style={{ fontSize: 13, color: 'var(--aw-text-2)' }}>{t(PERMISSION_TEXT_KEYS[permission])}</span>
-        {/* 只在用户点击时申请授权；拒绝后引导去浏览器站点设置，不反复弹窗。 */}
+        {/* Only request authorization on user click; after denial, guide the user to browser site settings instead of repeatedly popping up. */}
         {canRequestBrowserPermission && (
           <Button size="small" type="primary" style={{ marginLeft: 'auto' }} onClick={() => { void enableBrowserNotifications(); }}>
             {t('enableBrowserNotifications')}

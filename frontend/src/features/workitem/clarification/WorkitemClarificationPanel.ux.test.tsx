@@ -24,7 +24,7 @@ function okJson(data: unknown) {
   return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data });
 }
 
-/** 会话轮次实时事件：与 acp 测试同口径，经 useRealtime 的 onEvent 注入（会话 1）。 */
+/** Realtime conversation turn events: same basis as the acp tests, injected via useRealtime's onEvent (conversation 1). */
 function emitTurnEvent(eventSeq: number, eventType: string, payload: unknown, turnId = 3) {
   act(() => {
     realtime.callback!({
@@ -84,7 +84,7 @@ function mockConversation(conv: MockConversation) {
       HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: {
-          list: [{ id: 9, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }],
+          list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }],
           total: 1, pageNum: 1, pageSize: 100,
         },
       }),
@@ -117,65 +117,65 @@ async function renderPanelWithConversation(conv: MockConversation) {
       <WorkitemClarificationPanel workitemId="100" />
     </QueryClientProvider>,
   );
-  const textarea = await screen.findByPlaceholderText('输入消息...');
+  const textarea = await screen.findByPlaceholderText('Enter a message...');
   return { view, textarea, queryClient };
 }
 
-describe('WorkitemClarificationPanel 回复体验（R1/R2/R3/R4）', () => {
+describe('WorkitemClarificationPanel reply experience (R1/R2/R3/R4)', () => {
   afterEach(() => {
     clearClarificationPrefill('100');
     vi.restoreAllMocks();
   });
 
-  it('R1+R2: 回复中展示动态指示且输入框与发送均禁用', async () => {
+  it('R1+R2: shows a live indicator while replying and disables both the input and sending', async () => {
     await renderPanelWithConversation({
       processingStatus: 'PROCESSING',
       processingTurnId: 7,
-      turns: [{ id: 1, direction: 'IN', content: '帮我澄清需求', status: 'SUCCESS' }],
+      turns: [{ id: 1, direction: 'IN', content: 'Help me clarify the requirement', status: 'SUCCESS' }],
     });
 
     const indicator = await screen.findByTestId('clarification-replying-indicator');
     expect(indicator.textContent).toContain('Agent-X');
 
-    const textarea = screen.getByPlaceholderText('输入消息...');
+    const textarea = screen.getByPlaceholderText('Enter a message...');
     expect(textarea).toBeDisabled();
-    // 回复中不展示发送按钮，也没有可用的发送入口
-    expect(screen.queryByText('终止响应')).toBeNull();
+    // While replying there is no send button and no usable send entry
+    expect(screen.queryByText('Stop response')).toBeNull();
   });
 
-  it('R1: 排队中（QUEUED）同样展示回复指示', async () => {
+  it('R1: QUEUED also shows the reply indicator', async () => {
     await renderPanelWithConversation({
       processingStatus: 'QUEUED',
       processingTurnId: null,
-      turns: [{ id: 1, direction: 'IN', content: '你好', status: 'SUCCESS' }],
+      turns: [{ id: 1, direction: 'IN', content: 'Hello', status: 'SUCCESS' }],
     });
 
     expect(await screen.findByTestId('clarification-replying-indicator')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('输入消息...')).toBeDisabled();
+    expect(screen.getByPlaceholderText('Enter a message...')).toBeDisabled();
   });
 
-  it('R3: runtime 支持取消时展示「终止响应」按钮，不支持时隐藏', async () => {
+  it('R3: shows the Stop response button when the runtime supports canceling, hides it otherwise', async () => {
     const { view } = await renderPanelWithConversation({
       processingStatus: 'PROCESSING',
       processingTurnId: 7,
       cancelSupported: true,
-      turns: [{ id: 1, direction: 'IN', content: '帮我澄清需求', status: 'SUCCESS' }],
+      turns: [{ id: 1, direction: 'IN', content: 'Help me clarify the requirement', status: 'SUCCESS' }],
     });
-    expect(await view.findByText('终止响应')).toBeInTheDocument();
+    expect(await view.findByText('Stop response')).toBeInTheDocument();
     view.unmount();
 
     await renderPanelWithConversation({
       processingStatus: 'PROCESSING',
       processingTurnId: 7,
       cancelSupported: false,
-      turns: [{ id: 1, direction: 'IN', content: '帮我澄清需求', status: 'SUCCESS' }],
+      turns: [{ id: 1, direction: 'IN', content: 'Help me clarify the requirement', status: 'SUCCESS' }],
     });
-    // 等待会话详情加载完成（回复指示出现）后仍不应出现终止按钮
+    // After the conversation details finish loading (the reply indicator appears), the stop button must still not appear
     await screen.findByTestId('clarification-replying-indicator');
-    expect(screen.queryByText('终止响应')).toBeNull();
+    expect(screen.queryByText('Stop response')).toBeNull();
   });
 
-  it('R3: 点击终止后调用取消接口，恢复输入并给部分输出打「已终止」标签', async () => {
+  it('R3: clicking stop calls the cancel endpoint, restores input and tags partial output Stopped', async () => {
     writeClarificationPrefill('100', { squadId: 9, agentId: 42 });
     let canceled = false;
     const cancelSpy = vi.fn();
@@ -184,15 +184,15 @@ describe('WorkitemClarificationPanel 回复体验（R1/R2/R3/R4）', () => {
       processingStatus: 'PROCESSING',
       processingTurnId: 7,
       cancelSupported: true,
-      turns: [{ id: 1, direction: 'IN', content: '帮我澄清需求', status: 'SUCCESS' }],
+      turns: [{ id: 1, direction: 'IN', content: 'Help me clarify the requirement', status: 'SUCCESS' }],
     });
     const afterCancel = conversationPayload({
       processingStatus: null,
       processingTurnId: null,
       cancelSupported: true,
       turns: [
-        { id: 1, direction: 'IN', content: '帮我澄清需求', status: 'SUCCESS' },
-        { id: 2, direction: 'OUT', content: '部分内容…', status: 'CANCELED' },
+        { id: 1, direction: 'IN', content: 'Help me clarify the requirement', status: 'SUCCESS' },
+        { id: 2, direction: 'OUT', content: 'Partial content…', status: 'CANCELED' },
       ],
     });
 
@@ -201,7 +201,7 @@ describe('WorkitemClarificationPanel 回复体验（R1/R2/R3/R4）', () => {
         HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: {
-            list: [{ id: 9, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }],
+            list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }],
             total: 1, pageNum: 1, pageSize: 100,
           },
         }),
@@ -243,27 +243,27 @@ describe('WorkitemClarificationPanel 回复体验（R1/R2/R3/R4）', () => {
       </QueryClientProvider>,
     );
 
-    await screen.findByPlaceholderText('输入消息...');
-    // 等待会话详情加载完成（回复指示出现），此时输入框才进入禁用态
+    await screen.findByPlaceholderText('Enter a message...');
+    // Wait for the conversation details to finish loading (the reply indicator appears); only then does the input become disabled
     await screen.findByTestId('clarification-replying-indicator');
-    expect(screen.getByPlaceholderText('输入消息...')).toBeDisabled();
+    expect(screen.getByPlaceholderText('Enter a message...')).toBeDisabled();
 
-    fireEvent.click(await screen.findByText('终止响应'));
+    fireEvent.click(await screen.findByText('Stop response'));
 
     await waitFor(() => expect(cancelSpy).toHaveBeenCalledWith('7'));
-    // 取消成功并重新拉取后：输入恢复、指示消失、部分输出带「已终止」标签、焦点回到输入框
-    await waitFor(() => expect(screen.getByPlaceholderText('输入消息...')).toBeEnabled());
+    // After the cancel succeeds and the data is refetched: input restored, indicator gone, partial output tagged Stopped, focus back in the input
+    await waitFor(() => expect(screen.getByPlaceholderText('Enter a message...')).toBeEnabled());
     await waitFor(() => expect(screen.queryByTestId('clarification-replying-indicator')).toBeNull());
-    expect(screen.getByText('已终止')).toBeInTheDocument();
-    expect(screen.getByText(/部分内容/)).toBeInTheDocument();
+    expect(screen.getByText('Stopped')).toBeInTheDocument();
+    expect(screen.getByText(/Partial content/)).toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(document.querySelector('.ProseMirror')));
   });
 
-  it('R4: 向上滚动离开底部暂停跟随并出现「回到底部」，点击后平滑滚回并恢复跟随', async () => {
+  it('R4: scrolling up away from the bottom pauses following and shows Back to bottom; clicking scrolls back smoothly and resumes following', async () => {
     await renderPanelWithConversation({
       turns: [
-        { id: 1, direction: 'IN', content: '第一条', status: 'SUCCESS' },
-        { id: 2, direction: 'OUT', content: '第二条', status: 'SUCCESS' },
+        { id: 1, direction: 'IN', content: 'First message', status: 'SUCCESS' },
+        { id: 2, direction: 'OUT', content: 'Second message', status: 'SUCCESS' },
       ],
     });
 
@@ -275,58 +275,58 @@ describe('WorkitemClarificationPanel 回复体验（R1/R2/R3/R4）', () => {
     Object.defineProperty(scrollEl, 'scrollTop', { configurable: true, value: 100 });
 
     fireEvent.scroll(scrollEl);
-    const backToBottom = await screen.findByLabelText('回到底部');
+    const backToBottom = await screen.findByLabelText('Back to bottom');
 
     fireEvent.click(backToBottom);
     expect(scrollToMock).toHaveBeenCalledWith(
       expect.objectContaining({ top: 1000, behavior: 'smooth' }),
     );
 
-    // 滚回底部后按钮消失，自动跟随恢复
+    // After scrolling back to the bottom the button disappears and auto-following resumes
     Object.defineProperty(scrollEl, 'scrollTop', { configurable: true, value: 700 });
     fireEvent.scroll(scrollEl);
-    await waitFor(() => expect(screen.queryByLabelText('回到底部')).toBeNull());
+    await waitFor(() => expect(screen.queryByLabelText('Back to bottom')).toBeNull());
   });
 
-  it('R4: 渲染 CANCELED 终态时不再有回复指示', async () => {
+  it('R4: no reply indicator once a CANCELED terminal state is rendered', async () => {
     await renderPanelWithConversation({
       processingStatus: null,
       turns: [
-        { id: 1, direction: 'IN', content: '问题', status: 'SUCCESS' },
-        { id: 2, direction: 'OUT', content: '部分回答', status: 'CANCELED' },
+        { id: 1, direction: 'IN', content: 'Question', status: 'SUCCESS' },
+        { id: 2, direction: 'OUT', content: 'Partial answer', status: 'CANCELED' },
       ],
     });
 
-    expect(await screen.findByText('已终止')).toBeInTheDocument();
+    expect(await screen.findByText('Stopped')).toBeInTheDocument();
     expect(screen.queryByTestId('clarification-replying-indicator')).toBeNull();
-    expect(screen.getByPlaceholderText('输入消息...')).toBeEnabled();
+    expect(screen.getByPlaceholderText('Enter a message...')).toBeEnabled();
   });
 });
 
-describe('WorkitemClarificationPanel 回复结束后的输入焦点（工单 53305）', () => {
+describe('WorkitemClarificationPanel input focus after a reply ends (Work item 53305)', () => {
   afterEach(() => {
     clearClarificationPrefill('100');
     vi.restoreAllMocks();
   });
 
-  it('Agent 响应结束后自动聚焦输入框，用户可以直接接着打字', async () => {
+  it('focuses the input automatically after the agent response ends so the user can keep typing', async () => {
     const { queryClient } = await renderPanelWithConversation({
       processingStatus: 'PROCESSING',
       processingTurnId: 7,
-      turns: [{ id: 1, direction: 'IN', content: '帮我澄清需求', status: 'SUCCESS' }],
+      turns: [{ id: 1, direction: 'IN', content: 'Help me clarify the requirement', status: 'SUCCESS' }],
     });
 
     await screen.findByTestId('clarification-replying-indicator');
-    expect(screen.getByPlaceholderText('输入消息...')).toBeDisabled();
+    expect(screen.getByPlaceholderText('Enter a message...')).toBeDisabled();
     expect(document.activeElement).not.toBe(document.querySelector('.ProseMirror'));
 
-    // 回复完成落库：等价于终态实时事件触发的会话失效重拉
+    // The completed reply is persisted: equivalent to the conversation invalidation/refetch triggered by a terminal realtime event
     mockConversation({
       processingStatus: null,
       processingTurnId: null,
       turns: [
-        { id: 1, direction: 'IN', content: '帮我澄清需求', status: 'SUCCESS' },
-        { id: 2, direction: 'OUT', content: '澄清完成', status: 'COMPLETED' },
+        { id: 1, direction: 'IN', content: 'Help me clarify the requirement', status: 'SUCCESS' },
+        { id: 2, direction: 'OUT', content: 'Clarification complete', status: 'COMPLETED' },
       ],
     });
     act(() => {
@@ -335,23 +335,23 @@ describe('WorkitemClarificationPanel 回复结束后的输入焦点（工单 533
       });
     });
 
-    await waitFor(() => expect(screen.getByPlaceholderText('输入消息...')).toBeEnabled());
+    await waitFor(() => expect(screen.getByPlaceholderText('Enter a message...')).toBeEnabled());
     await waitFor(() => expect(screen.queryByTestId('clarification-replying-indicator')).toBeNull());
     await waitFor(() =>
       expect(document.activeElement).toBe(document.querySelector('.ProseMirror')));
   });
 
-  // 焦点只在「本轮回复结束」时归还：面板首次拉取会话时输入框同样经历一次
-  // 禁用→可用，回复结束的归还效应不能把这次跃迁误判为回复结束（工单 53305 原始诉求）。
-  // 72ca85586 的「进入面板自动聚焦」（FR-001）有意在挂载、输入行可用后经
-  // requestAnimationFrame 聚焦一次，所以本场景的终点是焦点落在输入框上；
-  // 等待 rAF 落定后再断言，避免与断言赛跑（全量并发下 rAF 可能先于断言执行）。
-  it('打开回复早已结束的历史会话时由进入面板的自动聚焦接管焦点', async () => {
+  // Focus is returned only when "this round's reply ends": on the panel's first conversation fetch the input also goes through
+  // disabled→enabled once, and the reply-end return effect must not mistake that transition for a reply ending (the original ask of work item 53305).
+  // 72ca85586's "auto-focus on entering the panel" (FR-001) deliberately focuses once via requestAnimationFrame after mount and the input row becomes usable,
+  // so this scenario ends with focus in the input; wait for the rAF to settle before asserting to avoid racing it
+  // (under full concurrency the rAF may run before the assertion).
+  it('lets the enter-panel auto-focus take over when opening a historical conversation whose reply ended long ago', async () => {
     const { textarea } = await renderPanelWithConversation({
       processingStatus: null,
       turns: [
-        { id: 1, direction: 'IN', content: '帮我澄清需求', status: 'SUCCESS' },
-        { id: 2, direction: 'OUT', content: '澄清完成', status: 'COMPLETED' },
+        { id: 1, direction: 'IN', content: 'Help me clarify the requirement', status: 'SUCCESS' },
+        { id: 2, direction: 'OUT', content: 'Clarification complete', status: 'COMPLETED' },
       ],
     });
 
@@ -361,33 +361,33 @@ describe('WorkitemClarificationPanel 回复结束后的输入焦点（工单 533
   });
 });
 
-describe('WorkitemClarificationPanel 终态先于结算与跨会话隔离（工单 55851）', () => {
+describe('WorkitemClarificationPanel terminal state before settling and cross-conversation isolation (Work item 55851)', () => {
   afterEach(() => {
     clearClarificationPrefill('100');
     vi.restoreAllMocks();
   });
 
-  // 现场形态：卡片结束、AI 改文字澄清后本轮已结束（流终态已到），详情却还停在
-  // PROCESSING/QUEUED。静默自动补齐详情，仍保留服务端未结算的并发门禁。
-  it('流终态先于详情结算时静默自动补齐，结算后输入恢复', async () => {
+  // Field shape: the card ended and the round is over after the AI switched to text clarification (the stream terminal state arrived),
+  // yet the details still sit at PROCESSING/QUEUED. Silently auto-complete the details while keeping the server's unsettled concurrency gate.
+  it('silently auto-completes when the stream terminal state precedes detail settling; input recovers after settling', async () => {
     let detailCalls = 0;
     let settled = false;
     const submitPaths: string[] = [];
     const processingPayload = conversationPayload({
       processingStatus: 'PROCESSING',
       processingTurnId: 3,
-      turns: [{ id: 3, direction: 'IN', content: '请给方案', status: 'PROCESSING' }],
+      turns: [{ id: 3, direction: 'IN', content: 'Please give a plan', status: 'PROCESSING' }],
     });
     const settledPayload = conversationPayload({
       turns: [
-        { id: 3, direction: 'IN', content: '请给方案', status: 'SUCCESS' },
-        { id: 4, direction: 'OUT', content: '这是方案', status: 'COMPLETED' },
+        { id: 3, direction: 'IN', content: 'Please give a plan', status: 'SUCCESS' },
+        { id: 4, direction: 'OUT', content: 'Here is the plan', status: 'COMPLETED' },
       ],
     });
     await renderPanelWithConversation({
       processingStatus: 'PROCESSING',
       processingTurnId: 3,
-      turns: [{ id: 3, direction: 'IN', content: '请给方案', status: 'PROCESSING' }],
+      turns: [{ id: 3, direction: 'IN', content: 'Please give a plan', status: 'PROCESSING' }],
     });
     server.use(
       http.get('/api/workitems/:workitemId/clarification-conversations/:conversationId', () => {
@@ -402,34 +402,34 @@ describe('WorkitemClarificationPanel 终态先于结算与跨会话隔离（工�
         },
       ),
     );
-    const textarea = await screen.findByPlaceholderText('输入消息...');
+    const textarea = await screen.findByPlaceholderText('Enter a message...');
     await waitFor(() => expect(textarea).toBeDisabled());
 
-    emitTurnEvent(1, 'text', { type: 'text', content: '这是方案' }, 3);
+    emitTurnEvent(1, 'text', { type: 'text', content: 'Here is the plan' }, 3);
     emitTurnEvent(2, 'status', { type: 'status', status: 'completed' }, 3);
 
-    // 不显示正常同步提示，详情未结算时仍不放开发送。
+    // No normal sync notice is shown, and sending stays blocked while the details are unsettled.
     await waitFor(() => expect(screen.queryByTestId('clarification-replying-indicator')).toBeNull());
     expect(screen.queryByTestId('clarification-settling-notice')).toBeNull();
     expect(textarea).toBeDisabled();
     expect(submitPaths).toHaveLength(0);
 
-    // 自动轮询拉到结算后的详情，无需手动重试或退出重进。
+    // Auto-polling fetches the settled details; no manual retry or leave-and-reenter needed.
     settled = true;
     const before = detailCalls;
     await waitFor(() => expect(detailCalls).toBeGreaterThan(before), { timeout: 4500 });
     await waitFor(() => expect(screen.queryByTestId('clarification-settling-notice')).toBeNull());
-    await waitFor(() => expect(screen.getByPlaceholderText('输入消息...')).toBeEnabled());
-    expect(await screen.findByText('这是方案')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByPlaceholderText('Enter a message...')).toBeEnabled());
+    expect(await screen.findByText('Here is the plan')).toBeInTheDocument();
   });
 
-  // 现场形态：旧会话 PROCESSING、旧提交的 POST 一直不返回时，成功新建的空会话必须
-  // 可编辑、可发送；旧请求稍后落地只影响它自己，不改变目标会话状态与输入内容。
-  it('旧提交未返回时新建会话可编辑可发送，旧请求落地不污染目标会话', async () => {
+  // Field shape: when the old conversation is PROCESSING and its submit POST never returns, a successfully created empty conversation
+  // must be editable and sendable; the old request landing later only affects itself and never changes the target conversation's state or input.
+  it('keeps a newly created conversation editable and sendable while an old submit is pending; the old request landing does not pollute the target', async () => {
     writeClarificationPrefill('100', { squadId: 9, agentId: 42 });
     const existing = conversationPayload({
       id: 1,
-      turns: [{ id: 1, direction: 'IN', content: '老会话消息', status: 'SUCCESS' }],
+      turns: [{ id: 1, direction: 'IN', content: 'Old conversation message', status: 'SUCCESS' }],
     });
     const created = conversationPayload({ id: 2, turns: [] });
     let releaseSubmit: (() => void) | undefined;
@@ -437,7 +437,7 @@ describe('WorkitemClarificationPanel 终态先于结算与跨会话隔离（工�
     const submitPaths: string[] = [];
     server.use(
       http.get('/api/squads', () => okJson({
-        list: [{ id: 9, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }],
+        list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }],
         total: 1, pageNum: 1, pageSize: 100,
       })),
       http.get('/api/squads/:squadId/members', () =>
@@ -451,7 +451,7 @@ describe('WorkitemClarificationPanel 终态先于结算与跨会话隔离（工�
         '/api/workitems/:workitemId/clarification-conversations/:conversationId/turns',
         async ({ request }) => {
           submitPaths.push(new URL(request.url).pathname);
-          // 只有旧会话的提交一直扣着不返回：模拟「旧 HTTP 请求未返回」
+          // Only the old conversation's submit is held back: simulate "the old HTTP request has not returned"
           if (request.url.includes('/clarification-conversations/1/')) await submitGate;
           return okJson(null);
         },
@@ -464,42 +464,42 @@ describe('WorkitemClarificationPanel 终态先于结算与跨会话隔离（工�
         <WorkitemClarificationPanel workitemId="100" />
       </QueryClientProvider>,
     );
-    const textarea = await screen.findByPlaceholderText('输入消息...');
-    await screen.findByText('老会话消息');
+    const textarea = await screen.findByPlaceholderText('Enter a message...');
+    await screen.findByText('Old conversation message');
 
-    // 旧会话发出提交且 POST 未返回：旧会话自己的输入保持禁用（同会话并发保护不变）
-    await typeComposer('旧会话的待发送内容');
+    // The old conversation submitted and its POST has not returned: the old conversation's own input stays disabled (same-conversation concurrency protection unchanged)
+    await typeComposer('Pending content in the old conversation');
     fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter', shiftKey: true });
     await waitFor(() => expect(submitPaths).toHaveLength(1));
     expect(submitPaths[0]).toContain('/clarification-conversations/1/turns');
     await waitFor(() => expect(textarea).toBeDisabled());
 
-    // 新建会话：目标空会话必须可编辑，不被旧会话的在飞请求阻塞
-    fireEvent.click(screen.getByRole('button', { name: /新对话/ }));
+    // New conversation: the target empty conversation must be editable, not blocked by the old conversation's in-flight request
+    fireEvent.click(screen.getByRole('button', { name: /New conversation/ }));
     await waitFor(() =>
-      expect(screen.getByTestId('clarification-conversation-select')).toHaveTextContent('会话 #2'));
+      expect(screen.getByTestId('clarification-conversation-select')).toHaveTextContent('Conversation #2'));
     await waitFor(() => expect(textarea).toBeEnabled());
 
-    // 目标会话可正常发送，与旧请求互不影响
-    await typeComposer('新会话留言');
+    // The target conversation sends normally, independent of the old request
+    await typeComposer('New conversation message');
     fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter', shiftKey: true });
     await waitFor(() => expect(submitPaths).toHaveLength(2));
     expect(submitPaths[1]).toContain('/clarification-conversations/2/turns');
 
-    // 旧请求落地：目标会话不受影响——输入仍可用、不被旧草稿回填、无错误提示
+    // The old request lands: the target conversation is unaffected — input still usable, no old draft backfill, no error notice
     releaseSubmit!();
     await waitFor(() => expect(textarea).toBeEnabled());
     expect(textarea).toHaveValue('');
-    expect(screen.queryByText('消息发送失败，请重试')).toBeNull();
+    expect(screen.queryByText('Could not send the message. Please try again.')).toBeNull();
   });
 
-  // AC-4：下拉项要能同时读到「最近」「创建」两个时间；未发过消息的会话最近时间显示「—」。
-  it('会话下拉选项完整展示最近与创建两个时间', async () => {
+  // AC-4: dropdown options must show both the "last active" and "created" times; a conversation with no messages shows "—" for last active.
+  it('conversation dropdown options show both last-active and created times', async () => {
     writeClarificationPrefill('100', { squadId: 9, agentId: 42 });
     const conversed = {
       ...conversationPayload({
         id: 1,
-        turns: [{ id: 11, direction: 'IN', content: '历史消息', status: 'SUCCESS' }],
+        turns: [{ id: 11, direction: 'IN', content: 'Historical message', status: 'SUCCESS' }],
       }),
       lastTurnAt: '2026-03-01T10:20:30',
       gmtCreate: '2026-02-01T09:00:00',
@@ -511,7 +511,7 @@ describe('WorkitemClarificationPanel 终态先于结算与跨会话隔离（工�
     };
     server.use(
       http.get('/api/squads', () => okJson({
-        list: [{ id: 9, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }],
+        list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }],
         total: 1, pageNum: 1, pageSize: 100,
       })),
       http.get('/api/squads/:squadId/members', () =>
@@ -529,7 +529,7 @@ describe('WorkitemClarificationPanel 终态先于结算与跨会话隔离（工�
         <WorkitemClarificationPanel workitemId="100" />
       </QueryClientProvider>,
     );
-    await screen.findByText('历史消息');
+    await screen.findByText('Historical message');
 
     const selector = screen.getByTestId('clarification-conversation-select');
     fireEvent.mouseDown(within(selector).getByRole('combobox'));
@@ -538,9 +538,9 @@ describe('WorkitemClarificationPanel 终态先于结算与跨会话隔离（工�
       const labels = Array.from(document.querySelectorAll('.ant-select-item-option-content'))
         .map((element) => element.textContent ?? '');
       expect(labels).toHaveLength(2);
-      expect(labels[0]).toMatch(/会话 #1.*最近 .*\d{2}:\d{2}:\d{2}.*创建 /);
-      // 空会话不能拿创建时间冒充「最近」。
-      expect(labels[1]).toMatch(/会话 #2.*最近 —.*创建 /);
+      expect(labels[0]).toMatch(/Conversation #1.*Last active .*\d{2}:\d{2}:\d{2}.*Created /);
+      // An empty conversation must not pass its creation time off as "last active".
+      expect(labels[1]).toMatch(/Conversation #2.*Last active —.*Created /);
     });
   });
 });

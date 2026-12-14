@@ -15,7 +15,7 @@ export function formatCredits(credits: number | null | undefined): string {
   return credits.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
 }
 
-/** 固定两位小数，用于工单顶部的 credits 总计（`xx.xx Credits`）。 */
+/** Fixed two decimal places, used for the credits total at the top of the work item (`xx.xx Credits`). */
 export function formatCreditsFixed(credits: number | null | undefined): string {
   if (credits == null || !Number.isFinite(credits) || credits <= 0) return '0.00';
   return credits.toFixed(2);

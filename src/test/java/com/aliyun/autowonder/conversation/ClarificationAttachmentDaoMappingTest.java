@@ -19,9 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 删除认领语义依赖 SQL 条件本身：认领行不可再绑定、只有认领行可被删除、
- * 孤儿扫描同时覆盖认领重试与超期未绑定。XML 文本无法证明条件实际生效，
- * 这里沿用仓库 *DaoMappingTest 约定，用 MyBatis 渲染真实 BoundSql 断言。
+ * Deletion claim semantics depend on the SQL conditions themselves: claimed rows can no longer be
+ * bound, only claimed rows can be deleted, and the orphan scan covers both claim retries and expired
+ * unbound rows. XML text cannot prove the conditions actually take effect, so following the
+ * repository's *DaoMappingTest convention, assert on real BoundSql rendered by MyBatis.
  */
 class ClarificationAttachmentDaoMappingTest {
 

@@ -40,10 +40,10 @@ class InboundBotMessageTest {
     private InboundBotMessage messageWithAtUsers(List<InboundBotMessage.AtUser> atUsers) {
         return new InboundBotMessage(
                 "cid-1",
-                "需求群",
+                "Requirement group",
                 "2",
                 "sender-lwcp",
-                "张三",
+                "Zhang San",
                 "123456",
                 "ding-corp",
                 atUsers,
@@ -51,7 +51,7 @@ class InboundBotMessageTest {
                 "ding-corp",
                 "bot-user",
                 "ding-robot",
-                "请基于上面的需求设计",
+                "Please design based on the requirement above",
                 "msg-1",
                 "text",
                 "https://oapi.dingtalk.com/robot/sendBySession?session=s1",

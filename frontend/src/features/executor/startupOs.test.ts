@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { detectStartupOs } from './startupOs';
 
-// detectStartupOs 只决定命令的输出格式（posix / windows），启动值一律来自服务端数据库配置。
-// 这里逐个平台确认输出格式的判定，包括 navigator 完全不可用时也不能抛错。
+// detectStartupOs only decides the command output format (posix / windows); launch values always come from the server-side database config.
+// Verify the output-format decision per platform here, including that it never throws when navigator is entirely unavailable.
 function stubNavigator(navigator: unknown): void {
   vi.stubGlobal('navigator', navigator);
 }
@@ -22,7 +22,7 @@ describe('detectStartupOs', () => {
     expect(detectStartupOs()).toBe('windows');
   });
 
-  // jsdom 的 platform 是空串、UA 里带 "darwin"，按 'win' 子串匹配会把 mac 误判成 windows
+  // jsdom's platform is an empty string and its UA contains "darwin"; matching the 'win' substring would misclassify mac as windows
   it('keeps posix for a darwin user agent when the platform is blank', () => {
     stubNavigator({
       platform: '',

@@ -1,17 +1,17 @@
-# 工单 SDLC 阶段耗时
+# Work item SDLC step durations
 
-工单的交付进度卡片展示当前执行的阶段耗时图。点击「SDLC 阶段耗时」可在工作台查看，使用已有执行选择器切换历史执行。各步骤显示耗时、占比、状态，并突出耗时最长的步骤；支持按流程或耗时排序。
+The work item's delivery progress card shows a step duration chart for the current execution. Click "SDLC step duration" to view it in the workbench, and use the existing execution selector to switch between historical executions. Each step shows its duration, share, and status, with the longest step highlighted; sorting by workflow or by duration is supported.
 
-## 统计口径
+## Statistical basis
 
-- 以单个 dispatch 为边界，不合并其他重试、员工或交互会话。
-- 复用步骤事件的区间计算：从 `step.started` 到步骤完成、失败、复用或失效事件；同一步骤多次执行累加区间，不计算区间之间的间隔。
-- 运行中的开放区间计算到本次查询；已结束或暂停的执行以其最后更新时间封顶。缺少执行结束时间时使用最后已记录事件时间。
-- 时间包含模型响应、工具调用、校验及步骤内等待，不代表模型的纯推理时间。
-- 占比的分母是所选执行已记录的步骤耗时之和。执行启动前、步骤外的间隔不会被摊入步骤，因此累计步骤耗时不一定等于执行总耗时。
-- 没有开始事件的步骤保留空耗时，显示「—」，不把缺失数据当作 0 秒。未执行步骤、复用或跳过的步骤仍可在列表中看到。
-- 历史流程通过该 dispatch 的入口步骤解析，避免沿用员工后来绑定的新 SDLC；已记录的步骤名称优先保留。入口步骤定义已删除或不可用时显示无数据，不推测流程。
+- A single dispatch is the boundary; other retries, agents, or interaction sessions are not merged in.
+- Reuses the interval calculation from step events: from `step.started` to the step's completion, failure, reuse, or invalidation event. Multiple executions of the same step accumulate intervals; gaps between intervals are not counted.
+- Open intervals of running executions are calculated up to this query; finished or paused executions are capped at their last update time. When the execution end time is missing, the last recorded event time is used.
+- The time includes model responses, tool calls, validation, and waits within steps; it does not represent the model's pure reasoning time.
+- The share denominator is the sum of recorded step durations of the selected execution. Gaps before the execution starts or outside steps are not apportioned to steps, so cumulative step duration does not necessarily equal total execution duration.
+- Steps without a start event keep an empty duration and display "—"; missing data is not treated as 0 seconds. Unexecuted, reused, or skipped steps still appear in the list.
+- Historical workflows are resolved through that dispatch's entry step, avoiding the agent's later-bound new SDLC; recorded step names are preserved with priority. When the entry step definition has been deleted or is unavailable, no data is shown and the workflow is not guessed.
 
-## 接口
+## API
 
-现有工单 `delivery-progress` 响应的 `executions[]` 增加可选 `stepTimings[]`，包含 `stepId`、`name`、`status`、`durationMs`。沿用已有进度轮询，无需额外拉取完整运行日志，也没有数据库结构变更。
+The existing work item `delivery-progress` response adds an optional `stepTimings[]` to `executions[]`, containing `stepId`, `name`, `status`, and `durationMs`. It reuses the existing progress polling; no extra fetching of full run logs is needed, and there are no database schema changes.

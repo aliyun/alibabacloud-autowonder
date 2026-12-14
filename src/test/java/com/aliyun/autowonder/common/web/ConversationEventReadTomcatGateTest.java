@@ -46,12 +46,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 真实嵌入 Tomcat 上的详情读入口门禁（plan 任务 4）。
+ * Detail-read entry gate on a real embedded Tomcat (plan task 4).
  *
- * <p>真实性边界：容器、`ConversationEventReadAdmissionFilter`、`ConversationEventBoundedResponse`
- * 与 `ConversationEventDisplayReadService` 都是产品实现；授权 Filter 与登录会话不在本测试内，
- * 因此入口使用等价的只读 servlet 调用真实读服务。本测试只证明「慢读客户端不会占满 HTTP 线程、
- * 超限快速 429、看门狗在写出期限后终止并回收名额」，不作为业务 E2E 或产品页面验收。
+ * <p>Realism boundary: the container, `ConversationEventReadAdmissionFilter`, `ConversationEventBoundedResponse`
+ * and `ConversationEventDisplayReadService` are all production implementations; the authorization Filter and login session are outside this test,
+ * so the entry uses an equivalent read-only servlet calling the real read service. This test only proves that "slow-reading clients cannot exhaust HTTP threads,
+ * over-limit requests get a fast 429, and the watchdog terminates after the write deadline and reclaims slots"; it is not a business E2E or product-page acceptance.
  */
 class ConversationEventReadTomcatGateTest {
 
@@ -121,7 +121,7 @@ class ConversationEventReadTomcatGateTest {
         int port = connector.getLocalPort();
         List<Socket> stalled = new ArrayList<>();
         try {
-            // 4 个不读客户端超过 G=2 的配额；多出的直接得到 429，不占用线程。
+            // 4 non-reading clients exceed the G=2 quota; the extras get 429 directly without occupying threads.
             for (int i = 0; i < 4; i++) {
                 stalled.add(openNonReadingClient(port));
             }
@@ -145,7 +145,7 @@ class ConversationEventReadTomcatGateTest {
                     "over-limit detail request must fail fast instead of queueing");
             assertEquals(0, countThreadsStuckInSocketWrite());
 
-            // 看门狗在 deadline 后完成异步响应；名额应在 deadline+grace 内归还。
+            // The watchdog completes the async response after the deadline; slots should be returned within deadline+grace.
             long retryUntil = System.currentTimeMillis() + DEADLINE_MS + GRACE_MS + 4_000L;
             int recovered = 0;
             while (System.currentTimeMillis() < retryUntil) {
@@ -158,8 +158,8 @@ class ConversationEventReadTomcatGateTest {
             assertEquals(200, recovered, "admission slots were not reclaimed after the deadline");
             assertEquals(0, countThreadsStuckInSocketWrite());
 
-            // P1/P2 回归：连续读取摘要页必须字节一致、无重复尾段，且名额在响应完成后立即复用
-            // （旧实现会把名额压到 grace timer，第三次起就 429）。
+            // P1/P2 regression: consecutive reads of the summary page must be byte-identical with no duplicated tail, and slots are reused immediately after the response completes
+            // (the old implementation held slots until the grace timer, so the third read onward got 429).
             ObjectMapper strict = new ObjectMapper()
                     .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
             for (int request = 0; request < 10; request++) {
@@ -180,7 +180,7 @@ class ConversationEventReadTomcatGateTest {
                         "response body must be exactly one valid Result without duplicated tail");
                 connection.disconnect();
             }
-            // P4 回归：正常读取全部完成后不得有任何 grace-timer 兜底释放。
+            // P4 regression: once all normal reads complete, there must be no grace-timer fallback releases.
             assertEquals(0, admission.graceTimerReleases());
         } finally {
             for (Socket socket : stalled) {

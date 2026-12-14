@@ -58,8 +58,8 @@ if (!globalThis.localStorage) {
 
 const { server } = await import('./mocks/server');
 
-// zustand persist 的 rehydrate 是异步的：等它完成后再开始跑用例，
-// 避免迟到的 rehydrate 用空 localStorage 覆盖测试中设置的 auth 状态。
+// zustand persist's rehydrate is async: wait for it to finish before running tests,
+// so a late rehydrate does not overwrite the auth state set in tests with empty localStorage.
 const { useAuthStore } = await import('@/shared/auth/store');
 if ('persist' in useAuthStore && typeof useAuthStore.persist?.rehydrate === 'function') {
   await Promise.race([

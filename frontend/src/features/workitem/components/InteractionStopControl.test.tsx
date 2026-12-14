@@ -9,7 +9,7 @@ const interaction: CommentInteraction = {
   guidanceId: 9,
   dispatchId: 91,
   targetAgentId: 40013,
-  targetAgentName: 'AW全栈开发',
+  targetAgentName: 'AW Full-stack Development',
   status: 'DELIVERED',
   executionStatus: 'RUNNING',
   controlEligible: true,
@@ -29,28 +29,28 @@ describe('comment interaction stop control', () => {
   it('renders an icon-only end control with an accessible name', () => {
     const { container } = renderControl();
 
-    const button = within(container).getByRole('button', { name: '结束本次执行' });
+    const button = within(container).getByRole('button', { name: 'End this execution' });
     expect(button.textContent).toBe('');
-    expect(within(container).queryByRole('button', { name: '强制结束' })).not.toBeInTheDocument();
-    expect(within(container).queryByRole('button', { name: /暂停|继续/ })).not.toBeInTheDocument();
+    expect(within(container).queryByRole('button', { name: 'Force end' })).not.toBeInTheDocument();
+    expect(within(container).queryByRole('button', { name: /Pause|Continue/ })).not.toBeInTheDocument();
   });
 
   it('confirms with the execution id and only sends the request on confirm', async () => {
     const { onAction, container } = renderControl();
 
-    await userEvent.click(within(container).getByRole('button', { name: '结束本次执行' }));
+    await userEvent.click(within(container).getByRole('button', { name: 'End this execution' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByText('结束执行 #91？').length).toBeGreaterThan(0);
-    expect(dialog.textContent).not.toContain('AW全栈开发');
-    expect(dialog.textContent).not.toContain('评论 #');
+    expect(within(dialog).getAllByText('End execution #91?').length).toBeGreaterThan(0);
+    expect(dialog.textContent).not.toContain('AW Full-stack Development');
+    expect(dialog.textContent).not.toContain('Comment #');
 
-    // antd 在两个汉字的按钮文案中插入空格，无障碍名称因此是「返 回」。
-    await userEvent.click(within(dialog).getByRole('button', { name: /返\s?回/ }));
+    // The modal cancel button uses the app-provided "Back" label.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(onAction).not.toHaveBeenCalled();
 
-    await userEvent.click(within(container).getByRole('button', { name: '结束本次执行' }));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '结束本次执行' }));
+    await userEvent.click(within(container).getByRole('button', { name: 'End this execution' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'End this execution' }));
     await waitFor(() => expect(onAction).toHaveBeenCalledWith('end'));
   });
 
@@ -62,10 +62,10 @@ describe('comment interaction stop control', () => {
       control: { end: { allowed: false, reasonKey: 'delivery.controlReason.cancelling' }, forceEnd: { allowed: true } },
     });
 
-    await userEvent.click(within(container).getByRole('button', { name: '强制结束' }));
+    await userEvent.click(within(container).getByRole('button', { name: 'Force end' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByText('强制结束执行 #91？').length).toBeGreaterThan(0);
-    await userEvent.click(within(dialog).getByRole('button', { name: '强制结束' }));
+    expect(within(dialog).getAllByText('Force end execution #91?').length).toBeGreaterThan(0);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Force end' }));
     await waitFor(() => expect(onAction).toHaveBeenCalledWith('forceEnd'));
   });
 
@@ -79,19 +79,19 @@ describe('comment interaction stop control', () => {
 
   it('marks the pending action as busy', () => {
     const { container } = renderControl({}, { pending: 'end' });
-    expect(within(container).getByRole('button', { name: '结束本次执行' }).className).toContain('ant-btn-loading');
+    expect(within(container).getByRole('button', { name: 'End this execution' }).className).toContain('ant-btn-loading');
   });
 
   it('reports a failed request locally and refreshes the card on demand', async () => {
-    const onAction = vi.fn().mockRejectedValue(new Error('执行状态已变化'));
+    const onAction = vi.fn().mockRejectedValue(new Error('Execution state has changed'));
     const onRefresh = vi.fn();
     const { container } = render(<InteractionStopControl interaction={interaction} onAction={onAction} onRefresh={onRefresh} />);
 
-    await userEvent.click(within(container).getByRole('button', { name: '结束本次执行' }));
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '结束本次执行' }));
+    await userEvent.click(within(container).getByRole('button', { name: 'End this execution' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'End this execution' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('结束请求失败');
-    await userEvent.click(within(container).getByRole('button', { name: '刷新状态' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The end request failed');
+    await userEvent.click(within(container).getByRole('button', { name: 'Refresh status' }));
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 });

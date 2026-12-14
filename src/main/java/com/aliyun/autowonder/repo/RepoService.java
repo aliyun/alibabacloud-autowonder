@@ -149,31 +149,31 @@ public class RepoService {
         List<String> rows = new ArrayList<>();
         for (AgentRepoRefDO ref : refs) {
             String name = ref.getAgentName() == null || ref.getAgentName().isBlank()
-                    ? SystemMessages.render("repo.ref.agent_fallback", null, "数字员工") : ref.getAgentName();
+                    ? SystemMessages.render("repo.ref.agent_fallback", null, "Agent") : ref.getAgentName();
             String type = AgentRepoRefDO.TYPE_ONLINE.equals(ref.getRefType()) ? "online" : "editing";
             String key = "repo.ref." + type + (ref.getVersionNo() == null ? "" : "_version");
             rows.add(SystemMessages.render(key,
                     new Object[]{name, String.valueOf(ref.getAgentId()), String.valueOf(ref.getVersionNo())}, name));
         }
-        return String.join(SystemMessages.render("repo.ref.separator", null, "；"), rows);
+        return String.join(SystemMessages.render("repo.ref.separator", null, "; "), rows);
     }
 
     private String describeActiveRefs(List<AgentRepoRefDO> refs) {
         StringBuilder detail = new StringBuilder();
         for (AgentRepoRefDO ref : refs) {
             if (detail.length() > 0) {
-                detail.append("；");
+                detail.append("; ");
             }
             String name = ref.getAgentName() == null || ref.getAgentName().isBlank()
-                    ? "数字员工" : ref.getAgentName();
+                    ? "Agent" : ref.getAgentName();
             detail.append(name).append("(#").append(ref.getAgentId()).append(") ")
-                    .append(AgentRepoRefDO.TYPE_ONLINE.equals(ref.getRefType()) ? "在线版本" : "编辑草稿");
+                    .append(AgentRepoRefDO.TYPE_ONLINE.equals(ref.getRefType()) ? "online version" : "editing draft");
             if (ref.getVersionNo() != null) {
                 detail.append(" v").append(ref.getVersionNo());
             }
         }
-        return "仓库仍被数字员工引用,无法删除:" + detail
-                + "。请先在对应版本解除该仓库权限,或发布解除后的新版本再删除仓库。";
+        return "The repository is still referenced by Agents and cannot be deleted: " + detail
+                + ". Remove the repository permission from the relevant version, or publish a new version without it before deleting the repository.";
     }
 
     public void startScan(long id, long tenantId, long userId) {

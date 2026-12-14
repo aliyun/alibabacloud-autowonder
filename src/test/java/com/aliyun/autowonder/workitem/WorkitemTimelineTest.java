@@ -82,19 +82,19 @@ class WorkitemTimelineTest {
         WorkitemDO owner = new WorkitemDO(); owner.setId(5L); owner.setTenantId(100L);
         when(workitemDao.findById(5L)).thenReturn(owner);
         when(commentDao.listByWorkitem(100L, 5L)).thenReturn(List.of());
-        WorkitemEventDO both = tagEvent(1L, "{\"added\":[\"新标签\"],\"removed\":[\"旧标签\"]}");
+        WorkitemEventDO both = tagEvent(1L, "{\"added\":[\"New tag\"],\"removed\":[\"Old tag\"]}");
         WorkitemEventDO added = tagEvent(2L, "{\"added\":[\"t0\",\"t1\",\"t2\",\"t3\",\"t4\",\"t5\",\"t6\"],\"removed\":[]}");
-        WorkitemEventDO removed = tagEvent(3L, "{\"added\":[],\"removed\":[\"旧标签\"]}");
+        WorkitemEventDO removed = tagEvent(3L, "{\"added\":[],\"removed\":[\"Old tag\"]}");
         WorkitemEventDO broken = tagEvent(4L, "not-json");
         when(eventDao.listByWorkitem(5L)).thenReturn(List.of(both, added, removed, broken));
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.SIMPLIFIED_CHINESE);
             var rows = service.getUnifiedTimeline(5L);
-            assertEquals("工单标签已更新: 添加 新标签；移除 旧标签", contentOf(rows, 1L));
-            assertEquals("工单标签已更新: 添加 t0、t1、t2、t3、t4 等 2 个", contentOf(rows, 2L));
-            assertEquals("工单标签已更新: 移除 旧标签", contentOf(rows, 3L));
-            assertEquals("工单标签已更新", contentOf(rows, 4L));
+            assertEquals("Work item tags updated: added New tag; removed Old tag", contentOf(rows, 1L));
+            assertEquals("Work item tags updated: added t0, t1, t2, t3, t4 2 more", contentOf(rows, 2L));
+            assertEquals("Work item tags updated: removed Old tag", contentOf(rows, 3L));
+            assertEquals("Work item tags updated", contentOf(rows, 4L));
         } finally {
             org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous);
         }
@@ -110,27 +110,27 @@ class WorkitemTimelineTest {
         when(workitemDao.findById(5L)).thenReturn(owner);
         when(commentDao.listByWorkitem(100L, 5L)).thenReturn(List.of());
         var human = new com.aliyun.autowonder.user.UserDO();
-        human.setId(7L); human.setUsername("caihe"); human.setNickname("蔡何");
+        human.setId(7L); human.setUsername("caihe"); human.setNickname("Cai He");
         when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human);
         var agent = new com.aliyun.autowonder.agent.AgentDO();
-        agent.setId(12L); agent.setName("AW全栈开发");
+        agent.setId(12L); agent.setName("AW full-stack developer");
         when(agentDao.findById(12L)).thenReturn(agent);
-        WorkitemEventDO both = tagEvent(1L, "{\"added\":[\"新标签\"],\"removed\":[\"旧标签\"]}");
+        WorkitemEventDO both = tagEvent(1L, "{\"added\":[\"New tag\"],\"removed\":[\"Old tag\"]}");
         both.setActorType("HUMAN"); both.setActorRef(7L);
-        WorkitemEventDO added = tagEvent(2L, "{\"added\":[\"新标签\"],\"removed\":[]}");
+        WorkitemEventDO added = tagEvent(2L, "{\"added\":[\"New tag\"],\"removed\":[]}");
         added.setActorType("AGENT"); added.setActorRef(12L);
-        WorkitemEventDO removed = tagEvent(3L, "{\"added\":[],\"removed\":[\"旧标签\"]}");
+        WorkitemEventDO removed = tagEvent(3L, "{\"added\":[],\"removed\":[\"Old tag\"]}");
         removed.setActorType("HUMAN"); removed.setActorRef(7L);
         when(eventDao.listByWorkitem(5L)).thenReturn(List.of(both, added, removed));
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.SIMPLIFIED_CHINESE);
             var rows = service.getUnifiedTimeline(5L);
-            assertEquals("工单标签已更新: 添加 新标签；移除 旧标签 （操作人：蔡何(7)）", contentOf(rows, 1L));
-            assertEquals("工单标签已更新: 添加 新标签 （操作人：AW全栈开发(12)）", contentOf(rows, 2L));
-            assertEquals("工单标签已更新: 移除 旧标签 （操作人：蔡何(7)）", contentOf(rows, 3L));
-            assertEquals("蔡何(7)", rows.stream().filter(row -> Long.valueOf(1L).equals(row.getId())).findFirst().orElseThrow().getOperatorDisplayName());
-            assertEquals("AW全栈开发(12)", rows.stream().filter(row -> Long.valueOf(2L).equals(row.getId())).findFirst().orElseThrow().getOperatorDisplayName());
+            assertEquals("Work item tags updated: added New tag; removed Old tag (operator: Cai He(7))", contentOf(rows, 1L));
+            assertEquals("Work item tags updated: added New tag (operator: AW full-stack developer(12))", contentOf(rows, 2L));
+            assertEquals("Work item tags updated: removed Old tag (operator: Cai He(7))", contentOf(rows, 3L));
+            assertEquals("Cai He(7)", rows.stream().filter(row -> Long.valueOf(1L).equals(row.getId())).findFirst().orElseThrow().getOperatorDisplayName());
+            assertEquals("AW full-stack developer(12)", rows.stream().filter(row -> Long.valueOf(2L).equals(row.getId())).findFirst().orElseThrow().getOperatorDisplayName());
         } finally {
             org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous);
         }
@@ -151,16 +151,16 @@ class WorkitemTimelineTest {
         WorkitemDO owner = new WorkitemDO(); owner.setId(5L); owner.setTenantId(100L);
         when(workitemDao.findById(5L)).thenReturn(owner);
         when(commentDao.listByWorkitem(100L, 5L)).thenReturn(List.of());
-        WorkitemEventDO event = new WorkitemEventDO(); event.setId(1L); event.setEventType("CREATE"); event.setToVal("工单已创建 <b>raw</b>");
-        WorkitemEventDO unknown = new WorkitemEventDO(); unknown.setId(2L); unknown.setEventType("RAW_EVENT"); unknown.setToVal("工单已创建");
+        WorkitemEventDO event = new WorkitemEventDO(); event.setId(1L); event.setEventType("CREATE"); event.setToVal("Work item created <b>raw</b>");
+        WorkitemEventDO unknown = new WorkitemEventDO(); unknown.setId(2L); unknown.setEventType("RAW_EVENT"); unknown.setToVal("Work item created");
         when(eventDao.listByWorkitem(5L)).thenReturn(List.of(event, unknown));
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
             var rows = service.getUnifiedTimeline(5L);
-            assertEquals("Work item created: 工单已创建 <b>raw</b>", rows.stream().filter(r -> r.getId().equals(1L)).findFirst().orElseThrow().getContent());
-            assertEquals("RAW_EVENT: 工单已创建", rows.stream().filter(r -> r.getId().equals(2L)).findFirst().orElseThrow().getContent());
-            assertEquals("工单已创建 <b>raw</b>", event.getToVal()); assertEquals("CREATE", event.getEventType());
+            assertEquals("Work item created: Work item created <b>raw</b>", rows.stream().filter(r -> r.getId().equals(1L)).findFirst().orElseThrow().getContent());
+            assertEquals("RAW_EVENT: Work item created", rows.stream().filter(r -> r.getId().equals(2L)).findFirst().orElseThrow().getContent());
+            assertEquals("Work item created <b>raw</b>", event.getToVal()); assertEquals("CREATE", event.getEventType());
         } finally { org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous); }
     }
 
@@ -172,8 +172,8 @@ class WorkitemTimelineTest {
         event.setId(1L); event.setEventType("EXECUTION_CONTROL");
         event.setActorType("HUMAN"); event.setActorRef(7L);
         String detail = "{\"action\":\"START\",\"phase\":\"CONFIRMED\",\"origin\":\"ASSIGNMENT\","
-                + "\"dispatchId\":14001,\"requestedById\":7,\"requestedByName\":\"操作者 <b>raw</b>\","
-                + "\"agentId\":12,\"agentName\":\"员工原名\"}";
+                + "\"dispatchId\":14001,\"requestedById\":7,\"requestedByName\":\"Operator <b>raw</b>\","
+                + "\"agentId\":12,\"agentName\":\"Agent original name\"}";
         event.setDetailJson(detail);
         when(eventDao.listByWorkitem(5L)).thenReturn(List.of(event));
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
@@ -181,11 +181,10 @@ class WorkitemTimelineTest {
             for (var locale : List.of(java.util.Locale.US, java.util.Locale.SIMPLIFIED_CHINESE)) {
                 org.springframework.context.i18n.LocaleContextHolder.setLocale(locale);
                 var row = service.getUnifiedTimeline(5L).get(0);
-                assertEquals(locale.equals(java.util.Locale.US)
-                        ? "Assigned and created execution: Dispatch #14001" : "已指派并创建执行：Dispatch #14001", row.getContent());
+                assertEquals("Assigned and created execution: Dispatch #14001", row.getContent());
                 assertEquals(14001L, row.getExecutionControl().getDispatchId());
-                assertEquals("操作者 <b>raw</b>", row.getExecutionControl().getRequestedByName());
-                assertEquals("员工原名", row.getExecutionControl().getAgentName());
+                assertEquals("Operator <b>raw</b>", row.getExecutionControl().getRequestedByName());
+                assertEquals("Agent original name", row.getExecutionControl().getAgentName());
                 assertEquals(detail, event.getDetailJson());
             }
         } finally {
@@ -207,7 +206,7 @@ class WorkitemTimelineTest {
         event.setActorRef(7L);
         event.setDetailJson("{\"action\":\"CANCEL\",\"phase\":\"REQUESTED\",\"origin\":\"USER\","
                 + "\"dispatchId\":12674,\"agentId\":12,\"agentName\":\"Terraform RD\","
-                + "\"requestedById\":7,\"requestedByName\":\"过载\",\"stopPending\":true,"
+                + "\"requestedById\":7,\"requestedByName\":\"Overload\",\"stopPending\":true,"
                 + "\"supersedesRequestEventId\":9001}");
         when(eventDao.listByWorkitem(5L)).thenReturn(List.of(event));
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
@@ -219,7 +218,7 @@ class WorkitemTimelineTest {
             assertEquals("REQUESTED", row.getExecutionControl().getPhase());
             assertEquals(12674L, row.getExecutionControl().getDispatchId());
             assertEquals(7L, row.getExecutionControl().getRequestedById());
-            assertEquals("过载", row.getExecutionControl().getRequestedByName());
+            assertEquals("Overload", row.getExecutionControl().getRequestedByName());
             assertEquals("Terraform RD", row.getExecutionControl().getAgentName());
             assertEquals(9001L, row.getExecutionControl().getSupersedesRequestEventId());
             assertTrue(row.getExecutionControl().getStopPending());
@@ -237,19 +236,19 @@ class WorkitemTimelineTest {
         owner.setTenantId(100L);
         when(workitemDao.findById(5L)).thenReturn(owner);
         when(commentDao.listByWorkitem(100L, 5L)).thenReturn(List.of());
-        var withNote = statusEvent(1L, "HUMAN", "{\"source\":\"HUMAN\",\"reason\":\"  与需求方确认后流转  \"}");
+        var withNote = statusEvent(1L, "HUMAN", "{\"source\":\"HUMAN\",\"reason\":\"  Transitioned after confirming with the requester  \"}");
         var withoutNote = statusEvent(2L, "HUMAN", "{\"source\":\"HUMAN\"}");
         var systemNote = statusEvent(3L, "HUMAN",
-                "{\"source\":\"SYSTEM_DELIVERY_START\",\"reason\":\"派发开始执行，自动推进到模板首个执行中节点\"}");
+                "{\"source\":\"SYSTEM_DELIVERY_START\",\"reason\":\"Dispatch started executing; auto-advanced to the template's first in-progress node\"}");
         var blankNote = statusEvent(4L, "HUMAN", "{\"source\":\"HUMAN\",\"reason\":\"   \"}");
         when(eventDao.listByWorkitem(5L)).thenReturn(List.of(withNote, withoutNote, systemNote, blankNote));
 
         var rows = service.getUnifiedTimeline(5L);
 
-        assertEquals("与需求方确认后流转", rowById(rows, 1L).getNote());
+        assertEquals("Transitioned after confirming with the requester", rowById(rows, 1L).getNote());
         assertNull(rowById(rows, 2L).getNote());
-        assertNull(rowById(rows, 3L).getNote(), "系统来源的状态说明不得渲染为人工备注");
-        assertNull(rowById(rows, 4L).getNote(), "纯空白备注不透出");
+        assertNull(rowById(rows, 3L).getNote(), "System-sourced status notes must not render as human notes");
+        assertNull(rowById(rows, 4L).getNote(), "Whitespace-only notes are not exposed");
         var json = new com.fasterxml.jackson.databind.ObjectMapper();
         assertFalse(json.valueToTree(rowById(rows, 2L)).has("note"));
         assertFalse(json.valueToTree(rowById(rows, 4L)).has("note"));
@@ -289,7 +288,7 @@ class WorkitemTimelineTest {
         when(eventDao.listByWorkitem(5L)).thenReturn(List.of(event));
         var rows = service.getUnifiedTimeline(5L);
         var row = rows.stream().filter(r -> r.getId().equals(1L)).findFirst().orElseThrow();
-        assertEquals("Aone 用户（staffId: <b>123456789012345</b>）", row.getAuthorName());
+        assertEquals("Aone user (staffId: <b>123456789012345</b>)", row.getAuthorName());
         assertEquals("raw authored content", row.getContent()); assertEquals("101", event.getFromVal());
         var node = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(row);
         assertEquals("AONE", node.path("authorNameFallback").path("provider").asText());
@@ -306,7 +305,7 @@ class WorkitemTimelineTest {
         org.springframework.test.util.ReflectionTestUtils.setField(service, "externalWorkitemViewService", view);
         var principal = new com.aliyun.autowonder.integration.common.ExternalPrincipalDO(); principal.setId(101L);
         principal.setProvider(branch.equals("blankProvider") ? " " : "JIRA"); principal.setSubjectId(null);
-        String authored = "JIRA 用户（ID: null） <b>raw</b>";
+        String authored = "JIRA user (ID: null) <b>raw</b>";
         principal.setDisplayName(branch.equals("authored") ? authored : null);
         when(principals.findById(101L)).thenReturn(branch.equals("missing") ? null : principal);
         var owner = new WorkitemDO(); owner.setId(5L); owner.setTenantId(100L); owner.setAssigneeType("EXTERNAL"); owner.setAssigneeRef(101L);
@@ -315,7 +314,7 @@ class WorkitemTimelineTest {
         when(eventDao.listByWorkitem(5L)).thenReturn(List.of(event));
         var json = new com.fasterxml.jackson.databind.ObjectMapper();
         var workitem = service.toVO(owner); var timeline = service.timeline(5L).get(0); var unified = service.getUnifiedTimeline(5L).get(0);
-        String name = branch.equals("authored") ? authored : branch.equals("generated") ? "JIRA 用户（ID: null）" : null;
+        String name = branch.equals("authored") ? authored : branch.equals("generated") ? "JIRA user (ID: null)" : null;
         assertEquals(name, workitem.getAssigneeName()); assertEquals(name, timeline.getActorName());
         if (branch.equals("generated")) {
             assertEquals("JIRA", json.valueToTree(workitem).path("assigneeNameFallback").path("provider").asText());

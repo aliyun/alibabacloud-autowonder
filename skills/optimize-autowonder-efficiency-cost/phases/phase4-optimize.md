@@ -1,47 +1,47 @@
-# Phase 4: 优化方案生成
+# Phase 4: Optimization Plan Generation
 
-## 原则
+## Principles
 
-1. **不改变原有交付语义** — 建分支/编码/测试/push/MR/评论/交接等核心流程不动
-2. **只消除已实证的浪费与歧义** — 不做预防性的"也许有用"的改动
-3. **每条改动可验证** — 附预期信号(重跑后应该/不应该看到什么)
-4. **不假设业务形态** — 不写死任何工具名/版本/路径
+1. **Do not change the original delivery semantics** — core flows such as branch creation / coding / testing / push / MR / comments / handoff stay untouched
+2. **Only eliminate empirically proven waste and ambiguity** — no preventive "might be useful" changes
+3. **Every change is verifiable** — attach expected signals (what should / should not be seen after a rerun)
+4. **Do not assume the business shape** — do not hard-code any tool name / version / path
 
-## 生成内容
+## Generated Content
 
-### 对每个数字人的 Agent.md / Soul.md
+### For each agent's Agent.md / Soul.md
 
 ```markdown
-# {角色名}
+# {role name}
 
 ## Role
 ...
 ## Scope
-(一句话交付物)
+(one-sentence deliverable)
 ## Boundaries
-(保留有效的禁止式)
+(keep the effective prohibitions)
 ## Scale
-(新增正向规模约束,基于实测发现的问题)
+(add positive scale constraints based on problems found in testing)
 ```
 
-### 对每个 SDLC 步骤
+### For each SDLC step
 
 ```json
 {
-  "instructionMd": "优化后的指令(含【预算约束】段)",
+  "instructionMd": "the optimized instruction (including the 【Budget Constraint】 section)",
   "checklistJson": "[{\"id\":\"...\",\"text\":\"...\"}]",
   "gatePolicyJson": "{\"evidenceRequired\":true,...}"
 }
 ```
 
-### 变更说明
+### Change Notes
 
-每个 rewrite 目录含 `CHANGES.md`:
-- 逐字段对照(原 → 新 + 理由)
-- 语义保留确认表
-- 预期效果信号
+Each rewrite directory contains `CHANGES.md`:
+- field-by-field comparison (original → new + rationale)
+- semantics-preservation confirmation table
+- expected-effect signals
 
-## 输出
+## Output
 
 ```
 ~/aw-diagnosis-{date}/
@@ -53,153 +53,153 @@
 │   ├── ...
 ├── {qa-role-name}-rewrite/
 │   ├── ...
-└── verification.md         ← 重跑后的验证方案
+└── verification.md         ← the post-rerun verification plan
 ```
 
 ---
 
-## 交叉 Review(生成方案后必做)
+## Cross Review (mandatory after generating the plan)
 
-**从我们三轮实战中踩过的坑总结出三条 review 维度:**
+**Three review dimensions distilled from the pits we hit in three rounds of practice:**
 
-### 1. 真实性 Review — 方案是否与 Phase 2/3 的问题呼应对照
+### 1. Authenticity Review — does the plan correspond to the Phase 2/3 problems
 
-| 检查 | 怎么做 |
+| Check | How |
 |---|---|
-| 每条 budget notes 是否对应一个实测到的浪费? | 回溯 Phase 2 的观测,找到具体的 seq/时间戳/命令 |
-| 每条 checklist 是否对应一个该步的必要产出? | 对照 artifact.sealed 的 fileCount 和 evidenceRefs |
-| gatePolicy 的设置是否会误拒? | 检查 `requiredArtifacts` 是否用了目录前缀(尾部 `/`),agent 上报的文件名是否能匹配上 |
-| 删掉的指令段是否真的没有交付价值? | 重读原指令,确认被删的是"兜平台缺口的散文"而非"核心交付动作" |
+| Does each budget note correspond to a measured waste? | trace back the Phase 2 observations to find the specific seq/timestamp/command |
+| Does each checklist item correspond to a required output of the step? | cross-check artifact.sealed's fileCount and evidenceRefs |
+| Could the gatePolicy settings wrongly reject? | check whether `requiredArtifacts` uses a directory prefix (trailing `/`) and whether the file names the agent reports can match |
+| Does the removed instruction passage truly have no delivery value? | reread the original instruction and confirm what was removed is "prose papering over platform gaps", not a "core delivery action" |
 
-**我们踩过的真实坑:**
-- `requiredArtifacts: ["evidence/"]` → controller 层精确匹配 → 永远通不过(直到修了前缀匹配)
-- 删了"涉及前端界面时补充真实浏览器验收路径"→ 但没给降级说明 → 实际上需要说"只跑仓库已有的"
-- 把 budget notes 里写了 `maxMinutes: 3` → 可能逼 agent 敷衍复杂任务(后来删了数字只留行为边界)
+**Real pits we hit:**
+- `requiredArtifacts: ["evidence/"]` → the controller layer did exact matching → it never passed (until prefix matching was fixed)
+- removed "when a frontend UI is involved, add a real-browser acceptance path" → but gave no fallback note → it actually needs to say "only run what the repository already has"
+- wrote `maxMinutes: 3` in the budget notes → may push the agent to go through the motions on complex tasks (later removed the number and kept only behavior boundaries)
 
-### 2. 有效性 Review — 方案是否真的能解决问题
+### 2. Effectiveness Review — can the plan actually solve the problems
 
-| 检查 | 怎么做 |
+| Check | How |
 |---|---|
-| budget notes 的约束 agent 能遵守吗? | 看 Scale 段的同类约束在实测中是否被遵守(如"不派子代理"在第三轮确实没再派) |
-| gate 会不会导致无限重试? | 确认 agent 在指令中被告知 gate 会检查什么(如"gate 会校验该目录非空,缺失会被拒回") |
-| 硬模板是否覆盖了全部必要字段? | 对照原来散文式要求里提到的所有信息项 |
-| 平台 Available Capabilities 是否已生效? | 检查 runtime-contract.md 中是否有该段(需要执行器 v0.2.135+) |
-| 新写的约束会不会把并发一起禁掉? | 全文搜自己产出的 instructionMd:出现"不要放到后台"/"禁止 `&`"/"逐个执行"/"串行"就是踩了特征 8b。长命令步骤只允许用【执行方式】固定模板 |
+| Can the agent comply with the budget-note constraints? | see whether similar constraints in the Scale section were obeyed in testing (e.g., "do not spawn subagents" indeed spawned none in round three) |
+| Could the gate cause infinite retries? | confirm the agent is told in the instruction what the gate checks (e.g., "the gate verifies this directory is non-empty; missing it will be rejected") |
+| Does the hard template cover all required fields? | cross-check all information items mentioned in the original prose requirement |
+| Is the platform's Available Capabilities in effect? | check whether runtime-contract.md has that section (requires executor v0.2.135+) |
+| Could the newly written constraints ban concurrency too? | full-text search your own instructionMd: "do not put it in the background" / "forbidden `&`" / "execute one by one" / "serial" means you hit pattern 8b. Long-command steps may only use the fixed 【Execution Method】 template |
 
-**这条是我们自己踩过的:** 第一版把约束写成"在当前回合内前台执行,不要放到后台",打在 `&` 字符上而不是回合边界上,顺手禁掉了 `cmd1 & cmd2 & wait` 这种安全的并行写法。实测数据显示同一步骤三个前台调用并发只需 119.6 秒、串行要约 358 秒 —— 写反一句话就是三倍墙钟。
+**We hit this one ourselves:** the first version wrote the constraint as "execute in the foreground within the current turn; do not put it in the background", targeting the `&` character rather than the turn boundary, incidentally banning the safe parallel pattern `cmd1 & cmd2 & wait`. Measured data shows three foreground calls in the same step take only 119.6 seconds concurrently vs about 358 seconds serially — one inverted sentence triples the wall clock.
 
-### 3. 全面性 Review — 是否有遗漏或陷入局部视角
+### 3. Completeness Review — any omissions or a narrow local view
 
-| 检查 | 怎么做 |
+| Check | How |
 |---|---|
-| 是否只优化了时间最长的步骤而忽略了短步骤的结构性问题? | 回看全部步骤的 SDLC 坏模式扫描结果 |
-| 是否修了 SDLC 但漏了 Agent.md? | S1-S4 的四个问题是否都在 Agent.md 重写中体现 |
-| 是否漏掉了跨步骤的问题? | 检查"复用上游产出"的声明是否在每个相关步骤都有 |
-| 是否改了指令但忘了对齐 checklist/gate? | 指令里说"保存到 evidence/" → checklist 里应有对应项 → gate 应设 evidenceRequired |
-| 交付语义是否被意外改变? | 列出所有原有的核心交付动作(建分支/测试/push/MR/交接),逐个确认保留 |
+| Did you optimize only the longest step and ignore structural problems in short steps? | review the SDLC bad-pattern scan results for all steps |
+| Did you fix the SDLC but miss Agent.md? | are all four S1-S4 problems reflected in the Agent.md rewrite |
+| Did you miss cross-step problems? | check that the "reuse upstream output" declaration is present in every relevant step |
+| Did you change the instruction but forget to align checklist/gate? | the instruction says "save to evidence/" → the checklist should have a corresponding item → the gate should set evidenceRequired |
+| Were delivery semantics accidentally changed? | list all original core delivery actions (branch creation / testing / push / MR / handoff) and confirm each is preserved |
 
 ---
 
-## SDLC 配置实际写法案例(供客户参考)
+## Real SDLC Configuration Examples (for customer reference)
 
-**重要说明:** `budget` 这个字段在当前服务端数据结构中**没有独立的列**。我们在实践中是把 budget notes **直接写进 `instructionMd` 的末尾**,以 `【预算约束】` 段落的形式。平台 runtime 会把整个 instructionMd 渲染进每步的 `## Step Instruction`,因此效果等同于独立的 budget 段落。
+**Important note:** the `budget` field has **no dedicated column** in the current server-side data structure. In practice we write budget notes **directly at the end of `instructionMd`**, as a `【Budget Constraint】` section. The platform runtime renders the entire instructionMd into each step's `## Step Instruction`, so the effect is equivalent to a standalone budget section.
 
-### 完整的 SDLC 步骤配置案例(开发数字人 · 自测与交付步骤)
+### A complete SDLC step configuration example (developer agent · self-test and delivery step)
 
 ```json
 {
-  "instructionMd": "运行与本次改动相关的已有测试(仓库中已配置的测试命令),全部通过后将日志保存到 artifacts/output/evidence/;gate 会校验该目录非空。不要搭建仓库中不存在的测试框架,不要下载新的运行时或浏览器。如果某类测试在当前环境无法运行(缺依赖/缺服务),在证据中记录原因并标注为\"不适用\",不要因此判定失败。\n\n自测发现问题时直接修复并重跑,直到全部通过。\n\n本地构建通过后提交所有改动并 push 业务分支。用 code MCP 创建 MR(若该能力可用);不可用时标记 MR_NOT_CREATED 并在证据中给出创建入口链接。\n\n交付信息包含 branch、baseCommit、headCommit、MR 状态。返工逐项更新反馈编号为 FIXED/OPEN/REGRESSED。\n\n【执行方式】测试、构建、依赖安装等长命令要在当前回合内拿到结果。鼓励并行发起(并行工具调用,或 `cmd1 & cmd2 & wait` 合成一条命令),但不要发起后就结束回合去等通知。\n\n【预算约束】只运行仓库已有的测试命令;不搭建新的测试框架或下载新工具;复用前步已 accepted 的产出。",
+  "instructionMd": "Run the existing tests related to this change (the test commands already configured in the repository); after all pass, save the logs to artifacts/output/evidence/; the gate verifies this directory is non-empty. Do not set up a test framework that does not exist in the repository, and do not download new runtimes or browsers. If a class of tests cannot run in the current environment (missing dependencies/services), record the reason in the evidence and mark it \"not applicable\"; do not judge it a failure because of this.\n\nWhen self-testing finds a problem, fix it directly and rerun until all pass.\n\nAfter the local build passes, commit all changes and push the business branch. Use the code MCP to create an MR (if that capability is available); when unavailable, mark MR_NOT_CREATED and give the creation-entry link in the evidence.\n\nDelivery information includes branch, baseCommit, headCommit, and MR status. On rework, update each feedback number to FIXED/OPEN/REGRESSED.\n\n【Execution Method】Long commands such as tests, builds, and dependency installation must get their results within the current turn. Parallel launching is encouraged (parallel tool calls, or combining into one command `cmd1 & cmd2 & wait`), but do not end the turn to wait for a notification after launching.\n\n【Budget Constraint】Only run the test commands the repository already has; do not set up new test frameworks or download new tools; reuse the output already accepted by previous steps.",
   
-  "checklistJson": "[{\"id\":\"tests-pass\",\"text\":\"运行相关测试全部通过\"},{\"id\":\"evidence-saved\",\"text\":\"测试日志已保存到 artifacts/output/evidence/\"},{\"id\":\"build-pass\",\"text\":\"本地构建通过\"},{\"id\":\"pushed\",\"text\":\"业务分支已 push\"},{\"id\":\"mr-status-reported\",\"text\":\"MR 状态已汇报(真实链接或 MR_NOT_CREATED + 创建入口)\"}]",
+  "checklistJson": "[{\"id\":\"tests-pass\",\"text\":\"all related tests run and pass\"},{\"id\":\"evidence-saved\",\"text\":\"test logs saved to artifacts/output/evidence/\"},{\"id\":\"build-pass\",\"text\":\"local build passes\"},{\"id\":\"pushed\",\"text\":\"business branch pushed\"},{\"id\":\"mr-status-reported\",\"text\":\"MR status reported (real link or MR_NOT_CREATED + creation entry)\"}]",
   
   "gatePolicyJson": "{\"evidenceRequired\":true,\"requiredArtifacts\":[\"evidence/\"]}"
 }
 ```
 
-### 字段解说
+### Field Explanation
 
-| 字段 | 在哪里消费 | 效果 |
+| Field | Where consumed | Effect |
 |---|---|---|
-| `instructionMd` | 渲染为 `## Step Instruction`,每步强制送达 agent | agent 看到具体要做什么 + 什么不做 |
-| `instructionMd` 中的 `【预算约束】` | 同上(与指令一起渲染) | 等效于 budget.notes,告诉 agent 行为边界 |
-| `checklistJson` | 渲染为 `## Checklist`,每步强制送达 | agent 看到待完成的检查项列表 |
-| `gatePolicyJson.evidenceRequired` | gate 硬校验:agent 的 evidenceRefs 必须非空 | 没声明证据就不让通过 |
-| `gatePolicyJson.requiredArtifacts` | gate 硬校验:该路径前缀下必须有文件 | artifacts/output/evidence/ 目录必须非空 |
+| `instructionMd` | rendered as `## Step Instruction`, forcibly delivered to the agent every step | the agent sees exactly what to do + what not to do |
+| the `【Budget Constraint】` in `instructionMd` | same as above (rendered with the instruction) | equivalent to budget.notes; tells the agent the behavior boundaries |
+| `checklistJson` | rendered as `## Checklist`, forcibly delivered every step | the agent sees the list of check items to complete |
+| `gatePolicyJson.evidenceRequired` | gate hard check: the agent's evidenceRefs must be non-empty | no pass without declared evidence |
+| `gatePolicyJson.requiredArtifacts` | gate hard check: there must be files under this path prefix | the artifacts/output/evidence/ directory must be non-empty |
 
-### 配置写法要点
+### Configuration Writing Key Points
 
-**instructionMd 的结构:**
+**Structure of instructionMd:**
 ```
-[核心动作描述]
+[core action description]
 
-[降级/异常处理说明]
+[fallback / exception-handling notes]
 
-[交付物说明]
+[deliverable notes]
 
-【执行方式】[仅当该步有长命令时;直接抄 detectors/sdlc-bad-patterns.md 特征 8 的模板]
+【Execution Method】[only when the step has long commands; copy the template from pattern 8 in detectors/sdlc-bad-patterns.md directly]
 
-【预算约束】[行为边界,不写数字]
+【Budget Constraint】[behavior boundaries, no numbers]
 ```
 
-**【执行方式】的固定模板**(有长命令的步骤必加,替换开头的动作名即可,其余原样):
+**The fixed 【Execution Method】 template** (mandatory for steps with long commands; just replace the leading action names, keep the rest as-is):
 ```
-【执行方式】测试、构建、依赖安装等长命令要在当前回合内拿到结果。鼓励并行发起:把多条命令合成一条前台命令 `cmd1 & cmd2 & wait`,或在一个回合内并发发起多个前台工具调用。不要用工具的后台任务模式(run_in_background)发起后再反复读输出文件或 sleep 等待,那会把一次阻塞等待换成多个来回;也不要发起后就结束回合去等通知。
+【Execution Method】Long commands such as tests, builds, and dependency installation must get their results within the current turn. Parallel launching is encouraged: combine multiple commands into one foreground command `cmd1 & cmd2 & wait`, or launch multiple foreground tool calls concurrently within one turn. Do not use the tool's background-task mode (run_in_background) and then repeatedly read output files or sleep-wait — that turns one blocking wait into many round trips; and do not end the turn to wait for a notification after launching.
 ```
-不要简写成"不要放到后台"或"前台执行"——那会把 `& wait` 并行一起禁掉,用失败换降速。理由与实测数据见特征 8 和 8c。
+Do not abbreviate it to "do not put it in the background" or "execute in the foreground" — that would ban `& wait` parallelism too, avoiding failure only at the cost of slowdown. See patterns 8 and 8c for the rationale and measured data.
 
-**与旧版模板的区别:** 旧版只禁"结束回合去等通知"(8a),新版额外点名了 `run_in_background` 这个 provider 工具参数(封堵 8c)。实测:旧模板下 agent 字面合规但仍用后台+轮询浪费 19.8%;新模板下同步骤 0 次后台调用。
+**Difference from the old template:** the old version only banned "ending the turn to wait for a notification" (8a); the new version additionally names the `run_in_background` provider tool parameter (closing 8c). Measured: under the old template the agent complied literally but still wasted 19.8% with background + polling; under the new template the same step had 0 background calls.
 
-**checklistJson 的写法:**
+**Writing checklistJson:**
 ```json
 [
-  {"id": "unique-key", "text": "可独立判断是/否的交付检查项"}
+  {"id": "unique-key", "text": "a delivery check item that can be independently judged yes/no"}
 ]
 ```
-- id 是唯一标识(英文,无空格)
-- text 是 agent 看到的描述
-- 不超过 6 项
+- id is a unique identifier (English, no spaces)
+- text is the description the agent sees
+- no more than 6 items
 
-**gatePolicyJson 的写法:**
+**Writing gatePolicyJson:**
 ```json
 {
-  "evidenceRequired": true,          // agent 必须声明至少一个证据路径
-  "requiredArtifacts": ["evidence/"] // 目录前缀匹配(尾部带 /)
+  "evidenceRequired": true,          // the agent must declare at least one evidence path
+  "requiredArtifacts": ["evidence/"] // directory-prefix matching (trailing /)
 }
 ```
-- `requiredArtifacts` 带尾部 `/` = 前缀匹配(该目录下有任何文件即通过)
-- `requiredArtifacts` 不带 `/` = 精确匹配(必须有这个确切文件名)
-- 建议只用目录前缀,不用精确文件名(agent 命名可能不同)
+- `requiredArtifacts` with a trailing `/` = prefix matching (passes if there is any file under that directory)
+- `requiredArtifacts` without `/` = exact matching (this exact file name must exist)
+- recommend using directory prefixes only, not exact file names (the agent's naming may differ)
 
-### 不同步骤类型的配置模式
+### Configuration patterns for different step types
 
-| 步骤类型 | instructionMd 特点 | gate | 示例 |
+| Step type | instructionMd characteristics | gate | Example |
 |---|---|---|---|
-| **分析/规划步骤** | 轻量;预算约束"不派子代理" | `evidenceRequired: false` | 需求分析 |
-| **编码步骤** | 只编辑+commit,不编译不测试;预算约束显式列出被禁命令名(mvn compile/test, npm run build, vitest, go build/test 等);约束 commit 粒度 | `evidenceRequired: false` | 编码实现 |
-| **测试/验证步骤** | 跑已有测试;加【执行方式】模板;预算约束"不搭新框架" | `evidenceRequired: true` | 自测与交付 |
-| **评审步骤** | 只读 diff 不跑测试;预算约束"不安装依赖" | `evidenceRequired: true` | 代码评审 |
-| **部署步骤** | 读能力清单;预算约束"不在清单外探测" | `evidenceRequired: true` | 条件部署 |
-| **汇报/交接步骤** | **硬模板**;预算约束"不自由发挥" | `evidenceRequired: false` | 完成汇报 |
+| **analysis/planning step** | lightweight; budget constraint "do not spawn subagents" | `evidenceRequired: false` | requirement analysis |
+| **coding step** | edit + commit only, no compile or test; budget constraint explicitly lists banned command names (mvn compile/test, npm run build, vitest, go build/test, etc.); constrain commit granularity | `evidenceRequired: false` | coding implementation |
+| **test/verification step** | run existing tests; add the 【Execution Method】 template; budget constraint "do not set up new frameworks" | `evidenceRequired: true` | self-test and delivery |
+| **review step** | read the diff only, do not run tests; budget constraint "do not install dependencies" | `evidenceRequired: true` | code review |
+| **deployment step** | read the capability list; budget constraint "do not probe outside the list" | `evidenceRequired: true` | conditional deployment |
+| **report/handoff step** | **hard template**; budget constraint "do not improvise" | `evidenceRequired: false` | completion report |
 
-### 通过 MCP 应用的完整命令
+### The complete command to apply via MCP
 
 ```bash
-# 更新步骤(需要 SDLC 处于可编辑状态)
+# Update a step (requires the SDLC to be in an editable state)
 curl -s "<MCP_URL>" -H "Content-Type: application/json" -d '{
   "jsonrpc": "2.0", "id": 1,
   "method": "tools/call",
   "params": {
     "name": "autowonder.update_sdlc_step",
     "arguments": {
-      "workspaceId": <你的 workspace id>,
+      "workspaceId": <your workspace id>,
       "sdlcId": <SDLC id>,
-      "stepId": <步骤 id>,
-      "instructionMd": "<优化后的指令全文>",
-      "checklistJson": "<JSON 数组字符串>",
-      "gatePolicyJson": "<JSON 对象字符串>"
+      "stepId": <step id>,
+      "instructionMd": "<the full optimized instruction>",
+      "checklistJson": "<JSON array string>",
+      "gatePolicyJson": "<JSON object string>"
     }
   }
 }'
 ```
 
-**注意:** 如果返回"流程非草稿状态,无法编辑结构",需要先在管理界面把 SDLC disable(改为草稿态),改完后重新 enable。`instructionMd` 在部分状态下可直接修改而无需 disable。
+**Note:** if it returns "Workflow is not a draft; its structure cannot be edited", you must first disable the SDLC in the management UI (change it to draft state), then re-enable it after editing. `instructionMd` can be modified directly in some states without disabling.

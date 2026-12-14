@@ -2,16 +2,17 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.aliyun.autowonder.insights.DeliveryOverviewDao">
     <!--
-      看板统一分类（工单 #55395）跨命名空间复用 WorkitemDao.kanbanCategoryExpr，保证「待处理」
-      与列表/看板分类不漂移。该片段内部还以相对 refid 引用 dispatchActive/dispatchStarted/pendingHumanRequest，
-      按 MyBatis 语义会解析到本命名空间，故此处提供同名转发片段（与 MemberDeliveryDao 同一模式）。
+      The unified dashboard category (work item #55395) reuses WorkitemDao.kanbanCategoryExpr across namespaces so "Pending"
+      does not drift from the list/dashboard categories. That fragment also references dispatchActive/dispatchStarted/pendingHumanRequest
+      via relative refids, which per MyBatis semantics resolve to this namespace, so same-named forwarding fragments are provided here
+      (same pattern as MemberDeliveryDao).
     -->
     <sql id="dispatchActive"><include refid="com.aliyun.autowonder.workitem.WorkitemDao.dispatchActive"/></sql>
     <sql id="dispatchStarted"><include refid="com.aliyun.autowonder.workitem.WorkitemDao.dispatchStarted"/></sql>
     <sql id="pendingHumanRequest"><include refid="com.aliyun.autowonder.workitem.WorkitemDao.pendingHumanRequest"/></sql>
     <sql id="kanbanCategory"><include refid="com.aliyun.autowonder.workitem.WorkitemDao.kanbanCategoryExpr"/></sql>
 
-    <!-- 区间内新建工单口径（趋势统计与明细列表共用）：[start, end) 半开区间，租户隔离，排除已删除。 -->
+    <!-- Created-in-range workitem scope (shared by trend statistics and the detail list): half-open [start, end), tenant-isolated, deleted excluded. -->
     <sql id="createdScope">
         w.tenant_id = #{tenantId}
         AND w.is_deleted = 0
@@ -34,8 +35,8 @@
     </select>
 
     <!--
-      新建工单明细列表：与统计卡同口径（含取消工单的新建），创建时间降序（最新在前）；
-      状态名与节点分类取自当前 status_node，供列表状态展示与着色。
+      Created-workitem detail list: same scope as the statistics card (includes creation of canceled workitems), creation time descending (newest first);
+      status name and node category come from the current status_node for list status display and coloring.
     -->
     <select id="listCreatedWorkitemsPage"
             resultType="com.aliyun.autowonder.insights.DeliveryOverviewService$CreatedWorkitemRow">
@@ -54,11 +55,11 @@
     </select>
 
     <!--
-      交付完成口径与 RequirementDeliveryDao.listDeliveredRequirements 完全一致（工单 #55697）：
-      当前状态节点 category='DONE'，完成时间取最近一次进入 DONE 类节点的 STATUS_CHANGE 事件；
-      无事件记录不计入（不从当前状态反推），取消不计，按 workitem 去重。全部工单类型计入吞吐。
-      模板条件必须留在子查询 WHERE：MySQL 8 不允许 JOIN ... ON 引用外层查询列
-      （Unknown column 'w.template_id' in 'on clause'），H2 MySQL 模式会错误放行。
+      The delivery-completion scope is exactly the same as RequirementDeliveryDao.listDeliveredRequirements (work item #55697):
+      current status node category='DONE', completion time taken from the latest STATUS_CHANGE event entering a DONE-category node;
+      no event record means excluded (never inferred from the current status), canceled excluded, deduplicated by workitem. All workitem types count toward throughput.
+      The template condition must stay in the subquery WHERE: MySQL 8 does not allow JOIN ... ON to reference outer-query columns
+      (Unknown column 'w.template_id' in 'on clause'), while H2 MySQL mode wrongly lets it through.
     -->
     <sql id="deliveredScope">
         FROM (
@@ -95,8 +96,8 @@
     </select>
 
     <!--
-      待处理 = 当前处理人为本人的工单且统一分类未结束（不含 DONE / CANCELED）；
-      排序：待决策优先，再按优先级升序（0=紧急 最高）、最近更新时间降序。
+      Pending = workitems currently assigned to me whose unified category is not finished (excluding DONE / CANCELED);
+      ordering: pending-decision first, then priority ascending (0=urgent, highest), then last-updated time descending.
     -->
     <sql id="pendingScope">
         w.tenant_id = #{tenantId}

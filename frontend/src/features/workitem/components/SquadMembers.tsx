@@ -18,7 +18,7 @@ export function HumanInitial({ name }: { name?: string | null }) {
   return name ? <>{Array.from(name)[0]}</> : <AwStrokeIcon name="user" size={14} />;
 }
 
-// 数字员工名常带「AW」等英文前缀，优先取首个汉字才有区分度
+// Agent names often carry English prefixes like "AW"; prefer the first Han character so initials stay distinguishable
 export function AgentInitial({ name }: { name?: string | null }) {
   if (!name) return <RobotHeadIcon aria-hidden="true" />;
   const han = name.match(/\p{Script=Han}/u);

@@ -72,9 +72,9 @@ describe('ChiefGuidedSetup', () => {
     const user = userEvent.setup();
 
     expect(screen.getByRole('radio', { name: 'Qoder' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Qoder 中国版' })).toBeInTheDocument();
-    expect(screen.getByText('生成并复制命令')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '生成并复制命令' }));
+    expect(screen.getByRole('radio', { name: 'Qoder CN' })).toBeInTheDocument();
+    expect(screen.getByText('Generate and copy command')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Generate and copy command' }));
 
     await waitFor(() => expect(api.completeSetup).toHaveBeenCalledWith('QODER_CLI'));
     expect(buildExecutorLaunchCommand).toHaveBeenCalledWith(20, { os: 'posix' });
@@ -102,7 +102,7 @@ describe('ChiefGuidedSetup', () => {
     const { handlers } = renderGuided({ setup: { ...baseSetup, executorConfigured: false } });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: '生成并复制命令' }));
+    await user.click(screen.getByRole('button', { name: 'Generate and copy command' }));
 
     expect(await screen.findByText('draft requires review')).toBeInTheDocument();
     expect(buildExecutorLaunchCommand).not.toHaveBeenCalled();
@@ -114,9 +114,9 @@ describe('ChiefGuidedSetup', () => {
     const { handlers } = renderGuided({ command: 'launch-cmd' });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: '生成并复制命令' }));
+    await user.click(screen.getByRole('button', { name: 'Generate and copy command' }));
 
-    expect(await screen.findByText('操作未成功，请重试；仍停留在当前步骤。')).toBeInTheDocument();
+    expect(await screen.findByText('The action did not succeed. Retry; you stay on this step.')).toBeInTheDocument();
     expect(handlers.onAdvance).not.toHaveBeenCalled();
   });
 
@@ -125,9 +125,9 @@ describe('ChiefGuidedSetup', () => {
     const { handlers } = renderGuided({ setup: { ...baseSetup, executorId: null, executorConfigured: false } });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: '生成并复制命令' }));
+    await user.click(screen.getByRole('button', { name: 'Generate and copy command' }));
 
-    expect(await screen.findByText('操作未成功，请重试；仍停留在当前步骤。')).toBeInTheDocument();
+    expect(await screen.findByText('The action did not succeed. Retry; you stay on this step.')).toBeInTheDocument();
     expect(buildExecutorLaunchCommand).not.toHaveBeenCalled();
     expect(handlers.onAdvance).not.toHaveBeenCalled();
   });
@@ -138,11 +138,11 @@ describe('ChiefGuidedSetup', () => {
     const { handlers } = renderGuided({ command: 'launch-cmd' });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: '复制命令' }));
+    await user.click(screen.getByRole('button', { name: 'Copy command' }));
 
-    expect(await screen.findByText('复制失败，请手动选择上方文本复制。')).toBeInTheDocument();
+    expect(await screen.findByText('Copy failed. Select the text above and copy it manually.')).toBeInTheDocument();
     expect(handlers.onAdvance).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: '已手动复制' }));
+    await user.click(screen.getByRole('button', { name: 'Copied manually' }));
     expect(handlers.onAdvance).toHaveBeenCalledTimes(1);
   });
 
@@ -151,24 +151,24 @@ describe('ChiefGuidedSetup', () => {
     renderGuided({ command: 'launch-cmd' });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: '复制命令' }));
+    await user.click(screen.getByRole('button', { name: 'Copy command' }));
 
-    expect(await screen.findByText('已复制')).toBeInTheDocument();
-    expect(screen.getByText('等待粘贴执行')).toBeInTheDocument();
+    expect(await screen.findByText('Copied')).toBeInTheDocument();
+    expect(screen.getByText('Waiting to be pasted')).toBeInTheDocument();
   });
 
   it('waits online with the command, status, and a manual check', async () => {
     const { handlers } = renderGuided({ substep: 1, command: 'launch-cmd' });
     const user = userEvent.setup();
 
-    expect(screen.getByText('启动命令（macOS / Linux）')).toBeInTheDocument();
+    expect(screen.getByText('Launch command (macOS / Linux)')).toBeInTheDocument();
     expect(screen.getByText('launch-cmd')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('正在探测执行器');
-    await user.click(screen.getByRole('button', { name: '手动检查' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Checking for the executor');
+    await user.click(screen.getByRole('button', { name: 'Check manually' }));
 
     expect(handlers.onCheckStatus).toHaveBeenCalledTimes(1);
     expect(handlers.onAdvance).not.toHaveBeenCalled();
-    expect(screen.queryByText(/暂未检测到执行器在线/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/The executor is not online yet/)).not.toBeInTheDocument();
   });
 
   it('regenerates a missing command in the waiting substep without advancing', async () => {
@@ -177,9 +177,9 @@ describe('ChiefGuidedSetup', () => {
     const { handlers } = renderGuided({ substep: 1, command: null });
     const user = userEvent.setup();
 
-    expect(screen.getByText('检测到已配置的执行器，当前不在线。重新生成启动命令，在原机器上重启即可继续。')).toBeInTheDocument();
+    expect(screen.getByText('A configured executor is offline. Regenerate the launch command and restart it on the machine that runs the executor.')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'macOS / Linux' })).toBeChecked();
-    await user.click(screen.getByRole('button', { name: '生成并复制命令' }));
+    await user.click(screen.getByRole('button', { name: 'Generate and copy command' }));
 
     await waitFor(() => expect(handlers.onCommandChange).toHaveBeenCalledWith('launch-cmd'));
     expect(buildExecutorLaunchCommand).toHaveBeenCalledWith(20, { os: 'posix' });
@@ -189,11 +189,11 @@ describe('ChiefGuidedSetup', () => {
 
   it('shows the timeout notice and resets the wait window', async () => {
     const { handlers, rerender } = renderGuided({ substep: 1, command: 'launch-cmd', waitExpired: true });
-    expect(screen.getByRole('status')).toHaveTextContent('自动探测已暂停');
+    expect(screen.getByRole('status')).toHaveTextContent('Automatic checks paused');
     const user = userEvent.setup();
 
-    expect(screen.getByText(/暂未检测到执行器在线/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /重\s*试/ }));
+    expect(screen.getByText(/The executor is not online yet/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Retry/ }));
     expect(handlers.onResetWait).toHaveBeenCalledTimes(1);
 
     act(() => {
@@ -207,6 +207,6 @@ describe('ChiefGuidedSetup', () => {
         {...handlers}
       />);
     });
-    expect(screen.queryByText(/暂未检测到执行器在线/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/The executor is not online yet/)).not.toBeInTheDocument();
   });
 });

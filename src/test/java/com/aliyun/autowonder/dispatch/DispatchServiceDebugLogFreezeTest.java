@@ -71,7 +71,7 @@ class DispatchServiceDebugLogFreezeTest {
         when(redisManager.tryAcquireLock(anyString(), anyString(), anyLong())).thenReturn(true);
         when(dispatchDao.updateStatus(anyLong(), anyLong(), anyString(), any(), any(),
                 any(), any(), any(), anyInt(), anyLong())).thenReturn(1);
-        // 冻结写入命中一行；rows==0（PACKAGING 守卫拒绝）由专门用例覆写。
+        // The freeze write hits one row; rows==0 (PACKAGING guard rejection) is covered by a dedicated case.
         when(dispatchDao.markDebugLogEnabled(500L, TENANT)).thenReturn(1);
         when(dispatchDao.findById(500L)).thenReturn(pending());
         when(agentDao.findById(400L)).thenReturn(onlineAgent());
@@ -166,7 +166,7 @@ class DispatchServiceDebugLogFreezeTest {
     @Test
     void freezeRejectedByPackagingGuardKeepsInMemoryFlagOffAndWarns() {
         when(debugLogService.enabledForAgent(TENANT, 400L)).thenReturn(true);
-        // PACKAGING 守卫把 UPDATE 挡掉（补偿重排队/终态竞态）：DB debug_log_enabled 仍是 0。
+        // The PACKAGING guard blocks the UPDATE (compensating requeue / terminal-state race): DB debug_log_enabled stays 0.
         when(dispatchDao.markDebugLogEnabled(500L, TENANT)).thenReturn(0);
 
         List<String> warns = captureWarns(() -> assertTrue(service.runPending(500L)));
@@ -174,15 +174,15 @@ class DispatchServiceDebugLogFreezeTest {
         verify(dispatchDao).markDebugLogEnabled(500L, TENANT);
         ArgumentCaptor<DispatchDO> dispatched = ArgumentCaptor.forClass(DispatchDO.class);
         verify(transport).dispatch(dispatched.capture(), any(TaskPackageResult.class));
-        // 内存 flag 必须与 DB 一致，否则组帧会对 debug_log_enabled=0 的行下发 enabled=true，
-        // runtime 直传签发被服务端 422 拒。
+        // The in-memory flag must match the DB; otherwise framing would send enabled=true for a row with debug_log_enabled=0,
+        // and the server rejects runtime direct-pass issuance with 422.
         assertNull(dispatched.getValue().getDebugLogEnabled());
         assertEquals(1, warns.size());
         assertTrue(warns.get(0).contains("dispatchId=500"), warns.get(0));
         assertTrue(warns.get(0).contains("reason=DEBUG_LOG_FREEZE_NO_ROW"), warns.get(0));
     }
 
-    /** 仿 {@code ImServiceErrorLoggingTest} 的 log4j2 捕获器：只收 DispatchService 的 WARN。 */
+    /** log4j2 captor modeled on {@code ImServiceErrorLoggingTest}: collects only DispatchService WARN records. */
     private static List<String> captureWarns(Runnable action) {
         Logger logger = (Logger) LogManager.getLogger(DispatchService.class);
         Level previousLevel = logger.getLevel();

@@ -21,8 +21,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 只读就绪检查：必要变量、Skill 绑定、仓库权限、全部默认执行器在线及有效访问证据。
- * 未知不能算通过；检查本身不改 READY，客户确认后才由服务端复核并写入。
+ * Read-only readiness check: required variables, Skill bindings, repository permissions, all default executors
+ * online, and valid access evidence. Unknown never counts as passed; the check itself does not change READY —
+ * only after customer confirmation does the server re-verify and write it.
  */
 @Service
 public class WorkspaceReadinessService {
@@ -53,8 +54,9 @@ public class WorkspaceReadinessService {
     }
 
     /**
-     * 纯只读检查：不写表、不推进阶段、不标记步骤。checkId 由 onboarding、配置版本与结论确定，
-     * 客户确认时服务端重新计算并复核当前在线状态。
+     * Purely read-only check: writes no tables, advances no stage, marks no steps. The checkId is determined by
+     * the onboarding, configuration version and conclusion; at customer confirmation the server recomputes and
+     * re-verifies the current online status.
      */
     public Map<String, Object> check(long workspaceId, long userId, Map<String, Object> args) {
         Long onboardingId = WorkspaceOnboardingService.longArg(args, "onboardingId");
@@ -75,18 +77,18 @@ public class WorkspaceReadinessService {
         return result;
     }
 
-    /** 客户确认检查结果后由服务端复核版本与在线状态，再计算 READY。 */
+    /** After the customer confirms the check result, the server re-verifies the version and online status before computing READY. */
     public Map<String, Object> confirm(long workspaceId, long userId, long onboardingId, String checkId) {
         WorkspaceOnboardingDO onboarding = onboardingService.require(workspaceId, userId, onboardingId);
         int configVersion = onboarding.getConfigVersion() == null ? 0 : onboarding.getConfigVersion();
         Evaluation evaluation = evaluate(onboarding);
         if (checkId == null || !checkId.equals(checkId(onboarding, evaluation.status()))) {
             throw BizException.keyed(ErrorCode.HARNESS_ONBOARDING_VERSION_CONFLICT,
-                    "harness.readiness.check_mismatch", null, "就绪检查结果已变化，请重新检查");
+                    "harness.readiness.check_mismatch", null, "The readiness result changed; run the check again.");
         }
         if (!PASS.equals(evaluation.status())) {
             throw BizException.keyed(ErrorCode.HARNESS_READINESS_BLOCKED, "harness.readiness.blocked",
-                    null, "就绪检查未通过");
+                    null, "The readiness check did not pass.");
         }
         WorkspaceReadinessCheckDO record = new WorkspaceReadinessCheckDO();
         record.setTenantId(workspaceId);
@@ -119,15 +121,15 @@ public class WorkspaceReadinessService {
         List<String> gaps = new ArrayList<>();
         HarnessTemplate template = onboardingService.selectedTemplate(onboarding);
         if (template == null) {
-            checks.add(check("template", BLOCKED, "模板尚未选择"));
-            return new Evaluation(BLOCKED, checks, List.of("模板尚未选择"));
+            checks.add(check("template", BLOCKED, "No template selected yet"));
+            return new Evaluation(BLOCKED, checks, List.of("No template selected yet"));
         }
         JSONObject draft = onboardingService.draft(onboarding);
 
         boolean initialized = !WorkspaceOnboardingService.STAGE_DRAFT.equals(onboarding.getStage())
                 && !WorkspaceOnboardingService.STAGE_INITIALIZING.equals(onboarding.getStage());
         checks.add(check("initialization", initialized ? PASS : BLOCKED,
-                initialized ? "模板已初始化" : "模板尚未初始化完成"));
+                initialized ? "Template initialized" : "Template initialization is not complete yet"));
 
         int unresolved = 0;
         JSONObject variables = draft.getJSONObject("variables");
@@ -135,25 +137,25 @@ public class WorkspaceReadinessService {
             JSONObject entry = variables == null ? null : variables.getJSONObject(variable.token());
             if (entry == null) {
                 unresolved++;
-                gaps.add(variable.label() + " 尚未填写");
+                gaps.add(variable.label() + " is not filled in yet");
                 continue;
             }
             if (Boolean.TRUE.equals(entry.getBoolean("notApplicable"))) {
                 String reason = entry.getString("reason");
                 if (reason == null || reason.isBlank()) {
                     unresolved++;
-                    gaps.add(variable.label() + " 的不适用缺少理由");
+                    gaps.add(variable.label() + " is marked not applicable without a reason");
                 }
                 continue;
             }
             String value = entry.getString("value");
             if (value == null || value.isBlank() || value.contains("{{")) {
                 unresolved++;
-                gaps.add(variable.label() + " 尚未填写或仍有占位符");
+                gaps.add(variable.label() + " is not filled in yet or still has placeholders");
             }
         }
         checks.add(check("variables", unresolved == 0 ? PASS : BLOCKED,
-                unresolved == 0 ? "必要变量均已填写或确认不适用" : unresolved + " 个变量未完成"));
+                unresolved == 0 ? "All required variables are filled in or confirmed not applicable" : unresolved + " variable(s) incomplete"));
 
         JSONObject objects = draft.getJSONObject("objects");
         int missingSkills = 0;
@@ -162,18 +164,18 @@ public class WorkspaceReadinessService {
         for (HarnessSkill skill : template.getSkills()) {
             if (!workspaceSkills.contains(skill.name())) {
                 missingSkills++;
-                gaps.add("Skill " + skill.name() + " 不在当前空间");
+                gaps.add("Skill " + skill.name() + " is not in this workspace");
             }
         }
         checks.add(check("skills", missingSkills == 0 ? PASS : BLOCKED,
-                missingSkills == 0 ? "模板 Skill 均已导入" : missingSkills + " 个 Skill 缺失"));
+                missingSkills == 0 ? "All template Skills are imported" : missingSkills + " Skill(s) missing"));
 
         Map<String, Object> repositories = draft.getJSONObject("repositories") == null
                 ? Map.of() : new LinkedHashMap<>(draft.getJSONObject("repositories"));
         int missingPermissions = 0;
         if (repositories.isEmpty()) {
             missingPermissions = -1;
-            gaps.add("尚未登记项目仓库");
+            gaps.add("No project repository registered yet");
         } else {
             for (Map.Entry<String, Object> repo : repositories.entrySet()) {
                 Long repoId = repo.getValue() instanceof Number number ? number.longValue() : null;
@@ -188,13 +190,13 @@ public class WorkspaceReadinessService {
                     Long agentId = objectId(objects, "agents", agent.roleCode());
                     if (agentId == null) {
                         missingPermissions++;
-                        gaps.add("数字人 " + agent.name() + " 尚未创建");
+                        gaps.add("Agent " + agent.name() + " has not been created yet");
                         continue;
                     }
                     AgentVO agentVO = agentService.get(agentId, onboarding.getTenantId());
                     if (agentVO.getOnlineVersionId() == null) {
                         missingPermissions++;
-                        gaps.add(agent.name() + " 尚未发布在线版本");
+                        gaps.add(agent.name() + " has no published online version yet");
                         continue;
                     }
                     AgentRepoPermDO perm = repoPermDao.listByVersion(agentVO.getOnlineVersionId()).stream()
@@ -203,20 +205,20 @@ public class WorkspaceReadinessService {
                     if (perm == null || perm.getPermLevel() == null
                             || !perm.getPermLevel().equalsIgnoreCase(expected)) {
                         missingPermissions++;
-                        gaps.add(repo.getKey() + " 缺少 " + agent.roleCode() + " 的 " + expected + " 权限");
+                        gaps.add(repo.getKey() + " is missing " + expected + " permission for " + agent.roleCode());
                     }
                 }
             }
         }
         checks.add(check("repoPermissions", missingPermissions == 0 ? PASS : BLOCKED,
-                missingPermissions == 0 ? "仓库权限已生效" : "仓库权限未完整生效"));
+                missingPermissions == 0 ? "Repository permissions are in effect" : "Repository permissions are not fully in effect"));
 
         int offline = 0;
         for (HarnessAgent agent : template.getAgents()) {
             Long agentId = objectId(objects, "agents", agent.roleCode());
             if (agentId == null) {
                 offline++;
-                gaps.add("数字人 " + agent.name() + " 尚未创建");
+                gaps.add("Agent " + agent.name() + " has not been created yet");
                 continue;
             }
             String executorName = agent.name() + catalog.manifest().executorDefaults().nameSuffix();
@@ -225,24 +227,24 @@ public class WorkspaceReadinessService {
                     .findFirst().orElse(null);
             if (executor == null || !"ONLINE".equals(executor.getStatus())) {
                 offline++;
-                gaps.add("数字人 " + agent.name() + " 的默认执行器未在线");
+                gaps.add("The default executor of agent " + agent.name() + " is not online");
             }
         }
         checks.add(check("executors", offline == 0 ? PASS : BLOCKED,
-                offline == 0 ? "全部默认执行器在线" : offline + " 个默认执行器未在线"));
+                offline == 0 ? "All default executors are online" : offline + " default executor(s) not online"));
 
         JSONObject evidence = draft.getJSONObject("evidence");
         boolean gitAccess = evidence != null && truthy(evidence.get("gitAccess"));
         boolean runtimeEnvironment = evidence != null && truthy(evidence.get("runtimeEnvironment"));
         boolean evidencePresent = gitAccess && runtimeEnvironment;
         if (!gitAccess) {
-            gaps.add("缺少 Git 只读访问证据");
+            gaps.add("Missing evidence of Git read-only access");
         }
         if (!runtimeEnvironment) {
-            gaps.add("缺少执行环境就绪证据");
+            gaps.add("Missing evidence of execution environment readiness");
         }
         checks.add(check("accessEvidence", evidencePresent ? PASS : UNKNOWN,
-                evidencePresent ? "访问与运行环境证据有效" : "访问或运行环境证据未知"));
+                evidencePresent ? "Access and runtime environment evidence is valid" : "Access or runtime environment evidence is unknown"));
 
         boolean allPass = checks.stream().allMatch(item -> PASS.equals(item.get("status"))
                 || NOT_APPLICABLE.equals(item.get("status")));

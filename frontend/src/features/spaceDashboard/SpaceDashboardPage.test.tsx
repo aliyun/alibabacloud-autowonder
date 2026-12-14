@@ -17,9 +17,9 @@ function payload(overrides: Partial<SpaceDashboardOverview> = {}): SpaceDashboar
     platformAdmin: false,
     workspaceCount: 5,
     workspaces: [
-      { id: 1, name: '交付一队' },
-      { id: 2, name: '自动化平台' },
-      { id: 3, name: '运维小组' },
+      { id: 1, name: 'Delivery squad 1' },
+      { id: 2, name: 'Automation platform' },
+      { id: 3, name: 'Operations group' },
     ],
     agents: { workspaceCount: 5, agentCount: 37, humanCount: 14, squadCount: 9 },
     delivery: {
@@ -27,9 +27,9 @@ function payload(overrides: Partial<SpaceDashboardOverview> = {}): SpaceDashboar
       workitemCount: 320,
       completedCount: 180,
       inProgressCount: 95,
-      topCompleted: [{ workspaceId: 2, workspaceName: '自动化平台', value: 62 }],
+      topCompleted: [{ workspaceId: 2, workspaceName: 'Automation platform', value: 62 }],
       topCompletedTotal: 1,
-      bottomCompleted: [{ workspaceId: 3, workspaceName: '运维小组', value: 0 }],
+      bottomCompleted: [{ workspaceId: 3, workspaceName: 'Operations group', value: 0 }],
       bottomCompletedTotal: 1,
     },
     cost: {
@@ -38,9 +38,9 @@ function payload(overrides: Partial<SpaceDashboardOverview> = {}): SpaceDashboar
       dailyAverage: 1607.12,
       completedWorkitemCount: 180,
       perCompletedWorkitem: 267.85,
-      topCredits: [{ workspaceId: 2, workspaceName: '自动化平台', value: 18234.11 }],
+      topCredits: [{ workspaceId: 2, workspaceName: 'Automation platform', value: 18234.11 }],
       topCreditsTotal: 1,
-      bottomCredits: [{ workspaceId: 3, workspaceName: '运维小组', value: 0 }],
+      bottomCredits: [{ workspaceId: 3, workspaceName: 'Operations group', value: 0 }],
       bottomCreditsTotal: 1,
     },
     ...overrides,
@@ -99,7 +99,7 @@ describe('SpaceDashboardPage', () => {
     renderPage();
 
     expect(await screen.findByTestId('space-dashboard-page')).toBeInTheDocument();
-    expect(screen.getByTestId('space-dashboard-scope')).toHaveTextContent('统计范围：你管理的 5 个空间');
+    expect(screen.getByTestId('space-dashboard-scope')).toHaveTextContent('Scope: 5 workspaces you manage');
     expect(screen.getByTestId('stat-agent-count')).toHaveTextContent('37');
     expect(screen.getByTestId('stat-human-count')).toHaveTextContent('14');
     expect(screen.getByTestId('stat-squad-count')).toHaveTextContent('9');
@@ -109,8 +109,8 @@ describe('SpaceDashboardPage', () => {
     expect(screen.getByTestId('stat-total-credits')).toHaveTextContent('48,213.55');
     expect(screen.getByTestId('stat-daily-average')).toHaveTextContent('1,607.12');
     expect(screen.getByTestId('stat-per-workitem')).toHaveTextContent('267.85');
-    expect(screen.getByTestId('rank-top-completed-item-2')).toHaveTextContent('自动化平台');
-    expect(screen.getByTestId('rank-bottom-completed-item-3')).toHaveTextContent('运维小组');
+    expect(screen.getByTestId('rank-top-completed-item-2')).toHaveTextContent('Automation platform');
+    expect(screen.getByTestId('rank-bottom-completed-item-3')).toHaveTextContent('Operations group');
 
     const params = lastParams();
     expect(params.get('deliveryStart')).toBe(dayjs().subtract(30, 'day').format('YYYY-MM-DD'));
@@ -145,33 +145,33 @@ describe('SpaceDashboardPage', () => {
     mockOverview(payload());
     renderPage();
     const page = await screen.findByTestId('space-dashboard-page');
-    for (const title of ['工单交付', '成本分析']) {
+    for (const title of ['Workitem delivery', 'Cost analysis']) {
       const section = within(page).getByRole('heading', { name: title }).closest('section')!;
       const head = section.querySelector('.space-dashboard-section-head')!;
       expect(head.querySelector('.space-dashboard-toolbar')).not.toBeNull();
       expect(within(head as HTMLElement).getByRole('combobox')).toBeInTheDocument();
     }
     expect(page.querySelector('.space-dashboard-section-rule')).toBeNull();
-    for (const label of ['交付日期', '工单类型', '成本日期']) {
+    for (const label of ['Delivery date', 'Workitem type', 'Cost date']) {
       expect(within(page).queryByText(label, { exact: true })).toBeNull();
     }
-    expect(screen.getByRole('group', { name: '工单类型' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Workitem type' })).toBeInTheDocument();
   });
 
   it('keeps external delivery and cost presets independent and persists only their existing keys', async () => {
     mockOverview(payload());
     renderPage();
     await screen.findByTestId('space-dashboard-page');
-    const delivery = screen.getByRole('combobox', { name: '工单交付统计日期范围' });
-    const cost = screen.getByRole('combobox', { name: '成本分析统计日期范围' });
+    const delivery = screen.getByRole('combobox', { name: 'Delivery statistics date range' });
+    const cost = screen.getByRole('combobox', { name: 'Cost statistics date range' });
     await userEvent.click(delivery);
-    await userEvent.click(await screen.findByText('近7天'));
+    await userEvent.click(await screen.findByText('Last 7 days'));
     await waitFor(() => expect(lastParams().get('deliveryStart')).toBe(dayjs().subtract(7, 'day').format('YYYY-MM-DD')));
     expect(lastParams().get('costStart')).toBe(dayjs().subtract(30, 'day').format('YYYY-MM-DD'));
     await userEvent.click(cost);
     // rc-select deliberately shares TEST_OR_SSR ids in jsdom; target the open popup, not the hidden delivery popup.
     const costPopup = document.querySelector<HTMLElement>('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')!;
-    await userEvent.click(within(costPopup).getByText('近90天'));
+    await userEvent.click(within(costPopup).getByText('Last 90 days'));
     await waitFor(() => expect(lastParams().get('costStart')).toBe(dayjs().subtract(90, 'day').format('YYYY-MM-DD')));
     expect(lastParams().get('deliveryStart')).toBe(dayjs().subtract(7, 'day').format('YYYY-MM-DD'));
     expect(lastParams().get('deliveryEnd')).toBe(dayjs().subtract(1, 'day').format('YYYY-MM-DD'));
@@ -193,9 +193,9 @@ describe('SpaceDashboardPage', () => {
     await screen.findByTestId('space-dashboard-page');
     expect(lastParams().get('deliveryStart')).toBe(start);
     expect(lastParams().get('costStart')).toBe(dayjs().subtract(30, 'day').format('YYYY-MM-DD'));
-    const delivery = screen.getByRole('combobox', { name: '工单交付统计日期范围' }).closest('.ant-select')!;
-    expect(delivery).toHaveTextContent('自定义');
-    expect(screen.getByTestId('stat-workitem-count')).toHaveTextContent('181 天窗口内创建');
+    const delivery = screen.getByRole('combobox', { name: 'Delivery statistics date range' }).closest('.ant-select')!;
+    expect(delivery).toHaveTextContent('Custom');
+    expect(screen.getByTestId('stat-workitem-count')).toHaveTextContent('Created within the 181-day window');
   });
 
   it('rejects invalid persisted ranges before the first aggregated query', async () => {
@@ -228,14 +228,14 @@ describe('SpaceDashboardPage', () => {
     renderPage();
     await screen.findByTestId('space-dashboard-page');
     try {
-      await userEvent.click(screen.getByRole('combobox', { name: '工单交付统计日期范围' }));
-      await userEvent.click(await screen.findByText('近7天'));
+      await userEvent.click(screen.getByRole('combobox', { name: 'Delivery statistics date range' }));
+      await userEvent.click(await screen.findByText('Last 7 days'));
       await waitFor(() => expect(requests).toHaveLength(2));
       expect(screen.getByTestId('space-dashboard-page')).toHaveAttribute('aria-busy', 'true');
       expect(screen.getByTestId('stat-completed-count')).toHaveTextContent('180');
       expect(screen.getByTestId('stat-agent-count')).toHaveTextContent('37');
       expect(screen.getByTestId('stat-total-credits')).toHaveTextContent('48,213.55');
-      expect(screen.getByTestId('space-dashboard-scope')).toHaveTextContent('你管理的 5 个空间');
+      expect(screen.getByTestId('space-dashboard-scope')).toHaveTextContent('5 workspaces you manage');
       expect(screen.queryByTestId('space-dashboard-loading')).toBeNull();
     } finally {
       release();
@@ -298,9 +298,9 @@ describe('SpaceDashboardPage', () => {
     renderPage();
 
     const scope = await screen.findByTestId('space-dashboard-scope');
-    expect(scope).toHaveTextContent('统计范围：全平台 32 个空间');
-    expect(scope).toHaveTextContent('已排除停用空间与回收站空间');
-    expect(scope).not.toHaveTextContent('你管理的');
+    expect(scope).toHaveTextContent('Scope: 32 workspaces platform-wide');
+    expect(scope).toHaveTextContent('Disabled workspaces and recycled workspaces are excluded');
+    expect(scope).not.toHaveTextContent('you manage');
   });
 
   it('narrows the delivery section by work type while the cost section stays unchanged', async () => {
@@ -308,7 +308,7 @@ describe('SpaceDashboardPage', () => {
     renderPage();
     await screen.findByTestId('space-dashboard-page');
 
-    // 取消 BUG 后再勾回：覆盖 checked=true 的累加分支（QA-F2）。
+    // Uncheck BUG then check it again: covers the checked=true accumulation branch (QA-F2).
     await userEvent.click(screen.getByTestId('space-dashboard-work-type-BUG'));
     await waitFor(() => expect(lastParams().get('workTypes')).toBe('REQ,TASK'));
     await userEvent.click(screen.getByTestId('space-dashboard-work-type-BUG'));
@@ -321,7 +321,7 @@ describe('SpaceDashboardPage', () => {
     await userEvent.click(screen.getByTestId('space-dashboard-work-type-TASK'));
     await waitFor(() => expect(lastParams().get('workTypes')).toBe('BUG'));
     expect(screen.getByTestId('stat-total-credits')).toHaveTextContent('48,213.55');
-    // 成本窗口参数不随工单类型筛选变化。
+    // Cost window params do not change with the work item type filter.
     expect(lastParams().get('costStart')).toBe(dayjs().subtract(30, 'day').format('YYYY-MM-DD'));
 
     const settled = requests.length;
@@ -342,22 +342,22 @@ describe('SpaceDashboardPage', () => {
     renderPage();
 
     expect(await screen.findByTestId('stat-per-workitem')).toHaveTextContent('--');
-    expect(screen.getByTestId('stat-per-workitem')).toHaveTextContent('分母：交付窗口内无已完成工单');
+    expect(screen.getByTestId('stat-per-workitem')).toHaveTextContent('Denominator: no completed workitems in the delivery window');
   });
 
   it('renders the forbidden state when the caller has no manageable workspace', async () => {
     server.use(http.get('/api/space-dashboard/overview', () => HttpResponse.json(
-      { success: false, code: '10403', message: '无权限', traceId: null, data: null },
+      { success: false, code: '10403', message: 'No permission', traceId: null, data: null },
       { status: 403 },
     )));
 
     renderPage();
 
     expect(await screen.findByTestId('space-dashboard-forbidden')).toBeInTheDocument();
-    expect(screen.getByText('无权限访问空间级看板')).toBeInTheDocument();
+    expect(screen.getByText('No permission to view the workspace dashboard')).toBeInTheDocument();
     expect(screen.queryByTestId('stat-agent-count')).toBeNull();
     expect(screen.queryByTestId('space-dashboard-scope')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: '返回工作空间列表' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to workspaces' }));
     expect(screen.getByTestId('location')).toHaveTextContent('/workspaces');
   });
 
@@ -367,7 +367,7 @@ describe('SpaceDashboardPage', () => {
       calls += 1;
       if (calls === 1) {
         return HttpResponse.json(
-          { success: false, code: '10000', message: '服务器异常', traceId: null, data: null },
+          { success: false, code: '10000', message: 'Server error', traceId: null, data: null },
           { status: 500 },
         );
       }
@@ -401,7 +401,7 @@ describe('SpaceDashboardPage', () => {
   it('keeps the dashboard open when the workspace switch fails', async () => {
     mockOverview(payload());
     server.use(http.post('/api/workspaces/2/switch', () => HttpResponse.json(
-      { success: false, code: '10000', message: '切换失败，请稍后重试', traceId: null, data: null },
+      { success: false, code: '10000', message: 'Switch failed. Please try again later', traceId: null, data: null },
       { status: 400 },
     )));
 
@@ -409,7 +409,7 @@ describe('SpaceDashboardPage', () => {
 
     await userEvent.click(await screen.findByTestId('rank-top-completed-item-2'));
 
-    expect(await screen.findByText('切换失败，请稍后重试')).toBeInTheDocument();
+    expect(await screen.findByText('Switch failed. Please try again later')).toBeInTheDocument();
     expect(screen.getByTestId('location')).toHaveTextContent('/workspaces/dashboard');
   });
 
@@ -419,7 +419,7 @@ describe('SpaceDashboardPage', () => {
       ...base,
       delivery: {
         ...base.delivery,
-        topCompleted: [{ workspaceId: 99, workspaceName: '已移除空间', value: 5 }],
+        topCompleted: [{ workspaceId: 99, workspaceName: 'Removed workspace', value: 5 }],
       },
     });
     const switchCalls = vi.fn();

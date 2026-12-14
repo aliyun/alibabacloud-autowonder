@@ -34,21 +34,21 @@ class IntegrationHumanI18nTest {
         assertEquals(code, error.getCode());
         assertNull(error.getCause());
         String actual = Result.fail(error).getMessage();
-        displayAssertions.add(() -> assertEquals(tag.equals("en-US") ? english : raw, actual));
+        displayAssertions.add(() -> assertEquals(english, actual));
     }
 
     @ParameterizedTest @ValueSource(strings = {"zh-CN", "en-US"})
     void providerValidation(String tag) {
-        failure(tag, () -> ImProviderType.normalize(null), "IM provider 不能为空", "IM provider is required", "10001");
-        failure(tag, () -> ImProviderType.normalize("<b>unknown</b>"), "不支持的 IM provider", "Unsupported IM provider", "10001");
+        failure(tag, () -> ImProviderType.normalize(null), "IM provider is required", "IM provider is required", "10001");
+        failure(tag, () -> ImProviderType.normalize("<b>unknown</b>"), "Unsupported IM provider", "Unsupported IM provider", "10001");
     }
 
     @ParameterizedTest @ValueSource(strings = {"zh-CN", "en-US"})
     void channelSelectedAndRequestValidation(String tag) {
         var dao = mock(PlatformImChannelConfigDao.class);
         var service = new PlatformImChannelConfigService(dao, mock(SecretCrypto.class), new ObjectMapper());
-        failure(tag, () -> service.requireSelected("FEISHU"), "请使用平台当前选择的 IM 渠道", "Use the currently selected platform IM channel", "10001");
-        failure(tag, () -> service.update(1, "DINGTALK", null), "请求不能为空", "Request is required", "10001");
+        failure(tag, () -> service.requireSelected("FEISHU"), "Use the currently selected platform IM channel", "Use the currently selected platform IM channel", "10001");
+        failure(tag, () -> service.update(1, "DINGTALK", null), "Request is required", "Request is required", "10001");
     }
 
     @ParameterizedTest @ValueSource(strings = {"zh-CN", "en-US"})
@@ -56,9 +56,9 @@ class IntegrationHumanI18nTest {
         var dao = mock(PlatformImChannelConfigDao.class);
         var service = new PlatformImChannelConfigService(dao, mock(SecretCrypto.class), new ObjectMapper());
         var request = new UpdateDingTalkChannelRequest(); request.setAppKey("x".repeat(129));
-        failure(tag, () -> service.updateDingTalk(1, request), "appKey 长度不能超过 128", "appKey must not exceed 128 characters", "10001");
+        failure(tag, () -> service.updateDingTalk(1, request), "appKey must not exceed 128 characters", "appKey must not exceed 128 characters", "10001");
         request.setAppKey(null); request.setBaseUrl("https://user:private@example.com");
-        failure(tag, () -> service.updateDingTalk(1, request), "baseUrl 必须是绝对 HTTPS URL", "baseUrl must be an absolute HTTPS URL", "10001");
+        failure(tag, () -> service.updateDingTalk(1, request), "baseUrl must be an absolute HTTPS URL", "baseUrl must be an absolute HTTPS URL", "10001");
         verifyNoInteractions(dao);
     }
 
@@ -69,7 +69,7 @@ class IntegrationHumanI18nTest {
         var dao = mock(PlatformImChannelConfigDao.class);
         var service = new PlatformImChannelConfigService(dao, keys, new ObjectMapper());
         var request = new UpdateDingTalkChannelRequest(); request.setAppSecret("secret");
-        failure(tag, () -> service.updateDingTalk(1, request), "加密凭据引用过长", "Encrypted credential reference is too long", "10001");
+        failure(tag, () -> service.updateDingTalk(1, request), "Encrypted credential reference is too long", "Encrypted credential reference is too long", "10001");
         verifyNoInteractions(dao);
     }
 
@@ -77,7 +77,7 @@ class IntegrationHumanI18nTest {
     void externalIdentityLength(String tag) {
         var dao = mock(UserImIdentityDao.class);
         var service = new UserImIdentityService(dao, mock(PlatformImChannelConfigService.class));
-        failure(tag, () -> service.update(1, "DINGTALK", "x".repeat(257)), "externalUserId 长度不能超过 256", "externalUserId must not exceed 256 characters", "10001");
+        failure(tag, () -> service.update(1, "DINGTALK", "x".repeat(257)), "externalUserId must not exceed 256 characters", "externalUserId must not exceed 256 characters", "10001");
         verifyNoInteractions(dao);
     }
 
@@ -86,10 +86,10 @@ class IntegrationHumanI18nTest {
         var links = mock(ExternalWorkitemLinkDao.class); var bindings = mock(ExternalProjectBindingDao.class);
         var inbound = mock(AoneInboundSyncService.class);
         var service = new ExternalWorkitemSyncService(links, bindings, inbound);
-        failure(tag, () -> service.syncLocalWorkitem(1, 7, 9), "当前工单未关联 Aone 工单", "This work item is not linked to an Aone work item", "10404");
+        failure(tag, () -> service.syncLocalWorkitem(1, 7, 9), "This work item is not linked to an Aone work item", "This work item is not linked to an Aone work item", "10404");
         var link = new ExternalWorkitemLinkDO(); link.setBindingId(2L);
         when(links.findByWorkitem(7L, "AONE", 1L)).thenReturn(link);
-        failure(tag, () -> service.syncLocalWorkitem(1, 7, 9), "Aone 托管配置不存在", "Aone integration configuration does not exist", "10404");
+        failure(tag, () -> service.syncLocalWorkitem(1, 7, 9), "Aone integration configuration does not exist", "Aone integration configuration does not exist", "10404");
         verifyNoInteractions(inbound);
     }
 
@@ -97,9 +97,9 @@ class IntegrationHumanI18nTest {
     void feishuAgentValidation(String tag) {
         var dao = mock(FeishuBindingDao.class); var agents = mock(AgentDao.class);
         var service = new FeishuBindingService(dao, mock(SecretCrypto.class), agents, new ObjectMapper());
-        failure(tag, () -> service.save(1L, 9L, null, null), "请选择数字人", "Select an Agent", "10001");
+        failure(tag, () -> service.save(1L, 9L, null, null), "Select an Agent", "Select an Agent", "10001");
         var request = new FeishuBindingService.Request("cli_test", "s", "v", null, false, 7L, null, null);
-        failure(tag, () -> service.save(1L, 9L, null, request), "数字人不属于当前项目或已删除", "The Agent does not belong to the current Workspace or has been deleted", "10001");
+        failure(tag, () -> service.save(1L, 9L, null, request), "The Agent does not belong to the current Workspace or has been deleted", "The Agent does not belong to the current Workspace or has been deleted", "10001");
         verifyNoInteractions(dao);
     }
 
@@ -108,27 +108,27 @@ class IntegrationHumanI18nTest {
         var dao = mock(FeishuBindingDao.class); var agents = mock(AgentDao.class);
         var agent = new AgentDO(); agent.setTenantId(1L); when(agents.findById(7L)).thenReturn(agent);
         var service = new FeishuBindingService(dao, mock(SecretCrypto.class), agents, new ObjectMapper());
-        failure(tag, () -> service.save(1L, 9L, null, new FeishuBindingService.Request(" ", "s", "v", null, false, 7L, null, null)), "请填写有效的 App ID", "Enter a valid App ID", "10001");
-        failure(tag, () -> service.save(1L, 9L, null, new FeishuBindingService.Request("bad", "s", "v", null, false, 7L, null, null)), "App ID 格式不正确", "App ID has an invalid format", "10001");
-        failure(tag, () -> service.save(1L, 9L, null, new FeishuBindingService.Request("cli_test", "s", "v", null, false, 7L, "bad", null)), "绑定状态不正确", "Binding status is invalid", "10001");
-        failure(tag, () -> service.save(1L, 9L, null, new FeishuBindingService.Request("cli_test", "s", "v", "x".repeat(513), false, 7L, null, null)), "Encrypt Key 过长", "Encrypt Key is too long", "10001");
+        failure(tag, () -> service.save(1L, 9L, null, new FeishuBindingService.Request(" ", "s", "v", null, false, 7L, null, null)), "Enter a valid App ID", "Enter a valid App ID", "10001");
+        failure(tag, () -> service.save(1L, 9L, null, new FeishuBindingService.Request("bad", "s", "v", null, false, 7L, null, null)), "App ID has an invalid format", "App ID has an invalid format", "10001");
+        failure(tag, () -> service.save(1L, 9L, null, new FeishuBindingService.Request("cli_test", "s", "v", null, false, 7L, "bad", null)), "Binding status is invalid", "Binding status is invalid", "10001");
+        failure(tag, () -> service.save(1L, 9L, null, new FeishuBindingService.Request("cli_test", "s", "v", "x".repeat(513), false, 7L, null, null)), "Encrypt Key is too long", "Encrypt Key is too long", "10001");
         verifyNoInteractions(dao);
     }
 
     @ParameterizedTest @ValueSource(strings = {"zh-CN", "en-US"})
     void feishuMissingBinding(String tag) {
         var service = new FeishuBindingService(mock(FeishuBindingDao.class), mock(SecretCrypto.class), mock(AgentDao.class), new ObjectMapper());
-        failure(tag, () -> service.get(1L, 2L), "飞书绑定不存在", "Feishu binding does not exist", "10404");
+        failure(tag, () -> service.get(1L, 2L), "Feishu binding does not exist", "Feishu binding does not exist", "10404");
     }
 
     @ParameterizedTest @ValueSource(strings = {"zh-CN", "en-US"})
     void receiptValidationAndFieldLabels(String tag) {
         var dao = mock(IntegrationOutboxDao.class); var audit = mock(AuditLogService.class);
         var service = new ExternalOperationReceiptAdminService(dao, audit);
-        failure(tag, () -> service.manualRetry(0, 7, 9, "raw reason"), "Receipt ID 必须为正整数", "Receipt ID must be a positive integer", "10001");
-        failure(tag, () -> service.manualRetry(1, 7, 9, "raw reason"), "外部操作回执不存在", "External operation receipt does not exist", "10404");
-        failure(tag, () -> service.manualRetry(1, 7, 9, null), "人工重试原因不能为空", "Manual retry reason is required", "10001");
-        failure(tag, () -> service.manualConfirmSucceeded(1, 7, 9, "x".repeat(513)), "人工确认原因长度不能超过 512 个字符", "Manual confirmation reason must not exceed 512 characters", "10001");
+        failure(tag, () -> service.manualRetry(0, 7, 9, "raw reason"), "Receipt ID must be a positive integer", "Receipt ID must be a positive integer", "10001");
+        failure(tag, () -> service.manualRetry(1, 7, 9, "raw reason"), "External operation receipt does not exist", "External operation receipt does not exist", "10404");
+        failure(tag, () -> service.manualRetry(1, 7, 9, null), "Manual retry reason is required", "Manual retry reason is required", "10001");
+        failure(tag, () -> service.manualConfirmSucceeded(1, 7, 9, "x".repeat(513)), "Manual confirmation reason must not exceed 512 characters", "Manual confirmation reason must not exceed 512 characters", "10001");
         verifyNoInteractions(audit);
     }
 
@@ -141,7 +141,7 @@ class IntegrationHumanI18nTest {
         assertEquals(raw, error.getMessage()); assertNull(error.getCause());
         var handler = new GlobalExceptionHandler();
         assertEquals("10001", handler.handleIllegalArg(error).getCode());
-        assertEquals(tag.equals("en-US") ? "DingTalk binding does not exist: 123456789012345" : "钉钉绑定不存在: 123456789012345", handler.handleIllegalArg(error).getMessage());
+        assertEquals("DingTalk binding does not exist: 123456789012345", handler.handleIllegalArg(error).getMessage());
         assertEquals(raw, handler.handleIllegalArg(new IllegalArgumentException(raw)).getMessage());
     }
     @ParameterizedTest @ValueSource(strings = {"zh-CN", "en-US"})
@@ -155,7 +155,7 @@ class IntegrationHumanI18nTest {
         assertInstanceOf(com.aliyun.autowonder.common.error.AlreadyLoggedException.class, defaultError.getCause());
         assertNull(defaultError.getCause().getCause());
         String defaultDisplay = Result.fail(defaultError).getMessage();
-        displayAssertions.add(() -> assertEquals(tag.equals("en-US") ? "IM employee ID is not configured" : defaultError.getMessage(), defaultDisplay));
+        displayAssertions.add(() -> assertEquals("IM employee ID is not configured", defaultDisplay));
         var identity = new UserImIdentityDO(); identity.setExternalUserId("private-staff");
         when(dao.find(1L, "DINGTALK")).thenReturn(identity);
         var keyed = BizException.keyed(com.aliyun.autowonder.common.error.ErrorCode.PARAM_INVALID,
@@ -166,7 +166,7 @@ class IntegrationHumanI18nTest {
         assertInstanceOf(com.aliyun.autowonder.common.error.AlreadyLoggedException.class, keyedError.getCause());
         assertNull(keyedError.getCause().getCause());
         String keyedDisplay = Result.fail(keyedError).getMessage();
-        displayAssertions.add(() -> assertEquals(tag.equals("en-US") ? "<b>raw field</b> is invalid" : "<b>raw field</b> 参数不合法", keyedDisplay));
+        displayAssertions.add(() -> assertEquals("<b>raw field</b> is invalid", keyedDisplay));
         var raw = new BizException(com.aliyun.autowonder.common.error.ErrorCode.PARAM_INVALID, "IM provider 不能为空");
         doThrow(raw).when(channels).isReady("DINGTALK");
         var rawError = assertThrows(BizException.class, () -> service.sendTest(1, "DINGTALK"));
@@ -188,7 +188,7 @@ class IntegrationHumanI18nTest {
         Integer version = branch.equals("version") ? 9 : 0;
         if (branch.equals("duplicate")) doThrow(new org.springframework.dao.DuplicateKeyException("raw DB detail")).when(dao).insert(any());
         var request = new FeishuBindingService.Request(app, secret, token, null, false, 7L, null, version);
-        String raw = switch (branch) { case "appChange" -> "App ID 不支持修改，请新建绑定"; case "secret" -> "请填写有效的 App Secret"; case "token" -> "请填写有效的 Verification Token"; case "duplicate" -> "该飞书应用已绑定，请使用其他应用"; default -> "绑定已被修改，请刷新后重试"; };
+        String raw = switch (branch) { case "appChange" -> "App ID cannot be changed; create a new binding"; case "secret" -> "Enter a valid App Secret"; case "token" -> "Enter a valid Verification Token"; case "duplicate" -> "This Feishu application is already bound; use another application"; default -> "The binding has changed; refresh and try again"; };
         String english = switch (branch) { case "appChange" -> "App ID cannot be changed; create a new binding"; case "secret" -> "Enter a valid App Secret"; case "token" -> "Enter a valid Verification Token"; case "duplicate" -> "This Feishu application is already bound; use another application"; default -> "The binding has changed; refresh and try again"; };
         failure("en-US", () -> service.save(1L, 9L, id, request), raw, english, java.util.List.of("appChange", "version", "update").contains(branch) && !branch.equals("appChange") || branch.equals("duplicate") ? "10409" : "10001");
     }
@@ -199,7 +199,7 @@ class IntegrationHumanI18nTest {
         var receipt = new IntegrationOutboxDO(); receipt.setTenantId(7L); receipt.setStatus(branch.equals("terminal") ? "PENDING" : "UNKNOWN");
         when(dao.findById(1L)).thenReturn(receipt);
         var service = new ExternalOperationReceiptAdminService(dao, mock(AuditLogService.class));
-        String raw = switch (branch) { case "terminal" -> "仅可处理结果不明或已终止且不再自动重试的回执"; case "cas" -> "回执状态已变化，请刷新后重试"; case "retryLength" -> "人工重试原因长度不能超过 512 个字符"; default -> "人工确认原因不能为空"; };
+        String raw = switch (branch) { case "terminal" -> "Only unknown outcomes or terminal failures without automatic retries can be handled"; case "cas" -> "The receipt status has changed; refresh and try again"; case "retryLength" -> "Manual retry reason must not exceed 512 characters"; default -> "Manual confirmation reason is required"; };
         String english = switch (branch) { case "terminal" -> "Only unknown outcomes or terminal failures without automatic retries can be handled"; case "cas" -> "The receipt status has changed; refresh and try again"; case "retryLength" -> "Manual retry reason must not exceed 512 characters"; default -> "Manual confirmation reason is required"; };
         failure("en-US", () -> { if (branch.equals("confirmRequired")) service.manualConfirmSucceeded(1, 7, 9, null); else service.manualRetry(1, 7, 9, branch.equals("retryLength") ? "x".repeat(513) : "raw"); }, raw, english, java.util.List.of("terminal", "cas").contains(branch) ? "10409" : "10001");
     }
@@ -214,7 +214,7 @@ class IntegrationHumanI18nTest {
         var error = assertThrows(IllegalArgumentException.class, () -> service.create(1L, 9L, "a", "s", "<b>raw</b>", 7L, "STREAM", env, null, null, null, status));
         String raw = switch (branch) { case "duplicate" -> "robotCode already bound: <b>raw</b>"; case "env" -> "unsupported DingTalk Stream env: <b>raw env</b>"; default -> "unsupported DingTalk binding status: <b>raw status</b>"; };
         assertEquals(raw, error.getMessage()); assertNull(error.getCause()); verify(dao, never()).insert(any());
-        String expected = switch (branch) { case "duplicate" -> "钉钉 robotCode 已绑定: <b>raw</b>"; case "env" -> "不支持的钉钉 Stream 环境: <b>raw env</b>"; default -> "不支持的钉钉绑定状态: <b>raw status</b>"; };
+        String expected = switch (branch) { case "duplicate" -> "DingTalk robotCode is already bound: <b>raw</b>"; case "env" -> "Unsupported DingTalk Stream environment: <b>raw env</b>"; default -> "Unsupported DingTalk binding status: <b>raw status</b>"; };
         assertEquals(expected, new GlobalExceptionHandler().handleIllegalArg(error).getMessage());
     }
 

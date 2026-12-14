@@ -130,7 +130,7 @@ export interface AgentEnvironmentVariableRef {
   id: number;
   name: string;
   description: string | null;
-  /** 预置说明展示键；用户编辑说明或改名后为 null。 */
+  /** Display key for the preset description; null once the user edits the description or renames it. */
   descriptionLabelKey?: string | null;
   value: '**';
 }
@@ -148,7 +148,7 @@ export async function listAgents(params: {
   return resp.data;
 }
 
-// 后端单页 size 上限 100 且不返回 total，翻到不足一页为止，否则第 100 个之后的数字员工会静默消失。
+// The backend caps page size at 100 and returns no total, so keep paging until a short page; otherwise agents beyond the 100th would silently disappear.
 export async function listAllAgents(params: {
   status?: string;
   kind?: AgentKind;

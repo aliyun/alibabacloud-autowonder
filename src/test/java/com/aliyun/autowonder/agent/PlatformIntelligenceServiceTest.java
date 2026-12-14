@@ -177,15 +177,15 @@ class PlatformIntelligenceServiceTest {
                 reply == null ? List.of(inbound) : List.of(inbound, outbound));
     }
     @Test void localizesInputReasonsWhileRetainingIllegalArgumentContractAndRawResults() {
-        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.getStatus(null)), "workspaceId 必须为正数");
-        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.invoke(1L, null, "hello")), "requestId 不能为空");
-        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.invoke(1L, requestId, "  ")), "prompt 不能为空白");
+        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.getStatus(null)), "workspaceId must be positive");
+        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.invoke(1L, null, "hello")), "requestId is required");
+        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.invoke(1L, requestId, "  ")), "prompt must not be blank");
         persist("SUCCESS", "<b>{0}'AI");
-        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.invoke(1L, requestId, "Different")), "requestId 已用于不同的 prompt");
+        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.invoke(1L, requestId, "Different")), "requestId already used with a different prompt");
         assertEquals("<b>{0}'AI", service.getResult(1L, requestId).content());
         AgentConversationDO other = new AgentConversationDO(); other.setChannel("DINGTALK");
         when(conversationDao.findById(1L, 77L)).thenReturn(other);
-        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.getResult(1L, requestId)), "请求不属于平台智能服务");
+        assertPlatformBoundary(assertThrows(IllegalArgumentException.class, () -> service.getResult(1L, requestId)), "request does not belong to platform intelligence");
         verifyNoInteractions(conversations);
     }
     private static void assertPlatformBoundary(IllegalArgumentException error, String chinese) {

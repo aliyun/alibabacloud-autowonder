@@ -1,6 +1,7 @@
 /**
- * 右下角短暂提醒的纯状态机。时间全部由事件注入，便于用虚拟时钟断言计时规则，
- * 也不依赖后台计时器是否被浏览器节流。
+ * Pure state machine for the brief bottom-right reminders. All timestamps are injected via events,
+ * so timing rules can be asserted with a virtual clock and do not depend on whether the browser
+ * throttles background timers.
  */
 
 export const REMINDER_TTL_MS = 60_000;
@@ -12,10 +13,10 @@ export interface ReminderItem {
 }
 
 export interface ReminderQueueState {
-  /** 最新的排在最前。 */
+  /** Newest first. */
   items: ReminderItem[];
   expanded: boolean;
-  /** 展开态下最后一次用户操作时间；收起态为 null。 */
+  /** Time of the last user interaction while expanded; null while collapsed. */
   lastInteractionAt: number | null;
 }
 
@@ -47,7 +48,7 @@ export function reduceReminderQueue(
 ): ReminderQueueState {
   switch (event.type) {
     case 'received': {
-      // 同一 ID 的重放（重连、StrictMode）只入队一次。
+      // Replays of the same ID (reconnect, StrictMode) are enqueued only once.
       if (state.items.some((item) => item.notificationId === event.notificationId)) {
         return state;
       }
@@ -83,7 +84,7 @@ export function reduceReminderQueue(
     case 'tick': {
       if (!state.items.length) return state;
       if (state.expanded) {
-        // 展开期间暂停移除；闲置满 60 秒才收起，收起时统一续期。
+        // Removal is paused while expanded; collapse only after 60 seconds of inactivity, renewing all expiries on collapse.
         if (state.lastInteractionAt == null) return state;
         if (event.now - state.lastInteractionAt < REMINDER_TTL_MS) return state;
         return withFreshExpiry(state, event.now);
@@ -97,7 +98,7 @@ export function reduceReminderQueue(
   }
 }
 
-/** 收起态取最早到期，展开态取闲置截止；用于倒计时展示。 */
+/** Collapsed state uses the earliest expiry; expanded state uses the idle deadline. Used for the countdown display. */
 export function reminderRemainingMs(state: ReminderQueueState, now: number): number {
   if (!state.items.length) return 0;
   if (state.expanded) {

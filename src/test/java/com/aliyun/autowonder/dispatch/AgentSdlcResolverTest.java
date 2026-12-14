@@ -64,7 +64,7 @@ class AgentSdlcResolverTest {
         assertEquals(30003L, r.resolveSdlcId(10000L, 10002L));
     }
 
-    /** 验收6：存在生效版本但其已解除 SDLC 引用(sdlcId 为空)时，返回 null，且不回退历史版本隐式恢复引用。 */
+    /** Acceptance 6: when an online version exists but has released its SDLC reference (sdlcId is null), return null without falling back to historical versions to implicitly restore the reference. */
     @Test
     void onlineVersionReleasedSdlc_returnsNull_withoutHistoricalFallback() {
         AgentDao agentDao = mock(AgentDao.class);
@@ -89,7 +89,7 @@ class AgentSdlcResolverTest {
         verify(versionDao, never()).listByAgent(anyLong());
     }
 
-    /** 生效指针不可用（记录缺失/跨租户/指向他人数字人版本）时返回 null，同样不回退历史版本。 */
+    /** When the online pointer is unusable (record missing / cross-tenant / pointing at another agent's version), return null, again without falling back to historical versions. */
     @Test
     void onlineVersionPointerUnusable_returnsNull_withoutHistoricalFallback() {
         AgentDao agentDao = mock(AgentDao.class);
@@ -115,8 +115,8 @@ class AgentSdlcResolverTest {
         crossVersion.setSdlcId(30009L);
         when(versionDao.findById(10005L)).thenReturn(crossVersion);
 
-        // 生效指针指向他人数字人的版本：租户匹配(通过第 42 行)但 agentId 不匹配(触发第 43 行 false 分支)。
-        // sdlcId 非空，确保返回 null 来自 agentId 守卫而非取到空值。
+        // The online pointer points at another agent's version: the tenant matches (passes line 42) but the agentId does not (triggers the false branch at line 43).
+        // sdlcId is non-null, ensuring the null return comes from the agentId guard rather than from reading an empty value.
         AgentDO foreignPointer = new AgentDO();
         foreignPointer.setId(10006L);
         foreignPointer.setTenantId(10000L);
@@ -179,18 +179,18 @@ class AgentSdlcResolverTest {
         AgentVersionDao versionDao = mock(AgentVersionDao.class);
         SdlcStepDao stepDao = mock(SdlcStepDao.class);
         SdlcStepDO analysis = step(1, 11L);
-        analysis.setName("需求分析与评论");
+        analysis.setName("Requirement analysis and comments");
         SdlcStepDO coding = step(2, 12L);
-        coding.setName("编码实现");
+        coding.setName("Coding implementation");
         when(stepDao.listBySdlc(30002L)).thenReturn(List.of(analysis, coding));
         AgentSdlcResolver resolver = new AgentSdlcResolver(agentDao, versionDao, stepDao);
 
-        assertEquals(11L, resolver.resolveStep(10000L, 30002L, null, "需求分析").getId());
+        assertEquals(11L, resolver.resolveStep(10000L, 30002L, null, "Requirement analysis").getId());
 
         SdlcStepDO reviewAnalysis = step(3, 13L);
-        reviewAnalysis.setName("需求分析复核");
+        reviewAnalysis.setName("Requirement analysis review");
         when(stepDao.listBySdlc(30002L)).thenReturn(List.of(analysis, coding, reviewAnalysis));
-        assertNull(resolver.resolveStep(10000L, 30002L, null, "需求分析"));
+        assertNull(resolver.resolveStep(10000L, 30002L, null, "Requirement analysis"));
     }
 
     private static SdlcStepDO step(int order, long id) {

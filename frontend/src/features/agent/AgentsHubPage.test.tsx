@@ -53,10 +53,10 @@ describe('AgentsHubPage', () => {
 
   it('renders the hub with the list and reviews tabs only', () => {
     renderHub();
-    expect(screen.getByRole('heading', { name: '数字员工管理' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '数字员工' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '版本审核' })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: '小队' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Agent management' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Agents' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Version reviews' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Squads' })).not.toBeInTheDocument();
     expect(screen.getByTestId('agent-list-pane')).toBeInTheDocument();
     expect(screen.queryByTestId('agent-review-pane')).not.toBeInTheDocument();
   });
@@ -76,11 +76,11 @@ describe('AgentsHubPage', () => {
     renderHub();
     expect(screen.getByTestId('hub-location')).toHaveTextContent('/agents(empty)');
 
-    await user.click(screen.getByRole('tab', { name: '版本审核' }));
+    await user.click(screen.getByRole('tab', { name: 'Version reviews' }));
     expect(screen.getByTestId('agent-review-pane')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('hub-location')).toHaveTextContent('/agents?tab=reviews'));
 
-    await user.click(screen.getByRole('tab', { name: '数字员工' }));
+    await user.click(screen.getByRole('tab', { name: 'Agents' }));
     expect(await screen.findByTestId('agent-list-pane')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('hub-location')).toHaveTextContent('/agents(empty)'));
   });
@@ -88,14 +88,14 @@ describe('AgentsHubPage', () => {
   it('shows the pending review count on the reviews tab label', () => {
     mockPendingCount(3);
     renderHub();
-    const reviewsTab = screen.getByRole('tab', { name: /版本审核/ });
+    const reviewsTab = screen.getByRole('tab', { name: /Version reviews/ });
     expect(reviewsTab).toHaveTextContent('3');
   });
 
   it('keeps the reviews tab label plain when nothing is pending', () => {
     renderHub();
-    const reviewsTab = screen.getByRole('tab', { name: '版本审核' });
-    expect(reviewsTab.textContent).toBe('版本审核');
+    const reviewsTab = screen.getByRole('tab', { name: 'Version reviews' });
+    expect(reviewsTab.textContent).toBe('Version reviews');
   });
 
   it('unmounts the reviews pane when leaving the tab so returning remounts it fresh', async () => {
@@ -103,10 +103,10 @@ describe('AgentsHubPage', () => {
     renderHub('/agents?tab=reviews');
     expect(screen.getByTestId('agent-review-pane')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: '数字员工' }));
+    await user.click(screen.getByRole('tab', { name: 'Agents' }));
     expect(screen.queryByTestId('agent-review-pane')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: '版本审核' }));
+    await user.click(screen.getByRole('tab', { name: 'Version reviews' }));
     expect(screen.getByTestId('agent-review-pane')).toBeInTheDocument();
   });
 });

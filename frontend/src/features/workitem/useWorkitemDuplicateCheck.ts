@@ -6,18 +6,18 @@ import {
   type DuplicateMatch,
 } from './api';
 
-/** 停止输入后触发预检的等待时间。 */
+/** Idle wait after typing stops before the duplicate pre-check fires. */
 export const DUPLICATE_CHECK_IDLE_MS = 600;
-/** 意图结果未就绪时的一次续查间隔与次数上限；不做无界轮询。 */
+/** Interval and max count for follow-up polls while the intent result is not ready; no unbounded polling. */
 export const DUPLICATE_INTENT_POLL_MS = 3000;
 export const DUPLICATE_INTENT_MAX_POLLS = 3;
 
 export interface DuplicateCheckModalState {
   open: boolean;
   matches: DuplicateMatch[];
-  /** 同名候选超出服务端扫描上限。 */
+  /** Same-title candidates exceeded the server-side scan limit. */
   truncated: boolean;
-  /** 意图检测未覆盖全部候选。 */
+  /** Intent detection did not cover all candidates. */
   partial: boolean;
 }
 
@@ -42,8 +42,9 @@ function mergeMatches(result: DuplicateCheckResult): DuplicateMatch[] {
 }
 
 /**
- * 新建/编辑共用：标题输入完成后自动预检重复工单。
- * 查重失败一律静默；提交后迟到的结果不再弹窗；相同标题与候选只提醒一次。
+ * Shared by create/edit: automatically pre-checks duplicate work items once the title is entered.
+ * Duplicate-check failures are always silent; late results after submit no longer open the modal;
+ * the same title and candidate set only warns once.
  */
 export function useWorkitemDuplicateCheck({
   title,
@@ -58,7 +59,7 @@ export function useWorkitemDuplicateCheck({
   );
   const revision = useRef(0);
   const lastShownKey = useRef('');
-  /** 已确认无命中的「标题+排除 ID」；同标题反复失焦不再重复请求。 */
+  /** "title + excluded ID" already confirmed to have no matches; repeated blur on the same title does not re-request. */
   const lastNoMatchKey = useRef('');
   const composing = useRef(false);
   const submitted = useRef(false);
@@ -83,7 +84,7 @@ export function useWorkitemDuplicateCheck({
       return;
     }
     lastNoMatchKey.current = '';
-    // 去重键包含命中的候选集合：候选变化后允许再次提醒。
+    // The dedupe key includes the matched candidate set: a new warning is allowed once candidates change.
     const key = `${baseKey}|${matches.map((match) => match.id).sort((left, right) => left - right).join(',')}`;
     if (lastShownKey.current === key) {
       return;
@@ -119,10 +120,10 @@ export function useWorkitemDuplicateCheck({
           scheduleIntentPoll(result.checkId as number, key, requestRevision, 1);
         }
       } catch {
-        // 预检失败保持静默：不提示、不阻断创建或保存。
+        // Keep pre-check failures silent: no prompt, and do not block create or save.
       }
     },
-    // scheduleIntentPoll 只依赖 refs 与自身，不参与依赖数组
+    // scheduleIntentPoll only depends on refs and itself, so it stays out of the dependency array
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [applyResult, enabled, excludeWorkitemId],
   );
@@ -147,7 +148,7 @@ export function useWorkitemDuplicateCheck({
           }
           applyResult(result, key);
         } catch {
-          // 查询失败静默结束，不再重试。
+          // On query failure, end silently without retrying.
         }
       }, DUPLICATE_INTENT_POLL_MS);
     },
@@ -199,7 +200,7 @@ export function useWorkitemDuplicateCheck({
     setState((previous) => ({ ...previous, open: false }));
   }, []);
 
-  /** 提交/保存后调用：关闭弹窗并让迟到结果失效。 */
+  /** Call after submit/save: closes the modal and invalidates late results. */
   const markSubmitted = useCallback(() => {
     submitted.current = true;
     revision.current += 1;
@@ -207,7 +208,7 @@ export function useWorkitemDuplicateCheck({
     setState((previous) => ({ ...previous, open: false }));
   }, [clearTimers]);
 
-  /** 重新进入编辑态时允许再次提醒。 */
+  /** Allow warning again when re-entering edit mode. */
   const resetSubmission = useCallback(() => {
     submitted.current = false;
   }, []);

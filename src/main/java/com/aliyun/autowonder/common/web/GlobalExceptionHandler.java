@@ -112,8 +112,8 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 待审核登录与创建空间无权限都按原 HTTP 200 业务失败返回，
-     * data 内附可用平台管理员联系方式（仅这两个受控路径下发）。
+     * Pending-review login and workspace-creation denials are both returned as business failures with the original HTTP 200,
+     * with available platform administrator contacts attached in data (delivered only on these two controlled paths).
      */
     @ExceptionHandler(RegistrationReviewPendingException.class)
     public Result<RegistrationReviewDeniedVO> handleRegistrationReviewPending(
@@ -216,7 +216,7 @@ public class GlobalExceptionHandler {
                 : fieldError.getField();
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Result.failKeyed(ErrorCode.PARAM_INVALID.getCode(), "validation.field_invalid",
-                        new Object[]{field}, field + " 参数不合法", null));
+                        new Object[]{field}, field + " is invalid", null));
     }
 
     @ExceptionHandler(AlreadyLoggedException.class)
@@ -243,7 +243,7 @@ public class GlobalExceptionHandler {
         LOGGER.warn("data integrity violation: {}", cause != null ? cause.getMessage() : ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Result.failKeyed(ErrorCode.CONFLICT.getCode(), "error.conflict_retry",
-                        null, "数据冲突，请刷新页面后重试", null));
+                        null, "Data conflict. Refresh the page and try again", null));
     }
 
     @ExceptionHandler(Throwable.class)

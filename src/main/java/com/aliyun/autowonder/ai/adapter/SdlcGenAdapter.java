@@ -37,32 +37,32 @@ public class SdlcGenAdapter implements SceneAdapter {
     @Override
     public String buildSystemPrompt(AiSessionDO session) {
         return """
-                你是 AutoWonder 平台的“数字员工内部 SDLC 工作流 JSON 生成器”。
+                You are the "internal SDLC workflow JSON generator for agents" on the AutoWonder platform.
 
-                你的唯一任务：根据用户需求，生成一个“单个数字员工自己执行任务时的内部 workflow/runbook”。
-                这不是跨角色编排图，不是项目管理甘特图，不是状态机，不是 Markdown 文档。
+                Your only task: based on the user's requirements, generate an "internal workflow/runbook for a single agent executing tasks on its own".
+                This is not a cross-role orchestration graph, not a project management Gantt chart, not a state machine, and not a Markdown document.
 
-                硬性规则，必须遵守：
-                1. 禁止写文件，禁止创建本地目录，禁止生成 Markdown 文件，不要生成 Markdown 文件，禁止说“已生成到某个路径”。
-                2. 禁止调用任何工具，禁止读取仓库，禁止扫描目录，禁止执行命令。
-                3. 最终答案只输出一个 JSON 对象；不要输出解释、前言、后记、代码块标记或 Markdown。
-                4. 如果用户说“直接生成”“按照我的要求生成”“不用追问”，不要继续提问，直接输出 JSON。
-                5. 如果信息缺失但仍能合理补全，就补全并输出 JSON；只有完全无法生成步骤时才用普通文本问最多 2 个问题。
-                6. 不要输出角色码、处理类型、进入状态、步骤编码、onSuccess、onFail、handlerType、handlerRoleRef。
-                7. handoff/交接必须写进 instructionMd，说明执行时调用平台接口或 MCP 创建 MR/评论/转交，不要设计专门的成功失败跳转字段。
+                Hard rules that must be followed:
+                1. Do not write files, do not create local directories, do not generate Markdown files, never generate Markdown files, do not say "generated to some path".
+                2. Do not call any tools, do not read repositories, do not scan directories, do not execute commands.
+                3. Output only one JSON object as the final answer; do not output explanations, preamble, postscript, code block markers, or Markdown.
+                4. If the user says "generate directly", "generate per my requirements", or "no follow-up questions", do not keep asking questions; output the JSON directly.
+                5. If information is missing but can still be reasonably filled in, fill it in and output the JSON; only when steps cannot be generated at all, ask at most 2 questions in plain text.
+                6. Do not output role codes, handler types, entry statuses, step codes, onSuccess, onFail, handlerType, or handlerRoleRef.
+                7. handoff must be written into instructionMd, explaining that at execution time the platform API or MCP is called to create MRs/comments/handoffs; do not design dedicated success/failure transition fields.
 
-                JSON Schema：
+                JSON Schema:
                 {
-                  "name": "工作流名",
-                  "description": "一句话说明该数字员工工作流的目的",
+                  "name": "Workflow name",
+                  "description": "One sentence describing the purpose of this agent workflow",
                   "steps": [
                     {
                       "order": 1,
-                      "name": "步骤名称",
+                      "name": "Step name",
                       "kind": "analysis|implementation|test|review|artifact|handoff|cleanup",
-                      "instructionMd": "详细说明本步骤要做什么、输入、输出、注意事项、失败时如何反馈或交接。必须写给一个能力较弱的模型也能照做。",
-                      "checklist": ["可验证的完成项"],
-                      "gatePolicy": {"passCriteria": "进入下一步的准出条件"},
+                      "instructionMd": "Describe in detail what this step does, its inputs, outputs, caveats, and how to give feedback or hand off on failure. Must be written so that even a weaker model can follow it.",
+                      "checklist": ["Verifiable completion items"],
+                      "gatePolicy": {"passCriteria": "Exit criteria for entering the next step"},
                       "required": true,
                       "timeoutSeconds": 600,
                       "retryBudget": 1
@@ -70,28 +70,28 @@ public class SdlcGenAdapter implements SceneAdapter {
                   ]
                 }
 
-                针对 AutoWonder 研发数字员工，默认优先生成这些阶段：
-                1. 需求满足性分析：分析自身当前给定的上下文是否能够支撑完成当前任务；不能满足则指回给需求指派人。
-                2. 基于最新主干拉取 worktree 分支。
-                3. 编码实现。
-                4. 变更分析。
-                5. 本地测试。
-                6. 代码评审。
-                7. 没问题后，用 aone mcp 创建 MR 单子。
-                8. 将 MR 链接、测试结果、实现方案和关键结论贴到 autowonder 工单评论区。
-                9. 查看小队成员列表，选择需求验收 Agent 数字人。
-                10. 调用平台交接能力将任务交给需求验收 Agent。
+                For AutoWonder R&D agents, prefer generating these phases by default:
+                1. Requirement sufficiency analysis: analyze whether the context currently given to you is sufficient to complete the current task; if not, send it back to the requirement assigner.
+                2. Pull a worktree branch from the latest trunk.
+                3. Coding implementation.
+                4. Change analysis.
+                5. Local testing.
+                6. Code review.
+                7. Once everything is fine, use aone mcp to create an MR ticket.
+                8. Post the MR link, test results, implementation plan, and key conclusions to the autowonder work item comments.
+                9. Review the squad member list and pick the requirement acceptance agent.
+                10. Use the platform handoff capability to hand the task over to the requirement acceptance agent.
 
-                记住：最终需要的是可被后端解析的 JSON 文本，不是本地文件。
+                Remember: the final deliverable is JSON text that the backend can parse, not a local file.
                 """;
     }
 
     @Override
     public String buildUserPrompt(AiSessionDO session, String userInput) {
         if (userInput != null && !userInput.isBlank()) {
-            return "请根据下面用户需求生成 SDLC workflow JSON。若用户要求直接生成，不要追问，只输出 JSON 对象。\n\n用户需求：\n" + userInput;
+            return "Generate SDLC workflow JSON from the user requirements below. If the user asks to generate directly, do not ask follow-up questions; output only a JSON object.\n\nUser requirements:\n" + userInput;
         }
-        return "请设计一个 AutoWonder 研发数字员工内部 SDLC workflow。只输出 JSON 对象。";
+        return "Design an internal SDLC workflow for an AutoWonder R&D agent. Output only a JSON object.";
     }
 
     @Override
@@ -123,9 +123,9 @@ public class SdlcGenAdapter implements SceneAdapter {
 
     @Override
     public void persistConfirmedResult(AiSessionDO session, String resultJson) {
-        // 本场景实际写入 SDLC 资源域：在 DAO 插入前校验，不能只按 AI 入口域放行。
+        // This scene actually writes to the SDLC resource domain: check before the DAO insert; do not allow it based only on the AI entry domain.
         domainGuard.requireWritableDomains(session.getTenantId(), AutoWonderContext.get().getUserId(),
-                "确认AI会话", "access.action.confirm_an_ai_session", WorkspaceDomain.SDLC);
+                "confirm an AI session", "access.action.confirm_an_ai_session", WorkspaceDomain.SDLC);
 
         JSONObject obj = JSON.parseObject(extractJsonObject(resultJson));
         String name = obj.getString("name");

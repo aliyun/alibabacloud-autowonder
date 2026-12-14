@@ -38,7 +38,7 @@ function normalizeSuffixes(values: readonly string[]) {
     .map(domain => `@${domain}`);
 }
 
-/** 平台邮件发送配置与邮箱验证策略（仅平台管理员可见的 tab）。 */
+/** Platform mail delivery configuration and email verification policy (tab visible to platform administrators only). */
 export function MailSettingsPanel() {
   const { t } = useTranslation('platform');
   const { locale } = useLocale();
@@ -68,7 +68,7 @@ export function MailSettingsPanel() {
   const hydratedRef = useState({ done: false })[0];
   const testedAtText = useMemo(
     () => (settings?.testedAt ? formatDateTime(settings.testedAt) : null),
-    // locale 参与依赖，语言切换后按当前语言重新格式化。
+    // locale is part of the dependencies so the text is reformatted in the current language after a language switch.
     [settings?.testedAt, locale],
   );
 
@@ -238,7 +238,7 @@ export function MailSettingsPanel() {
           layout="vertical"
           className="mail-form"
           onValuesChange={(changed) => {
-            // 不加密与密码认证互斥：任一方向变化都自动联动，保证保存载荷合法。
+            // No encryption and password authentication are mutually exclusive: a change in either direction syncs the other automatically, keeping the save payload valid.
             if (changed.security === 'NONE') {
               form.setFieldValue('authMode', 'NONE');
             } else if (changed.authMode === 'PASSWORD'

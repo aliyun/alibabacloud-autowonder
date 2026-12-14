@@ -2,7 +2,7 @@
 .insight-stat .ant-statistic-content { color: var(--aw-accent-text); }
 .insight-stat { text-align: center; }
 
-/* Human / Agent series share one palette across charts, legends and tables（对齐原型 07：#E8920C 用于图形，#C2570C 用于文字）。 */
+/* Human / Agent series share one palette across charts, legends and tables (aligned with prototype 07: #E8920C for graphics, #C2570C for text). */
 :root { --insight-human: var(--aw-primary); --insight-agent: #E8920C; --insight-agent-text: #C2570C; }
 
 .participation-page { min-width: 0; }
@@ -14,7 +14,7 @@
 .participation-slow-tail-summary > span:not(:first-child)::before { content: '· '; }
 .participation-chip { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid var(--aw-border); border-radius: 999px; background: var(--aw-gray-bg); color: var(--aw-text-2); font-size: 11px; font-weight: 400; line-height: 16px; white-space: nowrap; }
 .participation-chip--specific { border-color: rgba(232,146,12,.3); background: rgba(232,146,12,.08); color: #8A5B00; }
-/* 分块内的表格保留左右内距，表头与内容不贴卡片边缘。 */
+/* Tables inside blocks keep left/right padding so headers and content do not touch the card edges. */
 .participation-slow-tail .ant-card-body { padding: 10px 16px 6px; }
 .participation-slow-tail-table .ant-table-cell { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .participation-slow-tail-item { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
@@ -47,7 +47,7 @@
 .participation-stat .ant-statistic-content-suffix { margin-left: 4px; font-size: 11px; font-weight: 400; color: var(--aw-text-3); }
 .participation-stat.is-human .ant-statistic-content { color: var(--insight-human); }
 .participation-stat.is-agent .ant-statistic-content { color: var(--insight-agent-text); }
-/* 人机协作 · 按线上真实数据重设计（对齐原型 07 的 pt-* 几何）。 */
+/* Human–Agent collaboration · redesigned around live production data (aligned with the pt-* geometry of prototype 07). */
 .participation-page .participation-stats { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .participation-insight { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 12px; padding: 9px 12px; border: 1px solid rgba(0,100,200,.16); border-left: 3px solid var(--aw-primary); border-radius: 6px; background: rgba(0,100,200,.04); color: var(--aw-text-2); font-size: 12px; line-height: 18px; }
 .participation-insight b { color: var(--aw-text); font-weight: 600; }
@@ -59,7 +59,7 @@
 .participation-panel-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .participation-panel-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--aw-text); }
 .participation-panel-head span { font-size: 11px; line-height: 16px; color: var(--aw-text-3); }
-/* 图表 viewBox 宽度取容器实测宽度，两者 1:1，9px 轴文字与线宽不随卡片宽度缩放。 */
+/* Chart viewBox width uses the measured container width, 1:1, so 9px axis text and stroke widths do not scale with card width. */
 .participation-chart-wrap { position: relative; width: 100%; }
 .participation-chart { display: block; width: 100%; height: auto; margin-top: 8px; }
 .participation-chart-axis { fill: var(--aw-text-3); font-size: 9px; font-variant-numeric: tabular-nums; }
@@ -99,16 +99,16 @@
 }
 
 /* Shared analytical layout: compact filters, comparable numbers, bounded detail lists. */
-/* 页头与主体连成同一张白卡（等同全局 aw-content-frame 的单面结构）：
-   头区 16/20，页签下边线通栏分割，主体 16/20；内部面板保留自身描边（原型 07 的 frame + panel 关系）。 */
+/* Header and body form one white card (same single-surface structure as the global aw-content-frame):
+   head area 16/20, the tab bottom border divides full width, body 16/20; inner panels keep their own outlines (frame + panel relationship of prototype 07). */
 .insights-page { container-type: inline-size; min-width: 0; }
 .insights-shell { min-width: 0; border: 1px solid var(--aw-border); border-radius: 8px; background: var(--aw-panel); }
 .insights-head { padding: 16px 20px 0; }
 .insights-head .aw-page-head { margin-bottom: 10px; }
 .insights-body { padding: 16px 20px; }
-/* 交付分析本身即该 tab 的主体面，嵌进白卡后去掉自带外框避免双层卡片。 */
+/* Delivery analysis is itself the body surface of this tab; once embedded in the white card, drop its own outer frame to avoid double cards. */
 .insights-body > .delivery-analysis { padding: 0; border: 0; border-radius: 0; background: transparent; }
-/* 页签底线只随页签区宽度（20px 内距），不通栏到卡片两侧。 */
+/* The tab bottom border only spans the tab area width (20px padding), not the full card width. */
 html .insights-shell .insights-tabs > .ant-tabs-nav { margin-bottom: 0; }
 html .insights-shell .insights-tabs > .ant-tabs-nav::before { border-bottom-color: var(--aw-border); }
 html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab { padding: 10px 0 12px; font-size: 12px; }
@@ -120,7 +120,7 @@ html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-ta
 .insight-toolbar > .ant-typography.ant-typography-secondary { font-size: 11px; font-weight: 400; color: var(--aw-text-3); }
 
 /* Cost and realtime are two independent scopes; both use the prototype .panel shell:
-   白底 / 1px 边框 / radius 8；标题与内容之间不加分割线，靠收紧后的间距区分层级。 */
+   white background / 1px border / radius 8; no divider between title and content, hierarchy comes from tightened spacing. */
 .insight-panel { border: 1px solid var(--aw-border); border-radius: 8px; padding: 0; background: var(--aw-panel); }
 .insight-panel-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px 14px; flex-wrap: wrap; padding: 12px 16px 4px; }
 .insight-panel > .ant-alert { margin: 12px 16px 0; }
@@ -137,7 +137,7 @@ html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-ta
 .insight-panel-state { display: grid; place-items: center; min-height: 160px; }
 .metric-card-kpis { display: flex; flex-wrap: wrap; column-gap: 18px; row-gap: 12px; }
 .metric-card-kpis.is-centered { justify-content: center; column-gap: 56px; row-gap: 16px; }
-/* 成本三项统计按原型 .stat-box：无外层卡片、三等分栅格、micro 标签 + 20px 数值 + 11px 说明。 */
+/* The three cost stats follow the prototype .stat-box: no outer card, three equal grid columns, micro label + 20px value + 11px note. */
 .cost-card { min-width: 0; }
 .cost-card .metric-card-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .cost-kpi { display: flex; flex-direction: column; gap: 0; min-width: 0; padding: 12px 14px; border: 1px solid var(--aw-border); border-radius: 6px; background: var(--aw-panel); }
@@ -145,9 +145,9 @@ html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-ta
 .cost-kpi-reading { display: flex; align-items: baseline; gap: 4px; min-width: 0; margin-top: 4px; }
 .cost-kpi-value { color: var(--aw-text); font-size: 20px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cost-kpi-value small { margin-left: 4px; font-size: 11px; font-weight: 400; color: var(--aw-text-3); }
-/* 成本分析面板：统计块与构成条同一 body 栅格，块间距按原型 14px。 */
+/* Cost analysis panel: stat blocks and the composition bar share one body grid, block spacing follows the prototype's 14px. */
 .insight-panel--cost .insight-panel-body { gap: 14px; }
-/* 来源构成按原型：无内嵌卡片，16px 100% 堆叠条 + 11px 图例；合计仍留在卡头。 */
+/* Source composition follows the prototype: no nested card, 16px 100% stacked bar + 11px legend; the total stays in the card head. */
 .cost-composition { min-width: 0; }
 .cost-composition-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .cost-composition-head h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--aw-text); }
@@ -168,10 +168,10 @@ html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-ta
 .cost-composition-total b { margin-left: 4px; color: var(--aw-text); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cost-composition-empty { margin: 10px 0 2px; color: var(--aw-text-3); font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .cost-composition-bar i { transition: none; } }
-/* grid 居中会把 Spin 外层收缩为内容宽度（空占位宽度为 0），导致 tip 逐字换行；补满面板宽度使其单行居中。 */
+/* Grid centering shrinks the Spin wrapper to content width (an empty placeholder has width 0), making the tip wrap character by character; fill the panel width so it stays on one centered line. */
 .insight-panel-state .ant-spin-nested-loading { width: 100%; }
 
-/* 作用域 chip 按原型 .scope-chip：灰底胶囊；全局作用域蓝色、指定数字员工时切琥珀色。 */
+/* Scope chip follows the prototype .scope-chip: gray pill; blue for the global scope, amber when a specific agent is selected. */
 .insight-scope-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 0; border-radius: 999px; background: var(--aw-gray-bg); color: var(--aw-text-2); font-size: 11px; font-weight: 400; line-height: 18px; white-space: nowrap; }
 .insight-scope-chip.is-global { background: rgba(0,100,200,.06); color: var(--aw-primary); box-shadow: 0 0 0 1px rgba(0,100,200,.22) inset; }
 .insight-scope-chip.is-specific { background: rgba(232,146,12,.08); color: #8A5B00; box-shadow: 0 0 0 1px rgba(232,146,12,.30) inset; }
@@ -182,14 +182,14 @@ html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-ta
 .insight-scope-divider::before, .insight-scope-divider::after { content: ''; height: 1px; flex: 1; background: repeating-linear-gradient(90deg, var(--aw-border) 0 6px, transparent 6px 12px); }
 .insight-scope-divider span { font-size: 11px; white-space: nowrap; }
 
-/* 刷新节奏按原型展示为灰底 chip（静态，不做脉冲动效）。 */
+/* Refresh cadence is shown as a gray pill per the prototype (static, no pulse animation). */
 .insight-live-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: var(--aw-gray-bg); color: var(--aw-text-2); font-size: 11px; line-height: 18px; white-space: nowrap; }
 .insight-live-badge b { font-variant-numeric: tabular-nums; }
 .insight-stamp { font-size: 11px; color: var(--aw-text-3); font-variant-numeric: tabular-nums; }
 .insight-stamp.is-updating { color: var(--aw-accent-text); }
 
 .insight-squad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%,230px),1fr)); gap: 10px; }
-/* 小队卡按原型 .squad-card：头像方标 + 名称 + 四项数字行 + 汇总行。 */
+/* Squad cards follow the prototype .squad-card: square avatar badge + name + a row of four numbers + summary row. */
 .insight-squad-card { min-width: 0; padding: 11px 12px; border: 1px solid var(--aw-border); border-radius: 6px; background: var(--aw-panel); }
 .insight-squad-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .insight-squad-av { width: 26px; height: 26px; border-radius: 6px; background: var(--aw-gray-bg); color: var(--aw-primary); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
@@ -203,7 +203,7 @@ html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-ta
 .insight-workstation-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%,120px),1fr)); gap: 10px; }
 .insight-truncate { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .insight-workstation:focus-visible { outline: 2px solid var(--aw-accent-text); outline-offset: 3px; }
-/* 工位卡尺寸固定：全部可点，选中只加主色描边，详情落在墙下方，不再跨列拉伸。 */
+/* Workstation cards have fixed size: all are clickable, selection only adds a primary-color outline, details land below the wall instead of stretching across columns. */
 .insight-workstation { position: relative; min-width: 0; padding: 10px; text-align: center; background: var(--aw-panel); border: 1px solid var(--aw-border); border-radius: 6px; cursor: pointer; }
 .insight-workstation:hover { box-shadow: 0 2px 6px rgba(0,0,0,.10); }
 .insight-workstation.is-busy { border-color: var(--aw-warning); box-shadow: 0 0 0 1px var(--aw-warning) inset; }
@@ -214,7 +214,7 @@ html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-ta
 .insight-ws-nm { font-size: 12px; font-weight: 500; color: var(--aw-text); }
 .insight-ws-st { margin-top: 3px; font-size: 11px; color: var(--aw-text-3); }
 .insight-workstation.is-busy .insight-ws-st { color: var(--aw-warning-deep); font-weight: 600; }
-/* 墙下详情区：标题/阶段/耗时/工单入口，含加载、失败、空态。 */
+/* Detail area below the wall: title/stage/duration/workitem entry, including loading, failure and empty states. */
 .insight-ws-dock { margin-top: 12px; border: 1px solid var(--aw-border); border-radius: 6px; background: var(--aw-primary-faint); box-shadow: var(--aw-shadow-card); }
 .insight-ws-dock-head { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-bottom: 1px solid var(--aw-border); }
 .insight-ws-dock-av { width: 22px; height: 22px; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--aw-accent) 10%, var(--aw-panel)); color: var(--aw-accent-text); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -240,9 +240,9 @@ html .insights-shell .insights-tabs > .ant-tabs-nav .ant-tabs-tab + .ant-tabs-ta
 .insight-empty-note { color: var(--aw-text-3); font-size: 12px; text-align: center; }
 
 .insight-activity-list { max-height: 330px; overflow-y: auto; }
-/* 活动流按原型 feed-list：行直接贴面板内缘，由行自身提供 8/10 内距。 */
+/* Activity feed follows the prototype feed-list: rows sit flush against the panel's inner edge, each row provides its own 8/10 padding. */
 .insight-realtime .ant-card:has(.insight-activity-list) > .ant-card-body { padding: 0; }
-/* 状态前置：左列 46px 胶囊，中间标题 + 员工，右侧耗时 + 时间。 */
+/* Status first: 46px pill in the left column, title + agent in the middle, duration + time on the right. */
 .insight-activity-row { display: grid; grid-template-columns: 46px minmax(0,1fr) auto; align-items: start; gap: 10px; padding: 8px 10px; border-bottom: 1px solid var(--aw-border); font-size: 12px; }
 .insight-activity-row:last-child { border-bottom: 0; }
 .insight-activity-status { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; margin-top: 1px; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; line-height: 16px; color: var(--aw-text-3); white-space: nowrap; }
@@ -259,7 +259,7 @@ a.insight-activity-title:hover { color: var(--aw-primary); text-decoration: unde
 .insight-activity-side strong { font-size: 12px; font-weight: 500; color: var(--aw-accent-text); }
 .insight-activity-side span, .insight-activity-side time { font-size: 11px; color: var(--aw-muted); }
 .insight-realtime-metric { color: var(--aw-accent-text); font-weight: 600; font-variant-numeric: tabular-nums; }
-/* KPI 明细弹窗：标题栏 + 口径条 + 单行工单列表；行的可点反馈只用底色，不额外加框。 */
+/* KPI detail modal: title bar + scope strip + single-line workitem list; clickable row feedback uses background color only, no extra borders. */
 .insight-kpi-modal .ant-modal-content { padding: 0; border-radius: 8px; background: var(--aw-panel); box-shadow: var(--aw-shadow-modal); overflow: hidden; }
 .insight-kpi-modal .ant-modal-header { margin: 0; padding: 14px 20px; border-bottom: 1px solid var(--aw-border); background: transparent; }
 .insight-kpi-modal .ant-modal-title { padding-right: 34px; font-size: 14px; font-weight: 600; line-height: 20px; }
@@ -319,7 +319,7 @@ a.insight-activity-title:hover { color: var(--aw-primary); text-decoration: unde
 .insight-panel--pl { background: var(--aw-panel); border-color: var(--aw-border); }
 
 .insight-ov-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
-/* 概况子块按原型为无框两列：标题 + 11px 提示 + 条 + 脚注。 */
+/* Overview sub-blocks are frameless two-column per the prototype: title + 11px hint + bar + footnote. */
 .insight-subcard { min-width: 0; }
 .insight-subcard-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .insight-subcard-head h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--aw-text); }
@@ -346,7 +346,7 @@ a.insight-activity-title:hover { color: var(--aw-primary); text-decoration: unde
 .insight-status-pct { font-size: 11px; color: var(--aw-text-3); font-variant-numeric: tabular-nums; }
 .insight-status-pct::before { content: '· '; }
 
-/* 流水线健康头部：灰底窗口 chip（超长省略，title 看全量）。 */
+/* Pipeline health header: gray window chip (ellipsis when overlong, full text in title). */
 .insight-pl-chip { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; padding: 2px 10px; border: 0; border-radius: 999px; background: var(--aw-gray-bg); color: var(--aw-text-3); font-size: 11px; font-weight: 400; line-height: 18px; }
 .insight-pl-chip b { color: var(--aw-text-2); font-weight: 500; font-variant-numeric: tabular-nums; }
 .insight-pl-realtime { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; background: rgba(0,100,200,.06); color: var(--aw-primary); font-size: 11px; font-weight: 500; }
@@ -368,7 +368,7 @@ a.insight-activity-title:hover { color: var(--aw-primary); text-decoration: unde
 .insight-realtime-blocks { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
 .insight-realtime-state { margin-top: 14px; }
 
-/* 实时看板内 antd Card 与原型 .panel 几何一致：标题下不加分割线，head/body 间距相应收紧。 */
+/* antd Cards inside the realtime dashboard match the prototype .panel geometry: no divider under the title, head/body spacing tightened accordingly. */
 .insight-realtime .ant-card > .ant-card-head { min-height: 0; padding: 12px 16px 4px; border-bottom: 0; }
 .insight-realtime .ant-card > .ant-card-head .ant-card-head-title { padding: 0; font-size: 14px; }
 .insight-realtime .ant-card > .ant-card-body { padding: 10px 16px 14px; }

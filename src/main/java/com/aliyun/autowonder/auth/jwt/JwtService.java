@@ -75,8 +75,9 @@ public class JwtService {
     }
 
     /**
-     * 会话令牌额外绑定 agent 与 agentVersion：会话切到新的在线版本后，
-     * 上一版本签出的令牌必须立刻失效，而不是继续用旧身份跑满 TTL。
+     * Conversation tokens additionally bind agent and agentVersion: after the conversation switches to a new
+     * online version, tokens issued for the previous version must expire immediately instead of running out
+     * their TTL under the old identity.
      */
     public String signConversation(long userId, long tenantId, String purpose, long conversationId,
             long agentId, long agentVersionId, long ttlSeconds) {
@@ -142,7 +143,7 @@ public class JwtService {
     private long requireClaim(Claims claims, String name) {
         Number value = claims.get(name, Number.class);
         if (value == null) {
-            // 旧版会话令牌没有 agent 声明，身份归属不可信，必须整体拒绝而不是当成 0。
+            // Legacy conversation tokens have no agent claim; the identity ownership is untrusted, so reject outright instead of treating it as 0.
             throw new IllegalArgumentException("claim " + name + " is missing");
         }
         return value.longValue();

@@ -16,7 +16,7 @@ public interface ExecutorUpdateTaskDao {
     /** The single non-terminal task of one executor, or null; enforces "at most one upgrade in flight". */
     ExecutorUpdateTaskDO findActiveByExecutor(@Param("tenantId") Long tenantId, @Param("executorId") Long executorId);
 
-    /** Newest task per executor, used to render 有新版本/待升级 and the last failure reason in one query. */
+    /** Newest task per executor, used to render New version available/Pending update and the last failure reason in one query. */
     List<ExecutorUpdateTaskDO> listLatestByExecutors(@Param("tenantId") Long tenantId,
                                                      @Param("executorIds") Collection<Long> executorIds);
 
@@ -39,7 +39,7 @@ public interface ExecutorUpdateTaskDao {
 
     /**
      * Pushes the response deadline forward without consuming the retry budget, used when the client
-     * reports progress or while the executor is simply offline and the task stays 待升级.
+     * reports progress or while the executor is simply offline and the task stays Pending update.
      */
     int postpone(@Param("id") Long id, @Param("nextAttemptAt") Date nextAttemptAt);
 

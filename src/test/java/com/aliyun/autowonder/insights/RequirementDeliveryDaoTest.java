@@ -44,15 +44,15 @@ class RequirementDeliveryDaoTest {
                 + "(101,9,1,'developing','IN_PROGRESS'),(102,9,1,'released','DONE'),(103,9,1,'canceled','CANCELED'),"
                 + "(104,9,3,'published','DONE'),(105,9,3,'draft','IN_PROGRESS')");
         jdbc.execute("INSERT INTO workitem VALUES"
-                + "(10,9,1,'跨周交付需求','REQ',102,0),"
-                + "(11,9,1,'无派发需求','REQ',102,0),"
-                + "(12,9,1,'任务不是需求','TASK',102,0),"
-                + "(13,9,1,'已重开需求','REQ',101,0),"
-                + "(14,99,1,'其他租户需求','REQ',102,0),"
-                + "(15,9,1,'已删除需求','REQ',102,1),"
-                + "(16,9,1,'区间起点需求','REQ',102,0),"
-                + "(17,9,1,'区间终点上需求','REQ',102,0),"
-                + "(18,9,3,'跨模板完成码需求','REQ',104,0)");
+                + "(10,9,1,'Cross-week delivered requirement','REQ',102,0),"
+                + "(11,9,1,'Requirement without dispatch','REQ',102,0),"
+                + "(12,9,1,'Task is not a requirement','TASK',102,0),"
+                + "(13,9,1,'Reopened requirement','REQ',101,0),"
+                + "(14,99,1,'Other-tenant requirement','REQ',102,0),"
+                + "(15,9,1,'Deleted requirement','REQ',102,1),"
+                + "(16,9,1,'Range-start requirement','REQ',102,0),"
+                + "(17,9,1,'Requirement at the range end','REQ',102,0),"
+                + "(18,9,3,'Cross-template done-code requirement','REQ',104,0)");
         jdbc.execute("INSERT INTO workitem_event VALUES"
                 + "(1,9,10,'CREATE',NULL,'released','2026-01-07 08:00:00'),"
                 + "(2,9,10,'STATUS_CHANGE','developing','released','2026-01-03 08:00:00'),"
@@ -90,7 +90,7 @@ class RequirementDeliveryDaoTest {
             assertEquals(List.of(16L, 18L, 10L, 11L),
                     rows.stream().map(RequirementDeliveryService.DeliveredRequirement::getWorkitemId).toList());
             var atStart = rows.get(0);
-            assertEquals("区间起点需求", atStart.getTitle());
+            assertEquals("Range-start requirement", atStart.getTitle());
             assertLocalTimeEquals("2026-01-01 00:00:00", atStart.getDeliveredAt());
             assertLocalTimeEquals("2025-12-30 09:00:00", atStart.getDeliveryStartedAt());
             var crossTemplate = rows.get(1);

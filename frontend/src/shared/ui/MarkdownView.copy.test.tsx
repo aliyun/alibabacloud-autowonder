@@ -14,37 +14,37 @@ describe('MarkdownView block copy', () => {
   });
 
   it('copies only the complete template body, preserving whitespace and special characters', async () => {
-    const template = '1. 仓库信息\n地址：<repo> & branch\n\n2. 测试环境部署\n  命令：npm run build';
+    const template = '1. Repository info\nAddress: <repo> & branch\n\n2. Test environment deployment\n  Command: npm run build';
     vi.mocked(copyTextToClipboard).mockResolvedValue(true);
-    render(<MarkdownView copyCodeBlocks content={`填写以下模板：\n\n\`\`\`text\n${template}\n\`\`\`\n\n填完后发送。`} />);
-    fireEvent.click(screen.getByRole('button', { name: '复制内容' }));
+    render(<MarkdownView copyCodeBlocks content={`Fill in the following template:\n\n\`\`\`text\n${template}\n\`\`\`\n\nSend it once completed.`} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy content' }));
     await waitFor(() => expect(copyTextToClipboard).toHaveBeenCalledWith(template));
-    expect(message.success).toHaveBeenCalledWith('已复制纯文本');
+    expect(message.success).toHaveBeenCalledWith('Plain text copied');
   });
 
   it('reports clipboard failure without reporting success', async () => {
     vi.mocked(copyTextToClipboard).mockResolvedValue(false);
-    render(<MarkdownView copyCodeBlocks content={'```text\n模板\n```'} />);
-    fireEvent.click(screen.getByRole('button', { name: '复制内容' }));
-    await waitFor(() => expect(message.error).toHaveBeenCalledWith('复制失败，请检查浏览器剪贴板权限'));
+    render(<MarkdownView copyCodeBlocks content={'```text\nTemplate\n```'} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy content' }));
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith("Could not copy. Check your browser's clipboard permissions."));
     expect(message.success).not.toHaveBeenCalled();
   });
 
   it('leaves other Markdown callers and inline code unchanged', () => {
-    const { rerender } = render(<MarkdownView content={'```text\n模板\n```'} />);
-    expect(screen.queryByRole('button', { name: '复制内容' })).not.toBeInTheDocument();
-    rerender(<MarkdownView copyCodeBlocks content={'填写 `仓库信息`'} />);
-    expect(screen.queryByRole('button', { name: '复制内容' })).not.toBeInTheDocument();
+    const { rerender } = render(<MarkdownView content={'```text\nTemplate\n```'} />);
+    expect(screen.queryByRole('button', { name: 'Copy content' })).not.toBeInTheDocument();
+    rerender(<MarkdownView copyCodeBlocks content={'Fill in `repository info`'} />);
+    expect(screen.queryByRole('button', { name: 'Copy content' })).not.toBeInTheDocument();
   });
 
   it('copies each block independently and leaves raw HTML preformatted content alone', async () => {
     vi.mocked(copyTextToClipboard).mockResolvedValue(true);
-    render(<MarkdownView copyCodeBlocks content={'```text\n模板一\n```\n\n```text\n模板二\n```\n\n<pre><span>原始 <strong>HTML</strong></span></pre>'} />);
-    const buttons = screen.getAllByRole('button', { name: '复制内容' });
+    render(<MarkdownView copyCodeBlocks content={'```text\nTemplate one\n```\n\n```text\nTemplate two\n```\n\n<pre><span>Raw <strong>HTML</strong></span></pre>'} />);
+    const buttons = screen.getAllByRole('button', { name: 'Copy content' });
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[1]);
-    await waitFor(() => expect(copyTextToClipboard).toHaveBeenLastCalledWith('模板二'));
+    await waitFor(() => expect(copyTextToClipboard).toHaveBeenLastCalledWith('Template two'));
     fireEvent.click(buttons[0]);
-    await waitFor(() => expect(copyTextToClipboard).toHaveBeenLastCalledWith('模板一'));
+    await waitFor(() => expect(copyTextToClipboard).toHaveBeenLastCalledWith('Template one'));
   });
 });

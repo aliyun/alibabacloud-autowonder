@@ -12,7 +12,7 @@ export interface RegisterParams {
   password: string;
   email: string;
   nickname: string;
-  /** 邮箱验证开启时必填：注册用途的一次性验证 proof。 */
+  /** Required when email verification is enabled: a one-time verification proof for registration. */
   emailVerificationProof?: string;
 }
 

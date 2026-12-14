@@ -1,5 +1,5 @@
 package com.aliyun.autowonder.workitem;
 
-/** 工单软删除成功后发布，供附件等派生数据在事务提交后做级联清理。 */
+/** Published after a work item is soft-deleted successfully, so derived data such as attachments can be cascade-cleaned after commit. */
 public record WorkitemDeletedEvent(long tenantId, long workitemId) {
 }

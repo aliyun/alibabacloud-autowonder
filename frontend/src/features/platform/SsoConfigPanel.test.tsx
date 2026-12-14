@@ -18,15 +18,15 @@ function fail(messageText: string, code = '10000') {
 }
 
 function makeIdp(overrides: Partial<FederationIdp> = {}): FederationIdp {
-  return { id: 1, name: '集团 AD FS', description: '主 IdP', enabled: 1, ...overrides };
+  return { id: 1, name: 'Corporate AD FS', description: 'Primary IdP', enabled: 1, ...overrides };
 }
 
 function makeConnection(overrides: Partial<FederationConnection> = {}): FederationConnection {
   return {
     id: 11,
     idpId: 1,
-    idpName: '集团 AD FS',
-    name: '员工 SSO',
+    idpName: 'Corporate AD FS',
+    name: 'Employee SSO',
     protocol: 'SAML2',
     enabled: 1,
     issuer: 'https://adfs.corp.example.com',
@@ -109,30 +109,30 @@ describe('SsoConfigPanel', () => {
 
   it('renders idps and connections and previews only enabled connections of enabled idps in server order', async () => {
     serveLists(
-      [makeIdp(), makeIdp({ id: 2, name: '备用 IdP', description: null, enabled: 0 })],
+      [makeIdp(), makeIdp({ id: 2, name: 'Backup IdP', description: null, enabled: 0 })],
       [
         makeConnection(),
-        makeConnection({ id: 12, idpId: 2, idpName: '备用 IdP', name: '备用 SSO' }),
-        makeConnection({ id: 13, protocol: 'OIDC', name: '旧 SSO', enabled: 0 }),
-        makeConnection({ id: 14, name: '访客 SSO' }),
+        makeConnection({ id: 12, idpId: 2, idpName: 'Backup IdP', name: 'Backup SSO' }),
+        makeConnection({ id: 13, protocol: 'OIDC', name: 'Legacy SSO', enabled: 0 }),
+        makeConnection({ id: 14, name: 'Guest SSO' }),
       ],
     );
 
     renderPanel();
 
-    expect((await screen.findAllByText('集团 AD FS')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('备用 IdP').length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Corporate AD FS')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Backup IdP').length).toBeGreaterThan(0);
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(screen.getAllByText('SAML 2.0')).toHaveLength(3);
     expect(screen.getByText('OIDC')).toBeInTheDocument();
 
-    const previewButtons = await screen.findAllByRole('button', { name: /使用.*登录/ });
+    const previewButtons = await screen.findAllByRole('button', { name: /Sign in with/ });
     expect(previewButtons.map((button) => button.textContent)).toEqual([
-      '使用 员工 SSO 登录',
-      '使用 访客 SSO 登录',
+      'Sign in with Employee SSO',
+      'Sign in with Guest SSO',
     ]);
-    expect(screen.queryByRole('button', { name: '使用 备用 SSO 登录' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '使用 旧 SSO 登录' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in with Backup SSO' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in with Legacy SSO' })).toBeNull();
   });
 
   it('creates a disabled SAML connection with trimmed values and refreshes both lists before reporting success', async () => {
@@ -157,23 +157,23 @@ describe('SsoConfigPanel', () => {
 
     renderPanel();
 
-    await userEvent.click(await screen.findByRole('button', { name: '添加登录连接' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add login connection' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('combobox', { name: '身份提供方' })).not.toBeDisabled();
-    expect(within(dialog).getByRole('switch', { name: '启用此连接' })).not.toBeChecked();
+    expect(within(dialog).getByRole('combobox', { name: 'Identity provider' })).not.toBeDisabled();
+    expect(within(dialog).getByRole('switch', { name: 'Enable this connection' })).not.toBeChecked();
 
-    await userEvent.type(within(dialog).getByLabelText('连接名称'), '  新建 SSO  ');
+    await userEvent.type(within(dialog).getByLabelText('Connection name'), '  New SSO  ');
     await userEvent.type(within(dialog).getByLabelText('Issuer'), ' https://idp.example.com ');
-    await userEvent.type(within(dialog).getByLabelText('SSO 登录地址'), ' https://idp.example.com/sso ');
-    await userEvent.type(within(dialog).getByLabelText('签名证书'), 'CERT');
-    await userEvent.type(within(dialog).getByLabelText('主体标识'), 'sub');
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.type(within(dialog).getByLabelText('SSO sign-in URL'), ' https://idp.example.com/sso ');
+    await userEvent.type(within(dialog).getByLabelText('Signing certificate'), 'CERT');
+    await userEvent.type(within(dialog).getByLabelText('Subject identifier'), 'sub');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
     await waitFor(() => expect(createdBody).not.toBeNull());
     expect(createdBody).toMatchObject({
       idpId: 1,
       protocol: 'SAML2',
-      name: '新建 SSO',
+      name: 'New SSO',
       enabled: 0,
       issuer: 'https://idp.example.com',
       samlSsoUrl: 'https://idp.example.com/sso',
@@ -184,7 +184,7 @@ describe('SsoConfigPanel', () => {
     });
     expect(createdBody).not.toHaveProperty('oidcAuthorizeUrl');
     expect(createdBody).not.toHaveProperty('clientSecret');
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith('登录连接已创建'));
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Login connection created'));
     expect(idpGets).toBeGreaterThanOrEqual(2);
     expect(connectionGets).toBeGreaterThanOrEqual(2);
   });
@@ -206,23 +206,23 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: '添加登录连接' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add login connection' }));
     const dialog = await screen.findByRole('dialog');
 
-    await chooseOption('协议', 'OIDC');
-    await userEvent.type(within(dialog).getByLabelText('连接名称'), 'OIDC SSO');
+    await chooseOption('Protocol', 'OIDC');
+    await userEvent.type(within(dialog).getByLabelText('Connection name'), 'OIDC SSO');
     await userEvent.type(within(dialog).getByLabelText('Issuer'), 'https://idp.example.com');
     await userEvent.type(within(dialog).getByLabelText('Authorize URL'), 'https://idp.example.com/authorize');
     await userEvent.type(within(dialog).getByLabelText('Token URL'), 'https://idp.example.com/token');
     await userEvent.type(within(dialog).getByLabelText('JWKS URL'), 'https://idp.example.com/jwks');
     await userEvent.type(within(dialog).getByLabelText('Client ID'), 'client-1');
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
-    expect(await within(dialog).findByText('请输入 Client Secret')).toBeInTheDocument();
+    expect(await within(dialog).findByText('Enter the client secret')).toBeInTheDocument();
     expect(createdBody).toBeNull();
 
     await userEvent.type(within(dialog).getByLabelText('Client Secret'), 'secret-1');
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
     await waitFor(() => expect(createdBody).not.toBeNull());
     expect(createdBody).toMatchObject({
@@ -265,25 +265,25 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: /配\s*置/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Configure/ }));
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByRole('combobox', { name: '身份提供方' })).toBeDisabled();
-    expect(within(dialog).getByRole('combobox', { name: '协议' })).toBeDisabled();
+    expect(within(dialog).getByRole('combobox', { name: 'Identity provider' })).toBeDisabled();
+    expect(within(dialog).getByRole('combobox', { name: 'Protocol' })).toBeDisabled();
     expect(within(dialog).getByLabelText('Client Secret')).toHaveValue('');
-    expect(within(dialog).getByText('仅展示「已配置」标记，不回显已保存密钥。')).toBeInTheDocument();
+    expect(within(dialog).getByText('Only a “configured” marker is shown; the stored secret is never echoed back.')).toBeInTheDocument();
 
-    const nameInput = within(dialog).getByLabelText('连接名称');
+    const nameInput = within(dialog).getByLabelText('Connection name');
     await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, 'OIDC SSO 更新');
+    await userEvent.type(nameInput, 'OIDC SSO Updated');
     const scopesInput = within(dialog).getByLabelText('Scopes');
     await userEvent.clear(scopesInput);
-    await userEvent.clear(within(dialog).getByLabelText('允许的租户'));
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.clear(within(dialog).getByLabelText('Allowed tenants'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
     await waitFor(() => expect(updatedBody).not.toBeNull());
     expect(updatedBody).toMatchObject({
-      name: 'OIDC SSO 更新',
+      name: 'OIDC SSO Updated',
       enabled: 1,
       issuer: 'https://adfs.corp.example.com',
       oidcAuthorizeUrl: 'https://idp.example.com/authorize',
@@ -297,7 +297,7 @@ describe('SsoConfigPanel', () => {
     expect(updatedBody).not.toHaveProperty('idpId');
     expect(updatedBody).not.toHaveProperty('protocol');
     expect(updatedBody).not.toHaveProperty('clientSecret');
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith('登录连接已更新'));
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Login connection updated'));
   });
 
   it('toggles a connection through a partial update and reports readback refresh', async () => {
@@ -312,10 +312,10 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('switch', { name: '切换 员工 SSO 的启用状态' }));
+    await userEvent.click(await screen.findByRole('switch', { name: 'Toggle Employee SSO' }));
 
     await waitFor(() => expect(updatedBody).toEqual({ enabled: 0 }));
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith('启用状态已更新'));
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Status updated'));
   });
 
   it('keeps the connection switch state and falls back to the localized error when a toggle fails without a message', async () => {
@@ -326,24 +326,24 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    const toggle = await screen.findByRole('switch', { name: '切换 员工 SSO 的启用状态' });
+    const toggle = await screen.findByRole('switch', { name: 'Toggle Employee SSO' });
     await userEvent.click(toggle);
 
-    await waitFor(() => expect(message.error).toHaveBeenCalledWith('启用状态更新失败'));
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith('Failed to update status'));
     expect(toggle).toBeChecked();
   });
 
   it('asks for confirmation before disabling an idp that still has connections', async () => {
     const idps = [
       makeIdp(),
-      makeIdp({ id: 2, name: '备用 IdP', description: null }),
+      makeIdp({ id: 2, name: 'Backup IdP', description: null }),
     ];
     const updated: Array<Record<string, unknown>> = [];
     server.use(
       http.get('/api/platform/federation/idps', () => HttpResponse.json(ok(idps))),
       http.get('/api/platform/federation/connections', () => HttpResponse.json(ok([
         makeConnection(),
-        makeConnection({ id: 12, name: '访客 SSO' }),
+        makeConnection({ id: 12, name: 'Guest SSO' }),
       ]))),
       http.put('/api/platform/federation/idps/1', async ({ request }) => {
         updated.push(await request.json() as Record<string, unknown>);
@@ -351,15 +351,15 @@ describe('SsoConfigPanel', () => {
       }),
       http.put('/api/platform/federation/idps/2', async ({ request }) => {
         updated.push(await request.json() as Record<string, unknown>);
-        return HttpResponse.json(ok(makeIdp({ id: 2, name: '备用 IdP', enabled: 0 })));
+        return HttpResponse.json(ok(makeIdp({ id: 2, name: 'Backup IdP', enabled: 0 })));
       }),
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('switch', { name: '切换 集团 AD FS 的启用状态' }));
+    await userEvent.click(await screen.findByRole('switch', { name: 'Toggle Corporate AD FS' }));
 
-    const title = await screen.findByText('停用「集团 AD FS」？');
-    expect(screen.getByText('该身份提供方下 2 个登录连接将同时停止可用，登录页会移除对应入口。'))
+    const title = await screen.findByText('Disable “Corporate AD FS”?');
+    expect(screen.getByText('2 login connections under this identity provider will stop working and their entries are removed from the login page.'))
       .toBeInTheDocument();
     const popup = title.closest('.ant-popconfirm');
     expect(popup).not.toBeNull();
@@ -369,11 +369,11 @@ describe('SsoConfigPanel', () => {
     await waitFor(() => expect(updated).toHaveLength(1));
     expect(updated[0]).toEqual({ enabled: 0 });
 
-    await userEvent.click(screen.getByRole('switch', { name: '切换 备用 IdP 的启用状态' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Toggle Backup IdP' }));
     await waitFor(() => expect(updated).toHaveLength(2));
     expect(updated[1]).toEqual({ enabled: 0 });
-    expect(screen.queryByText('停用 备用 IdP？')).toBeNull();
-    expect(message.success).toHaveBeenCalledWith('启用状态已更新');
+    expect(screen.queryByText('Disable “Backup IdP”?')).toBeNull();
+    expect(message.success).toHaveBeenCalledWith('Status updated');
   });
 
   it('reports a failed save when the post-write readback fails', async () => {
@@ -384,21 +384,21 @@ describe('SsoConfigPanel', () => {
         connectionGets += 1;
         return connectionGets === 1
           ? HttpResponse.json(ok([]))
-          : HttpResponse.json(fail('回读失败'));
+          : HttpResponse.json(fail('Readback failed'));
       }),
       http.post('/api/platform/federation/connections', () => HttpResponse.json(ok(makeConnection({ id: 41 })))),
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: '添加登录连接' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add login connection' }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('连接名称'), '读回失败 SSO');
+    await userEvent.type(within(dialog).getByLabelText('Connection name'), 'Readback Failed SSO');
     await userEvent.type(within(dialog).getByLabelText('Issuer'), 'https://idp.example.com');
-    await userEvent.type(within(dialog).getByLabelText('SSO 登录地址'), 'https://idp.example.com/sso');
-    await userEvent.type(within(dialog).getByLabelText('签名证书'), 'CERT');
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.type(within(dialog).getByLabelText('SSO sign-in URL'), 'https://idp.example.com/sso');
+    await userEvent.type(within(dialog).getByLabelText('Signing certificate'), 'CERT');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
-    await waitFor(() => expect(message.error).toHaveBeenCalledWith('回读失败'));
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith('Readback failed'));
     expect(message.success).not.toHaveBeenCalled();
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
@@ -409,7 +409,7 @@ describe('SsoConfigPanel', () => {
       http.get('/api/platform/federation/idps', () => {
         idpAttempts += 1;
         return idpAttempts === 1
-          ? HttpResponse.json(fail('加载失败'))
+          ? HttpResponse.json(fail('Load failed'))
           : HttpResponse.json(ok([makeIdp()]));
       }),
       http.get('/api/platform/federation/connections', () => HttpResponse.json(ok([]))),
@@ -417,12 +417,12 @@ describe('SsoConfigPanel', () => {
 
     renderPanel();
 
-    expect(await screen.findByText('加载企业 SSO 配置失败')).toBeInTheDocument();
-    expect(screen.getByText('加载失败')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load enterprise SSO configuration')).toBeInTheDocument();
+    expect(screen.getByText('Load failed')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
 
-    expect((await screen.findAllByText('集团 AD FS')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Corporate AD FS')).length).toBeGreaterThan(0);
   });
 
   it('shows empty states and blocks adding a connection before any idp exists', async () => {
@@ -430,10 +430,10 @@ describe('SsoConfigPanel', () => {
 
     renderPanel();
 
-    expect(await screen.findByText('还没有身份提供方')).toBeInTheDocument();
-    expect(screen.getByText('还没有登录连接')).toBeInTheDocument();
-    expect(screen.getByText('未配置启用连接时，登录页只展示 AutoWonder 账号登录。')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '添加登录连接' })).toBeDisabled();
+    expect(await screen.findByText('No identity providers yet')).toBeInTheDocument();
+    expect(screen.getByText('No login connections yet')).toBeInTheDocument();
+    expect(screen.getByText('With no enabled connection, the login page shows the AutoWonder account sign-in only.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add login connection' })).toBeDisabled();
   });
 
   it('derives the SAML callback address from the configured deployment domain', async () => {
@@ -443,15 +443,15 @@ describe('SsoConfigPanel', () => {
       domain: 'https://sso.example.com',
       mcpBaseUrl: 'https://internal.example.com/api/mcp',
     }));
-    await userEvent.click(await screen.findByRole('button', { name: '回调地址' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Callback address' }));
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('https://sso.example.com/api/auth/sso/11/acs')).toBeInTheDocument();
     expect(within(dialog).getByText(
-      'SAML 2.0：把该地址填入 IdP 的 ACS / 回复 URL，并确保断言受众与 Issuer 一致。',
+      'SAML 2.0: enter this address as the IdP ACS / reply URL and ensure the assertion audience matches the issuer.',
     )).toBeInTheDocument();
     expect(within(dialog).getByText(
-      '地址以平台部署公网地址为基准，不使用当前浏览器地址；变更域名后需同步更新。',
+      'The address uses the platform deployment public address, not the current browser origin. Update it after changing the domain.',
     )).toBeInTheDocument();
   });
 
@@ -459,12 +459,12 @@ describe('SsoConfigPanel', () => {
     serveLists([makeIdp()], [makeConnection({ id: 12, protocol: 'OIDC', name: 'OIDC SSO' })]);
 
     renderPanel(branding({ domain: null, mcpBaseUrl: '' }));
-    await userEvent.click(await screen.findByRole('button', { name: '回调地址' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Callback address' }));
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(`${window.location.origin}/api/auth/sso/12/callback`)).toBeInTheDocument();
     expect(within(dialog).getByText(
-      'OIDC：把该地址填入应用的 Redirect URI。',
+      'OIDC: enter this address as the application redirect URI.',
     )).toBeInTheDocument();
   });
 
@@ -472,10 +472,10 @@ describe('SsoConfigPanel', () => {
     serveLists([makeIdp()], [makeConnection()]);
 
     renderPanel();
-    const previewButton = await screen.findByRole('button', { name: '使用 员工 SSO 登录' });
+    const previewButton = await screen.findByRole('button', { name: 'Sign in with Employee SSO' });
     expect(previewButton).toBeDisabled();
-    expect(screen.getByText('登录 AutoWonder')).toBeInTheDocument();
-    expect(screen.getByText('选择公司的身份系统登录 AutoWonder')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to AutoWonder')).toBeInTheDocument();
+    expect(screen.getByText('Choose your company identity system to sign in to AutoWonder')).toBeInTheDocument();
 
     await userEvent.click(previewButton);
 
@@ -500,27 +500,27 @@ describe('SsoConfigPanel', () => {
 
     renderPanel();
 
-    // 列表加载完成后卡片头部的按钮才出现；空态里的同名按钮会被表格重渲染替换掉。
-    await screen.findByText('集团 AD FS');
-    await userEvent.click(screen.getByRole('button', { name: '添加身份提供方' }));
+    // The card-header button only appears after the list finishes loading; the same-named button in the empty state is replaced by the table re-render.
+    await screen.findByText('Corporate AD FS');
+    await userEvent.click(screen.getByRole('button', { name: 'Add identity provider' }));
     let dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('名称'), '  新 IdP  ');
-    await userEvent.type(within(dialog).getByLabelText('描述'), '第二 IdP');
-    await userEvent.click(within(dialog).getByRole('button', { name: /^保\s*存$/ }));
+    await userEvent.type(within(dialog).getByLabelText('Name'), '  New IdP  ');
+    await userEvent.type(within(dialog).getByLabelText('Description'), 'Second IdP');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
-    await waitFor(() => expect(createdBody).toEqual({ name: '新 IdP', description: '第二 IdP' }));
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith('身份提供方已创建'));
+    await waitFor(() => expect(createdBody).toEqual({ name: 'New IdP', description: 'Second IdP' }));
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Identity provider created'));
 
-    await userEvent.click((await screen.findAllByRole('button', { name: /编\s*辑/ }))[0]);
+    await userEvent.click((await screen.findAllByRole('button', { name: /Edit/ }))[0]);
     dialog = await screen.findByRole('dialog');
-    const nameInput = within(dialog).getByLabelText('名称');
+    const nameInput = within(dialog).getByLabelText('Name');
     await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, '集团 AD FS 更新');
-    await userEvent.clear(within(dialog).getByLabelText('描述'));
-    await userEvent.click(within(dialog).getByRole('button', { name: /^保\s*存$/ }));
+    await userEvent.type(nameInput, 'Corporate AD FS Updated');
+    await userEvent.clear(within(dialog).getByLabelText('Description'));
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
-    await waitFor(() => expect(updatedBody).toEqual({ name: '集团 AD FS 更新', description: null }));
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith('身份提供方已更新'));
+    await waitFor(() => expect(updatedBody).toEqual({ name: 'Corporate AD FS Updated', description: null }));
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Identity provider updated'));
   });
 
   it('falls back to the localized save error when an idp update returns no message', async () => {
@@ -531,14 +531,14 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: /编\s*辑/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Edit/ }));
     const dialog = await screen.findByRole('dialog');
-    const nameInput = within(dialog).getByLabelText('名称');
+    const nameInput = within(dialog).getByLabelText('Name');
     await userEvent.clear(nameInput);
-    await userEvent.type(nameInput, '改名 IdP');
-    await userEvent.click(within(dialog).getByRole('button', { name: /^保\s*存$/ }));
+    await userEvent.type(nameInput, 'Renamed IdP');
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Save$/ }));
 
-    await waitFor(() => expect(message.error).toHaveBeenCalledWith('身份提供方保存失败'));
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith('Failed to save identity provider'));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
@@ -546,19 +546,19 @@ describe('SsoConfigPanel', () => {
     server.use(
       http.get('/api/platform/federation/idps', () => HttpResponse.json(ok([makeIdp()]))),
       http.get('/api/platform/federation/connections', () => HttpResponse.json(ok([]))),
-      http.post('/api/platform/federation/connections', () => HttpResponse.json(fail('连接名称已存在'))),
+      http.post('/api/platform/federation/connections', () => HttpResponse.json(fail('The sign-in method name already exists'))),
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: '添加登录连接' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add login connection' }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('连接名称'), '员工 SSO');
+    await userEvent.type(within(dialog).getByLabelText('Connection name'), 'Employee SSO');
     await userEvent.type(within(dialog).getByLabelText('Issuer'), 'https://idp.example.com');
-    await userEvent.type(within(dialog).getByLabelText('SSO 登录地址'), 'https://idp.example.com/sso');
-    await userEvent.type(within(dialog).getByLabelText('签名证书'), 'CERT');
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.type(within(dialog).getByLabelText('SSO sign-in URL'), 'https://idp.example.com/sso');
+    await userEvent.type(within(dialog).getByLabelText('Signing certificate'), 'CERT');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
-    await waitFor(() => expect(message.error).toHaveBeenCalledWith('连接名称已存在'));
+    await waitFor(() => expect(message.error).toHaveBeenCalledWith('The sign-in method name already exists'));
     expect(message.success).not.toHaveBeenCalled();
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
@@ -579,14 +579,14 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    const toggle = await screen.findByRole('switch', { name: '允许用户自行注册' });
+    const toggle = await screen.findByRole('switch', { name: 'Allow self-registration' });
     expect(toggle).toBeChecked();
 
     await userEvent.click(toggle);
 
     await waitFor(() => expect(savedBody).toEqual({ registrationEnabled: false }));
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith('注册设置已保存'));
-    await waitFor(() => expect(screen.getByRole('switch', { name: '允许用户自行注册' })).not.toBeChecked());
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Registration setting saved'));
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Allow self-registration' })).not.toBeChecked());
   });
 
   it('sets a connection as the only default sign-in entry from the table', async () => {
@@ -602,11 +602,11 @@ describe('SsoConfigPanel', () => {
 
     renderPanel();
     await userEvent.click(
-      await screen.findByRole('switch', { name: '切换 员工 SSO 的默认登录状态' }),
+      await screen.findByRole('switch', { name: 'Toggle the default sign-in state of Employee SSO' }),
     );
 
     await waitFor(() => expect(savedBody).toEqual({ defaultLogin: true }));
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith('已设为唯一默认登录入口'));
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Set as the only default sign-in entry'));
   });
 
   it('saves auto provisioning and the Feishu claim and warns when the channel is not Feishu', async () => {
@@ -621,13 +621,13 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: /配\s*置/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Configure/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/当前消息通道为钉钉/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/The current message channel is DingTalk/)).toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole('switch', { name: '首次登录自动创建账号' }));
-    await userEvent.type(within(dialog).getByLabelText('飞书用户 ID 声明'), 'feishu_user_id');
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.click(within(dialog).getByRole('switch', { name: 'Create an account on first sign-in' }));
+    await userEvent.type(within(dialog).getByLabelText('Feishu user ID claim'), 'feishu_user_id');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
     await waitFor(() => expect(savedBody).not.toBeNull());
     expect(savedBody).toMatchObject({
@@ -635,7 +635,7 @@ describe('SsoConfigPanel', () => {
       feishuUserIdClaim: 'feishu_user_id',
       defaultLogin: false,
     });
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith('登录连接已更新'));
+    await waitFor(() => expect(message.success).toHaveBeenCalledWith('Login connection updated'));
   });
 
   it('saves the username claim and the bind-existing switch once a claim is present', async () => {
@@ -653,15 +653,15 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: /配\s*置/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Configure/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('switch', { name: '同名账号自动绑定' })).toBeDisabled();
+    expect(within(dialog).getByRole('switch', { name: 'Auto-bind accounts with the same username' })).toBeDisabled();
 
-    await userEvent.type(within(dialog).getByLabelText('用户名声明'), ' login_name ');
-    const bindSwitch = within(dialog).getByRole('switch', { name: '同名账号自动绑定' });
+    await userEvent.type(within(dialog).getByLabelText('Username claim'), ' login_name ');
+    const bindSwitch = within(dialog).getByRole('switch', { name: 'Auto-bind accounts with the same username' });
     expect(bindSwitch).not.toBeDisabled();
     await userEvent.click(bindSwitch);
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
     await waitFor(() => expect(savedBody).not.toBeNull());
     expect(savedBody).toMatchObject({
@@ -683,11 +683,11 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: /配\s*置/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Configure/ }));
     const dialog = await screen.findByRole('dialog');
 
-    expect(within(dialog).getByLabelText('用户名声明')).toHaveValue('login_name');
-    expect(within(dialog).getByRole('switch', { name: '同名账号自动绑定' })).toBeChecked();
+    expect(within(dialog).getByLabelText('Username claim')).toHaveValue('login_name');
+    expect(within(dialog).getByRole('switch', { name: 'Auto-bind accounts with the same username' })).toBeChecked();
   });
 
   it('allows enabling same-username auto-binding on a new connection that follows the identity claim', async () => {
@@ -702,19 +702,19 @@ describe('SsoConfigPanel', () => {
     );
 
     renderPanel();
-    await userEvent.click(await screen.findByRole('button', { name: '添加登录连接' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add login connection' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/默认跟随用户标识声明/)).toBeInTheDocument();
-    const bind = within(dialog).getByRole('switch', { name: '同名账号自动绑定' });
+    expect(within(dialog).getByText(/Defaults to the identity claim/)).toBeInTheDocument();
+    const bind = within(dialog).getByRole('switch', { name: 'Auto-bind accounts with the same username' });
     expect(bind).not.toBeDisabled();
     await userEvent.click(bind);
 
-    await userEvent.type(within(dialog).getByLabelText('连接名称'), '默认用户名连接');
+    await userEvent.type(within(dialog).getByLabelText('Connection name'), 'Default Username Connection');
     await userEvent.type(within(dialog).getByLabelText('Issuer'), 'https://idp.example.com');
-    await userEvent.type(within(dialog).getByLabelText('SSO 登录地址'), 'https://idp.example.com/sso');
-    await userEvent.type(within(dialog).getByLabelText('签名证书'), 'CERT');
-    await userEvent.type(within(dialog).getByLabelText('主体标识'), 'nameid');
-    await userEvent.click(within(dialog).getByRole('button', { name: '保存连接' }));
+    await userEvent.type(within(dialog).getByLabelText('SSO sign-in URL'), 'https://idp.example.com/sso');
+    await userEvent.type(within(dialog).getByLabelText('Signing certificate'), 'CERT');
+    await userEvent.type(within(dialog).getByLabelText('Subject identifier'), 'nameid');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save connection' }));
 
     await waitFor(() => expect(createdBody).not.toBeNull());
     expect(createdBody).toMatchObject({

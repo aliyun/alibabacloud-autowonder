@@ -35,7 +35,7 @@ class EvolutionDeltaIngestionLiteServiceTest {
                       "failureMode": "repo_map_not_loaded",
                       "taskType": "code_change",
                       "harness": "codex_worker",
-                      "failureSummary": "旧 Skill 在多 repo 修改时没有先加载 repo-map",
+                      "failureSummary": "The old Skill did not load repo-map before multi-repo edits",
                       "suggestedPatch": {
                         "mode": "CREATE",
                         "name": "multi-repo-refactor-safety",
@@ -58,7 +58,7 @@ class EvolutionDeltaIngestionLiteServiceTest {
         assertEquals("SKILL", cmd.getCandidateAssetType());
         assertEquals(88L, cmd.getCandidateAssetId());
         assertTrue(cmd.getSuggestedPatchJson().contains("\"mode\":\"CREATE\""));
-        assertEquals("旧 Skill 在多 repo 修改时没有先加载 repo-map", cmd.getFailureSummary());
+        assertEquals("The old Skill did not load repo-map before multi-repo edits", cmd.getFailureSummary());
 
         EvidenceLedgerEventCommand event = cmd.getEvidenceEvent();
         assertEquals("SKILL", event.getAssetType());

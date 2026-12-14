@@ -14,8 +14,8 @@ export const STATUS_TAG_PALETTE: Record<StatusColorKey, HTMLAttributes<HTMLSpanE
   plain: { background: 'transparent', color: 'var(--aw-text)', borderColor: 'transparent' },
 };
 
-// 继承 HTMLAttributes：antd Tooltip/Popover 会通过 cloneElement 注入鼠标事件等
-// rest props，必须透传到根 span 上弹层才会触发。
+// Extends HTMLAttributes: antd Tooltip/Popover inject mouse events and other
+// rest props via cloneElement; they must pass through to the root span for the overlay to trigger.
 interface StatusTagProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'> {
   label: ReactNode;
   colorKey: StatusColorKey;
@@ -23,7 +23,7 @@ interface StatusTagProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'color'> 
   size?: 'default' | 'sm';
 }
 
-// forwardRef：antd 弹层组件需要在子元素上挂 ref 定位。
+// forwardRef: antd overlay components need to attach a ref to the child for positioning.
 export const StatusTag = forwardRef<HTMLSpanElement, StatusTagProps>(function StatusTag(
   { label, colorKey, dot, size = 'default', style, ...rest },
   ref,

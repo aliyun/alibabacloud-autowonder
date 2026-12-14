@@ -1,32 +1,32 @@
-# Agent.md / Soul.md 坏模式检测器(4 特征)
+# Agent.md / Soul.md Bad-Pattern Detector (4 patterns)
 
-读 system prompt(从 events.jsonl 的首个 turn.started 事件的 systemPrompt 字段),检测:
+Read the system prompt (from the `systemPrompt` field of the first `turn.started` event in `events.jsonl`) and detect:
 
-## 1. 只有禁止式约束,无正向规模界
-**检测:** 约束/规则部分的全部条目以"不得/禁止/不可/不要"开头,无一条描述:
-- 探索范围(如"只读直接相关文件")
-- 输出体量(如"不超过 800 字符")
-- 工具使用限制(如"不派子代理")
+## 1. Only prohibitive constraints, no positive scale bounds
+**Detect:** every item in the constraints/rules section starts with "must not / forbidden / cannot / do not", and none describes:
+- exploration scope (e.g., "only read directly related files")
+- output volume (e.g., "no more than 800 characters")
+- tool-use limits (e.g., "do not spawn subagents")
 
-**影响:** 与 SDLC 的 `budget=None` 叠加,agent 在"做多少"维度完全无约束。
-
----
-
-## 2. 重复 SDLC 已说的事实
-**检测:** system prompt 中的环境描述(端口/技术栈/仓库地址)在 SDLC 步骤指令或平台 contract 中重复出现,且措辞不同。
-
-**影响:** 措辞漂移 → agent 可能在两种表述间困惑。
+**Impact:** combined with the SDLC's `budget=None`, the agent is completely unconstrained on the "how much to do" dimension.
 
 ---
 
-## 3. 职责段复述完整流水线
-**检测:** system prompt 的职责/Responsibilities 部分列举了 ≥4 个动作,且这些动作与 SDLC 步骤一一对应(如"分析需求→建分支→编码→测试→push→MR")。
+## 2. Repeating facts the SDLC already states
+**Detect:** the environment description in the system prompt (ports / tech stack / repository address) also appears in the SDLC step instructions or the platform contract, with different wording.
 
-**影响:** 与平台的"Execute only this active step"形成张力。agent 在任一步都看到完整流水线是它的职责。
+**Impact:** wording drift → the agent may be confused between the two phrasings.
 
 ---
 
-## 4. 不声明角色实际拥有的能力
-**检测:** system prompt 中无 MCP/skill/CLI 清单,也无"具体能力由平台 Available Capabilities 清单声明"的指引。
+## 3. Responsibilities section restates the whole pipeline
+**Detect:** the responsibilities/Responsibilities section of the system prompt lists ≥4 actions, and these actions map one-to-one to the SDLC steps (e.g., "analyze requirement → create branch → code → test → push → MR").
 
-**注:** 如果平台 v0.2.135+ 已注入 `## Available Capabilities`,此项可标为"已由平台覆盖"而非问题。
+**Impact:** this is in tension with the platform's "Execute only this active step". At any step, the agent sees the whole pipeline as its responsibility.
+
+---
+
+## 4. Does not declare the capabilities the role actually has
+**Detect:** the system prompt has no MCP/skill/CLI list, and no guidance that "specific capabilities are declared by the platform's Available Capabilities list".
+
+**Note:** if platform v0.2.135+ already injects `## Available Capabilities`, this item can be marked "already covered by the platform" rather than an issue.

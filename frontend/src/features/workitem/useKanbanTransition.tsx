@@ -14,8 +14,8 @@ import { getWorkitem, transitionWorkitem } from './api';
 import { statusCategoryOf, STATUS_COLUMNS } from './constants';
 
 /**
- * 节点类别 → 看板列（规格 3.1：状态名称不参与判断）。
- * 未结束类别（INIT/IN_PROGRESS）在需人工（与「待决策」同条件）时落在待决策列。
+ * Node category → kanban column (spec 3.1: status names do not participate in the decision).
+ * Unfinished categories (INIT/IN_PROGRESS) land in the pending-decision column when human input is required (same condition as "Pending decision").
  */
 export function nodeColumn(node: StatusNode, pendingDecision?: boolean | null): string {
   const category = (node.category ?? '').toUpperCase();
@@ -27,12 +27,12 @@ export function nodeColumn(node: StatusNode, pendingDecision?: boolean | null): 
 }
 
 /**
- * 流转候选（规格 3.3）：当前模板内落在目标看板列的全部节点。
- * transitions 只是推荐集、不拦截；推荐目标排在候选前面，非推荐流转由服务端放行并返回警告。
+ * Transition candidates (spec 3.3): all nodes in the current template that land in the target kanban column.
+ * transitions is only a recommendation set, not a blocker; recommended targets sort first among candidates, and non-recommended transitions are allowed by the server with a warning returned.
  *
- * 终态（DONE/CANCELED）工单的 pendingDecision 被终态类别掩蔽，流转后的实际落列
- * 由服务端按派发事实分类决定（规格 3.1），前端不用流转前的值预测：重开拖到任一
- * 未结束列时，未结束节点都作为候选，提交后以服务端返回的 statusCategory 为准。
+ * For terminal (DONE/CANCELED) work items, pendingDecision is masked by the terminal category; the actual column after a transition
+ * is decided by the server classifying dispatch facts (spec 3.1) — the frontend does not predict it from the pre-transition value: when reopening by dragging to any
+ * unfinished column, all unfinished nodes are candidates, and after submit the server-returned statusCategory is authoritative.
  */
 export function kanbanTransitionTargets(item: WorkitemDetail, template: TemplateDetail, column: string): StatusNode[] {
   const recommended = recommendedTargetIds(item, template);
@@ -89,7 +89,7 @@ export function useKanbanTransition() {
           fromNodeId: item.statusNodeId!, expectedVersion: item.version,
         });
         message.success(i18n.t('workitem:transition.updated', { name: node.name }));
-        // 越界流转放行但提示（规格 3.3）：警告由服务端在响应中下发。
+        // Out-of-bound transitions are allowed but warned (spec 3.3): the warning is delivered by the server in the response.
         if (updated.transitionWarning) {
           message.warning(transitionWarningText(updated));
         }
@@ -124,8 +124,8 @@ export function useKanbanTransition() {
           throw new Error(i18n.t('workitem:transition.noTarget', { title }));
         }
         const recommendedIds = recommendedTargetIds(item, template);
-        // 终态重开必须显式选择状态：流转后的落列由服务端按派发事实分类，
-        // 自动提交唯一推荐节点会把卡片写到与拖拽目标不同的列。
+        // Reopening from a terminal state requires an explicit status choice: the post-transition column is classified by the server from dispatch facts;
+        // auto-committing the single recommended node would write the card to a column different from the drag target.
         const reopenFromTerminal = TERMINAL_CATEGORIES.has(statusCategoryOf(item))
           && UNFINISHED_COLUMNS.has(column);
         const preferred = nodes.filter(node => recommendedIds.has(String(node.id)));

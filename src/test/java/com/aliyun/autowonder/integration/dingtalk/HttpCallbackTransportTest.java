@@ -97,10 +97,10 @@ class HttpCallbackTransportTest {
         String rawBody = """
                 {
                   "conversationId":"cid-1",
-                  "conversationTitle":"需求群",
+                  "conversationTitle":"Requirement group",
                   "conversationType":"2",
                   "senderId":"sender-lwcp",
-                  "senderNick":"张三",
+                  "senderNick":"Zhang San",
                   "senderStaffId":"123456",
                   "senderCorpId":"ding-corp",
                   "atUsers":[{"dingtalkId":"dt-1","staffId":"123456"}],
@@ -110,7 +110,7 @@ class HttpCallbackTransportTest {
                   "robotCode":"ding-robot",
                   "msgId":"msg-1",
                   "msgtype":"text",
-                  "text":{"content":" 请基于上面的需求设计"},
+                  "text":{"content":" Please design based on the requirement above"},
                   "sessionWebhook":"https://oapi.dingtalk.com/robot/sendBySession?session=s1",
                   "sessionWebhookExpiredTime":4102444800000,
                   "createAt":1784810000000
@@ -123,10 +123,10 @@ class HttpCallbackTransportTest {
 
         verify(inbound).handle(argThat(msg ->
                 "cid-1".equals(msg.conversationId())
-                        && "需求群".equals(msg.conversationTitle())
+                        && "Requirement group".equals(msg.conversationTitle())
                         && "2".equals(msg.conversationType())
                         && "sender-lwcp".equals(msg.senderId())
-                        && "张三".equals(msg.senderNick())
+                        && "Zhang San".equals(msg.senderNick())
                         && "123456".equals(msg.senderStaffId())
                         && "ding-corp".equals(msg.senderCorpId())
                         && msg.atUsers().size() == 1
@@ -139,7 +139,7 @@ class HttpCallbackTransportTest {
                         && "msg-1".equals(msg.msgId())
                         && "text".equals(msg.msgType())
                         && msg.isTextMessage()
-                        && "请基于上面的需求设计".equals(msg.textContent())
+                        && "Please design based on the requirement above".equals(msg.textContent())
                         && "https://oapi.dingtalk.com/robot/sendBySession?session=s1".equals(msg.sessionWebhook())
                         && Long.valueOf(4102444800000L).equals(msg.sessionWebhookExpiredTime())
                         && Long.valueOf(1784810000000L).equals(msg.createAt())

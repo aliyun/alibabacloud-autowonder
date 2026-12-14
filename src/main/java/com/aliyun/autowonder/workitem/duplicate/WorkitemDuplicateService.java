@@ -40,10 +40,12 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * 重复工单检测：同名是确定性查询（同步、无需 AI），同意图由当前空间 Chief 在后台异步判断。
+ * Duplicate work item detection: same-title is a deterministic query (synchronous, no AI needed);
+ * same-intent is judged asynchronously in the background by the current workspace's Chief.
  *
- * <p>同意图一次检测只读取一次候选 id/title，固定快照后提交一个逻辑模型请求；
- * 总期限 180 秒包含排队，超容量整体失败。所有失败静默：只写 ERROR，不改业务保存结果。</p>
+ * <p>A same-intent check reads candidate id/title only once, fixes the snapshot and then submits one
+ * logical model request; the 180-second overall deadline includes queueing, and over-capacity fails
+ * the whole check. All failures are silent: only ERROR is logged, never changing the business save result.</p>
  */
 @Service
 public class WorkitemDuplicateService {
@@ -61,20 +63,20 @@ public class WorkitemDuplicateService {
     static final String STATUS_CANCELED = "CANCELED";
     static final String STATUS_SKIPPED = "SKIPPED";
 
-    /** 同名预筛上限；超过时明确标记截断，不宣称已列出全部。 */
+    /** Same-title prefilter limit; when exceeded, truncation is explicitly marked instead of claiming all are listed. */
     static final int EXACT_PREFETCH_LIMIT = 500;
     static final int DEFAULT_PAGE_SIZE = 20;
     static final int MAX_PAGE_SIZE = 50;
-    /** 意图候选窗口：30×24 小时。 */
+    /** Intent candidate window: 30×24 hours. */
     static final long INTENT_WINDOW_MILLIS = 30L * 24 * 60 * 60 * 1000;
-    /** 单任务总截止（含排队、准备、模型执行）；超时静默失败，不接受迟到成功。 */
+    /** Overall per-task deadline (including queueing, preparation and model execution); timeout fails silently and late success is not accepted. */
     static final long TASK_DEADLINE_MILLIS = 180_000L;
     static final long LEASE_MILLIS = 60_000L;
-    /** 全局在途检测上限；与空间上限在同一准入互斥区内检查。 */
+    /** Global in-flight check limit; checked in the same admission mutex as the per-workspace limit. */
     static final int MAX_ACTIVE_GLOBAL = 100;
-    /** 每空间在途任务上限；队满时拒绝新任务并记 ERROR。 */
+    /** Per-workspace in-flight task limit; when the queue is full, new tasks are rejected and ERROR is logged. */
     static final int MAX_ACTIVE_PER_TENANT = 10;
-    /** 草稿预检结果保留时长。 */
+    /** Retention duration of draft precheck results. */
     static final long DRAFT_RETENTION_MILLIS = 24L * 60 * 60 * 1000;
     static final int SCAN_BATCH = 5;
     static final int CLEANUP_BATCH = 200;
@@ -95,7 +97,7 @@ public class WorkitemDuplicateService {
     private final NotifyService notifyService;
     private final com.aliyun.autowonder.workspace.WorkspaceService workspaceService;
 
-    /** 跨轮扫描游标：从低 id 继续推进，末页回到起点，避免固定只看最旧 5 条。 */
+    /** Cross-round scan cursor: advance from low ids and wrap to the start on the last page, avoiding always looking at only the oldest 5 rows. */
     private long scanCursor;
 
     public WorkitemDuplicateService(WorkitemDao workitemDao, StatusNodeDao statusNodeDao,
@@ -118,7 +120,7 @@ public class WorkitemDuplicateService {
     public record ExactMatches(List<DuplicateMatchVO> items, long total, boolean truncated) {
     }
 
-    // ------------------------------------------------------------------ 同名
+    // ------------------------------------------------------------------ Same title
 
     public ExactMatches exactMatches(long tenantId, String rawTitle, Long excludeWorkitemId, int page, int size) {
         String title = normalizeTitle(rawTitle);
@@ -153,12 +155,12 @@ public class WorkitemDuplicateService {
         return new ExactMatches(items, exact.size(), truncated);
     }
 
-    /** MCP 写入后的同名提醒：返回前 50 条以及总量与截断标记，避免静默宣称结果完整。 */
+    /** Same-title warnings after an MCP write: return the first 50 plus the total and truncation flag, avoiding silently claiming complete results. */
     public ExactMatches exactWarnings(long tenantId, String title, Long excludeWorkitemId) {
         return exactMatches(tenantId, title, excludeWorkitemId, 1, MAX_PAGE_SIZE);
     }
 
-    // ------------------------------------------------------------------ 预检
+    // ------------------------------------------------------------------ Precheck
 
     @Transactional
     public DuplicateCheckVO precheck(long tenantId, long operatorId, DuplicateCheckRequest request) {
@@ -209,17 +211,17 @@ public class WorkitemDuplicateService {
         }
         checkDao.insert(row);
         if (form != null && !form.isEmpty()) {
-            // 同一表单里标题已变，旧标题的在途结果不再属于当前草稿。
+            // The title changed within the same form; in-flight results for the old title no longer belong to the current draft.
             checkDao.cancelActiveByForm(tenantId, operatorId, form, row.getId());
         }
         return row;
     }
 
-    // ------------------------------------------------------------------ 保存后任务
+    // ------------------------------------------------------------------ After-save tasks
 
     /**
-     * 保存后入队：独立事务提交，失败只记日志，不回滚已提交工单。
-     * 准入与插入在同一短事务的开关行互斥区内完成，锁内不查询候选、不访问模型。
+     * After-save enqueue: commits in an independent transaction; failures only log and never roll back the committed work item.
+     * Admission and insert happen inside the switch-row mutex of the same short transaction; no candidate queries or model access under the lock.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void enqueueAfterSave(long tenantId, long operatorId, long workitemId, String title) {
@@ -240,8 +242,8 @@ public class WorkitemDuplicateService {
     }
 
     /**
-     * 原子准入：锁定全局开关行后复核 enabled，再检查全局/空间在途配额并构造任务。
-     * 满额时按 reportQueueFull 决定静默拒绝或写入 FAILED 结果。
+     * Atomic admission: lock the global switch row, re-check enabled, then check global/workspace in-flight quotas and build the task.
+     * When full, reportQueueFull decides between silent rejection and writing a FAILED result.
      */
     private WorkitemDuplicateCheckDO admit(long tenantId, long operatorId, Long workitemId,
             String formRequestId, String title, Long excludeWorkitemId, boolean reportQueueFull) {
@@ -285,7 +287,7 @@ public class WorkitemDuplicateService {
         row.setTitle(title);
         row.setTitleFingerprint(fingerprint(title));
         row.setExcludeWorkitemId(excludeWorkitemId);
-        // 时间边界固定：候选窗口 [t0-30天, t0]，截止 t0+180秒，均写入本行。
+        // Time boundaries are fixed: candidate window [t0-30 days, t0], deadline t0+180 seconds, both written to this row.
         row.setCandidateSince(new Date(t0.getTime() - INTENT_WINDOW_MILLIS));
         row.setCandidateTotal(0);
         row.setCandidateSnapshotJson(null);
@@ -298,9 +300,9 @@ public class WorkitemDuplicateService {
         return row;
     }
 
-    // ------------------------------------------------------------------ 后台推进
+    // ------------------------------------------------------------------ Background advance
 
-    /** 推进线程一轮：尽力取消待办 + 有界领取并推进任务；不等待模型。 */
+    /** One advance-thread round: best-effort cancel-pending processing + bounded claim and advance of tasks; does not wait for the model. */
     public void runOnce() {
         Date now = new Date();
         processCancelPending();
@@ -338,7 +340,7 @@ public class WorkitemDuplicateService {
         scanCursor = ids.size() < SCAN_BATCH ? 0L : last;
     }
 
-    /** 过期线程一轮：只做数据库终态收敛；取消由推进侧按 cancel_pending 有界处理。 */
+    /** One expire-thread round: only converges database terminal states; cancellation is handled boundedly by the advance side via cancel_pending. */
     public void expireOnce() {
         Date now = new Date();
         for (Long id : safeList(checkDao.listExpiredIds(now, SCAN_BATCH))) {
@@ -370,7 +372,7 @@ public class WorkitemDuplicateService {
         }
     }
 
-    /** 一次读取全部候选 id/title，形成固定快照；超容量整体失败，不分批、不截断。 */
+    /** Read all candidate id/title once to form a fixed snapshot; over-capacity fails the whole check, with no batching or truncation. */
     private void prepareSnapshot(WorkitemDuplicateCheckDO row, Date now) {
         int expectedAttempt = attempt(row);
         WorkitemDuplicateIntentPrompt.CandidateCollector collector =
@@ -403,7 +405,7 @@ public class WorkitemDuplicateService {
         }
         String snapshotJson = collector.json();
         if (checkDao.saveSnapshot(row.getId(), expectedAttempt, snapshotJson, collector.count(), now) != 1) {
-            // 旧领取者不能覆盖新进度；由当前持有者继续。
+            // A stale claimer must not overwrite newer progress; the current holder continues.
             return;
         }
         row.setCandidateSnapshotJson(snapshotJson);
@@ -416,8 +418,8 @@ public class WorkitemDuplicateService {
     }
 
     /**
-     * 先按稳定 requestId 查回结果；不存在且未超时才提交同一 UUID 与同一快照输入。
-     * 响应未知时保留 requestId 与快照，下一轮继续查回，不重建逻辑请求。
+     * First poll for the result by the stable requestId; only when absent and not timed out, submit the same UUID with the same snapshot input.
+     * When the response is unknown, keep the requestId and snapshot and keep polling next round; never rebuild the logical request.
      */
     private void submitOrPoll(WorkitemDuplicateCheckDO row, Date now) {
         UUID requestId = parseRequestId(row);
@@ -537,7 +539,7 @@ public class WorkitemDuplicateService {
         notifyMatches(row, matchJson);
     }
 
-    /** 尽力取消：只处理仍可取消的会话，取消失败记 ERROR，不等待 ACK、不无限重试。 */
+    /** Best-effort cancellation: only handle sessions that can still be canceled; a failed cancel logs ERROR, without waiting for ACK or infinite retries. */
     private void processCancelPending() {
         for (Long id : safeList(checkDao.listCancelPendingIds(SCAN_BATCH))) {
             if (checkDao.claimCancelPending(id) != 1) {
@@ -571,7 +573,7 @@ public class WorkitemDuplicateService {
 
     private void notifyMatches(WorkitemDuplicateCheckDO row, String matchJson) {
         if (row.getWorkitemId() == null) {
-            return; // 草稿从不通知
+            return; // Drafts never notify
         }
         List<Long> ids = matchIds(matchJson);
         if (ids.isEmpty()) {
@@ -581,8 +583,8 @@ public class WorkitemDuplicateService {
             if (!featureSwitchService.duplicateIntentEnabled()) {
                 return;
             }
-            // 撤权后不能再收到含候选标题的通知：只读判定一次空间访问权，无权限静默跳过。
-            // activeAccessLevel 对非成员抛 WORKSPACE_NOT_MEMBER，因此异常与 null 都按无权限处理。
+            // After access revocation, notifications containing candidate titles must not be delivered: check workspace access once read-only, and silently skip without permission.
+            // activeAccessLevel throws WORKSPACE_NOT_MEMBER for non-members, so both the exception and null are treated as no permission.
             try {
                 if (workspaceService.activeAccessLevel(row.getTenantId(), row.getOperatorId()) == null) {
                     logRecipientWithoutAccess(row);
@@ -609,10 +611,10 @@ public class WorkitemDuplicateService {
             if (visible.isEmpty()) {
                 return;
             }
-            // 纯文本摘要与结构化链接共用同一批候选，最多保留 3 个旧工单。
+            // The plain-text summary and structured links share the same candidate batch, keeping at most 3 old work items.
             List<WorkitemDO> notified = visible.stream().limit(3).toList();
-            String summary = notified.stream().map(item -> "「" + item.getTitle() + "」")
-                    .collect(Collectors.joining("、"));
+            String summary = notified.stream().map(item -> "“" + item.getTitle() + "”")
+                    .collect(Collectors.joining(", "));
             String targetUrl = "/workitems/" + target.getId() + "?workspaceId=" + row.getTenantId();
             List<NotificationLink> relatedLinks = new ArrayList<>();
             relatedLinks.add(new NotificationLink("SUBMITTED", target.getTitle(), targetUrl));
@@ -623,8 +625,8 @@ public class WorkitemDuplicateService {
             NotifyEvent event = new NotifyEvent();
             event.setTenantId(row.getTenantId());
             event.setType("DUPLICATE_INTENT");
-            event.setTitle("发现可能重复的工单");
-            event.setContent("你提交的工单「" + target.getTitle() + "」与" + summary + "可能具有相同意图。");
+            event.setTitle("Potential duplicate work item");
+            event.setContent("The work item “" + target.getTitle() + "” you submitted may share intent with " + summary + ".");
             event.setTitleKey("notification.duplicate_intent.title");
             event.setContentKey("notification.duplicate_intent.content");
             event.setContentArgs(new Object[]{target.getTitle(), summary});
@@ -640,7 +642,7 @@ public class WorkitemDuplicateService {
         }
     }
 
-    /** 命中必须仍在快照内且标题未变；已删除由查询条件过滤，空间不符由 tenant 条件过滤。 */
+    /** A hit must still be in the snapshot with an unchanged title; deleted items are filtered by the query condition, and workspace mismatches by the tenant condition. */
     private static boolean sameAsSnapshot(Map<Long, String> snapshot, WorkitemDO item) {
         String snapshotTitle = snapshot.get(item.getId());
         return snapshotTitle != null && normalizeTitle(snapshotTitle).equals(normalizeTitle(item.getTitle()));
@@ -651,7 +653,7 @@ public class WorkitemDuplicateService {
                 row.getTenantId(), row.getWorkitemId());
     }
 
-    /** 只凭已认证的租户与会话 id 判定检测会话；不接受调用方传入的用途标记。 */
+    /** Identify check sessions solely by the authenticated tenant and conversation id; never accept a purpose flag passed by the caller. */
     public boolean isIntentConversation(long tenantId, long conversationId) {
         if (tenantId <= 0 || conversationId <= 0) {
             return false;
@@ -665,7 +667,7 @@ public class WorkitemDuplicateService {
         }
     }
 
-    /** 到期清理未提交草稿的预检结果；已持久化工单的结果保留用于诊断。 */
+    /** Clean up expired precheck results of unsubmitted drafts; results of persisted work items are kept for diagnostics. */
     public void cleanupExpiredDrafts() {
         Date before = new Date(System.currentTimeMillis() - DRAFT_RETENTION_MILLIS);
         List<Long> ids = checkDao.listExpiredDraftIds(before, CLEANUP_BATCH);
@@ -674,7 +676,7 @@ public class WorkitemDuplicateService {
         }
     }
 
-    // ------------------------------------------------------------------ 组装
+    // ------------------------------------------------------------------ Assembly
 
     private DuplicateCheckVO toVO(WorkitemDuplicateCheckDO row, ExactMatches exact, boolean intentEnabled,
             String title) {
@@ -732,7 +734,7 @@ public class WorkitemDuplicateService {
         return match;
     }
 
-    /** 同一次检查内按节点 id 缓存，名称/分类/来源键共用一个查询。 */
+    /** Cache by node id within one check; name/category/source key share a single query. */
     private StatusNodeDO statusNode(Long statusNodeId, Map<Long, StatusNodeDO> cache) {
         if (statusNodeId == null) {
             return null;
@@ -760,7 +762,7 @@ public class WorkitemDuplicateService {
         return trimmed + "/workitems/" + id;
     }
 
-    // ------------------------------------------------------------------ 快照与结果
+    // ------------------------------------------------------------------ Snapshot and results
 
     private String promptFor(WorkitemDuplicateCheckDO row) {
         List<WorkitemDO> candidates = new ArrayList<>();
@@ -855,7 +857,7 @@ public class WorkitemDuplicateService {
         return false;
     }
 
-    /** 候选窗口终点固定为任务创建时刻 t0；旧行缺 gmt_create 时退化为当前时刻。 */
+    /** The candidate window end is fixed at task creation time t0; legacy rows missing gmt_create fall back to the current time. */
     private static Date candidateThrough(WorkitemDuplicateCheckDO row) {
         return row.getGmtCreate() != null ? row.getGmtCreate() : new Date();
     }
@@ -873,7 +875,7 @@ public class WorkitemDuplicateService {
     }
 
     static String normalizeTitle(String title) {
-        // strip() 去除所有 Unicode 空白（含制表符/换行），与 SQL 包含匹配的超集语义一致。
+        // strip() removes all Unicode whitespace (including tabs/newlines), consistent with the superset semantics of the SQL containment match.
         return title == null ? "" : title.strip();
     }
 
@@ -895,7 +897,7 @@ public class WorkitemDuplicateService {
         return items == null ? List.of() : items;
     }
 
-    /** 流式消费中一旦超限即中断读取；不把无限结果整体载入内存。 */
+    /** Abort the read as soon as the limit is exceeded during streaming consumption; never load an unbounded result entirely into memory. */
     private static final class CandidateOverflow extends RuntimeException {
         private CandidateOverflow() {
             super("candidate snapshot exceeds the prompt budget");

@@ -1,4 +1,4 @@
-/* 邮箱验证 Tab：对齐原型 38-auth-email ⑥⑦⑧⑨（单选卡、认证胶囊、测试区、策略行）。 */
+/* Email verification tab: aligned with prototype 38-auth-email ⑥⑦⑧⑨ (radio cards, auth pills, test area, policy rows). */
 
 html .aw-mail-settings .mail-hint {
   margin: 0;
@@ -36,7 +36,7 @@ html .aw-mail-settings .mail-form-grid {
   gap: 0 16px;
 }
 
-/* 加密方式：方形单选卡（原型 .radio-card）。 */
+/* Encryption method: square radio cards (prototype .radio-card). */
 html .aw-mail-settings .mail-choice-group {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -84,7 +84,7 @@ html .aw-mail-settings .mail-choice-group small {
   color: var(--aw-text-3);
 }
 
-/* 认证方式：胶囊单选（原型 .radio-pill）。 */
+/* Authentication method: pill radios (prototype .radio-pill). */
 html .aw-mail-settings .mail-auth-group {
   display: flex;
   flex-wrap: wrap;
@@ -111,7 +111,7 @@ html .aw-mail-settings .mail-auth-group .ant-radio-wrapper-checked {
   font-weight: 600;
 }
 
-/* 测试发送区（原型 .test-block）。 */
+/* Test send area (prototype .test-block). */
 html .aw-mail-settings .mail-test-block {
   margin-top: 16px;
   padding-top: 14px;
@@ -125,7 +125,7 @@ html .aw-mail-settings .mail-test-block h4 {
   color: var(--aw-text);
 }
 
-/* 输入框与按钮连体（原型 .combo）：平台卡片按钮圆角规则会盖掉 antd compact，需显式复原。 */
+/* Input and button joined as one unit (prototype .combo): the platform card button radius rules override antd compact, so restore it explicitly. */
 html .aw-mail-settings .mail-test-combo .ant-input {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
@@ -155,7 +155,7 @@ html .aw-mail-settings .mail-test-time {
   color: var(--aw-text-3);
 }
 
-/* 策略卡（原型 .row-between + .switch-wrap）。 */
+/* Policy card (prototype .row-between + .switch-wrap). */
 html .aw-mail-settings .mail-policy-row {
   display: flex;
   align-items: flex-start;

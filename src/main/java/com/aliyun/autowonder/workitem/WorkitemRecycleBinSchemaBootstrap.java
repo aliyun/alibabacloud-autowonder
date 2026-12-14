@@ -40,7 +40,7 @@ public class WorkitemRecycleBinSchemaBootstrap implements ApplicationRunner {
 
     static final String ADD_DELETED_AT = "ALTER TABLE `workitem` "
             + "ADD COLUMN `deleted_at` DATETIME(3) DEFAULT NULL "
-            + "COMMENT '软删除时间（回收站排序/筛选；NULL 表示未删除）' AFTER `is_deleted`";
+            + "COMMENT 'Soft-deletion time (recycle bin sorting/filtering; NULL means not deleted)' AFTER `is_deleted`";
     static final String ADD_RECYCLED_INDEX = "ALTER TABLE `workitem` "
             + "ADD KEY `idx_recycled` (`tenant_id`, `is_deleted`, `deleted_at`)";
 

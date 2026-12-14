@@ -1,24 +1,24 @@
-# MCP 执行日志读取
+# Reading MCP execution logs
 
-以下工具均要求 `workspaceId`，使用空间 `READ_ONLY` 权限。`dispatchId` 是一次执行的 ID，不是工单 ID，可读取历史执行。
+All tools below require `workspaceId` and use the workspace's `READ_ONLY` permission. `dispatchId` is the ID of a single execution, not the work item ID; historical executions can be read.
 
-| 工具 | 参数（不含 workspaceId） | 返回 |
+| Tool | Parameters (excluding workspaceId) | Returns |
 |---|---|---|
-| `autowonder.get_dispatch_runtime_trace` | `dispatchId`，可选 `afterSeq` | 轨迹大纲、会话、轮次、动作标识；优先 OSS 归档，无归档时返回 LIVE 运行事件 |
-| `autowonder.get_dispatch_activities` | `dispatchId` | 按持久化到达顺序排列的进度和生命周期活动 |
-| `autowonder.get_dispatch_turn` | `dispatchId`、`traceId` | 归档轮次的 prompt、systemPrompt、output、observations；traceId 也接受 turnId |
-| `autowonder.get_dispatch_observation` | `dispatchId`、`observationId` | 归档工具或模型调用的 input、output、error 及子调用 |
+| `autowonder.get_dispatch_runtime_trace` | `dispatchId`, optional `afterSeq` | Trace outline, conversations, turns, and action identifiers; prefers the OSS archive, returning LIVE run events when no archive exists |
+| `autowonder.get_dispatch_activities` | `dispatchId` | Progress and lifecycle activities ordered by persisted arrival sequence |
+| `autowonder.get_dispatch_turn` | `dispatchId`, `traceId` | The archived turn's prompt, systemPrompt, output, and observations; traceId also accepts a turnId |
+| `autowonder.get_dispatch_observation` | `dispatchId`, `observationId` | The archived tool or model call's input, output, error, and sub-calls |
 
-例如，先调用：
+For example, first call:
 
 ```json
 {"name":"autowonder.get_dispatch_runtime_trace","arguments":{"workspaceId":10001,"dispatchId":10490}}
 ```
 
-从 `sessions[].turns[]` 中取得 `traceId`，再调用 `get_dispatch_turn`；从 `observations` 中取得 `observationId`，再调用 `get_dispatch_observation`。这些 ID 应直接传递原值，不需要 URL 编码。
+Take `traceId` from `sessions[].turns[]` and call `get_dispatch_turn`; take `observationId` from `observations` and call `get_dispatch_observation`. Pass these IDs through as-is; no URL encoding is needed.
 
-`afterSeq` 必须非负，仅用于 LIVE 查询：没有新事件时 `changed=false`；OSS 归档不受游标过滤。归档大纲省略完整输入输出，详情工具读取归档原始内容。详情尚未上传或指定的轮次/动作不存在时返回 `ARTIFACT_NOT_FOUND`，不以空结果表示成功。LIVE 数据和不同执行器的记录覆盖范围可能不完整，执行成功不代表所有动作均已留存。
+`afterSeq` must be non-negative and applies only to LIVE queries: `changed=false` when there are no new events; OSS archives are not filtered by the cursor. The archived outline omits full inputs and outputs; the detail tools read the raw archived content. `ARTIFACT_NOT_FOUND` is returned when details have not been uploaded yet or the specified turn/action does not exist — an empty result never signals success. LIVE data and the recording coverage of different executors may be incomplete; a successful execution does not mean every action was retained.
 
-个人凭证每次调用检查当前空间成员权限。执行凭证仅能读取同一空间、同一执行来源类型、同一工单或定时任务运行的历史执行；不能通过数字相同的工单 ID 与定时任务运行 ID 跨来源访问。定时任务运行遵循现有能力开关。
+Personal credentials check current workspace membership on every call. Execution credentials can only read historical executions from the same workspace, the same execution source type, and the same work item or scheduled task run; cross-source access via numerically identical work item IDs and scheduled task run IDs is not possible. Scheduled task runs follow the existing capability switches.
 
-这些工具复用网页轨迹服务，无需数据库迁移。部署服务端后，MCP 客户端需刷新工具列表；本地测试不能证明线上历史执行已保存完整归档。
+These tools reuse the web trace service; no database migration is required. After deploying the server, MCP clients must refresh their tool list; local testing cannot prove that complete archives of historical executions have been saved in production.

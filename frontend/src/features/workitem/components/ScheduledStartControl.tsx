@@ -13,7 +13,7 @@ interface ScheduledStartControlProps {
   scheduledStartAt: string | null | undefined;
 }
 
-/** 详情页计划执行条：仅对已指派数字员工且存在计划时间的工单展示。 */
+/** Detail-page planned execution bar: shown only for work items assigned to an agent with a planned time. */
 export function ScheduledStartControl({ workitemId, assigneeType, scheduledStartAt }: ScheduledStartControlProps) {
   const { t } = useTranslation('workitem');
   const [editOpen, setEditOpen] = useState(false);

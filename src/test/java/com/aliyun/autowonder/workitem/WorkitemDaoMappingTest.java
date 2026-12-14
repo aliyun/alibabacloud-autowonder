@@ -126,11 +126,11 @@ class WorkitemDaoMappingTest {
             var mapped = configuration.getMappedStatement(WorkitemDao.class.getName() + "." + statement);
 
             params.put("tagConditions", java.util.List.of(
-                    new WorkitemTagCondition("AND", java.util.List.of("前端", "P1")),
-                    new WorkitemTagCondition("OR", java.util.List.of("废弃")),
-                    new WorkitemTagCondition("IN", java.util.List.of("紧急")),
-                    new WorkitemTagCondition("NOT", java.util.List.of("历史"))));
-            // foreach 生成的占位符之间没有空格，这里用宽松的空白匹配，避免断言依赖 MyBatis 的换行展开
+                    new WorkitemTagCondition("AND", java.util.List.of("frontend", "P1")),
+                    new WorkitemTagCondition("OR", java.util.List.of("deprecated")),
+                    new WorkitemTagCondition("IN", java.util.List.of("urgent")),
+                    new WorkitemTagCondition("NOT", java.util.List.of("legacy"))));
+            // foreach-generated placeholders have no spaces between them; use loose whitespace matching so assertions do not depend on MyBatis line-break expansion
             String sql = mapped.getBoundSql(params).getSql();
             assertTrue(java.util.regex.Pattern.compile(
                             "JSON_CONTAINS\\(w\\.tags,\\s*JSON_ARRAY\\(\\s*\\?\\s*,\\s*\\?\\s*\\)\\)", java.util.regex.Pattern.DOTALL)
@@ -324,8 +324,8 @@ class WorkitemDaoMappingTest {
 
     @Test
     void squadAttributionRunsOnLegacySchemaWithoutConversationSoftDeleteColumn() throws Exception {
-        // legacy（V037 前）schema 的 agent_conversation 没有 deleted_at，dispatch 也没有 source_type；
-        // 小队筛选必须只依赖两套 schema 共有的列，否则 legacy 部署会 Unknown column。
+        // agent_conversation in the legacy (pre-V037) schema has no deleted_at, and dispatch has no source_type;
+        // the squad filter must rely only on columns shared by both schemas, otherwise legacy deployments hit Unknown column.
         var ds = new org.springframework.jdbc.datasource.DriverManagerDataSource(
                 "jdbc:h2:mem:squad-filter-legacy;MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
         try (var connection = ds.getConnection(); var statement = connection.createStatement()) {
@@ -584,7 +584,7 @@ class WorkitemDaoMappingTest {
                     statement + ": numeric keyword must not run any unindexed LIKE scan");
 
             var text = new java.util.HashMap<String, Object>(base);
-            text.put("keyword", "巡检");
+            text.put("keyword", "inspection");
             text.put("keywordId", null);
             String textSql = mapped.getBoundSql(text).getSql().replaceAll("\\s+", " ");
             assertTrue(textSql.contains("w.title LIKE CONCAT('%', ?, '%')"),
@@ -1194,7 +1194,7 @@ class WorkitemDaoMappingTest {
         assertFalse(block.contains("tenant_id ="),
                 "ownership lookup must not carry its own tenant filter; TenantInterceptor exempts it explicitly");
 
-        // DB_CLOSE_DELAY=-1：MyBatis 会用新连接执行 select，内存库若在种子连接关闭时被回收就查不到数据
+        // DB_CLOSE_DELAY=-1: MyBatis runs the select on a new connection; if the in-memory database were reclaimed when the seed connection closes, the data would be gone
         var ds = new org.springframework.jdbc.datasource.DriverManagerDataSource(
                 "jdbc:h2:mem:tenant-lookup;MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
         try (var connection = ds.getConnection(); var statement = connection.createStatement()) {

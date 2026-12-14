@@ -73,7 +73,7 @@ class UserServiceRegisterTest {
         verify(dao).insert(argThat(u ->
                 Integer.valueOf(UserAccountStates.STATUS_PENDING_REVIEW).equals(u.getStatus())));
         verify(events).publishEvent(any(com.aliyun.autowonder.user.event.UserRegistrationReviewRequestedEvent.class));
-        // 待审注册不触发首个管理员初始化。
+        // Pending-review registrations do not trigger first-admin initialization.
         verify(dao, never()).markSystemAdmin(any());
     }
 
@@ -167,7 +167,7 @@ class UserServiceRegisterTest {
 
         BizException ex = assertThrows(BizException.class, () -> svc.register(req));
 
-        assertEquals("邮箱已被使用", SystemMessages.render(
+        assertEquals("Email is already in use.", SystemMessages.render(
                 ex.getMessageKey(), ex.getMessageArgs(), ex.getMessage(), Locale.CHINA));
         assertEquals("Email is already in use.", SystemMessages.render(
                 ex.getMessageKey(), ex.getMessageArgs(), ex.getMessage(), Locale.US));

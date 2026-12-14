@@ -18,11 +18,11 @@ const baseLog = (overrides: Partial<AuditLog> = {}): AuditLog => ({
   riskLevel: 'high',
   actorId: 7,
   actorType: 'HUMAN',
-  actorName: '张三',
+  actorName: 'Zhang San',
   targetType: 'workitem',
   targetId: 42,
   detail: null,
-  detailJson: '{"triggerType":"EVENT","triggerSource":"USER_CLICK","eventType":"workitem.delete","message":"删除工单 aone#123","stepName":""}',
+  detailJson: '{"triggerType":"EVENT","triggerSource":"USER_CLICK","eventType":"workitem.delete","message":"Deleted work item aone#123","stepName":""}',
   gmtCreate: '2026-07-01T10:11:12',
   ...overrides,
 });
@@ -54,7 +54,7 @@ function renderPage(entries: string[] = ['/audit-logs']) {
 
 const lastListParams = () => listRequests[listRequests.length - 1].searchParams;
 
-// antd 已打开的 Select 下拉会被隐藏但保留在 DOM，同名选项可能多命中，取最后挂载的那个。
+// An opened antd Select dropdown stays in the DOM while hidden, so same-named options may match multiple times; pick the last mounted one.
 async function choose(user: ReturnType<typeof userEvent.setup>, comboboxName: string, option: string) {
   await user.click(screen.getByRole('combobox', { name: comboboxName }));
   const matches = await screen.findAllByText(option);
@@ -73,74 +73,74 @@ describe('AuditLogPage v2', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByText('张三')).toBeInTheDocument();
+    expect(await screen.findByText('Zhang San')).toBeInTheDocument();
     expect(screen.getByText('HUMAN')).toBeInTheDocument();
-    expect(screen.getByText('工单')).toBeInTheDocument();
+    expect(screen.getByText('Work item')).toBeInTheDocument();
     expect(screen.getByText('DELETE')).toBeInTheDocument();
-    expect(screen.getByText('高危')).toBeInTheDocument();
-    expect(screen.getByText('工单 #42')).toBeInTheDocument();
+    expect(screen.getByText('High')).toBeInTheDocument();
+    expect(screen.getByText('Work item #42')).toBeInTheDocument();
     expect(screen.getByText('EVENT / USER_CLICK')).toBeInTheDocument();
     expect(screen.getByText('workitem.delete')).toBeInTheDocument();
-    expect(screen.getByText('message: 删除工单 aone#123')).toBeInTheDocument();
+    expect(screen.getByText('message: Deleted work item aone#123')).toBeInTheDocument();
     expect(screen.getByText('2026-07-01 10:11:12')).toBeInTheDocument();
-    expect(screen.getByText('当前筛选 23 条')).toBeInTheDocument();
-    expect(screen.getByText('共 23 条')).toBeInTheDocument();
+    expect(screen.getByText('23 records in current filter')).toBeInTheDocument();
+    expect(screen.getByText('23 records')).toBeInTheDocument();
     expect(lastListParams().get('page')).toBe('1');
     expect(lastListParams().get('size')).toBe('10');
 
-    await user.hover(screen.getByRole('img', { name: '风险等级口径' }));
+    await user.hover(screen.getByRole('img', { name: 'Risk level definition' }));
     expect(await screen.findByText(/DELETE \/ FORCE_PUBLISH \/ ROLE_CHANGE/)).toBeInTheDocument();
 
-    await user.click(screen.getByText('张三'));
+    await user.click(screen.getByText('Zhang San'));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('审计日志详情')).toBeInTheDocument();
-    const full = within(dialog).getByRole('region', { name: '完整记录' });
+    expect(within(dialog).getByText('Audit log details')).toBeInTheDocument();
+    const full = within(dialog).getByRole('region', { name: 'Full record' });
     expect(full.querySelector('code')?.textContent).toBe(JSON.stringify(baseLog(), null, 2));
     expect(within(dialog).getByText('workitem.delete')).toBeInTheDocument();
-    expect(within(dialog).getByRole('region', { name: '事件详情' }).querySelector('code')?.textContent)
+    expect(within(dialog).getByRole('region', { name: 'Event details' }).querySelector('code')?.textContent)
       .toBe(JSON.stringify(JSON.parse(baseLog().detailJson as string), null, 2));
 
-    await user.click(within(dialog).getByRole('button', { name: '关闭' }));
-    await waitFor(() => expect(screen.queryByRole('region', { name: '完整记录' })).toBeNull());
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Full record' })).toBeNull());
   });
 
   it('applies select filters immediately without a search button', async () => {
-    server.use(http.get('/api/agents', () => ok([{ id: 7, name: '开发者' }])));
+    server.use(http.get('/api/agents', () => ok([{ id: 7, name: 'Developer' }])));
     stubAudit([], 23);
     const user = userEvent.setup();
     const { container } = renderPage();
-    await screen.findByText('当前筛选 23 条');
-    expect(screen.queryByRole('button', { name: /搜\s*索/ })).toBeNull();
+    await screen.findByText('23 records in current filter');
+    expect(screen.queryByRole('button', { name: /Search/ })).toBeNull();
 
-    await choose(user, '模块', '技能');
+    await choose(user, 'Module', 'Skill');
     await waitFor(() => expect(lastListParams().get('module')).toBe('SKILL'));
 
-    await choose(user, '操作', '删除');
+    await choose(user, 'Action', 'Delete');
     await waitFor(() => expect(lastListParams().get('action')).toBe('DELETE'));
 
-    await choose(user, '风险', '高危');
+    await choose(user, 'Risk', 'High');
     await waitFor(() => expect(lastListParams().get('riskLevel')).toBe('high'));
 
-    await choose(user, '目标类型', '工单');
+    await choose(user, 'Target type', 'Work item');
     await waitFor(() => expect(lastListParams().get('targetType')).toBe('workitem'));
 
-    await choose(user, '操作人类型', '数字员工');
+    await choose(user, 'Actor type', 'Agent');
     await waitFor(() => expect(lastListParams().get('actorType')).toBe('AGENT'));
 
-    await choose(user, '数字员工', '开发者');
+    await choose(user, 'Agent', 'Developer');
     await waitFor(() => expect(lastListParams().get('actorId')).toBe('7'));
 
     expect(container.querySelectorAll('.audit-filter.is-active').length).toBeGreaterThan(0);
 
-    await choose(user, '操作人类型', '系统');
+    await choose(user, 'Actor type', 'System');
     await waitFor(() => {
       expect(lastListParams().get('actorType')).toBe('SYSTEM');
       expect(lastListParams().get('actorId')).toBeNull();
       expect(countRequests[countRequests.length - 1].searchParams.get('actorType')).toBe('SYSTEM');
     });
-    expect(screen.queryByRole('combobox', { name: '数字员工' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Agent' })).toBeNull();
 
-    await choose(user, '操作人类型', '全部');
+    await choose(user, 'Actor type', 'All');
     await waitFor(() => expect(lastListParams().get('actorType')).toBeNull());
   }, 20000);
 
@@ -148,23 +148,23 @@ describe('AuditLogPage v2', () => {
     stubAudit([], 0);
     const user = userEvent.setup({ delay: null });
     renderPage();
-    await screen.findByText('当前筛选 0 条');
+    await screen.findByText('0 records in current filter');
 
-    await user.type(screen.getByPlaceholderText('搜索详情关键词'), ' 发布 ');
+    await user.type(screen.getByPlaceholderText('Search detail keywords'), ' release ');
 
-    await waitFor(() => expect(listRequests.some((url) => url.searchParams.get('keyword') === '发布')).toBe(true));
+    await waitFor(() => expect(listRequests.some((url) => url.searchParams.get('keyword') === 'release')).toBe(true));
     expect(listRequests.filter((url) => url.searchParams.has('keyword'))).toHaveLength(1);
     expect(lastListParams().get('page')).toBe('1');
   });
 
   it('reads deep-linked filters and shows the selected agent', async () => {
-    server.use(http.get('/api/agents', () => ok([{ id: 7, name: '开发者' }])));
+    server.use(http.get('/api/agents', () => ok([{ id: 7, name: 'Developer' }])));
     stubAudit([], 5);
     renderPage(['/audit-logs?actorType=AGENT&actorId=7&targetId=42&riskLevel=medium&module=SKILL&action=DELETE'
-      + '&targetType=workitem&keyword=%E5%8F%91%E5%B8%83'
+      + '&targetType=workitem&keyword=release'
       + '&startTime=2026-06-30T16:00:00.000Z&endTime=2026-07-02T15:59:59.999Z']);
 
-    expect(await screen.findByText('当前筛选 5 条')).toBeInTheDocument();
+    expect(await screen.findByText('5 records in current filter')).toBeInTheDocument();
     const params = listRequests[0].searchParams;
     expect(params.get('actorType')).toBe('AGENT');
     expect(params.get('actorId')).toBe('7');
@@ -173,22 +173,22 @@ describe('AuditLogPage v2', () => {
     expect(params.get('module')).toBe('SKILL');
     expect(params.get('action')).toBe('DELETE');
     expect(params.get('targetType')).toBe('workitem');
-    expect(params.get('keyword')).toBe('发布');
+    expect(params.get('keyword')).toBe('release');
     expect(params.get('startTime')).toBe('2026-06-30T16:00:00.000Z');
     expect(params.get('endTime')).toBe('2026-07-02T15:59:59.999Z');
 
-    expect(await screen.findByRole('combobox', { name: '数字员工' })).toBeInTheDocument();
-    expect(screen.getAllByText('开发者').length).toBeGreaterThan(0);
+    expect(await screen.findByRole('combobox', { name: 'Agent' })).toBeInTheDocument();
+    expect(screen.getAllByText('Developer').length).toBeGreaterThan(0);
   });
 
   it('maps a time preset to shanghai day bounds and clears it', async () => {
     stubAudit([], 0);
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText('当前筛选 0 条');
+    await screen.findByText('0 records in current filter');
 
-    await user.click(screen.getByPlaceholderText('开始日期'));
-    await user.click(await screen.findByText('近 7 天'));
+    await user.click(screen.getByPlaceholderText('Start date'));
+    await user.click(await screen.findByText('Last 7 days'));
 
     const expectedStart = new Date(`${dayjs().subtract(6, 'day').format('YYYY-MM-DD')}T00:00:00+08:00`).toISOString();
     const expectedEnd = new Date(`${dayjs().format('YYYY-MM-DD')}T23:59:59.999+08:00`).toISOString();
@@ -208,21 +208,21 @@ describe('AuditLogPage v2', () => {
     stubAudit([], 0);
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText('当前筛选 0 条');
+    await screen.findByText('0 records in current filter');
 
     const picker = document.querySelector('.audit-filter-bar .ant-picker') as HTMLElement;
     expect(picker).not.toBeNull();
     expect(picker.querySelectorAll('input[aria-expanded="false"]')).toHaveLength(2);
 
-    await user.click(screen.getByPlaceholderText('开始日期'));
-    await screen.findByText('近 7 天');
+    await user.click(screen.getByPlaceholderText('Start date'));
+    await screen.findByText('Last 7 days');
     await waitFor(() => expect(picker.querySelectorAll('input[aria-expanded="true"]')).toHaveLength(2));
     const dialog = document.querySelector('.ant-picker-dropdown [role="dialog"]');
     expect(dialog).not.toBeNull();
-    expect(dialog?.getAttribute('aria-label')).toBe('选择时间范围');
+    expect(dialog?.getAttribute('aria-label')).toBe('Choose time range');
 
-    await user.click(screen.getByText('近 7 天'));
-    await waitFor(() => expect(picker.querySelector('.ant-picker-clear')?.getAttribute('aria-label')).toBe('清除时间范围'));
+    await user.click(screen.getByText('Last 7 days'));
+    await waitFor(() => expect(picker.querySelector('.ant-picker-clear')?.getAttribute('aria-label')).toBe('Clear time range'));
     expect(picker.querySelector('.ant-picker-clear')?.getAttribute('role')).toBe('button');
   });
 
@@ -260,11 +260,11 @@ describe('AuditLogPage v2', () => {
     expect(screen.getByText('LEGACY')).toBeInTheDocument();
     expect(screen.getByText('custom_target')).toBeInTheDocument();
     expect(screen.getByText('plain detail')).toBeInTheDocument();
-    expect(screen.getByText('低危')).toBeInTheDocument();
+    expect(screen.getByText('Low')).toBeInTheDocument();
     expect(screen.getByText('#3')).toBeInTheDocument();
     expect(screen.getAllByText('HUMAN')).toHaveLength(2);
     expect(screen.getAllByText('-').length).toBeGreaterThanOrEqual(3);
-    expect(screen.getByText('message: 删除工单 aone#123')).toBeInTheDocument();
+    expect(screen.getByText('message: Deleted work item aone#123')).toBeInTheDocument();
     expect(container.querySelectorAll('.audit-detail-link')).toHaveLength(0);
 
     const user = userEvent.setup();
@@ -287,16 +287,16 @@ describe('AuditLogPage v2', () => {
     );
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText('张三');
+    await screen.findByText('Zhang San');
 
-    await choose(user, '模块', '技能');
+    await choose(user, 'Module', 'Skill');
     await waitFor(() => expect(calls).toBe(2));
-    expect(screen.getByText('张三')).toBeInTheDocument();
-    expect(screen.queryByRole('status', { name: '加载审计日志' })).toBeNull();
+    expect(screen.getByText('Zhang San')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Loading audit logs' })).toBeNull();
 
     finish();
     await act(async () => { await Promise.resolve(); });
-    await waitFor(() => expect(screen.getByText('张三')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Zhang San')).toBeInTheDocument());
   });
 
   it('shows a skeleton while the first page is pending', async () => {
@@ -308,10 +308,10 @@ describe('AuditLogPage v2', () => {
     );
     renderPage();
 
-    expect(await screen.findByRole('status', { name: '加载审计日志' })).toBeInTheDocument();
+    expect(await screen.findByRole('status', { name: 'Loading audit logs' })).toBeInTheDocument();
     finish();
-    expect(await screen.findByText('当前筛选下暂无审计记录')).toBeInTheDocument();
-    expect(screen.queryByRole('status', { name: '加载审计日志' })).toBeNull();
+    expect(await screen.findByText('No audit records under current filters')).toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Loading audit logs' })).toBeNull();
   });
 
   it('surfaces list failures and resets every filter', async () => {
@@ -320,31 +320,31 @@ describe('AuditLogPage v2', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByText('审计日志加载失败，请稍后重试')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load audit logs. Please try again later')).toBeInTheDocument();
 
     server.use(http.get('/api/audit-logs', ({ request }) => {
       listRequests.push(new URL(request.url));
       return ok([]);
     }));
-    await user.click(screen.getByRole('combobox', { name: '模块' }));
-    await user.click(await screen.findByText('技能'));
-    await user.type(screen.getByPlaceholderText('搜索详情关键词'), 'abc');
+    await user.click(screen.getByRole('combobox', { name: 'Module' }));
+    await user.click(await screen.findByText('Skill'));
+    await user.type(screen.getByPlaceholderText('Search detail keywords'), 'abc');
     await waitFor(() => expect(lastListParams().get('module')).toBe('SKILL'));
 
-    await user.click(screen.getByRole('button', { name: '重置筛选' }));
+    await user.click(screen.getByRole('button', { name: 'Reset filters' }));
     await waitFor(() => {
       expect(lastListParams().get('module')).toBeNull();
       expect(lastListParams().get('keyword')).toBeNull();
     });
-    expect(screen.getByPlaceholderText('搜索详情关键词')).toHaveValue('');
-    await waitFor(() => expect(screen.queryByText('审计日志加载失败，请稍后重试')).toBeNull());
+    expect(screen.getByPlaceholderText('Search detail keywords')).toHaveValue('');
+    await waitFor(() => expect(screen.queryByText('Failed to load audit logs. Please try again later')).toBeNull());
   });
 
   it('paginates the list', async () => {
     stubAudit([baseLog()], 23);
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText('当前筛选 23 条');
+    await screen.findByText('23 records in current filter');
 
     await user.click(screen.getByTitle('2'));
     await waitFor(() => expect(lastListParams().get('page')).toBe('2'));
@@ -359,8 +359,8 @@ describe('AuditLogPage v2', () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByRole('button', { name: /搜\s*索/ })).toBeInTheDocument();
-    expect(screen.queryByText(/当前筛选/)).toBeNull();
+    expect(await screen.findByRole('button', { name: /Search/ })).toBeInTheDocument();
+    expect(screen.queryByText(/in current filter/)).toBeNull();
     await waitFor(() => expect(lastListParams().get('actorType')).toBe('HUMAN'));
   });
 });

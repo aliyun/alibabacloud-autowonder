@@ -61,9 +61,9 @@ function conversation(
 }
 
 interface MockOptions {
-  /** 小队成员；空数组表示该数字人不属于任何小队。 */
+  /** Squad members; an empty array means the agent belongs to no squad. */
   members?: Array<{ agentId: number; agentName: string }>;
-  /** 指定数字人名下的会话列表。 */
+  /** Conversation list under the given agent. */
   conversations?: ClarificationConversation[];
 }
 
@@ -72,7 +72,7 @@ function mockSquadsAndConversations(options: MockOptions = {}) {
   const list = options.conversations ?? [];
   server.use(
     http.get('/api/squads', () => ok({
-      list: [{ id: 9, name: '交付小队', description: '', memberCount: members.length, gmtCreate: '' }],
+      list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: members.length, gmtCreate: '' }],
       total: 1,
       pageNum: 1,
       pageSize: 100,
@@ -92,8 +92,8 @@ function mockSquadsAndConversations(options: MockOptions = {}) {
 }
 
 /**
- * /latest 必须最后注册：`:conversationId` 详情 handler 也会匹配 `latest`，
- * 而 MSW 运行时 handler 后注册者优先。
+ * /latest must be registered last: the `:conversationId` detail handler also matches `latest`,
+ * and MSW runtime handlers give priority to later registrations.
  */
 function mockLatest(data: Partial<ClarificationConversation> | null) {
   server.use(http.get(LATEST_CLARIFICATION_PATH, () => latestConversationResponse(data)));
@@ -108,14 +108,14 @@ function renderPanel() {
   );
 }
 
-describe('WorkitemClarificationPanel 默认打开最近一次会话（工单 57463）', () => {
+describe('WorkitemClarificationPanel opens the latest conversation by default (Work item 57463)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     realtime.callback = null;
   });
 
   it('AC-1/AC-8: opens the latest conversation without ever showing the selection screen', async () => {
-    const latest = conversation(7, 42, '最近一次会话内容');
+    const latest = conversation(7, 42, 'Latest conversation content');
     mockSquadsAndConversations({ conversations: [latest] });
     let releaseLatest!: () => void;
     const gate = new Promise<void>((resolve) => { releaseLatest = resolve; });
@@ -125,20 +125,20 @@ describe('WorkitemClarificationPanel 默认打开最近一次会话（工单 574
     }));
 
     renderPanel();
-    // 静默等待最近会话，不渲染选人页或正常加载提示。
+    // Silently wait for the latest conversation; do not render the picker page or the normal loading hint.
     expect(screen.getByTestId('clarification-latest-loading')).toBeInTheDocument();
     expect(screen.getByTestId('clarification-latest-loading')).toBeEmptyDOMElement();
-    expect(screen.queryByText('选择小队和数字员工')).toBeNull();
+    expect(screen.queryByText('Select a squad and agent')).toBeNull();
 
     releaseLatest();
 
-    expect(await screen.findByText('最近一次会话内容')).toBeInTheDocument();
-    expect(screen.queryByText('选择小队和数字员工')).toBeNull();
+    expect(await screen.findByText('Latest conversation content')).toBeInTheDocument();
+    expect(screen.queryByText('Select a squad and agent')).toBeNull();
     expect(screen.queryByTestId('clarification-latest-loading')).toBeNull();
   });
 
   it('AC-4: opens the conversation even when its agent no longer belongs to any squad', async () => {
-    const latest = conversation(7, 99, '离职数字人的历史会话');
+    const latest = conversation(7, 99, 'Historical conversation of a departed agent');
     let createCalls = 0;
     mockSquadsAndConversations({ members: [], conversations: [latest] });
     server.use(http.post('/api/workitems/:workitemId/clarification-conversations', () => {
@@ -149,16 +149,16 @@ describe('WorkitemClarificationPanel 默认打开最近一次会话（工单 574
 
     renderPanel();
 
-    expect(await screen.findByText('离职数字人的历史会话')).toBeInTheDocument();
-    // 会话回来了就不该再自动创建；小队归属查不到只占位，不伪造预填。
+    expect(await screen.findByText('Historical conversation of a departed agent')).toBeInTheDocument();
+    // Once the conversation is back there must be no auto-create; a missing squad membership only gets a placeholder, never a fabricated prefill.
     expect(createCalls).toBe(0);
     expect(readClarificationPrefill('100')).toBeNull();
-    expect(screen.getByRole('button', { name: '切换数字员工' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Switch agent' })).toBeInTheDocument();
   });
 
   it('AC-5: falls back to the local prefill and auto-creates when the workitem has no conversation', async () => {
     writeClarificationPrefill('100', { squadId: 9, agentId: 42 });
-    const created = conversation(5, 42, '自动创建的会话');
+    const created = conversation(5, 42, 'Auto-created conversation');
     let createCalls = 0;
     mockSquadsAndConversations({ conversations: [] });
     server.use(
@@ -174,7 +174,7 @@ describe('WorkitemClarificationPanel 默认打开最近一次会话（工单 574
 
     renderPanel();
 
-    expect(await screen.findByText('自动创建的会话')).toBeInTheDocument();
+    expect(await screen.findByText('Auto-created conversation')).toBeInTheDocument();
     expect(createCalls).toBe(1);
   });
 
@@ -184,14 +184,14 @@ describe('WorkitemClarificationPanel 默认打开最近一次会话（工单 574
 
     renderPanel();
 
-    expect(await screen.findByText('选择小队和数字员工')).toBeInTheDocument();
+    expect(await screen.findByText('Select a squad and agent')).toBeInTheDocument();
     expect(screen.queryByTestId('clarification-latest-loading')).toBeNull();
-    // 静默降级：不把查询失败暴露成错误提示。
+    // Silent degradation: do not expose the query failure as an error message.
     expect(screen.queryByText('latest failed')).toBeNull();
   });
 
   it('AC-10: a late result never overrides the user switching agents during resolution', async () => {
-    const latest = conversation(7, 99, '迟到的历史会话');
+    const latest = conversation(7, 99, 'Late-arriving historical conversation');
     mockSquadsAndConversations({ conversations: [latest] });
     let releaseLatest!: () => void;
     const gate = new Promise<void>((resolve) => { releaseLatest = resolve; });
@@ -201,45 +201,45 @@ describe('WorkitemClarificationPanel 默认打开最近一次会话（工单 574
     }));
 
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: '切换数字员工' }));
-    expect(await screen.findByText('选择小队和数字员工')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Switch agent' }));
+    expect(await screen.findByText('Select a squad and agent')).toBeInTheDocument();
 
     releaseLatest();
 
-    // 迟到的结果落在「用户已接管」之后：必须被忽略。
+    // The late result lands after "the user has taken over": it must be ignored.
     await waitFor(() => expect(screen.queryByTestId('clarification-latest-loading')).toBeNull());
-    expect(screen.queryByText('迟到的历史会话')).toBeNull();
-    expect(screen.getByText('选择小队和数字员工')).toBeInTheDocument();
+    expect(screen.queryByText('Late-arriving historical conversation')).toBeNull();
+    expect(screen.getByText('Select a squad and agent')).toBeInTheDocument();
   });
 
   it('AC-3: falls back to the first list item when the resolved conversation is gone', async () => {
-    // 服务端解析出 7，但列表里只剩 8（并发删除后重新拉取）：不能把用户钉在空会话上。
-    mockSquadsAndConversations({ conversations: [conversation(8, 42, '列表首项会话')] });
-    mockLatest(conversation(7, 42, '已消失的会话'));
+    // The server resolved 7, but the list only has 8 left (refetched after a concurrent delete): do not pin the user to an empty conversation.
+    mockSquadsAndConversations({ conversations: [conversation(8, 42, 'First list item conversation')] });
+    mockLatest(conversation(7, 42, 'Vanished conversation'));
 
     renderPanel();
 
-    expect(await screen.findByText('列表首项会话')).toBeInTheDocument();
-    expect(screen.queryByText('已消失的会话')).toBeNull();
+    expect(await screen.findByText('First list item conversation')).toBeInTheDocument();
+    expect(screen.queryByText('Vanished conversation')).toBeNull();
   });
 
   it('AC-13: writes the resolved squad back to the prefill for delivery', async () => {
-    const latest = conversation(7, 42, '最近一次会话内容');
+    const latest = conversation(7, 42, 'Latest conversation content');
     mockSquadsAndConversations({ conversations: [latest] });
     mockLatest(latest);
 
     renderPanel();
 
-    expect(await screen.findByText('最近一次会话内容')).toBeInTheDocument();
+    expect(await screen.findByText('Latest conversation content')).toBeInTheDocument();
     await waitFor(() => {
       expect(readClarificationPrefill('100')).toMatchObject({ squadId: 9, agentId: 42 });
     });
   });
 
-  /** CR N-1：/latest 之后的重新取数（窗口聚焦、缓存失效）不能把用户下拉改选的会话顶回最新。 */
+  /** CR N-1: refetches after /latest (window focus, cache invalidation) must not pull the user off the conversation picked from the dropdown back to the latest. */
   it('N-1: a later latest refetch never pulls the user back off a picked conversation', async () => {
-    const latest = conversation(7, 42, '最近一次会话内容');
-    const picked = conversation(8, 42, '用户下拉改选的会话');
+    const latest = conversation(7, 42, 'Latest conversation content');
+    const picked = conversation(8, 42, 'Conversation picked from the dropdown');
     mockSquadsAndConversations({ conversations: [latest, picked] });
 
     let payload: ClarificationConversation | null = latest;
@@ -252,24 +252,24 @@ describe('WorkitemClarificationPanel 默认打开最近一次会话（工单 574
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText('最近一次会话内容')).toBeInTheDocument();
+    expect(await screen.findByText('Latest conversation content')).toBeInTheDocument();
 
     const selector = screen.getByTestId('clarification-conversation-select');
     fireEvent.mouseDown(within(selector).getByRole('combobox'));
-    fireEvent.click(await screen.findByText(/会话 #8/));
-    expect(await screen.findByText('用户下拉改选的会话')).toBeInTheDocument();
+    fireEvent.click(await screen.findByText(/Conversation #8/));
+    expect(await screen.findByText('Conversation picked from the dropdown')).toBeInTheDocument();
 
-    // 服务端记录变化 + 后台重新取数：落定只做一次，用户已选会话不得被顶回。
-    payload = conversation(9, 42, '后台重新取数的最新会话');
+    // Server record changes + background refetch: settling happens only once; the conversation the user picked must not be overridden.
+    payload = conversation(9, 42, 'Latest conversation from a background refetch');
     await act(async () => {
       await queryClient.refetchQueries({
         queryKey: ['workitem', '100', 'clarification-latest-conversation'],
       });
     });
 
-    await waitFor(() => expect(screen.getByText('用户下拉改选的会话')).toBeInTheDocument());
-    expect(screen.queryByText('后台重新取数的最新会话')).toBeNull();
-    expect(screen.getByTestId('clarification-conversation-select')).toHaveTextContent('会话 #8');
+    await waitFor(() => expect(screen.getByText('Conversation picked from the dropdown')).toBeInTheDocument());
+    expect(screen.queryByText('Latest conversation from a background refetch')).toBeNull();
+    expect(screen.getByTestId('clarification-conversation-select')).toHaveTextContent('Conversation #8');
   });
 
   it('AC-8: silently opens the latest conversation in both locales', async () => {

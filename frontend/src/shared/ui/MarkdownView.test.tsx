@@ -35,16 +35,16 @@ describe('MarkdownView', () => {
   it('ignores null member names when highlighting mentions', () => {
     render(
       <MarkdownView
-        content="请 @有效成员 处理"
-        mentionNames={[null, undefined, '  有效成员  ']}
+        content="Please ask @Valid Member to handle it"
+        mentionNames={[null, undefined, '  Valid Member  ']}
       />,
     );
 
-    expect(screen.getByText('@有效成员')).toBeInTheDocument();
+    expect(screen.getByText('@Valid Member')).toBeInTheDocument();
   });
 
   it('renders an explicit warning in bold red while sanitizing authored styles', () => {
-    const reminder = '运行 start 前，请先停止前置引导中手动启动的 Chief 等执行器进程，再由统一脚本启动，避免同一执行器重复连接。';
+    const reminder = 'Before running start, stop executor processes such as Chief that were launched manually during the earlier guide, then launch via the unified script to avoid duplicate connections from the same executor.';
     render(<MarkdownView content={`<span data-type="warning" style="position:fixed" onclick="alert(1)">${reminder}</span>`} />);
     const warning = screen.getByText(reminder);
     expect(warning.tagName).toBe('STRONG');
@@ -56,11 +56,11 @@ describe('MarkdownView', () => {
   it('renders sanitized Aone html as readable rich text', () => {
     render(
       <MarkdownView
-        content={'<article class="4ever-article"><p style="text-align:left"><span data-type="text">资源用例链接：</span><a href="https://api.example.com/#/autotest?groupId=1&amp;quickItem=released" onclick="alert(1)" target="_blank" rel="noopener noreferrer"><span data-type="text">https://api.example.com/#/autotest?groupId=1&amp;quickItem=released</span></a></p></article>'}
+        content={'<article class="4ever-article"><p style="text-align:left"><span data-type="text">Resource use-case link: </span><a href="https://api.example.com/#/autotest?groupId=1&amp;quickItem=released" onclick="alert(1)" target="_blank" rel="noopener noreferrer"><span data-type="text">https://api.example.com/#/autotest?groupId=1&amp;quickItem=released</span></a></p></article>'}
       />,
     );
 
-    expect(screen.getByText('资源用例链接：')).toBeInTheDocument();
+    expect(screen.getByText('Resource use-case link:')).toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'https://api.example.com/#/autotest?groupId=1&quickItem=released' });
     expect(link).toHaveAttribute('href', 'https://api.example.com/#/autotest?groupId=1&quickItem=released');
     expect(link).toHaveAttribute('target', '_blank');
@@ -109,13 +109,13 @@ describe('MarkdownView', () => {
     render(
       <MarkdownView
         content={[
-          '[文档](https://example.com/doc)',
+          '[Document](https://example.com/doc)',
           '',
           'https://example.com/bare',
           '',
-          '[站内](/workitems/56329)',
+          '[In-app](/workitems/56329)',
           '',
-          '[邮件](mailto:dev@example.com)',
+          '[Email](mailto:dev@example.com)',
           '',
           '<a href="https://api.aliyun-inc.com/#/autotest?groupId=1&amp;quickItem=released" target="_blank" rel="noopener noreferrer">Aone</a>',
         ].join('\n')}
@@ -135,13 +135,13 @@ describe('MarkdownView', () => {
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
-    expect(screen.getByRole('link', { name: '文档' })).toHaveTextContent('文档');
+    expect(screen.getByRole('link', { name: 'Document' })).toHaveTextContent('Document');
   });
 
   it('normalizes an explicit non-blank target on raw html links to a new tab', () => {
-    render(<MarkdownView content={'<a href="https://example.com/doc" target="_self">文档</a>'} />);
+    render(<MarkdownView content={'<a href="https://example.com/doc" target="_self">Document</a>'} />);
 
-    const link = screen.getByRole('link', { name: '文档' });
+    const link = screen.getByRole('link', { name: 'Document' });
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(link).toHaveAttribute('href', 'https://example.com/doc');
@@ -169,7 +169,7 @@ describe('MarkdownView', () => {
 
     const pre = container.querySelector('pre');
     expect(pre).not.toBeNull();
-    // jsdom 的 computed style 会省略默认值，直接断言内联声明
+    // jsdom's computed style omits default values; assert the inline declarations directly
     expect(pre).toHaveStyle({ overflowX: 'auto', maxWidth: '100%' });
     expect(pre).toHaveTextContent('MCP error -32602');
   });
@@ -178,19 +178,19 @@ describe('MarkdownView', () => {
     const { container } = render(
       <MarkdownView
         content={[
-          '工单详情页面中，工单正文部分情况会超出正文区域到右侧',
+          'On the work item detail page, the work item body sometimes overflows the body area to the right',
           '',
           '```',
           'autowonder_get_workitem (autowonder MCP Server)',
           'failed',
-          '输出',
+          'Output',
           "MCP error -32602: Structured content does not match the tool's output schema: data/assigneeName must be string, data/assigneeDisplayName must be string",
           '```',
         ].join('\n')}
       />,
     );
 
-    expect(container).toHaveTextContent('工单详情页面中，工单正文部分情况会超出正文区域到右侧');
+    expect(container).toHaveTextContent('On the work item detail page, the work item body sometimes overflows the body area to the right');
     const pre = container.querySelector('pre');
     expect(pre).not.toBeNull();
     expect(pre).toHaveStyle({ overflowX: 'auto', maxWidth: '100%' });
@@ -205,7 +205,7 @@ describe('MarkdownView', () => {
           'a'.repeat(200),
           '```',
           '',
-          '中间正文段落',
+          'Middle body paragraph',
           '',
           '```json',
           `{"key":"${'v'.repeat(200)}"}`,
@@ -217,12 +217,12 @@ describe('MarkdownView', () => {
     const pres = container.querySelectorAll('pre');
     expect(pres).toHaveLength(2);
     pres.forEach((pre) => expect(pre).toHaveStyle({ overflowX: 'auto', maxWidth: '100%' }));
-    expect(container).toHaveTextContent('中间正文段落');
+    expect(container).toHaveTextContent('Middle body paragraph');
   });
 
   it('does not pull inline code into the pre containment', () => {
     const { container } = render(
-      <MarkdownView content={'正文里的 `inline-code` 不该被当成代码块'} />,
+      <MarkdownView content={'The `inline-code` in the body should not be treated as a code block'} />,
     );
 
     expect(container.querySelector('pre')).toBeNull();
@@ -251,30 +251,30 @@ describe('MarkdownView', () => {
     expect(pre).not.toBeNull();
     expect(pre).toHaveStyle({ overflowX: 'auto', maxWidth: '100%' });
     expect(pre).toHaveTextContent('artifacts/output/deliverables/report.md');
-    expect(screen.queryByRole('button', { name: /打开产物/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open artifact/ })).not.toBeInTheDocument();
   });
 
   it('forces normal white-space so an inherited pre-wrap parent cannot create blank line gaps', () => {
     const { container } = render(
       <div style={{ whiteSpace: 'pre-wrap' }}>
-        <MarkdownView content={'段落一：目标明确。\n\n段落二：范围收敛。'} />
+        <MarkdownView content={'Paragraph one: the goal is clear.\n\nParagraph two: the scope is converged.'} />
       </div>,
     );
 
-    // container 本身是 div，需多下钻一层才是 MarkdownView 根节点
+    // The container itself is a div; drill down one more level to reach the MarkdownView root node
     const mdRoot = container.querySelector('div > div > div');
     expect(mdRoot).not.toBeNull();
-    // jsdom 的 computed style 会省略默认值，直接断言内联声明
+    // jsdom's computed style omits default values; assert the inline declarations directly
     expect((mdRoot as HTMLElement).style.whiteSpace).toBe('normal');
-    expect(screen.getByText(/段落一：目标明确。/)).toBeInTheDocument();
-    expect(screen.getByText(/段落二：范围收敛。/)).toBeInTheDocument();
+    expect(screen.getByText(/Paragraph one: the goal is clear./)).toBeInTheDocument();
+    expect(screen.getByText(/Paragraph two: the scope is converged./)).toBeInTheDocument();
   });
 
   it('renders a matched artifact path as a clickable link', async () => {
     const onArtifactClick = vi.fn();
     render(
       <MarkdownView
-        content="证据：artifacts/output/deliverables/report.md"
+        content="Evidence: artifacts/output/deliverables/report.md"
         artifacts={[{
           id: 7,
           workitemId: 1,
@@ -288,7 +288,7 @@ describe('MarkdownView', () => {
       />,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: '打开产物 artifacts/output/deliverables/report.md' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open artifact artifacts/output/deliverables/report.md' }));
 
     expect(onArtifactClick).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
   });
@@ -297,7 +297,7 @@ describe('MarkdownView', () => {
     const onArtifactClick = vi.fn();
     render(
       <MarkdownView
-        content="测试报告：artifacts/input/teammates/测试工程师/artifacts/output/deliverables/step-400174-test-report.md"
+        content="Test report: artifacts/input/teammates/测试工程师/artifacts/output/deliverables/step-400174-test-report.md"
         artifacts={[
           {
             id: 26007,
@@ -323,7 +323,7 @@ describe('MarkdownView', () => {
     );
 
     await userEvent.click(screen.getByRole('button', {
-      name: '打开产物 artifacts/input/teammates/测试工程师/artifacts/output/deliverables/step-400174-test-report.md',
+      name: 'Open artifact artifacts/input/teammates/测试工程师/artifacts/output/deliverables/step-400174-test-report.md',
     }));
 
     expect(onArtifactClick).toHaveBeenCalledWith(expect.objectContaining({ id: 51432 }));
@@ -334,10 +334,10 @@ describe('MarkdownView', () => {
     render(
       <MarkdownView
         content={[
-          '## 证据',
-          '- 完成报告：`artifacts/output/deliverables/step-400176-completion-report.md`',
-          '- 部署核验：`artifacts/output/evidence/step-400175-aone-mix-capability-assessment.md`',
-          '- 测试报告：`artifacts/input/teammates/测试工程师/artifacts/output/deliverables/step-400174-test-report.md`',
+          '## Evidence',
+          '- Completion report: `artifacts/output/deliverables/step-400176-completion-report.md`',
+          '- Deployment verification: `artifacts/output/evidence/step-400175-aone-mix-capability-assessment.md`',
+          '- Test report: `artifacts/input/teammates/测试工程师/artifacts/output/deliverables/step-400174-test-report.md`',
         ].join('\n')}
         artifacts={[
           {
@@ -382,13 +382,13 @@ describe('MarkdownView', () => {
     );
 
     await userEvent.click(screen.getByRole('button', {
-      name: '打开产物 artifacts/output/deliverables/step-400176-completion-report.md',
+      name: 'Open artifact artifacts/output/deliverables/step-400176-completion-report.md',
     }));
     await userEvent.click(screen.getByRole('button', {
-      name: '打开产物 artifacts/output/evidence/step-400175-aone-mix-capability-assessment.md',
+      name: 'Open artifact artifacts/output/evidence/step-400175-aone-mix-capability-assessment.md',
     }));
     await userEvent.click(screen.getByRole('button', {
-      name: '打开产物 artifacts/input/teammates/测试工程师/artifacts/output/deliverables/step-400174-test-report.md',
+      name: 'Open artifact artifacts/input/teammates/测试工程师/artifacts/output/deliverables/step-400174-test-report.md',
     }));
 
     expect(onArtifactClick).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: 51418 }));
@@ -413,32 +413,32 @@ describe('MarkdownView', () => {
     );
 
     expect(screen.getByText('artifacts/output/deliverables/report.md')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /打开产物/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open artifact/ })).not.toBeInTheDocument();
   });
 
   it('renders gfm pipe tables as real tables', () => {
     const { container } = render(
       <MarkdownView
-        content={['| 列A | 列B |', '| --- | --- |', '| 值1 | 值2 |'].join('\n')}
+        content={['| Column A | Column B |', '| --- | --- |', '| Value 1 | Value 2 |'].join('\n')}
       />,
     );
 
     const table = container.querySelector('table');
     expect(table).not.toBeNull();
-    expect(screen.getAllByRole('columnheader').map((el) => el.textContent)).toEqual(['列A', '列B']);
-    expect(screen.getAllByRole('cell').map((el) => el.textContent)).toEqual(['值1', '值2']);
+    expect(screen.getAllByRole('columnheader').map((el) => el.textContent)).toEqual(['Column A', 'Column B']);
+    expect(screen.getAllByRole('cell').map((el) => el.textContent)).toEqual(['Value 1', 'Value 2']);
   });
 
   it('renders gfm strikethrough as del elements', () => {
-    const { container } = render(<MarkdownView content="~~已废弃~~方案" />);
+    const { container } = render(<MarkdownView content="~~Deprecated~~ plan" />);
 
     const del = container.querySelector('del');
     expect(del).not.toBeNull();
-    expect(del).toHaveTextContent('已废弃');
+    expect(del).toHaveTextContent('Deprecated');
   });
 
   it('renders task list checkboxes as read-only markdown', () => {
-    render(<MarkdownView content={'- [x] 完成\n- [ ] 待办'} />);
+    render(<MarkdownView content={'- [x] Done\n- [ ] To do'} />);
     const boxes = screen.getAllByRole('checkbox');
     expect(boxes).toHaveLength(2);
     expect(boxes[0]).toBeChecked();
@@ -447,16 +447,16 @@ describe('MarkdownView', () => {
   });
 
   it('keeps unmatched artifact-looking paths as plain text', () => {
-    render(<MarkdownView content="证据：artifacts/output/deliverables/missing.md" artifacts={[]} />);
+    render(<MarkdownView content="Evidence: artifacts/output/deliverables/missing.md" artifacts={[]} />);
 
     expect(screen.getByText(/artifacts\/output\/deliverables\/missing.md/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /打开产物/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Open artifact/ })).not.toBeInTheDocument();
   });
 
   it('does not link artifact-looking paths inside existing markdown links or urls', () => {
     const { container } = render(
       <MarkdownView
-        content={'[报告](artifacts/output/deliverables/report.md)\nhttps://example.com/deliverables/report.md\n证据：artifacts/output/deliverables/report.md'}
+        content={'[Report](artifacts/output/deliverables/report.md)\nhttps://example.com/deliverables/report.md\nEvidence: artifacts/output/deliverables/report.md'}
         artifacts={[{
           id: 7,
           workitemId: 1,
@@ -469,37 +469,37 @@ describe('MarkdownView', () => {
       />,
     );
 
-    expect(screen.getByRole('link', { name: '报告' })).toHaveAttribute('href', 'artifacts/output/deliverables/report.md');
+    expect(screen.getByRole('link', { name: 'Report' })).toHaveAttribute('href', 'artifacts/output/deliverables/report.md');
     expect(container).toHaveTextContent('https://example.com/deliverables/report.md');
-    expect(screen.getAllByRole('button', { name: /打开产物/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Open artifact/ })).toHaveLength(1);
   });
 
   it('skips null or undefined mention names instead of crashing render', () => {
     render(
       <MarkdownView
-        content="请 @张三 确认结论"
-        mentionNames={['张三', null, undefined, '   ']}
+        content="Please ask @Zhang San to confirm the conclusion"
+        mentionNames={['Zhang San', null, undefined, '   ']}
       />,
     );
 
-    const mention = screen.getByText('@张三');
+    const mention = screen.getByText('@Zhang San');
     expect(mention).toHaveAttribute('data-type', 'mention');
-    const html = renderToStaticMarkup(<MarkdownView content="请 @张三 确认结论" mentionNames={['张三']} />);
+    const html = renderToStaticMarkup(<MarkdownView content="Please ask @Zhang San to confirm the conclusion" mentionNames={['Zhang San']} />);
     expect(html).toContain('color:var(--aw-accent-text)');
     expect(html).toContain('background-color:rgba(var(--aw-accent-rgb),.10)');
-    expect(screen.getByText(/确认结论/)).toBeInTheDocument();
+    expect(screen.getByText(/confirm the conclusion/)).toBeInTheDocument();
   });
 
   it('renders without crashing when content is null', () => {
-    const { container } = render(<MarkdownView content={null as unknown as string} mentionNames={['张三']} />);
+    const { container } = render(<MarkdownView content={null as unknown as string} mentionNames={['Zhang San']} />);
     expect(container.firstElementChild).toBeInTheDocument();
   });
 
   describe('relative links', () => {
     it('hands resolvable relative links to the caller as in-app buttons', async () => {
       const open = vi.fn();
-      render(<MarkdownView content={'[发布规则](./project_release.md)'} resolveRelativeLink={() => open} />);
-      const button = screen.getByRole('button', { name: '发布规则' });
+      render(<MarkdownView content={'[Release rules](./project_release.md)'} resolveRelativeLink={() => open} />);
+      const button = screen.getByRole('button', { name: 'Release rules' });
       expect(button).toHaveClass('aw-markdown-relative-link');
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
       await userEvent.click(button);
@@ -508,18 +508,18 @@ describe('MarkdownView', () => {
 
     it('degrades unresolved relative links to plain text without navigation', () => {
       const { container } = render(
-        <MarkdownView content={'索引：[缺失文档](missing_note.md)'} resolveRelativeLink={() => null} />,
+        <MarkdownView content={'Index: [Missing document](missing_note.md)'} resolveRelativeLink={() => null} />,
       );
       const plain = container.querySelector('.aw-markdown-unresolved-link');
-      expect(plain).toHaveTextContent('缺失文档');
-      expect(screen.queryByRole('button', { name: '缺失文档' })).not.toBeInTheDocument();
+      expect(plain).toHaveTextContent('Missing document');
+      expect(screen.queryByRole('button', { name: 'Missing document' })).not.toBeInTheDocument();
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
     it('keeps absolute, hash and external links as new-tab anchors', () => {
       render(
         <MarkdownView
-          content={'[外链](https://example.com/spec) [站内](/workitems) [锚点](#section)'}
+          content={'[External](https://example.com/spec) [In-app](/workitems) [Anchor](#section)'}
           resolveRelativeLink={() => { throw new Error('must not resolve non-relative hrefs'); }}
         />,
       );
@@ -532,8 +532,8 @@ describe('MarkdownView', () => {
     });
 
     it('leaves every link untouched when the caller supplies no resolver', () => {
-      render(<MarkdownView content={'[发布规则](./project_release.md)'} />);
-      expect(screen.getByRole('link', { name: '发布规则' })).toHaveAttribute('href', './project_release.md');
+      render(<MarkdownView content={'[Release rules](./project_release.md)'} />);
+      expect(screen.getByRole('link', { name: 'Release rules' })).toHaveAttribute('href', './project_release.md');
     });
   });
 });

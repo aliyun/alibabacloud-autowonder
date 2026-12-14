@@ -25,24 +25,24 @@ export interface MarkdownComposerHandle {
 }
 
 interface MarkdownComposerProps {
-  /** Markdown 源文本（受控）。内部编辑 → onChange 回流；外部赋值（预填/清空）→ 同步进编辑器。 */
+  /** Markdown source text (controlled). Internal edits → flow back via onChange; external assignment (prefill/clear) → synced into the editor. */
   value: string;
   onChange: (markdown: string) => void;
-  /** 按当前发送方式偏好触发发送；是否真的发送由父级守卫（回复中/加载中等）。 */
+  /** Triggers send per the current send-mode preference; whether it actually sends is guarded by the parent (replying/loading, etc.). */
   onSendKey: () => void;
-  /** 粘贴/拖入的文件交给父级上传；剪贴板图片会先改成不重名的文件名。 */
+  /** Pasted/dropped files are handed to the parent for upload; clipboard images are first renamed to avoid duplicate names. */
   onFiles?: (files: File[], info?: { containsDirectory?: boolean }) => void;
   sendMode: SendMode;
   disabled?: boolean;
   placeholder?: string;
-  /** null = 自动高度（minRows 高度起步，maxHeight 封顶滚动）；数字 = 手动固定高。 */
+  /** null = auto height (starts at minRows height, scrolls capped at maxHeight); number = manually fixed height. */
   height: number | null;
   minHeight?: number;
   maxHeight?: number;
   handleRef?: React.MutableRefObject<MarkdownComposerHandle | null>;
 }
 
-/** 编辑器容器上暴露实例，测试用它驱动内容与断言，不必模拟真实击键。 */
+/** Exposes the instance on the editor container; tests use it to drive content and assert without simulating real keystrokes. */
 function useExposeEditor(rootRef: React.RefObject<HTMLDivElement | null>, editor: Editor | null) {
   useEffect(() => {
     const el = rootRef.current;
@@ -52,16 +52,16 @@ function useExposeEditor(rootRef: React.RefObject<HTMLDivElement | null>, editor
 }
 
 /**
- * 钉钉文档式的 Markdown「即输即渲染」编辑器：敲 `# `/`* `/`> `/``` 等
- * 立刻转成对应块级元素，`**粗体**`、`` `代码` `` 等行内语法在输入闭合时生效；
- * 粘贴的 Markdown 文本同样解析。文档模型与 Markdown 字符串双向同步
- * （tiptap-markdown），发送出去的仍是纯 Markdown 源文本。
+ * A DingTalk-doc-style Markdown "type-and-render" editor: typing `# `/`* `/`> `/``` etc.
+ * instantly converts to the corresponding block element; inline syntax like `**bold**` and `` `code` `` takes effect when the closing marker is typed;
+ * pasted Markdown text is parsed the same way. The document model and the Markdown string sync bidirectionally
+ * (tiptap-markdown); what gets sent is still pure Markdown source text.
  *
- * 发送键沿用既有偏好（sendMode）：
- * - shift-enter：Enter 换行（继续列表等结构），Shift+Enter 发送；
- * - enter：Enter 发送，Shift+Enter 换行；光标在列表项内时 Enter 保留默认行为
- *   （继续/退出列表），此时用发送按钮发送。
- * IME 组合期（isComposing）一律不当作发送。
+ * The send key follows the existing preference (sendMode):
+ * - shift-enter: Enter inserts a newline (continues lists and other structures), Shift+Enter sends;
+ * - enter: Enter sends, Shift+Enter inserts a newline; when the cursor is inside a list item, Enter keeps its default behavior
+ *   (continue/exit the list) — use the send button to send then.
+ * During IME composition (isComposing), a key is never treated as send.
  */
 export function MarkdownComposer({
   value,
@@ -83,7 +83,7 @@ export function MarkdownComposer({
   const editorRef = useRef<Editor | null>(null);
   const sendModeRef = useRef(sendMode);
   sendModeRef.current = sendMode;
-  // 编辑器只创建一次，粘贴/拖拽回调必须走 ref 才能拿到最新父级闭包。
+  // The editor is created only once; paste/drop callbacks must go through refs to see the latest parent closure.
   const onFilesRef = useRef(onFiles);
   onFilesRef.current = onFiles;
   const disabledRef = useRef(disabled);
@@ -126,7 +126,7 @@ export function MarkdownComposer({
         const files = filesFromClipboard(event.clipboardData);
         if (files.length === 0) return false;
         onFilesRef.current?.(files.map((file) => pastedFileForUpload(file)));
-        // 剪贴板同时带文本时照常插入文本；纯文件粘贴已提取，阻止编辑器插入空内容。
+        // When the clipboard also carries text, insert the text as usual; pure file pastes are already extracted, so block the editor from inserting empty content.
         return !event.clipboardData?.getData('text/plain');
       },
       handleDrop: (_view, event, _slice, moved) => {
@@ -139,8 +139,8 @@ export function MarkdownComposer({
       },
     },
     onUpdate: ({ editor: current, transaction }) => {
-      // setEditable 的 dispatch 未带 preventUpdate：disabled 切换（回复中/创建中）会以
-      // 旧内容触发一次 update，把刚被外部清空的草稿写回 state。这类「非内容变化」的事务跳过。
+      // setEditable's dispatch carries no preventUpdate: toggling disabled (replying/creating) fires
+      // one update with the old content, writing the just-externally-cleared draft back into state. Skip such "non-content-change" transactions.
       if (transaction.getMeta('preventUpdate') || !current.isEditable) return;
       const md = current.storage.markdown.getMarkdown();
       lastEmittedRef.current = md;
@@ -158,18 +158,18 @@ export function MarkdownComposer({
     editor.view.dispatch(editor.state.tr.setMeta('preventUpdate', true));
   }, [editor, placeholder]);
 
-  // 外部赋值同步：仅当 markdown 与编辑器当前序列化结果不一致时写回，
-  // 避免打字回流（onChange → value prop）造成光标重置。
+  // External assignment sync: write back only when markdown differs from the editor's current serialization,
+  // avoiding cursor resets caused by typing echo (onChange → value prop).
   useEffect(() => {
     if (!editor) return;
-    // value 就是编辑器刚发上来的值（lastEmitted）：说明这次重渲来自 onUpdate 回流，
-    // 而非外部赋值。此时即便 getMarkdown() 与 value 有瞬时不一致（序列化时点差异），
-    // 也绝不能把编辑器写回旧值——那会与 onUpdate 形成回写循环，把刚清空的输入复活。
+    // value is exactly what the editor just emitted (lastEmitted): this re-render comes from the onUpdate echo,
+    // not an external assignment. Even if getMarkdown() and value momentarily disagree (serialization timing),
+    // never write the editor back to the old value — that would form a write-back loop with onUpdate and revive the just-cleared input.
     if (value === lastEmittedRef.current) return;
     if (value === editor.storage.markdown.getMarkdown()) return;
-    // setContent 不触发 onUpdate（emitUpdate=false），lastEmitted 不会自行前进；
-    // 外部赋值若不记账，发送后清空（value 回到上上次的外部值 ''）会被首个
-    // 判定误认成回流而跳过，预填的提示语就留在编辑器里发不出去也不消失。
+    // setContent does not trigger onUpdate (emitUpdate=false), so lastEmitted does not advance on its own;
+    // if external assignments are not recorded, the post-send clear (value back to the previous external value '')
+    // would be mistaken for an echo by the first check and skipped, leaving the prefilled hint stuck in the editor — neither sent nor gone.
     lastEmittedRef.current = value;
     editor.commands.setContent(value, false);
   }, [editor, value]);
@@ -192,7 +192,7 @@ export function MarkdownComposer({
 
   const sendGuard = (e: React.KeyboardEvent) => {
     if (e.nativeEvent.isComposing) return;
-    // 回车发送模式下，光标在列表项内时回车保留「继续/退出列表」的编辑行为
+    // In enter-to-send mode, when the cursor is inside a list item, Enter keeps the "continue/exit list" editing behavior
     if (sendModeRef.current === 'enter' && e.key === 'Enter' && !e.shiftKey
         && selectionInListItem(editor)) {
       return;
@@ -214,15 +214,15 @@ export function MarkdownComposer({
           editor?.view.focus();
         }
       }}
-      // capture 阶段拦截发送键，抢在 ProseMirror keymap 之前
+      // Intercept the send key in the capture phase, ahead of the ProseMirror keymap
       onKeyDownCapture={sendGuard}
       style={height == null
         ? { minHeight, maxHeight: maxHeight ?? undefined, overflowY: 'auto' }
         : { height, overflowY: 'auto' }}
     >
-      {/* 隐藏镜像 textarea：仅承载 placeholder/value/disabled 语义供测试断言
-          （findByPlaceholderText / toHaveValue / toBeDisabled / fireEvent.change），
-          同时兜底无障碍与表单语义。不可聚焦、不参与布局。 */}
+      {/* Hidden mirror textarea: only carries placeholder/value/disabled semantics for test assertions
+          (findByPlaceholderText / toHaveValue / toBeDisabled / fireEvent.change),
+          and doubles as an accessibility and form-semantics fallback. Not focusable, takes no layout. */}
       <textarea
         data-testid="clarification-composer-mirror"
         aria-hidden="true"

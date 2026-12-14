@@ -57,7 +57,7 @@ describe('buildVersionDiff', () => {
       responsibilities: 'agent line',
       repoPerms: [{ repoId: 7, repoName: 'auto-wonder', permLevel: 'READ', allowedBranchPatterns: [] }],
       skills: [{ skillId: 3, skillName: 'reviewer' }],
-      memoryRefs: [{ memoryId: 9, source: 'DIRECT', title: '发布规范' }],
+      memoryRefs: [{ memoryId: 9, source: 'DIRECT', title: 'Release guidelines' }],
       environmentVariables: [{ id: 4, name: 'TOKEN', description: 'token', value: '**' }],
     }));
 
@@ -148,14 +148,14 @@ describe('buildVersionDiff', () => {
     const target = version({
       memoryRefs: [
         { memoryId: 5, source: 'SQUAD_IMPORT', title: null },
-        { memoryId: 6, source: 'DIRECT', title: '发布规范' },
+        { memoryId: 6, source: 'DIRECT', title: 'Release guidelines' },
       ],
     });
 
     const memories = groupOf(buildVersionDiff(null, target), 'memoryRefs').memories ?? [];
 
     expect(memories[0]).toMatchObject({ memoryId: 5, autoImported: true, title: null });
-    expect(memories[1]).toMatchObject({ memoryId: 6, autoImported: false, title: '发布规范' });
+    expect(memories[1]).toMatchObject({ memoryId: 6, autoImported: false, title: 'Release guidelines' });
   });
 
   it('detects removed memory references', () => {

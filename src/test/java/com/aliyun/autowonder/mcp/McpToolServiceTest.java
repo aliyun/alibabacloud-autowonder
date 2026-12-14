@@ -224,7 +224,7 @@ class McpToolServiceTest {
                 new ExecutorLaunchOptionsService(providerModelCatalogService));
         executorLaunchConfigService = mock(ExecutorLaunchConfigService.class);
         ReflectionTestUtils.setField(service, "executorLaunchConfigService", executorLaunchConfigService);
-        // 命令生成只读数据库配置，所以生成器必须拿到执行器与启动配置两个依赖
+        // Command generation only reads the database config, so the generator must receive both the executor and launch-config dependencies
         ReflectionTestUtils.setField(service, "executorLaunchCommandService",
                 new ExecutorLaunchCommandService(launchBrandingService, executorService,
                         executorLaunchConfigService));
@@ -478,7 +478,7 @@ class McpToolServiceTest {
     void traceDetailReadsReturnOriginalPayloadsAndMissingArtifactErrors() {
         when(dispatchDao.findById(10490L)).thenReturn(dispatch(10490L, WORKSPACE_ID, 99L, 40014L));
         var turn = new RuntimeTraceVO.Turn();
-        turn.setOutput("完整回复");
+        turn.setOutput("Full reply");
         var observation = new RuntimeTraceVO.Observation();
         observation.setInput(Map.of("command", "git status"));
         observation.setOutput("clean");
@@ -941,8 +941,8 @@ class McpToolServiceTest {
                         .map(McpToolVO::getName)
                         .collect(java.util.stream.Collectors.toSet());
 
-        // 执行器运维工具随角色只读域治理（READ_WRITE）；令牌与启动命令携带凭证语义，仍要求 ADMIN；
-        // 项目分类维护要求 ADMIN。
+        // Executor operations tools follow the role's read-only domain governance (READ_WRITE); tokens and launch commands carry credential semantics and still require ADMIN;
+        // project category maintenance requires ADMIN.
         Set<String> adminOnlyTools = Set.of(
                 "autowonder.list_task_data", "autowonder.put_task_data",
                 "autowonder.list_workitem_executions",
@@ -1118,8 +1118,8 @@ class McpToolServiceTest {
         when(workspaceService.activeAccessLevel(WORKSPACE_ID, USER_ID)).thenReturn(WorkspaceAccessLevel.ADMIN);
         var existing = new com.aliyun.autowonder.skill.dto.SkillVO();
         existing.setId(777L);
-        existing.setName("AutoWonder 工作空间初始化");
-        when(skillService.findByTypeAndName(WORKSPACE_ID, "SKILL", "AutoWonder 工作空间初始化"))
+        existing.setName("AutoWonder Workspace Initialization");
+        when(skillService.findByTypeAndName(WORKSPACE_ID, "SKILL", "AutoWonder Workspace Initialization"))
                 .thenReturn(existing);
         var conversation = new McpAccessTokenService.Principal(WORKSPACE_ID, USER_ID, 88L,
                 WorkspaceAccessLevel.ADMIN, McpAccessTokenService.CredentialType.CONVERSATION);
@@ -1140,7 +1140,7 @@ class McpToolServiceTest {
         var existing = new com.aliyun.autowonder.skill.dto.SkillVO();
         existing.setId(779L);
         existing.setName("initialize-autowonder-workspace");
-        // 包安装后的记录名取自 SKILL.md 清单，按目录 id 才能命中
+        // After a package install the record name comes from the SKILL.md manifest; only the catalog id can match it
         when(skillService.findByTypeAndName(WORKSPACE_ID, "SKILL", "initialize-autowonder-workspace"))
                 .thenReturn(existing);
         var conversation = new McpAccessTokenService.Principal(WORKSPACE_ID, USER_ID, 88L,
@@ -1162,10 +1162,10 @@ class McpToolServiceTest {
         when(workspaceService.activeAccessLevel(WORKSPACE_ID, USER_ID)).thenReturn(WorkspaceAccessLevel.ADMIN);
         var legacy = new com.aliyun.autowonder.skill.dto.SkillVO();
         legacy.setId(776L);
-        legacy.setName("AutoWonder 工作空间初始化");
+        legacy.setName("AutoWonder Workspace Initialization");
         legacy.setType(PlatformSkillCatalog.LEGACY_PLATFORM_SKILL_TYPE);
         when(skillService.findByTypeAndName(WORKSPACE_ID, PlatformSkillCatalog.LEGACY_PLATFORM_SKILL_TYPE,
-                "AutoWonder 工作空间初始化")).thenReturn(legacy);
+                "AutoWonder Workspace Initialization")).thenReturn(legacy);
         var conversation = new McpAccessTokenService.Principal(WORKSPACE_ID, USER_ID, 88L,
                 WorkspaceAccessLevel.ADMIN, McpAccessTokenService.CredentialType.CONVERSATION);
 
@@ -1721,7 +1721,7 @@ class McpToolServiceTest {
                 "conversationId", "status", "executorOnline", "turnSubmitted")));
         assertEquals(List.of("string", "null"), property(output, "agentName").get("type"));
 
-        // 写工具：只读成员在参数校验前就被拒绝，不能借空参数走到服务层。
+        // Write tools: read-only members are rejected before argument validation; empty arguments must not reach the service layer.
         assertEquals("10403", assertThrows(BizException.class, () -> call(
                 principal(WorkspaceAccessLevel.READ_ONLY), "autowonder.start_workitem_clarification",
                 Map.of("id", 501L, "agentId", 5L))).getCode());
@@ -1864,7 +1864,7 @@ class McpToolServiceTest {
                 argThat(type -> type != McpAccessTokenService.CredentialType.LONG_LIVED),
                 anyLong(), anyLong()))
                 .thenThrow(new BizException(ErrorCode.NO_PERMISSION,
-                        "仅长期个人 MCP 凭证可以签发上传令牌"));
+                        "Only long-lived personal MCP credentials can mint upload tokens"));
 
         for (McpAccessTokenService.Principal caller : new McpAccessTokenService.Principal[]{
                 dispatchPrincipal(5L), scopedPrincipal(WorkspaceAccessLevel.ADMIN)}) {
@@ -2244,7 +2244,7 @@ class McpToolServiceTest {
 
                     AgentVO agent = new AgentVO();
                     agent.setId(3L);
-                    agent.setName("全栈开发");
+                    agent.setName("Full-stack development");
                     JsonNode serializedAgent = appMapper.readTree(appMapper.writeValueAsString(agent));
                     assertAttributionNullsAreNullable(serializedAgent,
                             properties(outputSchemaFor("autowonder.get_agent")), "squadIds", "squadNames");
@@ -2254,7 +2254,7 @@ class McpToolServiceTest {
 
                     SdlcVO sdlc = new SdlcVO();
                     sdlc.setId(2L);
-                    sdlc.setName("全栈交付");
+                    sdlc.setName("Full-stack delivery");
                     JsonNode serializedSdlc = appMapper.readTree(appMapper.writeValueAsString(sdlc));
                     assertAttributionNullsAreNullable(serializedSdlc,
                             properties(outputSchemaFor("autowonder.get_sdlc")), "squadIds", "squadNames");
@@ -2272,7 +2272,7 @@ class McpToolServiceTest {
 
                     SquadVO squad = new SquadVO();
                     squad.setId(7L);
-                    squad.setName("测试小队");
+                    squad.setName("Test squad");
                     JsonNode serializedSquad = appMapper.readTree(appMapper.writeValueAsString(squad));
                     assertAttributionNullsAreNullable(serializedSquad,
                             outputProperties(toolByName("autowonder.get_squad")), "sdlcs", "executors");
@@ -2284,8 +2284,8 @@ class McpToolServiceTest {
 
     @Test
     void serializedExecutorClientKindNullIsDeclaredNullableInOutputSchema() {
-        // 存量数据里 clientKind 可为 null；用应用真实的 ObjectMapper 序列化，确认 list/get 的
-        // 输出 Schema 都允许 null，而不是只在声明层测试。
+        // Legacy data may have a null clientKind; serialize with the application's real ObjectMapper and confirm the list/get
+        // output schemas both allow null, rather than testing only at the declaration level.
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class))
                 .withUserConfiguration(JacksonConfig.class)
@@ -2527,16 +2527,16 @@ class McpToolServiceTest {
     void updateWorkitemTagsPassesHumanActorForPersonalCredential() {
         WorkitemVO updated = new WorkitemVO();
         updated.setId(99L);
-        updated.setTags(List.of("发布"));
-        when(workitemService.updateTags(eq(99L), eq("replace"), eq(List.of("发布")), eq(100L), eq(7L),
+        updated.setTags(List.of("release"));
+        when(workitemService.updateTags(eq(99L), eq("replace"), eq(List.of("release")), eq(100L), eq(7L),
                 any(AssignmentActor.class))).thenReturn(updated);
 
         Object result = call(principal, "autowonder.update_workitem_tags",
-                Map.of("id", 99L, "action", "replace", "tags", List.of("发布")));
+                Map.of("id", 99L, "action", "replace", "tags", List.of("release")));
 
         assertSame(updated, result);
         ArgumentCaptor<AssignmentActor> actor = ArgumentCaptor.forClass(AssignmentActor.class);
-        verify(workitemService).updateTags(eq(99L), eq("replace"), eq(List.of("发布")), eq(100L), eq(7L),
+        verify(workitemService).updateTags(eq(99L), eq("replace"), eq(List.of("release")), eq(100L), eq(7L),
                 actor.capture());
         assertEquals("HUMAN", actor.getValue().type());
         assertEquals(7L, actor.getValue().ref());
@@ -2546,15 +2546,15 @@ class McpToolServiceTest {
     void updateWorkitemTagsUsesDispatchOwnerAgentActor() {
         WorkitemVO updated = new WorkitemVO();
         updated.setId(99L);
-        when(workitemService.updateTags(eq(99L), eq("add"), eq(List.of("线上")), eq(100L), eq(7L),
+        when(workitemService.updateTags(eq(99L), eq("add"), eq(List.of("online")), eq(100L), eq(7L),
                 any(AssignmentActor.class))).thenReturn(updated);
 
         Object result = call(dispatchPrincipal(-321L), "autowonder.update_workitem_tags",
-                Map.of("id", 99L, "action", "add", "tags", List.of("线上")));
+                Map.of("id", 99L, "action", "add", "tags", List.of("online")));
 
         assertSame(updated, result);
         ArgumentCaptor<AssignmentActor> actor = ArgumentCaptor.forClass(AssignmentActor.class);
-        verify(workitemService).updateTags(eq(99L), eq("add"), eq(List.of("线上")), eq(100L), eq(7L),
+        verify(workitemService).updateTags(eq(99L), eq("add"), eq(List.of("online")), eq(100L), eq(7L),
                 actor.capture());
         assertEquals("AGENT", actor.getValue().type());
         assertEquals(40014L, actor.getValue().ref());
@@ -2649,20 +2649,20 @@ class McpToolServiceTest {
         DispatchDO dispatch = dispatch(321L, 100L, 99L, 40014L);
         AgentVO agent = new AgentVO();
         agent.setId(40014L);
-        agent.setName("AW开发数字人");
+        agent.setName("AW Development Agent");
         WorkitemVO assigned = new WorkitemVO();
         assigned.setId(99L);
         when(dispatchDao.findById(321L)).thenReturn(dispatch);
         when(agentService.get(40014L, WORKSPACE_ID)).thenReturn(agent);
         when(workitemService.assignAs(99L, "HUMAN", 77L, null, 4L, null, 100L, 7L,
-                AssignmentActor.agent(40014L, "AW开发数字人"))).thenReturn(assigned);
+                AssignmentActor.agent(40014L, "AW Development Agent"))).thenReturn(assigned);
 
         Object result = call(dispatchPrincipal, "autowonder.assign_workitem",
                 Map.of("id", 99L, "assigneeType", "HUMAN", "assigneeRef", 77L, "squadId", 4L));
 
         assertSame(assigned, result);
         verify(workitemService).assignAs(99L, "HUMAN", 77L, null, 4L, null, 100L, 7L,
-                AssignmentActor.agent(40014L, "AW开发数字人"));
+                AssignmentActor.agent(40014L, "AW Development Agent"));
         verify(workitemService, never()).assign(anyLong(), anyString(), any(), any(), any(), any(), anyLong(), anyLong());
     }
 
@@ -2706,7 +2706,7 @@ class McpToolServiceTest {
                         "targetHumanIds", java.util.Arrays.asList(9L, null, 9L)));
 
         assertSame(comment, result);
-        // 评论与其交互必须由同一个事务入口落库，散写会让关闭交付时的整笔回滚失效。
+        // The comment and its interaction must be persisted through the same transactional entry; scattered writes would defeat the whole-transaction rollback when the delivery is closed.
         verify(guidanceService).addCommentWithInteraction(100L, 99L, "@workers please review",
                 java.util.Arrays.asList(9L, null, 9L), java.util.Arrays.asList(12L, null, 12L, 13L), 7L);
         verify(workitemService, never()).addComment(anyLong(), anyString(), anyList(), anyLong(), anyLong());
@@ -2716,13 +2716,13 @@ class McpToolServiceTest {
     @Test
     void addWorkitemCommentPropagatesClosedDeliveryFailureUntouched() {
         BizException closed = BizException.keyed(ErrorCode.WORKITEM_DELIVERY_CLOSED,
-                "workitem.comment.delivery_closed", new Object[0], "交付已关闭，评论未发送，无法启动数字员工");
-        // targetHumanIds 未传时为 null，必须用 isNull() 匹配，anyList() 不匹配 null。
+                "workitem.comment.delivery_closed", new Object[0], "Delivery is closed; the comment was not sent and the agent cannot start");
+        // targetHumanIds is null when absent; it must be matched with isNull(), since anyList() does not match null.
         when(guidanceService.addCommentWithInteraction(eq(100L), eq(99L), anyString(), isNull(),
                 eq(List.of(40013L)), eq(7L))).thenThrow(closed);
 
         BizException failure = assertThrows(BizException.class, () -> call(principal,
-                "autowonder.add_workitem_comment", Map.of("id", 99L, "contentMd", "@AW全栈开发 看下",
+                "autowonder.add_workitem_comment", Map.of("id", 99L, "contentMd", "@AW Full-stack Development please take a look",
                         "targetAgentIds", List.of(40013L))));
 
         assertEquals("13024", failure.getCode());
@@ -2841,13 +2841,13 @@ class McpToolServiceTest {
         ScheduledTaskRunCommentService runComments = mock(ScheduledTaskRunCommentService.class);
         ReflectionTestUtils.setField(service, "scheduledTaskRunCommentService", runComments);
         when(dispatchDao.findById(321L)).thenReturn(dispatch);
-        when(runComments.addAgentComment(100L, 99L, 40014L, "分析完成 @蔡何", List.of(), List.of(10000L)))
+        when(runComments.addAgentComment(100L, 99L, 40014L, "Analysis complete @Cai He", List.of(), List.of(10000L)))
                 .thenReturn(new CommentVO());
 
         service.call(dispatchPrincipal, "autowonder.add_workitem_comment",
-                Map.of("id", 99L, "contentMd", "分析完成 @蔡何", "targetHumanIds", List.of(10000L)));
+                Map.of("id", 99L, "contentMd", "Analysis complete @Cai He", "targetHumanIds", List.of(10000L)));
 
-        verify(runComments).addAgentComment(100L, 99L, 40014L, "分析完成 @蔡何", List.of(), List.of(10000L));
+        verify(runComments).addAgentComment(100L, 99L, 40014L, "Analysis complete @Cai He", List.of(), List.of(10000L));
         verifyNoInteractions(workitemService, guidanceService);
     }
 
@@ -2990,7 +2990,7 @@ class McpToolServiceTest {
 
     @Test
     void scheduledTaskSchemasAlignWithValidatorEnumsAndExposeTimeoutFields() {
-        // MCP schema 必须使用校验器认的枚举值，否则按 schema 传参必被拒。
+        // MCP schemas must use the enum values the validator accepts, otherwise arguments sent per the schema are always rejected.
         Map<String, Object> create = properties(toolByName("autowonder.create_scheduled_task").getInputSchema());
         assertEquals(List.of("ISOLATED", "CONTINUOUS"), ((Map<?, ?>) create.get("sessionMode")).get("enum"));
         assertEquals(List.of("SKIP", "QUEUE", "ALLOW"), ((Map<?, ?>) create.get("overlapPolicy")).get("enum"));
@@ -3187,7 +3187,7 @@ class McpToolServiceTest {
         assertEquals(21_600, request.getStartDeadlineSeconds().intValue());
         assertEquals(1_800, request.getAffinityTimeoutSeconds().intValue());
         assertNull(request.getRunAt());
-        // 响应回传服务端结果，回填后的超时字段必须仍在。
+        // The response returns the server-side result; the backfilled timeout fields must still be present.
         assertEquals(21_600, ((Number) result.get("startDeadlineSeconds")).intValue());
         assertEquals(1_800, ((Number) result.get("affinityTimeoutSeconds")).intValue());
     }
@@ -3366,7 +3366,7 @@ class McpToolServiceTest {
         verify(requirementDocumentService, never()).list(anyLong(), anyLong());
         verify(requirementDocumentService, never()).delete(anyLong(), anyLong(), anyLong(), anyLong());
 
-        // 显式 WORKITEM 与缺省一样走旧工单重载，行为零回归。
+        // An explicit WORKITEM takes the same legacy workitem overload as the default; zero behavior regression.
         when(requirementDocumentService.list(11L, WORKSPACE_ID)).thenReturn(List.of());
         assertEquals(List.of(), call(principal, "autowonder.list_workitem_documents",
                 Map.of("id", 11L, "sourceType", "WORKITEM")));
@@ -3712,7 +3712,7 @@ class McpToolServiceTest {
             CommentVO comment = new CommentVO();
             comment.setId(id);
             comment.setWorkitemId(99L);
-            comment.setContentMd("完整评论".repeat(600));
+            comment.setContentMd("Full comment".repeat(600));
             all.add(comment);
         }
         when(workitemService.listComments(99L)).thenReturn(all);
@@ -3724,7 +3724,7 @@ class McpToolServiceTest {
             List<CommentVO> items = (List<CommentVO>) page.get("items");
             assertTrue(items.size() <= 3);
             items.forEach(c -> {
-                assertEquals("完整评论".repeat(600), c.getContentMd());
+                assertEquals("Full comment".repeat(600), c.getContentMd());
                 ids.add(c.getId());
             });
             CommentVO newer = new CommentVO();
@@ -4110,13 +4110,13 @@ class McpToolServiceTest {
                 eq(99L), eq(40014L), eq(7L), anyString())).thenReturn(created);
 
         Object result = service.call(dispatchPrincipal, "autowonder.create_memory",
-                Map.of("title", "MyBatis keyword 检索", "contentMd", "用参数化 LIKE",
+                Map.of("title", "MyBatis keyword search", "contentMd", "Use parameterized LIKE",
                         "type", "feedback", "ownerRef", 99999L));
 
         assertSame(created, result);
         verify(mcpMemoryDocumentAdapter).create(argThat(req -> "AGENT".equals(req.getScope())
                         && Long.valueOf(40014L).equals(req.getOwnerRef())
-                        && "MyBatis keyword 检索".equals(req.getTitle())),
+                        && "MyBatis keyword search".equals(req.getTitle())),
                 eq(100L), eq(321L), eq(99L), eq(40014L), eq(7L),
                 argThat(key -> key.startsWith("dispatch:321:mcp:")));
     }
@@ -4127,7 +4127,7 @@ class McpToolServiceTest {
         when(dispatchDao.findById(321L)).thenReturn(dispatch(321L, 100L, 99L, 40014L));
 
         service.call(dispatchPrincipal, "autowonder.create_memory",
-                Map.of("title", "标题", "contentMd", "正文", "idempotencyKey", "step-400165"));
+                Map.of("title", "Title", "contentMd", "Body", "idempotencyKey", "step-400165"));
 
         verify(mcpMemoryDocumentAdapter).create(any(CreateMemoryRequest.class), eq(100L), eq(321L),
                 eq(99L), eq(40014L), eq(7L), eq("dispatch:321:mcp:step-400165"));
@@ -4139,7 +4139,7 @@ class McpToolServiceTest {
         when(dispatchDao.findById(321L)).thenReturn(dispatch(321L, 100L, 99L, 40014L));
 
         BizException ex = assertThrows(BizException.class, () -> service.call(dispatchPrincipal,
-                "autowonder.create_memory", Map.of("title", "标题", "scope", "GLOBAL")));
+                "autowonder.create_memory", Map.of("title", "Title", "scope", "GLOBAL")));
 
         assertEquals("27003", ex.getCode());
     }
@@ -4151,7 +4151,7 @@ class McpToolServiceTest {
 
         for (String scope : List.of("SQUAD", "ORG", "squad", "org")) {
             BizException ex = assertThrows(BizException.class, () -> service.call(dispatchPrincipal,
-                    "autowonder.create_memory", Map.of("title", "标题", "scope", scope)));
+                    "autowonder.create_memory", Map.of("title", "Title", "scope", scope)));
             assertEquals("27003", ex.getCode(), scope);
         }
 
@@ -4260,14 +4260,14 @@ class McpToolServiceTest {
                 .thenReturn(updated);
 
         assertSame(updated, service.call(dispatchPrincipal, "autowonder.update_memory",
-                Map.of("id", 500L, "title", "新标题")));
+                Map.of("id", 500L, "title", "New title")));
         assertEquals(Map.of("deprecated", true), service.call(dispatchPrincipal, "autowonder.deprecate_memory",
-                Map.of("id", 500L, "comment", "已过时")));
+                Map.of("id", 500L, "comment", "Outdated")));
         assertEquals(Map.of("deleted", true), service.call(dispatchPrincipal,
                 "autowonder.delete_memory", Map.of("id", 500L)));
 
         verify(mcpMemoryDocumentAdapter).update(eq(100L), eq(321L), eq(40014L), eq(7L), eq(500L),
-                argThat(req -> "新标题".equals(req.getTitle())), anyString());
+                argThat(req -> "New title".equals(req.getTitle())), anyString());
         verify(mcpMemoryDocumentAdapter, times(2)).delete(eq(100L), eq(321L), eq(40014L), eq(7L),
                 eq(500L), anyString());
     }
@@ -4371,11 +4371,11 @@ class McpToolServiceTest {
     @Test
     void longLivedTokenCreateMemoryCannotUseDeprecatedManualPath() {
         BizException ex = assertThrows(BizException.class, () -> call(principal,
-                "autowonder.create_memory", Map.of("title", "标题")));
+                "autowonder.create_memory", Map.of("title", "Title")));
         assertEquals("27003", ex.getCode());
 
         assertThrows(BizException.class, () -> call(principal, "autowonder.create_memory",
-                Map.of("title", "标题", "scope", "org")));
+                Map.of("title", "Title", "scope", "org")));
         verifyNoInteractions(dispatchDao);
     }
 
@@ -4420,16 +4420,16 @@ class McpToolServiceTest {
     void createSquadDelegatesToSquadService() {
         SquadVO created = new SquadVO();
         created.setId(50L);
-        created.setName("新小队");
+        created.setName("New squad");
         when(squadService.create(any(CreateSquadRequest.class), eq(WORKSPACE_ID), eq(USER_ID)))
                 .thenReturn(created);
 
         Object result = call(principal, "autowonder.create_squad",
-                Map.of("name", "新小队", "description", "测试小队"));
+                Map.of("name", "New squad", "description", "Test squad"));
 
         assertSame(created, result);
         verify(squadService).create(argThat(req ->
-                "新小队".equals(req.getName()) && "测试小队".equals(req.getDescription())),
+                "New squad".equals(req.getName()) && "Test squad".equals(req.getDescription())),
                 eq(WORKSPACE_ID), eq(USER_ID));
     }
 
@@ -4446,7 +4446,7 @@ class McpToolServiceTest {
 
         BizException ex = assertThrows(BizException.class,
                 () -> call(readOnly, "autowonder.create_squad",
-                        Map.of("name", "新小队")));
+                        Map.of("name", "New squad")));
 
         assertEquals("10403", ex.getCode());
         verifyNoInteractions(squadService);
@@ -4462,7 +4462,7 @@ class McpToolServiceTest {
     void setAgentDefaultSdlcPreservesExistingConfigAndSetsSdlcId() {
         AgentVO agent = new AgentVO();
         agent.setId(10L);
-        agent.setRoleName("开发");
+        agent.setRoleName("Development");
         agent.setRoleCode("DEV");
         agent.setBusinessBackground("soul content");
         agent.setResponsibilities("agent content");
@@ -4483,7 +4483,7 @@ class McpToolServiceTest {
         assertEquals(200L, map.get("editingVersionId"));
         assertEquals(40103L, map.get("sdlcId"));
         verify(agentService).editConfig(eq(10L), argThat(req ->
-                "开发".equals(req.getRoleName())
+                "Development".equals(req.getRoleName())
                         && "DEV".equals(req.getRoleCode())
                         && "soul content".equals(req.getBusinessBackground())
                         && "agent content".equals(req.getResponsibilities())
@@ -4602,10 +4602,10 @@ class McpToolServiceTest {
         when(sdlcService.create(any(), eq(100L), eq(7L))).thenReturn(sdlc);
 
         Object result = call(principal, "autowonder.create_sdlc",
-                Map.of("name", "研发流程", "workType", "REQ", "stageTimingEnabled", true));
+                Map.of("name", "Development workflow", "workType", "REQ", "stageTimingEnabled", true));
 
         assertSame(sdlc, result);
-        verify(sdlcService).create(argThat(req -> "研发流程".equals(req.getName()) && req.isStageTimingEnabled()), eq(100L), eq(7L));
+        verify(sdlcService).create(argThat(req -> "Development workflow".equals(req.getName()) && req.isStageTimingEnabled()), eq(100L), eq(7L));
     }
 
     @Test
@@ -4624,20 +4624,20 @@ class McpToolServiceTest {
 
     @Test
     void listCategoriesDelegatesAndFiltersByKeywordOnNameOrPath() {
-        CategoryVO front = category(1L, null, "前端");
-        CategoryVO backend = category(2L, null, "后端 → 数据库");
+        CategoryVO front = category(1L, null, "Frontend");
+        CategoryVO backend = category(2L, null, "Backend → Database");
         when(categoryService.list(100L)).thenReturn(List.of(front, backend));
 
         assertEquals(List.of(front, backend), call(principal, "autowonder.list_categories", Map.of()));
-        assertEquals(List.of(front), call(principal, "autowonder.list_categories", Map.of("keyword", "前端")));
-        // keyword 命中 path 也要保留该节点
-        assertEquals(List.of(backend), call(principal, "autowonder.list_categories", Map.of("keyword", "数据库")));
-        assertEquals(List.of(), call(principal, "autowonder.list_categories", Map.of("keyword", "不存在")));
+        assertEquals(List.of(front), call(principal, "autowonder.list_categories", Map.of("keyword", "Frontend")));
+        // A keyword hitting the path must keep that node too
+        assertEquals(List.of(backend), call(principal, "autowonder.list_categories", Map.of("keyword", "Database")));
+        assertEquals(List.of(), call(principal, "autowonder.list_categories", Map.of("keyword", "nonexistent")));
     }
 
     @Test
     void getCategoryDelegatesAndRequiresId() {
-        CategoryVO vo = category(3L, null, "编码");
+        CategoryVO vo = category(3L, null, "Coding");
         when(categoryService.get(3L, 100L)).thenReturn(vo);
 
         assertSame(vo, call(principal, "autowonder.get_category", Map.of("id", 3L)));
@@ -4654,33 +4654,33 @@ class McpToolServiceTest {
         assertEquals(ErrorCode.MCP_TOOL_ARGUMENT_INVALID.getCode(), missing.getCode());
         verify(categoryService, never()).create(any(), anyLong(), anyLong());
 
-        CategoryVO vo = category(9L, 2L, "前端");
+        CategoryVO vo = category(9L, 2L, "Frontend");
         when(categoryService.create(any(), eq(100L), eq(7L))).thenReturn(vo);
 
         assertSame(vo, call(principal(WorkspaceAccessLevel.ADMIN), "autowonder.create_category",
-                Map.of("name", "前端", "parentId", 2L, "description", "页面开发")));
+                Map.of("name", "Frontend", "parentId", 2L, "description", "Page development")));
 
-        verify(categoryService).create(argThat(req -> "前端".equals(req.getName())
+        verify(categoryService).create(argThat(req -> "Frontend".equals(req.getName())
                 && Long.valueOf(2L).equals(req.getParentId())
-                && "页面开发".equals(req.getDescription())), eq(100L), eq(7L));
+                && "Page development".equals(req.getDescription())), eq(100L), eq(7L));
     }
 
     @Test
     void updateCategoryMapsOnlyPresentFields() {
-        CategoryVO vo = category(4L, null, "新名");
+        CategoryVO vo = category(4L, null, "New name");
         when(categoryService.update(eq(4L), any(), eq(100L), eq(7L))).thenReturn(vo);
 
-        assertSame(vo, call(principal(WorkspaceAccessLevel.ADMIN), "autowonder.update_category", Map.of("id", 4L, "name", "新名")));
+        assertSame(vo, call(principal(WorkspaceAccessLevel.ADMIN), "autowonder.update_category", Map.of("id", 4L, "name", "New name")));
 
         verify(categoryService).update(eq(4L), argThat(req -> req.isNamePresent()
-                && "新名".equals(req.getName())
+                && "New name".equals(req.getName())
                 && !req.isParentIdPresent() && !req.isDescriptionPresent()),
                 eq(100L), eq(7L));
     }
 
     @Test
     void updateCategoryTreatsExplicitNullParentAsMoveToRoot() {
-        when(categoryService.update(eq(4L), any(), eq(100L), eq(7L))).thenReturn(category(4L, null, "编码"));
+        when(categoryService.update(eq(4L), any(), eq(100L), eq(7L))).thenReturn(category(4L, null, "Coding"));
 
         Map<String, Object> moveToRoot = new HashMap<>();
         moveToRoot.put("id", 4L);
@@ -4720,7 +4720,7 @@ class McpToolServiceTest {
         clear.put("skillId", 5L);
         clear.put("categoryId", null);
 
-        // 取消打标返回的 categoryId 是 null，结果体也必须允许 null 值
+        // Clearing the tag returns a null categoryId; the result body must allow null values too
         assertEquals(java.util.Collections.singletonMap("categoryId", null),
                 call(principal, "autowonder.set_skill_category", clear));
 
@@ -4733,11 +4733,11 @@ class McpToolServiceTest {
         BatchSkillCategoryResultVO ok = new BatchSkillCategoryResultVO();
         ok.setSkillId(5L);
         ok.setSuccess(true);
-        ok.setMessage("已设置分类");
+        ok.setMessage("Category assigned");
         BatchSkillCategoryResultVO failed = new BatchSkillCategoryResultVO();
         failed.setSkillId(6L);
         failed.setSuccess(false);
-        failed.setMessage("技能不存在");
+        failed.setMessage("Skill not found");
         when(categoryService.batchSetSkillCategory(List.of(5L, 6L), 9L, 100L, 7L))
                 .thenReturn(List.of(ok, failed));
 
@@ -4791,14 +4791,14 @@ class McpToolServiceTest {
             BizException ex = assertThrows(BizException.class,
                     () -> call(readOnly, tool, Map.of("id", 1L, "name", "x", "skillId", 1L,
                             "skillIds", List.of(1L), "categoryId", 1L)),
-                    tool + " 必须拒绝 READ_ONLY 调用");
+                    tool + " must reject READ_ONLY calls");
             assertEquals("10403", ex.getCode(), tool);
         }
 
-        // 查询类分类工具对只读成员保持可用
-        when(categoryService.list(100L)).thenReturn(List.of(category(1L, null, "编码")));
+        // Query-style category tools stay available to read-only members
+        when(categoryService.list(100L)).thenReturn(List.of(category(1L, null, "Coding")));
         assertEquals(1, ((List<?>) call(readOnly, "autowonder.list_categories", Map.of())).size());
-        when(categoryService.get(1L, 100L)).thenReturn(category(1L, null, "编码"));
+        when(categoryService.get(1L, 100L)).thenReturn(category(1L, null, "Coding"));
         assertNotNull(call(readOnly, "autowonder.get_category", Map.of("id", 1L)));
     }
 
@@ -4813,7 +4813,7 @@ class McpToolServiceTest {
                         "uncategorized", true, "page", 1, "size", 20)));
         verify(skillService).list(100L, "SKILL", 3L, false, true, 1, 20);
 
-        // 不传分类参数时保持既有调用契约（includeDescendants 默认 true、uncategorized 默认 false）
+        // Without category arguments the existing call contract holds (includeDescendants defaults to true, uncategorized to false)
         when(skillService.list(100L, null, null, true, false, 1, 20)).thenReturn(List.of());
         assertEquals(List.of(), call(principal, "autowonder.list_skills", Map.of()));
         verify(skillService).list(100L, null, null, true, false, 1, 20);
@@ -4824,7 +4824,7 @@ class McpToolServiceTest {
         Map<String, Object> setSchema = schemaFor("autowonder.set_skill_category");
         assertTrue(((List<?>) setSchema.get("required")).containsAll(List.of("skillId", "categoryId")));
         assertEquals("integer", property(setSchema, "skillId").get("type"));
-        // 声明 integer 的同时必须允许 null：显式 null 是唯一合法的取消打标方式
+        // While declared integer, null must also be allowed: an explicit null is the only legal way to clear the tag
         assertEquals(List.of("integer", "null"), property(setSchema, "categoryId").get("type"));
 
         Map<String, Object> batchSchema = schemaFor("autowonder.batch_set_skill_category");
@@ -4836,11 +4836,11 @@ class McpToolServiceTest {
             assertTrue(((List<?>) schemaFor(tool).get("required")).contains("id"), tool);
         }
         assertFalse(((List<?>) schemaFor("autowonder.create_category").get("required")).contains("parentId"),
-                "parentId 可省略表示顶级分类");
+                "parentId may be omitted for a top-level category");
         assertTrue(((List<?>) schemaFor("autowonder.create_category").get("required")).contains("name"));
         assertEquals(List.of("integer", "null"),
                 property(schemaFor("autowonder.update_category"), "parentId").get("type"),
-                "parentId 显式 null 表示移动到顶级分类");
+                "an explicit null parentId means moving to a top-level category");
     }
 
     @Test
@@ -4863,7 +4863,7 @@ class McpToolServiceTest {
         SkillVO existing = new SkillVO();
         existing.setId(5L);
         existing.setName("AutoWonder Workitem Operator");
-        // 首次预查为空（并发窗口内暂未可见），创建撞唯一键后再查即命中已存在记录
+        // The first pre-check is empty (not yet visible inside the concurrency window); after create hits the unique key, the next lookup finds the existing record
         when(skillService.findByTypeAndName(100L, "SKILL", "AutoWonder Workitem Operator"))
                 .thenReturn(null, existing);
 
@@ -5510,8 +5510,8 @@ class McpToolServiceTest {
         McpAccessTokenService.Principal personal =
                 McpAccessTokenService.Principal.personal(USER_ID, 1L);
 
-        // 角色把 EXECUTOR 标为只读后，读写成员的个人令牌不能创建执行器；
-        // 拒绝发生在依赖解析前，不触达执行器服务。
+        // Once the role marks EXECUTOR read-only, a read-write member's personal token cannot create executors;
+        // the rejection happens before dependency resolution and never reaches the executor service.
         BizException thrown = assertThrows(BizException.class,
                 () -> service.call(personal, "autowonder.create_executor",
                         Map.of("workspaceId", WORKSPACE_ID, "agentId", 5L, "name", "blocked",
@@ -5534,7 +5534,7 @@ class McpToolServiceTest {
                 "name", "dev-machine-01", "clientKind", "QODER_CLI");
         var caller = McpAccessTokenService.Principal.personal(USER_ID, 1L);
 
-        // 读写成员创建执行器只拿到记录，明文凭据由管理员经令牌工具单独获取。
+        // A read-write member creating an executor only gets the record; the plaintext credential is obtained separately by an admin via the token tool.
         when(workspaceService.activeAccessLevel(WORKSPACE_ID, USER_ID))
                 .thenReturn(WorkspaceAccessLevel.READ_WRITE);
         CreatedExecutorVO memberCreated = (CreatedExecutorVO) service.call(
@@ -5542,7 +5542,7 @@ class McpToolServiceTest {
         assertNull(memberCreated.getToken());
         assertEquals(9L, memberCreated.getId());
 
-        // 输出 schema 必须接受 token=null，否则严格客户端会把已落库的创建判为失败。
+        // The output schema must accept token=null, otherwise strict clients would judge an already-persisted creation as failed.
         McpToolVO executorTool = toolByName("autowonder.create_executor");
         @SuppressWarnings("unchecked")
         Map<String, Object> declaredToken = (Map<String, Object>) outputProperties(executorTool).get("token");
@@ -5551,7 +5551,7 @@ class McpToolServiceTest {
         JsonNode serialized = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(memberCreated);
         assertTrue(serialized.get("token").isNull());
 
-        // 管理员仍可一次性取得明文令牌。
+        // An admin can still obtain the plaintext token in one shot.
         when(workspaceService.activeAccessLevel(WORKSPACE_ID, USER_ID))
                 .thenReturn(WorkspaceAccessLevel.ADMIN);
         CreatedExecutorVO adminCreated = (CreatedExecutorVO) service.call(
@@ -5591,7 +5591,7 @@ class McpToolServiceTest {
         McpAccessTokenService.Principal personal =
                 McpAccessTokenService.Principal.personal(USER_ID, 1L);
 
-        // 仅禁 ARTIFACT：工单文档（与 ArtifactController 同域）被拒绝，定时任务文档放行。
+        // Only ARTIFACT forbidden: work item documents (same domain as ArtifactController) are rejected; scheduled task documents pass.
         when(workspaceService.activeReadOnlyDomains(WORKSPACE_ID, USER_ID))
                 .thenReturn(Set.of(WorkspaceDomain.ARTIFACT));
         BizException workitemDoc = assertThrows(BizException.class,
@@ -5604,7 +5604,7 @@ class McpToolServiceTest {
                         "sourceType", "SCHEDULED_TASK"));
         assertEquals(Map.of("deleted", true), taskDoc);
 
-        // 仅禁 SCHEDULEDTASK：定时任务文档（与 ScheduledTaskDocumentController 同域）被拒绝。
+        // Only SCHEDULEDTASK forbidden: scheduled task documents (same domain as ScheduledTaskDocumentController) are rejected.
         when(workspaceService.activeReadOnlyDomains(WORKSPACE_ID, USER_ID))
                 .thenReturn(Set.of(WorkspaceDomain.SCHEDULEDTASK));
         BizException forbiddenTaskDoc = assertThrows(BizException.class,
@@ -5613,7 +5613,7 @@ class McpToolServiceTest {
                                 "sourceType", "SCHEDULED_TASK")));
         assertEquals("10403", forbiddenTaskDoc.getCode());
 
-        // 仅禁 WORKITEM 不再误伤文档工具（域已按实际资源修正为 ARTIFACT/SCHEDULEDTASK）。
+        // Only WORKITEM forbidden no longer hurts document tools by mistake (the domain was corrected to ARTIFACT/SCHEDULEDTASK per the actual resource).
         when(workspaceService.activeReadOnlyDomains(WORKSPACE_ID, USER_ID))
                 .thenReturn(Set.of(WorkspaceDomain.WORKITEM));
         Object result = service.call(personal, "autowonder.delete_workitem_document",
@@ -5742,12 +5742,12 @@ class McpToolServiceTest {
     void personalTokenQueriesWorkspacesOnceAndGeneratesDifferentDescriptions() {
         WorkspaceVO orgA = new WorkspaceVO();
         orgA.setId(10002L);
-        orgA.setName("AutoWonder自迭代");
+        orgA.setName("AutoWonder Self-Iteration");
         orgA.setAccessLevel(WorkspaceAccessLevel.READ_ONLY);
 
         WorkspaceVO orgB = new WorkspaceVO();
         orgB.setId(10003L);
-        orgB.setName("AutoWonder产研项目组");
+        orgB.setName("AutoWonder Product & Engineering Team");
         orgB.setAccessLevel(WorkspaceAccessLevel.READ_WRITE);
 
         when(workspaceService.listByUserWithAccess(USER_ID)).thenReturn(List.of(orgA, orgB));
@@ -5757,8 +5757,8 @@ class McpToolServiceTest {
 
         verify(workspaceService, times(1)).listByUserWithAccess(USER_ID);
 
-        String expectedRead = "Workspace: 10002=AutoWonder自迭代;10003=AutoWonder产研项目组";
-        String expectedWrite = "Workspace: 10003=AutoWonder产研项目组";
+        String expectedRead = "Workspace: 10002=AutoWonder Self-Iteration;10003=AutoWonder Product & Engineering Team";
+        String expectedWrite = "Workspace: 10003=AutoWonder Product & Engineering Team";
 
         for (McpToolVO tool : tools) {
             Map<String, Object> props = properties(tool.getInputSchema());
@@ -5889,7 +5889,7 @@ class McpToolServiceTest {
 
         WorkspaceVO org2 = new WorkspaceVO();
         org2.setId(200L);
-        org2.setName("中文工作空间");
+        org2.setName("Chinese workspace");
         org2.setAccessLevel(WorkspaceAccessLevel.READ_ONLY);
 
         when(workspaceService.listByUserWithAccess(USER_ID)).thenReturn(List.of(org3, org1, org2));
@@ -5906,7 +5906,7 @@ class McpToolServiceTest {
         String desc = (String) workspaceIdProp.get("description");
 
         // Should be sorted by workspaceId ascending: 100, 200, 300
-        assertEquals("Workspace: 100=Alpha;200=中文工作空间;300=Zeta", desc);
+        assertEquals("Workspace: 100=Alpha;200=Chinese workspace;300=Zeta", desc);
 
         // Find a write tool to check the write-only description
         McpToolVO writeTool = tools.stream()
@@ -5928,7 +5928,7 @@ class McpToolServiceTest {
             BizException override = assertThrows(BizException.class, () -> call(admin,
                     "autowonder.build_executor_launch_command", Map.of("id", 9L, "model", "<b>raw</b>")));
             assertEquals("17008", override.getCode());
-            assertEquals("model 不支持在生成启动命令时临时覆盖，请先调用 autowonder.update_executor_launch_config 修改启动配置", override.getMessage());
+            assertEquals("model cannot be overridden when generating a startup command. Call autowonder.update_executor_launch_config to update startup configuration first", override.getMessage());
             assertEquals("model cannot be overridden when generating a startup command. Call autowonder.update_executor_launch_config to update startup configuration first.", com.aliyun.autowonder.common.result.Result.fail(override).getMessage());
             BizException version = assertThrows(BizException.class, () -> call(admin,
                     "autowonder.update_executor_launch_config", Map.of("id", 9L)));
@@ -5937,16 +5937,25 @@ class McpToolServiceTest {
             BizException concurrency = assertThrows(BizException.class, () -> call(admin,
                     "autowonder.create_executor", Map.of("agentId", 5L, "name", "raw", "clientKind", "QODER_CLI", "maxConcurrentDispatches", "1.5")));
             assertEquals("27003", concurrency.getCode());
-            assertEquals("maxConcurrentDispatches 必须为 1 到 10 的整数", concurrency.getMessage());
+            assertEquals("maxConcurrentDispatches must be an integer from 1 to 10.", concurrency.getMessage());
             assertEquals("maxConcurrentDispatches must be an integer from 1 to 10.", com.aliyun.autowonder.common.result.Result.fail(concurrency).getMessage());
             ReflectionTestUtils.setField(service, "executorService", null);
             BizException missing = assertThrows(BizException.class, () -> call(admin, "autowonder.get_executor", Map.of("id", 9L)));
             assertEquals("10000", missing.getCode());
             assertEquals("Executor capabilities are unavailable.", com.aliyun.autowonder.common.result.Result.fail(missing).getMessage());
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.CHINA);
-            for (var error : List.of(override, version, concurrency, missing)) {
+            // zh-CN now mirrors en-US, so the boundary renders the same English TM text in both
+            // locales; the raw diagnostics stay on the exceptions (asserted above).
+            var zhRendered = List.of(
+                    "model cannot be overridden when generating a startup command. Call autowonder.update_executor_launch_config to update startup configuration first.",
+                    "version is required. Read it from autowonder.get_executor_launch_config.",
+                    "maxConcurrentDispatches must be an integer from 1 to 10.",
+                    "Executor capabilities are unavailable.");
+            var zhErrors = List.of(override, version, concurrency, missing);
+            for (int i = 0; i < zhErrors.size(); i++) {
+                var error = zhErrors.get(i);
                 assertEquals(BizException.class, error.getClass()); assertNull(error.getCause());
-                assertEquals(error.getMessage(), com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
+                assertEquals(zhRendered.get(i), com.aliyun.autowonder.common.result.Result.fail(error).getMessage());
             }
             verify(executorLaunchConfigService, never()).updateConfig(anyLong(), anyLong(), any(), anyLong());
         } finally { org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext(); AutoWonderContext.destroy(); }
@@ -5972,7 +5981,7 @@ class McpToolServiceTest {
         List<String> clientKinds = List.of("QODER_CLI", "QODER_CN_CLI");
         assertEquals(clientKinds, enumValues("autowonder.create_executor", "clientKind"));
         assertEquals(clientKinds, enumValues("autowonder.get_executor_launch_options", "clientKind"));
-        // 历史缺类型执行器的恢复入口与创建入口共用同一套可创建类型枚举
+        // The recovery entry for legacy executors missing a kind shares the same creatable-kind enum as the creation entry
         assertEquals(clientKinds, enumValues("autowonder.update_executor_launch_config", "clientKind"));
         List<String> memoryModes = List.of("platform", "provider-local", "none");
         for (String tool : List.of("autowonder.create_executor",
@@ -5983,7 +5992,7 @@ class McpToolServiceTest {
             assertEquals(List.of("1000000", "400000", "260000"),
                     enumValues(tool, "contextWindow"), tool);
         }
-        // 生成命令只保留输出格式选项：启动值一律来自数据库配置，不接受入参覆盖
+        // Command generation keeps only output-format options: launch values always come from the database config, never from argument overrides
         Map<String, Object> buildProperties = properties(schemaFor("autowonder.build_executor_launch_command"));
         assertEquals(Set.of("workspaceId", "id", "os", "debug", "shell"), buildProperties.keySet());
         assertEquals(List.of("posix", "windows"),
@@ -6130,7 +6139,7 @@ class McpToolServiceTest {
         Map<String, Object> executorItem = properties(itemSchema(
                 property(outputSchemaFor("autowonder.list_executors"), "items")));
         assertNullableField(executorItem, "agentName", "string");
-        // 历史执行器的 clientKind 可为 null，Schema 必须允许 null，否则严格校验客户端拒绝整个列表/详情响应
+        // Legacy executors may have a null clientKind; the schema must allow null, otherwise strictly validating clients reject the whole list/detail response
         assertNullableField(executorItem, "clientKind", "string");
         assertNullableField(executorItem, "lastConnectIp", "string");
         assertNullableField(executorItem, "lastConnectHostname", "string");
@@ -6157,7 +6166,7 @@ class McpToolServiceTest {
                 .containsAll(List.of("id", "token")));
         assertTrue(properties(outputSchemaFor("autowonder.delete_executor")).containsKey("deleted"));
 
-        // 启动配置的读与写共用一个输出契约：启动值可为 null（从未配置的执行器如实报告），version 是必填的乐观锁
+        // Launch-config read and write share one output contract: launch values may be null (an executor never configured is reported truthfully), and version is the required optimistic lock
         for (String tool : List.of("autowonder.get_executor_launch_config",
                 "autowonder.update_executor_launch_config")) {
             Map<String, Object> schema = outputSchemaFor(tool);
@@ -6268,7 +6277,7 @@ class McpToolServiceTest {
                 "autowonder.get_executor_launch_options", Map.of("clientKind", "CLAUDE_CODE")));
 
         assertEquals("27003", exception.getCode());
-        assertTrue(exception.getMessage().contains("clientKind 仅支持 QODER_CLI/QODER_CN_CLI"));
+        assertTrue(exception.getMessage().contains("clientKind only supports QODER_CLI/QODER_CN_CLI"));
         verifyNoInteractions(providerModelCatalogService);
     }
 
@@ -6288,7 +6297,7 @@ class McpToolServiceTest {
         assertEquals(5L, created.getAgentId());
         assertEquals("awexec_plain", created.getToken());
         assertEquals("QODER_CN_CLI", created.getClientKind());
-        // 响应回显数据库里已保存的启动值，而不是本次调用内部临时算出来的值
+        // The response echoes the launch values already saved in the database, not values computed temporarily inside this call
         assertEquals("none", created.getMemoryMode());
         assertEquals("lite", created.getModel());
         assertEquals("low", created.getReasoningEffort());
@@ -6315,7 +6324,7 @@ class McpToolServiceTest {
 
         ArgumentCaptor<CreateExecutorRequest> captor = ArgumentCaptor.forClass(CreateExecutorRequest.class);
         verify(executorService).create(eq(5L), captor.capture(), eq(WORKSPACE_ID), eq(USER_ID));
-        // MCP 不自己填默认值：缺省的启动值由服务端解析后与执行器一并落库，避免两个入口的默认值分叉
+        // MCP does not fill defaults itself: omitted launch values are resolved server-side and persisted with the executor, avoiding divergent defaults between the two entries
         assertNull(captor.getValue().getMemoryMode());
         assertNull(captor.getValue().getModel());
         assertNull(captor.getValue().getReasoningEffort());
@@ -6340,10 +6349,10 @@ class McpToolServiceTest {
             BizException exception = assertThrows(BizException.class,
                     () -> call(admin, "autowonder.create_executor", args));
             assertEquals("27003", exception.getCode(), String.valueOf(args));
-            assertTrue(exception.getMessage().contains("clientKind 仅支持"), String.valueOf(args));
+            assertTrue(exception.getMessage().contains("clientKind only supports"), String.valueOf(args));
         }
 
-        // 客户端类型不合法时不能留下一个已创建的执行器和一个已签发的 Token
+        // An invalid client kind must not leave behind a created executor and an issued token
         verify(executorService, never()).create(anyLong(), any(), anyLong(), anyLong());
         verifyNoInteractions(providerModelCatalogService);
     }
@@ -6353,13 +6362,13 @@ class McpToolServiceTest {
         McpAccessTokenService.Principal admin = principal(WorkspaceAccessLevel.ADMIN);
         when(executorService.create(eq(5L), any(CreateExecutorRequest.class), eq(WORKSPACE_ID), eq(USER_ID)))
                 .thenThrow(new BizException(ErrorCode.EXECUTOR_LAUNCH_CONFIG_MODEL_INVALID,
-                        "模型 removed-model 已不可用，请重新选择"));
+                        "Model removed-model is no longer available. Select another model"));
 
         BizException exception = assertThrows(BizException.class, () -> call(admin, "autowonder.create_executor",
                 Map.of("agentId", 5L, "name", "dev-machine-01", "clientKind", "QODER_CLI",
                         "model", "removed-model")));
 
-        // 启动值的校验与落库在服务端同一处完成，MCP 不再读 Redis 目录把过期模型悄悄换成别的
+        // Launch-value validation and persistence happen in one place server-side; MCP no longer reads the Redis catalog to quietly swap an expired model for another
         assertEquals("17006", exception.getCode());
         assertTrue(exception.getMessage().contains("removed-model"), exception.getMessage());
         verifyNoInteractions(providerModelCatalogService);
@@ -6408,7 +6417,7 @@ class McpToolServiceTest {
         assertEquals("posix", command.getOs());
         assertFalse(command.isDebug());
         assertNull(command.getShell());
-        // 生成命令只读数据库：既不回写配置，也不读 Redis 模型目录
+        // Command generation only reads the database: it neither writes the config back nor reads the Redis model catalog
         verify(executorLaunchConfigService, never()).updateConfig(anyLong(), anyLong(), any(), anyLong());
         verifyNoInteractions(providerModelCatalogService);
     }
@@ -6424,7 +6433,7 @@ class McpToolServiceTest {
                     "autowonder.build_executor_launch_command",
                     Map.of("id", 9L, override.getKey(), override.getValue())), override.getKey());
             assertEquals("17008", exception.getCode(), override.getKey());
-            // 老脚本要被指到正确的修改入口，而不是拿到一条与数据库不符的命令
+            // Old scripts must be pointed to the right update entry, not handed a command that disagrees with the database
             assertTrue(exception.getMessage().contains(override.getKey()), exception.getMessage());
             assertTrue(exception.getMessage().contains("autowonder.update_executor_launch_config"),
                     exception.getMessage());
@@ -6437,7 +6446,7 @@ class McpToolServiceTest {
         when(executorService.getToken(9L, WORKSPACE_ID)).thenReturn("awexec_plain");
         stubPersistedLaunchConfig("qmodel_latest", "platform", "medium", "260000");
 
-        // 空串等同于未传：老脚本里留下的空占位不会误报成覆盖
+        // A blank string equals absent: empty placeholders left in old scripts must not be misreported as overrides
         ExecutorLaunchCommandVO blank = (ExecutorLaunchCommandVO) call(admin,
                 "autowonder.build_executor_launch_command", Map.of("id", 9L, "model", "  "));
         assertEquals("qmodel_latest", blank.getModel());
@@ -6458,13 +6467,13 @@ class McpToolServiceTest {
         assertTrue(command.isDebug());
         assertEquals("powershell", command.getShell());
         assertTrue(command.getCommand().startsWith("powershell -NoProfile -EncodedCommand "));
-        // debug 只加 --debug：命令里不能再有第二条把控制台输出抄进文件的管道
+        // debug only adds --debug: the command must not contain a second pipe copying console output into a file
         String decoded = new String(java.util.Base64.getDecoder().decode(
                 command.getCommand().substring("powershell -NoProfile -EncodedCommand ".length())),
                 java.nio.charset.StandardCharsets.UTF_16LE);
         assertTrue(decoded.endsWith("--debug"), decoded);
         assertFalse(decoded.contains("Tee-Object"), decoded);
-        // os/debug/shell 只决定输出格式，绝不能被写回启动配置
+        // os/debug/shell only decide the output format and must never be written back into the launch config
         verify(executorLaunchConfigService, never()).updateConfig(anyLong(), anyLong(), any(), anyLong());
     }
 
@@ -6494,17 +6503,17 @@ class McpToolServiceTest {
         when(executorService.getDetail(9L, WORKSPACE_ID)).thenReturn(executor(9L, 5L, "QODER_CLI"));
         when(executorService.getToken(9L, WORKSPACE_ID)).thenReturn("awexec_plain");
 
-        // 从未保存过启动配置的执行器只能如实报错，不能用系统默认值拼出一条看着能跑的命令
-        // doThrow 形式：requireCompleteConfig 已被打桩成抛异常，when(...) 再调一次会把异常抛到断言之外
+        // An executor whose launch config was never saved can only report the truth; it must not assemble a runnable-looking command from system defaults
+        // doThrow form: requireCompleteConfig is already stubbed to throw; calling it again via when(...) would throw outside the assertion
         doThrow(new BizException(ErrorCode.EXECUTOR_LAUNCH_CONFIG_INCOMPLETE))
                 .when(executorLaunchConfigService).requireCompleteConfig(9L, WORKSPACE_ID);
         BizException incomplete = assertThrows(BizException.class, () -> call(admin,
                 "autowonder.build_executor_launch_command", Map.of("id", 9L)));
         assertEquals("17007", incomplete.getCode());
 
-        // 已保存的模型被目录下架时点名该模型，操作者才知道要重新保存什么
+        // When the saved model was dropped by the catalog, name that model so the operator knows what to re-save
         doThrow(new BizException(ErrorCode.EXECUTOR_LAUNCH_CONFIG_MODEL_INVALID,
-                "已保存的模型 removed-model 已不可用，请重新选择并保存启动配置"))
+                "The saved model removed-model is no longer available. Select another model and save startup configuration."))
                 .when(executorLaunchConfigService).requireCompleteConfig(9L, WORKSPACE_ID);
         BizException rotated = assertThrows(BizException.class, () -> call(admin,
                 "autowonder.build_executor_launch_command", Map.of("id", 9L)));
@@ -6523,7 +6532,7 @@ class McpToolServiceTest {
 
         assertSame(neverConfigured, call(admin, "autowonder.get_executor_launch_config", Map.of("id", 9L)));
 
-        // 只读工具不补默认值、不修复被下架的模型、不回写这一行
+        // The read-only tool fills no defaults, repairs no dropped model, and never writes this row back
         verify(executorLaunchConfigService, never()).updateConfig(anyLong(), anyLong(), any(), anyLong());
         verifyNoInteractions(providerModelCatalogService);
         verifyNoInteractions(executorService);
@@ -6603,7 +6612,7 @@ class McpToolServiceTest {
 
         assertSame(saved, result);
 
-        // 历史缺类型执行器的恢复入口：补选的类型要随启动配置一并透传到服务层
+        // Recovery entry for legacy executors missing a kind: the re-selected kind must travel to the service layer with the launch config
         ArgumentCaptor<UpdateExecutorLaunchConfigRequest> captor =
                 ArgumentCaptor.forClass(UpdateExecutorLaunchConfigRequest.class);
         verify(executorLaunchConfigService).updateConfig(eq(9L), eq(WORKSPACE_ID), captor.capture(), eq(USER_ID));
@@ -6620,7 +6629,7 @@ class McpToolServiceTest {
         assertEquals("27003", exception.getCode());
         assertTrue(exception.getMessage().contains("autowonder.get_executor_launch_config"),
                 exception.getMessage());
-        // 缺版本号就是一次盲写，连启动配置服务都不该被触达
+        // A missing version is a blind write; even the launch-config service must not be reached
         verifyNoInteractions(executorLaunchConfigService);
     }
 
@@ -6631,9 +6640,9 @@ class McpToolServiceTest {
                 any(UpdateExecutorLaunchConfigRequest.class), eq(USER_ID)))
                 .thenThrow(new BizException(ErrorCode.EXECUTOR_LAUNCH_CONFIG_VERSION_CONFLICT))
                 .thenThrow(new BizException(ErrorCode.EXECUTOR_LAUNCH_CONFIG_MODEL_INVALID,
-                        "模型 removed-model 已不可用，请重新选择"));
+                        "Model removed-model is no longer available. Select another model"));
 
-        // 并发保存冲突与非法取值都要显式报错，不能悄悄换成别的值后返回成功
+        // Concurrent save conflicts and invalid values must both error explicitly; never quietly substitute another value and return success
         assertEquals("17005", assertThrows(BizException.class, () -> call(admin,
                 "autowonder.update_executor_launch_config", Map.of("id", 9L, "version", 3))).getCode());
 
@@ -6676,7 +6685,7 @@ class McpToolServiceTest {
         Map<String, Object> args =
                 Map.of("id", 9L, "agentId", 5L, "name", "n", "clientKind", "QODER_CLI", "version", 1);
 
-        // 启动配置是页面维护的操作者状态，派发凭证只能看到执行器列表
+        // Launch config is operator state maintained by the page; dispatch credentials may only see the executor list
         for (String tool : List.of("autowonder.create_executor", "autowonder.get_executor_token",
                 "autowonder.delete_executor", "autowonder.build_executor_launch_command",
                 "autowonder.get_executor_launch_config", "autowonder.update_executor_launch_config")) {
@@ -6781,7 +6790,7 @@ class McpToolServiceTest {
         assertTrue(properties(tool.getOutputSchema()).keySet().containsAll(List.of(
                 "schemaVersion", "generationId", "attemptId", "retryable",
                 "remainingRepairAttempts", "errorsTruncated", "repairInstruction", "graph", "errors")));
-        // 隔离会话不解析工作空间描述，也不暴露任何项目读写工具。
+        // Isolated conversations do not resolve workspace descriptions and expose no project read/write tools.
         verifyNoInteractions(workspaceService);
     }
 
@@ -7005,7 +7014,7 @@ class McpToolServiceTest {
         Object result = service.call(principal, "autowonder.update_workitem",
                 Map.of("workspaceId", WORKSPACE_ID, "id", 503L, "contentMd", "new body"));
 
-        // 只改正文时 title 保持 null：标题是否变化由 WorkitemService 判定，监听器据此跳过模型调用。
+        // When only the body changes, title stays null: WorkitemService decides whether the title changed, and the listener skips the model call accordingly.
         verify(workitemService).updateContent(eq(503L), isNull(), eq("new body"), anyLong(), anyLong());
         assertEquals(List.of(), ((com.aliyun.autowonder.workitem.dto.WorkitemVO) result).getDuplicateWarnings());
     }
@@ -7169,7 +7178,7 @@ class McpToolServiceTest {
             case "workspace" -> args.remove("workspaceId");
             case "positive" -> args.put("workspaceId",0);
             case "pending" -> args.put("sha256","raw-digest");
-            case "lifecycleFields" -> {args.put("lifecycleAction","offline");args.put("name","raw用户名");}
+            case "lifecycleFields" -> {args.put("lifecycleAction","offline");args.put("name","raw username");}
             case "lifecycleAction" -> args.put("lifecycleAction","unknown");
             case "recovery" -> {args.put("workitemId",99L);args.put("action","unknown");}
             case "iso" -> {args.put("name","rawname");args.put("instructionMd","raw AI instruction");args.put("squadId",1L);args.put("initialAgentId",1L);args.put("scheduleType","ONCE");args.put("timezone","UTC");args.put("runAt","<bad-date>");}
@@ -7180,22 +7189,24 @@ class McpToolServiceTest {
             case "action" -> args.put("action","UNKNOWN");
             default -> { }
         }
+        // Raw diagnostics are now English too (production was translated); they must still pass
+        // through getMessage() untouched, while Result.fail renders the request-locale message.
         String diagnostic=switch(problem) {
-            case "scope" -> "任务作用域令牌不能访问其他工作空间";
-            case "workspace" -> "工作空间域工具必须传入 workspaceId，可通过 autowonder.list_projects 获取";
-            case "positive" -> "workspaceId 必须是正整数";
-            case "pending" -> "pending 分享需要有效的 dispatchId";
-            case "lifecycleFields" -> "lifecycleAction 与字段更新参数互斥，请只传其中一类";
-            case "lifecycleAction" -> "lifecycleAction 仅支持 offline/online";
-            case "recovery" -> "不支持的恢复操作";
-            case "iso" -> "runAt 必须是 ISO-8601 时间";
-            case "version" -> "version 必须提供且不能为负数";
-            case "range" -> "startDeadlineSeconds 超出整数范围";
-            case "source" -> "sourceType 仅支持 WORKITEM/SCHEDULED_TASK";
-            case "status" -> "status 仅支持 ACTIVE/PAUSED/EXHAUSTED/ARCHIVED";
-            case "page", "runPage" -> "size 必须在 1-100 之间且 offset 不能为负数";
-            case "action" -> "action 仅支持 enable/pause/archive/run-now/pause-run/resume-run/cancel-run";
-            default -> "持久记忆只能由数字人任务维护；人工管理请使用 memory-stores API";
+            case "scope" -> "A task-scoped token cannot access another workspace";
+            case "workspace" -> "Workspace-scoped tools require workspaceId. Obtain it with autowonder.list_projects";
+            case "positive" -> "workspaceId must be a positive integer";
+            case "pending" -> "A pending share requires a valid dispatchId";
+            case "lifecycleFields" -> "lifecycleAction and field updates are mutually exclusive. Provide only one of them";
+            case "lifecycleAction" -> "lifecycleAction supports only offline/online";
+            case "recovery" -> "Unsupported recovery action";
+            case "iso" -> "runAt must be an ISO-8601 timestamp";
+            case "version" -> "version is required and must not be negative";
+            case "range" -> "startDeadlineSeconds is outside the integer range";
+            case "source" -> "sourceType supports only WORKITEM/SCHEDULED_TASK";
+            case "status" -> "status supports only ACTIVE/PAUSED/EXHAUSTED/ARCHIVED";
+            case "page", "runPage" -> "size must be between 1 and 100 and offset must not be negative";
+            case "action" -> "action supports only enable/pause/archive/run-now/pause-run/resume-run/cancel-run";
+            default -> "Persistent memory can only be maintained by Agent tasks. Use the memory-stores API for manual management";
         };
         String english=switch(problem) {
             case "scope" -> "A task-scoped token cannot access another workspace";
@@ -7233,6 +7244,8 @@ class McpToolServiceTest {
         var refs=mock(com.aliyun.autowonder.category.SkillCategoryRefDao.class);
         var actual=new CategoryService(categories,refs,skills);
         var cause=new IllegalStateException("raw cause");
+        // The plain-constructor diagnostic stays raw original content (kept in Chinese on purpose):
+        // it must pass through per-item messages untouched, unlike the localized "Skill not found".
         var raw=new BizException(ErrorCode.SKILL_NOT_FOUND,"技能不存在");
         when(skills.findByIdForUpdate(5L)).thenThrow(raw);
         var unknown=BizException.keyed(ErrorCode.SKILL_NOT_FOUND,"unknown.task23c",new Object[]{},"<b>raw</b>{0}",cause);
@@ -7247,7 +7260,7 @@ class McpToolServiceTest {
             assertTrue(items.stream().noneMatch(BatchSkillCategoryResultVO::isSuccess));
             assertEquals("技能不存在",items.get(0).getMessage());assertEquals("<b>raw</b>{0}",items.get(1).getMessage());
             assertSame(cause,unknown.getCause());assertEquals("技能不存在",raw.getMessage());verifyNoInteractions(categories,refs);
-            assertEquals(language.equals("en")?"Skill not found":"技能不存在",items.get(2).getMessage());
+            assertEquals("Skill not found",items.get(2).getMessage());
         } finally {org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();}
     }
     @org.junit.jupiter.params.ParameterizedTest
@@ -7264,19 +7277,19 @@ class McpToolServiceTest {
         verify(workitemService).assignAs(eq(99L), eq("HUMAN"), eq(77L), isNull(), isNull(), isNull(), eq(100L), eq(7L), actor.capture());
         verify(agentService, times(1)).get(40014L, WORKSPACE_ID);
         assertEquals("AGENT", actor.getValue().type()); assertEquals(40014L, actor.getValue().ref());
-        assertEquals("数字人", actor.getValue().displayName());
+        assertEquals("Agent", actor.getValue().displayName());
         assertEquals("AGENT_NAME_FALLBACK", new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(actor.getValue()).path("actorNameKind").asText());
     }
 
     @Test void dispatchAgentNameEqualToFallbackStaysRawWithoutAnAdditionalLookup() {
         var d=dispatch(321L,100L,99L,40014L);when(dispatchDao.findById(321L)).thenReturn(d);
-        var source=new AgentVO();source.setName("数字人");when(agentService.get(40014L,WORKSPACE_ID)).thenReturn(source);
+        var source=new AgentVO();source.setName("Agent");when(agentService.get(40014L,WORKSPACE_ID)).thenReturn(source);
         var assigned=new WorkitemVO();assigned.setId(99L);
         when(workitemService.assignAs(eq(99L),eq("HUMAN"),eq(77L),isNull(),isNull(),isNull(),eq(100L),eq(7L),any())).thenReturn(assigned);
         call(dispatchPrincipal(-321L),"autowonder.assign_workitem",Map.of("id",99L,"assigneeType","HUMAN","assigneeRef",77L));
         var actor=ArgumentCaptor.forClass(AssignmentActor.class);
         verify(workitemService).assignAs(eq(99L),eq("HUMAN"),eq(77L),isNull(),isNull(),isNull(),eq(100L),eq(7L),actor.capture());
-        assertEquals("数字人",actor.getValue().displayName());assertNull(actor.getValue().actorNameKind());
+        assertEquals("Agent",actor.getValue().displayName());assertNull(actor.getValue().actorNameKind());
         verify(agentService,times(1)).get(40014L,WORKSPACE_ID);
     }
 

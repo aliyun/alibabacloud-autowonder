@@ -10,13 +10,13 @@ function ShellHarness() {
   const { activeTab, setTab } = useHubTabParam(KEYS, 'list');
   return (
     <HubPageShell
-      title="仓库"
-      description="管理托管仓库与访问配置"
+      title="Repositories"
+      description="Manage hosted repositories and access settings"
       activeTab={activeTab}
       onTabChange={setTab}
       items={[
-        { key: 'list', label: '仓库', children: <div data-testid="pane-list" /> },
-        { key: 'map', label: '关系图', children: <div data-testid="pane-map" /> },
+        { key: 'list', label: 'Repositories', children: <div data-testid="pane-list" /> },
+        { key: 'map', label: 'Relationship graph', children: <div data-testid="pane-map" /> },
       ]}
     />
   );
@@ -90,13 +90,13 @@ describe('HubPageShell', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: '仓库' })).toBeInTheDocument();
-    expect(screen.getByText('管理托管仓库与访问配置')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '仓库' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '关系图' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Repositories' })).toBeInTheDocument();
+    expect(screen.getByText('Manage hosted repositories and access settings')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Repositories' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Relationship graph' })).toBeInTheDocument();
     expect(screen.getByTestId('pane-list')).toBeInTheDocument();
     expect(screen.queryByTestId('pane-map')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: '关系图' }));
+    await user.click(screen.getByRole('tab', { name: 'Relationship graph' }));
     expect(await screen.findByTestId('pane-map')).toBeVisible();
     expect(screen.getByTestId('pane-list')).not.toBeVisible();
     await waitFor(() => expect(screen.getByTestId('hub-location')).toHaveTextContent('/repos?tab=map'));
@@ -106,11 +106,11 @@ describe('HubPageShell', () => {
     render(
       <MemoryRouter>
         <HubPageShell
-          title="仓库"
-          description="描述"
+          title="Repositories"
+          description="Description"
           activeTab="list"
           onTabChange={() => {}}
-          items={[{ key: 'list', label: '仓库', children: <div /> }]}
+          items={[{ key: 'list', label: 'Repositories', children: <div /> }]}
         />
       </MemoryRouter>,
     );
@@ -119,12 +119,12 @@ describe('HubPageShell', () => {
     render(
       <MemoryRouter>
         <HubPageShell
-          title="仓库"
-          description="描述"
-          actions={<button type="button" data-testid="hub-extra">操作</button>}
+          title="Repositories"
+          description="Description"
+          actions={<button type="button" data-testid="hub-extra">Actions</button>}
           activeTab="list"
           onTabChange={() => {}}
-          items={[{ key: 'list', label: '仓库', children: <div /> }]}
+          items={[{ key: 'list', label: 'Repositories', children: <div /> }]}
         />
       </MemoryRouter>,
     );

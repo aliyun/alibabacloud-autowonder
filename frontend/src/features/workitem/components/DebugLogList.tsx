@@ -28,7 +28,7 @@ interface DebugLogListProps {
   workitemId: string;
 }
 
-/** 小队 debug 日志（设计文档 §4.7 查看）：无数据时整卡不渲染，不打扰未开启 debug 的工单。 */
+/** Squad debug logs (see design doc §4.7): the whole card is not rendered when there is no data, so work items without debug enabled are not disturbed. */
 export function DebugLogList({ workitemId }: DebugLogListProps) {
   const { t } = useTranslation('workitem');
   const { data, isLoading } = useQuery({
@@ -69,7 +69,7 @@ export function DebugLogList({ workitemId }: DebugLogListProps) {
               <Space direction="vertical" size={2} style={{ width: '100%' }}>
                 <Space size={6}>
                   <Text style={{ fontSize: 13 }}>{t('delivery.round', { number: log.runNo })}</Text>
-                  {/* dispatchStatus 可能是非终态临时值（RUNNING，relay 补插路径），原样展示 */}
+                  {/* dispatchStatus may be a non-terminal transient value (RUNNING, the relay backfill path); display it as-is */}
                   <Tag color={STATUS_COLOR[log.dispatchStatus] ?? 'default'}>{runtimeStatusLabel(log.dispatchStatus)}</Tag>
                   <Tag color={STATUS_COLOR[log.status] ?? 'default'}>{runtimeStatusLabel(log.status)}</Tag>
                   {log.truncated ? <Tag color="orange">{t('debug.truncated')}</Tag> : null}
@@ -78,8 +78,8 @@ export function DebugLogList({ workitemId }: DebugLogListProps) {
                   dispatch #{log.dispatchId} · {formatSize(log.sizeBytes)}
                   {log.uploadChannel ? ` · ${log.uploadChannel}` : ''}
                 </Text>
-                {/* S9/S12 契约：UPLOADED 行的 errorMessage 是 Writer Close 收尾注记，
-                    必须渲染为 warning；只有 FAILED 行才是 danger。不得以 error 非空推断失败。 */}
+                {/* S9/S12 contract: errorMessage on UPLOADED rows is a Writer Close wrap-up note and
+                    must render as warning; only FAILED rows are danger. Never infer failure from a non-empty error. */}
                 {log.errorMessage ? (
                   <Text
                     type={log.status === 'FAILED' ? 'danger' : 'warning'}

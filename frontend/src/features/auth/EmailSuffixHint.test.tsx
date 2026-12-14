@@ -24,9 +24,7 @@ describe.each(['zh-CN', 'en-US'])('EmailSuffixHint in %s', locale => {
   it('keeps the empty-list warning when verification is disabled', async () => {
     await i18n.changeLanguage(locale);
     render(<EmailSuffixHint policy={policy(false, true, [])} />);
-    expect(screen.getByTestId('email-suffix-hint')).toHaveTextContent(locale === 'zh-CN'
-      ? '尚未配置可用邮箱后缀，请联系管理员。'
-      : 'No allowed email domains are configured. Contact an administrator.');
+    expect(screen.getByTestId('email-suffix-hint')).toHaveTextContent('No allowed email domains are configured. Contact an administrator.');
   });
 });
 

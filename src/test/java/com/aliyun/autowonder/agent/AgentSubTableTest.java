@@ -246,7 +246,7 @@ class AgentSubTableTest {
         when(versionDao.findById(20L)).thenReturn(draftVersion(20L));
         when(memoryRefDao.existsByVersionAndMemory(20L, 500L, 100L)).thenReturn(false);
         when(versionDao.updateStatus(eq(20L), eq(100L), eq("PENDING_REVIEW"),
-                isNull(), contains("自动同步已采纳记忆"), isNull(), eq(0), eq(7L))).thenReturn(1);
+                isNull(), contains("auto-synced adopted memory"), isNull(), eq(0), eq(7L))).thenReturn(1);
         when(agentDao.updateStatus(eq(10L), eq(100L), eq("PENDING_REVIEW"),
                 eq(19L), eq(20L), eq(2), eq(0), eq(7L))).thenReturn(1);
 

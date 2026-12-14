@@ -1,20 +1,20 @@
 /**
- * 工单人员姓名展示工具。
+ * Display-name utilities for work item people.
  *
- * 后端下发的展示名常带身份编号后缀（"蔡何(10000)"、"AW全栈开发(40013)"），
- * 列表/看板/详情统一在此去除后缀只保留名称本身；
- * 括号内非纯数字（有业务含义）的内容不受影响。
+ * Display names sent by the backend often carry an identity-number suffix ("Cai He(10000)", "AW Full-stack Developer(40013)");
+ * lists/dashboard/detail all strip the suffix here, keeping only the name itself.
+ * Bracket content that is not purely numeric (has business meaning) is unaffected.
  */
 
 const ID_SUFFIX_PATTERN = /[（(]\s*\d+\s*[)）]\s*$/;
 
-/** 去掉名称末尾的纯数字编号括号后缀；剥完为空时回退原值，避免把名称本身删没。 */
+/** Strip a trailing purely numeric id bracket suffix; fall back to the original value if stripping leaves nothing, so the name itself is never erased. */
 export function stripAssigneeIdSuffix(name: string): string {
   const stripped = name.replace(ID_SUFFIX_PATTERN, '').trim();
   return stripped || name;
 }
 
-/** 优先取展示名、缺省回退登录名，两者都做编号后缀清理；都为空返回 null。 */
+/** Prefer the display name, falling back to the login name; both get id-suffix cleanup. Returns null when both are empty. */
 export function displayNameWithoutId(
   displayName?: string | null,
   fallbackName?: string | null,

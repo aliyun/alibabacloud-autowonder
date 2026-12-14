@@ -18,7 +18,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** 功能域与控制器顶层包对应；角色按域限制写入，读取不受该限制影响。 */
+/** Feature domains map to controller top-level packages; roles restrict writes per domain, while reads are unaffected. */
 public enum WorkspaceDomain {
     AGENT,
     AI,
@@ -60,7 +60,7 @@ public enum WorkspaceDomain {
     private static final ObjectMapper STRICT_JSON_MAPPER = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
-    /** 控制器顶层包段对应的域；未映射的包（不产生功能域）返回 null。 */
+    /** The domain for a controller's top-level package segment; unmapped packages (no feature domain) return null. */
     public static WorkspaceDomain of(Class<?> type) {
         String packageName = type.getPackageName();
         if (!packageName.startsWith(BASE_PACKAGE)) {
@@ -71,7 +71,7 @@ public enum WorkspaceDomain {
         return BY_PACKAGE_SEGMENT.get(dot < 0 ? rest : rest.substring(0, dot));
     }
 
-    /** 角色在目标类所属域上只读时返回该域，否则 null。 */
+    /** Returns the domain when the role is read-only on the target class's domain, otherwise null. */
     public static WorkspaceDomain firstReadOnly(String persistedJson, Class<?> targetClass) {
         WorkspaceDomain domain = targetClass == null ? null : of(targetClass);
         if (domain == null || persistedJson == null) {
@@ -80,7 +80,7 @@ public enum WorkspaceDomain {
         return fromJson(persistedJson).contains(domain) ? domain : null;
     }
 
-    /** 请求侧校验：未知域名抛 PARAM_INVALID；返回去重后的有序列表。 */
+    /** Request-side validation: unknown domain names throw PARAM_INVALID; returns a deduplicated, ordered list. */
     public static List<WorkspaceDomain> normalize(List<String> names) {
         if (names == null) {
             return List.of();
@@ -101,7 +101,7 @@ public enum WorkspaceDomain {
         return List.copyOf(normalized);
     }
 
-    /** 空列表序列化为 null（列存 NULL 表示无限制）。 */
+    /** An empty list serializes to null (a NULL column means no restriction). */
     public static String toJson(List<WorkspaceDomain> domains) {
         if (domains == null || domains.isEmpty()) {
             return null;
@@ -109,7 +109,7 @@ public enum WorkspaceDomain {
         return JSON.toJSONString(domains.stream().map(Enum::name).collect(Collectors.toList()));
     }
 
-    /** 持久化 JSON 解析；null 表示无限制，空白或非法内容抛数据异常。 */
+    /** Parses persisted JSON; null means no restriction, blank or invalid content throws a data exception. */
     public static Set<WorkspaceDomain> fromJson(String json) {
         if (json == null) {
             return Set.of();

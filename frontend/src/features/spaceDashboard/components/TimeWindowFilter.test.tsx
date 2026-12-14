@@ -27,13 +27,13 @@ describe('TimeWindowFilter', () => {
     const onChange = vi.fn();
     const end = dayjs().subtract(1, 'day');
     const initialDays = days === 30 ? 7 : 30;
-    render(<TimeWindowFilter value={[end.subtract(initialDays - 1, 'day'), end]} onChange={onChange} ariaLabel="统计日期范围" />);
-    const select = screen.getByRole('combobox', { name: '统计日期范围' });
-    expect(select.closest('.ant-select')).toHaveTextContent(`近${initialDays}天`);
+    render(<TimeWindowFilter value={[end.subtract(initialDays - 1, 'day'), end]} onChange={onChange} ariaLabel="Statistics date range" />);
+    const select = screen.getByRole('combobox', { name: 'Statistics date range' });
+    expect(select.closest('.ant-select')).toHaveTextContent(`Last ${initialDays} days`);
     expect(document.querySelector('.ant-picker-dropdown')).toBeNull();
     await userEvent.click(select);
     const popup = document.getElementById(select.getAttribute('aria-controls')!)!.closest('.ant-select-dropdown')!;
-    await userEvent.click(within(popup as HTMLElement).getByText(`近${days}天`));
+    await userEvent.click(within(popup as HTMLElement).getByText(`Last ${days} days`));
     expect(onChange).toHaveBeenCalledTimes(1);
     const [range] = onChange.mock.calls[0];
     expect(range[0].format('YYYY-MM-DD')).toBe(end.subtract(days - 1, 'day').format('YYYY-MM-DD'));
@@ -44,7 +44,7 @@ describe('TimeWindowFilter', () => {
   it('recognises exact presets and shows Custom for manually selected non-presets', async () => {
     const onChange = vi.fn();
     const end = dayjs().subtract(1, 'day');
-    const { rerender } = render(<TimeWindowFilter value={[end.subtract(29, 'day'), end]} onChange={onChange} ariaLabel="统计日期范围" />);
+    const { rerender } = render(<TimeWindowFilter value={[end.subtract(29, 'day'), end]} onChange={onChange} ariaLabel="Statistics date range" />);
     const [startInput, endInput] = screen.getAllByRole('textbox');
     await userEvent.click(startInput);
     fireEvent.change(startInput, { target: { value: end.subtract(9, 'day').format('YYYY-MM-DD') } });
@@ -54,21 +54,21 @@ describe('TimeWindowFilter', () => {
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     const manual = onChange.mock.calls.at(-1)![0];
     expect(manual[0].format('YYYY-MM-DD')).toBe(end.subtract(9, 'day').format('YYYY-MM-DD'));
-    rerender(<TimeWindowFilter value={manual} onChange={onChange} ariaLabel="统计日期范围" />);
-    expect(screen.getByRole('combobox').closest('.ant-select')).toHaveTextContent('自定义');
-    rerender(<TimeWindowFilter value={[end.subtract(6, 'day'), end]} onChange={onChange} ariaLabel="统计日期范围" />);
-    expect(screen.getByRole('combobox').closest('.ant-select')).toHaveTextContent('近7天');
-    rerender(<TimeWindowFilter value={[end.subtract(7, 'day'), end.subtract(1, 'day')]} onChange={onChange} ariaLabel="统计日期范围" />);
-    expect(screen.getByRole('combobox').closest('.ant-select')).toHaveTextContent('自定义');
+    rerender(<TimeWindowFilter value={manual} onChange={onChange} ariaLabel="Statistics date range" />);
+    expect(screen.getByRole('combobox').closest('.ant-select')).toHaveTextContent('Custom');
+    rerender(<TimeWindowFilter value={[end.subtract(6, 'day'), end]} onChange={onChange} ariaLabel="Statistics date range" />);
+    expect(screen.getByRole('combobox').closest('.ant-select')).toHaveTextContent('Last 7 days');
+    rerender(<TimeWindowFilter value={[end.subtract(7, 'day'), end.subtract(1, 'day')]} onChange={onChange} ariaLabel="Statistics date range" />);
+    expect(screen.getByRole('combobox').closest('.ant-select')).toHaveTextContent('Custom');
   });
 
   it('translates the exposed preset and Custom without writing a range on language changes', async () => {
     const onChange = vi.fn();
     const end = dayjs().subtract(1, 'day');
-    const { rerender } = render(<TimeWindowFilter value={[end.subtract(6, 'day'), end]} onChange={onChange} ariaLabel="统计日期范围" />);
+    const { rerender } = render(<TimeWindowFilter value={[end.subtract(6, 'day'), end]} onChange={onChange} ariaLabel="Statistics date range" />);
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(screen.getByRole('combobox').closest('.ant-select')).toHaveTextContent('Last 7 days');
-    rerender(<TimeWindowFilter value={[end.subtract(9, 'day'), end]} onChange={onChange} ariaLabel="统计日期范围" />);
+    rerender(<TimeWindowFilter value={[end.subtract(9, 'day'), end]} onChange={onChange} ariaLabel="Statistics date range" />);
     expect(screen.getByRole('combobox').closest('.ant-select')).toHaveTextContent('Custom');
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -79,15 +79,15 @@ describe('TimeWindowFilter', () => {
       <TimeWindowFilter
         value={[dayjs().subtract(30, 'day'), dayjs().subtract(1, 'day')]}
         onChange={onChange}
-        ariaLabel="统计日期范围"
+        ariaLabel="Statistics date range"
       />,
     );
 
     await userEvent.click(screen.getAllByRole('textbox')[0]);
-    // 窄屏适配依赖该弹层类名（spaceDashboard.css 的 max-width/overflow-x）。
+    // Narrow-screen adaptation relies on this popup class name (max-width/overflow-x in spaceDashboard.css).
     await waitFor(() => expect(document.querySelector('.ant-picker-dropdown.space-dashboard-date-popup'))
       .not.toBeNull());
-    await userEvent.click(await screen.findByText('近7天'));
+    await userEvent.click(await screen.findByText('Last 7 days'));
 
     expect(onChange).toHaveBeenCalledTimes(1);
     const [range] = onChange.mock.calls[0];

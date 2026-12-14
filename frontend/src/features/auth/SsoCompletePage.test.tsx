@@ -22,7 +22,7 @@ function loginPayload(accessToken: string) {
     userId: 1,
     accessToken,
     refreshToken: `${accessToken}-refresh`,
-    user: { id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com' },
+    user: { id: 1, username: 'alice', nickname: 'Alice', email: 'alice@example.com' },
   };
 }
 
@@ -62,7 +62,7 @@ describe('SsoCompletePage', () => {
     renderPage('/sso/complete?ticket=t-1');
 
     expect(screen.getByTestId('sso-completing')).toBeInTheDocument();
-    expect(screen.getByText('正在完成登录，请稍候…')).toBeInTheDocument();
+    expect(screen.getByText('Completing sign-in…')).toBeInTheDocument();
 
     await waitFor(() => expect(screen.getByTestId('route-probe')).toHaveTextContent('/workspaces'));
     expect(exchangedBody).toEqual({ ticket: 't-1' });
@@ -135,19 +135,19 @@ describe('SsoCompletePage', () => {
   it('surfaces a ticket exchange rejection without navigating', async () => {
     server.use(
       http.post('/api/auth/sso/session', () => {
-        return HttpResponse.json(apiFail('36012', '绑定票据无效或已过期'), { status: 400 });
+        return HttpResponse.json(apiFail('36012', 'The binding request has expired. Start the binding again'), { status: 400 });
       }),
     );
 
     renderPage('/sso/complete?ticket=used-ticket');
 
     expect(await screen.findByTestId('sso-error')).toBeInTheDocument();
-    expect(screen.getByText('暂时无法进入 AutoWonder')).toBeInTheDocument();
-    expect(screen.getByText('绑定票据无效或已过期')).toBeInTheDocument();
+    expect(screen.getByText('Cannot enter AutoWonder yet')).toBeInTheDocument();
+    expect(screen.getByText('The binding request has expired. Start the binding again')).toBeInTheDocument();
     expect(screen.queryByTestId('route-probe')).not.toBeInTheDocument();
     expect(useAuthStore.getState().accessToken).toBeNull();
 
-    await userEvent.click(screen.getByRole('button', { name: '返回登录页' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to sign-in' }));
     await waitFor(() => expect(screen.getByTestId('route-probe')).toHaveTextContent('/login'));
   });
 
@@ -155,23 +155,23 @@ describe('SsoCompletePage', () => {
     renderPage('/sso/complete?error=36018');
 
     expect(await screen.findByTestId('sso-error')).toBeInTheDocument();
-    expect(screen.getByText(/该同名账号已绑定其他企业身份/)).toBeInTheDocument();
+    expect(screen.getByText(/already bound to another enterprise identity/)).toBeInTheDocument();
     expect(screen.queryByTestId('route-probe')).not.toBeInTheDocument();
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
 
   it('keeps the existing session when the exchange rejects with 10401', async () => {
     useAuthStore.getState().setTokens('keep-token', 'keep-refresh');
-    useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com' });
+    useAuthStore.getState().setUser({ id: 1, username: 'alice', nickname: 'Alice', email: 'alice@example.com' });
     server.use(
       http.post('/api/auth/sso/session', () => {
-        return HttpResponse.json(apiFail('10401', '登录凭据已过期，请重新登录'), { status: 401 });
+        return HttpResponse.json(apiFail('10401', 'Not signed in or session expired'), { status: 401 });
       }),
     );
 
     renderPage('/sso/complete?ticket=stale');
 
-    expect(await screen.findByText('登录凭据已过期，请重新登录')).toBeInTheDocument();
+    expect(await screen.findByText('Not signed in or session expired')).toBeInTheDocument();
     expect(useAuthStore.getState().accessToken).toBe('keep-token');
     expect(useAuthStore.getState().refreshToken).toBe('keep-refresh');
   });
@@ -188,13 +188,13 @@ describe('SsoCompletePage', () => {
     renderPage('/sso/complete?bind=bt-2');
 
     expect(screen.getByTestId('sso-bind')).toBeInTheDocument();
-    expect(screen.getByText(/不根据邮箱自动合并/)).toBeInTheDocument();
-    expect(screen.getByText('登录成功也不会自动授予工作空间成员资格。')).toBeInTheDocument();
+    expect(screen.getByText(/never merged by email address/)).toBeInTheDocument();
+    expect(screen.getByText('Signing in does not grant workspace membership.')).toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('用户名'), ' alice ');
-    await user.type(screen.getByLabelText('密码'), 'pass123');
-    await user.click(screen.getByRole('button', { name: '绑定并登录' }));
+    await user.type(screen.getByLabelText('Username'), ' alice ');
+    await user.type(screen.getByLabelText('Password'), 'pass123');
+    await user.click(screen.getByRole('button', { name: 'Bind and sign in' }));
 
     await waitFor(() => expect(screen.getByTestId('route-probe')).toHaveTextContent('/workspaces'));
     expect(bindBody).toEqual({ ticket: 'bt-2', username: 'alice', password: 'pass123' });
@@ -212,10 +212,10 @@ describe('SsoCompletePage', () => {
 
     renderPage('/sso/complete?bind=bt-3');
 
-    await userEvent.click(screen.getByRole('button', { name: '绑定并登录' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bind and sign in' }));
 
-    expect(await screen.findByText('请输入用户名')).toBeInTheDocument();
-    expect(await screen.findByText('请输入密码')).toBeInTheDocument();
+    expect(await screen.findByText('Enter your username')).toBeInTheDocument();
+    expect(await screen.findByText('Enter your password')).toBeInTheDocument();
     expect(bindCalls).toBe(0);
     expect(screen.getByTestId('sso-bind')).toBeInTheDocument();
     expect(screen.queryByTestId('route-probe')).not.toBeInTheDocument();
@@ -224,18 +224,18 @@ describe('SsoCompletePage', () => {
   it('shows the backend message when the credentials do not match an AW account', async () => {
     server.use(
       http.post('/api/auth/sso/bind', () => {
-        return HttpResponse.json(apiFail('10401', '用户名或密码错误'), { status: 401 });
+        return HttpResponse.json(apiFail('10401', 'Incorrect username or password.'), { status: 401 });
       }),
     );
 
     renderPage('/sso/complete?bind=bt-4');
 
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('用户名'), 'alice');
-    await user.type(screen.getByLabelText('密码'), 'wrong');
-    await user.click(screen.getByRole('button', { name: '绑定并登录' }));
+    await user.type(screen.getByLabelText('Username'), 'alice');
+    await user.type(screen.getByLabelText('Password'), 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Bind and sign in' }));
 
-    expect(await screen.findByText('用户名或密码错误')).toBeInTheDocument();
+    expect(await screen.findByText('Incorrect username or password.')).toBeInTheDocument();
     expect(screen.getByTestId('sso-bind')).toBeInTheDocument();
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
@@ -249,7 +249,7 @@ describe('SsoCompletePage', () => {
         return HttpResponse.json(apiOk({
           id: 21,
           providerId: 3,
-          providerName: '企业 ADFS',
+          providerName: 'Enterprise ADFS',
           protocol: 'SAML2',
           issuer: 'https://adfs.corp.example/adfs',
           subject: 'subject-001',
@@ -264,15 +264,15 @@ describe('SsoCompletePage', () => {
     renderPage('/sso/complete?bind=bt-5');
 
     expect(screen.getByTestId('sso-claim')).toBeInTheDocument();
-    expect(screen.getByText(/将当前企业身份绑定到正在使用的账号/)).toBeInTheDocument();
+    expect(screen.getByText(/Bind this enterprise identity to the account you are using/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '绑定到当前账号' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bind to current account' }));
 
     await waitFor(() => expect(screen.getByTestId('sso-bound')).toBeInTheDocument());
     expect(claimBody).toEqual({ ticket: 'bt-5' });
-    expect(screen.getByText('企业身份已绑定到当前账号，可在个人设置中查看。')).toBeInTheDocument();
+    expect(screen.getByText('The enterprise identity is bound to the current account. Review it in personal settings.')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '返回个人设置' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to personal settings' }));
     await waitFor(() => expect(screen.getByTestId('route-probe')).toHaveTextContent('/profile/settings?tab=federated'));
   });
 
@@ -282,15 +282,15 @@ describe('SsoCompletePage', () => {
     server.use(
       http.post('/api/users/me/federated-identities/claim', () => {
         claimCalls += 1;
-        return HttpResponse.json(apiFail('36006', '该企业身份已绑定到其他账号'), { status: 409 });
+        return HttpResponse.json(apiFail('36006', 'This enterprise identity is already bound to another account. Contact a platform administrator'), { status: 409 });
       }),
     );
 
     renderPage('/sso/complete?bind=bt-6');
 
-    await userEvent.click(screen.getByRole('button', { name: '绑定到当前账号' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Bind to current account' }));
 
-    expect(await screen.findByText('该企业身份已绑定到其他账号')).toBeInTheDocument();
+    expect(await screen.findByText('This enterprise identity is already bound to another account. Contact a platform administrator')).toBeInTheDocument();
     expect(claimCalls).toBe(1);
     expect(screen.getByTestId('sso-claim')).toBeInTheDocument();
     expect(screen.queryByTestId('sso-bound')).not.toBeInTheDocument();
@@ -302,10 +302,10 @@ describe('SsoCompletePage', () => {
     renderPage('/sso/complete?bound=1');
 
     expect(screen.getByTestId('sso-bound')).toBeInTheDocument();
-    expect(screen.getByText('绑定成功，之后可使用该企业身份登录 AutoWonder。')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '返回个人设置' })).toBeInTheDocument();
+    expect(screen.getByText('Binding succeeded. You can sign in with this enterprise identity from now on.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to personal settings' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '返回个人设置' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to personal settings' }));
     await waitFor(() => expect(screen.getByTestId('route-probe')).toHaveTextContent('/profile/settings?tab=federated'));
   });
 
@@ -313,28 +313,28 @@ describe('SsoCompletePage', () => {
     renderPage('/sso/complete?bound=1');
 
     expect(screen.getByTestId('sso-bound')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '返回登录页' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to sign-in' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '返回登录页' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to sign-in' }));
     await waitFor(() => expect(screen.getByTestId('route-probe')).toHaveTextContent('/login'));
   });
 
   it.each([
-    ['36001', '该企业登录方式当前不可用，请联系管理员。'],
-    ['36002', '企业身份验证失败，请重新发起登录。'],
-    ['36003', '企业身份验证失败，请重新发起登录。'],
-    ['36004', '该登录请求已失效或被重复使用，请重新发起登录。'],
-    ['36005', '该登录请求已失效或被重复使用，请重新发起登录。'],
-    ['36006', '该企业身份已绑定到其他 AutoWonder 账号，如需合并请联系管理员。'],
-    ['36007', '该账号已被禁用，请联系工作空间管理员。'],
-    ['36009', '该企业登录方式当前不可用，请联系管理员。'],
-    ['36012', '登录凭据已失效，请重新发起登录。'],
-    ['99999', '登录未完成，请重新发起登录。'],
+    ['36001', 'This enterprise sign-in method is currently unavailable. Contact an administrator.'],
+    ['36002', 'Enterprise identity verification failed. Start the sign-in again.'],
+    ['36003', 'Enterprise identity verification failed. Start the sign-in again.'],
+    ['36004', 'This sign-in request has expired or was already used. Start the sign-in again.'],
+    ['36005', 'This sign-in request has expired or was already used. Start the sign-in again.'],
+    ['36006', 'This enterprise identity is already bound to another AutoWonder account. Contact an administrator to merge them.'],
+    ['36007', 'This account is disabled. Contact a workspace administrator.'],
+    ['36009', 'This enterprise sign-in method is currently unavailable. Contact an administrator.'],
+    ['36012', 'The sign-in credential has expired. Start the sign-in again.'],
+    ['99999', 'Sign-in did not complete. Start the sign-in again.'],
   ])('maps callback error code %s to its message', (code, message) => {
     renderPage(`/sso/complete?error=${code}`);
 
     expect(screen.getByTestId('sso-error')).toBeInTheDocument();
-    expect(screen.getByText('暂时无法进入 AutoWonder')).toBeInTheDocument();
+    expect(screen.getByText('Cannot enter AutoWonder yet')).toBeInTheDocument();
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 
@@ -342,6 +342,6 @@ describe('SsoCompletePage', () => {
     renderPage('/sso/complete');
 
     expect(screen.getByTestId('sso-error')).toBeInTheDocument();
-    expect(screen.getByText('登录未完成，请重新发起登录。')).toBeInTheDocument();
+    expect(screen.getByText('Sign-in did not complete. Start the sign-in again.')).toBeInTheDocument();
   });
 });

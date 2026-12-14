@@ -1,209 +1,210 @@
-# 调度器 ↔ 客户端执行器 交互协议全景
+# Scheduler ↔ client executor interaction protocol overview
 
-> 本文档完整描述 `auto-wonder`（服务端 / 调度器）与 `auto-wonder-client-runtime`（客户端 daemon / 执行器）之间的数据交互链路、数据格式、信号与接口、以及每个动作的含义。含时序图、状态机与核心工作流程图。
+> This document fully describes the data interaction paths, data formats, signals and interfaces, and the meaning of every action between `auto-wonder` (server / scheduler) and `auto-wonder-client-runtime` (client daemon / executor). Includes sequence diagrams, state machines, and core workflow diagrams.
 >
-> 对应实现：当前 `auto-wonder` 服务端与 `auto-wonder-client-runtime` 客户端。
+> Corresponding implementation: the current `auto-wonder` server and `auto-wonder-client-runtime` client.
 
 ---
 
-## 0. 术语与角色
+## 0. Terms and roles
 
-| 角色 | 所在 | 职责 |
+| Role | Location | Responsibility |
 |---|---|---|
-| **调度器 (Scheduler)** | 服务端 `auto-wonder` | 打包任务、选执行器、下发、驱动 SDLC 排下一棒 |
-| **执行器 (Executor)** | 客户端 daemon | token 身份接入、拉起本地 CLI agent、按 SDLC 执行、回传 |
-| **工单 (Workitem)** | 服务端 | 需求/Bug/任务的载体，带 SDLC 与当前步 |
-| **定时任务 Run** | 服务端 | 7×24 定时任务的一次实例；使用同一派发协议，但以 `source_type=SCHEDULED_TASK_RUN` 隔离 |
-| **派发 (Dispatch)** | 服务端表 `dispatch` | 一次“把某工单某步交给某 agent 的某执行器”的记录 |
-| **任务包 (Task Package)** | OSS zip | 身份/技能/记忆/sdlc/队友清单/上一轮产物的快照 |
-| **数字员工 (Agent)** | 服务端 | 一个角色化的 AI worker，可有多个在线执行器 |
+| **Scheduler** | Server `auto-wonder` | Packages tasks, selects executors, dispatches, drives the SDLC to schedule the next leg |
+| **Executor** | Client daemon | Connects with token identity, launches the local CLI agent, executes per the SDLC, reports back |
+| **Work item** | Server | Carrier of requirements/bugs/tasks, with an SDLC and current step |
+| **Scheduled task Run** | Server | One instance of a 7×24 scheduled task; uses the same dispatch protocol but isolated by `source_type=SCHEDULED_TASK_RUN` |
+| **Dispatch** | Server table `dispatch` | A record of "handing a certain step of a work item to a certain executor of a certain agent" |
+| **Task Package** | OSS zip | Snapshot of identity/skills/memory/sdlc/teammate roster/previous-round artifacts |
+| **Agent** | Server | A role-based AI worker, possibly with multiple online executors |
 
-关键基础设施：
-- **WebSocket** `/ws/executor` —— 服务端 ↔ 执行器的**唯一双向信道**（下发 + 回传）。
-- **Redis** —— 执行器在线表 / 路由表 / agent→执行器集合 / 派发锁 / 跨节点广播。
-- **OSS** —— 任务包与（Phase 2）产物的对象存储；下发的是**预签名下载地址**。
+Key infrastructure:
+- **WebSocket** `/ws/executor` — the **only bidirectional channel** between server and executor (dispatch + report-back).
+- **Redis** — executor online table / routing table / agent→executor sets / dispatch locks / cross-node broadcast.
+- **OSS** — object storage for task packages and (Phase 2) artifacts; what is dispatched is a **presigned download URL**.
 
 ---
 
-## 1. 一张图看全链路（核心工作流程）
+## 1. The whole path in one diagram (core workflow)
 
 ```
-   真人/系统                服务端 auto-wonder(调度器)                       Redis / OSS            客户端 daemon(执行器)              本地 CLI Agent
+   Human/system                Server auto-wonder (scheduler)                     Redis / OSS            Client daemon (executor)             Local CLI Agent
       │                              │                                          │                          │                            │
-      │ 创建并指派工单给数字员工      │                                          │                          │  (启动即带 executorId+token) │
-      │─────────────────────────────▶│                                          │  ws://…/ws/executor?exec │◀──────长连接已建立──────────│
-      │                              │  WorkitemAssignedEvent(AFTER_COMMIT)      │  &token  →鉴权→登记在线   │                            │
+      │ Create+assign work item      │                                          │                          │  (starts with executorId   │
+      │ to an agent                  │                                          │                          │   +token)                  │
+      │─────────────────────────────▶│                                          │  ws://…/ws/executor?exec │◀──────long connection established──────────│
+      │                              │  WorkitemAssignedEvent(AFTER_COMMIT)      │  &token →auth→register   │                            │
       │                              │  DispatchAssignmentListener               │  exec:online / agent:execs│                            │
       │                              │  → DispatchService.enqueue → runPending    │                          │                            │
-      │                              │    1) Redis 派发锁(dispatch:lock)          │◀────setIfAbsent──────────│                            │
-      │                              │    2) agent 在线? version?                 │                          │                            │
+      │                              │    1) Redis dispatch lock (dispatch:lock)  │◀────setIfAbsent──────────│                            │
+      │                              │    2) agent online? version?               │                          │                            │
       │                              │    3) ExecutorSelector.select(agentId)     │◀────smembers agent:execs─│                            │
-      │                              │    4) PACKAGING: 组装上下文+打 zip         │                          │                            │
+      │                              │    4) PACKAGING: assemble context + zip    │                          │                            │
       │                              │       PackageContextAssembler→TaskPackager │────put zip / presignGet─▶│ OSS                        │
       │                              │    5) DISPATCHED                           │                          │                            │
       │                              │  WsDispatchTransport.dispatch              │                          │                            │
-      │                              │   本节点有会话? 直发 : 发 Redis 广播       │──node:dispatch:broadcast─│                            │
-      │                              │            ══════ TASK_DISPATCH ═════════════════════════════════════▶│  收到派发                   │
-      │                              │            ◀═════ TASK_ACK ═══════════════════════════════════════════│  确认                       │
-      │                              │  onAck: DISPATCHED→ACKED                   │                          │  下载 zip(downloadUrl)     │
-      │                              │            ◀═════ TASK_PROGRESS ══════════════════════════════════════│◀─解压/挂载 capsule─────────│
-      │                              │  onProgress: ACKED→RUNNING                 │                          │  拉起 CLI agent 跑 SDLC ───▶│ scope/implement/test/...   │
-      │                              │            ◀═════ TASK_PROGRESS(多次)══════════════════════════════════│◀─runtime events────────────│
-      │                              │                                          │  产出:deliverables/patches │◀───────产物写入─────────────│
+      │                              │   session on this node? direct : Redis bcast│──node:dispatch:broadcast─│                            │
+      │                              │            ══════ TASK_DISPATCH ═════════════════════════════════════▶│  dispatch received         │
+      │                              │            ◀═════ TASK_ACK ═══════════════════════════════════════════│  acknowledge               │
+      │                              │  onAck: DISPATCHED→ACKED                   │                          │  download zip(downloadUrl) │
+      │                              │            ◀═════ TASK_PROGRESS ══════════════════════════════════════│◀─unzip/mount capsule───────│
+      │                              │  onProgress: ACKED→RUNNING                 │                          │  launch CLI agent, run SDLC ───▶│ scope/implement/test/...   │
+      │                              │            ◀═════ TASK_PROGRESS (multiple) ═══════════════════════════│◀─runtime events────────────│
+      │                              │                                          │  output: deliverables/patches │◀───────artifacts written─────────────│
       │                              │                                          │  handoff-proposal.json     │                            │
-      │                              │            ◀═════ TASK_RESULT ════════════════════════════════════════│  执行结束(success/失败)     │
+      │                              │            ◀═════ TASK_RESULT ════════════════════════════════════════│  execution finished (success/failure) │
       │                              │  onResult: →SUCCEEDED/FAILED               │                          │                            │
-      │                              │  SdlcDriver.onSuccess/onFail → 判定下一节点 │                          │                            │
-      │                              │            ◀═════ TASK_HANDOFF ═══════════════════════════════════════│  交接:下一跳是谁            │
-      │                              │  HandoffService: 真人→停; 数字人→记录       │                          │                            │
+      │                              │  SdlcDriver.onSuccess/onFail → next node    │                          │                            │
+      │                              │            ◀═════ TASK_HANDOFF ═══════════════════════════════════════│  handoff: who is next      │
+      │                              │  HandoffService: human→stop; agent→record   │                          │                            │
       │                              │                                          │                          │                            │
-      │                              │  【下一棒】下一步 handler=数字员工 且在线   │                          │                            │
-      │                              │  → enqueue+runPending → 新一轮 TASK_DISPATCH│─────────────────────────▶│  (可能发给另一执行器)       │
-      │◀── 全程状态 WS/SSE+pub/sub 推前端 ─┘                                          │                          │                            │
+      │                              │  [Next leg] next step handler=agent, online │                          │                            │
+      │                              │  → enqueue+runPending → new TASK_DISPATCH   │─────────────────────────▶│  (may go to another executor) │
+      │◀── full-process status to frontend via WS/SSE+pub/sub ─┘                                          │                          │                            │
 ```
 
-> 一句话：**工单指派 → 打 OSS 包 → 经 WS 把下载地址定向推给 token 对应执行器 → 执行器下载/挂载/执行 → 回传状态与产物与 handoff → 调度器按 SDLC 排下一棒**，循环直至 SDLC 结束或交接真人。
+> In one sentence: **work item assignment → build OSS package → push the download URL over WS directly to the executor matching the token → executor downloads/mounts/executes → reports back status, artifacts, and handoff → scheduler schedules the next leg per the SDLC**, looping until the SDLC ends or hands off to a human.
 
-7×24 Run 与工单走完全相同的 `TASK_DISPATCH` / `TASK_ACK` / `TASK_RESULT` 帧，运行时不增加字段、也无需升级。服务端保留历史 `workitem_id=runId` 以兼容存储和客户端，同时在数据库记录 `source_type=SCHEDULED_TASK_RUN`；因此相同数字 ID 的工单与 Run 不会互相读取评论、产物或派发。
+7×24 Runs and work items use exactly the same `TASK_DISPATCH` / `TASK_ACK` / `TASK_RESULT` frames; the runtime adds no fields and needs no upgrade. The server keeps the historical `workitem_id=runId` for storage and client compatibility while recording `source_type=SCHEDULED_TASK_RUN` in the database; therefore work items and Runs with identical numeric IDs never read each other's comments, artifacts, or dispatches.
 
-### 1.1 双 Schema 滚动发布对执行器的影响
+### 1.1 Impact of the dual-schema rolling release on executors
 
-- **线协议不变。** V037 的 `source_type` 和 `normalized_idempotency_key` 只存在于服务端存储与查询边界；`TASK_DISPATCH`、`TASK_ACK`、`TASK_PROGRESS`、`TASK_RESULT`、`TASK_HANDOFF`、`ARTIFACT_UPLOADED` 和 `HEARTBEAT` 不增加来源字段，客户端 Runtime 无需配合升级。
-- **普通工单连续可用。** 兼容二进制在 pre-V037 使用 Legacy Mapper；DDL 完成并重启后使用 Source-aware Mapper。在集群混合 Legacy/Source-aware 节点的滚动窗口，三个 Scheduled 开关必须保持关闭，但普通 Workitem 的下发和回调继续使用原协议。新增列的默认值会把 Legacy 写入归为 `WORKITEM`。
-- **能力与开关在启动时冻结。** 数据库升级不会让运行中节点自动切换 Mapper；Guard 也在 Bean 构造时复制 `ENABLED`、`SCANNER_ENABLED`、`CLUSTER_READY`，不支持热更新。每次 Schema 或开关变化都要滚动重启每个节点并逐节点验证。
-- **Scheduled 边界 fail closed。** 能力不可用时，Daemon HTTP callback、WebSocket inbound、MCP 和 Realtime 等请求/回调边界抛出 `30006`，且不访问 Scheduled Mapper；普通 Workitem 的 ACK/Progress/Result/评论/Artifact 不受影响。Scanner 与 Run compensation 是后台任务，不向客户端返回 `30006`，而是在 Redis/DAO 前 no-op。执行器不能把被拒绝的 Scheduled 回调降级为 Workitem 重试。
-- **外部集群证明。** 发布平台必须用编排平台的完整 serving UID 清单逐节点保存能力响应及 `V037_READY/SOURCE_AWARE` 日志/指标，数量与期望 ready 副本一致；负载均衡抽样和单节点推断都不构成 attestation。采集至启用期间冻结扩缩容/替换，否则重新验证全量清单。
-- **集群原子启用。** 三个环境变量默认均为 `false`。滚动发布 enabled+attestation 前，只冻结可独立路由的 Scheduled UI 和 create/update/enable/run-now HTTP 入口；共享 Daemon、通用 MCP tool、executor WebSocket 不能声称可按来源在网关过滤，它们和 dispatch credential 由服务端按持久化来源解析。写冻结下必须机器验证并归档 Task、Run、Scheduled Dispatch/评论/Artifact/Guidance 等数据全为 0；所有 serving 节点均验证 `available=true` 后，在解除屏障前再次执行零数据门禁。首次 manual Run 前没有 Scheduled dispatch credential/callback；原子解除写入口/UI 屏障后才执行内部 Run。任一节点或零数据门禁失败则保持屏障；若已有数据，禁止混合节点激活和无数据快速回退。Scanner 最后单独发布为 true。
-- **安全关闭。** 先阻止新 Task/Run，发布 Scanner false 并重启/验证所有节点，同时保持 enabled 与 attestation true，也保持共享 callback、通用 MCP 访问和已有 Scheduled dispatch credential 可用，让回调和补偿继续收口。关闭门禁必须分别证明：Scheduled Run 无非终态；`SCHEDULED_TASK_RUN` Dispatch 无非终态（终态仅 `SUCCEEDED/FAILED/TIMEOUT/CANCELED`）；Scheduled Guidance/Delivery 无 `QUEUED/DELIVERED`；发布平台执行器 callback、耐久 outbox 和 transport pending 均为 0。所有 SQL、平台原始响应与计数都要机器断言并归档；仅 Run 终态或应用 gauge 为 0 不充分。全部通过后才撤销已排空 Run 的 Scheduled credential/source-bound 访问并发布 enabled false；attestation false 前必须以新 attempt 再跑全套门禁。共享通用 MCP tool 和 MCP/WS/Daemon transport 始终为 Workitem 开放，不发布或撤销虚构的 Scheduled 专用 MCP tool。每次开关变更都重启/验证所有节点。紧急同时关闭会搁置 Run，必须用 source-aware-compatible 二进制和 `scanner=false, enabled=true, cluster-ready=true` 恢复回调/补偿后对账收口。
-- **二进制回滚边界。** 未产生任何 Scheduled 数据时，只可回退到经验证兼容加法 DDL 的旧版本；一旦出现任意 Scheduled Task/Run/Dispatch/评论/Artifact/Guidance，pre-source-type 二进制永久禁止，只能使用 source-aware-compatible 二进制。
-- **活跃数证据。** 能力关闭后 `scheduled_task_active_runs` 会安全返回 0 且不查 DAO，这不能证明数据库已经排空；必须在 enabled 与 attestation 仍为 true 时完成回调/补偿，并同时以 Run、Dispatch、Guidance 数据库计数及平台 callback/outbox/transport 计数为最终关闭门禁。
+- **Wire protocol unchanged.** V037's `source_type` and `normalized_idempotency_key` exist only at the server's storage and query boundaries; `TASK_DISPATCH`, `TASK_ACK`, `TASK_PROGRESS`, `TASK_RESULT`, `TASK_HANDOFF`, `ARTIFACT_UPLOADED`, and `HEARTBEAT` add no source fields, and client Runtimes need no coordinated upgrade.
+- **Regular work items continuously available.** Compatible binaries use Legacy Mappers on pre-V037; after DDL completes and they restart, they use Source-aware Mappers. During the rolling window with mixed Legacy/Source-aware nodes in the cluster, the three Scheduled switches must stay off, but regular work item dispatch and callbacks continue on the original protocol. New columns' defaults classify Legacy writes as `WORKITEM`.
+- **Capability and switches frozen at startup.** A database upgrade does not make running nodes switch Mappers automatically; the Guard also copies `ENABLED`, `SCANNER_ENABLED`, `CLUSTER_READY` at bean construction, with no hot updates. Every schema or switch change requires rolling-restarting every node and verifying per node.
+- **Scheduled boundary fails closed.** When the capability is unavailable, request/callback boundaries such as Daemon HTTP callback, WebSocket inbound, MCP, and Realtime throw `30006` and do not access Scheduled Mappers; regular work item ACK/Progress/Result/comments/Artifact are unaffected. Scanner and Run compensation are background tasks; they do not return `30006` to clients but no-op before Redis/DAO. Executors must not downgrade rejected Scheduled callbacks into work item retries.
+- **External cluster attestation.** The release platform must use the orchestration platform's complete serving UID inventory to save per-node capability responses and `V037_READY/SOURCE_AWARE` logs/metrics, with counts matching expected ready replicas; load-balancer sampling and single-node inference do not constitute attestation. Freeze scaling/replacement from collection to activation, otherwise re-verify the full inventory.
+- **Atomic cluster activation.** All three environment variables default to `false`. Before rolling out enabled+attestation, freeze only the independently routable Scheduled UI and create/update/enable/run-now HTTP entry points; the shared Daemon, generic MCP tools, and executor WebSocket cannot be claimed to be gateway-filterable by source — they and dispatch credentials are resolved server-side by persisted source. Under the write freeze, machine-verify and archive that Task, Run, Scheduled Dispatch/comment/Artifact/Guidance data are all 0; after all serving nodes verify `available=true`, run the zero-data gate again before lifting the barrier. There are no Scheduled dispatch credentials/callbacks before the first manual Run; the internal Run executes only after the write-entry/UI barrier is lifted atomically. If any node or the zero-data gate fails, keep the barrier; if data already exists, mixed-node activation and the no-data fast rollback are forbidden. The Scanner is published as true separately, last.
+- **Safe shutdown.** First block new Tasks/Runs, publish Scanner false and restart/verify all nodes, while keeping enabled and attestation true and keeping shared callbacks, generic MCP access, and existing Scheduled dispatch credentials available so callbacks and compensation can finish. The shutdown gate must separately prove: no non-terminal Scheduled Runs; no non-terminal `SCHEDULED_TASK_RUN` Dispatches (terminal states only `SUCCEEDED/FAILED/TIMEOUT/CANCELED`); no `QUEUED/DELIVERED` Scheduled Guidance/Delivery; release-platform executor callback, durable outbox, and transport pending all 0. All SQL, platform raw responses, and counts must be machine-asserted and archived; Run terminal states alone or an application gauge of 0 is insufficient. Only after everything passes revoke the drained Runs' Scheduled credentials/source-bound access and publish enabled false; before attestation false, rerun the full gate set with a new attempt. Shared generic MCP tools and MCP/WS/Daemon transports stay open for work items throughout; no fictional Scheduled-specific MCP tools are published or revoked. Every switch change restarts/verifies all nodes. An emergency simultaneous shutdown strands Runs; recover callbacks/compensation with source-aware-compatible binaries and `scanner=false, enabled=true, cluster-ready=true`, then reconcile to closure.
+- **Binary rollback boundary.** While no Scheduled data has been produced, rollback is only allowed to old versions verified compatible with the additive DDL; once any Scheduled Task/Run/Dispatch/comment/Artifact/Guidance exists, pre-source-type binaries are permanently forbidden and only source-aware-compatible binaries may be used.
+- **Active-count evidence.** With the capability off, `scheduled_task_active_runs` safely returns 0 without querying DAOs; this cannot prove the database is drained. Callbacks/compensation must complete while enabled and attestation are still true, with Run, Dispatch, and Guidance database counts plus platform callback/outbox/transport counts as the final shutdown gate.
 
 ---
 
-## 2. 组件地图
+## 2. Component map
 
-### 服务端（调度侧）
+### Server (scheduling side)
 ```
-workitem.WorkitemService ──指派──▶ WorkitemAssignedEvent
+workitem.WorkitemService ──assign──▶ WorkitemAssignedEvent
                                         │ AFTER_COMMIT
                               dispatch.DispatchAssignmentListener
                                         │
                               dispatch.DispatchService  ── enqueue / runPending / onAck / onProgress / onResult / onTimeout
-                                        ├── dispatch.ExecutorSelector      (读 Redis agent:execs 选在线执行器)
-                                        ├── dispatch.PackageContextAssembler (冻结上下文: 身份/技能/记忆/sdlc/roster/队友产物)
-                                        ├── taskpackage.TaskPackager        (序列化→zip→OSS→presign)
-                                        ├── dispatch.DispatchTransport      → websocket.WsDispatchTransport (下发)
-                                        ├── dispatch.SdlcDriver             (判定下一节点: NEXT/GOTO/RETRY/HANDOFF_HUMAN/END)
-                                        └── dispatch.HandoffService         (真人→停调度; 数字人→记录)
-websocket.ExecutorWsEndpoint (/ws/executor)  ── onOpen 鉴权 → SessionRegistry + PresenceManager(Redis)
-websocket.InboundFrameRouter                 ── 路由上行帧 → DispatchService / HandoffService / ArtifactService / PresenceManager
+                                        ├── dispatch.ExecutorSelector      (reads Redis agent:execs to select an online executor)
+                                        ├── dispatch.PackageContextAssembler (freezes context: identity/skills/memory/sdlc/roster/teammate artifacts)
+                                        ├── taskpackage.TaskPackager        (serialize→zip→OSS→presign)
+                                        ├── dispatch.DispatchTransport      → websocket.WsDispatchTransport (dispatch)
+                                        ├── dispatch.SdlcDriver             (decides next node: NEXT/GOTO/RETRY/HANDOFF_HUMAN/END)
+                                        └── dispatch.HandoffService         (human→stop scheduling; agent→record)
+websocket.ExecutorWsEndpoint (/ws/executor)  ── onOpen auth → SessionRegistry + PresenceManager(Redis)
+websocket.InboundFrameRouter                 ── routes inbound frames → DispatchService / HandoffService / ArtifactService / PresenceManager
 ```
 
-### 客户端（执行侧）
+### Client (execution side)
 ```
 cmd/autowonder-daemon/main.go
-   └─ runWsLoop ─ dial(wsclient.Conn) ─ serveWsConn(心跳 + 读循环 + ctx回收)
+   └─ runWsLoop ─ dial(wsclient.Conn) ─ serveWsConn(heartbeat + read loop + ctx cleanup)
         └─ handleWsDispatch: TASK_ACK → executeAssignment → TASK_RESULT → sendWsHandoff
-daemon/wsclient/  ── Conn(dial/read/send) · 帧编解码 · AssignmentFromDispatch · HandoffFrameFromFile
-runtime/  ── 下载/校验/挂载 capsule · engine 执行 SDLC · artifacts/handoff/learning 产物  (本次未改)
-providers/ ── claude/codex/... 本地 CLI agent 后端                                        (本次未改)
+daemon/wsclient/  ── Conn(dial/read/send) · frame codec · AssignmentFromDispatch · HandoffFrameFromFile
+runtime/  ── download/verify/mount capsule · engine executes SDLC · artifacts/handoff/learning outputs  (unchanged this round)
+providers/ ── claude/codex/... local CLI agent backends                                                 (unchanged this round)
 ```
 
 ---
 
-## 3. 连接与鉴权（会话建立）
+## 3. Connection and authentication (session establishment)
 
-**接口**：`GET ws://<server>/ws/executor?executorId=<id>&token=<plainToken>`（`websocket/ExecutorWsEndpoint.java`）
+**Interface**: `GET ws://<server>/ws/executor?executorId=<id>&token=<plainToken>` (`websocket/ExecutorWsEndpoint.java`)
 
 ```
-执行器 daemon                         服务端 ExecutorWsEndpoint                Redis
+Executor daemon                         Server ExecutorWsEndpoint                Redis
      │  Dial ?executorId&token            │                                     │
      │───────────────────────────────────▶│ onOpen                              │
      │                                     │ ExecutorWsAuthenticator.authenticate│
-     │                                     │   校验 token 对 ExecutorDO.tokenRef │
-     │                                     │ 成功→绑定 executorId/agentId/tenantId│
+     │                                     │   verify token vs ExecutorDO.tokenRef│
+     │                                     │ success→bind executorId/agentId/tenantId│
      │                                     │ SessionRegistry.register            │
      │                                     │ PresenceManager.register ───────────▶ SET exec:online:{id}=node  TTL90s
      │                                     │                                     │ SET exec:route:{id}=node   TTL90s
      │                                     │                                     │ SADD agent:execs:{agentId} {id}
-     │◀──── 连接就绪（无显式握手帧）───────│                                     │
+     │◀──── connection ready (no explicit handshake frame) ───────│              │
 ```
 
-要点：
-- **执行器身份 = token**。进程启动时带服务端一次性签发的 `executorId + token`（`ExecutorController.create → IssuedExecutorVO`）。服务端据此把派发**定向**推给这条会话。
-- 登记写入的 `agent:execs:{agentId}` 正是调度时 `ExecutorSelector` 读取的键——**先有在线执行器，才可能被派发**。
-- 保活：客户端周期发 `HEARTBEAT`，服务端 `PresenceManager.heartbeat` 刷新 TTL(90s)；掉线后 TTL 过期，键自动失效，不再派发。
-- 客户端配置：`AUTOWONDER_SERVER_WS_URL`、`AUTOWONDER_EXECUTOR_ID`、`AUTOWONDER_EXECUTOR_TOKEN`、`AUTOWONDER_PROVIDER`（`daemon/config`）。
+Key points:
+- **Executor identity = token.** The process starts with the server-issued one-time `executorId + token` (`ExecutorController.create → IssuedExecutorVO`). The server uses it to push dispatches **directly** to this session.
+- The registered `agent:execs:{agentId}` is exactly the key `ExecutorSelector` reads when scheduling — **only with an online executor can a dispatch happen**.
+- Keep-alive: the client periodically sends `HEARTBEAT`; the server's `PresenceManager.heartbeat` refreshes the TTL (90s); after a disconnect the TTL expires, keys lapse automatically, and no more dispatches occur.
+- Client configuration: `AUTOWONDER_SERVER_WS_URL`, `AUTOWONDER_EXECUTOR_ID`, `AUTOWONDER_EXECUTOR_TOKEN`, `AUTOWONDER_PROVIDER` (`daemon/config`).
 
 ---
 
-## 4. 完整时序图（Mermaid）
+## 4. Full sequence diagram (Mermaid)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor U as 真人/系统
-    participant WS as 服务端 WS 端点
+    actor U as Human/system
+    participant WS as Server WS endpoint
     participant DS as DispatchService
     participant SEL as ExecutorSelector
     participant PKG as PackageContextAssembler+TaskPackager
     participant OSS as OSS
     participant TR as WsDispatchTransport
-    participant EX as 客户端执行器(daemon)
-    participant AG as 本地 CLI Agent
+    participant EX as Client executor (daemon)
+    participant AG as Local CLI Agent
     participant SD as SdlcDriver
 
-    Note over EX,WS: 执行器已用 executorId+token 建立 /ws/executor 长连(在线登记入 Redis)
+    Note over EX,WS: Executor has established the /ws/executor long connection with executorId+token (online registration in Redis)
 
-    U->>DS: 指派工单给数字员工 (WorkitemAssignedEvent)
-    DS->>DS: enqueue → runPending (Redis 派发锁)
+    U->>DS: Assign work item to agent (WorkitemAssignedEvent)
+    DS->>DS: enqueue → runPending (Redis dispatch lock)
     DS->>SEL: select(agentId)
-    SEL-->>DS: executorId (在线)
+    SEL-->>DS: executorId (online)
     DS->>PKG: assemble + build (PACKAGING)
     PKG->>OSS: put(zip)
     OSS-->>PKG: ossRef
     PKG->>OSS: presignGet
     OSS-->>PKG: downloadUrl(600s)
-    DS->>DS: 状态置 DISPATCHED
+    DS->>DS: set status DISPATCHED
     DS->>TR: dispatch(DispatchDO, pkg)
     TR->>EX: TASK_DISPATCH {dispatchId,tenantId,workitemId,attempt,downloadUrl,md5,size}
     EX->>WS: TASK_ACK {dispatchId}
     WS->>DS: onAck (DISPATCHED→ACKED)
-    EX->>OSS: GET downloadUrl (下载 zip)
-    EX->>EX: 解压 + 挂载 capsule (identity/sdlc/skills/memory/repos/roster/teammates)
+    EX->>OSS: GET downloadUrl (download zip)
+    EX->>EX: unzip + mount capsule (identity/sdlc/skills/memory/repos/roster/teammates)
     EX->>WS: TASK_PROGRESS {dispatchId}
     WS->>DS: onProgress (ACKED→RUNNING)
-    EX->>AG: 拉起 CLI，按 sdlc.json 逐步执行
-    loop 执行中
+    EX->>AG: launch CLI, execute step by step per sdlc.json
+    loop executing
         AG-->>EX: runtime events (step.*/agent.progress)
         EX->>WS: TASK_PROGRESS {dispatchId, resultSummary}
     end
-    AG-->>EX: 产出 deliverables/patches/evidence + handoff-proposal.json + learning_delta
+    AG-->>EX: produces deliverables/patches/evidence + handoff-proposal.json + learning_delta
     EX->>WS: TASK_RESULT {dispatchId, success, resultSummary, error}
     WS->>DS: onResult (→SUCCEEDED/FAILED)
     DS->>SD: onSuccess/onFail
     SD-->>DS: DriveResult (ENQUEUE next / RETRY / STOP)
     EX->>WS: TASK_HANDOFF {dispatchId, workitemId, to, toType, nextRole, reason}
-    WS->>DS: HandoffService.handle (真人→assignee=HUMAN 停; 数字人→记录)
-    alt 下一步 handler=数字员工 且在线
-        DS->>DS: enqueue + runPending (下一棒)
+    WS->>DS: HandoffService.handle (human→assignee=HUMAN stop; agent→record)
+    alt next step handler=agent and online
+        DS->>DS: enqueue + runPending (next leg)
         DS->>TR: dispatch(...)
-        TR->>EX: 新一轮 TASK_DISPATCH (可能发给另一执行器)
-    else 真人 / 无在线 agent
-        DS->>DS: 置 assignee=HUMAN, 停止自动调度
+        TR->>EX: new round of TASK_DISPATCH (may go to another executor)
+    else human / no online agent
+        DS->>DS: set assignee=HUMAN, stop automatic scheduling
     end
 ```
 
 ---
 
-## 5. 信号 / 帧目录（数据格式 + 动作）
+## 5. Signal / frame catalog (data formats + actions)
 
-所有帧都是 JSON 文本，含 `type` 判别字段。**下行**=服务端→执行器，**上行**=执行器→服务端。
+All frames are JSON text with a `type` discriminator. **Downlink** = server→executor, **uplink** = executor→server.
 
-### 5.1 下行：`TASK_DISPATCH`（服务端→执行器）
-- **接口/来源**：`websocket/WsDispatchTransport.buildFrame`；本节点有会话直发，否则发 Redis `node:dispatch:broadcast`，由持有会话的节点 `NodeMailboxListener` 定向投递。
-- **触发**：一次 dispatch 进入 `DISPATCHED`。
-- **格式**：
+### 5.1 Downlink: `TASK_DISPATCH` (server→executor)
+- **Interface/source**: `websocket/WsDispatchTransport.buildFrame`; direct send if this node holds the session, otherwise publish to Redis `node:dispatch:broadcast` for targeted delivery by the session-holding node's `NodeMailboxListener`.
+- **Trigger**: a dispatch enters `DISPATCHED`.
+- **Format**:
 ```json
 {
   "type": "TASK_DISPATCH",
@@ -218,37 +219,37 @@ sequenceDiagram
   "debugLog": { "enabled": true, "maxBytes": 209715200 }
 }
 ```
-- **执行器动作**：`wsclient.DecodeDispatch` → `AssignmentFromDispatch`（数值 id 转字符串，`provider` 取本地配置）→ 组装 `dispatch.DispatchAssignment` → 回 `TASK_ACK` → 落地 assignment 文件 → `executeAssignment`（据 `downloadUrl` 下载、`tenant/workitem/dispatch/attempt` 建 capsule 目录）。
-- **debugLog 段（可选）**：仅当 dispatch 行打包时冻结了 `debug_log_enabled=1` **且**执行器心跳 `protocolFeatures` 声明了 `DEBUG_LOG_V1` 时下发（`WsDispatchTransport.buildFrame` → `applyDebugLogDirective`）；能力探测异常只降级为不下发（warn `reason=DEBUG_LOG_NEGOTIATE_ERROR`），绝不影响 `TASK_DISPATCH` 帧下发。`maxBytes` 为单轮日志硬上限（缺省 200MB=209715200），超限由 runtime 截断并回报 `truncated=true`。未下发时帧内无 `debugLog` 键，老 runtime 完全无感。收到 `enabled=true` 后，runtime 在轮结束收尾阶段调用 `POST /api/daemon/dispatches/{dispatchId}/debug-log-upload?token={executorToken}` 申请直传签发（见 §5.8），全程 best-effort，不影响 TASK_RESULT 语义。
+- **Executor action**: `wsclient.DecodeDispatch` → `AssignmentFromDispatch` (numeric ids to strings, `provider` from local config) → assemble `dispatch.DispatchAssignment` → reply `TASK_ACK` → write the assignment file → `executeAssignment` (download per `downloadUrl`, build the capsule directory under `tenant/workitem/dispatch/attempt`).
+- **debugLog section (optional)**: sent only when the dispatch row froze `debug_log_enabled=1` at packaging **and** the executor heartbeat's `protocolFeatures` declares `DEBUG_LOG_V1` (`WsDispatchTransport.buildFrame` → `applyDebugLogDirective`); capability-probe errors only degrade to not sending (warn `reason=DEBUG_LOG_NEGOTIATE_ERROR`) and never affect `TASK_DISPATCH` delivery. `maxBytes` is the per-turn log hard cap (default 200MB=209715200); the runtime truncates beyond it and reports `truncated=true`. When not sent, the frame has no `debugLog` key and old runtimes are entirely unaffected. After receiving `enabled=true`, the runtime calls `POST /api/daemon/dispatches/{dispatchId}/debug-log-upload?token={executorToken}` during turn-end finalization to request direct-upload signing (see §5.8); best-effort throughout, never affecting TASK_RESULT semantics.
 
-> 说明：客户端下载前必须知道 `tenantId/workitemId/attempt/dispatchId`（建 capsule）+ `downloadUrl`+`md5`（取包）。身份/技能/记忆/sdlc/roster 全部在**包内**（见 §6）。
+> Note: before downloading, the client must know `tenantId/workitemId/attempt/dispatchId` (to build the capsule) + `downloadUrl`+`md5` (to fetch the package). Identity/skills/memory/sdlc/roster are all **inside the package** (see §6).
 
-### 5.2 上行：`TASK_ACK`（执行器→服务端）
+### 5.2 Uplink: `TASK_ACK` (executor→server)
 ```json
 { "type": "TASK_ACK", "dispatchId": 300001 }
 ```
-- **服务端动作**：`InboundFrameRouter → DispatchService.onAck`：`DISPATCHED → ACKED`（幂等，终态忽略）。
+- **Server action**: `InboundFrameRouter → DispatchService.onAck`: `DISPATCHED → ACKED` (idempotent; terminal states ignored).
 
-### 5.3 上行：`TASK_PROGRESS`（执行器→服务端）
+### 5.3 Uplink: `TASK_PROGRESS` (executor→server)
 ```json
 { "type": "TASK_PROGRESS", "dispatchId": 300001, "resultSummary": "step.started" }
 ```
-- **触发**：runtime event 命中 `shouldReportRuntimeEvent`（`step.*`、`agent.progress`、包校验、上传、终态等）。
-- **服务端动作**：`onProgress`：`ACKED/DISPATCHED → RUNNING`（幂等，RUNNING 后为 no-op），并将结构化 runtime event 写入 `dispatch_runtime_event`，供工单详情页按 Agent 内部 SDLC 步骤展示实时进度。
-- **兼容格式**：服务端优先读取帧顶层字段，也兼容 `log` 字段中的 JSON；`stepOrder/stepId/stepName` 用于映射 SDLC 步骤，`message/error/detailJson` 用于展示执行明细。
+- **Trigger**: a runtime event hits `shouldReportRuntimeEvent` (`step.*`, `agent.progress`, package verification, upload, terminal states, etc.).
+- **Server action**: `onProgress`: `ACKED/DISPATCHED → RUNNING` (idempotent; no-op once RUNNING), and writes structured runtime events to `dispatch_runtime_event` so the work item detail page can show real-time progress by the agent's internal SDLC steps.
+- **Compatibility format**: the server prefers top-level frame fields and also accepts JSON inside the `log` field; `stepOrder/stepId/stepName` map SDLC steps, `message/error/detailJson` display execution details.
 
-### 5.4 上行：`TASK_RESULT`（执行器→服务端）
+### 5.4 Uplink: `TASK_RESULT` (executor→server)
 ```json
-{ "type": "TASK_RESULT", "dispatchId": 300001, "success": true, "resultSummary": "已完成并产出交付物", "error": "", "debugLog": { "status": "UPLOADED", "channel": "DIRECT", "sizeBytes": 123, "sha256": "<64hex>", "truncated": false, "error": null } }
+{ "type": "TASK_RESULT", "dispatchId": 300001, "success": true, "resultSummary": "Completed and produced deliverables", "error": "", "debugLog": { "status": "UPLOADED", "channel": "DIRECT", "sizeBytes": 123, "sha256": "<64hex>", "truncated": false, "error": null } }
 ```
-- **触发**：执行结束。`success = (RunState == completed)`；失败时 `error` 带失败信息。
-- **服务端动作**：`onResult`：置 `SUCCEEDED/FAILED` → 调 `SdlcDriver.onSuccess/onFail` 得 `DriveResult` → `act()`：
-  - `ENQUEUE` → `enqueue + runPending`（**排下一棒**）
-  - `RETRY` → 同步同工单同步 attempt+1（预算内）
-  - `STOP` → 结束
-- **debugLog 段（可选，best-effort）**：`InboundFrameRouter.recordDebugLogReport` 在 `onResult` 之后、`accepted` 判定之前调用 `DebugLogService.recordTaskResultReport`，把 `debug_log` 行收敛为 UPLOADED/FAILED（insert-or-update，记录 `channel`/`sizeBytes`/`sha256`/`truncated`/`error`；`channel` 走 DIRECT/RELAY 白名单，`status=UPLOADED` 时 `error` 可非空——Writer Close 收尾注记，消费方不得据此推断失败）。放在 `accepted` 判定之前使重复投递（行已终态）同样能收尾。该段是纯辅助路径：dispatch 不存在、未开启 debug 或归属（tenant/executor）不符时静默 return；`status` 非 UPLOADED/FAILED 时 warn（`reason=DEBUG_LOG_REPORT_BAD_STATUS`）；dispatch 未终态且无既有行时 warn（`reason=DEBUG_LOG_REPORT_DISPATCH_NOT_TERMINAL`），均不影响结果链路；解析或落库失败只记 warn（`reason=DEBUG_LOG_REPORT_IGNORED`），不影响结果确认与 ACK。
+- **Trigger**: execution finished. `success = (RunState == completed)`; on failure `error` carries the failure information.
+- **Server action**: `onResult`: set `SUCCEEDED/FAILED` → call `SdlcDriver.onSuccess/onFail` for a `DriveResult` → `act()`:
+  - `ENQUEUE` → `enqueue + runPending` (**schedule the next leg**)
+  - `RETRY` → same work item and step, attempt+1 (within budget)
+  - `STOP` → end
+- **debugLog section (optional, best-effort)**: `InboundFrameRouter.recordDebugLogReport` calls `DebugLogService.recordTaskResultReport` after `onResult` and before the `accepted` decision, converging the `debug_log` row to UPLOADED/FAILED (insert-or-update, recording `channel`/`sizeBytes`/`sha256`/`truncated`/`error`; `channel` follows the DIRECT/RELAY whitelist; with `status=UPLOADED`, `error` may be non-empty — a Writer Close finalization note, and consumers must not infer failure from it). Placing it before the `accepted` decision lets duplicate deliveries (row already terminal) finalize too. This section is a pure auxiliary path: silent return when the dispatch does not exist, debug is not enabled, or ownership (tenant/executor) mismatches; warn when `status` is not UPLOADED/FAILED (`reason=DEBUG_LOG_REPORT_BAD_STATUS`); warn when the dispatch is non-terminal and no existing row (`reason=DEBUG_LOG_REPORT_DISPATCH_NOT_TERMINAL`); none affect the result path; parse or persistence failures only log a warn (`reason=DEBUG_LOG_REPORT_IGNORED`) and never affect result confirmation or ACK.
 
-### 5.5 上行：`TASK_HANDOFF`（执行器→服务端）—— 交接下一跳
+### 5.5 Uplink: `TASK_HANDOFF` (executor→server) — handing off the next hop
 ```json
 {
   "type": "TASK_HANDOFF",
@@ -257,21 +258,21 @@ sequenceDiagram
   "to": "reviewer",
   "toType": "AGENT",
   "nextRole": "reviewer",
-  "reason": "编码与自测完成，交接评审"
+  "reason": "Coding and self-testing complete; handing off to review"
 }
 ```
-- **来源（客户端）**：执行产物 `handoff-proposal.json`（`runtime/artifacts`，字段 `nextOwner/nextRole/summary`）→ `wsclient.HandoffFrameFromFile`。`to` 是**名字/角色字符串**（不是数字 userId），`toType` 缺省 `AGENT`。
-- **服务端动作**：`InboundFrameRouter → HandoffService.handle(tenantId, workitemId, to, toType)`：
-  - `toType=HUMAN` → 工单 `assignee=HUMAN`（ref 置 null，镜像 `SdlcDriver.assignHuman`），**停止自动调度**；
-  - `toType=AGENT`（或其它）→ **仅记录**；数字人的下一棒仍由 `TASK_RESULT → onResult → SdlcDriver` 驱动（Phase 1 最小侵入决策）。
+- **Source (client)**: execution artifact `handoff-proposal.json` (`runtime/artifacts`, fields `nextOwner/nextRole/summary`) → `wsclient.HandoffFrameFromFile`. `to` is a **name/role string** (not a numeric userId); `toType` defaults to `AGENT`.
+- **Server action**: `InboundFrameRouter → HandoffService.handle(tenantId, workitemId, to, toType)`:
+  - `toType=HUMAN` → work item `assignee=HUMAN` (ref set to null, mirroring `SdlcDriver.assignHuman`), **stop automatic scheduling**;
+  - `toType=AGENT` (or other) → **record only**; the agent's next leg is still driven by `TASK_RESULT → onResult → SdlcDriver` (Phase 1 minimal-intrusion decision).
 
-### 5.6 上行：`HEARTBEAT`（执行器→服务端）
+### 5.6 Uplink: `HEARTBEAT` (executor→server)
 ```json
 { "type": "HEARTBEAT", "protocolFeatures": ["TASK_PACKAGE_SIGNATURE_V1", "DEBUG_LOG_V1"] }
 ```
-- **服务端动作**：`PresenceManager.heartbeat` 刷新 `exec:online`/`exec:route` TTL(90s)。`protocolFeatures` 中的能力位（含 `DEBUG_LOG_V1`）由 `PresenceManager` 记录（`exec:protocol-features:{executorId}`，TTL 90s、随心跳刷新），作为 TASK_DISPATCH 是否下发 `debugLog` 段的协商依据。
+- **Server action**: `PresenceManager.heartbeat` refreshes `exec:online`/`exec:route` TTLs (90s). Capability bits in `protocolFeatures` (including `DEBUG_LOG_V1`) are recorded by `PresenceManager` (`exec:protocol-features:{executorId}`, TTL 90s, refreshed with heartbeats) as the negotiation basis for whether TASK_DISPATCH carries the `debugLog` section.
 
-### 5.7 上行：`ARTIFACT_UPLOADED`（执行器→服务端）—— Phase 2 沉淀通道
+### 5.7 Uplink: `ARTIFACT_UPLOADED` (executor→server) — Phase 2 accumulation channel
 ```json
 {
   "type": "ARTIFACT_UPLOADED",
@@ -280,55 +281,55 @@ sequenceDiagram
   "ossRef": "oss://autowonder-artifact/....", "size": 1024, "metaJson": "{}"
 }
 ```
-- **服务端动作**：`ArtifactService.record`（落 `ArtifactDO`）。
-- **状态**：服务端 handler 已就绪；**客户端上传逻辑属 Phase 2**（当前主环不发此帧）。
+- **Server action**: `ArtifactService.record` (persists `ArtifactDO`).
+- **Status**: the server handler is ready; **client upload logic belongs to Phase 2** (the current main loop does not send this frame).
 
-### 5.8 debug 日志直传签发（HTTP，executor token）
+### 5.8 Debug log direct-upload signing (HTTP, executor token)
 
-`POST /api/daemon/dispatches/{dispatchId}/debug-log-upload?token={executorToken}`（`DebugLogUploadController`）
+`POST /api/daemon/dispatches/{dispatchId}/debug-log-upload?token={executorToken}` (`DebugLogUploadController`)
 
-- **触发**：runtime 轮结束（SUCCEEDED/FAILED/TIMEOUT/CANCELED 一律上传）gzip+sha256 之后、TASK_RESULT 发送之前——数据库终态恰恰由 TASK_RESULT 驱动，因此该申请必然发生在派发仍处非终态时（2026-09-21 工单 55510 修复前的旧闸门在此必然 409，导致日志永久丢失）。
-- **鉴权**：query `token`（executor 静态 token），经 `DaemonUploadAuthenticator.authenticateDetailed` 同款链校验（dispatchId → executor → TokenService.validate），已绑定当前执行器归属。
-- **请求体**：`{"sizeBytes":123,"sha256":"<64hex>","truncated":false,"dispatchStatus":"SUCCEEDED"}`（`dispatchStatus` ∈ SUCCEEDED/FAILED/TIMEOUT/CANCELED，为执行器本地执行结果）。
-- **收尾阶段签发**：派发尚未落库终态时，满足以下三项即放行签发（不改派发状态、不伪造终态）：① 鉴权通过（执行器归属）；② 派发已交付执行器（DISPATCHED/ACKED/RUNNING，覆盖 ACK 在途与轮内零进度即失败的竞态）；③ 请求体申报合法终态 `dispatchStatus`。签发把 `debug_log` 行 upsert 为 PENDING 快照（`dispatch_status` 暂存申报值），终值由 TASK_RESULT 的 `recordTaskResultReport` 或 24h 对账收敛，与 artifacts 中转通道（`relayTarget` 不检查终态）语义对齐。暂停族（PAUSING/PAUSED/PAUSE_FAILED/WAITING_FOR_PAUSE）与未交付态（PENDING/PACKAGING）不构成收尾阶段，维持 409——暂停路径不得被当作终态上传。
-- **200**：`{"objectKey":"debug/123/DevAgent-run-1.log.gz","uploadUrl":"https://...","expiresAt":"2026-09-04T12:34:56Z","alreadyUploaded":false}`；已 UPLOADED 时 `uploadUrl:null, expiresAt:null, alreadyUploaded:true`（幂等）。服务端此刻计算 `run_no`、生成 canonical `objectKey`、登记 `debug_log(PENDING)` 并 `presignPut`（公网 endpoint、TTL 20 分钟）；runtime 随后对 `uploadUrl` 直接 HTTP PUT（Content-Type: application/gzip），403/过期可重新申请一次。
-- **错误**（校验次序固定 404→403→409→422→400，runtime 对 4xx 的分类依赖该次序，不可重排）：400 请求体非法（`dispatchStatus` 不在枚举、`sizeBytes` 为负、`sha256` 非裸 64 位 hex）；403 token/归属不符；404 dispatch 不存在；409 dispatch 未到终态且不满足收尾阶段签发（暂停族、未交付态，或申报状态非合法终态/请求体缺失）；422 该 dispatch 未开启 debug；503 签发失败（DB/OSS 异常，响应体单键 `error`，不泄存储细节）。runtime 按状态码分类处理（best-effort，绝不影响派发/结果链路）：4xx→业务拒绝，记 `error` 后终止，不重试、不中转；5xx/网络不可达→重试签发一次，仍失败则降级走 artifacts 中转通道。
-- **中转兜底**：直传网络不可达时复用既有产物中转通道 `POST /api/daemon/dispatches/{id}/artifacts?token=`（`DaemonArtifactController`），文件路径 `debug/{roleCode}-{dispatchId}.log.gz`，filesMetadata 带 sha256+sizeBytes；服务端 `classify` 识别 `debug/` 前缀 → `DEBUG_LOG` 类型、跳过审计，并把存储 key 重排为与直传一致的 canonical objectKey（回执走既有逐文件 ACCEPTED/REJECTED 机制，未开启 debug 的 dispatch 回 `DEBUG_LOG_DISABLED`）。
-- **对账**：`debug_log` 行停留 PENDING 超 24h 由服务端定时任务（`DebugLogReconciliationTask`）收敛——`storage.exists` 为真 → UPLOADED，否则 FAILED。
+- **Trigger**: after the runtime turn ends (SUCCEEDED/FAILED/TIMEOUT/CANCELED all upload) and gzip+sha256 completes, before TASK_RESULT is sent — the database terminal state is driven precisely by TASK_RESULT, so this request necessarily happens while the dispatch is still non-terminal (before the 2026-09-21 work item 55510 fix, the old gate always returned 409 here, causing permanent log loss).
+- **Authentication**: query `token` (executor static token), validated through the same chain as `DaemonUploadAuthenticator.authenticateDetailed` (dispatchId → executor → TokenService.validate), bound to the current executor's ownership.
+- **Request body**: `{"sizeBytes":123,"sha256":"<64hex>","truncated":false,"dispatchStatus":"SUCCEEDED"}` (`dispatchStatus` ∈ SUCCEEDED/FAILED/TIMEOUT/CANCELED, the executor's local execution result).
+- **Finalization-phase signing**: while the dispatch has not yet persisted a terminal state, signing is allowed when all three hold (without changing dispatch state or fabricating terminal states): ① authentication passes (executor ownership); ② the dispatch has been delivered to the executor (DISPATCHED/ACKED/RUNNING, covering the races of ACK in flight and zero-progress failure within a turn); ③ the request body declares a legal terminal `dispatchStatus`. Signing upserts the `debug_log` row as a PENDING snapshot (`dispatch_status` temporarily stores the declared value); final values converge via TASK_RESULT's `recordTaskResultReport` or the 24h reconciliation, aligned with the artifacts relay channel semantics (`relayTarget` does not check terminal states). The pause family (PAUSING/PAUSED/PAUSE_FAILED/WAITING_FOR_PAUSE) and undelivered states (PENDING/PACKAGING) do not constitute the finalization phase and keep 409 — pause paths must not be uploaded as terminal states.
+- **200**: `{"objectKey":"debug/123/DevAgent-run-1.log.gz","uploadUrl":"https://...","expiresAt":"2026-09-04T12:34:56Z","alreadyUploaded":false}`; when already UPLOADED, `uploadUrl:null, expiresAt:null, alreadyUploaded:true` (idempotent). At this moment the server computes `run_no`, generates the canonical `objectKey`, registers `debug_log(PENDING)`, and `presignPut`s (public endpoint, TTL 20 minutes); the runtime then HTTP PUTs directly to `uploadUrl` (Content-Type: application/gzip); on 403/expiry it may re-request once.
+- **Errors** (validation order fixed 404→403→409→422→400; the runtime's 4xx classification depends on this order, which must not be reordered): 400 invalid request body (`dispatchStatus` not in the enum, negative `sizeBytes`, `sha256` not bare 64-digit hex); 403 token/ownership mismatch; 404 dispatch does not exist; 409 dispatch not terminal and finalization-phase signing not satisfied (pause family, undelivered states, or declared status not a legal terminal state/missing body); 422 debug not enabled for this dispatch; 503 signing failure (DB/OSS exception, response body single key `error`, no storage details leaked). The runtime classifies by status code (best-effort, never affecting the dispatch/result path): 4xx→business rejection, record `error` and stop, no retry, no relay; 5xx/network unreachable→retry signing once, and if still failing degrade to the artifacts relay channel.
+- **Relay fallback**: when direct upload is network-unreachable, reuse the existing artifact relay channel `POST /api/daemon/dispatches/{id}/artifacts?token=` (`DaemonArtifactController`), file path `debug/{roleCode}-{dispatchId}.log.gz`, filesMetadata with sha256+sizeBytes; the server's `classify` recognizes the `debug/` prefix → `DEBUG_LOG` type, skips auditing, and rearranges the storage key into the same canonical objectKey as direct upload (receipts use the existing per-file ACCEPTED/REJECTED mechanism; dispatches without debug enabled return `DEBUG_LOG_DISABLED`).
+- **Reconciliation**: `debug_log` rows stuck in PENDING over 24h are converged by a server scheduled task (`DebugLogReconciliationTask`) — `storage.exists` true → UPLOADED, otherwise FAILED.
 
-### 信号总表
+### Signal summary table
 
-| 帧 | 方向 | 触发 | 服务端处理 | 状态副作用 |
+| Frame | Direction | Trigger | Server handling | State side effects |
 |---|---|---|---|---|
-| `TASK_DISPATCH` | 下行 | dispatch 进入 DISPATCHED | — | — |
-| `TASK_ACK` | 上行 | 收到派发 | `onAck` | DISPATCHED→ACKED |
-| `TASK_PROGRESS` | 上行 | runtime event | `onProgress` | ACKED→RUNNING |
-| `TASK_RESULT` | 上行 | 执行结束 | `onResult`+`SdlcDriver`+debugLog 段落库（可选） | →SUCCEEDED/FAILED + 排下一棒 |
-| `TASK_HANDOFF` | 上行 | 结束后有 handoff 产物 | `HandoffService` | 真人→停/数字人→记录 |
-| `HEARTBEAT` | 上行 | 周期(≈30s) | `PresenceManager` | 刷新在线 TTL |
-| `ARTIFACT_UPLOADED` | 上行 | 产物上传后(Phase 2) | `ArtifactService` | 落 ArtifactDO |
+| `TASK_DISPATCH` | Downlink | dispatch enters DISPATCHED | — | — |
+| `TASK_ACK` | Uplink | dispatch received | `onAck` | DISPATCHED→ACKED |
+| `TASK_PROGRESS` | Uplink | runtime event | `onProgress` | ACKED→RUNNING |
+| `TASK_RESULT` | Uplink | execution finished | `onResult`+`SdlcDriver`+debugLog section persistence (optional) | →SUCCEEDED/FAILED + schedule next leg |
+| `TASK_HANDOFF` | Uplink | handoff artifact after finish | `HandoffService` | human→stop / agent→record |
+| `HEARTBEAT` | Uplink | periodic (≈30s) | `PresenceManager` | refresh online TTL |
+| `ARTIFACT_UPLOADED` | Uplink | after artifact upload (Phase 2) | `ArtifactService` | persist ArtifactDO |
 
 ---
 
-## 6. 任务包格式（OSS zip，`autoWonder.taskPackage.v1`）
+## 6. Task package format (OSS zip, `autoWonder.taskPackage.v1`)
 
-由 `taskpackage/TaskPackager` 打包，`presignGet` 出下载地址。客户端下载解压后**就地挂载**为执行规范（capsule）。
+Packaged by `taskpackage/TaskPackager`, with the download URL from `presignGet`. After downloading and unzipping, the client **mounts it in place** as the execution specification (capsule).
 
 ```
 <dispatch>.zip
-├── manifest.json            # 见下，schemaVersion=autoWonder.taskPackage.v1 + fileDigests(每文件 sha256)
-├── workitem.md              # 工单标题 + 正文
-├── clarification.md         # 需求澄清材料(可选)
-├── identity.json            # 数字员工身份: name/roleCode/职责/操作规则
-├── sdlc.json                # 当前 SDLC 步骤定义 + 产物契约 + 完成门
-├── skills.json              # 技能清单（+ skills/<name>/SKILL.md ...）
-├── repos.json               # 仓库 + 凭据/检出方式
-├── roster.json              # 队友清单：数字人小队 + 相关真人  ← 客户端 handoff 决策依据
-├── memory/<type>.md         # 记忆
-└── teammates/<role>/…       # 上一轮已完成队友的 conclusion.md + artifacts/*
+├── manifest.json            # see below, schemaVersion=autoWonder.taskPackage.v1 + fileDigests (per-file sha256)
+├── workitem.md              # work item title + body
+├── clarification.md         # requirement clarification material (optional)
+├── identity.json            # agent identity: name/roleCode/responsibilities/operating rules
+├── sdlc.json                # current SDLC step definitions + artifact contract + completion gates
+├── skills.json              # skill list (+ skills/<name>/SKILL.md ...)
+├── repos.json               # repositories + credentials/checkout method
+├── roster.json              # teammate roster: agent squad + relevant humans  ← basis for client handoff decisions
+├── memory/<type>.md         # memory
+└── teammates/<role>/…       # previous-round completed teammates' conclusion.md + artifacts/*
 ```
 
-`manifest.json`（关键字段）：
+`manifest.json` (key fields):
 ```json
 {
   "schemaVersion": "autoWonder.taskPackage.v1",
@@ -337,126 +338,126 @@ sequenceDiagram
   "dispatchId": "300001", "attempt": 1, "idempotencyKey": "500001:700001:1",
   "sdlcId": "600001", "sdlcStepId": "700001",
   "agentId": "200001", "agentVersionId": "200101", "executorId": "900001",
-  "roleCode": "backend_fixer", "roleName": "后端修复工程师",
+  "roleCode": "backend_fixer", "roleName": "Backend fix engineer",
   "createdAt": 1752131275121,
   "fileDigests": { "workitem.md": "sha256:…", "identity.json": "sha256:…", "...": "…" },
   "teammates": [ { "roleName": "Reviewer", "agentId": 200002, "dispatchId": 300000, "dir": "Reviewer" } ]
 }
 ```
 
-`roster.json`（客户端 Agent 决定 handoff 下一跳的依据）：
+`roster.json` (basis for the client agent's handoff next-hop decision):
 ```json
 {
-  "digitalTeammates": [ { "agentId": 200002, "roleCode": "reviewer", "roleName": "评审" } ],
+  "digitalTeammates": [ { "agentId": 200002, "roleCode": "reviewer", "roleName": "Reviewer" } ],
   "humanTeammates":   [ { "userId": 42, "relation": "assignee" } ]
 }
 ```
 
-> 完整性（Phase 1）：整包用 `md5`（随 `TASK_DISPATCH` 帧下发）；`fileDigests` 为每文件 sha256（不含 manifest 自身）。整包 sha256 校验为 Phase 2。
+> Integrity (Phase 1): the whole package uses `md5` (sent with the `TASK_DISPATCH` frame); `fileDigests` are per-file sha256 (excluding the manifest itself). Whole-package sha256 verification is Phase 2.
 
 ---
 
-## 7. 状态机
+## 7. State machines
 
-### 7.1 服务端 dispatch 状态（`DispatchStatus`）
+### 7.1 Server dispatch states (`DispatchStatus`)
 ```
         enqueue           runPending          transport            onAck        onProgress       onResult(success)
  ∅ ───────────▶ PENDING ─────────▶ PACKAGING ─────────▶ DISPATCHED ──────▶ ACKED ──────▶ RUNNING ──────────────▶ SUCCEEDED
                    │                   │                    │                                 │  onResult(fail)
                    │                   │                    │                                 └──────────────────▶ FAILED
-                   │  agent离线/无执行器/打包失败                                                onTimeout ─────────▶ TIMEOUT
+                   │  agent offline / no executor / packaging failure                          onTimeout ─────────▶ TIMEOUT
                    └──────────────────────────────────────▶ FAILED                            cancel   ─────────▶ CANCELED
 ```
 
-### 7.2 客户端 RunState → 服务端状态（`CollapseRunState`）
+### 7.2 Client RunState → server state (`CollapseRunState`)
 ```
 assigned                         → DISPATCHED
 preparing/package_ready/workspace_ready → ACKED
 running/collecting/uploading/blocked/recovering → RUNNING
 completed → SUCCEEDED   failed → FAILED   cancelled → CANCELED   timed_out → TIMEOUT
 ```
-> 客户端内部状态更细；对外经帧“收敛”为服务端粗粒度状态，前端只关心用户可见的变化。
+> Client internal states are finer; externally they "collapse" via frames into coarse server states, and the frontend only cares about user-visible changes.
 
-### 7.3 SDLC 下一节点判定（`SdlcDriver`）
+### 7.3 SDLC next-node decision (`SdlcDriver`)
 ```
-onSuccess(step):  onSuccess 动作 =
+onSuccess(step):  onSuccess action =
     END        → STOP
-    GOTO_STEP  → 前进到目标步
-    NEXT_STEP  → 按 stepOrder 前进到下一步
-  前进到目标步后:
-    handlerType=AGENT 且 角色解析出在线 agent → DriveResult.ENQUEUE(step, agentId)   → 继续调度
-    否则(真人/无在线 agent)                    → assignee=HUMAN, STOP                → 停止调度
+    GOTO_STEP  → advance to target step
+    NEXT_STEP  → advance to next step by stepOrder
+  After advancing to the target step:
+    handlerType=AGENT and role resolves to an online agent → DriveResult.ENQUEUE(step, agentId)   → continue scheduling
+    otherwise (human / no online agent)                    → assignee=HUMAN, STOP                → stop scheduling
 
-onFail(step):   onFail 动作 =
-    RETRY(max)      → DriveResult.RETRY   (attempt+1, 预算内)
-    GOTO_STEP       → 前进到目标步
+onFail(step):   onFail action =
+    RETRY(max)      → DriveResult.RETRY   (attempt+1, within budget)
+    GOTO_STEP       → advance to target step
     END_FAIL        → STOP
     HANDOFF_HUMAN   → assignee=HUMAN, STOP
 ```
 
 ---
 
-## 8. 交接（handoff）与“调度器掌握下一棒”
+## 8. Handoff and "the scheduler owns the next leg"
 
-- **谁决定下一跳**：客户端 Agent 依据包内 `roster.json`（数字人小队 + 相关真人）理解并选出 `nextOwner`，写入 `handoff-proposal.json`，经 `TASK_HANDOFF` 上报。
-- **服务端如何流转（Phase 1 最小侵入）**：
-  - 数字人下一棒：由 `TASK_RESULT → onResult → SdlcDriver` 依 SDLC 步骤 + 角色解析在线 agent 自动 `enqueue+runPending`（PRD §7“按 SDLC 判定下一节点：数字员工→继续调度”）。`TASK_HANDOFF(AGENT)` 记录客户端的选择。
-  - 真人下一棒：`TASK_HANDOFF(HUMAN)` → `assignee=HUMAN`，停止自动调度。
-- **循环**：下一棒又是一次 `TASK_DISPATCH`（可能落到该角色的另一执行器），如此闭环推进直至 SDLC END / 交接真人。
+- **Who decides the next hop**: the client agent understands and selects `nextOwner` from the package's `roster.json` (agent squad + relevant humans), writes `handoff-proposal.json`, and reports via `TASK_HANDOFF`.
+- **How the server transitions (Phase 1 minimal intrusion)**:
+  - Agent next leg: `TASK_RESULT → onResult → SdlcDriver` automatically `enqueue+runPending` per SDLC steps + role resolution to an online agent (PRD §7 "decide the next node per the SDLC: agent→continue scheduling"). `TASK_HANDOFF(AGENT)` records the client's choice.
+  - Human next leg: `TASK_HANDOFF(HUMAN)` → `assignee=HUMAN`, stop automatic scheduling.
+- **Loop**: the next leg is another `TASK_DISPATCH` (possibly landing on another executor of that role), closing the loop until SDLC END / handoff to a human.
 
-> 演进（Phase 2）：让客户端选定的目标**权威**驱动数字人下一棒（`TASK_HANDOFF(AGENT)` 直接 enqueue 指定 agent），并让 `runtime` 产物携带 `toType` 以真正触发真人交接。见 §11。
+> Evolution (Phase 2): let the client-selected target **authoritatively** drive the agent's next leg (`TASK_HANDOFF(AGENT)` directly enqueues the specified agent), and let `runtime` artifacts carry `toType` to actually trigger human handoff. See §11.
 
 ---
 
-## 9. 接口 / 端点参考
+## 9. Interface / endpoint reference
 
-| 用途 | 协议 | 位置 |
+| Purpose | Protocol | Location |
 |---|---|---|
-| 执行器接入（双向信令） | WS | `GET /ws/executor?executorId&token` |
-| 下发派发 | WS 帧 | `TASK_DISPATCH` |
-| 回传 ack/进度/结果/交接/心跳 | WS 帧 | `TASK_ACK` / `TASK_PROGRESS` / `TASK_RESULT` / `TASK_HANDOFF` / `HEARTBEAT` |
-| 产物上报（Phase 2） | WS 帧 | `ARTIFACT_UPLOADED` |
-| 任务包下载 | HTTPS | OSS presigned URL（随 `TASK_DISPATCH.downloadUrl`） |
-| 执行器签发 token | REST | `POST /api/agents/{agentId}/executors`（`ExecutorController`） |
-| 产物查询/下载（前端） | REST | `GET /api/workitems/{id}/artifacts`、`GET /api/artifacts/{id}/download` |
+| Executor connection (bidirectional signaling) | WS | `GET /ws/executor?executorId&token` |
+| Dispatch delivery | WS frame | `TASK_DISPATCH` |
+| Report ack/progress/result/handoff/heartbeat | WS frames | `TASK_ACK` / `TASK_PROGRESS` / `TASK_RESULT` / `TASK_HANDOFF` / `HEARTBEAT` |
+| Artifact reporting (Phase 2) | WS frame | `ARTIFACT_UPLOADED` |
+| Task package download | HTTPS | OSS presigned URL (with `TASK_DISPATCH.downloadUrl`) |
+| Executor token issuance | REST | `POST /api/agents/{agentId}/executors` (`ExecutorController`) |
+| Artifact query/download (frontend) | REST | `GET /api/workitems/{id}/artifacts`, `GET /api/artifacts/{id}/download` |
 
-Redis 键：`exec:online:{executorId}`、`exec:route:{executorId}`、`agent:execs:{agentId}`、`dispatch:lock:{dispatchId}`、广播频道 `node:dispatch:broadcast`。
+Redis keys: `exec:online:{executorId}`, `exec:route:{executorId}`, `agent:execs:{agentId}`, `dispatch:lock:{dispatchId}`, broadcast channel `node:dispatch:broadcast`.
 
 ---
 
-## 10. 错误处理与边界
+## 10. Error handling and boundaries
 
-| 场景 | 行为 |
+| Scenario | Behavior |
 |---|---|
-| token 失效/鉴权失败 | 服务端 `VIOLATED_POLICY` 关闭连接；客户端指数退避重连(1s→×2→≤30s) |
-| 执行器掉线 | `exec:online` TTL 过期→不再派发；重连后重新登记 |
-| 无在线执行器 | `runPending` 走 `NO_EXECUTOR` 失败分支→ `SdlcDriver.onFail` |
-| 重复派发 | `dispatch:lock` Redis 锁 + `idempotencyKey` 幂等；客户端对同 `dispatchId` 幂等 |
-| 下载/执行失败 | 客户端发 `TASK_RESULT{success:false,error}`→服务端失败分支(retry/human 依 SDLC) |
-| 服务端优雅停机/ctx 取消 | 客户端 `serveWsConn` 监听 ctx，取消时关连接解除阻塞读循环，退出重连 |
-| WS 与 HTTP 并存 | 客户端 `runWsLoop` 与 `runServerLoop` 互斥（配了 WS 走 WS） |
-| 跨节点会话 | 目标会话在别的服务节点→Redis 广播→持有会话节点 `NodeMailboxListener` 投递 |
-| Scheduled 请求/回调能力未就绪 | 服务端在识别 Scheduled 来源后抛出 `30006`；不访问 Scheduled Mapper，不把回调改投普通 Workitem |
-| Scanner/Run compensation 能力未就绪 | 后台任务在 Redis 锁和 DAO 前 no-op；没有可返回给客户端的 `30006` |
+| Token invalid / auth failure | Server closes the connection with `VIOLATED_POLICY`; client reconnects with exponential backoff (1s→×2→≤30s) |
+| Executor disconnect | `exec:online` TTL expires→no more dispatches; re-registers after reconnect |
+| No online executor | `runPending` takes the `NO_EXECUTOR` failure branch→ `SdlcDriver.onFail` |
+| Duplicate dispatch | `dispatch:lock` Redis lock + `idempotencyKey` idempotency; client idempotent on the same `dispatchId` |
+| Download/execution failure | Client sends `TASK_RESULT{success:false,error}`→server failure branch (retry/human per SDLC) |
+| Server graceful shutdown / ctx cancellation | Client `serveWsConn` watches ctx; on cancellation closes the connection to unblock the read loop and exits to reconnect |
+| WS and HTTP coexistence | Client `runWsLoop` and `runServerLoop` are mutually exclusive (WS configured → use WS) |
+| Cross-node session | Target session on another service node→Redis broadcast→session-holding node's `NodeMailboxListener` delivers |
+| Scheduled request/callback capability not ready | Server throws `30006` after identifying the Scheduled source; does not access Scheduled Mappers or reroute callbacks to regular work items |
+| Scanner/Run compensation capability not ready | Background tasks no-op before Redis locks and DAOs; no `30006` to return to clients |
 
-滚动升级期间如果能力端点为 `LEGACY`、`V037_PARTIAL` 或不可访问，执行器仍可处理普通 Workitem。Scheduled UI/API 必须保持关闭；不能仅因为某个节点已看到 V037 就发送 Scheduled 派发。若出现 `INCONSISTENT`，该服务节点不得承载业务流量。
-
----
-
-## 11. Phase 2 遗留（当前主环不含）
-
-1. **产物/记忆沉淀**：客户端把 artifacts/`learning_delta`/observability 上传 OSS 并发 `ARTIFACT_UPLOADED`；服务端整合记忆/repo-map/worker-profile/skill。
-2. **整包完整性**：`TASK_DISPATCH` 帧补整包 `sha256`，客户端设 `ExpectedSHA256` 做锚定校验（当前仅 md5 下发、未强校验）。
-3. **真人 handoff 落地**：`runtime` 产物写入 `toType`，`TASK_HANDOFF` 才能触发真人分支（当前恒为 `AGENT`）。
-4. **handoff 权威驱动**：`TASK_HANDOFF(AGENT)` 直接按客户端选定目标 enqueue 下一棒（替代纯 SDLC 角色解析）。
+During rolling upgrades, if the capability endpoint reads `LEGACY`, `V037_PARTIAL`, or is unreachable, executors can still process regular work items. The Scheduled UI/API must stay off; Scheduled dispatches must not be sent just because one node has seen V037. On `INCONSISTENT`, that service node must not carry business traffic.
 
 ---
 
-## 附：与代码的对应
+## 11. Phase 2 leftovers (not in the current main loop)
 
-- 下发帧与投递：`websocket/WsDispatchTransport.java`、`websocket/frame/TaskDispatchFrame.java`、`websocket/NodeMailboxListener.java`
-- 上行路由：`websocket/InboundFrameRouter.java`、`websocket/frame/Task*Frame.java`
-- 调度核心：`dispatch/DispatchService.java`、`dispatch/ExecutorSelector.java`、`dispatch/SdlcDriver.java`、`dispatch/HandoffService.java`
-- 打包：`dispatch/PackageContextAssembler.java`、`taskpackage/TaskPackager.java`、`taskpackage/PackageContext.java`
-- 接入与在线：`websocket/ExecutorWsEndpoint.java`、`websocket/ExecutorWsAuthenticator.java`、`websocket/PresenceManager.java`、`websocket/SessionRegistry.java`
-- 客户端：`daemon/wsclient/*.go`、`cmd/autowonder-daemon/main.go`、`protocol/dispatch/types.go`、`protocol/packagecontract/types.go`
+1. **Artifact/memory accumulation**: the client uploads artifacts/`learning_delta`/observability to OSS and sends `ARTIFACT_UPLOADED`; the server integrates memory/repo-map/worker-profile/skill.
+2. **Whole-package integrity**: add whole-package `sha256` to the `TASK_DISPATCH` frame; the client sets `ExpectedSHA256` for anchored verification (currently only md5 is sent, without strict verification).
+3. **Human handoff landing**: `runtime` artifacts write `toType` so `TASK_HANDOFF` can trigger the human branch (currently always `AGENT`).
+4. **Authoritative handoff drive**: `TASK_HANDOFF(AGENT)` directly enqueues the next leg to the client-selected target (replacing pure SDLC role resolution).
+
+---
+
+## Appendix: mapping to code
+
+- Dispatch frames and delivery: `websocket/WsDispatchTransport.java`, `websocket/frame/TaskDispatchFrame.java`, `websocket/NodeMailboxListener.java`
+- Inbound routing: `websocket/InboundFrameRouter.java`, `websocket/frame/Task*Frame.java`
+- Scheduling core: `dispatch/DispatchService.java`, `dispatch/ExecutorSelector.java`, `dispatch/SdlcDriver.java`, `dispatch/HandoffService.java`
+- Packaging: `dispatch/PackageContextAssembler.java`, `taskpackage/TaskPackager.java`, `taskpackage/PackageContext.java`
+- Connection and presence: `websocket/ExecutorWsEndpoint.java`, `websocket/ExecutorWsAuthenticator.java`, `websocket/PresenceManager.java`, `websocket/SessionRegistry.java`
+- Client: `daemon/wsclient/*.go`, `cmd/autowonder-daemon/main.go`, `protocol/dispatch/types.go`, `protocol/packagecontract/types.go`

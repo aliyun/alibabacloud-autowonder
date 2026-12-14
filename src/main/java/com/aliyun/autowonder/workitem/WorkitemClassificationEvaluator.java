@@ -7,37 +7,39 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 工单看板分类统一口径（工单 #55395 规格 3.1/3.2）。
+ * Unified basis for work item dashboard classification (work item #55395 spec 3.1/3.2).
  *
- * <p>分类输入：节点类别 + 当前指派 + 派发事实 + 运行态；状态名称只承担展示职责，不参与判断。
- * 优先级自上而下，命中即止：CANCELED（默认隐藏）&gt; DONE &gt; 待决策 &gt; 执行中 &gt; 待处理。
- * 「需人工」标签与「待决策」列同条件（{@link #CATEGORY_PENDING_DECISION}）。
+ * <p>Classification inputs: node category + current assignment + dispatch facts + runtime state;
+ * status names are display-only and never participate in the decision.
+ * Priority is top-down, first match wins: CANCELED (hidden by default) &gt; DONE &gt; Pending decision &gt; In progress &gt; New.
+ * The "Human action" badge uses the same condition as the "Pending decision" column ({@link #CATEGORY_PENDING_DECISION}).
  *
- * <p>本类是服务端唯一分类实现；WorkitemDao.xml 的 kanbanCategoryExpr SQL 表达式必须与本类保持同一语义。
+ * <p>This class is the only server-side classification implementation; the kanbanCategoryExpr SQL
+ * expression in WorkitemDao.xml must keep the same semantics as this class.
  */
 public final class WorkitemClassificationEvaluator {
 
-    /** 取消态：默认隐藏，仅在筛选「已取消」时单独可见。 */
+    /** Canceled: hidden by default, visible only when explicitly filtering by "Canceled". */
     public static final String CATEGORY_CANCELED = "CANCELED";
-    /** 已完成：节点类别 DONE。 */
+    /** Done: node category DONE. */
     public static final String CATEGORY_DONE = "DONE";
-    /** 待决策：未结束且已启动过派发，等待人工回答、已交给真人，或外部负责人下已无活跃派发。 */
+    /** Pending decision: not finished and a dispatch has started, awaiting a human answer, handed to a person, or no active dispatch under an external owner. */
     public static final String CATEGORY_PENDING_DECISION = "PENDING_DECISION";
-    /** 执行中：当前存在活跃派发，或节点类别 IN_PROGRESS。 */
+    /** In progress: an active dispatch exists, or node category IN_PROGRESS. */
     public static final String CATEGORY_IN_PROGRESS = "IN_PROGRESS";
-    /** 待处理：其余（节点类别 INIT 或未识别类别）。 */
+    /** New: everything else (node category INIT or an unrecognized category). */
     public static final String CATEGORY_NEW = "NEW";
 
-    /** 节点初始类别。 */
+    /** Initial node category. */
     public static final String NODE_CATEGORY_INIT = "INIT";
-    /** 节点进行中类别。 */
+    /** In-progress node category. */
     public static final String NODE_CATEGORY_IN_PROGRESS = "IN_PROGRESS";
 
     private WorkitemClassificationEvaluator() {}
 
     /**
-     * 派发已成功启动过（曾实际送达执行方）：离开排队/打包阶段之后的全部状态。
-     * 仅 PENDING/PACKAGING 不算启动。
+     * A dispatch has successfully started (actually delivered to the executor at least once):
+     * every status past the queuing/packaging phase. PENDING/PACKAGING alone do not count as started.
      */
     public static boolean dispatchStarted(String dispatchStatus) {
         return dispatchStatus != null
@@ -45,31 +47,33 @@ public final class WorkitemClassificationEvaluator {
                 && !DispatchStatus.PACKAGING.equals(dispatchStatus);
     }
 
-    /** 当前活跃派发（已成功启动且未到终态，含暂停族状态）：排队/打包中不算活跃。 */
+    /** Currently active dispatch (successfully started and not terminal, including the paused family): queuing/packaging is not active. */
     public static boolean dispatchActive(String dispatchStatus) {
         return dispatchStarted(dispatchStatus) && !DispatchStatus.isTerminal(dispatchStatus);
     }
 
-    /** 已结束（供统计/清理等消费者复用）：节点类别 DONE 或 CANCELED。 */
+    /** Finished (reused by consumers such as statistics/cleanup): node category DONE or CANCELED. */
     public static boolean isFinishedCategory(String nodeCategory) {
         String category = normalize(nodeCategory);
         return CATEGORY_DONE.equals(category) || CATEGORY_CANCELED.equals(category);
     }
 
-    /** 在途（未结束）：节点类别 INIT 或 IN_PROGRESS。 */
+    /** In flight (not finished): node category INIT or IN_PROGRESS. */
     public static boolean isInFlightCategory(String nodeCategory) {
         String category = normalize(nodeCategory);
         return NODE_CATEGORY_INIT.equals(category) || NODE_CATEGORY_IN_PROGRESS.equals(category);
     }
 
-    /** 节点处于初始类别：启动交付自动推进（规格 3.3）的触发条件。 */
+    /** Node is in the initial category: the trigger condition for start-delivery auto-advance (spec 3.3). */
     public static boolean isInitCategory(String nodeCategory) {
         return NODE_CATEGORY_INIT.equals(normalize(nodeCategory));
     }
 
     /**
-     * 统一分类。{@code dispatches} 为该工单的全部历史派发（可为 null，视作从未派发）。
-     * 人工请求和真人指派优先于历史活跃记录；外部负责人仅在无活跃派发时等待人工认领。
+     * Unified classification. {@code dispatches} is the full dispatch history of the work item
+     * (may be null, treated as never dispatched).
+     * Human requests and human assignments take precedence over historical active records;
+     * an external owner waits for a human to claim it only when there is no active dispatch.
      */
     public static String classify(String nodeCategory, String assigneeType, Long assigneeRef,
                                   List<DispatchDO> dispatches) {
@@ -94,18 +98,18 @@ public final class WorkitemClassificationEvaluator {
         return classify(nodeCategory, decisionAssignee, started, active);
     }
 
-    /** 当前责任人为真人：指派类型 HUMAN 且指派对象非空。 */
+    /** The current owner is a person: assignment type HUMAN with a non-null assignee. */
     public static boolean isHumanAssignee(String assigneeType, Long assigneeRef) {
         return "HUMAN".equals(assigneeType) && assigneeRef != null;
     }
 
     /**
-     * 统一分类的布尔入参形态，便于单测与 SQL 语义对照。
+     * Boolean-input form of the unified classification, convenient for unit tests and SQL semantic comparison.
      *
-     * @param nodeCategory     当前状态节点类别（INIT/IN_PROGRESS/DONE/CANCELED，大小写不敏感）
-     * @param decisionAssignee 等待人工回答、已指派真人，或外部负责人下已无活跃派发
-     * @param dispatchStarted  历史上成功启动过派发
-     * @param activeDispatch   当前存在活跃派发
+     * @param nodeCategory     current status node category (INIT/IN_PROGRESS/DONE/CANCELED, case-insensitive)
+     * @param decisionAssignee awaiting a human answer, assigned to a person, or no active dispatch under an external owner
+     * @param dispatchStarted  a dispatch has successfully started in the past
+     * @param activeDispatch   an active dispatch currently exists
      */
     public static String classify(String nodeCategory, boolean decisionAssignee,
                                   boolean dispatchStarted, boolean activeDispatch) {
@@ -116,7 +120,7 @@ public final class WorkitemClassificationEvaluator {
         if (CATEGORY_DONE.equals(category)) {
             return CATEGORY_DONE;
         }
-        // 已转交真人的工单不被历史 PAUSED 等记录挡在「执行中」。
+        // Work items handed to a person are not kept "In progress" by historical PAUSED-like records.
         if (isInFlightCategory(category) && decisionAssignee && dispatchStarted) {
             return CATEGORY_PENDING_DECISION;
         }

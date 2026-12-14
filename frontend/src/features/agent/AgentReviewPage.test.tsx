@@ -21,8 +21,8 @@ function renderPage() {
   return renderPageWith(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
 }
 
-// 回归用例要验证 hook 覆盖了 App 全局默认值（staleTime 30s、refetchOnWindowFocus false），
-// 因此这里刻意使用与 App 一致的默认 QueryClient，而不是测试里惯用的「零缓存」配置。
+// This regression test verifies the hook overrides the App global defaults (staleTime 30s, refetchOnWindowFocus false),
+// so it deliberately uses a QueryClient with the same defaults as the App instead of the usual zero-cache test setup.
 function makeAppLikeClient() {
   return new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 30_000, refetchOnWindowFocus: false } },
@@ -39,8 +39,8 @@ describe('AgentReviewPage', () => {
     );
   });
 
-  // antd 静态 message 的 toast 挂在 document.body 上，RTL 的 cleanup 不会移除，
-  // 不清掉会残留到后续用例造成重复文本命中。
+  // antd's static message toasts mount on document.body and RTL cleanup does not remove them;
+  // without destroying them they leak into later tests and cause duplicate text matches.
   afterEach(() => {
     message.destroy();
   });
@@ -53,7 +53,7 @@ describe('AgentReviewPage', () => {
       })),
     );
     renderPage();
-    expect(await screen.findByText(/暂无待审核/)).toBeInTheDocument();
+    expect(await screen.findByText(/No agents awaiting review/)).toBeInTheDocument();
   });
 
   it('renders pending agent for review', async () => {
@@ -67,8 +67,8 @@ describe('AgentReviewPage', () => {
     );
     renderPage();
     expect(await screen.findByText('PendingBot')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /通过/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /驳回/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Approve/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reject/ })).toBeInTheDocument();
   });
 
   it('shows persistent feedback after approving an agent', async () => {
@@ -88,11 +88,11 @@ describe('AgentReviewPage', () => {
     renderPage();
     await screen.findByText('PendingBot');
 
-    await userEvent.click(screen.getByRole('button', { name: /通过/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Approve/ }));
 
     const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText(/PendingBot 已通过审核/)).toBeInTheDocument();
-    expect(within(alert).getByText(/已可进入上线流转/)).toBeInTheDocument();
+    expect(within(alert).getByText(/PendingBot was approved/)).toBeInTheDocument();
+    expect(within(alert).getByText(/This agent can now proceed to go online/)).toBeInTheDocument();
   });
 
   it('surfaces backend error message and refetches list when approve fails', async () => {
@@ -112,7 +112,7 @@ describe('AgentReviewPage', () => {
         {
           success: false,
           code: '14005',
-          message: '当前版本未处于待审核状态',
+          message: 'The current version is not pending review',
           data: null,
           traceId: 'abc',
         },
@@ -124,13 +124,13 @@ describe('AgentReviewPage', () => {
     await screen.findByText('PendingBot');
     const hitsBefore = listHits;
 
-    await userEvent.click(screen.getByRole('button', { name: /通过/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Approve/ }));
 
     await waitFor(() => {
       expect(errorSpy).toHaveBeenCalled();
     });
     const calls = errorSpy.mock.calls.map(([content]) => String(content));
-    expect(calls.some((text) => text.includes('当前版本未处于待审核状态'))).toBe(true);
+    expect(calls.some((text) => text.includes('The current version is not pending review'))).toBe(true);
 
     await waitFor(() => {
       expect(listHits).toBeGreaterThan(hitsBefore);
@@ -150,7 +150,7 @@ describe('AgentReviewPage', () => {
 
     const client = makeAppLikeClient();
     const first = renderPageWith(client);
-    await screen.findByText(/暂无待审核/);
+    await screen.findByText(/No agents awaiting review/);
     expect(listHits).toBe(1);
     first.unmount();
 
@@ -168,7 +168,7 @@ describe('AgentReviewPage', () => {
     );
 
     renderPageWith(makeAppLikeClient());
-    await screen.findByText(/暂无待审核/);
+    await screen.findByText(/No agents awaiting review/);
     expect(listHits).toBe(1);
 
     act(() => focusManager.setFocused(false));
@@ -188,7 +188,7 @@ describe('AgentReviewPage', () => {
       roleName: 'Frontend Dev', roleCode: 'FRONTEND_DEV',
       businessBackground: 'soul line', responsibilities: 'agent line',
       sdlcId: 1, identityJson: '{"evolutionMode":"ASSISTED"}',
-      submitNote: null, creatorId: 7, creatorName: '蔡何',
+      submitNote: null, creatorId: 7, creatorName: 'Cai He',
       reviewerId: null, reviewComment: null, reviewedAt: null,
       version: 0, gmtCreate: '2026-07-01',
       repoPerms: [], skills: [], memoryRefs: [], environmentVariables: [],
@@ -214,17 +214,17 @@ describe('AgentReviewPage', () => {
         fetched.push('target');
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: versionDetail(6, { businessBackground: 'new soul', submitNote: '升级 SOUL' }),
+          data: versionDetail(6, { businessBackground: 'new soul', submitNote: 'Upgrade SOUL' }),
         });
       }),
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /查看变更/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /View changes/ }));
 
-    expect(await screen.findByText(/提交人：蔡何/)).toBeInTheDocument();
-    expect(screen.getByText('升级 SOUL')).toBeInTheDocument();
-    expect(screen.getAllByText('在线版本 v5').length).toBeGreaterThan(0);
+    expect(await screen.findByText(/Submitted by: Cai He/)).toBeInTheDocument();
+    expect(screen.getByText('Upgrade SOUL')).toBeInTheDocument();
+    expect(screen.getAllByText('Online version v5').length).toBeGreaterThan(0);
     expect(screen.getAllByTestId(/^awdiff-section-/)).toHaveLength(7);
     expect(fetched.sort()).toEqual(['base', 'target']);
   });
@@ -246,10 +246,10 @@ describe('AgentReviewPage', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /查看变更/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /View changes/ }));
 
-    expect(await screen.findByText(/该数字员工尚无在线版本/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '上一处' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/This agent has no online version yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Previous change' })).not.toBeInTheDocument();
     expect(fetched).toEqual(['target']);
   });
 
@@ -287,15 +287,15 @@ describe('AgentReviewPage', () => {
       http.get('/api/agents/1/versions/6', () => HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: versionDetail(6, { sdlcId: 2 }) })),
       http.get('/api/sdlcs', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: [{ id: 1, name: '旧交付链', status: 'ENABLED' }, { id: 2, name: 'E2E交付链', status: 'ENABLED' }],
+        data: [{ id: 1, name: 'Old delivery chain', status: 'ENABLED' }, { id: 2, name: 'E2E delivery chain', status: 'ENABLED' }],
       })),
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /查看变更/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /View changes/ }));
 
-    expect(await screen.findByText('+ E2E交付链')).toBeInTheDocument();
-    expect(screen.getByText('− 旧交付链')).toBeInTheDocument();
+    expect(await screen.findByText('+ E2E delivery chain')).toBeInTheDocument();
+    expect(screen.getByText('− Old delivery chain')).toBeInTheDocument();
     expect(screen.queryByText('+ #2')).not.toBeInTheDocument();
   });
 
@@ -321,12 +321,14 @@ describe('AgentReviewPage', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /查看变更/ }));
-    await userEvent.click(await screen.findByRole('button', { name: '通过并上线' }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认通过' }));
+    await userEvent.click(await screen.findByRole('button', { name: /View changes/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Approve and publish' }));
+    // The row action behind the dialog is also named "Approve"; target the confirmation popover's OK button.
+    const popconfirm = await screen.findByRole('tooltip');
+    await userEvent.click(within(popconfirm).getByRole('button', { name: 'Approve' }));
 
     await waitFor(() => expect(approvals).toHaveLength(1));
-    await waitFor(() => expect(screen.queryByText(/提交人：蔡何/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Submitted by: Cai He/)).not.toBeInTheDocument());
   });
 
   it('rejects from inside the diff dialog with a required reason', async () => {
@@ -351,13 +353,13 @@ describe('AgentReviewPage', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /查看变更/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /拒\s*绝/ }));
-    await userEvent.type(await screen.findByLabelText('请输入驳回原因...'), '权限过宽');
-    await userEvent.click(screen.getByRole('button', { name: '确认驳回' }));
+    await userEvent.click(await screen.findByRole('button', { name: /View changes/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Reject/ }));
+    await userEvent.type(await screen.findByLabelText('Enter a reason for rejection...'), 'Permissions too broad');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm rejection' }));
 
-    await waitFor(() => expect(rejections).toEqual([{ comment: '权限过宽' }]));
-    await waitFor(() => expect(screen.queryByText(/提交人：蔡何/)).not.toBeInTheDocument());
+    await waitFor(() => expect(rejections).toEqual([{ comment: 'Permissions too broad' }]));
+    await waitFor(() => expect(screen.queryByText(/Submitted by: Cai He/)).not.toBeInTheDocument());
   });
 
   it('disables the review actions for read-only members', async () => {
@@ -375,10 +377,12 @@ describe('AgentReviewPage', () => {
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /查看变更/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /View changes/ }));
 
-    expect(await screen.findByRole('button', { name: '通过并上线' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /拒\s*绝/ })).toBeDisabled();
+    // Scope to the diff dialog: the row action behind it is also named "Reject".
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Approve and publish' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Reject' })).toBeDisabled();
   });
 
   it('shows the load error with a retry when the pending version fails', async () => {
@@ -395,19 +399,19 @@ describe('AgentReviewPage', () => {
       http.get('/api/agents/1/versions/6', () => {
         attempts += 1;
         if (attempts === 1) {
-          return HttpResponse.json({ success: false, code: '14001', message: '版本读取失败', traceId: null, data: null }, { status: 500 });
+          return HttpResponse.json({ success: false, code: '14001', message: 'Failed to load the version', traceId: null, data: null }, { status: 500 });
         }
         return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: versionDetail(6) });
       }),
     );
 
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /查看变更/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /View changes/ }));
 
-    expect(await screen.findByText('版本加载失败')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    expect(await screen.findByText('Failed to load the version')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
 
-    expect(await screen.findByText(/提交人：蔡何/)).toBeInTheDocument();
+    expect(await screen.findByText(/Submitted by: Cai He/)).toBeInTheDocument();
     expect(attempts).toBe(2);
   });
 });

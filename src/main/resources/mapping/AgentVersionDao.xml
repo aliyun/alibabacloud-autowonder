@@ -24,10 +24,13 @@
         SELECT * FROM agent_version WHERE agent_id = #{agentId} AND status = 'APPROVED' AND is_deleted = 0
         ORDER BY version_no DESC
     </select>
-    <!-- SDLC 删除的数字人占用校验：仅统计“当前生效版本”(agent.online_version_id 指向的版本)引用该 SDLC 的数字人。
-         历史版本、非生效草稿及已软删除的数字人/版本均不计入，避免改绑并发布后旧 SDLC 因历史引用无法删除。
-         JOIN 额外约束 av.agent_id = a.id，确保生效指针指向的版本确属该数字人本人，
-         与运行时 AgentSdlcResolver.resolveSdlcId 的 agentId 守卫同口径，脏数据下也不误计占用。 -->
+    <!-- Agent occupancy check for SDLC deletion: only count agents whose "currently effective version"
+         (the version pointed to by agent.online_version_id) references this SDLC.
+         Historical versions, inactive drafts, and soft-deleted agents/versions are all excluded, so that after
+         rebinding and publishing, the old SDLC is not blocked from deletion by historical references.
+         The JOIN additionally constrains av.agent_id = a.id, ensuring the version pointed to by the effective
+         pointer truly belongs to the agent itself, on the same basis as the agentId guard in
+         AgentSdlcResolver.resolveSdlcId at runtime, so occupancy is not miscounted even with dirty data. -->
     <select id="listAgentIdsBySdlcId" resultType="java.lang.Long">
         SELECT DISTINCT a.id FROM agent a
         JOIN agent_version av ON av.id = a.online_version_id AND av.agent_id = a.id

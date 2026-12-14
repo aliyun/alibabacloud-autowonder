@@ -82,25 +82,25 @@ class FederationRegistryServiceTest {
 
     @Test
     void loginProvidersOnlyExposeEnabledConnectionsOfEnabledIdps() {
-        when(idpDao.listAll()).thenReturn(List.of(idp(IDP_ID, "AD FS 生产", 1), idp(4L, "Entra 已停用", 0)));
-        FederationConnectionDO enabled = connection(PROVIDER_ID, IDP_ID, "AD FS 生产", "SAML2");
-        FederationConnectionDO orphan = connection(8L, 99L, "孤儿连接", "SAML2");
-        FederationConnectionDO underDisabledIdp = connection(9L, 4L, "Entra 登录", "OIDC");
+        when(idpDao.listAll()).thenReturn(List.of(idp(IDP_ID, "AD FS production", 1), idp(4L, "Entra disabled", 0)));
+        FederationConnectionDO enabled = connection(PROVIDER_ID, IDP_ID, "AD FS production", "SAML2");
+        FederationConnectionDO orphan = connection(8L, 99L, "Orphan connection", "SAML2");
+        FederationConnectionDO underDisabledIdp = connection(9L, 4L, "Entra sign-in", "OIDC");
         when(connectionDao.listByEnabled(1)).thenReturn(List.of(enabled, orphan, underDisabledIdp));
 
         List<SsoProviderVO> providers = service.listLoginProviders();
 
         assertEquals(1, providers.size());
         assertEquals(PROVIDER_ID, providers.get(0).getProviderId());
-        assertEquals("AD FS 生产", providers.get(0).getName());
+        assertEquals("AD FS production", providers.get(0).getName());
         assertEquals("SAML2", providers.get(0).getProtocol());
-        assertEquals("AD FS 生产", providers.get(0).getIdpName());
+        assertEquals("AD FS production", providers.get(0).getIdpName());
     }
 
     @Test
     void enabledConnectionRequiresBothConnectionAndIdpEnabled() {
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(connection(PROVIDER_ID, IDP_ID, "AD FS", "SAML2"));
-        when(idpDao.findById(IDP_ID)).thenReturn(idp(IDP_ID, "AD FS 生产", 1));
+        when(idpDao.findById(IDP_ID)).thenReturn(idp(IDP_ID, "AD FS production", 1));
 
         assertEquals(PROVIDER_ID, service.requireEnabledConnection(PROVIDER_ID).getId());
 
@@ -111,7 +111,7 @@ class FederationRegistryServiceTest {
 
         FederationConnectionDO enabled = connection(PROVIDER_ID, IDP_ID, "AD FS", "SAML2");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(enabled);
-        when(idpDao.findById(IDP_ID)).thenReturn(idp(IDP_ID, "AD FS 生产", 0));
+        when(idpDao.findById(IDP_ID)).thenReturn(idp(IDP_ID, "AD FS production", 0));
         assertConnectionNotFound(() -> service.requireEnabledConnection(PROVIDER_ID));
 
         when(idpDao.findById(IDP_ID)).thenReturn(null);
@@ -125,7 +125,7 @@ class FederationRegistryServiceTest {
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(null);
         assertConnectionNotFound(() -> service.requireConnection(PROVIDER_ID));
 
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra sign-in", "OIDC");
         stored.setClientSecret("kc:v1:cipher");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
         when(secretCrypto.decrypt("kc:v1:cipher")).thenReturn("plain-secret");
@@ -146,11 +146,11 @@ class FederationRegistryServiceTest {
         when(idpDao.listAll()).thenAnswer(invocation -> List.of(inserted.get()));
 
         CreateIdpRequest create = new CreateIdpRequest();
-        create.setName("  Entra 租户 A  ");
-        create.setDescription("总部");
+        create.setName("  Entra tenant A  ");
+        create.setDescription("Headquarters");
         FederationIdpVO created = service.createIdp(create, 10000L);
         assertEquals(11L, created.getId());
-        assertEquals("Entra 租户 A", created.getName());
+        assertEquals("Entra tenant A", created.getName());
         assertEquals(1, created.getEnabled());
         assertEquals(10000L, created.getCreatedBy());
 
@@ -165,17 +165,17 @@ class FederationRegistryServiceTest {
         assertArrayEquals(new Object[]{64}, failure.getMessageArgs());
 
         UpdateIdpRequest update = new UpdateIdpRequest();
-        update.setName("Entra 租户 B");
-        update.setDescription("灾备");
+        update.setName("Entra tenant B");
+        update.setDescription("Disaster recovery");
         update.setEnabled(0);
         FederationIdpVO updated = service.updateIdp(11L, update);
-        assertEquals("Entra 租户 B", updated.getName());
-        assertEquals("灾备", updated.getDescription());
+        assertEquals("Entra tenant B", updated.getName());
+        assertEquals("Disaster recovery", updated.getDescription());
         assertEquals(0, updated.getEnabled());
         assertEquals(11L, service.listIdps().get(0).getId());
 
         UpdateIdpRequest untouched = new UpdateIdpRequest();
-        assertEquals("Entra 租户 B", service.updateIdp(11L, untouched).getName());
+        assertEquals("Entra tenant B", service.updateIdp(11L, untouched).getName());
 
         UpdateIdpRequest enableOnly = new UpdateIdpRequest();
         enableOnly.setEnabled(1);
@@ -205,7 +205,7 @@ class FederationRegistryServiceTest {
         }).when(connectionDao).insert(any());
         when(connectionDao.findById(PROVIDER_ID)).thenAnswer(invocation -> inserted.get());
 
-        FederationConnectionVO created = service.createConnection(oidcRequest("Entra 租户 A 登录"));
+        FederationConnectionVO created = service.createConnection(oidcRequest("Entra tenant A sign-in"));
 
         assertEquals(PROVIDER_ID, created.getId());
         assertEquals(IDP_ID, created.getIdpId());
@@ -217,33 +217,33 @@ class FederationRegistryServiceTest {
 
         assertParamInvalidKey("federation.provider_required", () -> service.createConnection(null));
 
-        CreateConnectionRequest unknownIdp = oidcRequest("未知 IdP 的连接");
+        CreateConnectionRequest unknownIdp = oidcRequest("Connection of unknown IdP");
         unknownIdp.setIdpId(99L);
         assertIdpNotFound(() -> service.createConnection(unknownIdp));
 
-        CreateConnectionRequest badProtocol = oidcRequest("协议不合法");
+        CreateConnectionRequest badProtocol = oidcRequest("Invalid protocol");
         badProtocol.setProtocol("LDAP");
         assertParamInvalidKey("federation.protocol_invalid", () -> service.createConnection(badProtocol));
 
-        when(connectionDao.findByName("Entra 租户 A 登录"))
-                .thenReturn(connection(50L, IDP_ID, "Entra 租户 A 登录", "OIDC"));
-        assertBizCode("36011", () -> service.createConnection(oidcRequest("Entra 租户 A 登录")));
+        when(connectionDao.findByName("Entra tenant A sign-in"))
+                .thenReturn(connection(50L, IDP_ID, "Entra tenant A sign-in", "OIDC"));
+        assertBizCode("36011", () -> service.createConnection(oidcRequest("Entra tenant A sign-in")));
 
         when(connectionDao.findByName(anyString())).thenReturn(null);
-        CreateConnectionRequest withoutIssuer = oidcRequest("缺少 Issuer");
+        CreateConnectionRequest withoutIssuer = oidcRequest("Missing issuer");
         withoutIssuer.setIssuer("  ");
         assertParamInvalidKey("federation.issuer_required", () -> service.createConnection(withoutIssuer));
 
-        CreateConnectionRequest samlWithoutCert = oidcRequest("SAML 缺配置");
+        CreateConnectionRequest samlWithoutCert = oidcRequest("SAML missing config");
         samlWithoutCert.setProtocol("SAML2");
         samlWithoutCert.setClientSecret(null);
         assertParamInvalidKey("federation.saml_config_required", () -> service.createConnection(samlWithoutCert));
 
-        CreateConnectionRequest oidcWithoutEndpoint = oidcRequest("OIDC 缺端点");
+        CreateConnectionRequest oidcWithoutEndpoint = oidcRequest("OIDC missing endpoint");
         oidcWithoutEndpoint.setOidcJwksUrl("  ");
         assertParamInvalidKey("federation.oidc_config_required", () -> service.createConnection(oidcWithoutEndpoint));
 
-        CreateConnectionRequest oidcWithoutSecret = oidcRequest("OIDC 缺密钥");
+        CreateConnectionRequest oidcWithoutSecret = oidcRequest("OIDC missing secret");
         oidcWithoutSecret.setClientSecret(null);
         assertParamInvalidKey("federation.client_secret_required", () -> service.createConnection(oidcWithoutSecret));
     }
@@ -263,7 +263,7 @@ class FederationRegistryServiceTest {
 
         CreateConnectionRequest create = new CreateConnectionRequest();
         create.setIdpId(IDP_ID);
-        create.setName("AD FS 生产");
+        create.setName("AD FS production");
         create.setProtocol("saml2");
         create.setIssuer("https://adfs.corp.example.com/adfs/services/trust");
         create.setSamlSsoUrl("https://adfs.corp.example.com/adfs/ls");
@@ -324,16 +324,16 @@ class FederationRegistryServiceTest {
 
     @Test
     void connectionListingResolvesIdpNameAndMasksSecret() {
-        when(idpDao.listAll()).thenReturn(List.of(idp(IDP_ID, "AD FS 生产", 1)));
-        FederationConnectionDO withSecret = connection(PROVIDER_ID, IDP_ID, "AD FS 生产", "SAML2");
+        when(idpDao.listAll()).thenReturn(List.of(idp(IDP_ID, "AD FS production", 1)));
+        FederationConnectionDO withSecret = connection(PROVIDER_ID, IDP_ID, "AD FS production", "SAML2");
         withSecret.setClientSecret("kc:v1:cipher");
-        FederationConnectionDO withoutSecret = connection(8L, 99L, "孤儿连接", "OIDC");
+        FederationConnectionDO withoutSecret = connection(8L, 99L, "Orphan connection", "OIDC");
         when(connectionDao.listAll()).thenReturn(List.of(withSecret, withoutSecret));
 
         List<FederationConnectionVO> connections = service.listConnections();
 
         assertEquals(2, connections.size());
-        assertEquals("AD FS 生产", connections.get(0).getIdpName());
+        assertEquals("AD FS production", connections.get(0).getIdpName());
         assertEquals("********", connections.get(0).getClientSecretMasked());
         assertNull(connections.get(1).getIdpName());
         assertFalse(connections.get(1).getClientSecretConfigured());
@@ -343,7 +343,7 @@ class FederationRegistryServiceTest {
     void connectionUpdateKeepsNullsClearsBlanksAndReEncryptsSecret() {
         stubIdp();
         AtomicReference<FederationConnectionDO> stored = new AtomicReference<>(
-                connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC"));
+                connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC"));
         stored.get().setClientSecret("kc:v1:cipher");
         stored.get().setScopes("openid");
         when(connectionDao.findById(PROVIDER_ID)).thenAnswer(invocation -> stored.get());
@@ -353,7 +353,7 @@ class FederationRegistryServiceTest {
         }).when(connectionDao).update(any());
 
         UpdateConnectionRequest update = new UpdateConnectionRequest();
-        update.setName("Entra 租户 A 登录 v2");
+        update.setName("Entra tenant A sign-in v2");
         update.setEnabled(0);
         update.setScopes("   ");
         update.setSortOrder(4);
@@ -361,29 +361,29 @@ class FederationRegistryServiceTest {
 
         FederationConnectionVO updated = service.updateConnection(PROVIDER_ID, update);
 
-        assertEquals("Entra 租户 A 登录 v2", updated.getName());
+        assertEquals("Entra tenant A sign-in v2", updated.getName());
         assertEquals(0, updated.getEnabled());
         assertEquals(4, updated.getSortOrder());
         assertEquals("https://issuer.example.com", stored.get().getIssuer());
         assertNull(stored.get().getScopes());
         assertEquals("kc:v1:cipher", stored.get().getClientSecret());
         verify(secretCrypto).encrypt("new-secret");
-        verify(connectionDao).findByName("Entra 租户 A 登录 v2");
+        verify(connectionDao).findByName("Entra tenant A sign-in v2");
     }
 
     @Test
     void connectionUpdateWithoutBodyAndWithForeignNameBehavesSafely() {
         stubIdp();
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
 
-        assertEquals("Entra 租户 A 登录", service.updateConnection(PROVIDER_ID, null).getName());
+        assertEquals("Entra tenant A sign-in", service.updateConnection(PROVIDER_ID, null).getName());
         verify(connectionDao, never()).update(any());
 
-        when(connectionDao.findByName("别人的登录方式"))
-                .thenReturn(connection(50L, IDP_ID, "别人的登录方式", "OIDC"));
+        when(connectionDao.findByName("Someone else's sign-in method"))
+                .thenReturn(connection(50L, IDP_ID, "Someone else's sign-in method", "OIDC"));
         UpdateConnectionRequest rename = new UpdateConnectionRequest();
-        rename.setName("别人的登录方式");
+        rename.setName("Someone else's sign-in method");
         assertBizCode("36011", () -> service.updateConnection(PROVIDER_ID, rename));
 
         assertConnectionNotFound(() -> service.updateConnection(99L, rename));
@@ -392,13 +392,13 @@ class FederationRegistryServiceTest {
     @Test
     void connectionUpdateAcceptsItsOwnNameAndRejectsClearingRequiredIssuer() {
         stubIdp();
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
-        when(connectionDao.findByName("Entra 租户 A 登录")).thenReturn(stored);
+        when(connectionDao.findByName("Entra tenant A sign-in")).thenReturn(stored);
 
         UpdateConnectionRequest sameName = new UpdateConnectionRequest();
-        sameName.setName("Entra 租户 A 登录");
-        assertEquals("Entra 租户 A 登录", service.updateConnection(PROVIDER_ID, sameName).getName());
+        sameName.setName("Entra tenant A sign-in");
+        assertEquals("Entra tenant A sign-in", service.updateConnection(PROVIDER_ID, sameName).getName());
 
         UpdateConnectionRequest clearIssuer = new UpdateConnectionRequest();
         clearIssuer.setIssuer("   ");
@@ -409,7 +409,7 @@ class FederationRegistryServiceTest {
     void connectionUpdateNeverDecryptsOrRewritesStoredCiphertextWithoutANewSecret() {
         stubIdp();
         AtomicReference<FederationConnectionDO> stored = new AtomicReference<>(
-                connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC"));
+                connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC"));
         stored.get().setClientSecret("kc:v1:cipher");
         when(connectionDao.findById(PROVIDER_ID)).thenAnswer(invocation -> stored.get());
         doAnswer(invocation -> {
@@ -418,7 +418,7 @@ class FederationRegistryServiceTest {
         }).when(connectionDao).update(any());
 
         UpdateConnectionRequest nullSecret = new UpdateConnectionRequest();
-        nullSecret.setName("Entra 租户 A 登录 v2");
+        nullSecret.setName("Entra tenant A sign-in v2");
         service.updateConnection(PROVIDER_ID, nullSecret);
         assertEquals("kc:v1:cipher", stored.get().getClientSecret());
 
@@ -435,10 +435,10 @@ class FederationRegistryServiceTest {
 
     @Test
     void enabledStateCheckAndDeletionNeverDecryptTheSecret() {
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         stored.setClientSecret("kc:v1:cipher");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
-        when(idpDao.findById(IDP_ID)).thenReturn(idp(IDP_ID, "Entra 租户 A", 1));
+        when(idpDao.findById(IDP_ID)).thenReturn(idp(IDP_ID, "Entra tenant A", 1));
 
         assertSame(stored, service.requireEnabledConnectionState(PROVIDER_ID));
         service.deleteConnection(PROVIDER_ID);
@@ -460,24 +460,24 @@ class FederationRegistryServiceTest {
 
     @Test
     void overviewProjectsOnlyWhitelistedReadOnlyFields() {
-        when(idpDao.listAll()).thenReturn(List.of(idp(IDP_ID, "Entra 租户 A", 1)));
-        FederationConnectionDO withSecret = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        when(idpDao.listAll()).thenReturn(List.of(idp(IDP_ID, "Entra tenant A", 1)));
+        FederationConnectionDO withSecret = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         withSecret.setClientSecret("kc:v1:cipher");
-        FederationConnectionDO orphan = connection(8L, 99L, "孤儿连接", "SAML2");
+        FederationConnectionDO orphan = connection(8L, 99L, "Orphan connection", "SAML2");
         when(connectionDao.listAll()).thenReturn(List.of(withSecret, orphan));
 
         FederationOverviewVO overview = service.overview();
 
         assertEquals(1, overview.getIdps().size());
         assertEquals(IDP_ID, overview.getIdps().get(0).getId());
-        assertEquals("Entra 租户 A", overview.getIdps().get(0).getName());
+        assertEquals("Entra tenant A", overview.getIdps().get(0).getName());
         assertEquals(1, overview.getIdps().get(0).getEnabled());
         assertEquals(2, overview.getConnections().size());
         FederationOverviewVO.Connection first = overview.getConnections().get(0);
         assertEquals(PROVIDER_ID, first.getId());
         assertEquals(IDP_ID, first.getIdpId());
-        assertEquals("Entra 租户 A", first.getIdpName());
-        assertEquals("Entra 租户 A 登录", first.getName());
+        assertEquals("Entra tenant A", first.getIdpName());
+        assertEquals("Entra tenant A sign-in", first.getName());
         assertEquals("OIDC", first.getProtocol());
         assertEquals(1, first.getEnabled());
         assertTrue(first.getClientSecretConfigured());
@@ -491,7 +491,7 @@ class FederationRegistryServiceTest {
 
     @Test
     void connectionDeleteIsBlockedWhileIdentitiesRemainBound() {
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
         when(identityDao.countByProvider(PROVIDER_ID)).thenReturn(1L);
 
@@ -515,7 +515,7 @@ class FederationRegistryServiceTest {
         }).when(connectionDao).insert(any());
         when(connectionDao.findById(PROVIDER_ID)).thenAnswer(invocation -> inserted.get());
 
-        CreateConnectionRequest create = oidcRequest("Entra 租户 A 登录");
+        CreateConnectionRequest create = oidcRequest("Entra tenant A sign-in");
         create.setSubjectClaim("  ");
         create.setSortOrder(null);
         create.setEnabled(null);
@@ -529,9 +529,9 @@ class FederationRegistryServiceTest {
 
     @Test
     void connectionListingDerivesDefaultLoginFromPlatformConfig() {
-        when(idpDao.listAll()).thenReturn(List.of(idp(IDP_ID, "AD FS 生产", 1)));
-        FederationConnectionDO first = connection(PROVIDER_ID, IDP_ID, "统一认证", "SAML2");
-        FederationConnectionDO second = connection(8L, IDP_ID, "备用认证", "SAML2");
+        when(idpDao.listAll()).thenReturn(List.of(idp(IDP_ID, "AD FS production", 1)));
+        FederationConnectionDO first = connection(PROVIDER_ID, IDP_ID, "Unified authentication", "SAML2");
+        FederationConnectionDO second = connection(8L, IDP_ID, "Backup authentication", "SAML2");
         when(connectionDao.listAll()).thenReturn(List.of(first, second));
         when(authConfigService.defaultProviderId()).thenReturn(PROVIDER_ID);
 
@@ -553,7 +553,7 @@ class FederationRegistryServiceTest {
         }).when(connectionDao).insert(any());
         when(connectionDao.findById(PROVIDER_ID)).thenAnswer(invocation -> inserted.get());
 
-        CreateConnectionRequest create = oidcRequest("Entra 租户 A 登录");
+        CreateConnectionRequest create = oidcRequest("Entra tenant A sign-in");
         create.setAutoProvision(1);
         create.setFeishuUserIdClaim("  feishu_user_id  ");
         create.setDefaultLogin(true);
@@ -571,7 +571,7 @@ class FederationRegistryServiceTest {
     @Test
     void createConnectionRejectsDefaultLoginWhenTheConnectionIsDisabled() {
         stubIdp();
-        CreateConnectionRequest create = oidcRequest("Entra 租户 A 登录");
+        CreateConnectionRequest create = oidcRequest("Entra tenant A sign-in");
         create.setEnabled(0);
         create.setDefaultLogin(true);
 
@@ -592,7 +592,7 @@ class FederationRegistryServiceTest {
         }).when(connectionDao).insert(any());
         when(connectionDao.findById(PROVIDER_ID)).thenAnswer(invocation -> inserted.get());
 
-        CreateConnectionRequest create = oidcRequest("Entra 租户 A 登录");
+        CreateConnectionRequest create = oidcRequest("Entra tenant A sign-in");
         create.setUsernameClaim("  login_name  ");
         create.setBindExistingByUsername(1);
 
@@ -607,7 +607,7 @@ class FederationRegistryServiceTest {
     @Test
     void autoBindRequiresAUsernameClaimOnUpdate() {
         stubIdp();
-        FederationConnectionDO withoutClaim = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO withoutClaim = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(withoutClaim);
         UpdateConnectionRequest enable = new UpdateConnectionRequest();
         enable.setBindExistingByUsername(1);
@@ -616,7 +616,7 @@ class FederationRegistryServiceTest {
                 () -> service.updateConnection(PROVIDER_ID, enable));
         verify(connectionDao, never()).update(any());
 
-        FederationConnectionDO withClaim = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO withClaim = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         withClaim.setUsernameClaim("login_name");
         withClaim.setBindExistingByUsername(1);
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(withClaim);
@@ -640,29 +640,29 @@ class FederationRegistryServiceTest {
         }).when(connectionDao).insert(any());
         when(connectionDao.findById(PROVIDER_ID)).thenAnswer(invocation -> inserted.get());
 
-        CreateConnectionRequest saml = samlRequest("SAML 默认用户名");
+        CreateConnectionRequest saml = samlRequest("SAML default username");
         service.createConnection(saml);
         assertEquals("nameid", inserted.get().getUsernameClaim());
 
-        CreateConnectionRequest samlSubject = samlRequest("SAML 属性用户名");
+        CreateConnectionRequest samlSubject = samlRequest("SAML attribute username");
         samlSubject.setSubjectClaim("uid");
         service.createConnection(samlSubject);
         assertEquals("uid", inserted.get().getUsernameClaim());
 
-        service.createConnection(oidcRequest("OIDC 默认用户名"));
+        service.createConnection(oidcRequest("OIDC default username"));
         assertEquals("sub", inserted.get().getUsernameClaim());
 
-        CreateConnectionRequest oidcComposite = oidcRequest("OIDC 组合 subject");
+        CreateConnectionRequest oidcComposite = oidcRequest("OIDC composite subject");
         oidcComposite.setSubjectClaim("tid:oid");
         service.createConnection(oidcComposite);
         assertEquals("sub", inserted.get().getUsernameClaim());
 
-        CreateConnectionRequest oidcSingle = oidcRequest("OIDC 单一 subject");
+        CreateConnectionRequest oidcSingle = oidcRequest("OIDC single subject");
         oidcSingle.setSubjectClaim("oid");
         service.createConnection(oidcSingle);
         assertEquals("oid", inserted.get().getUsernameClaim());
 
-        CreateConnectionRequest explicit = oidcRequest("OIDC 自定义用户名");
+        CreateConnectionRequest explicit = oidcRequest("OIDC custom username");
         explicit.setSubjectClaim("oid");
         explicit.setUsernameClaim(" login_name ");
         service.createConnection(explicit);
@@ -672,19 +672,19 @@ class FederationRegistryServiceTest {
     @Test
     void updateConnectionNeverDerivesADefaultUsernameClaimForExistingRows() {
         stubIdp();
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
 
         service.updateConnection(PROVIDER_ID, new UpdateConnectionRequest());
 
-        // 升级兼容：既有连接留空用户名声明时保持原有随机用户名行为，不被默认来源静默改写。
+        // Upgrade compatibility: when an existing connection leaves the username claim empty, keep the original random-username behavior; it is not silently rewritten by the default source.
         assertNull(stored.getUsernameClaim());
     }
 
     @Test
     void updateConnectionPersistsTheUsernameMappingAndBindExistingSwitch() {
         stubIdp();
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
 
         UpdateConnectionRequest request = new UpdateConnectionRequest();
@@ -703,7 +703,7 @@ class FederationRegistryServiceTest {
     @Test
     void updateConnectionTogglesTheDefaultEntry() {
         stubIdp();
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
         when(authConfigService.defaultProviderId()).thenReturn(null);
 
@@ -721,7 +721,7 @@ class FederationRegistryServiceTest {
 
     @Test
     void deletingADefaultConnectionClearsThePlatformReference() {
-        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra 租户 A 登录", "OIDC");
+        FederationConnectionDO stored = connection(PROVIDER_ID, IDP_ID, "Entra tenant A sign-in", "OIDC");
         when(connectionDao.findById(PROVIDER_ID)).thenReturn(stored);
         when(identityDao.countByProvider(PROVIDER_ID)).thenReturn(0L);
 
@@ -732,7 +732,7 @@ class FederationRegistryServiceTest {
     }
 
     private void stubIdp() {
-        when(idpDao.findById(IDP_ID)).thenReturn(idp(IDP_ID, "Entra 租户 A", 1));
+        when(idpDao.findById(IDP_ID)).thenReturn(idp(IDP_ID, "Entra tenant A", 1));
     }
 
     private static Set<String> fieldNames(Class<?> type) {

@@ -120,13 +120,13 @@ class IdentityTagsTest {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
-        "normalizeLength|Identity tags must not exceed 32 Java characters per tag|每个身份标签不能超过 32 个 Java 字符|Identity tags must not exceed 32 Java characters per tag.",
-        "toJsonLength|Identity tags must not exceed 32 Java characters per tag|每个身份标签不能超过 32 个 Java 字符|Identity tags must not exceed 32 Java characters per tag.",
-        "fromJsonLength|Identity tags must not exceed 32 Java characters per tag|每个身份标签不能超过 32 个 Java 字符|Identity tags must not exceed 32 Java characters per tag.",
-        "normalizeCount|Identity tags must not contain more than 8 tags|身份标签不能超过 8 个|Identity tags must not contain more than 8 tags.",
-        "toJsonCount|Identity tags must not contain more than 8 tags|身份标签不能超过 8 个|Identity tags must not contain more than 8 tags.",
-        "fromJsonCount|Identity tags must not contain more than 8 tags|身份标签不能超过 8 个|Identity tags must not contain more than 8 tags.",
-        "persistedCorruption|Invalid persisted identity tags JSON|持久化的身份标签 JSON 无效|Invalid persisted identity tags JSON."
+        "normalizeLength|Identity tags must not exceed 32 Java characters per tag|Identity tags must not exceed 32 Java characters per tag.|Identity tags must not exceed 32 Java characters per tag.",
+        "toJsonLength|Identity tags must not exceed 32 Java characters per tag|Identity tags must not exceed 32 Java characters per tag.|Identity tags must not exceed 32 Java characters per tag.",
+        "fromJsonLength|Identity tags must not exceed 32 Java characters per tag|Identity tags must not exceed 32 Java characters per tag.|Identity tags must not exceed 32 Java characters per tag.",
+        "normalizeCount|Identity tags must not contain more than 8 tags|Identity tags must not contain more than 8 tags.|Identity tags must not contain more than 8 tags.",
+        "toJsonCount|Identity tags must not contain more than 8 tags|Identity tags must not contain more than 8 tags.|Identity tags must not contain more than 8 tags.",
+        "fromJsonCount|Identity tags must not contain more than 8 tags|Identity tags must not contain more than 8 tags.|Identity tags must not contain more than 8 tags.",
+        "persistedCorruption|Invalid persisted identity tags JSON|Invalid persisted identity tags JSON.|Invalid persisted identity tags JSON."
     })
     void tagValidationLocalizesOnlyOwnedDetailWithRawJsonAndUtf16RulesIntact(
             String branch, String diagnostic, String chinese, String english) {

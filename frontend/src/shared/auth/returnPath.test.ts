@@ -24,7 +24,7 @@ describe('returnPath', () => {
     expect(sanitizeReturnPath('relative/path')).toBeNull();
     expect(sanitizeReturnPath('/bad\u0000path')).toBeNull();
     expect(sanitizeReturnPath(42)).toBeNull();
-    // URL 归一化会把 .. 段折叠成协议相对地址，必须在归一化后再次拒绝。
+    // URL normalization can fold .. segments into a protocol-relative address, so reject again after normalization.
     expect(sanitizeReturnPath('/..//evil.com')).toBeNull();
     expect(sanitizeReturnPath('/a/../b')).toBe('/b');
   });

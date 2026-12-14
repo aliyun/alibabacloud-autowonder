@@ -37,7 +37,7 @@ export function isAuthEntryPath(path: string): boolean {
   return AUTH_ENTRY_PATHS.some((entry) => pathname === entry || pathname.startsWith(`${entry}/`));
 }
 
-/** 会话失效跳转前记住原页面；登录页自身不作为恢复目标。 */
+/** Remembers the original page before a session-expiry redirect; the login page itself is never a restore target. */
 export function rememberReturnPath(path: string): void {
   const safe = sanitizeReturnPath(path);
   if (!safe || isAuthEntryPath(safe) || typeof window === 'undefined') return;
@@ -48,7 +48,7 @@ export function rememberReturnPath(path: string): void {
   }
 }
 
-/** 只读取不消费：登录页据此把目标页带入 SSO 发起地址，正式导航时再消费。 */
+/** Read without consuming: the login page uses it to carry the target page into the SSO start URL; consumed on the actual navigation. */
 export function peekReturnPath(): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -58,7 +58,7 @@ export function peekReturnPath(): string | null {
   }
 }
 
-/** 读取并清除恢复目标，避免下一次登录误用旧路径。 */
+/** Reads and clears the restore target so the next login cannot reuse a stale path. */
 export function consumeReturnPath(): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -70,7 +70,7 @@ export function consumeReturnPath(): string | null {
   }
 }
 
-/** 路由守卫带来的 location.state.from（不消费存储）。 */
+/** location.state.from supplied by the route guard (does not consume storage). */
 function stateReturnPath(from: unknown): string | null {
   if (!from || typeof from !== 'object') return null;
   const location = from as { pathname?: unknown; search?: unknown; hash?: unknown };
@@ -80,12 +80,12 @@ function stateReturnPath(from: unknown): string | null {
   return sanitizeReturnPath(pathname + search + hash);
 }
 
-/** 登录页发起 SSO 前使用的目标：优先路由状态，其次失效前记住的路径；都不消费存储。 */
+/** Target used by the login page before starting SSO: route state first, then the path remembered before expiry; neither consumes storage. */
 export function currentReturnTarget(from: unknown): string | null {
   return stateReturnPath(from) ?? peekReturnPath();
 }
 
-/** 路由守卫带来的 location.state.from 优先，其次才是失效跳转前记住的路径。 */
+/** location.state.from from the route guard takes priority, then the path remembered before the expiry redirect. */
 export function resolvePostLoginPath(from: unknown): string {
   const fromState = stateReturnPath(from);
   const stored = consumeReturnPath();

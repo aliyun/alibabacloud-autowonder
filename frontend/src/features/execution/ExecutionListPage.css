@@ -1,21 +1,21 @@
-/* 执行记录列表页 · 对齐原型 19-executions.html；设计令牌一律走 crystal.css var(--aw-*)。 */
+/* Execution list page · aligned with prototype 19-executions.html; all design tokens go through crystal.css var(--aw-*). */
 .executions-page {
   display: flex;
   flex-direction: column;
 }
 
-/* 筛选行与表格之间不画分隔线。 */
+/* No divider between the filter row and the table. */
 .executions-page .aw-toolbar {
   border-bottom: none;
 }
 
-/* 原型 .aw-table th/td 不换行；标题列截断由 EllipsisText 处理。 */
+/* Prototype .aw-table th/td do not wrap; title-column truncation is handled by EllipsisText. */
 .aw-executions .ant-table-thead > tr > th,
 .aw-executions .ant-table-tbody > tr > td {
   white-space: nowrap;
 }
 
-/* 原型整行可点开详情抽屉。 */
+/* In the prototype the whole row opens the detail drawer. */
 .aw-executions .ant-table-tbody > tr {
   cursor: pointer;
 }
@@ -24,7 +24,7 @@
   background: var(--aw-gray-bg);
 }
 
-/* 原型 .time-cell：日期正文块 + 时间微字块（text-3）。 */
+/* Prototype .time-cell: date body block + time micro-text block (text-3). */
 .exec-time-cell .d {
   display: block;
 }
@@ -35,7 +35,7 @@
   font-size: 11px;
 }
 
-/* 原型 .title-cell .row-title：标题链接正文色，hover 主色。 */
+/* Prototype .title-cell .row-title: title link in body color, primary color on hover. */
 .aw-executions .ant-table-tbody .exec-title-link {
   color: var(--aw-text);
 }

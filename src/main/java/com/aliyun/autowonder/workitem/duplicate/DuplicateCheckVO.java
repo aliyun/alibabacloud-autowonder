@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.List;
 
-/** 预检结果：同名结果同步就绪，同意图异步就绪。 */
+/** Precheck result: same-title results are ready synchronously, same-intent results asynchronously. */
 @Getter
 @Setter
 public class DuplicateCheckVO {
@@ -13,13 +13,13 @@ public class DuplicateCheckVO {
     private String title;
     private List<DuplicateMatchVO> exactMatches;
     private long exactTotal;
-    /** 同名候选超过服务端扫描上限时为 true，界面不得宣称已列出全部。 */
+    /** True when same-title candidates exceed the server scan limit; the UI must not claim all are listed. */
     private boolean exactTruncated;
-    /** 全局意图开关当前值。 */
+    /** Current value of the global intent switch. */
     private boolean intentEnabled;
-    /** PENDING / RUNNING / SUCCEEDED / FAILED / CANCELED / SKIPPED；关闭开关时为 null。 */
+    /** PENDING / RUNNING / SUCCEEDED / FAILED / CANCELED / SKIPPED; null when the switch is off. */
     private String intentStatus;
     private List<DuplicateMatchVO> intentMatches;
-    /** 本次检测未覆盖全部候选时为 true。 */
+    /** True when this check did not cover all candidates. */
     private boolean intentPartial;
 }

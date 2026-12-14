@@ -26,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
- * credits 聚合真实执行 H2(MySQL 模式)。按日趋势查询依赖 MySQL 的 DATE() 函数，
- * 无法在 H2 上执行，其语句结构由 InsightsDaoMappingTest 断言。
+ * Credits aggregation really executes on H2 (MySQL mode). The daily trend query depends on MySQL's DATE() function,
+ * which cannot run on H2; its statement structure is asserted by InsightsDaoMappingTest.
  */
 class InsightsCreditsDaoTest {
 
@@ -100,10 +100,10 @@ class InsightsCreditsDaoTest {
         try (SqlSession session = openSession(ds)) {
             InsightsDao dao = session.getMapper(InsightsDao.class);
 
-            // Token 分母保持派发口径。
+            // The token denominator keeps the dispatch scope.
             assertEquals(2, dao.countUsageWorkitems(9L, SINCE, null));
             assertEquals(1, dao.countUsageWorkitems(9L, SINCE, 100L));
-            // Credits 分母 = 派发工单 {10,11} ∪ 工单绑定对话 {11,12,14}。
+            // Credits denominator = dispatch workitems {10,11} ∪ workitem-bound conversations {11,12,14}.
             assertEquals(4, dao.countCreditUsageWorkitems(9L, SINCE, null));
             assertEquals(4, dao.countCreditUsageWorkitems(9L, SINCE, 100L));
             assertEquals(1, dao.countCreditUsageWorkitems(9L, SINCE, 101L));
@@ -267,7 +267,7 @@ class InsightsCreditsDaoTest {
 
     private SqlSession openSession(DriverManagerDataSource ds) throws Exception {
         Configuration config = new Configuration(new Environment("test", new JdbcTransactionFactory(), ds));
-        // InsightsDao.xml 跨命名空间 include AuditLogDao.riskLevelCase，被依赖的 mapper 必须先解析。
+        // InsightsDao.xml includes AuditLogDao.riskLevelCase across namespaces, so the depended-on mapper must be parsed first.
         for (String name : List.of("AuditLogDao", "InsightsDao")) {
             try (var stream = Files.newInputStream(Path.of("src/main/resources/mapping/" + name + ".xml"))) {
                 new XMLMapperBuilder(stream, config, name, config.getSqlFragments()).parse();

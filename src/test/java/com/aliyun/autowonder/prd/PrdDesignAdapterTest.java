@@ -32,12 +32,12 @@ class PrdDesignAdapterTest {
         String prompt = adapter.buildSystemPrompt(session());
 
         // No tools: the design is derived from the frozen profile, not a fresh repo read.
-        assertTrue(prompt.contains("可以读取本次会话提供的截图和附件"));
-        assertTrue(prompt.contains("可直接预览的 HTML/CSS 原型"));
+        assertTrue(prompt.contains("read the screenshots and attachments provided in this conversation"));
+        assertTrue(prompt.contains("directly previewable HTML/CSS prototype"));
         assertTrue(prompt.contains("mockHtml"));
         // Requirement keys stay stable across edits so acceptance history keeps its link.
         assertTrue(prompt.contains("REQ-001"));
-        assertTrue(prompt.contains("沿用原 key"));
+        assertTrue(prompt.contains("keep the original keys"));
         // Unknowns and unimplemented interfaces must not be presented as existing capability.
         assertTrue(prompt.contains("TO_BE_CONFIRMED"));
         assertTrue(prompt.contains("EXISTING"));
@@ -86,7 +86,7 @@ class PrdDesignAdapterTest {
         data.getRequirements().get(0).setAcceptanceCriteria(new ArrayList<>());
         PrdDesignData.OpenQuestion question = new PrdDesignData.OpenQuestion();
         question.setKey("Q-001");
-        question.setQuestion("权限模型？");
+        question.setQuestion("Permission model?");
         question.setBlocking(true);
         data.setOpenQuestions(new ArrayList<>(List.of(question)));
         assertNull(adapter.validateForConfirmation(PrdDesignCodec.serialize(data)));
@@ -98,7 +98,7 @@ class PrdDesignAdapterTest {
         PrdDesignData data = confirmable();
         PrdDesignData.OpenQuestion open = new PrdDesignData.OpenQuestion();
         open.setKey("Q-001");
-        open.setQuestion("非阻塞问题");
+        open.setQuestion("Non-blocking question");
         open.setBlocking(false);
         data.setOpenQuestions(new ArrayList<>(List.of(open)));
 
@@ -107,11 +107,11 @@ class PrdDesignAdapterTest {
 
     private static PrdDesignData confirmable() {
         PrdDesignData data = new PrdDesignData();
-        data.setTitle("工单批量导入");
+        data.setTitle("Bulk work item import");
         PrdDesignData.Requirement requirement = new PrdDesignData.Requirement();
         requirement.setKey("REQ-001");
-        requirement.setTitle("上传 CSV");
-        requirement.setAcceptanceCriteria(new ArrayList<>(List.of("超过 10MB 时拒绝并说明原因")));
+        requirement.setTitle("Upload CSV");
+        requirement.setAcceptanceCriteria(new ArrayList<>(List.of("Reject files over 10MB and explain why")));
         data.setRequirements(new ArrayList<>(List.of(requirement)));
         return data;
     }

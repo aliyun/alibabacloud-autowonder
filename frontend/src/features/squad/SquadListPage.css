@@ -1,4 +1,4 @@
-/* 独立页没有 Hub Tab 栏，用页头下分割线替代 Tab 底线收口。 */
+/* The standalone page has no Hub Tab bar; a divider under the page header replaces the tab underline. */
 .squad-page-head {
   padding-bottom: 12px;
   margin-bottom: 16px;
@@ -21,7 +21,7 @@
   border-bottom: none;
 }
 
-/* 原型 33 汇总徽标条：位于工具栏左侧并占满剩余宽度，徽标在条内换行，刷新/新建始终同排。 */
+/* Prototype 33 summary badge bar: sits left of the toolbar and fills the remaining width; badges wrap inside the bar; refresh/create always stay on the same row. */
 .squad-summary-strip {
   display: flex;
   flex: 1 1 0;
@@ -69,7 +69,7 @@
   gap: 12px;
 }
 
-/* 整卡是详情入口：透明覆盖按钮在底层，内容层让点击穿透，仅底栏操作按钮接回指针。 */
+/* The whole card is the detail entry: a transparent overlay button sits underneath, the content layer lets clicks pass through, and only the footer action buttons reclaim the pointer. */
 .squad-summary-card {
   position: relative;
   min-width: 0;
@@ -154,7 +154,7 @@
   -webkit-line-clamp: 2;
 }
 
-/* 执行器健康是状态而非计数：卡片单独一行，指标只留三个计数。 */
+/* Executor health is a state, not a count: it gets its own card row; metrics keep only three counts. */
 .squad-card-exec {
   display: flex;
   align-items: center;
@@ -236,8 +236,8 @@
   background: var(--aw-warning);
 }
 
-/* 详情 Modal：自绘头部与底栏，内容区撑满到 Modal 边缘。
-   高度封顶到视口（antd top 100 + margin-top 8 + padding-bottom 24），只让中间 body 滚动，外层 wrap 不出滚动条。 */
+/* Detail Modal: custom header and footer; the content area stretches to the Modal edges.
+   Height is capped to the viewport (antd top 100 + margin-top 8 + padding-bottom 24); only the middle body scrolls, the outer wrap never shows a scrollbar. */
 .squad-detail-modal .ant-modal-content {
   display: flex;
   flex-direction: column;
@@ -441,7 +441,7 @@
   color: var(--aw-text);
 }
 
-/* 展开行：完整职责 Markdown，左缘对齐成员名称文字，浅灰底、无内框。 */
+/* Expanded row: full responsibility Markdown, left edge aligned with member name text, light gray background, no inner frame. */
 .squad-detail-table tr.squad-resp-row td,
 .squad-detail-table tbody tr.squad-resp-row:hover td {
   padding: 10px 16px 12px 70px;
@@ -512,7 +512,7 @@
   font-weight: 600;
 }
 
-/* 两行截断由 EllipsisText 负责，溢出时悬停展示全文。 */
+/* Two-line truncation is handled by EllipsisText; hovering shows the full text on overflow. */
 .squad-member-resp {
   margin-top: 2px;
   color: var(--aw-text-3);
@@ -559,7 +559,7 @@
   font-size: 11px;
 }
 
-/* 成员 / 复制 / 确认小 Modal：标题 14px，副标题紧贴标题下方。 */
+/* Member / copy / confirm small Modals: 14px title, subtitle snug right below the title. */
 .squad-sm-modal .ant-modal-content {
   padding: 16px 20px;
 }
@@ -1020,7 +1020,7 @@
   font-family: var(--aw-font-mono);
 }
 
-/* 深色：浅色分隔线与标签关闭钮 hover 底改为主题色 */
+/* Dark mode: light dividers and the tag close-button hover background switch to theme colors */
 html[data-appearance=dark] :is(.squad-detail-table td, .squad-ml-row, .squad-cp-row, .squad-blk-row) {
   border-bottom-color: var(--aw-border);
 }

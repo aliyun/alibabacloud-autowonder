@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** 看板版块容器：标题（可带副标题）与右侧筛选同一行，窄屏自然换行。 */
+/** Dashboard section container: title (optionally with a subtitle) and right-side filters on one row, wrapping naturally on narrow screens. */
 export function DashboardSection({ title, subtitle, toolbar, children }: {
   title: string;
   subtitle?: string;

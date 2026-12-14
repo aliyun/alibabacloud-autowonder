@@ -22,7 +22,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看执行器", actionKey = "access.action.view_executors")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view executors", actionKey = "access.action.view_executors")
 public class ExecutorController {
 
     private ExecutorRestartService restartService;
@@ -34,7 +34,7 @@ public class ExecutorController {
     public void setUpdateService(ExecutorUpdateService service) { this.updateService = service; }
 
     @PostMapping("/executors/{id}/restart")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "重启执行器", actionKey = "access.action.restart_an_executor")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "restart an executor", actionKey = "access.action.restart_an_executor")
     public Result<com.aliyun.autowonder.json.JSONObject> restart(@PathVariable("id") Long id,
             @RequestBody(required = false) RestartRequest request) {
         return Result.ok(restartService.request(id, currentWorkspaceId(), currentUserId(), request != null && request.update()));
@@ -42,17 +42,17 @@ public class ExecutorController {
     public record RestartRequest(boolean update) {}
 
     @PostMapping("/executors/{id}/update")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "升级执行器", actionKey = "access.action.upgrade_an_executor")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "upgrade an executor", actionKey = "access.action.upgrade_an_executor")
     public Result<ExecutorUpdateVO> update(@PathVariable("id") Long id) {
         return Result.ok(updateService.updateOne(id, currentWorkspaceId(), currentUserId()));
     }
 
     /**
-     * 一键全量更新. Honours the same {@code squadIds} filter as {@link #listAll} so "全量" means every
+     * Update all. Honours the same {@code squadIds} filter as {@link #listAll} so "all" means every
      * executor the operator can currently see, and reports skips instead of failing the whole batch.
      */
     @PostMapping("/executors/update-all")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "批量升级执行器", actionKey = "access.action.upgrade_executors_in_bulk")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "upgrade executors in bulk", actionKey = "access.action.upgrade_executors_in_bulk")
     public Result<ExecutorUpdateAllResultVO> updateAll(
             @RequestParam(value = "squadIds", required = false) List<Long> squadIds) {
         return Result.ok(updateService.updateAll(currentWorkspaceId(), squadIds, currentUserId()));
@@ -73,11 +73,11 @@ public class ExecutorController {
     }
 
     @PostMapping("/agents/{agentId}/executors")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "创建执行器", actionKey = "access.action.create_an_executor")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "create an executor", actionKey = "access.action.create_an_executor")
     public Result<IssuedExecutorVO> create(@PathVariable("agentId") Long agentId,
                                            @RequestBody CreateExecutorRequest req) {
         IssuedExecutorVO issued = executorService.create(agentId, req, currentWorkspaceId(), currentUserId());
-        // 令牌等同机器凭据：非管理员创建时只返回执行器记录，凭据由管理员经令牌接口单独获取。
+        // The token is equivalent to machine credentials: non-admin creation returns only the executor record; an admin fetches the credentials separately through the token endpoint.
         if (AutoWonderContext.get().getWorkspaceAccessLevel() != WorkspaceAccessLevel.ADMIN) {
             issued.setToken(null);
         }
@@ -101,33 +101,33 @@ public class ExecutorController {
     }
 
     @GetMapping("/executors/{id}/token")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "获取执行器令牌", actionKey = "access.action.get_an_executor_token")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "get an executor token", actionKey = "access.action.get_an_executor_token")
     public Result<String> getToken(@PathVariable("id") Long id) {
         return Result.ok(executorService.getToken(id, currentWorkspaceId()));
     }
 
     @GetMapping("/executors/{id}/launch-config")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看执行器启动配置", actionKey = "access.action.view_executor_launch_configuration")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view executor launch configuration", actionKey = "access.action.view_executor_launch_configuration")
     public Result<ExecutorLaunchConfigVO> getLaunchConfig(@PathVariable("id") Long id) {
-        // 读取不得写库：沿用无副作用的存储视图，过期模型由页面提示、保存时经写路径修复。
+        // Reads must not write to the database: keep the side-effect-free stored view; stale models are surfaced by the page and repaired through the write path on save.
         return Result.ok(executorLaunchConfigService.readStoredConfig(id, currentWorkspaceId()));
     }
 
     @GetMapping("/executors/{id}/model-upgrade-policy")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看模型升级策略", actionKey = "access.action.view_model_upgrade_policy")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "View model upgrade policy", actionKey = "access.action.view_model_upgrade_policy")
     public Result<ExecutorLaunchConfigVO> getModelUpgradePolicy(@PathVariable("id") Long id) {
         return Result.ok(executorLaunchConfigService.readStoredConfig(id, currentWorkspaceId()));
     }
 
     @PutMapping("/executors/{id}/model-upgrade-policy")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "更新模型升级策略", actionKey = "access.action.update_model_upgrade_policy")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "Update model upgrade policy", actionKey = "access.action.update_model_upgrade_policy")
     public Result<ExecutorLaunchConfigVO> updateModelUpgradePolicy(@PathVariable("id") Long id,
             @RequestBody UpdateExecutorLaunchConfigRequest request) {
         return Result.ok(executorLaunchConfigService.updateModelUpgradePolicy(id, currentWorkspaceId(), request, currentUserId()));
     }
 
     @PutMapping("/executors/{id}/launch-config")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "更新执行器启动配置", actionKey = "access.action.update_executor_launch_configuration")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "update executor launch configuration", actionKey = "access.action.update_executor_launch_configuration")
     public Result<ExecutorLaunchConfigVO> updateLaunchConfig(@PathVariable("id") Long id,
                                                              @RequestBody UpdateExecutorLaunchConfigRequest req) {
         return Result.ok(executorLaunchConfigService.updateConfig(id, currentWorkspaceId(), req, currentUserId()));
@@ -138,7 +138,7 @@ public class ExecutorController {
      * copies exactly what autowonder.build_executor_launch_command returns for the same executor.
      */
     @PostMapping("/executors/{id}/launch-command")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "生成执行器启动命令", actionKey = "access.action.generate_an_executor_launch_command")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "generate an executor launch command", actionKey = "access.action.generate_an_executor_launch_command")
     public Result<ExecutorLaunchCommandVO> buildLaunchCommand(@PathVariable("id") Long id,
                                                              @RequestBody(required = false)
                                                              ExecutorLaunchCommandRequest req) {
@@ -148,28 +148,28 @@ public class ExecutorController {
     }
 
     @PutMapping("/executors/{id}/launch-command")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "更新执行器启动命令", actionKey = "access.action.update_executor_launch_command")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "update the executor startup command", actionKey = "access.action.update_executor_launch_command")
     public Result<ExecutorLaunchConfigVO> saveLaunchCommand(@PathVariable("id") Long id,
             @RequestBody com.aliyun.autowonder.executor.dto.UpdateExecutorLaunchCommandRequest request) {
         return Result.ok(executorLaunchCommandService.saveCommand(id, currentWorkspaceId(), currentUserId(), request));
     }
 
     @PostMapping("/executors/{id}/launch-command/preview")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "生成执行器启动命令", actionKey = "access.action.generate_an_executor_launch_command")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "generate an executor launch command", actionKey = "access.action.generate_an_executor_launch_command")
     public Result<ExecutorLaunchCommandVO> previewLaunchCommand(@PathVariable("id") Long id,
             @RequestBody com.aliyun.autowonder.executor.dto.ExecutorLaunchCommandPreviewRequest request) {
         return Result.ok(executorLaunchCommandService.previewForExecutor(id, currentWorkspaceId(), request));
     }
 
     @PostMapping("/executors/{id}/launch-command/apply")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "在线应用执行器启动命令", actionKey = "access.action.apply_executor_launch_command")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "apply the executor startup command online", actionKey = "access.action.apply_executor_launch_command")
     public Result<com.aliyun.autowonder.json.JSONObject> applyLaunchCommand(@PathVariable("id") Long id,
             @RequestBody com.aliyun.autowonder.executor.dto.UpdateExecutorLaunchCommandRequest request) {
         return Result.ok(restartService.applyLaunchCommand(id, currentWorkspaceId(), currentUserId(), request.getVersion(), request.getRestartMode()));
     }
 
     @DeleteMapping("/executors/{id}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "删除执行器", actionKey = "access.action.delete_an_executor")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "delete an executor", actionKey = "access.action.delete_an_executor")
     public Result<Void> delete(@PathVariable("id") Long id) {
         executorService.delete(id, currentWorkspaceId(), currentUserId());
         return Result.ok(null);

@@ -4,7 +4,7 @@ export interface CategoryNode extends Category {
   children: CategoryNode[];
 }
 
-/** 从平铺分类构建项目级分类树；孤儿节点（父分类缺失）按顶级处理。 */
+/** Builds the project-level category tree from flat categories; orphan nodes (missing parent category) are treated as top level. */
 export function buildCategoryTree(categories: Category[]): CategoryNode[] {
   const byId = new Map<number, CategoryNode>();
   for (const category of categories) {
@@ -19,11 +19,11 @@ export function buildCategoryTree(categories: Category[]): CategoryNode[] {
       roots.push(node);
     }
   }
-  // 保留服务端按名称、ID 的顺序，避免浏览器与数据库字符排序规则不同。
+  // Keep the server's name/ID ordering; browser and database character collation rules differ.
   return roots;
 }
 
-/** 修改分类时上级选项要排除自身及其后代，防止移动到自己的子树下形成环。 */
+/** When editing a category, parent options must exclude itself and its descendants to prevent moving it under its own subtree and forming a cycle. */
 export function categoryMoveExclusions(categories: Category[], id: number): Set<number> {
   const blocked = new Set<number>([id]);
   let changed = true;
@@ -41,9 +41,9 @@ export function categoryMoveExclusions(categories: Category[], id: number): Set<
 
 export interface CategorySkillGroup {
   category: CategoryNode;
-  /** 直接挂在本分类下的能力（父节点只汇总数量，不重复展示子分类的能力）。 */
+  /** Capabilities directly under this category (a parent only aggregates counts; it does not re-display child categories' capabilities). */
   direct: Skill[];
-  /** 本分类及其后代分类中匹配的能力总数。 */
+  /** Total number of matching capabilities in this category and its descendant categories. */
   totalCount: number;
   children: CategorySkillGroup[];
 }
@@ -54,8 +54,8 @@ export interface CategorySkillGrouping {
 }
 
 /**
- * 按分类树分组：没有匹配能力的分类整支剪掉（其祖先因 totalCount > 0 自然保留），
- * 未分类能力单独成组、渲染时置底。
+ * Group by the category tree: prune whole branches of categories with no matching capabilities
+ * (their ancestors survive naturally because totalCount > 0); uncategorized capabilities form their own group, rendered last.
  */
 export function buildCategorySkillGroups(tree: CategoryNode[], skills: Skill[]): CategorySkillGrouping {
   const knownCategoryIds = new Set<number>();
@@ -69,7 +69,7 @@ export function buildCategorySkillGroups(tree: CategoryNode[], skills: Skill[]):
   const byCategory = new Map<number, Skill[]>();
   const uncategorized: Skill[] = [];
   for (const skill of skills) {
-    // categoryId 指向已不存在的分类（删除并发等）时按未分类兜底，不能在分组视图里丢掉
+    // When categoryId points to a category that no longer exists (concurrent deletion, etc.), fall back to uncategorized; it must not disappear from the grouped view
     if (skill.categoryId != null && knownCategoryIds.has(skill.categoryId)) {
       const list = byCategory.get(skill.categoryId);
       if (list) {

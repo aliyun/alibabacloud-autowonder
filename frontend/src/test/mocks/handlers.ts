@@ -15,12 +15,12 @@ type StoredLaunchConfig = {
   version: number;
 };
 
-// 页面「启动命令」弹窗读写的服务端启动配置在测试里用这份内存存储兜底，
-// 每个用例开始前必须调用 resetExecutorLaunchConfigStore() 清空，避免用例间串扰。
+// The server-side launch config read/written by the page's "Launch command" dialog is backed by this in-memory store in tests;
+// resetExecutorLaunchConfigStore() must be called before each test to clear it and avoid cross-test interference.
 const executorLaunchConfigStore = new Map<number, StoredLaunchConfig>();
 
-// 每次 PUT launch-config 的请求体按执行器 id 记录（含被拒绝的尝试），
-// 供用例断言保存 payload，例如历史缺类型执行器恢复时携带的 clientKind。
+// Every PUT launch-config request body is recorded per executor id (including rejected attempts),
+// so tests can assert the saved payload, e.g. the clientKind carried when recovering a legacy executor missing its type.
 const executorLaunchConfigUpdates = new Map<number, Record<string, unknown>[]>();
 
 export function launchConfigUpdatesFor(id: number): Record<string, unknown>[] {
@@ -29,7 +29,7 @@ export function launchConfigUpdatesFor(id: number): Record<string, unknown>[] {
 
 type ExecutorFixture = { clientKind: string | null; token: string };
 
-// 生成命令要用到执行器自身的类型与 token，两者都不属于启动配置，单独用 fixture 提供
+// Generating the command needs the executor's own type and token; neither belongs to the launch config, so they are provided separately via fixtures
 const executorFixtures = new Map<number, ExecutorFixture>();
 
 export function resetExecutorLaunchConfigStore(): void {
@@ -38,15 +38,15 @@ export function resetExecutorLaunchConfigStore(): void {
   executorLaunchConfigUpdates.clear();
 }
 
-// 补选恢复成功后 fixture 的类型会被 PUT 处理器更新，列表等读接口应读到这里
-// 的最新值，而不是用例 seed 时的旧值，否则「保存后重开弹窗」类断言会失真。
+// After a successful recovery selection, the fixture's type is updated by the PUT handler; read endpoints such as the list should read
+// the latest value here, not the stale value seeded by the test, otherwise "save then reopen the dialog" assertions would be inaccurate.
 export function executorFixtureClientKind(id: number): string | null | undefined {
   return executorFixtures.get(id)?.clientKind;
 }
 
 export function setExecutorLaunchFixture(id: number, fixture: Partial<ExecutorFixture>): void {
   const current = executorFixtures.get(id);
-  // null 是显式传入的「类型缺失」（历史数据），与「未传」不同，不能用 ?? 兜底成默认类型
+  // null is an explicitly passed "missing type" (legacy data), different from "not passed"; do not fall back to a default type with ??
   executorFixtures.set(id, {
     clientKind: fixture.clientKind !== undefined ? fixture.clientKind : (current?.clientKind ?? 'QODER_CLI'),
     token: fixture.token ?? current?.token ?? `exec_token_${id}`,
@@ -66,7 +66,7 @@ export type SeededLaunchConfig = {
   version?: number;
 };
 
-// 创建执行器时后端会把启动配置一并落库，测试里用这个 seeder 复现同一行为
+// When creating an executor the backend persists the launch config together with it; this seeder reproduces the same behavior in tests
 export function setExecutorLaunchConfig(id: number, config: SeededLaunchConfig): void {
   const current = executorLaunchConfigStore.get(id) ?? emptyLaunchConfig();
   executorLaunchConfigStore.set(id, {
@@ -125,17 +125,17 @@ type LaunchCommandBody = {
 
 const LAUNCH_OVERRIDE_KEYS = ['model', 'reasoningEffort', 'contextWindow', 'memoryMode'] as const;
 
-// 返回缺失项描述，配置完整时返回 null；Qoder 系要求四个启动值齐全，其余只要求记忆模式
+// Returns a description of the missing items, or null when the config is complete; Qoder providers require all four launch values, others only require memory mode
 function incompleteConfigReason(stored: StoredLaunchConfig, provider: string): string | null {
-  if (!stored.memoryMode) return '缺少记忆模式';
+  if (!stored.memoryMode) return 'Missing memory mode';
   if (isQoderProvider(provider) && (!stored.model || !stored.reasoningEffort || !stored.contextWindow)) {
-    return '缺少 Qoder 启动参数';
+    return 'Missing Qoder startup parameters';
   }
   return null;
 }
 
-// 与 ExecutorLaunchCommandService 保持一致：启动值只来自数据库配置，命令由服务端拼装；
-// 只有明确保存的新固定版本覆盖平台推荐版本，历史残留值不参与。
+// Consistent with ExecutorLaunchCommandService: launch values come only from the database config and the command is assembled server-side;
+// only an explicitly saved new pinned version overrides the platform-recommended version; legacy leftover values do not participate.
 function buildMockLaunchCommand(id: number, stored: StoredLaunchConfig, fixture: ExecutorFixture,
   os: string, debug: boolean, shell: string | null): Record<string, unknown> {
   const provider = mockProviderFor(fixture.clientKind);
@@ -183,8 +183,8 @@ function buildMockLaunchCommand(id: number, stored: StoredLaunchConfig, fixture:
   };
 }
 
-// 用例用字面量路径覆盖该接口时 params 里没有 id，只能回退到解析 URL，
-// 否则 Number(undefined) = NaN，会读到一个空配置并错误地回 17007
+// When a test overrides this endpoint with a literal path, params has no id, so we can only fall back to parsing the URL;
+// otherwise Number(undefined) = NaN would read an empty config and wrongly return 17007
 function launchCommandExecutorId(
   params: Record<string, string | readonly string[]>,
   url: string,
@@ -194,7 +194,7 @@ function launchCommandExecutorId(
   return Number(/\/api\/executors\/(\d+)\/launch-command/.exec(url)?.[1] ?? NaN);
 }
 
-// 导出以便用例在断言请求体的同时复用同一份服务端行为（clone 请求后转交）
+// Exported so tests can reuse the same server behavior while asserting the request body (clone the request and hand it over)
 export async function resolveLaunchCommand({ params, request }: {
   params: Record<string, string | readonly string[]>;
   request: Request;
@@ -206,7 +206,7 @@ export async function resolveLaunchCommand({ params, request }: {
     return HttpResponse.json({
       success: false,
       code: '17008',
-      message: `启动参数 ${override} 不支持临时覆盖，请先修改并保存启动配置`,
+      message: `Startup parameter ${override} cannot be overridden temporarily. Modify and save the startup configuration first.`,
       data: null,
       traceId: null,
     });
@@ -218,17 +218,17 @@ export async function resolveLaunchCommand({ params, request }: {
     return HttpResponse.json({
       success: false,
       code: '17007',
-      message: `启动配置不完整（${missing}），请先保存启动配置后再生成命令`,
+      message: `The startup configuration is incomplete (${missing}). Save it before generating a command.`,
       data: null,
       traceId: null,
     });
   }
-  // 与 ExecutorLaunchCommandService 一致：缺客户端类型的历史执行器不再静默解释成 claude，而是明确拒绝
+  // Consistent with ExecutorLaunchCommandService: legacy executors missing a client type are no longer silently interpreted as claude but explicitly rejected
   if (fixture.clientKind == null || fixture.clientKind.trim() === '') {
     return HttpResponse.json({
       success: false,
       code: '17011',
-      message: '该执行器缺少客户端类型，无法生成启动命令',
+      message: 'This Executor has no client type. A startup command cannot be generated.',
       data: null,
       traceId: null,
     });
@@ -249,9 +249,9 @@ export async function resolveLaunchCommand({ params, request }: {
   });
 }
 
-// 用户级偏好（后端 `user_setting` 表）在测试里用这份内存存储兜底：需求澄清面板挂载即
-// 读取发送方式偏好，没有全局 handler 会让所有渲染面板 / RightPanel / 工单详情页的用例
-// 落入 unhandled。每个用例开始前必须调用 resetUserSettingStore() 清空，避免用例间串扰。
+// User-level preferences (backend `user_setting` table) are backed by this in-memory store in tests: the requirement clarification panel
+// reads the send-mode preference on mount; without a global handler, every test rendering the panel / RightPanel / work item detail page
+// would hit unhandled. resetUserSettingStore() must be called before each test to clear it and avoid cross-test interference.
 const userSettingStore = new Map<string, string | null>();
 
 export function resetUserSettingStore(): void {
@@ -296,7 +296,7 @@ export const handlers = [
   http.get('/api/repos/:id/frontend-projects', () => HttpResponse.json({ success: true, code: '0', data: [] })),
   http.get('/api/workitems/:workitemId/clarification-conversations/:conversationId/turns/:turnId/events', () =>
     HttpResponse.json({ success: true, code: '0', data: [] })),
-  // 有界摘要/分段接口的全局兜底：未显式 mock 的页面拿到空列表而不是 unhandled。
+  // Global fallback for the bounded summary/segment endpoints: pages without an explicit mock get an empty list instead of unhandled.
   http.get('/api/platform/conversations/:conversationId/turns/:turnId/event-summaries', () =>
     HttpResponse.json({ success: true, code: '0', data: emptySummaryPage() })),
   http.get('/api/workitems/:workitemId/clarification-conversations/:conversationId/turns/:turnId/event-summaries', () =>
@@ -310,8 +310,8 @@ export const handlers = [
   http.get('/api/workitems/:workitemId/prd/conversation/:conversationId/turns/:turnId/event-summaries/:eventId/content', () =>
     HttpResponse.json({ success: true, code: '0', data: emptyContentSegment() })),
 
-  // 多个页面（技能、执行器等）会无条件拉取执行器列表；全局兜底为空列表，
-  // 避免个别用例未 mock 时请求落入 unhandled → 拦截器 401 处理清空 auth store。
+  // Several pages (skills, executors, etc.) fetch the executor list unconditionally; the global fallback is an empty list,
+  // so tests that do not mock it do not hit unhandled → the interceptor's 401 handling clearing the auth store.
   http.get('/api/executors', () => {
     return HttpResponse.json({
       success: true,
@@ -321,8 +321,8 @@ export const handlers = [
       traceId: null,
     });
   }),
-  // 能力库页面挂载即拉取项目分类（打标下拉、管理弹窗与分组视图共用）；
-  // 全局兜底为空列表，用例按需 server.use 覆盖。
+  // The capability library page fetches project categories on mount (shared by the tagging dropdown,
+  // management dialog, and group view); the global fallback is an empty list, and tests override it with server.use as needed.
   http.get('/api/categories', () => {
     return HttpResponse.json({
       success: true,
@@ -332,23 +332,25 @@ export const handlers = [
       traceId: null,
     });
   }),
-  // 员工列表的分组视图会顺带拉取 SDLC 模板用于分组标题；澄清面板头部按小队拉成员判断执行器在线。
-  // 这两类都是页面装饰数据，多数用例不关心，全局兜底为空列表，避免用例收尾时迟到的请求落入 unhandled。
+  // The agent list's group view also fetches SDLC templates for group titles; the clarification panel header
+  // fetches squad members to determine executor online status. Both are decorative page data that most tests
+  // do not care about; the global fallback is an empty list, so late requests at test teardown do not fall into unhandled.
   http.get('/api/sdlcs', () => {
     return HttpResponse.json({ success: true, code: '0', message: '', data: [], traceId: null });
   }),
   http.get('/api/squads/:squadId/members', () => {
     return HttpResponse.json({ success: true, code: '0', message: '', data: [], traceId: null });
   }),
-  // 执行记录详情轮的轨迹窗口分页；兜底为空窗口，语义等同「暂无新事件」。
+  // Trace window pagination for the execution detail turn; the fallback is an empty window, semantically equivalent to "no new events".
   http.get('/api/dispatches/:dispatchId/runtime-trace/events/window', ({ params }) => {
     return HttpResponse.json({
       success: true, code: '0', message: '', traceId: null,
       data: { dispatchId: Number(params.dispatchId), events: [], changed: false },
     });
   }),
-  // 轨道数字人行/执行卡进入工作台后即读取运行轨迹与活动时间线；只断言其它端点的用例
-  // 原先落在这两个接口上，全局兜底为空轨迹/空活动，用例按需 server.use 覆盖。
+  // The track's agent row / execution card reads the runtime trace and activity timeline as soon as it enters
+  // the workbench; tests that only assert other endpoints used to fall through to these two endpoints. The global
+  // fallback is an empty trace / empty activity, and tests override it with server.use as needed.
   http.get('/api/dispatches/:dispatchId/runtime-trace', ({ params }) => {
     return HttpResponse.json({
       success: true, code: '0', message: '', traceId: null,
@@ -369,8 +371,8 @@ export const handlers = [
       data: { dispatchId: Number(params.dispatchId), activities: [] },
     });
   }),
-  // 管理员登录后 Chief 入口、浮标与执行器页共用该状态查询；全局兜底为一切正常，
-  // 避免个别用例未 mock 时请求落入 unhandled → 拦截器 401 处理清空 auth store。
+  // After an administrator signs in, the Chief entry, the floater, and the executor page share this status query;
+  // the global fallback reports everything OK, so tests that do not mock it do not fall into unhandled → the interceptor's 401 handling clearing the auth store.
   http.get('/api/platform-agent/status', () => {
     return HttpResponse.json({
       success: true,
@@ -380,7 +382,7 @@ export const handlers = [
       traceId: 'trace-platform-agent-status',
     });
   }),
-  // Chief 面板在独立页面挂载即读取准备状态；默认未就绪，具体用例按需 server.use 覆盖。
+  // The Chief panel reads its setup state as soon as the standalone page mounts; the default is not ready, and specific tests override it with server.use as needed.
   http.get('/api/platform-agent/setup', () => {
     return HttpResponse.json({
       success: true,
@@ -391,8 +393,8 @@ export const handlers = [
       traceId: 'trace-platform-agent-setup',
     });
   }),
-  // 执行器列表页挂载即读自动升级开关；msw 配的是 onUnhandledRequest:'error'，
-  // 没有全局兜底会让所有既有用例直接失败。默认关闭，只读展示，用例按需 server.use 覆盖。
+  // The executor list page reads the auto-upgrade switch on mount; msw is configured with onUnhandledRequest:'error',
+  // so without a global fallback every existing test would fail outright. The default is off, read-only display; tests override it with server.use as needed.
   http.get('/api/platform/runtime-auto-update', () => {
     return HttpResponse.json({
       success: true,
@@ -434,8 +436,8 @@ export const handlers = [
     executorLaunchConfigUpdates.set(id, recorded);
     const current = executorLaunchConfigStore.get(id) ?? emptyLaunchConfig();
     const fixture = executorFixtures.get(id);
-    // 与服务端恢复语义一致：缺类型执行器必须携带 clientKind 一并补齐；
-    // 已有类型只接受同名值，不同值拒绝，绝不改写正常执行器的类型。
+    // Consistent with the server-side recovery semantics: an executor missing its type must carry clientKind to fill it in;
+    // an existing type only accepts the same value, rejects different values, and never rewrites a normal executor's type.
     let clientKind = body.clientKind ?? null;
     if (fixture) {
       const existingKind = fixture.clientKind ?? null;
@@ -445,7 +447,7 @@ export const handlers = [
           return HttpResponse.json({
             success: false,
             code: '10001',
-            message: `执行器客户端类型已存在（${existingKind}），不允许通过启动配置修改`,
+            message: `The Executor already has client type ${existingKind}. It cannot be changed through startup configuration.`,
             data: null,
             traceId: null,
           });
@@ -455,7 +457,7 @@ export const handlers = [
         return HttpResponse.json({
           success: false,
           code: '17011',
-          message: '该执行器缺少客户端类型，请在保存启动配置时选择客户端类型',
+          message: 'This Executor has no client type. Select a client type when saving startup configuration.',
           data: null,
           traceId: null,
         });
@@ -465,7 +467,7 @@ export const handlers = [
       return HttpResponse.json({
         success: false,
         code: '17005',
-        message: '启动配置已被修改，请刷新后重试',
+        message: 'Launch configuration has changed. Refresh and try again',
         data: null,
         traceId: null,
       });
@@ -490,7 +492,7 @@ export const handlers = [
       traceId: null,
     });
   }),
-  // 命令由服务端拼装：只接受输出格式选项，任何启动值覆盖都直接报错，不做静默替换
+  // The command is assembled server-side: only output-format options are accepted; any launch-value override is rejected outright, never silently substituted.
   http.post('/api/executors/:id/launch-command', resolveLaunchCommand),
   http.post('/api/executors/:id/launch-command/preview', async ({ params, request }) => {
     const id = Number(params.id);
@@ -584,8 +586,8 @@ export const handlers = [
   http.get('/api/memories/reviews/count', () => HttpResponse.json({
     success: true, code: '0', message: '', data: 0, traceId: 'trace-memory-review-count',
   })),
-  // 平台配置页的「平台管理员」Tab 会拉取管理员名册与候选人；全局兜底为"无管理员且无权管理"，
-  // 避免个别用例未 mock 时请求落入 unhandled → 拦截器 401 处理清空 auth store。
+  // The "Platform administrators" tab of the platform configuration page fetches the administrator roster and candidates;
+  // the global fallback is "no administrators and no manage permission", so tests that do not mock it do not fall into unhandled → the interceptor's 401 handling clearing the auth store.
   http.get('/api/platform/admins', () => {
     return HttpResponse.json({
       success: true,
@@ -604,8 +606,8 @@ export const handlers = [
       traceId: 'trace-platform-admin-candidates',
     });
   }),
-  // 平台配置页的「用户管理」Tab 会拉取用户分页列表；全局兜底为空列表，
-  // 避免个别用例未 mock 时请求落入 unhandled → 拦截器 401 处理清空 auth store。
+  // The "User management" tab of the platform configuration page fetches the paginated user list; the global fallback is an empty list,
+  // so tests that do not mock it do not fall into unhandled → the interceptor's 401 handling clearing the auth store.
   http.get('/api/platform/users', () => {
     return HttpResponse.json({
       success: true,
@@ -615,8 +617,8 @@ export const handlers = [
       traceId: 'trace-platform-users',
     });
   }),
-  // 空间选择类接口（用户管理的空间权限选择、工作空间发现）全局兜底为空列表，
-  // 避免用例未 mock 时落入 unhandled → 拦截器 401 处理清空 auth store。
+  // Workspace-selection endpoints (workspace permission selection in user management, workspace discovery) fall back to an empty list globally,
+  // so tests that do not mock them do not fall into unhandled → the interceptor's 401 handling clearing the auth store.
   http.get('/api/workspaces/all', () => {
     return HttpResponse.json({
       success: true,
@@ -638,14 +640,14 @@ export const handlers = [
         user: {
           id: 1,
           username: 'test-user',
-          nickname: '测试用户',
+          nickname: 'Test user',
           email: 'test@example.com',
         },
       },
       traceId: 'trace-1',
     });
   }),
-  // 登录页按已启用连接渲染企业身份入口；默认无启用连接，未 mock 的用例不会落入 unhandled。
+  // The sign-in page renders enterprise identity entries for enabled connections; the default is no enabled connections, so tests that do not mock it do not fall into unhandled.
   http.get('/api/auth/sso/providers', () => {
     return HttpResponse.json({
       success: true,
@@ -655,7 +657,7 @@ export const handlers = [
       traceId: 'trace-sso-providers',
     });
   }),
-  // 登录页公开配置：默认注册开放、无默认连接，未 mock 的用例不会自动发起 SSO。
+  // Public sign-in page configuration: registration open by default, no default connection, so tests that do not mock it do not auto-start SSO.
   http.get('/api/auth/sso/config', () => {
     return HttpResponse.json({
       success: true,
@@ -665,7 +667,7 @@ export const handlers = [
       traceId: 'trace-sso-config',
     });
   }),
-  // 平台 SSO 配置页读取注册开关与默认连接；默认注册开放、无默认连接。
+  // The platform SSO configuration page reads the registration switch and the default connection; registration is open by default, with no default connection.
   http.get('/api/platform/federation/auth-config', () => {
     return HttpResponse.json({
       success: true,
@@ -675,7 +677,7 @@ export const handlers = [
       traceId: 'trace-federation-auth-config',
     });
   }),
-  // 企业 SSO 配置页展示当前消息通道；默认钉钉，用例可覆盖。
+  // The enterprise SSO configuration page shows the current message channel; the default is DingTalk, and tests can override it.
   http.get('/api/platform/im-channels/selection', () => {
     return HttpResponse.json({
       success: true,
@@ -758,8 +760,8 @@ export const handlers = [
       traceId: 'trace-memories-reviews-count',
     });
   }),
-  // 分页器总数改由后端 count 接口提供；这里兜底为 0，
-  // 需要断言真实总数的用例自行 server.use 覆盖。
+  // The paginator total now comes from the backend count endpoint; the fallback here is 0,
+  // and tests that assert a real total override it with server.use.
   http.get('/api/memories/count', () => {
     return HttpResponse.json({
       success: true,
@@ -778,8 +780,8 @@ export const handlers = [
       traceId: 'trace-memories-grouped-count',
     });
   }),
-  // RightPanel progress 分支挂载 DebugLogList 后会无条件拉取调试日志；
-  // 全局兜底为空列表，避免渲染 RightPanel/WorkitemDetailPage 的用例落入 unhandled。
+  // The RightPanel progress branch unconditionally fetches debug logs once DebugLogList mounts;
+  // the global fallback is an empty list, so tests rendering RightPanel/WorkitemDetailPage do not fall into unhandled.
   http.get('/api/debug-logs', () => {
     return HttpResponse.json({
       success: true,
@@ -827,8 +829,8 @@ export const handlers = [
       traceId: 'trace-workitem-watchers',
     });
   }),
-  // 交付恢复状态在详情页头卡与右栏各挂载一次（同一 queryKey 去重），
-  // 只渲染右栏的用例没写 mock 时会落到 unhandled；全局兜底为无执行、无重启轮次。
+  // The delivery recovery state mounts once each in the detail page header card and the right panel (deduplicated by the same queryKey);
+  // tests that render only the right panel without a mock would fall into unhandled. The global fallback is no executions and no restart rounds.
   http.get('/api/workitems/:workitemId/recovery', () => {
     return HttpResponse.json({
       success: true,
@@ -838,9 +840,9 @@ export const handlers = [
       traceId: 'trace-workitem-recovery',
     });
   }),
-  // 工单详情页的 PRD 设计入口卡片挂载即读只读摘要；全局兜底为「尚无设计」，
-  // 避免所有渲染 WorkitemDetailPage 的用例落入 unhandled → 拦截器 401 处理清空 auth store。
-  // 摘要接口按设计不创建聚合根，需要真实设计的用例用 server.use 覆盖。
+  // The PRD design entry card on the work item detail page reads the read-only summary on mount; the global fallback is "no design yet",
+  // so tests rendering WorkitemDetailPage do not fall into unhandled → the interceptor's 401 handling clearing the auth store.
+  // The summary endpoint does not create the aggregate root by design; tests that need a real design override it with server.use.
   http.get('/api/workitems/:workitemId/prd/summary', () => {
     return HttpResponse.json({
       success: true,
@@ -850,8 +852,8 @@ export const handlers = [
       traceId: 'trace-prd-summary',
     });
   }),
-  // 工单列表、看板与详情页的标签编辑会拉取当前空间用过的标签做联想；
-  // 全局兜底为空列表，需要联想数据的用例用 server.use 覆盖。
+  // Tag editing in the work item list, dashboard, and detail page fetches tags previously used in the current workspace for suggestions;
+  // the global fallback is an empty list, and tests that need suggestion data override it with server.use.
   http.get('/api/workitems/tag-options', () => {
     return HttpResponse.json({
       success: true,
@@ -861,8 +863,8 @@ export const handlers = [
       traceId: 'trace-workitem-tag-options',
     });
   }),
-  // 高级筛选的创建者候选复用工作空间成员接口，默认空成员列表；
-  // 需要候选的用例用 server.use 覆盖成自己的成员数据。
+  // The advanced filter's creator candidates reuse the workspace members endpoint, with an empty member list by default;
+  // tests that need candidates override it with their own member data via server.use.
   http.get('/api/workspaces/current/members', () => {
     return HttpResponse.json({
       success: true,
@@ -881,7 +883,7 @@ export const handlers = [
       traceId: 'trace-user-settings-list',
     });
   }),
-  // 个人设置「企业身份」面板默认未绑定任何外部身份。
+  // The "Enterprise identities" panel in personal settings has no external identity bound by default.
   http.get('/api/users/me/federated-identities', () => {
     return HttpResponse.json({
       success: true,
@@ -922,8 +924,8 @@ export const handlers = [
       traceId: 'trace-user-setting-delete',
     });
   }),
-  // 布局挂载时会查询一次新空间引导资格；全局兜底为「无资格」，
-  // 引导用例用 server.use 覆盖，避免无关用例因未处理请求失败。
+  // The layout queries workspace-guide eligibility once on mount; the global fallback is "not eligible".
+  // Guide tests override it with server.use, so unrelated tests do not fail on unhandled requests.
   http.get('/api/workspace-guide', () => {
     return HttpResponse.json({
       success: true,
@@ -943,7 +945,7 @@ export const handlers = [
       traceId: 'trace-workspace-guide',
     });
   }),
-  // 重复工单预检默认无命中，避免沿用真实网络或让无关用例因未处理请求失败。
+  // The duplicate work item pre-check has no hits by default, avoiding real network use or unrelated tests failing on unhandled requests.
   http.post('/api/workitems/duplicate-checks', () => {
     return HttpResponse.json({
       success: true,
@@ -992,7 +994,7 @@ export const handlers = [
       traceId: 'trace-feature-switches',
     });
   }),
-  // 邮箱验证策略与邮件配置：注册页、个人中心与平台配置页挂载即读；默认关闭，用例按需覆盖。
+  // Email verification policy and mail settings: read on mount by the registration page, personal center, and platform configuration page; disabled by default, and tests override as needed.
   http.get('/api/auth/email-verification/policy', () => {
     return HttpResponse.json({
       success: true,
@@ -1053,7 +1055,7 @@ export const handlers = [
       traceId: null,
     });
   }),
-  // 阶段耗时工作区视图先探测只读概览；默认模拟旧后端 404，客户端回退为单请求，分片用例按需覆盖。
+  // The stage-duration workspace view first probes the read-only overview; the default simulates a legacy backend 404 so the client falls back to a single request, and sharding tests override as needed.
   http.get('/api/insights/stage-duration/plan', () => {
     return HttpResponse.json({ success: false, code: '404', message: 'Not Found', traceId: null }, { status: 404 });
   }),

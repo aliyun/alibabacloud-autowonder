@@ -20,7 +20,7 @@ import * as brandingApi from '@/features/platform/brandingApi';
 const ok = (data: unknown) => HttpResponse.json({ success: true, code: '0', message: '', data });
 const language = (locale: string) => act(async () => { await i18n.changeLanguage(locale); });
 const username = 'alice<img src=x>';
-const issued = { id: 21, name: 'MCP Token', tokenPrefix: 'raw_prefix', token: 'raw/+?密钥' };
+const issued = { id: 21, name: 'MCP Token', tokenPrefix: 'raw_prefix', token: 'raw/+?secret' };
 const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 function mount(panel?: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -40,7 +40,7 @@ describe('personal account and MCP language boundary', () => {
       http.get('/api/notifications/unread-count', () => ok(0)),
       http.post('/api/auth/refresh', () => ok({ accessToken: 'access' })),
       http.get('/api/mcp/tokens', () => ok([])),
-      http.get('/api/mcp/tokens/tools', () => ok([{ name: 'autowonder.get_workitem', description: '原文<img src=x>', inputSchema: { type: 'object', properties: { workspaceId: { type: 'integer', description: 'raw-schema' } }, required: ['workspaceId'] } }])),
+      http.get('/api/mcp/tokens/tools', () => ok([{ name: 'autowonder.get_workitem', description: 'Raw text<img src=x>', inputSchema: { type: 'object', properties: { workspaceId: { type: 'integer', description: 'raw-schema' } }, required: ['workspaceId'] } }])),
       http.post('/api/mcp/tokens', () => ok(issued)),
     );
   });
@@ -60,8 +60,8 @@ describe('personal account and MCP language boundary', () => {
     const input = await screen.findByLabelText('Feishu user ID');
     await userEvent.clear(input); await userEvent.type(input, 'draft-id');
     const calls = identities.mock.calls.length;
-    await language('zh-CN'); expect(screen.getByLabelText('飞书工号')).toBe(input); expect(input).toHaveValue('draft-id');
-    expect(screen.getByRole('button', { name: '发送测试' })).toBeDisabled();
+    await language('zh-CN'); expect(screen.getByLabelText('Feishu user ID')).toBe(input); expect(input).toHaveValue('draft-id');
+    expect(screen.getByRole('button', { name: 'Send test' })).toBeDisabled();
     await language('en-US'); expect(screen.getByText('Save your Feishu user ID before testing')).toBeInTheDocument();
     expect(identities).toHaveBeenCalledTimes(calls); expect(router.state.location.search).toBe('?keep=raw&tab=im');
     await userEvent.click(screen.getByRole('tab', { name: /Change password/ })); expect(await screen.findByLabelText('Current password')).toBeInTheDocument();
@@ -70,22 +70,22 @@ describe('personal account and MCP language boundary', () => {
   }, 20000);
   it('refreshes only visible profile errors while retaining drafts and pristine phone', async () => {
     mount(<BasicProfilePanel />);
-    const nickname = await screen.findByLabelText('昵称'); await waitFor(() => expect(nickname).toHaveValue('raw'));
-    const email = screen.getByLabelText('邮箱'), phone = screen.getByLabelText('联系方式');
+    const nickname = await screen.findByLabelText('Nickname'); await waitFor(() => expect(nickname).toHaveValue('raw'));
+    const email = screen.getByLabelText('Email'), phone = screen.getByLabelText('Phone number');
     await userEvent.clear(nickname); await userEvent.type(email, 'bad-email');
-    await userEvent.click(screen.getByRole('button', { name: '保存修改' })); await screen.findByText('邮箱格式不正确');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' })); await screen.findByText('Invalid email address');
     await language('en-US'); await screen.findByText('Enter a nickname'); await screen.findByText('Invalid email address');
     expect(screen.getByLabelText('Nickname')).toBe(nickname); expect(email).toHaveValue('bad-email'); expect(phone).toHaveValue('');
     expect(phone).not.toHaveAttribute('aria-invalid', 'true');
-    await language('zh-CN'); await screen.findByText('邮箱格式不正确'); expect(email).toHaveValue('bad-email');
+    await language('zh-CN'); await screen.findByText('Invalid email address'); expect(email).toHaveValue('bad-email');
   });
   it('keeps password values, keyboard visibility and mismatch errors through a switch and submits exact secrets', async () => {
     const save = vi.spyOn(profileApi, 'changePassword').mockResolvedValue();
     mount(<ChangePasswordPanel />);
-    const old = screen.getByLabelText('当前密码'), next = screen.getByLabelText('新密码'), confirm = screen.getByLabelText('确认新密码');
+    const old = screen.getByLabelText('Current password'), next = screen.getByLabelText('New password'), confirm = screen.getByLabelText('Confirm new password');
     await userEvent.type(old, ' old-secret '); await userEvent.type(next, ' new-secret '); await userEvent.type(confirm, 'mismatch');
-    await userEvent.click(screen.getByRole('button', { name: '修改密码' })); await screen.findByText('两次输入的密码不一致');
-    screen.getAllByRole('button', { name: '显示密码' })[0].focus(); await userEvent.keyboard('{Enter}'); expect(old).toHaveAttribute('type', 'text');
+    await userEvent.click(screen.getByRole('button', { name: 'Change password' })); await screen.findByText('Passwords do not match');
+    screen.getAllByRole('button', { name: 'Show password' })[0].focus(); await userEvent.keyboard('{Enter}'); expect(old).toHaveAttribute('type', 'text');
     const focused = document.activeElement;
     await language('en-US'); await screen.findByText('Passwords do not match'); expect(old).toHaveValue(' old-secret '); expect(next).toHaveValue(' new-secret ');
     expect(screen.getByLabelText('Current password')).toBe(old); expect(screen.getByLabelText('New password')).toBe(next); expect(screen.getByLabelText('Confirm new password')).toBe(confirm);
@@ -98,9 +98,9 @@ describe('personal account and MCP language boundary', () => {
   it('keeps raw deactivation confirmation and actual modal close accessible names', async () => {
     const remove = vi.spyOn(profileApi, 'deleteMyAccount').mockResolvedValue();
     const { container } = mount(<DeactivationPanel />);
-    await userEvent.click(await screen.findByRole('button', { name: '注销账号' }));
-    expect(screen.getByRole('button', { name: '关闭' })).toBeInTheDocument();
-    const input = screen.getByRole('textbox', { name: '输入用户名' }); await userEvent.type(input, username);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    const input = screen.getByRole('textbox', { name: 'Enter username' }); await userEvent.type(input, username);
     await language('en-US'); expect(screen.getByRole('dialog', { name: 'Confirm account deletion' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument(); expect(screen.getByRole('textbox', { name: 'Enter username' })).toBe(input);
     expect(screen.getByText(username)).toBeInTheDocument(); expect(container.querySelector('img')).toBeNull(); expect(input).toHaveValue(username);
@@ -110,9 +110,9 @@ describe('personal account and MCP language boundary', () => {
   it('signs the session out and returns to login right after the account is deleted', async () => {
     const remove = vi.spyOn(profileApi, 'deleteMyAccount').mockResolvedValue();
     const { router } = mount(<DeactivationPanel />);
-    await userEvent.click(await screen.findByRole('button', { name: '注销账号' }));
-    await userEvent.type(screen.getByRole('textbox', { name: '输入用户名' }), username);
-    await userEvent.click(screen.getByRole('button', { name: '确认注销' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Enter username' }), username);
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith(username));
     // Deletion invalidates every issued credential server-side, so the client must drop its own
     // session instead of staying on a page whose every request would now 401.
@@ -123,37 +123,37 @@ describe('personal account and MCP language boundary', () => {
   });
   it('retains expanded raw schemas while capability labels and plural counts change', async () => {
     const tools = vi.spyOn(mcpApi, 'listMcpTools');
-    const { container } = mount(<McpTokenSettingsPanel />); await userEvent.click(screen.getByText('工具', { selector: '.ant-segmented-item-label' }));
-    await userEvent.click(await screen.findByRole('button', { name: /工单管理/ }));
+    const { container } = mount(<McpTokenSettingsPanel />); await userEvent.click(screen.getByText('Tools', { selector: '.ant-segmented-item-label' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Work item management/ }));
     const toolRow = (await screen.findByText('autowonder.get_workitem')).closest('tr') as HTMLElement;
-    await userEvent.click(within(toolRow).getByRole('button', { name: '展开行' }));
+    await userEvent.click(within(toolRow).getByRole('button', { name: 'Expand row' }));
     const schema = await screen.findByText('workspaceId'); const calls = tools.mock.calls.length;
     await language('en-US'); expect(screen.getByText('Work item management')).toBeInTheDocument(); expect(screen.getByText('1 tool')).toBeInTheDocument();
-    expect(screen.getByText('workspaceId')).toBe(schema); expect(screen.getAllByText('原文<img src=x>')).toHaveLength(1); expect(screen.getByText('raw-schema')).toBeInTheDocument(); expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('workspaceId')).toBe(schema); expect(screen.getAllByText('Raw text<img src=x>')).toHaveLength(1); expect(screen.getByText('raw-schema')).toBeInTheDocument(); expect(container.querySelector('img')).toBeNull();
     await language('zh-CN'); expect(screen.getByText('workspaceId')).toBe(schema); expect(tools).toHaveBeenCalledTimes(calls);
   });
   it('keeps token draft errors, one-time secrets, encoded URLs and exact copied bytes across switches', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     const create = vi.spyOn(mcpApi, 'createMcpToken');
-    mount(<McpTokenSettingsPanel />); const newButton = screen.getByRole('button', { name: '新建令牌' }); await waitFor(() => expect(newButton).toBeEnabled()); await userEvent.click(newButton);
-    const name = screen.getByLabelText('名称'); expect(name).toHaveValue('MCP Token'); await userEvent.clear(name); await userEvent.click(screen.getByRole('button', { name: '创建' })); await screen.findByText('请输入名称');
+    mount(<McpTokenSettingsPanel />); const newButton = screen.getByRole('button', { name: 'New token' }); await waitFor(() => expect(newButton).toBeEnabled()); await userEvent.click(newButton);
+    const name = screen.getByLabelText('Name'); expect(name).toHaveValue('MCP Token'); await userEvent.clear(name); await userEvent.click(screen.getByRole('button', { name: 'Create' })); await screen.findByText('Enter a name');
     await language('en-US'); await screen.findByText('Enter a name'); expect(screen.getByLabelText('Name')).toBe(name); expect(name).toHaveValue(''); expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     await userEvent.type(name, 'MCP Token'); await userEvent.click(screen.getByRole('button', { name: 'Create' })); const token = await screen.findByDisplayValue(issued.token);
-    const url = 'https://community.example/api/mcp/raw%2F%2B%3F%E5%AF%86%E9%92%A5/';
+    const url = 'https://community.example/api/mcp/raw%2F%2B%3Fsecret/';
     await language('zh-CN'); expect(screen.getByDisplayValue(issued.token)).toBe(token); expect(screen.getAllByDisplayValue(url).length).toBe(2);
-    await userEvent.click(screen.getByRole('button', { name: '复制新令牌' })); expect(writeText).toHaveBeenLastCalledWith(issued.token);
+    await userEvent.click(screen.getByRole('button', { name: 'Copy new token' })); expect(writeText).toHaveBeenLastCalledWith(issued.token);
     await language('en-US'); await userEvent.click(screen.getByRole('button', { name: 'Copy MCP URL' })); expect(writeText).toHaveBeenLastCalledWith(url);
     const qoder = screen.getByText('Qoder configuration').closest('.ant-collapse-item')!;
     await userEvent.click(within(qoder as HTMLElement).getByRole('button', { name: 'Copy' }));
-    expect(writeText).toHaveBeenLastCalledWith('{\n  "mcpServers": {\n    "autowonder": {\n      "url": "https://community.example/api/mcp/raw%2F%2B%3F%E5%AF%86%E9%92%A5/"\n    }\n  }\n}'); expect(create).toHaveBeenCalledOnce(); expect(create.mock.calls[0][0]).toEqual({ name: 'MCP Token' });
+    expect(writeText).toHaveBeenLastCalledWith('{\n  "mcpServers": {\n    "autowonder": {\n      "url": "https://community.example/api/mcp/raw%2F%2B%3Fsecret/"\n    }\n  }\n}'); expect(create).toHaveBeenCalledOnce(); expect(create.mock.calls[0][0]).toEqual({ name: 'MCP Token' });
   }, 15000);
   it('uses the completion language for delayed clipboard and revoke feedback', async () => {
     let finish!: () => void; const pending = new Promise<void>(resolve => { finish = resolve; });
     const writeText = vi.fn(() => pending); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     const revoke = vi.spyOn(mcpApi, 'revokeMcpToken').mockImplementation(() => pending); const success = vi.spyOn(message, 'success');
-    server.use(http.get('/api/mcp/tokens', () => ok([{ id: 21, name: '原始名字', tokenPrefix: 'raw_prefix' }])));
-    mount(<McpTokenSettingsPanel />); await userEvent.click(await screen.findByRole('button', { name: '撤销 原始名字' }));
-    const copy = screen.getByRole('button', { name: '复制 MCP 服务地址' }); await waitFor(() => expect(copy).toBeEnabled()); await userEvent.click(copy);
+    server.use(http.get('/api/mcp/tokens', () => ok([{ id: 21, name: 'Raw name', tokenPrefix: 'raw_prefix' }])));
+    mount(<McpTokenSettingsPanel />); await userEvent.click(await screen.findByRole('button', { name: 'Revoke Raw name' }));
+    const copy = screen.getByRole('button', { name: 'Copy MCP endpoint' }); await waitFor(() => expect(copy).toBeEnabled()); await userEvent.click(copy);
     await language('en-US'); await act(async () => { finish(); }); await waitFor(() => expect(success).toHaveBeenCalledWith('Copied')); expect(success).toHaveBeenCalledWith('Token revoked');
     expect(revoke.mock.calls[0][0]).toBe(21); expect(writeText).toHaveBeenCalledWith('https://community.example/api/mcp/<MCP_TOKEN>/');
   });
@@ -163,16 +163,16 @@ describe('personal account and MCP language boundary', () => {
       { name: 'autowonder.other_workitem', description: 'second', inputSchema: { type: 'object', properties: { 'raw.field': { type: 'array', items: { type: 'object', properties: { nested: { type: 'string', description: 'raw nested' } } } } } } },
       { name: 'unknown.raw', description: 'unknown raw', inputSchema: { type: 'object', properties: {} } },
     ])));
-    mount(<McpTokenSettingsPanel />); await userEvent.click(screen.getByText('工具', { selector: '.ant-segmented-item-label' }));
-    await userEvent.click(await screen.findByRole('button', { name: /工单管理/ }));
+    mount(<McpTokenSettingsPanel />); await userEvent.click(screen.getByText('Tools', { selector: '.ant-segmented-item-label' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Work item management/ }));
     const row = await screen.findByRole('row', { name: /autowonder.other_workitem/ });
-    await userEvent.click(within(row).getByRole('button', { name: '展开行' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Expand row' }));
     const field = await screen.findByText('nested');
     expect(screen.getByText('raw.field')).toBeInTheDocument();
     expect(screen.getByTitle('raw.field.nested')).toBe(field);
     await language('en-US'); expect(within(row).getByRole('button', { name: 'Collapse row' })).toBeInTheDocument();
     expect(screen.getByText('nested')).toBe(field); expect(screen.getByText('2 tools')).toBeInTheDocument(); expect(screen.getByText('Other capabilities')).toBeInTheDocument();
-    await language('zh-CN'); expect(within(row).getByRole('button', { name: '收起行' })).toBeInTheDocument(); expect(screen.getByText('nested')).toBe(field);
+    await language('zh-CN'); expect(within(row).getByRole('button', { name: 'Collapse row' })).toBeInTheDocument(); expect(screen.getByText('nested')).toBe(field);
   });
   it('formats token timestamps in the current locale while keeping their instant', async () => {
     const date = '2026-09-30T10:00:00Z';
@@ -187,8 +187,8 @@ describe('personal account and MCP language boundary', () => {
   it('keeps endpoint loading and missing endpoint controls reactive without fetching on a switch', async () => {
     let finish!: (data: brandingApi.PlatformBranding) => void;
     const branding = vi.spyOn(brandingApi, 'getPublicBranding').mockImplementation(() => new Promise<brandingApi.PlatformBranding>(resolve => { finish = resolve; }));
-    mount(<McpTokenSettingsPanel />); expect(screen.getByLabelText('MCP 服务地址')).toHaveValue('正在加载 MCP 服务地址');
-    expect(screen.getByRole('button', { name: '新建令牌' })).toBeDisabled(); await language('en-US');
+    mount(<McpTokenSettingsPanel />); expect(screen.getByLabelText('MCP endpoint')).toHaveValue('Loading MCP endpoint');
+    expect(screen.getByRole('button', { name: 'New token' })).toBeDisabled(); await language('en-US');
     expect(screen.getByLabelText('MCP endpoint')).toHaveValue('Loading MCP endpoint'); expect(screen.getByRole('button', { name: 'New token' })).toBeDisabled();
     await act(async () => { finish({ ...brandingApi.DEFAULT_BRANDING, mcpBaseUrl: '' }); });
     await waitFor(() => expect(screen.getByLabelText('MCP endpoint')).toHaveValue('Failed to load MCP endpoint'));
@@ -197,8 +197,8 @@ describe('personal account and MCP language boundary', () => {
   it('renders delayed issued secrets in the completion language and clears them only on close', async () => {
     let finish!: (data: mcpApi.IssuedMcpToken) => void;
     const create = vi.spyOn(mcpApi, 'createMcpToken').mockImplementation(() => new Promise<mcpApi.IssuedMcpToken>(resolve => { finish = resolve; }));
-    mount(<McpTokenSettingsPanel />); const button = screen.getByRole('button', { name: '新建令牌' }); await waitFor(() => expect(button).toBeEnabled()); await userEvent.click(button);
-    await userEvent.click(screen.getByRole('button', { name: '创建' })); await language('en-US');
+    mount(<McpTokenSettingsPanel />); const button = screen.getByRole('button', { name: 'New token' }); await waitFor(() => expect(button).toBeEnabled()); await userEvent.click(button);
+    await userEvent.click(screen.getByRole('button', { name: 'Create' })); await language('en-US');
     expect(screen.getByLabelText('Name')).toHaveValue('MCP Token'); expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument();
     await act(async () => { finish(issued); }); await screen.findByRole('button', { name: 'Copy new token' });
     expect(screen.getByRole('textbox', { name: 'New token' })).toHaveValue(issued.token); expect(create).toHaveBeenCalledOnce();
@@ -212,7 +212,7 @@ describe('personal account and MCP language boundary', () => {
     const execDescriptor = Object.getOwnPropertyDescriptor(document, 'execCommand');
     Object.defineProperty(document, 'execCommand', { configurable: true, value: () => false }); vi.spyOn(window, 'prompt').mockReturnValue(null);
     try {
-      mount(<McpTokenSettingsPanel />); const button = screen.getByRole('button', { name: '复制 MCP 服务地址' }); await waitFor(() => expect(button).toBeEnabled()); await userEvent.click(button);
+      mount(<McpTokenSettingsPanel />); const button = screen.getByRole('button', { name: 'Copy MCP endpoint' }); await waitFor(() => expect(button).toBeEnabled()); await userEvent.click(button);
       await language('en-US'); await act(async () => { fail(new Error('denied')); });
       await screen.findByText('Automatic copy failed. Please copy manually'); expect(screen.queryByText('Copied')).not.toBeInTheDocument();
       expect(writeText).toHaveBeenCalledWith('https://community.example/api/mcp/<MCP_TOKEN>/');
@@ -223,15 +223,15 @@ describe('personal account and MCP language boundary', () => {
   it('blocks Enter submission when the current username is unavailable', async () => {
     useAuthStore.getState().setUser({ id: 1, username: '', nickname: '', email: '' });
     const remove = vi.spyOn(profileApi, 'deleteMyAccount').mockResolvedValue(); mount(<DeactivationPanel />);
-    await userEvent.click(await screen.findByRole('button', { name: '注销账号' }));
-    const input = screen.getByRole('textbox', { name: '输入用户名' }); input.focus(); await userEvent.keyboard('{Enter}');
-    expect(screen.getByRole('button', { name: '确认注销' })).toBeDisabled(); expect(remove).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+    const input = screen.getByRole('textbox', { name: 'Enter username' }); input.focus(); await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Confirm deletion' })).toBeDisabled(); expect(remove).not.toHaveBeenCalled();
     await language('en-US'); expect(screen.getByText('(unavailable)')).toBeInTheDocument();
   });
   it('keeps unknown provider identities as raw labels instead of identifying them as DingTalk', async () => {
     server.use(http.get('/api/users/me/im-identities', () => ok([{ provider: 'UNKNOWN_RAW', externalUserId: 'raw-id', configured: true, platformReady: true, testAvailable: true }])));
     const { router } = mount(); await act(async () => { await router.navigate('/profile/settings?keep=raw&tab=im'); });
-    expect(await screen.findByLabelText('UNKNOWN_RAW工号')).toHaveValue('raw-id');
+    expect(await screen.findByLabelText('UNKNOWN_RAW user ID')).toHaveValue('raw-id');
     await language('en-US'); expect(screen.getByLabelText('UNKNOWN_RAW user ID')).toHaveValue('raw-id'); expect(screen.queryByText('DingTalk')).not.toBeInTheDocument();
   });
 });

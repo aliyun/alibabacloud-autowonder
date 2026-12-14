@@ -531,12 +531,12 @@ public class PackageContextAssembler {
                 human.put("name", user.getNickname() != null && !user.getNickname().isBlank()
                         ? user.getNickname() : user.getUsername());
                 if (user.getId().equals(w.getAssignOperatorId())) {
-                    human.put("relation", "指派操作人");
-                    human.put("role", "需求决策人");
+                    human.put("relation", "Assigning operator");
+                    human.put("role", "Requirement decision maker");
                 } else if ("HUMAN".equalsIgnoreCase(w.getAssigneeType()) && user.getId().equals(w.getAssigneeRef())) {
                     human.put("relation", "assignee");
                 } else {
-                    human.put("relation", "空间成员");
+                    human.put("relation", "Workspace member");
                 }
                 humans.add(human);
             }
@@ -610,7 +610,7 @@ public class PackageContextAssembler {
         return repos;
     }
 
-    /** 平台智能体（Chief of Staff）特权：不依赖仓库绑定，每次装配都拿到租户全量仓库的只读权限。 */
+    /** Platform agent (Chief of Staff) privilege: independent of repository bindings, every assembly gets read-only access to all of the tenant's repositories. */
     private List<Map<String, Object>> buildAllTenantRepos(long tenantId) {
         List<Map<String, Object>> repos = new ArrayList<>();
         for (RepoDO repo : repoDao.listAllByTenant(tenantId)) {
@@ -636,8 +636,8 @@ public class PackageContextAssembler {
         if (problem != null) {
             String nameProblem = RepoNameValidator.validate(repo.getName());
             throw BizException.keyed(ErrorCode.REPO_NAME_INVALID, "dispatch.repo_name." + problem.name().toLowerCase(java.util.Locale.ROOT), new Object[]{repo.getName(), repo.getId(), repo.getName() == null ? null : repo.getName().trim()},
-                    "仓库「" + repo.getName() + "」(#" + repo.getId() + ")名称不是合法的单级目录名，无法派发任务："
-                            + nameProblem + " 请先在仓库中心将名称改为单级目录名（Git 地址保持不变）后再重试。");
+                    "Repository “" + repo.getName() + "” (#" + repo.getId() + ") cannot be dispatched because its name is not a valid single directory segment. "
+                            + nameProblem + (nameProblem.endsWith(".") ? "" : ".") + " Rename it in the repository center (keep the Git URL unchanged), then retry.");
         }
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("repoId", repo.getId());

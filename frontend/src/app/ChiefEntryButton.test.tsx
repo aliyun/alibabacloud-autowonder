@@ -44,7 +44,7 @@ function mockStatus(state: string) {
 
 function enterWorkspaceAs(accessLevel: 'ADMIN' | 'READ_WRITE') {
   useAuthStore.getState().setCurrentWorkspace(
-    { id: 7, name: '星云工坊', description: '' },
+    { id: 7, name: 'Nebula Workshop', description: '' },
     accessLevel,
   );
 }
@@ -71,20 +71,20 @@ describe('ChiefEntryButton', () => {
     });
     renderEntry({ standalone: true });
 
-    fireEvent.click(screen.getByRole('button', { name: '打开 Chief' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Chief' }));
 
     await waitFor(() => expect(setupStatus).toHaveBeenCalledOnce());
     if (ready) await waitFor(() => expect(opens).toHaveLength(1));
     else {
-      expect(await screen.findByText('请进入工作空间，完成 Chief 配置并启动执行器。')).toBeVisible();
+      expect(await screen.findByText('Open the workspace to finish setting up Chief and start its executor.')).toBeVisible();
       expect(opens).toHaveLength(0);
     }
   });
 
   it('prompts users to enter a workspace before checking standalone Chief', async () => {
     renderEntry({ standalone: true });
-    fireEvent.click(screen.getByRole('button', { name: '打开 Chief' }));
-    expect(await screen.findByText('请先进入一个工作空间，再使用 Chief。')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Open Chief' }));
+    expect(await screen.findByText('Enter a workspace before using Chief.')).toBeVisible();
     expect(setupStatus).not.toHaveBeenCalled();
     expect(opens).toHaveLength(0);
   });
@@ -92,7 +92,7 @@ describe('ChiefEntryButton', () => {
   it('opens Chief in docked mode and leaves guide targeting to the overlay', () => {
     renderEntry();
 
-    const button = screen.getByRole('button', { name: '打开 Chief' });
+    const button = screen.getByRole('button', { name: 'Open Chief' });
     fireEvent.click(button);
 
     expect(opens).toHaveLength(1);
@@ -107,8 +107,8 @@ describe('ChiefEntryButton', () => {
     await waitFor(() => expect(statusCalls).toBe(1));
     expect(container.querySelector('.aw-chief-entry-dot')).not.toBeNull();
 
-    await userEvent.hover(screen.getByRole('button', { name: '打开 Chief' }));
-    expect(await screen.findByText('Chief of Staff · 执行器全部离线')).toBeInTheDocument();
+    await userEvent.hover(screen.getByRole('button', { name: 'Open Chief' }));
+    expect(await screen.findByText('Chief of Staff · All executors offline')).toBeInTheDocument();
   });
 
   it('leaves the entry unmarked when the platform agent is ready', async () => {

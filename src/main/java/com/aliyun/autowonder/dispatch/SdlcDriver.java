@@ -17,9 +17,10 @@ import org.springframework.stereotype.Component;
  * dispatch. Any next owner is requested explicitly by the executor through
  * TASK_HANDOFF or platform APIs, according to the SDLC step instructions.
  *
- * 启动交付自动推进（工单 #55395 规格 3.3 唯一自动流转）是工单状态管理职责而非 SDLC 路由：
- * 派发开始执行时由 {@link #onDeliveryStart} 把仍处于 INIT 类别的工单推进到模板首个
- * IN_PROGRESS 节点；执行成功/失败均不改业务状态。
+ * Auto-advance on delivery start (work item #55395 spec 3.3, the only automatic transition) is a work item
+ * status management responsibility, not SDLC routing: when a dispatch starts executing, {@link #onDeliveryStart}
+ * advances work items still in the INIT category to the template's first IN_PROGRESS node; neither execution
+ * success nor failure changes the business status.
  */
 @Component
 public class SdlcDriver {
@@ -38,8 +39,8 @@ public class SdlcDriver {
     }
 
     /**
-     * 派发开始执行（送达执行方）时的自动推进入口。交付主流程不容忍这里的失败：
-     * 推进异常只记录日志，绝不影响派发本身。
+     * Auto-advance entry point when a dispatch starts executing (delivered to the executor). The main delivery
+     * flow cannot afford failures here: advance exceptions are only logged and never affect the dispatch itself.
      */
     public void onDeliveryStart(Long tenantId, Long workitemId) {
         if (tenantId == null || workitemId == null) {

@@ -6,14 +6,14 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface WorkspaceGuideProgressDao {
 
-    /** 空间创建登记：唯一键保证重复创建事件只留下一条记录，重复登记不报错。 */
+    /** Workspace creation registration: the unique key keeps repeated creation events to a single record; duplicate registration does not error. */
     int insertIfAbsent(WorkspaceGuideProgressDO row);
 
-    /** 只看当前用户在当前工作空间的记录；不匹配即视为没有资格。 */
+    /** Only reads the current user's record in the current workspace; no match means not eligible. */
     WorkspaceGuideProgressDO findByWorkspaceAndUser(@Param("workspaceId") Long workspaceId,
                                                     @Param("userId") Long userId);
 
-    /** 版本守卫：并发标签页或迟到响应写入 0 行时由调用方转成版本冲突。 */
+    /** Version guard: when a concurrent tab or a late response writes 0 rows, the caller turns it into a version conflict. */
     int updateProgress(@Param("id") Long id,
                        @Param("expectedVersion") Integer expectedVersion,
                        @Param("status") String status,

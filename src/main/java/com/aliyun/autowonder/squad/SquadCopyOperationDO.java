@@ -6,8 +6,9 @@ import lombok.Setter;
 import java.util.Date;
 
 /**
- * 跨工作空间复制操作记录：每个（源空间、用户、请求标识、目标空间）一条，
- * 用于重复请求去重读取、逐目标结果与事务外资源补偿追踪。不存明文凭证。
+ * Cross-workspace copy operation record: one row per (source workspace, user, request id, target workspace),
+ * used for duplicate-request deduplication reads, per-target results, and tracking compensation of resources
+ * created outside the transaction. No plaintext credentials are stored.
  */
 @Getter
 @Setter

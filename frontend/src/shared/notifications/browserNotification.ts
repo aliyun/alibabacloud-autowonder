@@ -1,6 +1,7 @@
 /**
- * 浏览器（系统）通知的唯一入口。只在「标签页不可见 + 已授权 + 环境支持 + 身份仍匹配」
- * 且跨标签页认领成功时才构造，任何失败都只返回 null，不能影响业务与站内提醒。
+ * Single entry point for browser (system) notifications. Constructed only when the tab is
+ * hidden + permission granted + environment supported + identity still matches, and the
+ * cross-tab claim succeeds; any failure simply returns null and must not affect business or in-app alerts.
  */
 import { claimBrowserNotification } from './browserNotificationClaim';
 
@@ -47,7 +48,7 @@ export function getBrowserNotificationPermission(): BrowserNotificationPermissio
   return normalizePermission(api.permission);
 }
 
-/** 只能由用户显式点击触发：浏览器只在手势内接受授权请求。 */
+/** Must be triggered by an explicit user click: browsers only accept permission requests inside a gesture. */
 export async function requestBrowserNotificationPermission(): Promise<BrowserNotificationPermission> {
   const api = notificationApi();
   if (!api) return 'unsupported';
@@ -55,7 +56,7 @@ export async function requestBrowserNotificationPermission(): Promise<BrowserNot
     const result = await api.requestPermission();
     return normalizePermission(result ?? getBrowserNotificationPermission());
   } catch {
-    // 部分浏览器在不安全上下文会抛错；回落到当前真实权限，不阻塞业务。
+    // Some browsers throw in insecure contexts; fall back to the current real permission without blocking business.
     return getBrowserNotificationPermission();
   }
 }
@@ -73,7 +74,7 @@ export async function showBrowserNotification(
 
   if (!input.key || input.workspaceId <= 0 || input.userId <= 0) return null;
 
-  // 账号或空间在等待期间被切换时，不能把提醒也串到新身份上。
+  // If the account or workspace was switched while waiting, the alert must not leak onto the new identity.
   if (deps.resolveIdentity) {
     const identity = deps.resolveIdentity();
     if (!identity
@@ -100,13 +101,13 @@ export async function showBrowserNotification(
       try {
         (deps.focus ?? (() => window.focus()))();
       } catch {
-        /* 聚焦失败仍要继续导航 */
+        /* Continue navigation even if focusing fails */
       }
       input.onClick();
     };
     return notification;
   } catch {
-    // 构造通知抛错（权限被撤销、平台限制）时静默跳过，站内提醒照常工作。
+    // Silently skip when constructing the notification throws (permission revoked, platform restrictions); in-app alerts keep working.
     return null;
   }
 }

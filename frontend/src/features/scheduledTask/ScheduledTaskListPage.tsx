@@ -26,7 +26,7 @@ import { RunStatusTag } from './components/RunStatusTag';
 import { ScheduledWorkitemsPanel } from './ScheduledWorkitemsPanel';
 import type { ScheduledTask, ScheduledTaskStatus } from './types';
 
-/** 定时任务页的标签页：既有调度任务与新增的定时工单聚合。 */
+/** Tabs on the scheduled task page: existing scheduled tasks plus the new scheduled work item aggregation. */
 type TabKey = 'tasks' | 'workitems';
 
 const TAB_STORAGE_KEY = 'autowonder.scheduled-tasks.tab';

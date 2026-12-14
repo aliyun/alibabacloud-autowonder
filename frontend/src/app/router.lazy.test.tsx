@@ -22,7 +22,7 @@ vi.mock('@/features/repo/ReposHubPage', () => {
 
 describe('workitem entry route loading', () => {
   it('loads the editor and repository map only when navigating to their pages', async () => {
-    // 仓库页现在挂在空间页框（SettingsShell）下，需递归收集路由才能找到。
+    // The repos page now lives under the workspace page frame (SettingsShell), so routes must be collected recursively to find it.
     const flatten = (routes: ReturnType<typeof createAppRoutes>): ReturnType<typeof createAppRoutes> => routes
       .flatMap((route) => [route, ...(route.children ? flatten(route.children) : [])]);
     const routes = flatten(createAppRoutes())

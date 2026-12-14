@@ -3,7 +3,7 @@ package com.aliyun.autowonder.email.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 用当前表单（含未保存字段与保留密钥）做测试发送；测试成功不自动保存配置。 */
+/** Test send using the current form (including unsaved fields and the retained secret); a successful test does not auto-save the config. */
 @Getter
 @Setter
 public class TestMailRequest extends UpdateMailSettingsRequest {

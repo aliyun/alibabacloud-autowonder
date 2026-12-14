@@ -6,8 +6,8 @@ package com.aliyun.autowonder.agent;
  * reject custom tags that only differ by case from a localized system tag name.
  */
 public enum AgentSystemTag {
-    REQ_CLARIFY("REQ_CLARIFY", "需求澄清", "Requirement Clarification"),
-    PROTOTYPE_DESIGN("PROTOTYPE_DESIGN", "原型设计", "Prototype Design");
+    REQ_CLARIFY("REQ_CLARIFY", "Requirement Clarification", "Requirement Clarification"),
+    PROTOTYPE_DESIGN("PROTOTYPE_DESIGN", "Prototype Design", "Prototype Design");
 
     private final String code;
     private final String zhName;
@@ -45,7 +45,7 @@ public enum AgentSystemTag {
         return null;
     }
 
-    /** True when the custom tag name collides with this tag's Chinese or English display name. */
+    /** True when the custom tag name collides with this tag's zh-CN or en-US display name. */
     public boolean matchesDisplayName(String name) {
         if (name == null) {
             return false;

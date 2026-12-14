@@ -7,7 +7,7 @@ import { buildTimeline } from './timeline';
 import { clearFoldState, isFoldExpanded } from './foldingState';
 import type { StreamedEvent } from './hooks';
 
-/** 视图只接收时间线节点，归并由 hook 一次算好；测试沿事件流入口构造节点。 */
+/** The view only receives timeline nodes; merging is computed once by the hook. Tests build nodes through the event-stream entry point. */
 const nodesOf = (events: StreamedEvent[]) => buildTimeline(events);
 
 function event(eventType: string, content: string): StreamedEvent {
@@ -38,7 +38,7 @@ describe('ConversationEventView', () => {
         [{ target, isIntersecting: true } as IntersectionObserverEntry], observer as unknown as IntersectionObserver);
     };
     const nodes = Array.from({ length: 250 }, (_, index) => ({
-      id: `thinking-1-0-${index}`, turnId: 1, eventSeq: index, kind: 'thinking' as const, text: `思考 ${index}`,
+      id: `thinking-1-0-${index}`, turnId: 1, eventSeq: index, kind: 'thinking' as const, text: `Thinking ${index}`,
     }));
     const foldOf = (container: HTMLElement) => container.querySelector<HTMLDetailsElement>(
       '[data-event-body="thinking-1-0-249"] details');
@@ -51,11 +51,11 @@ describe('ConversationEventView', () => {
       fireEvent(foldOf(view.container)!, new Event('toggle'));
       expect(isFoldExpanded('thinking-1-0-249')).toBe(true);
 
-      // 向上滚动把该节点移出 200 节点虚拟窗口：DOM 卸载，但状态按节点身份保留。
+      // Scrolling up moves the node out of the 200-node virtual window: the DOM unmounts, but state is kept per node identity.
       act(() => { intersect(screen.getByTestId('events-window-earlier')); });
       expect(foldOf(view.container)).toBeNull();
 
-      // 重新挂载（滚动回窗口/虚拟化重建）时保持展开。
+      // Stays expanded when remounted (scrolled back into the window / virtualization rebuild).
       view.unmount(); mounted = false;
       remounted = render(<ConversationEventView nodes={nodes} isProcessing={false} />);
       expect(foldOf(remounted.container)!.open).toBe(true);
@@ -67,7 +67,7 @@ describe('ConversationEventView', () => {
   });
 
   it('scopes fold state to the conversation so identical node ids do not leak', () => {
-    const nodes = [{ id: 'thinking-1-0-3', turnId: 1, eventSeq: 3, kind: 'thinking' as const, text: '思考' }];
+    const nodes = [{ id: 'thinking-1-0-3', turnId: 1, eventSeq: 3, kind: 'thinking' as const, text: 'Thinking' }];
     const foldOf = (container: HTMLElement) => container.querySelector<HTMLDetailsElement>(
       '[data-event-body="thinking-1-0-3"] details')!;
     const first = render(<ConversationEventView nodes={nodes} isProcessing={false} foldScope="clarification:1" />);
@@ -130,16 +130,16 @@ describe('ConversationEventView', () => {
   });
   it('stops the processing spinner once reply text starts streaming', () => {
     const view = render(
-      <ConversationEventView nodes={nodesOf([event('text', '请选择一个方案')])} isProcessing />,
+      <ConversationEventView nodes={nodesOf([event('text', 'Please choose an option')])} isProcessing />,
     );
 
-    expect(screen.getByText('请选择一个方案')).toBeInTheDocument();
+    expect(screen.getByText('Please choose an option')).toBeInTheDocument();
     expect(view.container.querySelector('.ant-spin')).toBeNull();
   });
 
   it('keeps the processing spinner while only thinking is available', () => {
     const view = render(
-      <ConversationEventView nodes={nodesOf([event('thinking', '正在读取工单')])} isProcessing />,
+      <ConversationEventView nodes={nodesOf([event('thinking', 'Reading the work item')])} isProcessing />,
     );
 
     expect(view.container.querySelector('.ant-spin')).not.toBeNull();
@@ -149,16 +149,16 @@ describe('ConversationEventView', () => {
     render(
       <ConversationEventView
         nodes={nodesOf([
-          event('thinking', '**正在读取** `workitem`'),
-          { ...event('text', '**需求目标**：完成澄清'), eventSeq: 2 },
+          event('thinking', '**Reading** `workitem`'),
+          { ...event('text', '**Requirement goal**: complete clarification'), eventSeq: 2 },
         ])}
         isProcessing
       />,
     );
 
-    expect(screen.getByText('正在读取').tagName).toBe('STRONG');
+    expect(screen.getByText('Reading').tagName).toBe('STRONG');
     expect(screen.getByText('workitem').tagName).toBe('CODE');
-    expect(screen.getByText('需求目标').tagName).toBe('STRONG');
+    expect(screen.getByText('Requirement goal').tagName).toBe('STRONG');
   });
 
   it('opens only artifact paths that match reported workitem artifacts', () => {
@@ -169,26 +169,26 @@ describe('ConversationEventView', () => {
     const onArtifactClick = vi.fn();
     render(
       <ConversationEventView
-        nodes={nodesOf([event('text', '请查看 `docs-100/demo.html`，不要打开 `local-only/demo.html`')])}
+        nodes={nodesOf([event('text', 'See `docs-100/demo.html`; do not open `local-only/demo.html`')])}
         isProcessing={false}
         artifacts={[artifact]}
         onArtifactClick={onArtifactClick}
       />,
     );
 
-    const link = screen.getByRole('button', { name: '打开产物 docs-100/demo.html' });
+    const link = screen.getByRole('button', { name: 'Open artifact docs-100/demo.html' });
     fireEvent.click(link);
     expect(onArtifactClick).toHaveBeenCalledWith(artifact);
-    expect(screen.queryByRole('button', { name: '打开产物 local-only/demo.html' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open artifact local-only/demo.html' })).not.toBeInTheDocument();
   });
 
   it('scopes markdown to the clarification stylesheet class', () => {
     const view = render(
-      <ConversationEventView nodes={nodesOf([event('text', '**方案**')])} isProcessing={false} />,
+      <ConversationEventView nodes={nodesOf([event('text', '**Option**')])} isProcessing={false} />,
     );
 
-    // jsdom 不加载外部 CSS，只能验证作用域类挂上去了；
-    // 实际的 pre/code 样式效果由浏览器核对
+    // jsdom does not load external CSS, so we can only verify the scoping class is attached;
+    // the actual pre/code styling is checked in the browser
     expect(view.container.querySelector('.aw-clarify-md')).not.toBeNull();
   });
 
@@ -196,14 +196,14 @@ describe('ConversationEventView', () => {
     const view = renderToStaticMarkup(
       <ConversationEventView
         nodes={nodesOf([
-          event('thinking', '正在读取工单'),
-          { ...event('log', '日志一行'), eventSeq: 2 },
+          event('thinking', 'Reading the work item'),
+          { ...event('log', 'One log line'), eventSeq: 2 },
         ])}
         isProcessing={false}
       />,
     );
 
-    // 代码面交给 .aw-cl-pre / .aw-cl-step-body 样式；行内若再出现底色，只能是主题令牌。
+    // The code surface is handled by the .aw-cl-pre / .aw-cl-step-body styles; any inline background that remains can only be a theme token.
     expect(view).toContain('aw-cl-step-body');
     expect(view).toContain('aw-cl-pre');
     const surfaces = [...view.matchAll(/background-color:([^;"]+)/g)].map(match => match[1]);
@@ -211,10 +211,10 @@ describe('ConversationEventView', () => {
   });
 
   /**
-   * 同一条不变量必须覆盖 ACP 新增的节点渲染器，否则它只管住了 ACP 之前就有的
-   * 两个块，新组件可以悄悄退回旧灰底。
+   * The same invariant must cover the node renderers added by ACP; otherwise it only constrains the two
+   * blocks that existed before ACP, and new components could quietly regress to the old gray background.
    *
-   * diff 的增删底色刻意不在断言范围内：那是语义色（红=删、绿=增），不是主题色。
+   * The diff add/remove backgrounds are deliberately out of the assertion scope: those are semantic colors (red = deletion, green = addition), not theme colors.
    */
   it('holds the code surface token across the ACP node renderers', () => {
     const view = renderToStaticMarkup(
@@ -222,13 +222,13 @@ describe('ConversationEventView', () => {
         nodes={nodesOf([
           raw(1, 'acp_plan', {
             type: 'acp_plan',
-            data: { entries: [{ content: '确认选型', priority: 'medium', status: 'pending' }] },
+            data: { entries: [{ content: 'Confirm the tech choice', priority: 'medium', status: 'pending' }] },
           }),
           raw(2, 'tool_use', {
             type: 'tool_use', tool: 'Bash', callId: 'c1',
-            data: { kind: 'execute', title: '跑测试', rawInput: 'npm test' },
+            data: { kind: 'execute', title: 'Run tests', rawInput: 'npm test' },
           }),
-          raw(3, 'acp_something_new', { type: 'acp_something_new', content: '兜底' }),
+          raw(3, 'acp_something_new', { type: 'acp_something_new', content: 'Fallback' }),
         ])}
         isProcessing={false}
       />,
@@ -245,15 +245,15 @@ function raw(eventSeq: number, eventType: string, payload: unknown): StreamedEve
   return { turnId: 1, eventSeq, eventType, payload: payload as never, receivedAt: Date.now() };
 }
 
-describe('ConversationEventView 时间线渲染', () => {
-  // 重构前按类型累积（一坨思考 + 一堆工具），真实时序被抹掉。
+describe('ConversationEventView timeline rendering', () => {
+  // Before the refactor, events accumulated by type (one blob of thinking + a pile of tools), erasing the real chronology.
   it('renders nodes in eventSeq order, interleaving thinking and tool calls', () => {
     const view = render(
       <ConversationEventView
         nodes={nodesOf([
-          raw(2, 'tool_use', { type: 'tool_use', tool: 'Bash', callId: 'c1', data: { kind: 'execute', title: '跑测试' } }),
-          raw(1, 'thinking', { type: 'thinking', content: '先看看' }),
-          raw(3, 'text', { type: 'text', content: '结论' }),
+          raw(2, 'tool_use', { type: 'tool_use', tool: 'Bash', callId: 'c1', data: { kind: 'execute', title: 'Run tests' } }),
+          raw(1, 'thinking', { type: 'thinking', content: 'Take a look first' }),
+          raw(3, 'text', { type: 'text', content: 'Conclusion' }),
         ])}
         isProcessing={false}
       />,
@@ -261,9 +261,9 @@ describe('ConversationEventView 时间线渲染', () => {
 
     const order = Array.from(view.container.querySelectorAll('summary, [data-testid^="tool-call-"], p'))
       .map((el) => el.textContent);
-    expect(order[0]).toBe('思考过程');
-    expect(view.container.textContent).toContain('跑测试');
-    expect(view.container.textContent).toContain('结论');
+    expect(order[0]).toBe('Thinking process');
+    expect(view.container.textContent).toContain('Run tests');
+    expect(view.container.textContent).toContain('Conclusion');
   });
 
   it('renders an acp_plan snapshot as the checklist card', () => {
@@ -271,25 +271,25 @@ describe('ConversationEventView 时间线渲染', () => {
       <ConversationEventView
         nodes={nodesOf([raw(1, 'acp_plan', {
           type: 'acp_plan',
-          data: { entries: [{ content: '确认技术选型', priority: 'medium', status: 'in_progress' }] },
+          data: { entries: [{ content: 'Confirm the tech stack choice', priority: 'medium', status: 'in_progress' }] },
         })])}
         isProcessing={false}
       />,
     );
     expect(screen.getByTestId('plan-entry-in_progress-0')).toBeInTheDocument();
-    expect(screen.getByText('确认技术选型')).toBeInTheDocument();
+    expect(screen.getByText('Confirm the tech stack choice')).toBeInTheDocument();
   });
 
-  // F5：未知 eventType 走兜底而不是静默丢弃。
+  // F5: unknown eventType goes through the fallback instead of being silently dropped.
   it('falls back to a raw dump for an event type it has never seen', () => {
     render(
       <ConversationEventView
-        nodes={nodesOf([raw(1, 'acp_something_new', { type: 'acp_something_new', content: '未来能力' })])}
+        nodes={nodesOf([raw(1, 'acp_something_new', { type: 'acp_something_new', content: 'Future capability' })])}
         isProcessing={false}
       />,
     );
-    expect(screen.getByText('未识别事件：acp_something_new')).toBeInTheDocument();
-    expect(screen.getByTestId('timeline-unknown-raw').textContent).toContain('未来能力');
+    expect(screen.getByText('Unrecognized event: acp_something_new')).toBeInTheDocument();
+    expect(screen.getByTestId('timeline-unknown-raw').textContent).toContain('Future capability');
   });
 
   it('renders nothing when there are no nodes and nothing is processing', () => {
@@ -299,7 +299,7 @@ describe('ConversationEventView 时间线渲染', () => {
 
   it('shows the waiting spinner before the first event arrives', () => {
     const view = render(<ConversationEventView nodes={[]} isProcessing />);
-    expect(screen.getByText('等待 AI 响应...')).toBeInTheDocument();
+    expect(screen.getByText('Waiting for AI response...')).toBeInTheDocument();
     expect(view.container.querySelector('.ant-spin')).not.toBeNull();
   });
 
@@ -308,7 +308,7 @@ describe('ConversationEventView 时间线渲染', () => {
       <ConversationEventView
         nodes={nodesOf([raw(1, 'acp_elicitation', {
           type: 'acp_elicitation',
-          data: { requestId: 'req-9', message: '选一个', requestedSchema: { type: 'object', properties: { q0: { type: 'string' } } } },
+          data: { requestId: 'req-9', message: 'Pick one', requestedSchema: { type: 'object', properties: { q0: { type: 'string' } } } },
         })])}
         isProcessing={false}
       />,

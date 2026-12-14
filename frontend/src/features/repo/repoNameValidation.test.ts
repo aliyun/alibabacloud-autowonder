@@ -38,10 +38,10 @@ describe('repoNameValidation', () => {
     expect(isValidRepoName('repo\u0000name')).toBe(false);
   });
 
-  it('exposes an actionable Chinese message with a namespace/repo-name identifier hint', () => {
-    expect(repoNameInvalidMessage()).toContain('单级目录名');
+  it('exposes an actionable message with a namespace/repo-name identifier hint', () => {
+    expect(repoNameInvalidMessage()).toContain('single directory segment');
     expect(repoNameInvalidMessage()).toContain('namespace/repo-name');
-    expect(repoNameInvalidMessage()).toContain('仓库地址');
+    expect(repoNameInvalidMessage()).toContain('repository URL');
     expect(repoNameInvalidMessage()).not.toContain('terraform-provider-alicloud');
   });
 });

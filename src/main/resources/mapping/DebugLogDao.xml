@@ -61,9 +61,11 @@
         WHERE id = #{id} AND status &lt;&gt; 'UPLOADED'
     </update>
 
-    <!-- UPLOADED 终态单调守卫（S9）：迟到的重复 TASK_RESULT / 并发对账不得把 UPLOADED 回退成
-         FAILED；FAILED→UPLOADED（补传成功）仍允许。error_message 无条件覆写：UPLOADED 行可携带
-         收尾注记（协议契约），消费方不得以 error 非空推断失败。 -->
+    <!-- UPLOADED terminal monotonic guard (S9): late duplicate TASK_RESULT / concurrent
+         reconciliation must not roll UPLOADED back to FAILED; FAILED→UPLOADED (late upload success)
+         is still allowed. error_message is overwritten unconditionally: UPLOADED rows may carry a
+         finalization note (protocol contract); consumers must not infer failure from a non-null
+         error. -->
     <update id="updateOnResult">
         UPDATE debug_log
         SET status = #{status},

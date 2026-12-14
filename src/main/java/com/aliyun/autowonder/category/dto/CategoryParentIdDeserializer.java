@@ -14,7 +14,7 @@ public class CategoryParentIdDeserializer extends JsonDeserializer<Long> {
         }
         long id = parser.getLongValue();
         if (id <= 0) {
-            return (Long) context.handleWeirdNumberValue(Long.class, id, "parentId 必须是正整数或 null");
+            return (Long) context.handleWeirdNumberValue(Long.class, id, "parentId must be a positive integer or null");
         }
         return id;
     }

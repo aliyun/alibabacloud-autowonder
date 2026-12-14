@@ -37,7 +37,7 @@ export function MemberDeliveryTab() {
   const start = range[0].format('YYYY-MM-DD'), endDate = range[1].format('YYYY-MM-DD');
   const workTypeOptions: { value: InsightWorkType; label: string }[] = INSIGHT_WORK_TYPES.map(value => ({ value, label: t(WORK_TYPE_LABEL_KEYS[value]) }));
   const workTypeLabel = t(WORK_TYPE_LABEL_KEYS[workType]);
-  // 保留上一份数据：类型/周期切换期间成员表不闪空，统计值在新数据到达后 flash。
+  // Keep the previous data: the member table does not flash empty while type/period switches, stat values flash once new data arrives.
   const query = useQuery({ queryKey: ['member-delivery', workspaceId, start, endDate, workType], queryFn: () => getMemberDelivery({ startDate: start, endDate, workType }), refetchInterval: 60_000, placeholderData: keepPreviousData });
   const data = query.data;
   const memberName = (member: Member) => member.memberId == null ? t('members.unassignedMember')

@@ -154,8 +154,8 @@ class InboundFrameRouterConversationTest {
         ExecutorSession es = new ExecutorSession(9L, 3L, 1L, mock(Session.class));
 
         router.route(es, "{\"type\":\"MCP_CONNECTION_TEST_RESULT\",\"testId\":\"test-1\","
-                + "\"success\":true,\"message\":\"连接成功\",\"durationMs\":12}");
+                + "\"success\":true,\"message\":\"Connection successful\",\"durationMs\":12}");
 
-        verify(runtimeMcpConnectionTestService).complete(1L, 9L, "test-1", true, "连接成功", 12L, List.of());
+        verify(runtimeMcpConnectionTestService).complete(1L, 9L, "test-1", true, "Connection successful", 12L, List.of());
     }
 }

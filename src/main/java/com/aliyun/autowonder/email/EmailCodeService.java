@@ -19,8 +19,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * 邮箱验证码：共享存储保存摘要与失败次数，限流按原子计数；
- * 校验与消费由单个 Lua 脚本原子完成，重发使旧码失效。
+ * Email verification codes: shared storage holds the digest and failure count, rate limiting uses atomic counters;
+ * verification and consumption are atomic in a single Lua script, and resending invalidates the old code.
  */
 @Service
 public class EmailCodeService {
@@ -29,7 +29,7 @@ public class EmailCodeService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private static final String CHALLENGE_PREFIX = "aw:email:code:";
-    /** 用途+归属+邮箱 → 最新 challengeId；重发时旧码立即失效。 */
+    /** purpose+owner+email → latest challengeId; resending invalidates the old code immediately. */
     private static final String LATEST_PREFIX = "aw:email:latest:";
     private static final String COOLDOWN_PREFIX = "aw:email:cooldown:";
     private static final String RATE_EMAIL_PREFIX = "aw:email:rate:email:";
@@ -73,7 +73,7 @@ public class EmailCodeService {
     }
 
     /**
-     * 生成并发送 6 位验证码。发送失败不产生可用验证码，但保留短暂重发冷却。
+     * Generates and sends a 6-digit verification code. A failed send leaves no usable code but keeps a short resend cooldown.
      */
     public Challenge send(EmailVerificationPurpose purpose, String email, Long userId, String ip) {
         String normalizedEmail = normalizeEmail(email);
@@ -109,13 +109,13 @@ public class EmailCodeService {
                     "Your verification code is " + code, locale);
             mailSettingsService.sendActiveMail(normalizedEmail, subject, body);
         } catch (RuntimeException e) {
-            // 失败发送不得留下可用验证码，但保留短暂重发冷却。
+            // A failed send must not leave a usable code, but keep a short resend cooldown.
             redisManager.del(key);
             applyResendCooldown(cooldownKey);
             throw e;
         }
 
-        // 重发使旧码失效：删除此前 challenge 并发布最新指针。
+        // Resending invalidates the old code: delete the previous challenge and publish the latest pointer.
         if (previousChallengeId != null && !previousChallengeId.isBlank()
                 && !previousChallengeId.equals(challengeId)) {
             redisManager.del(CHALLENGE_PREFIX + previousChallengeId);
@@ -135,7 +135,7 @@ public class EmailCodeService {
         redisManager.setExpire(cooldownKey, EmailVerificationPolicyService.RESEND_INTERVAL_SECONDS);
     }
 
-    /** 原子校验并消费；用途、目标邮箱、归属用户任一不匹配都视为无效。 */
+    /** Atomically verifies and consumes; any mismatch of purpose, target email or owning user is treated as invalid. */
     public void verify(EmailVerificationPurpose purpose, String email, Long userId,
                        String challengeId, String code) {
         String normalizedEmail = normalizeEmail(email);
@@ -145,7 +145,7 @@ public class EmailCodeService {
         }
         String key = CHALLENGE_PREFIX + challengeId.trim();
         String owner = userId == null ? "anonymous" : String.valueOf(userId);
-        // 只接受当前最新 challenge：重发后旧 challengeId 即使未过期也不可用。
+        // Only the current latest challenge is accepted: after a resend, an old challengeId is unusable even if not expired.
         String latest = redisManager.getString(
                 LATEST_PREFIX + purpose.name() + ":" + owner + ":" + normalizedEmail);
         if (latest == null || !latest.equals(challengeId.trim())) {

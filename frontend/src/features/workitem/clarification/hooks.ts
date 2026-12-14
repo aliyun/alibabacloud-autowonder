@@ -14,12 +14,12 @@ import type {
   ProviderEventPayload,
 } from './types';
 
-/** 临时故障（网络/5xx）的自动重试上限：之后交给显式错误态 + 手动重试，避免请求风暴。 */
+/** Auto-retry cap for transient failures (network/5xx): after that, hand off to an explicit error state + manual retry to avoid request storms. */
 export const CLARIFICATION_QUERY_MAX_RETRY = 2;
-/** 固定短间隔重试：临时抖动通常亚秒级恢复，指数退避在这里只会拖慢首屏错误反馈。 */
+/** Fixed short-interval retry: transient jitter usually recovers within a second; exponential backoff here would only slow down first-screen error feedback. */
 export const CLARIFICATION_QUERY_RETRY_DELAY_MS = 300;
 
-/** 客户端/权限类业务码：重试无意义（401/403/404/归属校验失败），按真实原因直接失败。 */
+/** Client/permission business codes: retrying is pointless (401/403/404/ownership validation failure); fail directly with the real reason. */
 const CLARIFICATION_NON_RETRYABLE_CODES = new Set([
   ErrorCodes.UNAUTHORIZED,
   ErrorCodes.NO_PERMISSION,
@@ -27,14 +27,14 @@ const CLARIFICATION_NON_RETRYABLE_CODES = new Set([
   ErrorCodes.WORKSPACE_NOT_MEMBER,
   ErrorCodes.WORKSPACE_ACCESS_INSUFFICIENT,
   ErrorCodes.ORG_NOT_FOUND_OR_NO_PERMISSION,
-  '10001', // PARAM_INVALID：会话不存在或不属于当前工单
+  '10001', // PARAM_INVALID: conversation does not exist or does not belong to the current work item
 ]);
 
 export function isClarificationNonRetryableError(error: unknown): boolean {
   return error instanceof ApiError && CLARIFICATION_NON_RETRYABLE_CODES.has(error.code);
 }
 
-/** 历史列表/详情的有界重试：客户端错误立即失败，其余最多自动重试 2 次。 */
+/** Bounded retry for history list/detail: client errors fail immediately, everything else auto-retries at most 2 times. */
 export function clarificationQueryRetry(failureCount: number, error: unknown): boolean {
   if (isClarificationNonRetryableError(error)) return false;
   return failureCount < CLARIFICATION_QUERY_MAX_RETRY;
@@ -51,8 +51,8 @@ export function useClarificationConversations(workitemId: number | string, agent
 }
 
 /**
- * 工单维度最近一次澄清会话（跨数字人）：进入面板时先解析它，命中就跳过选人页。
- * 只在没有 URL 上下文时启用；失败与「没有会话」都交给调用方回落到本地记忆链路。
+ * Most recent clarification conversation at the work-item level (across agents): resolve it first when entering the panel; on a hit, skip the agent-picker page.
+ * Only enabled when there is no URL context; both failure and "no conversation" are left to the caller to fall back to the local-memory path.
  */
 export function useLatestClarificationConversation(
   workitemId: number | string,
@@ -73,8 +73,8 @@ export function useClarificationConversation(workitemId: number | string, conver
     queryKey: ['workitem', workitemId, 'clarification-conversation', conversationId],
     queryFn: () => api.getClarificationConversation(workitemId, conversationId!),
     enabled: !!workitemId && !!conversationId,
-    // 回复中期间定期轮询兜底：终态实时事件丢失（断连/推送失败）时，
-    // 仅靠事件触发的失效会让会话永久停留在 PROCESSING，loading 与输入禁用卡死。
+    // Periodic polling fallback while replying: if a terminal real-time event is lost (disconnect/push failure),
+    // relying solely on event-triggered invalidation would leave the conversation stuck in PROCESSING forever, with loading and input-disable deadlocked.
     refetchInterval: (query) => clarificationConversationRefetchInterval(query.state.data),
     retry: clarificationQueryRetry,
     retryDelay: () => CLARIFICATION_QUERY_RETRY_DELAY_MS,
@@ -83,12 +83,12 @@ export function useClarificationConversation(workitemId: number | string, conver
 
 export const CLARIFICATION_PROCESSING_POLL_MS = 3000;
 
-/** 处理中与排队中都属于“回复未结束”，是输入可用性的判定口径。 */
+/** Both processing and queued mean "reply not finished"; this is the basis for deciding input availability. */
 export function isClarificationReplyingStatus(status: string | null | undefined): boolean {
   return status === 'PROCESSING' || status === 'QUEUED';
 }
 
-/** 回复中返回轮询间隔，否则关闭轮询。 */
+/** Return the polling interval while replying; otherwise turn polling off. */
 export function clarificationConversationRefetchInterval(
   data: { processingStatus?: string | null; answerDeliveries?: { deliveryStatus?: string | null }[] | null } | null | undefined,
 ): number | false {
@@ -137,7 +137,7 @@ export interface UploadClarificationAttachmentVariables {
   signal?: AbortSignal;
 }
 
-/** 上传即落服务端（尚未绑定轮次）；发送失败重试不需要重新上传。 */
+/** Upload lands on the server immediately (not yet bound to a turn); a failed-send retry does not need to re-upload. */
 export function useUploadClarificationAttachment(
   workitemId: number | string,
   conversationId: number | null,
@@ -191,11 +191,11 @@ export function useClarificationEvents(
   const userId = useAuthStore(state => state.user?.id);
   const queryClient = useQueryClient();
   const [streamedEvents, setStreamedEvents] = useState<StreamedEvent[]>([]);
-  // 斜杠命令是会话级能力，独立于轮次事件流存放：由实时 acp_commands 事件写入，
-  // 只在切换会话时重置，绝不被每轮 resetStreamedEvents 清空（否则输入可用时 `/`
-  // 早已没有候选）。
-  // null = 执行器尚未上报（此时该用会话详情带回的快照种子）；[] = 上报过且确实
-  // 没有命令（权威结论，不能被种子覆盖）。两者语义不同，不能合并成空数组。
+  // Slash commands are a conversation-level capability, stored independently of the turn event stream: written by real-time acp_commands events,
+  // reset only when switching conversations, never cleared by each turn's resetStreamedEvents (otherwise by the time input is available `/`
+  // would long have no candidates).
+  // null = executor has not reported yet (use the snapshot seed brought back by conversation detail); [] = reported and genuinely
+  // has no commands (authoritative conclusion, must not be overwritten by the seed). The two have different semantics and must not be merged into an empty array.
   const [durableCommands, setDurableCommands] = useState<AcpSlashCommand[] | null>(null);
   const lastEventSeqRef = useRef(0);
   const seenEventsRef = useRef(new Set<string>());
@@ -206,16 +206,16 @@ export function useClarificationEvents(
   const recoverRef = useRef<() => void>(() => {});
   const channel = conversationId ? `conversation:${conversationId}` : null;
 
-  // 活动流已迁到统一摘要/正文管线：控制消息仍走实时事件独立处理，
-  // 正文与工具过程按发布游标增量补齐，不再依赖旧数组接口与 15 秒全量恢复。
+  // The activity stream has migrated to the unified summary/body pipeline: control messages still go through real-time events independently,
+  // bodies and tool processes are incrementally filled by publish cursor, no longer relying on the old array API and 15-second full recovery.
   const summarySource = useMemo(
     () => createEventDisplaySource(
       `/api/workitems/${workitemId}/clarification-conversations/${conversationId ?? 0}`,
     ),
     [conversationId, workitemId],
   );
-  // 摘要 feed 跟随「当前展示的轮次」而不是 processingTurnId：轮次结束后仍要补偿到
-  // 扫描与发布完成（隐藏页/断线/丢通知的尾部），不能一终态就停轮询丢尾。
+  // The summary feed follows "the currently displayed turn" rather than processingTurnId: after a turn ends it must still compensate through
+  // scan and publish completion (the tail from hidden pages/disconnects/lost notifications); it must not stop polling and drop the tail as soon as a terminal state is reached.
   const [feedTurnId, setFeedTurnId] = useState<number | null>(processingTurnId ?? null);
   const processingTurnIdRef = useRef(processingTurnId);
   processingTurnIdRef.current = processingTurnId;
@@ -236,9 +236,9 @@ export function useClarificationEvents(
     conversationId,
     turnId: feedTurnId,
     enabled: !!conversationId && feedTurnId != null,
-    // 只有仍在执行的轮次才需要持续高频轮询；终态窗口内 feed 靠准备状态决定何时停。
+    // Only turns still executing need sustained high-frequency polling; within the terminal window the feed decides when to stop based on readiness state.
     processing: feedTurnId != null && feedTurnId === processingTurnId,
-    // 实时过程只追加：已显示事件不因窗口上限被裁剪，运行转完成时也不重建。
+    // The real-time process only appends: already-displayed events are not trimmed by the window cap, nor rebuilt when a running turn completes.
     keepAllEvents: true,
   });
   const pendingOrdinary = useRef<ConversationRealtimeEvent[]>([]);
@@ -278,8 +278,8 @@ export function useClarificationEvents(
       lastEventSeqRef.current = payload.eventSeq;
 
       if (payload.eventType === 'acp_commands') {
-        // 命令是会话级能力，走独立耐久态；绝不进轮次事件流（服务端直推的 turnId:0
-        // 会污染 targetTurnId/streamedText）。去重与 seq 仍按统一口径推进。
+        // Commands are a conversation-level capability and go through independent durable state; never enter the turn event stream (server-pushed turnId:0
+        // would pollute targetTurnId/streamedText). Dedup and seq still advance under the unified basis.
         setDurableCommands(payload.payload?.data?.availableCommands ?? []);
         return;
       }
@@ -327,10 +327,10 @@ export function useClarificationEvents(
     };
   }, [conversationId, workspaceId, userId]);
 
-  // 统一摘要管线补齐当前轮次：按 eventId/revision 合并，滞后到达的正文会覆盖
-  // 旧条目而不是被 seen 集合丢弃；acp_commands 仍只走会话级耐久通道。
+  // The unified summary pipeline fills the current turn: merge by eventId/revision; late-arriving bodies overwrite
+  // old entries rather than being dropped by the seen set; acp_commands still only goes through the conversation-level durable channel.
   useEffect(() => {
-    // 合并到「当前展示的轮次」而不是处理中轮次：终态后补到的尾部也要进当前气泡。
+    // Merge into "the currently displayed turn" rather than the processing turn: tails filled after the terminal state must also enter the current bubble.
     if (feedTurnId == null) return;
     const additions = summaryItemsToEvents(summaryFeed.items, feedTurnId)
       .filter(event => event.eventType !== 'acp_commands')
@@ -353,9 +353,9 @@ export function useClarificationEvents(
 
   const visibleEvents = useMemo(() => {
     if (streamedEvents.length === 0) return streamedEvents;
-    // 无处理中轮次时（终态后、会话查询还没翻出下一个 processingTurnId），
-    // 回退到事件流中最后一个 turnId，而不是放开全部累积事件——否则跨轮次的
-    // text 事件会被拼进 streamedText，产生重复气泡（工单 50720 返工根因）。
+    // When there is no processing turn (after terminal state, before the conversation query has surfaced the next processingTurnId),
+    // fall back to the last turnId in the event stream, rather than releasing all accumulated events — otherwise cross-turn
+    // text events would be concatenated into streamedText, producing duplicate bubbles (root cause of work item 50720's rework).
     const targetTurnId = processingTurnId ?? streamedEvents[streamedEvents.length - 1].turnId;
     return streamedEvents.filter((e) => e.turnId === targetTurnId);
   }, [streamedEvents, processingTurnId]);
@@ -389,7 +389,7 @@ export function useClarificationEvents(
     [currentAttemptEvents],
   );
 
-  /** 任意终态（完成/失败/已终止）都结束回复中状态：恢复输入、隐藏动态指示。 */
+  /** Any terminal state (completed/failed/terminated) ends the replying state: restore input, hide the activity indicator. */
   const streamedTurnTerminated = useMemo(
     () => currentAttemptEvents.some((ev) => {
       const status = terminalStatusOf(ev);
@@ -404,12 +404,12 @@ export function useClarificationEvents(
     ...summaryFeed.timeline.filter(node => node.id === 'history-later' || node.id === 'history-latest'),
   ], [summaryFeed.timeline, visibleEvents]);
 
-  /** 斜杠命令是会话级能力：直接暴露耐久态（实时 acp_commands 事件写入、仅切换
-   *  会话时重置），不再从每轮都会被清空的 streamedEvents 派生 —— 否则输入框可用
-   *  时 `/` 候选早已消失。
+  /** Slash commands are a conversation-level capability: expose the durable state directly (written by real-time acp_commands events, reset only
+   *  when switching conversations), no longer derived from streamedEvents which is cleared every turn — otherwise by the time the input box is available
+   *  the `/` candidates would long be gone.
    *
-   *  <p>null = 本会话还没收到任何 acp_commands（调用方应退回会话详情的快照种子）；
-   *  [] = 执行器上报过且确实没有命令，属权威结论，不该被种子盖回去。 */
+   *  <p>null = this conversation has not received any acp_commands yet (the caller should fall back to the conversation detail's snapshot seed);
+   *  [] = the executor has reported and genuinely has no commands, an authoritative conclusion that should not be overwritten back by the seed. */
   const availableCommands: AcpSlashCommand[] | null = durableCommands;
 
   const streamedTurnId = useMemo(() => {
@@ -417,8 +417,8 @@ export function useClarificationEvents(
     return visibleEvents.length > 0 ? visibleEvents[visibleEvents.length - 1].turnId : null;
   }, [processingTurnId, visibleEvents]);
 
-  /** 清空会话级累积事件（与切换会话的重置等价）：流式回复落库后调用，
-   *  避免残留事件在下一轮被误渲染，同时让新一轮从干净状态累积。 */
+  /** Clear conversation-level accumulated events (equivalent to the reset on conversation switch): called after the streaming reply is persisted,
+   *  to avoid leftover events being mis-rendered in the next turn, and to let the new turn accumulate from a clean state. */
   const resetStreamedEvents = useCallback(() => {
     setStreamedEvents([]);
     setFeedTurnId(null);
@@ -437,7 +437,7 @@ export function useClarificationEvents(
     streamedTurnCompleted,
     streamedTurnCanceled,
     streamedTurnTerminated,
-    /** 准备/部分同步/不可用与同步中状态，供面板显示有意义的过程提示。 */
+    /** Ready/partial-sync/unavailable and syncing states, for the panel to show meaningful process hints. */
     preparationStatus: summaryFeed.preparationStatus,
     syncing: summaryFeed.syncing,
     detailsError: summaryFeed.error,
@@ -453,11 +453,11 @@ export function isOutboundTurnDirection(direction: string): boolean {
 }
 
 /**
- * 找出某个 OUT 轮次配对的 IN 轮次 id。
+ * Find the IN turn id paired with a given OUT turn.
  *
- * 事件全部按 IN 轮次落库（服务端用 findProcessingInbound 校验后才落 turnId），
- * 而 OUT 轮次是在它的 IN 轮次被 ACK 时才插入的，因此配对关系就是「紧邻的前一个
- * IN 轮次」。拿 OUT 轮次 id 去查按轮次事件端点只会永远返回空。
+ * Events are all persisted under IN turns (the server validates via findProcessingInbound before persisting turnId),
+ * while an OUT turn is inserted only when its IN turn is ACKed, so the pairing is simply "the immediately preceding
+ * IN turn". Querying the per-turn events endpoint with an OUT turn id would only ever return empty.
  */
 export function findPairedInboundTurnId(
   turns: ReadonlyArray<{ id: number; direction: string; status?: string }>,
@@ -466,10 +466,10 @@ export function findPairedInboundTurnId(
   for (let i = outboundIndex - 1; i >= 0; i -= 1) {
     const candidate = turns[i];
     if (isOutboundTurnDirection(candidate.direction)) continue;
-    // 卡片挂起时用户再输入会立刻插入一个 QUEUED 的 IN 轮次。它排在这个 OUT
-    // 之前，但还没被处理过，不可能产出它 —— 配上去详情就又是空的。
-    // CANCELED 同理：要么在 QUEUED 时就被取消（从未执行），要么已经带着自己的
-    // 「已取消」OUT 气泡，都不该吃掉真正在跑的那一轮产出的 OUT。
+    // While a card is pending, further user input immediately inserts a QUEUED IN turn. It sorts before this OUT
+    // but has not been processed and cannot have produced it — pairing with it would make the detail empty again.
+    // CANCELED likewise: either canceled while QUEUED (never executed), or already carrying its own
+    // "Canceled" OUT bubble; neither should eat the OUT produced by the turn actually running.
     const status = (candidate.status ?? '').toUpperCase();
     if (status === 'QUEUED' || status === 'CANCELED') continue;
     return candidate.id;
@@ -478,12 +478,12 @@ export function findPairedInboundTurnId(
 }
 
 /**
- * 判断流式轮次的回复是否已落库。
+ * Determine whether a streaming turn's reply has been persisted.
  *
- * 此前用纯文本相等（`turn.content === streamedText`）判断：引入非文本事件后
- * 落库正文与流式文本不再逐字相同，会误判成「还没落库」而多出一个重复气泡，
- * 反向也可能把别的轮次的回复错认成本轮的而丢掉气泡。改为按 turnId 顺序 +
- * 轮次终态判定。
+ * Previously used plain-text equality (`turn.content === streamedText`): after non-text events were introduced,
+ * the persisted body and streamed text are no longer verbatim identical, misjudging as "not yet persisted" and adding a duplicate bubble;
+ * the reverse could also mistake another turn's reply for this turn's and drop a bubble. Changed to turnId ordering +
+ * turn terminal-state determination.
  */
 export function hasPersistedReplyForTurn(
   turns: ReadonlyArray<{ id: number; direction: string; status: string }>,
@@ -497,10 +497,10 @@ export function hasPersistedReplyForTurn(
 }
 
 /**
- * 把按轮次端点返回的原始事件行重组成逻辑事件：服务端只保存分片，浏览器拿到的
- * 是 (turnId, dispatchAttempt, eventSeq) 三元组下的若干 payloadFragment。
+ * Reassemble the raw event rows returned by the per-turn endpoint into logical events: the server only stores fragments; what the browser gets
+ * is several payloadFragments under the (turnId, dispatchAttempt, eventSeq) triple.
  *
- * 重派会重新执行模型，序号从头开始；各批次是不同历史，不能相互覆盖。
+ * Re-dispatch re-executes the model and sequence numbers start over; each batch is different history and must not overwrite each other.
  */
 export function assembleTurnEvents(
   rows: readonly ClarificationTurnEvent[],
@@ -517,7 +517,7 @@ export function assembleTurnEvents(
   for (const chunks of groups.values()) {
     const head = chunks[0];
     const expected = head.chunkCount ?? 1;
-    // 分片不全就整条丢弃：拼出半截 JSON 只会让整个详情面板炸掉。
+    // Drop the whole event if fragments are incomplete: assembling half a JSON would only blow up the entire detail panel.
     if (chunks.length < expected) continue;
     const text = [...chunks]
       .sort((a, b) => a.chunkIndex - b.chunkIndex)
@@ -532,7 +532,7 @@ export function assembleTurnEvents(
       receivedAt: 0,
     });
   }
-  // eventSeq 每轮从 1 重新递增，排序键必须带 turnId。
+  // eventSeq restarts from 1 each turn; the sort key must include turnId.
   return events.sort((a, b) => a.turnId - b.turnId || (a.dispatchAttempt ?? 0) - (b.dispatchAttempt ?? 0) || a.eventSeq - b.eventSeq);
 }
 
@@ -545,8 +545,8 @@ function parsePayload(text: string): ProviderEventPayload | null {
 }
 
 /**
- * 历史轮次的执行事件按需加载：首次进入可视区后整轮读完并一次性呈现，
- * 之后切走/滚动/切标签页都保留已加载过程，不再清空或整批替换窗口。
+ * Historical turns' execution events load on demand: after first entering the viewport, read the whole turn and present it at once;
+ * afterwards, switching away/scrolling/switching tabs all keep the loaded process, no longer clearing or wholesale-replacing the window.
  */
 export function useTurnEvents(
   workitemId: number | string,
@@ -596,7 +596,7 @@ export function useReplyElicitation(workitemId: number | string, conversationId:
         workitemId, conversationId!, vars.requestId, vars.action, vars.content,
       ),
     onSuccess: () => {
-      // 回答会唤醒挂起的 Agent 继续本轮，轮次状态随即变化，必须重新拉会话。
+      // Answering wakes the suspended agent to continue this turn; the turn state changes immediately, so the conversation must be refetched.
       queryClient.invalidateQueries({
         queryKey: ['workitem', workitemId, 'clarification-conversation', conversationId],
       });

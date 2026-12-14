@@ -15,7 +15,7 @@ interface WorkitemTagsCellProps {
   maxVisible?: number;
 }
 
-/** 列表/看板内的标签快捷编辑：展示 + 气泡编辑，点击不冒泡到卡片跳转。 */
+/** Quick tag editing inside list/dashboard: display + popover editing; clicks do not bubble up to the card navigation. */
 export function WorkitemTagsCell({ workitem, maxVisible = 2 }: WorkitemTagsCellProps) {
   const { t } = useTranslation('workitem');
   const accessCommand = useAccessCommand();

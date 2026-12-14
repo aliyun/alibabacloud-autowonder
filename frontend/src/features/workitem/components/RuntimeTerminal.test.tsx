@@ -28,7 +28,7 @@ it('renders provider commands as readable shell output and keeps technical field
   }]} />);
   expect(screen.getByText('$ echo && pwd')).toBeInTheDocument();
   expect(screen.getByText('Inspect workspace')).toBeInTheDocument();
-  const details = screen.getByText('原始事件详情').closest('details');
+  const details = screen.getByText('Raw event details').closest('details');
   expect(details).not.toHaveAttribute('open');
   expect(details).not.toHaveTextContent('internal-session');
   details!.open = true;
@@ -47,7 +47,7 @@ it('stops following while reading older output and resumes only on request', () 
   fireEvent.scroll(viewport);
   rerender(<RuntimeTerminal events={[...events, { seq: 2, eventType: 'agent.message', detail: { content: 'next output' } }]} query="" />);
   expect(viewport.scrollTop).toBe(100);
-  fireEvent.click(screen.getByRole('button', { name: '跟随最新输出 ↓' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Follow latest output ↓' }));
   expect(viewport.scrollTop).toBe(1000);
 });
 
@@ -57,9 +57,9 @@ it('shows compact lifecycle and only displays a provider-observed duration', () 
     { seq: 2, eventType: 'context.compact_completed', detail: { provider: 'qoder', trigger: 'auto', durationMs: 1250 } },
     { seq: 3, eventType: 'context.compact_completed', detail: { provider: 'qodercn', trigger: 'manual' } },
   ]} />);
-  expect(screen.getByText('上下文压缩开始')).toBeInTheDocument();
-  expect(screen.getAllByText('上下文压缩完成')).toHaveLength(2);
-  expect(screen.getByText('耗时：1250 毫秒')).toBeInTheDocument();
-  expect(screen.getAllByText('自动触发')).toHaveLength(2);
-  expect(screen.getByText('手动触发')).toBeInTheDocument();
+  expect(screen.getByText('Context compaction started')).toBeInTheDocument();
+  expect(screen.getAllByText('Context compaction completed')).toHaveLength(2);
+  expect(screen.getByText('Duration: 1250 ms')).toBeInTheDocument();
+  expect(screen.getAllByText('Automatic')).toHaveLength(2);
+  expect(screen.getByText('Manual')).toBeInTheDocument();
 });

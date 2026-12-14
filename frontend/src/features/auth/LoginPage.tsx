@@ -36,7 +36,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const accessToken = useAuthStore((s) => s.accessToken);
-  // 未启用任何连接的部署（或接口失败）保持原样：只展示本地账号登录。
+  // Deployments with no connections enabled (or when the API fails) stay as-is: only local account sign-in is shown.
   const providersQuery = useQuery({
     queryKey: SSO_PROVIDERS_QUERY_KEY,
     queryFn: fetchSsoProviders,
@@ -51,7 +51,7 @@ export function LoginPage() {
   const registrationEnabled = configQuery.data?.registrationEnabled ?? true;
   const defaultProviderId = configQuery.data?.defaultProviderId ?? null;
   const returnTarget = currentReturnTarget((location.state as { from?: unknown } | null)?.from);
-  // 仅 local=1 明确要求本地登录；local=0 或空值仍按默认连接自动发起。
+  // Only local=1 explicitly requests local sign-in; local=0 or an empty value still auto-starts the default connection.
   const localRequested = new URLSearchParams(location.search).get('local') === '1';
   const defaultProvider = defaultProviderId == null
     ? null
@@ -76,12 +76,12 @@ export function LoginPage() {
         navigate('/email-verification', { replace: true });
         return;
       }
-      // 只恢复站内安全路径；原空间不可用时退回空间选择页。
+      // Only restore safe in-app paths; fall back to the workspace selection page when the original workspace is unavailable.
       navigate(await resolvePostLoginNavigation((location.state as { from?: unknown } | null)?.from), {
         replace: true,
       });
     } catch (e) {
-      // 正确凭据但账号待审：弹窗展示审核提示与管理员联系方式；错误凭据保持原错误提示。
+      // Correct credentials but account pending review: show a dialog with the review hint and administrator contacts; wrong credentials keep the original error message.
       if (e instanceof ApiError && e.code === ErrorCodes.USER_REGISTRATION_PENDING_REVIEW) {
         setPendingContacts(readAdministratorContacts(e.data));
       } else if (e instanceof ApiError) {

@@ -1,5 +1,5 @@
--- H2 版分类建表语句，镜像 docs/migration/V068__skill_category.sql 的列与唯一键
--- （uk_tenant_parent_name / uk_tenant_asset），仅用于 DAO 层回归测试。
+-- H2 version of the category table-creation statements, mirroring the columns and unique keys of docs/migration/V068__skill_category.sql
+-- (uk_tenant_parent_name / uk_tenant_asset), used only for DAO-layer regression tests.
 CREATE TABLE IF NOT EXISTS asset_category (
     id           BIGINT        NOT NULL AUTO_INCREMENT,
     tenant_id    BIGINT        NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS asset_category (
     CONSTRAINT uk_tenant_parent_name UNIQUE (tenant_id, parent_id, name)
 );
 
--- 与线上一致：自增从 10000 起步
+-- Same as production: auto-increment starts at 10000
 ALTER TABLE asset_category ALTER COLUMN id RESTART WITH 10000;
 
 CREATE TABLE IF NOT EXISTS asset_category_ref (

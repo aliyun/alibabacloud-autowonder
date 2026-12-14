@@ -20,8 +20,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 连接注册表：既是登录/绑定流程读取连接配置的唯一入口（含密钥解密），
- * 也是平台管理员的配置 CRUD 入口。协议分支只存在于适配器，本类不识别厂商。
+ * Connection registry: both the single entry for login/binding flows to read connection configuration
+ * (including secret decryption) and the configuration CRUD entry for platform administrators.
+ * Protocol branches exist only in the adapters; this class does not recognize vendors.
  */
 @Service
 public class FederationRegistryService {
@@ -62,7 +63,7 @@ public class FederationRegistryService {
                 "no adapter registered for protocol " + protocol);
     }
 
-    /** 登录页入口列表：只返回「连接启用且所属 IdP 也启用」的连接。 */
+    /** Login page entry list: returns only connections that are enabled and whose owning IdP is also enabled. */
     public List<SsoProviderVO> listLoginProviders() {
         Map<Long, FederationIdpDO> idps = new HashMap<>();
         for (FederationIdpDO idp : idpDao.listAll()) {
@@ -84,7 +85,7 @@ public class FederationRegistryService {
         return providers;
     }
 
-    /** 登录/回调入口：连接或其 IdP 任一未启用都按「不存在」处理，避免探测配置状态。 */
+    /** Login/callback entry: if either the connection or its IdP is not enabled, treat it as "not found" to avoid probing configuration state. */
     public FederationConnectionDO requireEnabledConnection(Long providerId) {
         FederationConnectionDO connection = requireEnabledConnectionState(providerId);
         if (connection.getClientSecret() != null) {
@@ -94,8 +95,9 @@ public class FederationRegistryService {
     }
 
     /**
-     * 仅校验连接与所属 IdP 的启用态，返回未解密的原始行。
-     * 供会话换发等不需要 IdP 凭证的步骤复检：停用后未完成的登录/绑定立即失效。
+     * Only checks the enabled state of the connection and its owning IdP, returning the raw undecrypted row.
+     * For re-checks by steps that do not need IdP credentials, such as session exchange: after disabling,
+     * unfinished logins/bindings expire immediately.
      */
     public FederationConnectionDO requireEnabledConnectionState(Long providerId) {
         FederationConnectionDO connection = requireConnectionRow(providerId);
@@ -107,7 +109,7 @@ public class FederationRegistryService {
         return connection;
     }
 
-    /** 适配器入口：不做启用态校验，解密密钥供协议校验使用。 */
+    /** Adapter entry: no enabled-state check; decrypts the secret for protocol verification. */
     public FederationConnectionDO requireConnection(Long providerId) {
         FederationConnectionDO connection = requireConnectionRow(providerId);
         if (connection.getClientSecret() != null) {
@@ -116,11 +118,11 @@ public class FederationRegistryService {
         return connection;
     }
 
-    /** 读取原始行：clientSecret 保持密文，由调用方决定是否解密，避免回写时把明文落库。 */
+    /** Reads the raw row: clientSecret stays ciphertext and the caller decides whether to decrypt, avoiding persisting plaintext on write-back. */
     private FederationConnectionDO requireConnectionRow(Long providerId) {
         if (providerId == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "federation.provider_required", null,
-                    "providerId 不能为空");
+                    "providerId must not be null");
         }
         FederationConnectionDO connection = connectionDao.findById(providerId);
         if (connection == null) {
@@ -183,8 +185,9 @@ public class FederationRegistryService {
     }
 
     /**
-     * 普通用户可读的 SSO 概览：白名单字段投影，只含名称/协议/启用态与「是否已配置密钥」，
-     * 不回显端点、证书、声明映射、客户端 ID、密钥掩码等管理面信息。
+     * SSO overview readable by regular users: a whitelisted field projection containing only
+     * name/protocol/enabled state and "whether a secret is configured"; it never echoes admin-surface
+     * information such as endpoints, certificates, claim mappings, client IDs, or secret masks.
      */
     public FederationOverviewVO overview() {
         Map<Long, FederationIdpDO> idps = new HashMap<>();
@@ -221,7 +224,7 @@ public class FederationRegistryService {
     public FederationConnectionVO createConnection(CreateConnectionRequest request) {
         if (request == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "federation.provider_required", null,
-                    "请求不能为空");
+                    "Request is required");
         }
         FederationIdpDO idp = requireIdp(request.getIdpId());
         FederationProtocol protocol = parseProtocol(request.getProtocol());
@@ -241,7 +244,7 @@ public class FederationRegistryService {
         connection.setSubjectClaim(trimToNull(request.getSubjectClaim()));
         connection.setNameClaim(trimToNull(request.getNameClaim()));
         connection.setEmailClaim(trimToNull(request.getEmailClaim()));
-        // 新连接默认跟随用户标识声明；既有连接行不会被重写，升级后仍保持原映射或随机用户名行为。
+        // New connections default to following the user identifier claim; existing connection rows are not rewritten, so after upgrade they keep the original mapping or random-username behavior.
         String usernameClaim = requireClaimName(request.getUsernameClaim());
         connection.setUsernameClaim(usernameClaim == null
                 ? defaultUsernameClaim(protocol, connection.getSubjectClaim())
@@ -258,7 +261,7 @@ public class FederationRegistryService {
         if (Boolean.TRUE.equals(request.getDefaultLogin())) {
             if (!Integer.valueOf(ENABLED).equals(connection.getEnabled())) {
                 throw paramInvalid("federation.default_login_requires_enabled",
-                        "默认登录连接及其身份提供方必须处于启用状态");
+                        "The default sign-in method and its identity provider must both be enabled");
             }
             authConfigService.setDefaultProvider(connection.getId());
         }
@@ -267,7 +270,7 @@ public class FederationRegistryService {
 
     @Transactional
     public FederationConnectionVO updateConnection(Long id, UpdateConnectionRequest request) {
-        // 必须读原始密文行：若先解密再由 update 回写，未改密钥的更新会把明文落库。
+        // Must read the raw ciphertext row: if we decrypt first and then write back via update, an update that does not change the secret would persist plaintext.
         FederationConnectionDO connection = requireConnectionRow(id);
         Long defaultProviderId = authConfigService.defaultProviderId();
         if (request == null) {
@@ -310,16 +313,16 @@ public class FederationRegistryService {
         requireCompleteConfig(connection, parseProtocol(connection.getProtocol()));
         boolean wasDefault = id.equals(defaultProviderId);
         boolean wantsDefault = Boolean.TRUE.equals(request.getDefaultLogin());
-        // 已生效的默认连接允许随连接一起停用并保留引用；只有「新设为默认」才要求启用态。
+        // An already-effective default connection may be disabled along with the connection and keep the reference; only "newly set as default" requires the enabled state.
         if (wantsDefault && !wasDefault && !Integer.valueOf(ENABLED).equals(connection.getEnabled())) {
             throw paramInvalid("federation.default_login_requires_enabled",
-                    "默认登录连接及其身份提供方必须处于启用状态");
+                    "The default sign-in method and its identity provider must both be enabled");
         }
         connectionDao.update(connection);
         if (Boolean.FALSE.equals(request.getDefaultLogin())) {
             authConfigService.clearDefaultProviderIfMatches(id);
         } else if (wantsDefault && !wasDefault) {
-            // 已是默认连接时保持原引用：允许随连接停用而保留，重新启用后恢复自动发起。
+            // When already the default connection, keep the original reference: it may remain while the connection is disabled, and auto-start resumes after re-enabling.
             authConfigService.setDefaultProvider(id);
         }
         return toConnectionVO(connectionDao.findById(id), idpDao.findById(connection.getIdpId()),
@@ -333,39 +336,39 @@ public class FederationRegistryService {
             throw new BizException(ErrorCode.FEDERATION_CONNECTION_IN_USE);
         }
         connectionDao.deleteById(id);
-        // 删除默认连接后清除引用，避免平台配置指向不存在的连接。
+        // Clear the reference after deleting the default connection so the platform config does not point to a nonexistent connection.
         authConfigService.clearDefaultProviderIfMatches(id);
     }
 
-    // 连接级校验：按协议要求必填项，缺一不可，避免把半配置连接暴露到登录页。
+    // Connection-level validation: required fields per protocol, none may be missing, to avoid exposing half-configured connections on the login page.
     private void requireCompleteConfig(FederationConnectionDO connection, FederationProtocol protocol) {
         if (connection.getIssuer() == null || connection.getIssuer().isBlank()) {
-            throw paramInvalid("federation.issuer_required", "issuer 不能为空");
+            throw paramInvalid("federation.issuer_required", "issuer must not be blank");
         }
-        // 按用户名绑定必须能取到用户名映射；否则开关永远不生效，属于不可解释的半配置。
+        // Binding by username must be able to obtain a username mapping; otherwise the switch never takes effect, which is an unexplainable half-configuration.
         if (Integer.valueOf(1).equals(connection.getBindExistingByUsername())
                 && (connection.getUsernameClaim() == null || connection.getUsernameClaim().isBlank())) {
             throw paramInvalid("federation.bind_existing_requires_username_claim",
-                    "同名账号自动绑定需要同时配置用户名声明");
+                    "Auto-binding accounts with the same username also requires a username claim to be configured");
         }
         if (protocol == FederationProtocol.SAML2) {
             if (connection.getSamlSsoUrl() == null || connection.getSamlSsoUrl().isBlank()
                     || connection.getSamlCert() == null || connection.getSamlCert().isBlank()) {
-                throw paramInvalid("federation.saml_config_required", "SAML 连接缺少 SSO 地址或签名证书");
+                throw paramInvalid("federation.saml_config_required", "SAML connection is missing the SSO URL or the signing certificate");
             }
         } else if (protocol == FederationProtocol.OIDC) {
             if (connection.getOidcAuthorizeUrl() == null || connection.getOidcAuthorizeUrl().isBlank()
                     || connection.getOidcTokenUrl() == null || connection.getOidcTokenUrl().isBlank()
                     || connection.getOidcJwksUrl() == null || connection.getOidcJwksUrl().isBlank()
                     || connection.getClientId() == null || connection.getClientId().isBlank()) {
-                throw paramInvalid("federation.oidc_config_required", "OIDC 连接缺少必需端点或客户端 ID");
+                throw paramInvalid("federation.oidc_config_required", "OIDC connection is missing required endpoints or the client ID");
             }
         }
     }
 
     private String requireClientSecret(String clientSecret, FederationProtocol protocol) {
         if (protocol == FederationProtocol.OIDC && (clientSecret == null || clientSecret.isBlank())) {
-            throw paramInvalid("federation.client_secret_required", "OIDC 连接必须提供客户端密钥");
+            throw paramInvalid("federation.client_secret_required", "OIDC connections require a client secret");
         }
         return clientSecret == null ? null : trimToNull(clientSecret);
     }
@@ -373,14 +376,14 @@ public class FederationRegistryService {
     private FederationProtocol parseProtocol(String value) {
         FederationProtocol protocol = FederationProtocol.parse(value);
         if (protocol == null) {
-            throw paramInvalid("federation.protocol_invalid", "不支持的联合登录协议: " + value);
+            throw paramInvalid("federation.protocol_invalid", "Unsupported federation protocol: " + value);
         }
         return protocol;
     }
 
     private FederationIdpDO requireIdp(Long id) {
         if (id == null) {
-            throw paramInvalid("federation.idp_required", "idpId 不能为空");
+            throw paramInvalid("federation.idp_required", "idpId must not be null");
         }
         FederationIdpDO idp = idpDao.findById(id);
         if (idp == null) {
@@ -401,11 +404,11 @@ public class FederationRegistryService {
     private String requireName(String name, String messageKey) {
         String value = trimToNull(name);
         if (value == null) {
-            throw paramInvalid(messageKey, "名称不能为空");
+            throw paramInvalid(messageKey, "Name is required");
         }
         if (value.length() > MAX_NAME_LENGTH) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "federation.name_too_long",
-                    new Object[]{MAX_NAME_LENGTH}, "名称不能超过 " + MAX_NAME_LENGTH + " 个字符");
+                    new Object[]{MAX_NAME_LENGTH}, "Name must not exceed " + MAX_NAME_LENGTH + " characters");
         }
         return value;
     }
@@ -423,9 +426,10 @@ public class FederationRegistryService {
     }
 
     /**
-     * 新连接的用户名默认来源：跟随用户标识声明。SAML 取 subjectClaim（缺省 NameID），
-     * OIDC 取单一 subjectClaim（缺省或组合式 subject 如 tid:oid 时回退到 sub）。
-     * 仅创建时生效；更新时留空仍表示沿用原有随机用户名行为。
+     * Default username source for new connections: follows the user identifier claim. SAML takes
+     * subjectClaim (NameID by default); OIDC takes a single subjectClaim (falls back to sub when absent
+     * or a composite subject such as tid:oid). Only applies at creation; leaving it empty on update
+     * still means keeping the original random-username behavior.
      */
     private static String defaultUsernameClaim(FederationProtocol protocol, String subjectClaim) {
         String claim = trimToNull(subjectClaim);
@@ -439,7 +443,7 @@ public class FederationRegistryService {
         String trimmed = trimToNull(value);
         if (trimmed != null && trimmed.length() > MAX_CLAIM_LENGTH) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "federation.claim_name_too_long",
-                    new Object[]{MAX_CLAIM_LENGTH}, "属性名不能超过 " + MAX_CLAIM_LENGTH + " 个字符");
+                    new Object[]{MAX_CLAIM_LENGTH}, "Attribute name must not exceed " + MAX_CLAIM_LENGTH + " characters");
         }
         return trimmed;
     }

@@ -151,8 +151,8 @@ export async function addStep(sdlcId: SdlcId, data: CreateStepParams): Promise<S
   return resp.data;
 }
 
-// 更新是 PATCH 语义：未携带的字段后端保留原值，传空串才会清空可空字段。
-// 顺序由 reorderSteps 维护，因此这里不含 stepOrder。
+// Update uses PATCH semantics: the backend keeps the current value of any omitted field; only an empty string clears a nullable field.
+// Ordering is maintained by reorderSteps, so stepOrder is not part of this payload.
 export interface UpdateStepParams {
   name?: string;
   kind?: string;

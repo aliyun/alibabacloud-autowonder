@@ -7,9 +7,9 @@ import lombok.Setter;
 @Setter
 public class DuplicateCheckRequest {
     private String title;
-    /** 编辑场景排除自身；新建或草稿不传。 */
+    /** Exclude self in edit scenarios; not sent for create or draft. */
     private Long excludeWorkitemId;
-    /** 前端表单会话标识，用于同一表单内请求去重。 */
+    /** Frontend form session identifier, used to deduplicate requests within the same form. */
     private String formRequestId;
     private Integer page;
     private Integer size;

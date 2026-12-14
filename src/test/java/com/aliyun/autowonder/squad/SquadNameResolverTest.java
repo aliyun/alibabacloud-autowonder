@@ -71,13 +71,13 @@ class SquadNameResolverTest {
                 member(42L, 902L),
                 member(43L, 903L)));
         when(squadDao.listByIds(any())).thenReturn(List.of(
-                squad(850L, "旧小队"), squad(900L, "当前小队"), squad(902L, "其他小队")));
+                squad(850L, "Old squad"), squad(900L, "Current squad"), squad(902L, "Other squad")));
 
         Map<Long, SquadNameResolver.SquadLabel> labels =
                 resolver.resolve(7L, List.of(41L, 42L, 43L, 44L), 900L);
 
-        assertEquals(new SquadNameResolver.SquadLabel("当前小队", true), labels.get(41L));
-        assertEquals(new SquadNameResolver.SquadLabel("其他小队", false), labels.get(42L));
+        assertEquals(new SquadNameResolver.SquadLabel("Current squad", true), labels.get(41L));
+        assertEquals(new SquadNameResolver.SquadLabel("Other squad", false), labels.get(42L));
         assertEquals(new SquadNameResolver.SquadLabel(null, false), labels.get(43L));
         assertFalse(labels.containsKey(44L));
     }
@@ -85,13 +85,13 @@ class SquadNameResolverTest {
     @Test
     void ignoresNullAgentIdsFromCallers() {
         when(squadMemberDao.listByAgentIds(eq(7L), any())).thenReturn(List.of(member(41L, 900L)));
-        when(squadDao.listByIds(any())).thenReturn(List.of(squad(900L, "当前小队")));
+        when(squadDao.listByIds(any())).thenReturn(List.of(squad(900L, "Current squad")));
 
         Map<Long, SquadNameResolver.SquadLabel> labels =
                 resolver.resolve(7L, new ArrayList<>(Arrays.asList(41L, null)), 900L);
 
         assertEquals(1, labels.size());
-        assertEquals("当前小队", labels.get(41L).squadName());
+        assertEquals("Current squad", labels.get(41L).squadName());
         assertTrue(labels.get(41L).currentSquad());
         assertNull(labels.get(null));
     }

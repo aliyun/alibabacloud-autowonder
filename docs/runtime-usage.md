@@ -1,84 +1,84 @@
-# Runtime Usage — AutoWonder 客户端运行时使用指南
+# Runtime Usage — AutoWonder client runtime guide
 
-AutoWonder 客户端运行时（Runtime）运行在执行机上，负责连接平台、领取任务并调用本机的 Qoder CLI 或 Qoder CLI CN。Runtime 从 `0.3.33` 起通过 [`@alicloud/autowonder`](https://www.npmjs.com/package/@alicloud/autowonder) 分发，更早的固定版本使用 `autowonder` 包。安装后的命令仍叫 `autowonder`。
+The AutoWonder client runtime (Runtime) runs on the execution machine, connecting to the platform, claiming tasks, and invoking the local Qoder CLI or Qoder CLI CN. Since `0.3.33` the Runtime is distributed via [`@alicloud/autowonder`](https://www.npmjs.com/package/@alicloud/autowonder); earlier pinned versions use the `autowonder` package. The installed command is still called `autowonder`.
 
-## 1. 环境要求
+## 1. Environment requirements
 
-| 项 | 要求 |
+| Item | Requirement |
 |---|---|
-| Node.js 和 npm | 执行 Qoder 系列任务需要 Node.js 20 或更高版本。通过 `npx` 启动时需要 npm。 |
-| Agent CLI | 在执行机上安装并登录与执行器配置匹配的 Qoder CLI 或 Qoder CLI CN。 |
-| 网络 | 执行机可以访问 npm 仓库及平台的 WebSocket 端点。 |
+| Node.js and npm | Qoder-family tasks require Node.js 20 or later. npm is needed when launching via `npx`. |
+| Agent CLI | Install and sign in to the Qoder CLI or Qoder CLI CN matching the executor configuration on the execution machine. |
+| Network | The execution machine can reach the npm registry and the platform's WebSocket endpoint. |
 
-## 2. 接入平台执行器
+## 2. Connecting a platform executor
 
-1. 管理员在「执行器管理」打开目标执行器的「启动命令」。新建执行器时，选择与执行机匹配的 Qoder CLI 或 Qoder CLI CN。
-2. 选择执行机的系统（macOS / Linux 或 Windows），点击「复制启动命令」。平台会填入连接地址、执行器令牌及启动参数，并按执行器固定版本或部署推荐版本选择 npm 包和精确版本。
-3. 在执行机的终端粘贴并执行完整命令。Windows 使用 PowerShell。保持进程运行，并在平台确认执行器已上线。
+1. An administrator opens the target executor's "Startup command" under "Executor management". When creating an executor, choose the Qoder CLI or Qoder CLI CN that matches the execution machine.
+2. Select the execution machine's system (macOS / Linux or Windows) and click "Copy startup command". The platform fills in the connection address, executor token, and launch parameters, and selects the npm package and exact version from the executor's pinned version or the deployment's recommended version.
+3. Paste and run the full command in the execution machine's terminal. Windows uses PowerShell. Keep the process running and confirm on the platform that the executor is online.
 
-## 3. 命令与常用参数
+## 3. Commands and common parameters
 
-下表使用已安装的 `autowonder` 可执行文件语法。平台接入和工单附件操作可分别使用平台和 MCP 返回的命令。
+The table below uses the installed `autowonder` executable syntax. Platform connection and work item attachment operations can use the commands returned by the platform and MCP respectively.
 
-| 命令 | 说明 |
+| Command | Description |
 |---|---|
-| `autowonder connect` | 前台连接平台。使用上节复制的完整命令。 |
-| `autowonder start [--provider qoder]` | 在本地模式下后台启动 daemon。 |
-| `autowonder stop` | 停止后台 daemon。 |
-| `autowonder status` | 查看 daemon 状态与健康信息。 |
-| `autowonder dispatch <assignment.json>` | 在本地模式下提交任务。 |
-| `autowonder install [--force]` | 安装或更新 daemon 二进制并启动。 |
-| `autowonder workitem upload` | 上传本地附件。使用 MCP 返回的带上传凭据的命令。 |
-| `autowonder workitem download` | 下载工单附件。使用 MCP 返回的带下载凭据的命令。 |
+| `autowonder connect` | Connects to the platform in the foreground. Use the full command copied in the previous section. |
+| `autowonder start [--provider qoder]` | Starts the daemon in the background in local mode. |
+| `autowonder stop` | Stops the background daemon. |
+| `autowonder status` | Shows daemon status and health information. |
+| `autowonder dispatch <assignment.json>` | Submits a task in local mode. |
+| `autowonder install [--force]` | Installs or updates the daemon binary and starts it. |
+| `autowonder workitem upload` | Uploads local attachments. Use the command with upload credentials returned by MCP. |
+| `autowonder workitem download` | Downloads work item attachments. Use the command with download credentials returned by MCP. |
 
-### 常用启动参数
+### Common launch parameters
 
-| 参数 | 说明 |
+| Parameter | Description |
 |---|---|
-| `--provider <name>` | `qoder` 或 `qodercn`。使用 Qoder CLI CN 时显式指定 `qodercn`。 |
-| `--max-tasks <n>` | 执行器的最大并发任务数。平台可配置 1–10，默认传入 5。直接运行 `connect` 时省略该参数，CLI 默认使用 10。 |
-| `--workspace-root <path>` | 任务的工作区根目录。`connect` 未指定时使用 `~/autowonder_workspaces_<provider>_<executor-id>`。 |
-| `--model` / `--reasoning-effort` | 设置模型和推理强度，按执行器的模型配置填写。 |
-| `--context-window <n>` | 上下文窗口，可选 `1000000`、`400000`、`260000`。 |
-| `--memory-mode <mode>` | `platform`（默认）、`provider-local` 或 `none`。 |
-| `--name <name>` | Runtime 名称，默认由 provider 和执行器 ID 组成。 |
-| `--debug` | 将 daemon 与 Agent 活动输出到控制台和日志，用于排障。 |
+| `--provider <name>` | `qoder` or `qodercn`. Specify `qodercn` explicitly when using Qoder CLI CN. |
+| `--max-tasks <n>` | The executor's maximum concurrent tasks. The platform can configure 1–10 and passes 5 by default. When running `connect` directly, omit this parameter; the CLI defaults to 10. |
+| `--workspace-root <path>` | The tasks' workspace root directory. When `connect` does not specify one, `~/autowonder_workspaces_<provider>_<executor-id>` is used. |
+| `--model` / `--reasoning-effort` | Set the model and reasoning effort according to the executor's model configuration. |
+| `--context-window <n>` | Context window; one of `1000000`, `400000`, `260000`. |
+| `--memory-mode <mode>` | `platform` (default), `provider-local`, or `none`. |
+| `--name <name>` | Runtime name; defaults to a combination of provider and executor ID. |
+| `--debug` | Outputs daemon and agent activity to the console and logs for troubleshooting. |
 
-## 4. 典型用法
+## 4. Typical usage
 
-### 4.1 连接服务端（执行机常驻）
+### 4.1 Connecting to the server (resident execution machine)
 
-按[接入平台执行器](#2-接入平台执行器)的步骤复制并运行命令。启动配置或部署推荐版本更新后，可在同一入口重新复制。
+Follow the steps in [Connecting a platform executor](#2-connecting-a-platform-executor) to copy and run the command. After the launch configuration or deployment-recommended version updates, copy again from the same entry point.
 
-### 4.2 本地模式（手工提交任务）
+### 4.2 Local mode (submitting tasks manually)
 
-如果已经安装所需版本，直接运行上表的 `autowonder` 命令。通过 `npx` 运行时，为这一组操作指定同一个已发布的精确版本。如果需要和某个部署一致，可从该平台生成的启动命令读取包名和版本。以下 Bash 示例适用于 `0.3.33` 及以上，提示输入时填写完整版本号。
+If the required version is already installed, run the `autowonder` commands from the table above directly. When running via `npx`, specify the same published exact version for this group of operations. To match a particular deployment, read the package name and version from the launch command that platform generates. The Bash example below applies to `0.3.33` and later; enter the full version number at the prompt.
 
 ```bash
-read -r -p '请输入 Runtime 版本号 ' runtime_version && (
-  runtime_package="@alicloud/autowonder@${runtime_version:?请指定 Runtime 版本}"
+read -r -p 'Enter the Runtime version ' runtime_version && (
+  runtime_package="@alicloud/autowonder@${runtime_version:?Specify the Runtime version}"
   npx -y "$runtime_package" start &&
     npx -y "$runtime_package" dispatch ./assignment.json &&
     npx -y "$runtime_package" status
 )
 ```
 
-### 4.3 指定 workspace 目录（如 Windows 非 C 盘）
+### 4.3 Specifying the workspace directory (e.g. a non-C drive on Windows)
 
-在「启动命令」中打开「编辑完整命令」，添加或修改 `--workspace-root` 并保存。例如，编辑时可添加 `--workspace-root 'D:\autowonder'`。返回启动命令面板，选择目标系统后重新复制。平台会生成适合该系统的完整命令。更多配置操作见[执行器重启指南](executor-restart-controls.md#编辑并在线应用完整启动命令)。
+Open "Edit full command" in "Startup command", add or modify `--workspace-root`, and save. For example, add `--workspace-root 'D:\autowonder'` while editing. Return to the startup command panel, select the target system, and copy again. The platform generates the full command suited to that system. For more configuration operations see the [executor restart guide](executor-restart-controls.md#edit-and-apply-the-full-launch-command-online).
 
-### 4.4 上传需求/设计文档到工单
+### 4.4 Uploading requirement/design documents to a work item
 
-1. 在已配置 AutoWonder MCP 的客户端调用 `autowonder.workitem_cli_upload_token`，将工单 ID 传给 `id`。返回的 POSIX 和 PowerShell 命令使用部署推荐的 Runtime 版本，并设置有效期为 30 分钟的 `AUTOWONDER_UPLOAD_TOKEN`。
-2. 选取与终端匹配的命令，将 `--file` 占位符换成本地路径。如需上传多个文件，每个文件各传一个 `--file` 参数。运行完可用 `autowonder.list_workitem_documents` 确认附件已上传。
+1. In a client with AutoWonder MCP configured, call `autowonder.workitem_cli_upload_token`, passing the work item ID as `id`. The returned POSIX and PowerShell commands use the deployment-recommended Runtime version and set an `AUTOWONDER_UPLOAD_TOKEN` valid for 30 minutes.
+2. Pick the command matching your terminal and replace the `--file` placeholder with a local path. To upload multiple files, pass one `--file` parameter per file. After running, use `autowonder.list_workitem_documents` to confirm the attachments were uploaded.
 
-下载时，用同一个工单 ID 调用 `autowonder.workitem_cli_download_token`，在返回的命令中填写 `--output-dir`。用 `--file` 选择附件，或移除该参数以下载全部附件。
+For downloads, call `autowonder.workitem_cli_download_token` with the same work item ID and fill in `--output-dir` in the returned command. Use `--file` to select an attachment, or remove the parameter to download all attachments.
 
-## 5. 常见问题
+## 5. FAQ
 
-### Q1. Windows 执行任务时报 `symlink ... A required privilege is not held by the client`
+### Q1. Windows task execution reports `symlink ... A required privilege is not held by the client`
 
-这个错误可能出现在 Runtime 将仓库投影到工作区时。
+This error can occur when the Runtime projects repositories into the workspace.
 
 ```
 execute dispatch: project repo XXX into workspace: symlink
@@ -86,28 +86,28 @@ C:\...\repos\XXX → ...\workspace\repos\XXX:
 A required privilege is not held by the client.
 ```
 
-Windows 创建目录符号链接需要相应权限。先使用平台推荐的 Runtime 版本重新复制启动命令。新版 Runtime 可用 NTFS junction 完成仓库投影，普通用户也能创建。需要将工作区移到其他盘时，按第 4.3 节设置 `--workspace-root`。
+Creating directory symbolic links on Windows requires the corresponding privilege. First re-copy the startup command with the platform-recommended Runtime version. Newer Runtimes can project repositories using NTFS junctions, which ordinary users can create. To move the workspace to another drive, set `--workspace-root` per section 4.3.
 
-### Q2. 如何设置自定义工作区目录？
+### Q2. How do I set a custom workspace directory?
 
-按第 4.3 节设置 `--workspace-root`。省略该参数时，`connect` 默认使用用户主目录下的 `autowonder_workspaces_<provider>_<executor-id>`。
+Set `--workspace-root` per section 4.3. When the parameter is omitted, `connect` defaults to `autowonder_workspaces_<provider>_<executor-id>` under the user's home directory.
 
-### Q3. 启动时报 `No agent CLI detected`
+### Q3. Startup reports `No agent CLI detected`
 
-确认执行机的终端能找到所选的 Qoder CLI 或 Qoder CLI CN，再运行对应的启动命令。手工启动 Qoder CLI CN 时显式设置 `--provider qodercn`。
+Confirm the execution machine's terminal can find the selected Qoder CLI or Qoder CLI CN, then run the corresponding startup command. When starting Qoder CLI CN manually, set `--provider qodercn` explicitly.
 
-### Q4. 使用 Qoder 系列客户端时报 Node.js 版本错误
+### Q4. Node.js version error with Qoder-family clients
 
-将执行机的 Node.js 升级到 20 或更高版本后重新运行启动命令。
+Upgrade the execution machine's Node.js to 20 or later, then re-run the startup command.
 
-### Q5. 启动参数被拒绝
+### Q5. Launch parameters rejected
 
-按第 3 节核对参数和取值。如果是平台执行器，核对启动配置后重新复制命令。
+Check the parameters and values against section 3. For a platform executor, verify the launch configuration and copy the command again.
 
-### Q6. 如何查看任务执行的详细日志？
+### Q6. How do I view detailed task execution logs?
 
-在启动命令面板复制 debug 模式命令，运行后查看控制台与日志文件。排查结束后恢复普通启动命令。
+Copy the debug-mode command from the startup command panel, run it, and inspect the console and log files. Restore the normal startup command after troubleshooting.
 
-## 6. 参考
+## 6. References
 
-- [社区版 Runtime 配置](community/runtime-configuration.md)
+- [Community Runtime configuration](community/runtime-configuration.md)

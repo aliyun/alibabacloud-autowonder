@@ -49,7 +49,7 @@ class DebugLogReconciliationTaskTest {
         new DebugLogReconciliationTask(service, redis).reconcile();
 
         verifyNoInteractions(service);
-        // M1（WorkitemScheduledStartScannerTest 先例）：没拿到锁就不得释放别人的锁。
+        // M1 (WorkitemScheduledStartScannerTest precedent): without acquiring the lock, never release someone else's lock.
         verify(redis, never()).releaseLock(anyString(), anyString());
     }
 
@@ -62,7 +62,7 @@ class DebugLogReconciliationTaskTest {
         new DebugLogReconciliationTask(service, redis).reconcile();
 
         verify(service).reconcilePendingOnce();
-        // M1：捕获 acquire 的 owner token，release 必须以同一 token 释放（防误删他人锁）。
+        // M1: capture the owner token from acquire; release must use the same token (prevents deleting someone else's lock by mistake).
         ArgumentCaptor<String> owner = ArgumentCaptor.forClass(String.class);
         verify(redis).tryAcquireLock(eq(LOCK_KEY), owner.capture(), eq(LOCK_TTL_MS));
         verify(redis).releaseLock(LOCK_KEY, owner.getValue());
@@ -83,9 +83,10 @@ class DebugLogReconciliationTaskTest {
     }
 
     /**
-     * I1 端到端钉住 sweep 日志行：定时任务持锁跑一轮真实 {@code reconcilePendingOnce}，
-     * scanned=0 的空扫也必须留下 idle 心跳（运维需要「任务确实跑过」的证据，
-     * DispatchCompensationTask 无条件汇总先例）；storage 不被触碰。
+     * I1 end-to-end pin of the sweep log line: the scheduled task runs one real
+     * {@code reconcilePendingOnce} round under the lock; even an empty sweep with scanned=0 must
+     * leave an idle heartbeat (operations needs evidence that "the task really ran", following the
+     * DispatchCompensationTask unconditional summary precedent); storage is not touched.
      */
     @Test
     void scheduledRunLogsSweepHeartbeatEvenWhenIdle() {
@@ -111,7 +112,7 @@ class DebugLogReconciliationTaskTest {
         verifyNoInteractions(storage);
     }
 
-    /** 仿 {@code DebugLogServiceReconcileTest} 的 log4j2 捕获器：收 DebugLogService 的 INFO。 */
+    /** Modeled on the log4j2 capturer in {@code DebugLogServiceReconcileTest}: collects DebugLogService INFO lines. */
     private static List<String> captureServiceInfos(Runnable action) {
         Logger logger = (Logger) LogManager.getLogger(DebugLogService.class);
         Level previousLevel = logger.getLevel();

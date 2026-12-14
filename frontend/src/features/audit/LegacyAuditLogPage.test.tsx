@@ -22,7 +22,7 @@ describe('LegacyAuditLogPage', () => {
       http.get('/api/audit-logs', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: [{ id: 1, module: 'DISPATCH', action: 'RUNTIME_EVENT', actorId: 10, actorType: 'AGENT', actorName: 'auto-dev', targetType: 'dispatch', targetId: '42', detail: null, detailJson: '{"triggerType":"EVENT","triggerSource":"runtime.progress","eventType":"step.started","stepName":"编码实现","message":"开始实现"}', gmtCreate: '2026-07-01T10:00:00Z' }],
+          data: [{ id: 1, module: 'DISPATCH', action: 'RUNTIME_EVENT', actorId: 10, actorType: 'AGENT', actorName: 'auto-dev', targetType: 'dispatch', targetId: '42', detail: null, detailJson: '{"triggerType":"EVENT","triggerSource":"runtime.progress","eventType":"step.started","stepName":"Code implementation","message":"Start implementation"}', gmtCreate: '2026-07-01T10:00:00Z' }],
         });
       }),
       http.get('/api/audit-logs/count', () => {
@@ -32,9 +32,9 @@ describe('LegacyAuditLogPage', () => {
       }),
     );
     renderPage();
-    expect(await screen.findByText('auto-dev (数字员工)')).toBeInTheDocument();
-    expect(screen.getByText('运行事件')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '详情' }));
+    expect(await screen.findByText('auto-dev (Agent)')).toBeInTheDocument();
+    expect(screen.getByText('Runtime event')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
     expect(screen.getByText('EVENT / runtime.progress')).toBeInTheDocument();
     expect(screen.getByText('step.started')).toBeInTheDocument();
 
@@ -53,7 +53,7 @@ describe('LegacyAuditLogPage', () => {
                 id: 14474,
                 actorId: 10000,
                 actorType: 'HUMAN',
-                actorName: '蔡何',
+                actorName: 'Cai He',
                 module: 'WORKSPACES',
                 action: 'CREATE_WORKSPACES_ID_SWITCH',
                 targetType: 'workspaces',
@@ -92,24 +92,24 @@ describe('LegacyAuditLogPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('蔡何 (人工)')).toBeInTheDocument();
+    expect(await screen.findByText('Cai He (Human)')).toBeInTheDocument();
     expect(screen.getByText('CREATE_WORKSPACES_ID_SWITCH')).toBeInTheDocument();
-    expect(screen.getByText('lazy (人工)')).toBeInTheDocument();
+    expect(screen.getByText('lazy (Human)')).toBeInTheDocument();
     expect(screen.getByText('CREATE_WORKITEMS_ID_TRANSITION')).toBeInTheDocument();
     expect(screen.queryByText('ACTIVE / USER_CLICK')).not.toBeInTheDocument();
-    expect(screen.getByText('共 2 条')).toBeInTheDocument();
+    expect(screen.getByText('2 records')).toBeInTheDocument();
   });
 
   it('renders rows when detailJson embeds a big integer', async () => {
     // Real audit payload: detailJson is a string whose JSON contains a 19-digit checkpointSeq.
     // The shared client big-int guard must not corrupt digits inside string values.
     const detailJson =
-      '{"provider":"codex","checkpointSeq":1784292150410807000,"triggerType":"EVENT","triggerSource":"DAEMON_CALLBACK","eventType":"daemon.checkpoint","message":"上传检查点"}';
+      '{"provider":"codex","checkpointSeq":1784292150410807000,"triggerType":"EVENT","triggerSource":"DAEMON_CALLBACK","eventType":"daemon.checkpoint","message":"Upload checkpoint"}';
     server.use(
       http.get('/api/audit-logs', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: [{ id: 14451, module: 'DISPATCH', action: 'UPLOAD_CHECKPOINT', actorId: 40015, actorType: 'AGENT', actorName: 'AW测试工程师', targetType: 'dispatch', targetId: '10330', detail: null, detailJson, gmtCreate: '2026-07-17T12:42:31Z' }],
+          data: [{ id: 14451, module: 'DISPATCH', action: 'UPLOAD_CHECKPOINT', actorId: 40015, actorType: 'AGENT', actorName: 'AW QA engineer', targetType: 'dispatch', targetId: '10330', detail: null, detailJson, gmtCreate: '2026-07-17T12:42:31Z' }],
         });
       }),
       http.get('/api/audit-logs/count', () => {
@@ -117,9 +117,9 @@ describe('LegacyAuditLogPage', () => {
       }),
     );
     renderPage();
-    expect(await screen.findByText('AW测试工程师 (数字员工)')).toBeInTheDocument();
+    expect(await screen.findByText('AW QA engineer (Agent)')).toBeInTheDocument();
     expect(screen.getByText('UPLOAD_CHECKPOINT')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '详情' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
     expect(screen.getByText('EVENT / DAEMON_CALLBACK')).toBeInTheDocument();
     expect(screen.getByText('daemon.checkpoint')).toBeInTheDocument();
   });
@@ -137,12 +137,12 @@ describe('LegacyAuditLogPage', () => {
       expect(seen['/api/audit-logs/count']).toBe(expected);
     });
     await check('HUMAN');
-    await user.click(screen.getByText('全部', { exact: true }));
+    await user.click(screen.getByText('All', { exact: true }));
     await check(null);
-    await user.click(screen.getByText('数字员工', { selector: '.ant-segmented-item-label' }));
+    await user.click(screen.getByText('Agent', { selector: '.ant-segmented-item-label' }));
     await check('AGENT');
-    await user.click(screen.getByRole('button', { name: /重\s*置/ }));
-    expect(screen.getByRole('radio', { name: '人工操作' })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByRole('radio', { name: 'Human operations' })).toBeChecked();
   });
 
   it('renders multi-dimensional filters and submits selected params', async () => {
@@ -167,26 +167,26 @@ describe('LegacyAuditLogPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByPlaceholderText('按操作人 ID 筛选')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('按目标 ID 筛选')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /搜\s*索/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /重\s*置/ })).toBeInTheDocument();
+    expect(await screen.findByPlaceholderText('Filter by actor ID')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Filter by target ID')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
 
-    await user.type(screen.getByPlaceholderText('按操作人 ID 筛选'), '7');
-    await user.type(screen.getByPlaceholderText('按目标 ID 筛选'), '42');
-    await user.type(screen.getByPlaceholderText('搜索详情关键词'), '发布');
+    await user.type(screen.getByPlaceholderText('Filter by actor ID'), '7');
+    await user.type(screen.getByPlaceholderText('Filter by target ID'), '42');
+    await user.type(screen.getByPlaceholderText('Search detail keywords'), 'release');
 
     const comboboxes = screen.getAllByRole('combobox');
     await user.click(comboboxes[0]);
-    await user.click(await screen.findByText('技能'));
+    await user.click(await screen.findByText('Skill'));
     await user.click(comboboxes[1]);
-    await user.click(await screen.findByText('删除'));
+    await user.click(await screen.findByText('Delete'));
     await user.click(comboboxes[2]);
-    const workitemOptions = await screen.findAllByText('工单');
+    const workitemOptions = await screen.findAllByText('Work item');
     await user.click(workitemOptions[workitemOptions.length - 1]);
     await user.click(comboboxes[3]);
-    await user.click(await screen.findByText('近 7 天'));
-    await user.click(screen.getByRole('button', { name: /搜\s*索/ }));
+    await user.click(await screen.findByText('Last 7 days'));
+    await user.click(screen.getByRole('button', { name: 'Search' }));
 
     await waitFor(() => {
       expect(captured.get('module')).toBe('SKILL');
@@ -194,12 +194,12 @@ describe('LegacyAuditLogPage', () => {
       expect(captured.get('targetType')).toBe('workitem');
       expect(captured.get('actorId')).toBe('7');
       expect(captured.get('targetId')).toBe('42');
-      expect(captured.get('keyword')).toBe('发布');
+      expect(captured.get('keyword')).toBe('release');
       expect(captured.get('startTime')).toBeTruthy();
       expect(captured.get('endTime')).toBeTruthy();
       expect(new Date(captured.get('startTime') ?? '').getTime()).toBeLessThan(new Date(captured.get('endTime') ?? '').getTime());
     });
 
-    expect(await screen.findByText('共 23 条')).toBeInTheDocument();
+    expect(await screen.findByText('23 records')).toBeInTheDocument();
   });
 });

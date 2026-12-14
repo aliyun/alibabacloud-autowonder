@@ -11,8 +11,8 @@ import {
   writeClarifyView,
 } from './clarifyView';
 
-/** 澄清视图挂在 URL 上，刷新才能停在原页面（工单 53035）。
- *  这是纯编解码层，页面/面板的所有恢复行为都由它兜底，所以按分支逐条钉死。 */
+/** The clarification view lives in the URL so a refresh stays on the same page (work item 53035).
+ *  This is a pure encode/decode layer; every restore behavior of the page/panel falls back on it, so each branch is pinned down one by one. */
 describe('readClarifyView', () => {
   it('reads the progress view when the panel param is absent', () => {
     expect(readClarifyView(new URLSearchParams(''))).toEqual({
@@ -24,7 +24,7 @@ describe('readClarifyView', () => {
   });
 
   it('ignores stray fullscreen/agent params when the panel param is absent', () => {
-    // 只带 fullscreen=1 而不带 panel=clarify 的链接（例如手工拼错）不该把页面拽进澄清
+    // A link with only fullscreen=1 and no panel=clarify (e.g. hand-assembled incorrectly) must not drag the page into clarification
     const view = readClarifyView(
       new URLSearchParams(`${CLARIFY_FULLSCREEN_PARAM}=${CLARIFY_FULLSCREEN_VALUE}&${CLARIFY_AGENT_PARAM}=42`),
     );
@@ -57,12 +57,12 @@ describe('readClarifyView', () => {
   });
 
   it.each([
-    ['空值', ''],
-    ['非数字', 'abc'],
-    ['负数', '-3'],
-    ['小数', '1.5'],
-    ['零', '0'],
-    ['超出安全整数', '99999999999999999999'],
+    ['empty value', ''],
+    ['non-numeric', 'abc'],
+    ['negative', '-3'],
+    ['decimal', '1.5'],
+    ['zero', '0'],
+    ['beyond safe integer', '99999999999999999999'],
   ])('treats an invalid id (%s) as absent', (_label, raw) => {
     const view = readClarifyView(new URLSearchParams(`panel=clarify&agent=${raw}&conversation=${raw}`));
     expect(view.agentId).toBeNull();
@@ -95,7 +95,7 @@ describe('writeClarifyView', () => {
 
     const off = writeClarifyView(on, { fullscreen: false });
     expect(off.has(CLARIFY_FULLSCREEN_PARAM)).toBe(false);
-    // 退出全屏不能顺手把面板也关掉
+    // Leaving fullscreen must not close the panel as a side effect
     expect(off.get(CLARIFY_PANEL_PARAM)).toBe(CLARIFY_PANEL_VALUE);
   });
 
@@ -106,7 +106,7 @@ describe('writeClarifyView', () => {
   });
 
   it('clears fullscreen even when the patch asks for progress plus fullscreen', () => {
-    // 非澄清态下 fullscreen 没有意义，留着会让下一次进入澄清莫名全屏
+    // fullscreen is meaningless outside clarify mode; keeping it would make the next entry into clarify unexpectedly fullscreen
     const next = writeClarifyView(new URLSearchParams('panel=clarify'), {
       mode: 'progress',
       fullscreen: true,
@@ -124,7 +124,7 @@ describe('writeClarifyView', () => {
   });
 
   it('preserves unrelated query params', () => {
-    // AppLayout 的 workspaceId 深链清理依赖这些参数还在
+    // AppLayout's workspaceId deep-link cleanup depends on these params still being present
     const current = new URLSearchParams('workspaceId=10002&tab=timeline');
     const next = writeClarifyView(current, { mode: 'clarify', fullscreen: true });
     expect(next.get('workspaceId')).toBe('10002');
@@ -143,8 +143,8 @@ describe('writeClarifyView', () => {
   });
 
   it('keeps a semantically identical view unchanged even when the key order differs', () => {
-    // URLSearchParams.toString() 对键顺序敏感（delete 后再 set 会把键挪到末尾），
-    // 页面靠语义去重决定要不要导航，所以不变量落在字段比较上而不是字符串比较上。
+    // URLSearchParams.toString() is sensitive to key order (delete then set moves the key to the end);
+    // the page decides whether to navigate via semantic dedup, so the invariant is on field comparison, not string comparison.
     const reordered = new URLSearchParams('conversation=101&agent=7&fullscreen=1&panel=clarify');
     const canonical = new URLSearchParams('panel=clarify&fullscreen=1&agent=7&conversation=101');
     expect(reordered.toString()).not.toBe(canonical.toString());
@@ -174,8 +174,8 @@ describe('writeClarifyView', () => {
   });
 });
 
-/** 页面写回 URL 前靠它决定要不要导航（CR 反馈 NB-2）。
- *  四个字段逐一钉死：漏比任何一个都会让 URL 与视图状态脱节。 */
+/** The page relies on this to decide whether to navigate before writing back to the URL (CR feedback NB-2).
+ *  Each of the four fields is pinned down: missing any comparison would let the URL drift from the view state. */
 describe('isSameClarifyView', () => {
   const base = {
     mode: 'clarify' as const,
@@ -207,7 +207,7 @@ describe('isSameClarifyView', () => {
   });
 
   it('treats stray params on a non-clarify URL as the same progress view', () => {
-    // 读取阶段已把非澄清态的残留参数归零，写回时就不必为它多导航一次
+    // The read phase already zeroes stray params in non-clarify state, so writing back need not navigate an extra time for them
     expect(isSameClarifyView(
       readClarifyView(new URLSearchParams('fullscreen=1&agent=42&conversation=101')),
       readClarifyView(new URLSearchParams('')),

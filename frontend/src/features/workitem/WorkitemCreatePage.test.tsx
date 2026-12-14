@@ -16,8 +16,8 @@ function renderPage() {
       <MemoryRouter initialEntries={['/workitems/new']}>
         <Routes>
           <Route path="/workitems/new" element={<WorkitemCreatePage />} />
-          <Route path="/workitems/:id" element={<div>工单详情</div>} />
-          <Route path="/workitems" element={<div>工单列表</div>} />
+          <Route path="/workitems/:id" element={<div>Work item detail</div>} />
+          <Route path="/workitems" element={<div>Work item list</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -33,23 +33,23 @@ describe('WorkitemCreatePage', () => {
 
   it('returns to the workitem list from the title without submitting', async () => {
     renderPage();
-    await userEvent.click(screen.getByRole('button', { name: '返回工单列表' }));
-    expect(screen.getByText('工单列表')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Back to work items' }));
+    expect(screen.getByText('Work item list')).toBeInTheDocument();
   });
 
   it('does not render deprecated SDLC field nor the scheduled delivery module', () => {
     renderPage();
 
-    expect(screen.queryByLabelText(/SDLC 流程/)).not.toBeInTheDocument();
-    expect(screen.queryByText('定时交付（可选）')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('交付小队')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('执行 Agent')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('定时执行时间')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/SDLC flow/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Scheduled delivery (optional)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Delivery squad')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Delivery digital worker')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Scheduled execution time')).not.toBeInTheDocument();
 
-    expect(screen.getByLabelText('类型')).toBeInTheDocument();
-    expect(screen.getByLabelText('标题')).toBeInTheDocument();
-    expect(screen.getByLabelText('描述')).toBeInTheDocument();
-    expect(screen.getByLabelText('优先级')).toBeInTheDocument();
+    expect(screen.getByLabelText('Type')).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toBeInTheDocument();
+    expect(screen.getByLabelText('Description')).toBeInTheDocument();
+    expect(screen.getByLabelText('Priority')).toBeInTheDocument();
   });
 
   it('creates a workitem without auto assignment payload', async () => {
@@ -67,8 +67,8 @@ describe('WorkitemCreatePage', () => {
             priority: requestedBody.priority,
             assigneeType: 'HUMAN',
             assigneeRef: 10000,
-            assigneeName: '真人',
-            assigneeDisplayName: '真人(10000)',
+            assigneeName: 'Human',
+            assigneeDisplayName: 'Human(10000)',
             version: 0,
             gmtCreate: '2026-07-19T10:00:00Z',
             gmtModified: '2026-07-19T10:00:00Z',
@@ -79,19 +79,19 @@ describe('WorkitemCreatePage', () => {
 
     renderPage();
 
-    await userEvent.type(screen.getByLabelText('标题'), '删除无效字段');
-    await userEvent.type(screen.getByLabelText('描述'), '只创建工单');
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.type(screen.getByLabelText('Title'), 'Remove invalid fields');
+    await userEvent.type(screen.getByLabelText('Description'), 'Create the work item only');
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
     await waitFor(() => {
       expect(requestedBody).toEqual({
         workType: 'REQ',
-        title: '删除无效字段',
-        contentMd: '只创建工单',
+        title: 'Remove invalid fields',
+        contentMd: 'Create the work item only',
         priority: 2,
       });
     });
-    expect(await screen.findByText('工单详情')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail')).toBeInTheDocument();
   });
 
   it('does not create from the direct route for a read-only member', async () => {
@@ -108,13 +108,13 @@ describe('WorkitemCreatePage', () => {
     );
     renderPage();
 
-    await userEvent.type(screen.getByLabelText('标题'), '只读工单');
-    await userEvent.type(screen.getByLabelText('描述'), '不能提交');
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.type(screen.getByLabelText('Title'), 'Read-only work item');
+    await userEvent.type(screen.getByLabelText('Description'), 'Cannot submit');
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
-    expect(error).toHaveBeenCalledWith('当前为只读权限，创建工单需要读写权限');
+    expect(error).toHaveBeenCalledWith('Current access: Read-only access. Create a work item requires Read and write access.');
     expect(createCalls).toBe(0);
-    expect(screen.getByText('新建工单')).toBeInTheDocument();
+    expect(screen.getByText('New work item')).toBeInTheDocument();
   });
 
   it('never queries squads nor sends assignment fields when squads exist', async () => {
@@ -126,7 +126,7 @@ describe('WorkitemCreatePage', () => {
         squadCalls += 1;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { list: [{ id: 1, name: 'AW交付组', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
+          data: { list: [{ id: 1, name: 'AW delivery group', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
         });
       }),
       http.get('/api/squads/:squadId/members', () => {
@@ -141,7 +141,7 @@ describe('WorkitemCreatePage', () => {
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
           data: {
-            id: 99, workType: 'REQ', title: '普通工单', contentMd: '无定时配置', priority: 2,
+            id: 99, workType: 'REQ', title: 'Regular work item', contentMd: 'No scheduled configuration', priority: 2,
             assigneeType: 'HUMAN', assigneeRef: 10000, version: 0,
             gmtCreate: '2026-09-08T10:00:00Z', gmtModified: '2026-09-08T10:00:00Z',
           },
@@ -151,22 +151,22 @@ describe('WorkitemCreatePage', () => {
 
     renderPage();
 
-    await userEvent.type(screen.getByLabelText('标题'), '普通工单');
-    await userEvent.type(screen.getByLabelText('描述'), '无定时配置');
-    expect(screen.queryByText('AW交付组')).not.toBeInTheDocument();
-    expect(screen.queryByPlaceholderText('留空则立即执行')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Title'), 'Regular work item');
+    await userEvent.type(screen.getByLabelText('Description'), 'No scheduled configuration');
+    expect(screen.queryByText('AW delivery group')).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Leave empty to run immediately')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
     await waitFor(() => {
       expect(requestedBody).toEqual({
         workType: 'REQ',
-        title: '普通工单',
-        contentMd: '无定时配置',
+        title: 'Regular work item',
+        contentMd: 'No scheduled configuration',
         priority: 2,
       });
     });
-    expect(await screen.findByText('工单详情')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail')).toBeInTheDocument();
     expect(squadCalls).toBe(0);
     expect(memberCalls).toBe(0);
   });
@@ -179,32 +179,32 @@ describe('WorkitemCreatePage', () => {
     server.use(
       http.post('/api/workitems', () => {
         createCalls += 1;
-        return HttpResponse.json({ success: false, code: '500', message: '创建失败', traceId: null, data: null });
+        return HttpResponse.json({ success: false, code: '500', message: 'Creation failed', traceId: null, data: null });
       }),
     );
 
     renderPage();
 
-    await userEvent.type(screen.getByLabelText('标题'), '失败工单');
-    await userEvent.type(screen.getByLabelText('描述'), '提交失败');
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.type(screen.getByLabelText('Title'), 'Failing work item');
+    await userEvent.type(screen.getByLabelText('Description'), 'Submission fails');
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
     await waitFor(() => expect(createCalls).toBe(1));
-    // mutateAsync 的拒绝沿微任务传播到 handleSubmit 的 catch，需显式 flush 后再断言
+    // The mutateAsync rejection propagates through microtasks to handleSubmit's catch; flush explicitly before asserting
     await act(async () => {
       await Promise.resolve();
     });
 
     expect(success).not.toHaveBeenCalled();
-    expect(screen.getByText('新建工单')).toBeInTheDocument();
-    expect(screen.queryByText('工单详情')).not.toBeInTheDocument();
+    expect(screen.getByText('New work item')).toBeInTheDocument();
+    expect(screen.queryByText('Work item detail')).not.toBeInTheDocument();
   });
 
   it('returns to the workitem list when cancel is clicked', async () => {
     renderPage();
 
-    await userEvent.click(screen.getByRole('button', { name: /取\s*消/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Cancel/ }));
 
-    expect(await screen.findByText('工单列表')).toBeInTheDocument();
+    expect(await screen.findByText('Work item list')).toBeInTheDocument();
   });
 });

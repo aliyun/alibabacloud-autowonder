@@ -194,7 +194,7 @@ class UserServiceEmailVerificationTest {
 
         service.updateProfile(USER_ID, profileRequest("old@example.com", "awevp_inplace"));
 
-        // 当前邮箱本来未验证：消费 proof 后把该邮箱标记为已验证，首验时间取本次验证时间。
+        // The current email was originally unverified: after consuming the proof, mark it verified, with the first-verification time taken from this verification.
         verify(verificationService).consumeProfileProof(USER_ID, "old@example.com", "awevp_inplace");
         verify(userDao).updateProfileWithEmail(eq(USER_ID), eq("Alice"), eq("old@example.com"),
                 isNull(), eq("old@example.com"), any(Date.class), any(Date.class), eq(0));

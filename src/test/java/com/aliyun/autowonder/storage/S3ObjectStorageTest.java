@@ -293,7 +293,7 @@ class S3ObjectStorageTest {
 
     @Test
     void presignPutBuildsUrlFromPublicEndpointWithSignedExpiry() {
-        // 本地真实签名（presign 不发网络请求），断言公网 endpoint + TTL 进入签名参数
+        // Real local signing (presign makes no network request); assert the public endpoint + TTL enter the signature parameters
         S3ObjectStorage storage = new S3ObjectStorage(
                 "http://minio-internal.example", "https://minio-public.example", "us-east-1",
                 "test-access-key-id", "test-access-key-secret", true);

@@ -7,10 +7,10 @@ import lombok.Setter;
 @Setter
 public class UpdateFeatureSwitchRequest {
     private Boolean duplicateWorkitemIntentEnabled;
-    /** 读取时的版本；首次写入传 0 或省略。 */
+    /** Version at read time; pass 0 or omit for the first write. */
     private Integer expectedVersion;
 
-    // 两项新增开关各自独立字段与版本：同时提交时互不覆盖，未提交的开关保持原值。
+    // The two new switches each have their own field and version: submitting them together never overwrites the other, and switches not submitted keep their current values.
     private Boolean userRegistrationReviewEnabled;
     private Integer userRegistrationReviewVersion;
     private Boolean workspaceCreationDefaultAllowed;

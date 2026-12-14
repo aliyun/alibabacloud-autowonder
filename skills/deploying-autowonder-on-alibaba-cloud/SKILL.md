@@ -151,7 +151,7 @@ native Windows PowerShell; WSL uses Linux dependencies.
 
 For new deployment, read `references/input-catalog.md` and ask **one consolidated questionnaire**
 using its exact copyable template. Start the region field with the exact wording
-`请提供部署区域，比如北京、杭州`; do not show a multiple-choice region list. Never ask
+`Please provide the deployment region, for example Beijing or Hangzhou`; do not show a multiple-choice region list. Never ask
 for environment/suffix, source/ref/commit, optional tags, state mode, an OSS state
 bucket, a backend file path, lifecycle, or execution mode. Fix the environment to
 `auto-wonder-prod`, lifecycle to `persistent`, and execution to `unattended`.
@@ -240,7 +240,7 @@ For a new-deployment request, complete and validate the inputs, show this table
 as an informational progress update, and continue directly into unattended
 execution. The deployment request authorizes creation within these inputs and
 fixed defaults; do not ask for another confirmation before backend preparation,
-resource creation, or Terraform apply, and never require a reply such as “确认”.
+resource creation, or Terraform apply, and never require a reply such as “confirm”.
 Ask only for missing or ambiguous required inputs; stop on Safety Rules or when
 the user explicitly requests a review-only plan or an approval checkpoint.
 Do not re-question resolved configuration. A changed choice invalidates the plan:

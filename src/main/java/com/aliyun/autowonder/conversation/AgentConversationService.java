@@ -63,7 +63,7 @@ public class AgentConversationService {
     private static final String PROTOCOL_FEATURE_TURN_CANCEL = "CONVERSATION_TURN_CANCEL";
     private static final String PROTOCOL_FEATURE_ACP_INTERACTION = "CONVERSATION_ACP_INTERACTION_V1";
     private static final long DEFAULT_CANCEL_ACK_TIMEOUT_SECONDS = 30;
-    private static final String CANCELED_FALLBACK_CONTENT = "响应已终止";
+    private static final String CANCELED_FALLBACK_CONTENT = "Response stopped.";
     private static final int ACTOR_NAME_MAX_CODE_POINTS = 64;
     private static final String ACTOR_NAME_GUIDANCE =
             " userName is the sender's display name and userAccount the sender's login name;"
@@ -553,7 +553,7 @@ public class AgentConversationService {
         if (conv == null) {
             return;
         }
-        // 仅允许会话粘性 executor 应答,拒绝错路由的 executor 向群里投递任意内容。
+        // Only the conversation's sticky executor may acknowledge; reject misrouted executors delivering arbitrary content to the group.
         if (executorId != null && conv.getExecutorId() != null
                 && !executorId.equals(conv.getExecutorId())) {
             log.warn("conversation ack rejected: executor {} != owner {} conversationId={}",
@@ -596,7 +596,7 @@ public class AgentConversationService {
                         conversationId, turnId);
                 return null;
             }
-            // 只有真正终结了本轮（finalized == 1）才记录用量，重放/被拒绝的 ACK 不重复计费。
+            // Record usage only when this turn was actually finalized (finalized == 1); replayed/rejected ACKs must not double-bill.
             if (conversationUsageService != null) {
                 conversationUsageService.recordTurnUsage(tenantId, conv, turnId, usage);
             }
@@ -657,11 +657,11 @@ public class AgentConversationService {
         if (replyMarkdown != null && !replyMarkdown.isBlank()) {
             return replyMarkdown;
         }
-        // 空内容 OUT turn 在澄清界面渲染为空泡，会造成问答断裂；落库可见兜底文案。
+        // An empty OUT turn renders as an empty bubble in the clarification UI, breaking the Q&A flow; persist a visible fallback text.
         if (error != null && !error.isBlank()) {
-            return "回复失败：" + error;
+            return "Reply failed: " + error;
         }
-        return "（数字人未返回内容）";
+        return "(The Agent returned no content.)";
     }
 
     private String canceledReplyContent(String replyMarkdown) {
@@ -683,12 +683,13 @@ public class AgentConversationService {
         }
     }
 
-    /** ACK 正常终结（非取消）时直推终态事件；否则轮次结束后浏览器端没有任何
-     *  触发重新拉取会话的事件，澄清界面会一直停留在"回复中"状态。
+    /** Push the terminal status event directly when an ACK finishes normally (not canceled); otherwise
+     *  nothing triggers the browser to refetch the conversation after the turn ends, and the clarification
+     *  UI stays stuck in the "replying" state.
      *
-     *  <p>走 browserEventPublisher 而不是 ConversationTurnEventService：后者上的
-     *  同名方法只是转发到这里，为打断 Spring 循环依赖已随组件抽出而删除，绕回去
-     *  会把环装回来。 */
+     *  <p>Go through browserEventPublisher rather than ConversationTurnEventService: the same-named method
+     *  there only forwarded here and was removed when the component was extracted to break a Spring circular
+     *  dependency; routing back through it would reintroduce the cycle. */
     private void publishAckTerminalStatusEvent(Long tenantId, Long conversationId, Long turnId,
             String status) {
         if (browserEventPublisher == null) {
@@ -826,7 +827,7 @@ public class AgentConversationService {
                     new Object[]{turn.getStatus()}, "conversation turn is not cancelable: " + turn.getStatus());
         }
         if (STATUS_QUEUED.equals(turn.getStatus())) {
-            // 排队中的轮次尚未下发到 Runtime，直接在服务端终结。
+            // A queued turn has not been dispatched to the runtime yet; finalize it directly on the server.
             withConversationLockEffects(conversationLockName(tenantId, conversationId),
                     () -> finalizeTurnCancelLocked(tenantId, conv, turnId, null));
             publishCanceledStatusEvent(tenantId, conversationId, turnId);
@@ -845,15 +846,18 @@ public class AgentConversationService {
     }
 
     /**
-     * 取消 / 重投前先把该轮所有挂起卡片 cancel 掉 —— ACP 要求挂起请求必须有终态，
-     * 否则执行器侧的 JSON-RPC 请求会一直悬着，用户也会对着一个投不进去的表单填。
+     * Cancel all pending cards for the turn before canceling / redelivering it — ACP requires pending
+     * requests to reach a terminal state; otherwise the executor-side JSON-RPC request hangs forever and
+     * the user keeps filling in a form whose answer can never be delivered.
      *
-     * <p>状态转移留在调用方事务内：它可回滚，且必须与轮次状态原子生效。只有不可
-     * 回滚的部分（执行器 cancel 帧、浏览器推送）推迟到提交之后 —— 若帧先出门而
-     * 事务回滚，卡片回到 PENDING 但执行器侧 requestId 已取消，用户之后的回答会
-     * 被服务端接受却永远投不进去。
+     * <p>Keep the state transitions inside the caller's transaction: they are rollbackable and must take
+     * effect atomically with the turn status. Only the non-rollbackable parts (the executor cancel frame,
+     * browser pushes) are deferred until after commit — if the frame goes out first and the transaction
+     * rolls back, the card returns to PENDING while the executor-side requestId is already canceled, so a
+     * later answer would be accepted by the server but never delivered.
      *
-     * <p>联动失败只记 warn：用户点了停止就必须停下来，不能被卡片状态拖住。
+     * <p>Log only a warning if the linkage fails: when the user presses stop, the turn must stop and
+     * cannot be held up by card state.
      */
     private void cancelPendingElicitations(Long tenantId, Long conversationId, Long turnId) {
         if (conversationElicitationService == null) {
@@ -875,10 +879,10 @@ public class AgentConversationService {
     }
 
     /**
-     * 事务提交后执行 {@code action}；没有事务时立即执行。
+     * Run {@code action} after the transaction commits; run it immediately when there is no transaction.
      *
-     * <p>只能放不可回滚的副作用：此处的执行上下文里数据库写入会被静默丢弃
-     * （MyBatis 的 SqlSession 已在 beforeCompletion 关闭）。
+     * <p>Only non-rollbackable side effects belong here: database writes in this execution context are
+     * silently dropped (the MyBatis SqlSession is already closed in beforeCompletion).
      */
     private void runAfterCommit(Runnable action) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()
@@ -911,11 +915,11 @@ public class AgentConversationService {
         }
     }
 
-    // 包级可见，便于单测直接触发超时路径。
+    // Package-private so unit tests can trigger the timeout path directly.
     void handleCancelAckTimeout(AgentConversationDO conv, Long turnId) {
         ScheduledFuture<?> current = pendingCancels.remove(turnId);
         if (current == null) {
-            // Runtime 已应答取消（ack 路径会先移除定时器），无需兜底。
+            // The runtime already acknowledged the cancel (the ack path removes the timer first); no fallback needed.
             return;
         }
         log.warn("conversation cancel ack timeout conversationId={} turnId={}",
@@ -1071,8 +1075,9 @@ public class AgentConversationService {
             }
             if (current.getDispatchAttempt() != null
                     && current.getDispatchAttempt() >= MAX_DISPATCH_ATTEMPTS) {
-                // 执行器已重启 / 掉线，它侧的挂起 requestId 不存在了：卡片必须立刻
-                // 失效，否则最长 30 分钟内用户的回答会落库成功却进黑洞（spec §4.6）。
+                // The executor restarted / went offline, so its pending requestId no longer exists: cards
+                // must be invalidated immediately, otherwise for up to 30 minutes a user's answer would
+                // persist successfully but fall into a black hole (spec §4.6).
                 String error = "conversation runtime did not acknowledge after "
                         + current.getDispatchAttempt() + " delivery attempts";
                 int finalized = updateOwnedFailure(stale.getTenantId(), conv, current.getId(), STATUS_PROCESSING,
@@ -1106,7 +1111,7 @@ public class AgentConversationService {
                 return null;
             }
             bindSelectedExecutor(stale.getTenantId(), conv, selection);
-            // 重投等于换了一个执行器进程，它侧的挂起 requestId 已经没有了。
+            // Redelivery means a different executor process; its pending requestId is already gone.
             cancelPendingElicitations(stale.getTenantId(), stale.getConversationId(),
                     stale.getId());
             log.info("conversation stale turn redeliver conversationId={} turnId={} executorId={}",
@@ -1328,7 +1333,7 @@ public class AgentConversationService {
         }
         if ((WorkitemClarificationConversationService.CHANNEL.equals(dispatch.conv().getChannel()) || "WORKITEM_PRD".equals(dispatch.conv().getChannel()))
                 && clarificationAttachmentService != null) {
-            // 附件只在当前轮次下发，历史轮次的签名链接不随新消息重复投递。
+            // Attachments are dispatched only for the current turn; signed links from earlier turns are not redelivered with new messages.
             String attachmentContext = clarificationAttachmentService.runtimeContext(
                     dispatch.conv().getTenantId(), dispatch.conv().getId(), dispatch.turnId(),
                     dispatch.content());
@@ -1368,7 +1373,7 @@ public class AgentConversationService {
                     ? "" : sanitizeActorName(user.getUsername());
             return new ActorName(display, login.equals(display) ? "" : login);
         } catch (RuntimeException e) {
-            // 姓名只是提示词增强元数据：查询失败必须降级，不能阻断消息派发。
+            // The name is only prompt-enhancement metadata: a lookup failure must degrade gracefully and never block message dispatch.
             log.warn("conversation actor name lookup failed conversationId={} turnId={} userId={}: {}",
                     conversationId, turnId, actorUserId, e.getMessage());
             return null;
@@ -1521,7 +1526,7 @@ public class AgentConversationService {
                     sink.turnTerminal(notice.conv(), notice.status(), notice.replyMarkdown(), notice.error());
                 }
             } catch (RuntimeException e) {
-                // 终态通知只影响旁路状态同步，事务已提交，失败交由恢复任务兜底。
+                // The terminal notice only affects side-channel status sync; the transaction is already committed, so failures fall back to the recovery task.
                 log.warn("conversation terminal notification failed conversationId={}",
                         notice.conv().getId(), e);
             }
@@ -1579,7 +1584,7 @@ public class AgentConversationService {
         if (finalized != 1) {
             return null;
         }
-        String reply = "回复失败：" + error;
+        String reply = "Reply failed: " + error;
         AgentConversationTurnDO out = new AgentConversationTurnDO();
         out.setTenantId(dispatch.conv().getTenantId());
         out.setConversationId(dispatch.conv().getId());
@@ -1640,14 +1645,14 @@ public class AgentConversationService {
 
     private void sendPendingChannelReply(PendingChannelReply reply) {
         if (reply.outTurnId() != null && replyDeliveryService != null) {
-            // 持久化投递队列是唯一发送方；afterCommit 只负责唤醒一次领取。
+            // The persisted delivery queue is the only sender; afterCommit just wakes one claim.
             withRequestId(reply.requestId(),
                     () -> replyDeliveryService.deliver(reply.outTurnId()));
             return;
         }
         ConversationChannelSink sink = sinkRegistry.find(reply.conv().getChannel());
         if (sink == null) {
-            // 澄清会话等无回推渠道的会话通过 REST 轮询读取回复，没有 sink 属正常情况。
+            // Conversations without a push-back channel (e.g. clarification) read replies via REST polling; having no sink is normal.
             log.debug("no channel sink for conversationId={} channel={}",
                     reply.conv().getId(), reply.conv().getChannel());
             return;
@@ -1721,7 +1726,7 @@ public class AgentConversationService {
     private boolean usesPlatformRouting(String channel) {
         return PlatformConversationChannel.CHANNEL.equals(channel)
                 || SquadWorkflowChannelSink.CHANNEL.equals(channel)
-                // 后台一次性调用同样依赖 TURN_EVENT 才能回收回复，否则只能等过期清理。
+                // One-shot background calls also rely on TURN_EVENT to collect the reply; otherwise they can only wait for expiry cleanup.
                 || PlatformIntelligenceChannelSink.CHANNEL.equals(channel);
     }
 
@@ -1793,11 +1798,11 @@ public class AgentConversationService {
                     + agentVersionId);
         }
         StringBuilder sb = new StringBuilder();
-        appendIf(sb, "角色", v.getRoleName());
-        appendIf(sb, "角色代号", v.getRoleCode());
-        appendIf(sb, "业务背景", v.getBusinessBackground());
-        appendIf(sb, "职责", v.getResponsibilities());
-        appendIf(sb, "身份", v.getIdentityJson());
+        appendIf(sb, "Role", v.getRoleName());
+        appendIf(sb, "Role code", v.getRoleCode());
+        appendIf(sb, "Business background", v.getBusinessBackground());
+        appendIf(sb, "Responsibility", v.getResponsibilities());
+        appendIf(sb, "Identity", v.getIdentityJson());
         if (sb.length() == 0) {
             AgentDO agent = agentDao.findById(agentId);
             if (agent != null && com.aliyun.autowonder.agent.PlatformAgentSeeder.PLATFORM_KIND.equals(agent.getKind())
@@ -1809,9 +1814,10 @@ public class AgentConversationService {
             throw new IllegalStateException("online agent version has no identity prompt: "
                     + agentVersionId);
         }
-        // Agent 具备结构化提问能力时不再禁止交互工具：它的提问会经 elicitation/create
-        // 变成前端卡片，用户可以真的回答。老版本执行器没有这条通路，禁令必须保留，
-        // 否则 Agent 的提问会掉进黑洞 —— 用户看不到问题，Agent 也等不到回答。
+        // When the agent has structured-question capability, interaction tools are no longer banned: its
+        // questions become frontend cards via elicitation/create and the user can actually answer. Older
+        // executors lack this path, so the ban must stay; otherwise the agent's questions fall into a black
+        // hole — the user never sees the question and the agent never gets an answer.
         ConversationMode mode = ConversationMode.of(channel);
         return new AgentIdentitySnapshot(agentVersionId,
                 mode.applyToIdentity(sb.toString(), supportsAcpInteraction(executorId)));

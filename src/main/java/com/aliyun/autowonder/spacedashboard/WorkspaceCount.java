@@ -3,7 +3,7 @@ package com.aliyun.autowonder.spacedashboard;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 按空间的计数聚合行；名称与 mapping 的 resultType 对齐。 */
+/** Per-workspace count aggregation row; names align with the mapping's resultType. */
 @Getter
 @Setter
 public class WorkspaceCount {

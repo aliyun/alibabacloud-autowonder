@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 存量 CODEX_SKILL 归一的迁移契约：唯一键 uk_type_name 不含 is_deleted，
- * 迁移必须先处理同名冲突再改类型，且不得删除或覆盖客户数据。
+ * Migration contract for normalizing legacy CODEX_SKILL: the unique key uk_type_name does not include is_deleted,
+ * so the migration must resolve same-name conflicts before changing types, and must never delete or overwrite customer data.
  */
 class PlatformSkillTypeMigrationContractTest {
 
@@ -46,11 +46,11 @@ class PlatformSkillTypeMigrationContractTest {
     void migrationNormalizesLegacyTypeWithoutDeletingCustomerRows() throws IOException {
         String sql = read();
 
-        assertFalse(sql.contains("DELETE FROM"), "存量数据不得删除");
-        assertFalse(sql.contains("TRUNCATE"), "存量数据不得清空");
-        assertFalse(sql.contains("DROP TABLE"), "迁移不应删除表");
-        assertFalse(sql.contains("install_spec"), "installSpec 属执行器协议字段，迁移不得改写");
-        assertTrue(sql.contains("legacy.type = 'SKILL'"), "必须把 CODEX_SKILL 归一为 SKILL");
+        assertFalse(sql.contains("DELETE FROM"), "Legacy data must not be deleted");
+        assertFalse(sql.contains("TRUNCATE"), "Legacy data must not be truncated");
+        assertFalse(sql.contains("DROP TABLE"), "The migration must not drop tables");
+        assertFalse(sql.contains("install_spec"), "installSpec is an executor protocol field; the migration must not rewrite it");
+        assertTrue(sql.contains("legacy.type = 'SKILL'"), "CODEX_SKILL must be normalized to SKILL");
     }
 
     @Test
@@ -59,11 +59,11 @@ class PlatformSkillTypeMigrationContractTest {
         int rename = sql.indexOf("' (legacy-'");
         int normalize = sql.indexOf("UPDATE /*+");
 
-        assertTrue(rename > 0, "同名 SKILL 冲突必须显式改名保留");
-        assertTrue(normalize > rename, "先解决唯一键冲突，再统一改类型");
+        assertTrue(rename > 0, "Same-name SKILL conflicts must be preserved via explicit renaming");
+        assertTrue(normalize > rename, "Resolve unique-key conflicts first, then normalize types");
         assertTrue(sql.contains("128 - CHAR_LENGTH(CONCAT(' (legacy-', id, ')'))"),
-                "改名必须按后缀实际长度精确截断，保证结果落在 VARCHAR(128) 内");
-        assertTrue(sql.contains("'#deleted-'"), "软删除行按 V044 约定墓碑化名称以释放唯一键槽位");
+                "Renaming must truncate precisely by the actual suffix length so the result fits VARCHAR(128)");
+        assertTrue(sql.contains("'#deleted-'"), "Soft-deleted rows tombstone their names per the V044 convention to release unique-key slots");
     }
 
     @Test
@@ -71,15 +71,15 @@ class PlatformSkillTypeMigrationContractTest {
         String sql = read();
 
         assertTrue(sql.contains("rerun once all old writers are upgraded"),
-                "同窗口顺序下必须要求新代码发布后重跑本迁移");
+                "With same-window ordering, the migration must be required to rerun after the new code is released");
     }
 
     @Test
     void renameAndNormalizationAreOneAtomicUpdateScopedToLegacyType() throws IOException {
         List<String> statements = statements(read());
 
-        assertEquals(1, statements.size(), "改名和类型归一必须一起提交");
+        assertEquals(1, statements.size(), "Renaming and type normalization must be committed together");
         assertTrue(statements.get(0).endsWith("WHERE legacy.type = 'CODEX_SKILL'"),
-                "重复执行时只处理尚未归一的记录");
+                "Re-execution only processes records not yet normalized");
     }
 }

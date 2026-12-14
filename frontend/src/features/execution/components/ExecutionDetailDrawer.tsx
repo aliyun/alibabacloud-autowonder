@@ -26,7 +26,7 @@ export function ExecutionDetailDrawer({ dispatchId, open, onClose }: Props) {
   const isFailure = data ? FAILURE_STATES.includes(data.status) : false;
   const meta = data ? statusMeta(data.status) : null;
 
-  // 六步时间线按源码 HAPPY_PATH 原序渲染；失败态在时间线后追加错误节点。
+  // The six-step timeline renders in the source HAPPY_PATH order; failure states append an error node after the timeline.
   const steps = HAPPY_PATH.map((s, i) => {
     const reached = currentIdx >= 0 && i <= currentIdx;
     const running = !isFailure && i === currentIdx;

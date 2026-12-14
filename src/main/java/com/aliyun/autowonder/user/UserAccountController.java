@@ -37,8 +37,9 @@ public class UserAccountController {
     }
 
     /**
-     * 自助注销 = 立即逻辑删除（与平台用户管理的「删除用户」同一实现、同一校验、同一确认方式）；
-     * 本人即操作人，故 adminInitiated = false。恢复由平台管理员在用户管理中执行。
+     * Self-service deactivation = immediate logical deletion (same implementation, same validation and same
+     * confirmation as "delete user" in platform user management); the user is the operator, so adminInitiated = false.
+     * Restoration is performed by a platform administrator in user management.
      */
     @PostMapping("/deactivation")
     public Result<Void> initiateDeactivation(@RequestBody DeactivationRequest req) {

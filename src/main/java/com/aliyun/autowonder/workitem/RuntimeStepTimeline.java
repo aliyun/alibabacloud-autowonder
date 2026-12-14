@@ -211,7 +211,7 @@ class RuntimeStepTimeline {
         return duration != null && duration.openStart != null;
     }
 
-    /** event_time 可空（客户端上报），回退到服务端落库时间 gmt_create。 */
+    /** event_time is nullable (client-reported); fall back to the server persist time gmt_create. */
     private static Date at(DispatchRuntimeEventDO e) {
         return e.getEventTime() != null ? e.getEventTime() : e.getGmtCreate();
     }
@@ -225,11 +225,11 @@ class RuntimeStepTimeline {
     }
 
     /**
-     * 返回按到达顺序（id 升序，event time 兜底）排好的副本，供区间配对使用。
-     * 绝不就地排序入参 —— 原桶的插入顺序被 lastEvent 依赖。
-     * 以到达顺序为主：客户端时钟回拨时，terminal 的时间可能早于 started，
-     * 按时间排序会让 terminal 排到 started 前面而无法配对；按到达顺序配对后由
-     * positiveDelta 把负区间夹到 0。
+     * Returns a copy sorted by arrival order (id ascending, event time as fallback) for interval pairing.
+     * Never sorts the input in place — lastEvent depends on the original bucket's insertion order.
+     * Arrival order comes first: when the client clock rolls back, a terminal event's time may be
+     * earlier than started's; sorting by time would place terminal before started and break pairing.
+     * After pairing by arrival order, positiveDelta clamps negative intervals to 0.
      */
     private static List<DispatchRuntimeEventDO> sortedByTime(List<DispatchRuntimeEventDO> bucket) {
         List<DispatchRuntimeEventDO> copy = new ArrayList<>(bucket);
@@ -396,7 +396,7 @@ class RuntimeStepTimeline {
         if (event.getEventType() != null) {
             return event.getEventType();
         }
-        return SystemMessages.render("workitem.substep.runtime_progress", new Object[0], "运行进度");
+        return SystemMessages.render("workitem.substep.runtime_progress", new Object[0], "Runtime progress");
     }
 
     private static String fallbackCodeOf(DispatchRuntimeEventDO event) {
@@ -420,22 +420,22 @@ class RuntimeStepTimeline {
             return null;
         }
         if (eventType.startsWith("step.started")) {
-            return "开始执行";
+            return "Start execution";
         }
         if (isCompletionEvent(eventType)) {
-            return "请求完成";
+            return "Request completion";
         }
         if ("step.gate_started".equals(eventType)) {
-            return "开始校验";
+            return "Start validation";
         }
         if ("step.gate_finished".equals(eventType)) {
-            return "校验完成";
+            return "Validation completed";
         }
         if ("step.fix_required".equals(eventType)) {
-            return "需要修复";
+            return "Fix required";
         }
         if ("step.failed".equals(eventType) || "dispatch.failed".equals(eventType)) {
-            return "执行失败";
+            return "Execution failed";
         }
         return null;
     }

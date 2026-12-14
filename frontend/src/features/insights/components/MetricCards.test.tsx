@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MetricCards } from './MetricCards';
 import type { InsightMetrics } from '../types';
 
-// antd Tooltip 延迟出现，负向断言必须等过该延迟，否则回归会被漏过。
+// antd Tooltip appears after a delay; negative assertions must wait past that delay, otherwise regressions slip through.
 async function waitPastTooltipDelay() {
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
 }
@@ -29,7 +29,7 @@ describe('MetricCards', () => {
   it('shows credits as the cost card main KPI', () => {
     render(<MetricCards metrics={metrics} />);
 
-    expect(screen.getByText('总 Credits')).toBeInTheDocument();
+    expect(screen.getByText('Total Credits')).toBeInTheDocument();
     expect(screen.getByText('82.61')).toBeInTheDocument();
     expect(screen.getByText('12.5')).toBeInTheDocument();
     expect(screen.getByText('2.75')).toBeInTheDocument();
@@ -41,13 +41,13 @@ describe('MetricCards', () => {
     const groups = Array.from(container.querySelectorAll('.metric-card-kpis'));
     expect(groups).toHaveLength(4);
     expect(groups.filter((group) => group.classList.contains('is-centered'))).toHaveLength(1);
-    expect(screen.getByText('完成率').closest('.metric-card-kpis')).not.toHaveClass('is-centered');
+    expect(screen.getByText('Completion rate').closest('.metric-card-kpis')).not.toHaveClass('is-centered');
   });
 
   it('keeps the shared card variant header and sparkline on the metrics page', () => {
     const { container } = render(<MetricCards metrics={metrics} />);
 
-    const card = screen.getByText('成本').parentElement?.parentElement;
+    const card = screen.getByText('Cost').parentElement?.parentElement;
     expect(card).not.toBeNull();
     expect(card!.querySelector('svg[width="96"]')).not.toBeNull();
     expect(container.querySelectorAll('.cost-card')).toHaveLength(0);
@@ -59,18 +59,18 @@ describe('MetricCards', () => {
 
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
-    await user.hover(screen.getByText('总 Credits'));
+    await user.hover(screen.getByText('Total Credits'));
     await waitPastTooltipDelay();
 
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
-    expect(screen.queryByText('总 Token:')).not.toBeInTheDocument();
-    expect(screen.queryByText('均/任务:')).not.toBeInTheDocument();
-    expect(screen.queryByText('日均:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total tokens:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Per task:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Daily average:')).not.toBeInTheDocument();
     expect(screen.queryByText('100K')).not.toBeInTheDocument();
     expect(screen.queryByText('5.0K')).not.toBeInTheDocument();
     expect(screen.queryByText('14K')).not.toBeInTheDocument();
 
-    expect(screen.getByText('总 Credits')).toBeInTheDocument();
+    expect(screen.getByText('Total Credits')).toBeInTheDocument();
     expect(screen.getByText('82.61')).toBeInTheDocument();
   });
 

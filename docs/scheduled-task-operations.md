@@ -1,47 +1,47 @@
-# 7×24 数字人任务运行手册
+# 7×24 agent task operations runbook
 
-本文用于在多个客户环境灰度发布 V037。「V037」是本次灰度的代号，与代码中的 `V037_READY`、`V037CompatibilityMatrixTest` 等标识一致；社区版对应的增量迁移文件是 `docs/migration/V041__scheduled_task.sql`。目标是在数据库变更前、变更中和变更后保持普通工单可用，并且只在整个集群完成升级后开放 Scheduled Task。
+This document covers the gradual rollout of V037 across multiple customer environments. "V037" is the codename of this rollout, matching identifiers in the code such as `V037_READY` and `V037CompatibilityMatrixTest`; the community edition's corresponding incremental migration file is `docs/migration/V041__scheduled_task.sql`. The goal is to keep regular work items available before, during, and after the database change, and to open Scheduled Task only after the entire cluster has completed the upgrade.
 
-## 三个启动时开关
+## The three startup switches
 
-| 配置项 | 环境变量 | 社区版默认值 | 作用 |
+| Configuration item | Environment variable | Community default | Purpose |
 |---|---|---:|---|
-| `autowonder.scheduled-task.enabled` | `AUTOWONDER_SCHEDULED_TASK_ENABLED` | `true` | 开放 Scheduled API、回调和 manual Run |
-| `autowonder.scheduled-task.scanner-enabled` | `AUTOWONDER_SCHEDULED_TASK_SCANNER_ENABLED` | `true` | 允许 Cron Scanner 认领到期任务；只有模块可用时才生效 |
-| `autowonder.scheduled-task.cluster-ready-attestation` | `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY` | `true` | 发布平台对整个集群已升级完成的外部证明 |
+| `autowonder.scheduled-task.enabled` | `AUTOWONDER_SCHEDULED_TASK_ENABLED` | `true` | Opens the Scheduled API, callbacks, and manual Run |
+| `autowonder.scheduled-task.scanner-enabled` | `AUTOWONDER_SCHEDULED_TASK_SCANNER_ENABLED` | `true` | Allows the Cron Scanner to claim due tasks; effective only when the module is available |
+| `autowonder.scheduled-task.cluster-ready-attestation` | `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY` | `true` | External attestation from the release platform that the entire cluster has completed the upgrade |
 
-社区版三个开关默认为 `true`。**全新安装**导入完整的 `docs/autowonder-schema.sql`，
-首次启动即处于就绪状态，无需额外配置。
+All three switches default to `true` in the community edition. **Fresh installs** import the complete `docs/autowonder-schema.sql`
+and are ready on first startup with no additional configuration.
 
-**升级已在承载流量的部署**时，必须先在 `/etc/autowonder/autowonder.env` 中把三个开关
-显式设为 `false`，再执行数据库变更并按本文流程滚动升级；确认每个节点都报告新 Schema
-模式后，才移除这些覆盖值、让默认的 `true` 生效。单节点部署可以直接执行变更并重启一次。
+When **upgrading a deployment already serving traffic**, you must first explicitly set all three switches
+to `false` in `/etc/autowonder/autowonder.env`, then perform the database change and roll through the upgrade per this document;
+only after confirming every node reports the new schema mode may you remove these overrides and let the default `true` take effect. Single-node deployments can perform the change directly and restart once.
 
-三个值都由 `ScheduledTaskCapabilityGuard` 在 Bean 构造时复制并冻结，**不支持热更新**。每一次开关变化都必须发布配置、滚动重启每一个服务节点，并按节点验证新配置版本和能力结果；只改环境变量、配置中心值或部分节点不生效也不安全。
+All three values are copied and frozen by `ScheduledTaskCapabilityGuard` at bean construction; **hot updates are not supported**. Every switch change requires publishing configuration, rolling-restarting every service node, and verifying the new configuration version and capability result per node; changing only environment variables, configuration-center values, or some nodes is neither effective nor safe.
 
-`CLUSTER_READY` 绝不能由单节点根据本机 Schema 自动推断。只有发布平台确认每个承载业务流量的节点都报告 `mode=V037_READY`、`mapper_mode=SOURCE_AWARE`，且没有 Legacy、Partial 或未知节点后，才能设置 `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY=true`。
+`CLUSTER_READY` must never be inferred automatically by a single node from its local schema. Only after the release platform confirms that every node serving business traffic reports `mode=V037_READY`, `mapper_mode=SOURCE_AWARE`, with no Legacy, Partial, or unknown nodes, may `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY=true` be set.
 
-## 每个客户环境的上线步骤
+## Rollout steps per customer environment
 
-客户环境必须分别执行、分别验收；不得复用另一环境的备份、阈值或 attestation。
+Customer environments must be executed and accepted separately; backups, thresholds, or attestations from another environment must not be reused.
 
-### 1. 备份、恢复与变更阈值
+### 1. Backup, restore, and change thresholds
 
-发布单必须记录数据库实例、PITR/快照 ID、可恢复时间点、备份校验结果、恢复演练 ID/时间/RTO/RPO 和 DBA 签字。恢复演练至少验证能够启动兼容二进制并读取普通 Workitem。数据库回退会丢失快照之后仍在产生的普通 Workitem 写入，因此 V037 故障优先前向修复；只有事故负责人接受数据损失范围并完成写入冻结/补偿方案后才能恢复快照。
+The release ticket must record the database instance, PITR/snapshot ID, recoverable point in time, backup verification result, restore drill ID/time/RTO/RPO, and DBA sign-off. The restore drill must at least verify that a compatible binary can start and read regular work items. A database rollback loses regular work item writes produced after the snapshot, so V037 failures prefer forward fixes; restore a snapshot only after the incident owner accepts the data-loss scope and completes a write-freeze/compensation plan.
 
-每个客户必须在发布单填写并批准以下值，不能沿用示例或留空：
+Each customer must fill in and approve the following values in the release ticket; examples must not be reused and blanks are not allowed:
 
-| 信号 | 客户批准阈值 | 超阈值动作 | 负责人 |
+| Signal | Customer-approved threshold | Action on breach | Owner |
 |---|---|---|---|
-| Metadata lock 等待 | `${MAX_METADATA_LOCK_WAIT_SECONDS}` 秒 | 不执行/停止后续 DDL；定位并结束或等待阻塞事务，重新排期 | DBA |
-| 最老未提交事务 | `${MAX_LONG_TX_SECONDS}` 秒 | 暂停变更；业务 Owner 确认提交/回滚 | DBA + 应用 Owner |
-| Replica lag | `${MAX_REPLICA_LAG_SECONDS}` 秒 | 停止后续语句，等待追平；超时进入事故流程 | DBA |
-| Workitem 写入 p95 | `${MAX_WORKITEM_WRITE_P95_MS}` ms | 停止后续语句；扩容、限流或改期 | SRE + 应用 Owner |
-| Workitem 5xx/业务失败率 | `${MAX_WORKITEM_ERROR_RATE_PERCENT}`% | 立即停止发布并保留普通工单证据 | SRE |
+| Metadata lock wait | `${MAX_METADATA_LOCK_WAIT_SECONDS}` seconds | Do not execute / stop subsequent DDL; locate and terminate or wait out the blocking transaction, then reschedule | DBA |
+| Oldest uncommitted transaction | `${MAX_LONG_TX_SECONDS}` seconds | Pause the change; business owner confirms commit/rollback | DBA + application owner |
+| Replica lag | `${MAX_REPLICA_LAG_SECONDS}` seconds | Stop subsequent statements and wait for catch-up; on timeout enter the incident process | DBA |
+| Work item write p95 | `${MAX_WORKITEM_WRITE_P95_MS}` ms | Stop subsequent statements; scale out, rate-limit, or reschedule | SRE + application owner |
+| Work item 5xx/business failure rate | `${MAX_WORKITEM_ERROR_RATE_PERCENT}`% | Stop the release immediately and preserve regular work item evidence | SRE |
 
-在等量数据的预发/影子库演练 `docs/migration/V041__scheduled_task.sql`，记录每条语句的耗时、锁等待、磁盘增量和复制延迟。生产执行前确认 MySQL 8.0、DDL/`information_schema` 权限、磁盘余量、执行器在线和上述信号均低于阈值。
+Rehearse `docs/migration/V041__scheduled_task.sql` on a staging/shadow database with equivalent data volume, recording each statement's duration, lock waits, disk growth, and replication lag. Before production execution, confirm MySQL 8.0, DDL/`information_schema` privileges, disk headroom, executor online status, and that all the signals above are below their thresholds.
 
-每次发布使用唯一证据目录，并在执行任何 SQL 前确认数据库身份。MySQL 凭证只放在专用、权限 `0600` 的 option file；使用 `--defaults-file`（不是 `--defaults-extra-file`）作为 `mysql` 的**第一个选项**。runner 必须在专用 OS 用户或一次性容器中运行，以权限 `0700` 的隔离 HOME 启动，并证明其中没有 `.mylogin.cnf`，防止登录路径覆盖目标；不要添加未经 MySQL 8.0 验证的 client option。以下变量来自审批后的发布单，不能临时猜测：
+Each release uses a unique evidence directory, and database identity is confirmed before any SQL runs. MySQL credentials live only in a dedicated option file with mode `0600`; use `--defaults-file` (not `--defaults-extra-file`) as the **first option** to `mysql`. The runner must run under a dedicated OS user or a one-shot container, start with an isolated HOME of mode `0700`, and prove no `.mylogin.cnf` exists there, preventing login-path overrides of the target; do not add client options not verified against MySQL 8.0. The following variables come from the approved release ticket and must not be guessed ad hoc:
 
 ```bash
 set -euo pipefail
@@ -100,9 +100,9 @@ test "${typed_approval}" = "${approval}"
 printf 'APPROVED\t%s\n' "${approval}" >> "${EVIDENCE_DIR}/database-identity.tsv"
 ```
 
-若身份不匹配或没有人工逐字确认，脚本以非 0 退出；不得执行预检或 DDL。后续命令复用同一受控 Shell 中的 `MYSQL`、`RELEASE_DIR` 与 `EVIDENCE_DIR`。初次执行必须使用 `V037_RESUME=false`；恢复时使用相同 customer/release、新的唯一 attempt ID 和 `V037_RESUME=true`，重新核对身份与碰撞门禁，但沿用 release 级 append-only ledger，不能覆盖旧证据。
+If identity does not match or there is no verbatim human confirmation, the script exits non-zero; prechecks and DDL must not run. Subsequent commands reuse `MYSQL`, `RELEASE_DIR`, and `EVIDENCE_DIR` from the same controlled shell. The first execution must use `V037_RESUME=false`; a resume uses the same customer/release, a new unique attempt ID, and `V037_RESUME=true`, re-verifying identity and the collision gate while continuing the release-level append-only ledger — old evidence must not be overwritten.
 
-发布平台应在每个 runner 镜像升级时执行以下无凭证 contract check；本手册修订时已用 `mysql:8.0`（client 8.0.46）验证该 option 形态成功：
+The release platform should run the following credential-free contract check whenever a runner image is upgraded; at the time of this manual's revision it was verified with `mysql:8.0` (client 8.0.46) that this option form succeeds:
 
 ```bash
 docker run --rm mysql:8.0 \
@@ -111,11 +111,11 @@ docker run --rm mysql:8.0 \
 grep -F ' Ver 8.0.' "${EVIDENCE_DIR}/mysql8-option-contract.txt"
 ```
 
-### 2. 归一化幂等键冲突预检
+### 2. Normalized idempotency-key collision precheck
 
-永久兼容约束：所有版本、所有 Schema/Mapper 模式下，`WORKITEM` 新写入必须始终使用历史数字格式 `workitemId:stepId:attempt`；只有 `SCHEDULED_TASK_RUN` 等非 Workitem 来源使用带来源的命名空间键。应用对 raw 与 `WORKITEM:<raw>` 的双读只容忍曾经错误产生或导入的 prefixed 存量行，不授权新节点写 prefixed Workitem 键。该约束保证兼容二进制与旧节点并存或回滚时仍争用 pre-V037 的同一唯一键。
+Permanent compatibility constraint: in all versions and all schema/mapper modes, new `WORKITEM` writes must always use the historical numeric format `workitemId:stepId:attempt`; only non-work-item sources such as `SCHEDULED_TASK_RUN` use source-namespaced keys. The application's dual read of raw and `WORKITEM:<raw>` only tolerates prefixed legacy rows once produced or imported in error; it does not authorize new nodes to write prefixed work item keys. This constraint guarantees that compatible binaries coexisting with old nodes, or rolling back, still contend for the same pre-V037 unique key.
 
-pre-V037 中以下两行可能因历史错误数据或导入数据而在旧唯一键下共存，但 V037 会把它们归一化为同一个值：同租户的原始数字键 `1:2:3` 与命名空间键 `WORKITEM:1:2:3`。DDL 前必须执行 COUNT 门禁并归档结果；只有精确整数 `0` 才能继续。发生碰撞时脚本额外保存明细并以非 0 退出，由数据 Owner 判定正确记录、审计去重后使用新的 release ID 重做全部预检。
+Before V037, the following two rows could coexist under the old unique key due to historical bad data or imports, but V037 normalizes them to the same value: the raw numeric key `1:2:3` and the namespaced key `WORKITEM:1:2:3` in the same tenant. The COUNT gate must run before DDL and its result archived; only the exact integer `0` allows proceeding. On collision the script additionally saves details and exits non-zero; the data owner determines the correct record, audits the deduplication, and then redoes all prechecks under a new release ID.
 
 ```bash
 collision_count="$("${MYSQL[@]}" --skip-column-names --connect-timeout=5 <<'SQL'
@@ -150,20 +150,20 @@ fi
 test "${collision_count}" = "0"
 ```
 
-### 3. 先部署兼容二进制，三个开关关闭
+### 3. Deploy the compatible binary first, all three switches off
 
-在 pre-V037 Schema 上设置三个环境变量为 `false`，发布配置并滚动重启每个节点。验证全部节点都运行同一目标镜像/commit 和配置 revision，报告 `LEGACY/LEGACY`；随后冒烟普通工单的创建、派发、ACK/Result、评论、附件和 Dashboard。Scheduled UI 应隐藏入口或显示升级中，能力 API 返回 `available=false`，且不能产生 Scheduled 数据。
+On the pre-V037 schema, set the three environment variables to `false`, publish configuration, and rolling-restart every node. Verify all nodes run the same target image/commit and configuration revision and report `LEGACY/LEGACY`; then smoke-test regular work item creation, dispatch, ACK/Result, comments, attachments, and the dashboard. The Scheduled UI should hide its entry points or show upgrading, the capability API returns `available=false`, and no Scheduled data may be produced.
 
-### 4. 用校验清单逐语句执行 V037
+### 4. Execute V037 statement by statement with the verification manifest
 
-V037 含多个 DDL；MySQL 会逐条提交，整个文件**不是一个事务**。两个 `CREATE TABLE` 带 `IF NOT EXISTS`，后续 `ALTER TABLE` 是无条件语句，部分失败后盲目重跑整份文件会遇到重复列/索引错误，甚至掩盖物理定义不一致。
+V037 contains multiple DDLs; MySQL commits them one by one — the whole file is **not one transaction**. The two `CREATE TABLE`s carry `IF NOT EXISTS`, but the following `ALTER TABLE`s are unconditional; blindly rerunning the whole file after a partial failure hits duplicate column/index errors and can even mask physical-definition inconsistencies.
 
-禁止把整个 migration 直接交给 `mysql`，也禁止用 `;`、正则或通用文本工具猜测 SQL 语句边界。生成列表达式、字符串或注释内都可能出现分号。当前 V037 的审批制品必须精确匹配：
+Handing the entire migration to `mysql` is forbidden, as is guessing SQL statement boundaries with `;`, regexes, or generic text tools. Semicolons can appear inside generated-column expressions, strings, or comments. The approved artifact for the current V037 must match exactly:
 
-- 完整文件 SHA-256：`e2e4180cdcc1bb6c1099b2f21d0ab559d66754490e9f6d9f33542ba1a5e652a8`
-- 审批 manifest（行号含首尾；分片包含结尾换行）：
+- Whole-file SHA-256: `e2e4180cdcc1bb6c1099b2f21d0ab559d66754490e9f6d9f33542ba1a5e652a8`
+- Approved manifest (line numbers inclusive; shards include the trailing newline):
 
-| ID | 行 | SQL | 分片 SHA-256 |
+| ID | Lines | SQL | Shard SHA-256 |
 |---|---:|---|---|
 | `01` | 1–29 | `CREATE TABLE scheduled_task` | `f8f1d513982a065e1b2e2ecd54be8d842c250d5dcd20683756e2bbbb4cc23d29` |
 | `02` | 31–68 | `CREATE TABLE scheduled_task_run` | `c27f1180d6d08408b30ec022eebc34cb63358d067bd26a78d14d299cc5997705` |
@@ -174,16 +174,16 @@ V037 含多个 DDL；MySQL 会逐条提交，整个文件**不是一个事务**�
 | `07` | 95–97 | `ALTER TABLE workitem_comment_delivery` | `eb47d0456415e26c566dcd7fa76d2a0fbebbb2b7182715db5860e39b37902fe9` |
 | `08` | 99–102 | `ALTER TABLE workitem` | `358edadf636d4ba6dd377718257cd18038de28b74d7c0206cf330e62e90a19c4` |
 
-若完整文件或任一分片哈希不同，停止发布并重新评审 manifest；不得自动接受新版。发布平台的 approved V037 runner 必须实现以下机制：
+If the whole file or any shard hash differs, stop the release and re-review the manifest; never accept a new version automatically. The release platform's approved V037 runner must implement the following mechanics:
 
-1. 验证完整文件哈希，再按上述**已审定行区间**提取一个分片到 `0600` 临时文件并验证分片哈希；绝不动态按分号拆分。
-2. 在读取共享 ledger/选择 ID **之前**，通过发布平台或分布式协调服务取得 V037 lease。lease 包含唯一 owner、attempt 和单调 fencing token；TTL 必须大于客户批准的最大单条 DDL + reconciliation 时间，runner 持续 heartbeat。无法 acquire/renew 时禁止执行。lease 服务必须实现 `ACTIVE → LOST/QUARANTINED` 状态机：TTL 到期、heartbeat 丢失或 release 结果不确定时只能进入隔离，**严禁因 TTL 到期自动重新分配 owner/token**。
-3. 在持有 lease 的情况下读取 ledger，ID 必须是 manifest 顺序的第一个非 `SUCCESS` 项；一次 invocation 只允许一个 ID。`RELEASE_DIR`/ledger 必须位于跨 runner 可见的耐久证据存储，不能把单机文件锁或本地目录称为跨主机互斥。
-4. 执行客户批准的 threshold gate，且 gate 自身的路径与 SHA-256 已在发布单固定。gate 在语句前后检查 metadata lock、长事务、replica lag、Workitem p95/错误率；任一超阈值都返回非 0，runner 记录 `BLOCKED` 并停止。
-5. 将 `STARTED`、UTC 时间、owner 和 fencing token 写入 append-only ledger，然后仅执行该临时 SQL 文件。MySQL 非 0 时记录 `FAILED`、归档 stderr 并立即停止；不得继续下一 ID。
-6. MySQL 成功只记录 `APPLIED_UNRECONCILED`。随后运行审批过的 reconciliation gate，将本 ID 的 `information_schema` 物理定义与 V037 精确合同核对；只有 gate 与语句后 threshold gate 都成功才能追加 `SUCCESS`。lease 必须一直持有到最终 ledger append 完成，再用相同 owner/token 条件释放。
+1. Verify the whole-file hash, then extract one shard into a `0600` temporary file using the **approved line ranges** above and verify the shard hash; never split dynamically on semicolons.
+2. **Before** reading the shared ledger / choosing an ID, acquire the V037 lease through the release platform or a distributed coordination service. The lease carries a unique owner, attempt, and monotonic fencing token; the TTL must exceed the customer-approved maximum single-DDL + reconciliation time, and the runner heartbeats continuously. Execution is forbidden when acquire/renew fails. The lease service must implement an `ACTIVE → LOST/QUARANTINED` state machine: on TTL expiry, lost heartbeat, or uncertain release outcome it may only enter quarantine — **automatic owner/token reassignment on TTL expiry is strictly forbidden**.
+3. Read the ledger while holding the lease; the ID must be the first non-`SUCCESS` entry in manifest order; one invocation allows only one ID. `RELEASE_DIR`/ledger must live in durable evidence storage visible across runners; a single-machine file lock or local directory must not be called cross-host mutual exclusion.
+4. Execute the customer-approved threshold gate, whose own path and SHA-256 are fixed in the release ticket. The gate checks metadata locks, long transactions, replica lag, and work item p95/error rate before and after the statement; any breach returns non-zero, and the runner records `BLOCKED` and stops.
+5. Write `STARTED`, UTC time, owner, and fencing token to the append-only ledger, then execute only that temporary SQL file. On non-zero MySQL exit, record `FAILED`, archive stderr, and stop immediately; do not continue to the next ID.
+6. MySQL success records only `APPLIED_UNRECONCILED`. Then run the approved reconciliation gate, comparing this ID's `information_schema` physical definition against the exact V037 contract; append `SUCCESS` only when both the gate and the post-statement threshold gate succeed. The lease must be held until the final ledger append completes, then released with the same owner/token conditions.
 
-安全 runner 的核心形态如下；`${V037_THRESHOLD_GATE}` 与 `${V037_RECONCILE_GATE}` 必须是平台已审批、校验过 SHA-256 的**绝对可执行文件**，不得使用 `eval` 或从发布单拼接 Shell：
+The core shape of a safe runner follows; `${V037_THRESHOLD_GATE}` and `${V037_RECONCILE_GATE}` must be platform-approved, SHA-256-verified **absolute executable files**; `eval` or assembling shell from the release ticket is forbidden:
 
 ```bash
 set -euo pipefail
@@ -354,19 +354,19 @@ cleanup_lease
 trap - EXIT HUP INT TERM
 ```
 
-每次只运行一个 ID，例如 `NEXT_STATEMENT_ID=03`，人工审核 ledger 与证据后再启动下一次。生产 runner 还必须用 trap 清理临时 SQL；上面示例保留失败分片供事故取证。
+Run only one ID at a time, e.g. `NEXT_STATEMENT_ID=03`, and start the next only after human review of the ledger and evidence. Production runners must also clean up temporary SQL via trap; the example above keeps failed shards for incident forensics.
 
-lease/ledger 命令必须内置客户批准的连接/请求总超时，任何 acquire、renew、release 或 append 不可用都按失败处理。`V037_LEASE_ACQUIRE/RENEW/RELEASE` 及服务端必须实现 quarantine 语义：heartbeat 丢失、TTL 到期或 release 不确定后，key 保持 `LOST/QUARANTINED`，普通 acquire 永远失败；release 也不能清除 quarantine。不能依赖本地 `kill`、trap 或 fencing token 杀死 MySQL DDL——Shell 在前台 `mysql` 进程返回前可能延迟处理 TERM，旧 runner/数据库语句可能在 lease 丢失后继续执行。heartbeat/trap 只保证 runner 一旦重新取得控制就不再开始后续语句，**不证明正在执行的 DDL 已停止**。
+Lease/ledger commands must have built-in customer-approved total connect/request timeouts; any unavailable acquire, renew, release, or append is treated as failure. `V037_LEASE_ACQUIRE/RENEW/RELEASE` and the server must implement quarantine semantics: after lost heartbeat, TTL expiry, or uncertain release, the key stays `LOST/QUARANTINED` and ordinary acquire always fails; release cannot clear quarantine either. Do not rely on local `kill`, traps, or fencing tokens to kill a MySQL DDL — the shell may defer TERM handling until the foreground `mysql` process returns, and an old runner/database statement may keep executing after the lease is lost. Heartbeat/trap only guarantee that once the runner regains control it starts no further statements; they **do not prove an in-flight DDL has stopped**.
 
-发生 quarantine 后禁止自动接管。DBA 必须以 `SHOW FULL PROCESSLIST`、`performance_schema.events_statements_current`、`performance_schema.metadata_locks`（以及客户平台的会话/审计记录）证明旧连接和该 DDL 已不存在或已由 DBA 明确终止，归档连接 ID、SQL digest、metadata-lock 状态与采集时间；同时把 ledger、分片 checksum、`information_schema` 物理结构和当前 threshold 全部对账。若任何连接/DDL 状态未知，保持隔离并升级事故。只有上述证据闭合后，才允许两个不同人员（DBA 与 SRE/发布 Owner）审批一次带原 owner、attempt、最后 token 和证据哈希的 fenced force-clear/reissue；lease 服务原子记录审批与更高 token 后才解除 quarantine。新 runner 取得新 token 后还要在 lease 内再次 reconciliation，不能因 force-clear 推断旧 DDL 未生效。发布平台 helper/API 必须强制这些状态和双人审批，不能把它们只写成 runbook 约定。
+Automatic takeover after quarantine is forbidden. The DBA must prove with `SHOW FULL PROCESSLIST`, `performance_schema.events_statements_current`, `performance_schema.metadata_locks` (plus the customer platform's session/audit records) that the old connection and that DDL no longer exist or were explicitly terminated by the DBA, archiving connection IDs, SQL digests, metadata-lock state, and collection times; simultaneously reconcile the ledger, shard checksums, `information_schema` physical structure, and current thresholds. If any connection/DDL state is unknown, stay quarantined and escalate the incident. Only after that evidence closes may two different people (DBA and SRE/release owner) approve one fenced force-clear/reissue carrying the original owner, attempt, last token, and evidence hashes; the lease service atomically records the approval and a higher token before lifting quarantine. After the new runner obtains the new token it must reconcile again within the lease; force-clear must not be used to infer the old DDL never took effect. Release-platform helpers/APIs must enforce these states and dual approval, not merely write them as runbook conventions.
 
-release 失败时保留 `lease-release-failed` 证据并立即 quarantine；即使 TTL 已过也不得启动下一 attempt。`V037_LEDGER_APPEND` 必须由发布平台实现原子 append，输出固定为 `statement_id<TAB>status<TAB>utc<TAB>owner<TAB>fencing_token`，并在每次写入时向 lease 服务校验 owner 与 fencing token 仍为当前值；只把 token 记录到本地文件不构成 fencing。任何非 `SUCCESS` 状态都必须恢复，包括 `STARTED`（进程中断，数据库结果未知）、`FAILED`、`BLOCKED`、`APPLIED_UNRECONCILED`、`BLOCKED_AFTER_APPLY` 以及未知状态。普通恢复仅适用于 lease 已正常释放；若是 LOST/QUARANTINED，必须先完成上一段的数据库活动证明、schema/ledger/threshold reconciliation 和双人 force-clear/reissue。lease 过期本身绝不授权重跑。
+On release failure, keep the `lease-release-failed` evidence and quarantine immediately; the next attempt must not start even if the TTL has passed. `V037_LEDGER_APPEND` must be implemented by the release platform as an atomic append with fixed output `statement_id<TAB>status<TAB>utc<TAB>owner<TAB>fencing_token`, validating on every write with the lease service that owner and fencing token are still current; merely recording the token to a local file is not fencing. Every non-`SUCCESS` status must be recovered, including `STARTED` (process interrupted, database outcome unknown), `FAILED`, `BLOCKED`, `APPLIED_UNRECONCILED`, `BLOCKED_AFTER_APPLY`, and unknown statuses. Ordinary recovery applies only when the lease was released normally; for LOST/QUARANTINED, first complete the previous paragraph's database-activity proof, schema/ledger/threshold reconciliation, and dual-person force-clear/reissue. Lease expiry itself never authorizes a rerun.
 
-恢复结论只能是：物理合同完整且阈值通过 → 追加 `SUCCESS`；确认完全未生效且阈值通过 → 追加 `SAFE_TO_RETRY`；阈值不通过或证据不足 → 保持/追加 `BLOCKED`；非预期/混合定义 → 执行评审过的定向 repair SQL，重新核对后才可 `SUCCESS`。`STARTED` 和 `BLOCKED_AFTER_APPLY` 尤其不能按失败推断为“未执行”。随后从 ledger 中**第一个非 SUCCESS** ID 继续，绝不盲目重跑全文件或已成功语句。
+Recovery conclusions may only be: physical contract complete and thresholds pass → append `SUCCESS`; confirmed entirely unapplied and thresholds pass → append `SAFE_TO_RETRY`; thresholds fail or evidence insufficient → keep/append `BLOCKED`; unexpected/mixed definitions → execute reviewed targeted repair SQL, and only after re-verification may `SUCCESS` follow. `STARTED` and `BLOCKED_AFTER_APPLY` in particular must not be inferred as "not executed" from failure. Then continue from the **first non-SUCCESS** ID in the ledger; never blindly rerun the whole file or already-successful statements.
 
-任一语句或阈值失败时保持三个开关关闭，通知 DBA、SRE、应用 Owner，保存错误、`SHOW ENGINE INNODB STATUS`、长事务、metadata lock、复制与延迟证据；不要删除已成功的加法对象。
+On any statement or threshold failure, keep the three switches off, notify DBA, SRE, and application owner, and preserve errors, `SHOW ENGINE INNODB STATUS`, long transactions, metadata locks, replication and lag evidence; do not drop already-successful additive objects.
 
-DBA 必须用 `information_schema.tables`、`information_schema.columns` 和 `information_schema.statistics` 将实际表、列类型/nullable/default、生成列表达式、索引唯一性及列顺序与迁移文件逐项核对：
+The DBA must use `information_schema.tables`, `information_schema.columns`, and `information_schema.statistics` to check actual tables, column types/nullable/default, generated-column expressions, index uniqueness, and column order item by item against the migration file:
 
 ```sql
 SELECT table_name, engine
@@ -392,17 +392,17 @@ WHERE table_schema = DATABASE()
 ORDER BY table_name, index_name, seq_in_index;
 ```
 
-物理状态与账本一致后，修正失败原因并从**确切失败的那一条语句**继续；若失败语句已有部分预期对象或定义不同，DBA 先生成并评审针对当前状态的补齐 SQL，不能直接重跑该 `ALTER`。无法证明一致时按事故升级处理，节点保持在兼容模式且 Scheduled 不得启用。
+Once physical state matches the ledger, fix the failure cause and continue from **the exact statement that failed**; if the failed statement already has some expected objects or different definitions, the DBA first generates and reviews catch-up SQL targeting the current state — the `ALTER` must not simply be rerun. When consistency cannot be proven, escalate as an incident; nodes stay in compatible mode and Scheduled must not be enabled.
 
-### 5. DDL 后重启所有节点
+### 5. Restart all nodes after DDL
 
-Schema capability、MyBatis `databaseId` 和三个开关都在启动时冻结。运行中的 Legacy 节点不会因 DDL 完成自动切换。滚动重启每个节点，三个开关仍为 false；滚动期间只处理普通 Workitem。每个节点必须重新选择 `autowonder-source-aware`。
+Schema capability, MyBatis `databaseId`, and the three switches are all frozen at startup. Running Legacy nodes do not switch automatically when DDL completes. Rolling-restart every node with the three switches still false; during the rollout only regular work items are processed. Every node must re-select `autowonder-source-aware`.
 
-### 6. 形成可审计的集群 attestation
+### 6. Produce an auditable cluster attestation
 
-从编排/发布平台导出**所有 serving 节点**清单和期望副本数；不要通过负载均衡地址反复抽样，因为抽样不能证明每个节点。清单至少包含客户、node/pod UID、直接地址、镜像 digest/commit、配置 revision、启动时间和 readiness。
+Export the inventory of **all serving nodes** and the expected replica count from the orchestration/release platform; do not repeatedly sample through the load-balancer address, because sampling cannot prove every node. The inventory must include at least customer, node/pod UID, direct address, image digest/commit, configuration revision, startup time, and readiness.
 
-对清单中的每个直接节点调用能力 API。令牌放在环境变量或受控 secret 注入中，不写入发布文件；完整 `Result` envelope 的成功示例为：
+Call the capability API on every direct node in the inventory. Tokens go in environment variables or controlled secret injection, never into release files; a successful full `Result` envelope example:
 
 ```json
 {
@@ -420,7 +420,7 @@ Schema capability、MyBatis `databaseId` 和三个开关都在启动时冻结。
 }
 ```
 
-由编排平台生成 `serving-nodes.tsv`，每行是 `node_uid<TAB>direct_node_url<TAB>startup_log_file`；日志文件必须来自同一 UID 的当前启动。每次采集使用发布内唯一的 attempt ID。curl 的认证 Header 写入临时 `0600` config，不出现在进程参数；连接 5 秒、单节点请求总时长 15 秒，超时即失败且不重试到其它节点。以下门禁会直接访问每个节点而不是 LB，并同时证明 `V037_READY` 与 `SOURCE_AWARE`：
+The orchestration platform generates `serving-nodes.tsv`, each line `node_uid<TAB>direct_node_url<TAB>startup_log_file`; log files must come from the current startup of the same UID. Each collection uses a release-unique attempt ID. curl's auth header is written to a temporary `0600` config and never appears in process arguments; connect timeout 5 seconds, total per-node request time 15 seconds; a timeout fails and is not retried against other nodes. The following gate accesses each node directly rather than the LB and proves both `V037_READY` and `SOURCE_AWARE`:
 
 ```bash
 set -euo pipefail
@@ -521,15 +521,15 @@ rm -f -- "${curl_config}"
 trap - EXIT HUP INT TERM
 ```
 
-snapshot 必须由编排平台一次性导出并审批 SHA-256；脚本在 secret 加载前和请求结束后都复核同一归档副本。`node_uid` 和 direct URL 分别必须全局唯一。direct URL 只允许 `https://内部 DNS 后缀:批准端口`，不允许 userinfo、path、query 或 fragment；脚本只追加固定批准路径 `/api/capabilities/scheduled-task`。也可用同 UID 的节点级指标 `autowonder_schema_mode{mode=V037_READY,mapper_mode=SOURCE_AWARE}=1` 替代启动日志，但必须归档原始抓取结果。确认无额外、未知或未 ready 节点；将清单、响应、日志/指标、镜像与配置 revision 保存为发布制品，再由发布平台签发 attestation。
+The snapshot must be exported once by the orchestration platform with an approved SHA-256; the script re-verifies the same archived copy both before loading the secret and after requests finish. `node_uid` and direct URLs must each be globally unique. Direct URLs allow only `https://internal-DNS-suffix:approved-port` — no userinfo, path, query, or fragment; the script appends only the fixed approved path `/api/capabilities/scheduled-task`. Node-level metrics `autowonder_schema_mode{mode=V037_READY,mapper_mode=SOURCE_AWARE}=1` for the same UID may replace startup logs, but raw scrape results must be archived. Confirm there are no extra, unknown, or not-ready nodes; save the inventory, responses, logs/metrics, image and configuration revisions as release artifacts, then have the release platform issue the attestation.
 
-从开始采集到 Scheduled 启用完成期间冻结扩缩容和节点替换。若必须扩缩容/替换，新节点必须使用同一已验证镜像和配置，通过上述逐节点检查后重新生成整个集群的证据；任一节点状态未知立即停止启用流程。发布平台应把这条规则配置为部署准入策略，而不是依赖人工记忆。
+Freeze scaling and node replacement from the start of collection until Scheduled activation completes. If scaling/replacement is unavoidable, new nodes must use the same verified image and configuration, pass the per-node checks above, and regenerate evidence for the entire cluster; any node with unknown state stops the activation process immediately. The release platform should configure this rule as a deployment admission policy rather than rely on human memory.
 
-### 7. 通过集群屏障原子开放模块，Scanner 保持关闭
+### 7. Open the module atomically through the cluster barrier, Scanner stays off
 
-在滚动重启前，先由网关/Service Mesh 以一个原子配置 revision 冻结**可独立路由**的 Scheduled 写入口和 UI：`/scheduled-tasks*` 页面，以及 Scheduled Task 的 create/update/enable/run-now HTTP 路由；读取路由是否冻结由客户维护页策略决定。不要声称能在共享 Daemon、通用 MCP tool 或 executor WebSocket 通道中按来源做网关过滤：这些通道和 dispatch credential 都由服务端按持久化来源解析，继续为普通 Workitem 开放。首次启用在第一条 Run 之前不会签发 Scheduled dispatch credential，也不会有 Scheduled callback；屏障通过禁止创建/Run 来保证这一点，而不是虚构 Scheduled 专用 MCP tool 的发布或撤销。
+Before the rolling restart, have the gateway/Service Mesh freeze the **independently routable** Scheduled write entry points and UI in one atomic configuration revision: the `/scheduled-tasks*` pages and Scheduled Task create/update/enable/run-now HTTP routes; whether read routes are frozen is decided by the customer's maintenance-page policy. Do not claim gateway filtering by source is possible on the shared Daemon, generic MCP tools, or executor WebSocket channels: those channels and dispatch credentials are resolved server-side by persisted source and stay open for regular work items. First activation issues no Scheduled dispatch credential before the first Run and produces no Scheduled callback; the barrier guarantees this by forbidding create/Run, not by inventing publication or revocation of Scheduled-specific MCP tools.
 
-在写入口/变更冻结已经生效后、改变 enabled/attestation **紧邻之前**，必须运行并归档数据库级零数据门禁。以下查询覆盖 Scheduled Task、Run、Dispatch、Artifact、评论、Mention、Guidance/Delivery，以及防御性检查 `workitem.origin_type`；结果必须每行都是规范整数 `0`，Shell 总和也必须严格为 `0`：
+After the write-entry/change freeze is in effect and **immediately before** changing enabled/attestation, run and archive the database-level zero-data gate. The following query covers Scheduled Task, Run, Dispatch, Artifact, comments, Mention, Guidance/Delivery, plus a defensive check of `workitem.origin_type`; every row must be the canonical integer `0`, and the shell total must also be strictly `0`:
 
 ```bash
 set -euo pipefail
@@ -555,91 +555,91 @@ scheduled_zero_gate \
   "${EVIDENCE_DIR}/scheduled-zero-gate-before-activation.tsv"
 ```
 
-若任一计数非 0，禁止混合节点激活，也禁止使用“无数据快速回退”：保持三个开关关闭和写入口冻结，先确保**所有** serving 节点都是 source-aware-compatible，再按已有数据恢复/排空方案对账处理。不得删除数据来通过门禁。
+If any count is non-zero, mixed-node activation is forbidden, as is the "no-data fast rollback": keep the three switches off and write entry points frozen, first ensure **all** serving nodes are source-aware-compatible, then reconcile per the existing-data recovery/drain plan. Data must not be deleted to pass the gate.
 
-保持路由屏障，设置 `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY=true`、`AUTOWONDER_SCHEDULED_TASK_ENABLED=true`、`AUTOWONDER_SCHEDULED_TASK_SCANNER_ENABLED=false`，发布配置并滚动重启**每一个**节点。按直接节点验证配置 revision；用新的唯一 `ATTESTATION_ATTEMPT_ID` 和 `CAPABILITY_EXPECTATION=activated` 对完整 serving UID 清单重新运行上节同一门禁。它会逐节点断言 `available=true, mode=V037_READY, clusterReady=true, reason=null`。每个节点都必须返回：
+Keep the routing barrier, set `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY=true`, `AUTOWONDER_SCHEDULED_TASK_ENABLED=true`, `AUTOWONDER_SCHEDULED_TASK_SCANNER_ENABLED=false`, publish configuration, and rolling-restart **every** node. Verify configuration revision per direct node; rerun the same gate from the previous section against the full serving UID inventory with a new unique `ATTESTATION_ATTEMPT_ID` and `CAPABILITY_EXPECTATION=activated`. It asserts per node `available=true, mode=V037_READY, clusterReady=true, reason=null`. Every node must return:
 
 ```json
 {"success":true,"code":"0","message":"","data":{"available":true,"mode":"V037_READY","clusterReady":true,"reason":null},"traceId":"...","request_id":"..."}
 ```
 
-只有 `已验证 UID 数 == serving UID 数 == 期望 ready 副本数` 后，才能考虑解除屏障。解除前，在同一写入口/变更冻结下紧邻执行同一机器门禁并归档；两次门禁之间的任何非发布写入都使证据失效：
+Only after `verified UID count == serving UID count == expected ready replicas` may lifting the barrier be considered. Before lifting, run and archive the same machine gate immediately under the same write-entry/change freeze; any non-release write between the two gates invalidates the evidence:
 
 ```bash
 scheduled_zero_gate \
   "${EVIDENCE_DIR}/scheduled-zero-gate-before-unfreeze.tsv"
 ```
 
-第二次八项总和仍为 0 后，以一次原子网关/Service Mesh revision 解除 Scheduled UI/写路由冻结，不能逐 route、逐节点开放。确认所有网关实例已收敛到同一 revision 后再进入 manual Run。共享 MCP/Daemon/executor callback 通道始终没有被关闭；Scheduled dispatch credential 只会在后续 Run 创建派发时由服务端签发。若任一节点或第二次零数据门禁失败，屏障保持冻结；仅当零数据证据仍成立，才可把 enabled/attestation 恢复为 false、重启并验证所有节点后使用无数据快速回退。
+After the second eight-item total is still 0, lift the Scheduled UI/write-route freeze in one atomic gateway/Service Mesh revision — never route by route or node by node. Confirm all gateway instances have converged to the same revision before entering manual Run. The shared MCP/Daemon/executor callback channels were never closed; Scheduled dispatch credentials are issued server-side only when later Runs create dispatches. If any node or the second zero-data gate fails, the barrier stays frozen; only while the zero-data evidence still holds may enabled/attestation be restored to false, all nodes restarted and verified, and the no-data fast rollback used.
 
-### 8. 内部 manual Run
+### 8. Internal manual Run
 
-原子解除屏障后，仍以网关/RBAC 限制普通用户创建/enable/run-now，由发布身份立即创建内部测试任务并执行第一次 manual Run。验证派发、ACK/Result、评论、Artifact、Guidance、实时事件，以及 Workitem/Scheduled 相同数字 ID 的来源隔离。确认 `scheduled_task_run_created_total{trigger_type=MANUAL}` 增加且没有 `SCHEDULED` 触发；Scanner 仍保持关闭。第一条 Scheduled 数据产生后，任何回退都必须走“安全关闭”，不能再使用上一步的无数据快速回退。
+After the atomic barrier lift, still restrict ordinary users' create/enable/run-now via gateway/RBAC; the release identity immediately creates an internal test task and performs the first manual Run. Verify dispatch, ACK/Result, comments, Artifact, Guidance, realtime events, and source isolation between work item and Scheduled IDs with identical numbers. Confirm `scheduled_task_run_created_total{trigger_type=MANUAL}` increases with no `SCHEDULED` trigger; the Scanner stays off. Once the first Scheduled data exists, any rollback must go through "safe shutdown" — the previous step's no-data fast rollback is no longer available.
 
-### 9. 最后启用 Scanner
+### 9. Enable the Scanner last
 
-设置 `AUTOWONDER_SCHEDULED_TASK_SCANNER_ENABLED=true`，再次发布配置、滚动重启每个节点并逐节点核对 revision。观察至少两个扫描周期和首个 Cron Run 后才完成该客户发布。
+Set `AUTOWONDER_SCHEDULED_TASK_SCANNER_ENABLED=true`, publish configuration again, rolling-restart every node, and verify revision per node. Complete this customer's release only after observing at least two scan cycles and the first Cron Run.
 
-## Schema 状态与 fail-closed 行为
+## Schema states and fail-closed behavior
 
-| 本机状态 | Mapper | 普通工单 | Scheduled | 运维动作 |
+| Local state | Mapper | Regular work items | Scheduled | Operations action |
 |---|---|---|---|---|
-| `LEGACY` | `LEGACY` | 正常 | 不可用 | 保持开关关闭；部署兼容二进制或执行 V037 |
-| `V037_PARTIAL`，共享字段不完整 | `LEGACY` | 正常 | 不可用 | 完成 DDL；禁止产生 Scheduled 数据 |
-| `V037_PARTIAL`，共享字段完整 | `SOURCE_AWARE` | 正常且来源隔离 | 不可用 | 补齐 Scheduled 表、约束和索引 |
-| `V037_READY` | `SOURCE_AWARE` | 正常 | 仍需 enabled 与 attestation | 验证全节点后启用 |
-| `INCONSISTENT` | 不提供流量 | 节点不得加入服务 | 不可用 | 修复物理定义后重启 |
+| `LEGACY` | `LEGACY` | Normal | Unavailable | Keep switches off; deploy the compatible binary or execute V037 |
+| `V037_PARTIAL`, shared fields incomplete | `LEGACY` | Normal | Unavailable | Complete DDL; producing Scheduled data forbidden |
+| `V037_PARTIAL`, shared fields complete | `SOURCE_AWARE` | Normal with source isolation | Unavailable | Complete Scheduled tables, constraints, and indexes |
+| `V037_READY` | `SOURCE_AWARE` | Normal | Still requires enabled and attestation | Enable after verifying all nodes |
+| `INCONSISTENT` | No traffic served | Node must not join service | Unavailable | Fix physical definitions and restart |
 
-请求/回调边界（HTTP、MCP、Daemon callback、WebSocket inbound、realtime 授权）在能力不可用时抛出业务错误 `30006`（“当前环境尚未完成 7×24 能力升级”），并且不访问 Scheduled Mapper。后台 Scanner 和 Run compensation **不会抛出 `30006`**；它们在 Redis 锁和 DAO 之前直接 no-op。普通 Workitem 路径不受门禁影响。
+Request/callback boundaries (HTTP, MCP, Daemon callback, WebSocket inbound, realtime authorization) throw business error `30006` ("This environment has not completed the 7×24 capability upgrade") when the capability is unavailable, and do not access Scheduled Mappers. The background Scanner and Run compensation **do not throw `30006`**; they no-op directly before Redis locks and DAOs. Regular work item paths are unaffected by the gate.
 
-`GET /api/capabilities/scheduled-task` 只读取冻结快照，不访问 Scheduled Mapper，返回 `Result<{available,mode,clusterReady,reason}>`。`reason` 为 `DATABASE_UPGRADE_REQUIRED`、`FEATURE_DISABLED` 或 `CLUSTER_NOT_READY`；前端仅在 `available=true`、`mode=V037_READY`、`clusterReady=true`、`reason=null` 时显示入口，网络/解析失败也按不可用处理。
+`GET /api/capabilities/scheduled-task` reads only the frozen snapshot, never accesses Scheduled Mappers, and returns `Result<{available,mode,clusterReady,reason}>`. `reason` is `DATABASE_UPGRADE_REQUIRED`, `FEATURE_DISABLED`, or `CLUSTER_NOT_READY`; the frontend shows entry points only when `available=true`, `mode=V037_READY`, `clusterReady=true`, `reason=null`, and treats network/parse failures as unavailable too.
 
-探测失败、元数据权限不足、结构矛盾，或共享来源字段缺失但已有 Scheduled 数据，会判为 `INCONSISTENT` 并使启动失败。不能用开关绕过。
+Probe failures, insufficient metadata privileges, structural contradictions, or missing shared source fields with existing Scheduled data are judged `INCONSISTENT` and fail startup. Switches cannot bypass this.
 
-## 指标、阈值与回退触发器
+## Metrics, thresholds, and rollback triggers
 
-节点启动日志为 `V037 schema capability: mode=..., mapper_mode=..., scheduled_available=..., missing_count=...`。兼容性指标包括：
+Node startup logs read `V037 schema capability: mode=..., mapper_mode=..., scheduled_available=..., missing_count=...`. Compatibility metrics include:
 
 - `autowonder_schema_mode{mode,mapper_mode}=1`
 - `scheduled_task_schema_available=0|1`
 - `scheduled_task_capability_available=0|1`
-- `scheduled_task_schema_not_ready_total{entry}`，其中 `entry` 只取 `http/scheduler/compensation/mcp/daemon/realtime/other`
+- `scheduled_task_schema_not_ready_total{entry}`, where `entry` takes only `http/scheduler/compensation/mcp/daemon/realtime/other`
 
-运行指标包括：`scheduled_task_active_runs`、`scheduled_task_run_created_total{trigger_type}`、`scheduled_task_run_status_total{status,reason}`、`scheduled_task_scheduler_due_lag_seconds`、`scheduled_task_run_queue_wait_seconds`、`scheduled_task_run_duration_seconds`、`scheduled_task_resume_degraded_total{reason}`。
+Runtime metrics include: `scheduled_task_active_runs`, `scheduled_task_run_created_total{trigger_type}`, `scheduled_task_run_status_total{status,reason}`, `scheduled_task_scheduler_due_lag_seconds`, `scheduled_task_run_queue_wait_seconds`, `scheduled_task_run_duration_seconds`, `scheduled_task_resume_degraded_total{reason}`.
 
-上线前还必须填写 Scheduled 观察窗口和阈值：
+Before go-live, the Scheduled observation window and thresholds must also be filled in:
 
-| 信号 | 上线门禁/客户批准阈值 |
+| Signal | Go-live gate / customer-approved threshold |
 |---|---|
-| `scheduled_task_capability_available` | 每个 serving 节点恒为 `1` |
-| `scheduled_task_schema_not_ready_total` | 观察窗口增量必须为 `0` |
-| `scheduled_task_scheduler_due_lag_seconds` p95 | `${MAX_SCHEDULED_DUE_LAG_P95_SECONDS}` 秒 |
-| `scheduled_task_run_queue_wait_seconds` p95 | `${MAX_SCHEDULED_QUEUE_WAIT_P95_SECONDS}` 秒 |
-| `scheduled_task_run_status_total{status=FAILED/TIMED_OUT}` 占比 | `${MAX_SCHEDULED_FAILURE_RATE_PERCENT}`% |
-| `scheduled_task_resume_degraded_total` 增量 | 每 `${SCHEDULED_OBSERVATION_WINDOW_MINUTES}` 分钟不超过 `${MAX_SCHEDULED_DEGRADED_COUNT}` |
+| `scheduled_task_capability_available` | Constantly `1` on every serving node |
+| `scheduled_task_schema_not_ready_total` | Observation-window increment must be `0` |
+| `scheduled_task_scheduler_due_lag_seconds` p95 | `${MAX_SCHEDULED_DUE_LAG_P95_SECONDS}` seconds |
+| `scheduled_task_run_queue_wait_seconds` p95 | `${MAX_SCHEDULED_QUEUE_WAIT_P95_SECONDS}` seconds |
+| `scheduled_task_run_status_total{status=FAILED/TIMED_OUT}` share | `${MAX_SCHEDULED_FAILURE_RATE_PERCENT}`% |
+| `scheduled_task_resume_degraded_total` increment | At most `${MAX_SCHEDULED_DEGRADED_COUNT}` per `${SCHEDULED_OBSERVATION_WINDOW_MINUTES}` minutes |
 
-出现下列任一情况立即将 Scanner 回退为 false 并按“安全关闭”逐节点发布：任一节点 capability 变为 0 或 mode 非 READY、schema-not-ready 计数增加、失败/超时率或 degraded 增量超阈值、due lag/queue wait 超阈值持续两个扫描周期、普通 Workitem SLO 超阈值、节点清单不再闭合。SRE 负责触发回退，应用 Owner 负责 Run 处置，DBA 负责 Schema 证据；阈值未填写或未批准即不得启用 Scanner。
+On any of the following, immediately roll the Scanner back to false and publish per node via "safe shutdown": any node's capability becomes 0 or mode is not READY, schema-not-ready counts increase, failure/timeout rate or degraded increment breaches thresholds, due lag/queue wait stays over threshold for two scan cycles, regular work item SLO breaches thresholds, or the node inventory no longer closes. SRE owns triggering rollback, the application owner owns Run disposition, and the DBA owns schema evidence; the Scanner must not be enabled with thresholds unfilled or unapproved.
 
-注意：能力关闭后，`scheduled_task_active_runs` 的实现会返回 0 且不查询 DAO；这个 0 只表示能力门禁关闭，**不能证明数据库没有非终态 Run**。关闭模块前必须在能力仍开启时观察指标，并用下节的数据库查询作最终门禁。
+Note: with the capability off, the `scheduled_task_active_runs` implementation returns 0 without querying DAOs; that 0 only means the capability gate is closed and **cannot prove the database has no non-terminal Runs**. Before closing the module, observe metrics while the capability is still on and use the next section's database queries as the final gate.
 
-## DDL 兼容性与性能
+## DDL compatibility and performance
 
-V037 是加法迁移，保留旧字段和旧索引。`dispatch.normalized_idempotency_key` 使用 MySQL 8.0 支持的 `GENERATED ALWAYS AS (...) STORED`、`REGEXP` 和 `CASE/CONCAT`，把 Workitem 的历史数字键规范为 `WORKITEM:<原键>`，其它键保持不变。
+V037 is an additive migration, preserving old fields and indexes. `dispatch.normalized_idempotency_key` uses MySQL 8.0's `GENERATED ALWAYS AS (...) STORED`, `REGEXP`, and `CASE/CONCAT` to normalize work items' historical numeric keys to `WORKITEM:<original key>`, leaving other keys unchanged.
 
-生成列只统一唯一性表示，不改变上述写入协议：Workitem 永久写 raw 数字键，非 Workitem 来源才写命名空间键；prefixed Workitem 仅作为兼容存量读取。
+The generated column only unifies the uniqueness representation; it does not change the write protocol above: work items permanently write raw numeric keys, only non-work-item sources write namespaced keys; prefixed work item keys are read only as legacy compatibility.
 
-`VARCHAR(137)` 是最多 137 个字符，不是 137 字节；在 `utf8mb4` 下数据部分最多 548 字节，另有 `tenant_id` 和索引开销。`uk_dispatch_normalized_idempotency` 的职责是对 `(tenant_id, normalized_idempotency_key)` 强制唯一性，防止新旧格式绕过幂等约束；当前业务 SQL 不读取该生成列，不能把它描述为查询加速索引。
+`VARCHAR(137)` means at most 137 characters, not 137 bytes; under `utf8mb4` the data portion is at most 548 bytes, plus `tenant_id` and index overhead. `uk_dispatch_normalized_idempotency`'s job is to enforce uniqueness on `(tenant_id, normalized_idempotency_key)`, preventing old and new formats from bypassing the idempotency constraint; current business SQL does not read the generated column, so it must not be described as a query-acceleration index.
 
-添加 STORED 生成列和唯一索引可能重建表或等待 metadata lock。之后每次相关 `dispatch` 写入会执行正则/拼接、存储生成值并维护唯一索引，增加 CPU、存储及索引写放大。必须用客户数据量演练，并依批准阈值监控锁、复制、磁盘和写延迟。
+Adding a STORED generated column and unique index may rebuild the table or wait on metadata locks. Afterwards every relevant `dispatch` write executes the regex/concatenation, stores the generated value, and maintains the unique index, adding CPU, storage, and index write amplification. Rehearse with customer data volumes and monitor locks, replication, disk, and write latency against approved thresholds.
 
-## 安全关闭与二进制回滚
+## Safe shutdown and binary rollback
 
-所有配置变化都必须“发布配置 → 滚动重启每一个节点 → 逐节点验证”，不存在热关闭捷径。
+Every configuration change must follow "publish configuration → rolling-restart every node → verify per node"; there is no hot-shutdown shortcut.
 
-1. 在网关/RBAC/变更窗口冻结新的 Scheduled 创建、修改、enable 和 manual Run 请求，但保持共享通用 MCP、Daemon/executor WebSocket callback 通道开放。通用 MCP tool 与 dispatch credential 均由服务端按来源解析；排空期间必须保留已有 Scheduled dispatch credential/MCP 访问，使在途 ACK/Result/评论/Artifact/Guidance 能够完成。设置 `AUTOWONDER_SCHEDULED_TASK_SCANNER_ENABLED=false`，但保持 `AUTOWONDER_SCHEDULED_TASK_ENABLED=true` 和 `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY=true`；发布并重启每一个节点。验证每个 serving UID 的配置 revision 均为 Scanner false，并观察至少两个原扫描周期没有新增 `trigger_type=SCHEDULED` Run。
-2. 保持 enabled 与 attestation 为 true，使 ACK/Result、评论/Artifact/Guidance 回调和 Run compensation 继续工作。暂停所有任务定义；让正常 Run 排空，对不能完成的 `QUEUED/STARTING/WAITING_EXECUTOR/RUNNING/WAITING_HUMAN/PAUSED` Run 逐一处置。`PAUSED` 只是中间态，不算排空；最终仍必须恢复后完成或转为 `CANCELED` 等终态。Run 终态为 `SUCCEEDED/FAILED/TIMED_OUT/CANCELED/SKIPPED`；Dispatch 终态依据 `DispatchStatus.isTerminal` 只有 `SUCCEEDED/FAILED/TIMEOUT/CANCELED`，因此 `PAUSED/PAUSE_FAILED/WAITING_FOR_PAUSE` 等状态仍会阻断关闭。
+1. Freeze new Scheduled create, modify, enable, and manual Run requests at the gateway/RBAC/change window, but keep the shared generic MCP and Daemon/executor WebSocket callback channels open. Generic MCP tools and dispatch credentials are both resolved server-side by source; during draining, existing Scheduled dispatch credentials/MCP access must be preserved so in-flight ACK/Result/comments/Artifact/Guidance can complete. Set `AUTOWONDER_SCHEDULED_TASK_SCANNER_ENABLED=false` but keep `AUTOWONDER_SCHEDULED_TASK_ENABLED=true` and `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY=true`; publish and restart every node. Verify every serving UID's configuration revision shows Scanner false, and observe at least two original scan cycles with no new `trigger_type=SCHEDULED` Runs.
+2. Keep enabled and attestation true so ACK/Result, comment/Artifact/Guidance callbacks, and Run compensation keep working. Pause all task definitions; let normal Runs drain, and dispose one by one of `QUEUED/STARTING/WAITING_EXECUTOR/RUNNING/WAITING_HUMAN/PAUSED` Runs that cannot complete. `PAUSED` is only an intermediate state and does not count as drained; it must eventually resume to completion or move to a terminal state such as `CANCELED`. Run terminal states are `SUCCEEDED/FAILED/TIMED_OUT/CANCELED/SKIPPED`; Dispatch terminal states per `DispatchStatus.isTerminal` are only `SUCCEEDED/FAILED/TIMEOUT/CANCELED`, so states like `PAUSED/PAUSE_FAILED/WAITING_FOR_PAUSE` still block shutdown.
 
-   在撤销任何 credential/MCP 访问或把 enabled/attestation 设为 false **紧邻之前**，运行以下机器门禁。数据库查询独立检查 Run、Dispatch 和 Guidance，不能用“Run 已终态”推断下游已经排空。Guidance 复用历史物理字段 `(tenant_id, source_type, workitem_id)` 识别 Scheduled Run；`LEFT JOIN` 特意保留孤儿 Guidance，工作空间安全关联只使用 `r.workspace_id=g.tenant_id AND r.id=g.workitem_id`，绝不能只按可能碰撞的数字 ID 关联。
+   **Immediately before** revoking any credential/MCP access or setting enabled/attestation to false, run the following machine gate. The database queries independently check Run, Dispatch, and Guidance; "Runs are terminal" must not be used to infer downstream has drained. Guidance reuses the historical physical fields `(tenant_id, source_type, workitem_id)` to identify Scheduled Runs; the `LEFT JOIN` deliberately keeps orphan Guidance, and the workspace-safe join uses only `r.workspace_id=g.tenant_id AND r.id=g.workitem_id` — never join on numeric IDs alone, which can collide.
 
    ```bash
    set -euo pipefail
@@ -701,23 +701,23 @@ V037 是加法迁移，保留旧字段和旧索引。`dispatch.normalized_idempo
    ' "${transport_file}"
    ```
 
-   `SCHEDULED_TRANSPORT_DRAIN_GATE` 是发布平台审批并固定 SHA-256 的绝对路径命令，必须从目标客户的执行器 callback 队列、耐久 outbox 和实际 transport pending 状态读取一致快照，在 `platform-raw/` 归档队列/分区标识、watermark、采集时间和原始响应，并只向 stdout 输出上面三个固定 TSV 计数。命令不可用、超时、目标身份不一致、原始证据缺失、输出未知/重复/非整数或任一计数非 0，都必须非 0 退出并保持 shared MCP/WS/Daemon transport 与已有 Scheduled credential/source-bound 访问开放。指标采样或应用内 `scheduled_task_active_runs=0` 不能替代这些门禁。
+   `SCHEDULED_TRANSPORT_DRAIN_GATE` is an absolute-path command approved by the release platform with a fixed SHA-256. It must read a consistent snapshot from the target customer's executor callback queues, durable outbox, and actual transport pending state, archive queue/partition identifiers, watermarks, collection times, and raw responses under `platform-raw/`, and output only the three fixed TSV counts above to stdout. Command unavailability, timeout, target identity mismatch, missing raw evidence, unknown/duplicate/non-integer output, or any non-zero count must exit non-zero and keep shared MCP/WS/Daemon transports and existing Scheduled credential/source-bound access open. Metric samples or in-application `scheduled_task_active_runs=0` cannot replace these gates.
 
-3. 只有第 2 步数据库三项和发布平台三项门禁全部为 0 后，才撤销已排空 Run 的 Scheduled dispatch credential/source-bound 访问，并设置 `AUTOWONDER_SCHEDULED_TASK_ENABLED=false`、仍保持 attestation true；共享通用 MCP tool、MCP/WS/Daemon transport 继续为 Workitem 开放，不存在撤销 Scheduled 专用 MCP tool 的动作。发布配置、滚动重启每一个节点并逐节点验证。能力 API 应为 `available=false, mode=V037_READY, clusterReady=true, reason=FEATURE_DISABLED`，`scheduled_task_capability_available=0`。此后 `scheduled_task_active_runs=0` 不能替代第 2 步归档证据。
-4. 撤销 attestation 前，发布流水线必须使用新的唯一 `SAFE_DRAIN_ATTEMPT_ID` 再执行第 2 步**完全相同**的数据库与平台命令，生成新的 `safe-drain-*` 归档并再次机器断言六项全为 0；禁止人工沿用上一次结果。全部通过后才设置 `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY=false`，发布配置、滚动重启每一个节点并验证 `clusterReady=false` 和配置 revision。共享通用 MCP/WS/Daemon transport 仍不关闭。由于 unavailable reason 优先报告 `FEATURE_DISABLED`，此时不能要求它变为 `CLUSTER_NOT_READY`。
+3. Only after all three database items and all three release-platform items of step 2's gates are 0 may the drained Runs' Scheduled dispatch credentials/source-bound access be revoked and `AUTOWONDER_SCHEDULED_TASK_ENABLED=false` set, with attestation still true; shared generic MCP tools and MCP/WS/Daemon transports stay open for work items — there is no action revoking Scheduled-specific MCP tools. Publish configuration, rolling-restart every node, and verify per node. The capability API should read `available=false, mode=V037_READY, clusterReady=true, reason=FEATURE_DISABLED`, with `scheduled_task_capability_available=0`. Thereafter `scheduled_task_active_runs=0` cannot replace step 2's archived evidence.
+4. Before revoking attestation, the release pipeline must rerun step 2's **exact same** database and platform commands with a new unique `SAFE_DRAIN_ATTEMPT_ID`, producing a new `safe-drain-*` archive and machine-asserting all six items are 0 again; manually reusing the previous result is forbidden. Only after everything passes set `AUTOWONDER_SCHEDULED_TASK_CLUSTER_READY=false`, publish configuration, rolling-restart every node, and verify `clusterReady=false` and configuration revisions. Shared generic MCP/WS/Daemon transports still stay open. Because the unavailable reason reports `FEATURE_DISABLED` first, it must not be required to become `CLUSTER_NOT_READY` at this point.
 
-**紧急硬关闭：** 若安全/数据完整性事故要求立即把三个开关都设为 false 并重启，Scheduled 请求/回调会收到 `30006`，Scanner 和补偿会 no-op，非终态 Run 可能被搁置。这不是正常回滚完成。恢复时只能部署 source-aware-compatible 二进制；先重新证明所有 serving 节点均为 `V037_READY/SOURCE_AWARE`，由发布平台恢复 attestation，再以 `scanner=false, enabled=true, cluster-ready=true` 重启并验证所有节点。回调/补偿恢复后按数据库记录对账、重驱或取消至非终态为 0，再重新执行上述安全关闭流程。
+**Emergency hard shutdown:** if a security/data-integrity incident requires immediately setting all three switches to false and restarting, Scheduled requests/callbacks receive `30006`, Scanner and compensation no-op, and non-terminal Runs may be stranded. This is not a completed normal rollback. Recovery may only deploy source-aware-compatible binaries; first re-prove all serving nodes are `V037_READY/SOURCE_AWARE`, have the release platform restore attestation, then restart with `scanner=false, enabled=true, cluster-ready=true` and verify all nodes. After callbacks/compensation recover, reconcile against database records, re-drive or cancel until non-terminal counts are 0, then re-execute the safe shutdown flow above.
 
-- 尚未存在任何 Scheduled Task/Run/Dispatch/评论/Artifact/Guidance 数据时，只有确认目标旧版本兼容加法 DDL，pre-source-type 二进制才可运行于已执行 V037 的数据库。
-- 一旦存在任意上述 Scheduled 数据，只能回滚到仍识别 `source_type`、使用 source-aware 查询和能力门禁的二进制；pre-source-type 二进制永久禁止。不要删除 `scheduled_task*` 数据、来源列、生成列或索引来“回滚”。
+- While no Scheduled Task/Run/Dispatch/comment/Artifact/Guidance data exists yet, pre-source-type binaries may run against a database that has executed V037 only after confirming the target old version is compatible with the additive DDL.
+- Once any such Scheduled data exists, rollback is only allowed to binaries that still recognize `source_type` and use source-aware queries and capability gates; pre-source-type binaries are permanently forbidden. Do not delete `scheduled_task*` data, source columns, generated columns, or indexes to "roll back".
 
-## 发布门禁
+## Release gates
 
 ```bash
 AUTOWONDER_DOCKER_RELEASE_GATE=true ./scripts/verify-v037-docker-gates.sh
 ```
 
-当前门禁覆盖 8 个真实 MySQL/Redis 测试类。测试总数由脚本根据当次新生成的 Surefire 报告动态汇总；成功输出必须满足 `tests>0 failures=0 errors=0 skipped=0`，不得用历史固定数量代替当次报告。任何 0 tests、failure、error、skip、Docker 不可达或未显式 opt-in 都不是通过。
+The current gates cover 8 real MySQL/Redis test classes. The test total is dynamically summed by the script from the freshly generated Surefire reports of that run; successful output must satisfy `tests>0 failures=0 errors=0 skipped=0` — historical fixed counts must not replace the current report. Any 0 tests, failure, error, skip, unreachable Docker, or missing explicit opt-in is not a pass.
 
 ```bash
 mvn -DskipFrontend=true -DskipGitCommitId=true \

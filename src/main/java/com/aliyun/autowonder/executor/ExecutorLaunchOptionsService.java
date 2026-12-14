@@ -53,8 +53,8 @@ public class ExecutorLaunchOptionsService {
 
     /** Client kinds an operator may create; the page hides every other kind from the create form. */
     private static final List<SelectOptionVO> CREATABLE_CLIENT_KINDS = List.of(
-            new SelectOptionVO(CLIENT_KIND_QODER_CLI, "Qoder CLI", "国际版 Qoder CLI 执行器"),
-            new SelectOptionVO(CLIENT_KIND_QODER_CN_CLI, "Qoder CLI CN", "国内版 Qoder CLI 执行器"));
+            new SelectOptionVO(CLIENT_KIND_QODER_CLI, "Qoder CLI", "International Qoder CLI Executor"),
+            new SelectOptionVO(CLIENT_KIND_QODER_CN_CLI, "Qoder CLI CN", "China Qoder CLI Executor"));
 
     private static final Map<String, String> PROVIDER_BY_CLIENT_KIND;
 
@@ -69,9 +69,9 @@ public class ExecutorLaunchOptionsService {
     }
 
     private static final List<SelectOptionVO> MEMORY_MODES = List.of(
-            new SelectOptionVO(MEMORY_MODE_PLATFORM, "平台记忆（推荐）", "由 AutoWonder 注入平台记忆"),
-            new SelectOptionVO(MEMORY_MODE_PROVIDER_LOCAL, "本机 Agent 记忆", "使用执行器本机的 Agent 记忆"),
-            new SelectOptionVO(MEMORY_MODE_NONE, "关闭记忆", "不注入任何记忆"));
+            new SelectOptionVO(MEMORY_MODE_PLATFORM, "Platform memory (recommended)", "AutoWonder supplies platform memory"),
+            new SelectOptionVO(MEMORY_MODE_PROVIDER_LOCAL, "Local Agent memory", "Use Agent memory on the Executor machine"),
+            new SelectOptionVO(MEMORY_MODE_NONE, "Disable memory", "Do not supply memory"));
 
     private static final List<SelectOptionVO> CONTEXT_WINDOWS = List.of(
             SelectOptionVO.of("1000000", "1M"),
@@ -237,7 +237,7 @@ public class ExecutorLaunchOptionsService {
         if (!isCreatableClientKind(clientKind)) {
             throw BizException.keyed(invalid, "executor.option.only_supported",
                     new Object[]{"clientKind", String.join("/", creatableClientKindValues())},
-                    "clientKind 仅支持 " + String.join("/", creatableClientKindValues()));
+                    "clientKind only supports " + String.join("/", creatableClientKindValues()));
         }
         return canonicalClientKind(clientKind);
     }
@@ -333,6 +333,6 @@ public class ExecutorLaunchOptionsService {
 
     private static BizException invalid(String field, List<String> allowed) {
         return BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID, "executor.option.only_supported",
-                new Object[]{field, String.join("/", allowed)}, field + " 仅支持 " + String.join("/", allowed));
+                new Object[]{field, String.join("/", allowed)}, field + " only supports " + String.join("/", allowed));
     }
 }

@@ -402,7 +402,7 @@ class PresenceManagerTest {
     @Test
     void presenceStatesResolvesAnOnlineExecutorInOneBatch() {
         ExecutorDispatchSnapshot stored = snapshotOf("session-1", "EXECUTOR_RESTART_V1");
-        // 快照是 JDK 序列化值，会话/在线/版本/模型由 String API 写入，MGET 拿到的是原始字节
+        // The snapshot is a JDK-serialized value; session/online/version/model are written via the String API, so MGET returns raw bytes
         when(redisManager.mget(List.of(
                 "exec:dispatch-snapshot:1", "exec:session:1", "exec:online:1",
                 "exec:version:1", "exec:model:1")))
@@ -517,7 +517,7 @@ class PresenceManagerTest {
 
     @Test
     void presenceStatesTreatsANonSnapshotValueAsAnAbsentSnapshot() {
-        // 快照键被别的类型占用时解码本身成功，但不是 ExecutorDispatchSnapshot，应视作无快照而非异常
+        // When the snapshot key holds another type, decoding itself succeeds but the value is not an ExecutorDispatchSnapshot; treat it as an absent snapshot, not an error
         when(redisManager.mget(anyList()))
                 .thenReturn(Arrays.asList(
                         AbstractRedisManager.serialize("not-a-snapshot"), bytes("s1"), bytes("node"),

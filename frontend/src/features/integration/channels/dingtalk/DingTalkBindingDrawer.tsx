@@ -58,8 +58,8 @@ interface Props {
 }
 
 /**
- * 钉钉绑定编辑器：按原型 26b 弹窗稿布局（Modal 560px，表单体 + 底部右对齐操作行）。
- * 组件沿用历史文件名以保持 i18n legacy baseline 的文件路径记录。
+ * DingTalk binding editor: laid out per the prototype 26b modal draft (Modal 560px, form body + bottom right-aligned action row).
+ * The component keeps its historical file name so the i18n legacy baseline's file-path records stay valid.
  */
 export function DingTalkBindingModal({ open, mode, record, onClose, onSaved, onExistingBinding }: Props) {
   const { t } = useTranslation(['integration', 'agent']);

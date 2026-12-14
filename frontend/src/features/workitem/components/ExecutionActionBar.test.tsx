@@ -35,27 +35,27 @@ describe('ExecutionActionBar', () => {
       pause: { allowed: false }, end: { allowed: false }, forceEnd: { allowed: false },
       resume: { allowed: true, mode: 'RESUME' }, restartLatest: { allowed: true },
     } })} onAction={onAction} />);
-    await userEvent.click(screen.getByRole('button', { name: '继续' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onAction).toHaveBeenLastCalledWith('resume');
-    await userEvent.click(screen.getByRole('button', { name: '更多执行操作' }));
-    await userEvent.click(await screen.findByText('按最新流程重启'));
+    await userEvent.click(screen.getByRole('button', { name: 'More execution actions' }));
+    await userEvent.click(await screen.findByText('Restart with latest workflow'));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/从入口新建一轮/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Start a new round from the entry/)).toBeInTheDocument();
     expect(onAction).toHaveBeenCalledTimes(1);
-    await userEvent.click(within(dialog).getByRole('button', { name: '按最新流程重启' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Restart with latest workflow' }));
     await waitFor(() => expect(onAction).toHaveBeenLastCalledWith('restartLatest'));
   });
   it('runs pause directly and confirms end before dispatching it', async () => {
     const onAction = vi.fn();
     render(<ExecutionActionBar attempt={attempt()} onAction={onAction} />);
 
-    await userEvent.click(screen.getByRole('button', { name: '暂停' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Pause' }));
     expect(onAction).toHaveBeenCalledWith('pause');
 
-    await userEvent.click(screen.getByRole('button', { name: '更多执行操作' }));
-    await userEvent.click(await screen.findByText('结束本次执行'));
+    await userEvent.click(screen.getByRole('button', { name: 'More execution actions' }));
+    await userEvent.click(await screen.findByText('End this execution'));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByText('结束本次执行'));
+    await userEvent.click(within(dialog).getByText('End this execution'));
     await waitFor(() => expect(onAction).toHaveBeenCalledWith('end'));
   });
 
@@ -73,10 +73,10 @@ describe('ExecutionActionBar', () => {
       },
     })} onAction={onAction} />);
 
-    expect(screen.queryByRole('button', { name: '暂停' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '强制结束' }));
+    expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Force end' }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByText('强制结束'));
+    await userEvent.click(within(dialog).getByText('Force end'));
     await waitFor(() => expect(onAction).toHaveBeenCalledWith('forceEnd'));
   });
 
@@ -95,7 +95,7 @@ describe('ExecutionActionBar', () => {
       },
     })} onAction={onAction} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /继续|重试/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Continue|Retry/ }));
     const dialog = await screen.findByRole('dialog');
     expect(onAction).not.toHaveBeenCalled();
     const buttons = within(dialog).getAllByRole('button');
@@ -113,7 +113,7 @@ describe('ExecutionActionBar', () => {
         resume: { allowed: false, mode: 'RETRY', reasonKey: 'delivery.controlReason.newer', reasonArgs: ['58', '301'] },
       },
     })} onAction={vi.fn()} />);
-    const retry = screen.getByRole('button', { name: '重试' });
+    const retry = screen.getByRole('button', { name: 'Retry' });
     expect(retry).toBeDisabled();
     await userEvent.hover(retry);
     expect(await screen.findByRole('tooltip')).toHaveTextContent('#58');
@@ -130,7 +130,7 @@ describe('ExecutionActionBar', () => {
         resume: { allowed: false },
       },
     })} onAction={vi.fn()} />);
-    expect(screen.getByRole('button', { name: '暂停' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '结束本次执行' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'End this execution' })).toBeEnabled();
   });
 });

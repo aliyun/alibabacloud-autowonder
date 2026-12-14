@@ -5,8 +5,9 @@ import java.net.URISyntaxException;
 import java.util.List;
 
 /**
- * 登录后回跳目标的服务端校验：只接受站内绝对路径。
- * 回调里携带的返回地址不可信，必须重新校验后才能进入 state、票据和完成页地址。
+ * Server-side validation of the post-login redirect target: only same-site absolute paths are accepted.
+ * The return URL carried in the callback is untrusted and must be re-validated before it can enter
+ * the state, the ticket, and the completion page URL.
  */
 public final class AuthReturnPath {
     public static final int MAX_LENGTH = 2048;
@@ -42,8 +43,8 @@ public final class AuthReturnPath {
                 return null;
             }
             String normalized = uri.normalize().toString();
-            // 点段归一化可能把 /..//evil.com 变成 //evil.com，必须复查；
-            // 保留任何 .. 段也可能在不同解析器下越出站内路径，直接拒绝。
+            // Dot-segment normalization can turn /..//evil.com into //evil.com, so re-check it;
+            // keeping any .. segment can also escape the same-site path under different parsers, so reject outright.
             if (!normalized.startsWith("/") || normalized.startsWith("//") || hasDotSegment(normalized)) {
                 return null;
             }

@@ -7,15 +7,15 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
-/** 工单内某一数字人某一轮执行(run)的 credits 消耗。 */
+/** Credits consumed by one execution run of one agent within a work item. */
 @Getter
 @Setter
 public class WorkitemUsageRunVO {
     private Long agentId;
     private String agentName;
-    /** 该数字人在本工单内的执行轮次，从 1 开始。 */
+    /** This agent's execution run index within the work item, starting from 1. */
     private Integer runIndex;
-    /** 展示用标签，形如 `DEV run-1`。 */
+    /** Display label, e.g. `DEV run-1`. */
     private String label;
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String labelKind;

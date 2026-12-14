@@ -14,7 +14,7 @@ export interface ElicitationField {
   required: boolean;
   description?: string;
   options?: ElicitationOption[];
-  /** 降级为 JSON 输入时把原始子 schema 带出来，供折叠展示。 */
+  /** When falling back to JSON input, carry the original sub-schema along for collapsed display. */
   rawSchema?: unknown;
 }
 
@@ -55,7 +55,7 @@ export function parseElicitationSchema(schema: unknown): ElicitationForm {
 }
 
 function fallbackForm(schema: unknown): ElicitationForm {
-  // 认不出的 schema 不能白屏：降级成 JSON 文本域，用户仍能作答。
+  // An unrecognized schema must not blank the screen: fall back to a JSON textarea so the user can still answer.
   return {
     title: undefined,
     fields: [
@@ -96,7 +96,7 @@ function toField(name: string, rawField: unknown, required: boolean): Elicitatio
   }
 
   if (field?.type === 'array') {
-    // 实测 qodercli 多选题把选项放在 items.anyOf；保留 oneOf 兼容旧载荷与合成夹具。
+    // In practice qodercli puts multiple-choice options in items.anyOf; keep oneOf for compatibility with old payloads and synthetic fixtures.
     const items = asRecord(field.items);
     const options = toOptions(items?.anyOf) ?? toOptions(items?.oneOf)
       ?? toOptions(Array.isArray(items?.enum) ? items.enum.map(value => ({ const: value })) : undefined);
@@ -122,9 +122,9 @@ function toOptions(rawOneOf: unknown): ElicitationOption[] | null {
 }
 
 /**
- * Qoder 把每个选项的解释逐行塞进 description，不拆的话线上会把一大坨
- * 说明文字糊在问题标题里。首行是问题正文，后续 `<选项标签>: <说明>`
- * 行挂到对应选项，认不出的行回落拼回正文。
+ * Qoder stuffs each option's explanation line by line into description; without splitting, production would smear a big blob
+ * of explanatory text into the question title. The first line is the question body; subsequent `<option label>: <explanation>`
+ * lines attach to the corresponding option; unrecognized lines fall back to being concatenated into the body.
  */
 function splitOptionHints(
   description: string | undefined,

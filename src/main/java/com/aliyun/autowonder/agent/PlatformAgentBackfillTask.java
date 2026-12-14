@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.UUID;
 
-/** 启动时为存量工作空间补齐平台数字人；Redis 全局锁保证多副本部署只有一个实例执行。 */
+/** Backfills the platform agent for existing workspaces at startup; a Redis global lock ensures only one instance runs it in a multi-replica deployment. */
 @Component
 public class PlatformAgentBackfillTask implements ApplicationRunner {
 

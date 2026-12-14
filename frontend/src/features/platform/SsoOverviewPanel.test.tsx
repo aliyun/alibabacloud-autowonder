@@ -11,18 +11,18 @@ function ok<T>(data: T) {
   return { success: true, code: '0', message: '', traceId: null, data };
 }
 
-// 概览端点之外的字段（端点、证书、密钥掩码）即使被误返回，界面也不应渲染。
+// Fields outside the overview endpoint (endpoints, certificates, secret masks) must not be rendered even if mistakenly returned.
 const overviewPayload = {
   idps: [
-    { id: 1, name: '集团 AD FS', enabled: 1 },
-    { id: 2, name: '备用 IdP', enabled: 0 },
+    { id: 1, name: 'Corporate AD FS', enabled: 1 },
+    { id: 2, name: 'Backup IdP', enabled: 0 },
   ],
   connections: [
     {
       id: 11,
       idpId: 1,
-      idpName: '集团 AD FS',
-      name: '员工 SSO',
+      idpName: 'Corporate AD FS',
+      name: 'Employee SSO',
       protocol: 'OIDC',
       enabled: 1,
       clientSecretConfigured: true,
@@ -34,7 +34,7 @@ const overviewPayload = {
       id: 12,
       idpId: 2,
       idpName: null,
-      name: '遗留 SAML',
+      name: 'Legacy SAML',
       protocol: 'SAML2',
       enabled: 0,
       clientSecretConfigured: false,
@@ -43,8 +43,8 @@ const overviewPayload = {
     {
       id: 13,
       idpId: 1,
-      idpName: '集团 AD FS',
-      name: '待启用 OIDC',
+      idpName: 'Corporate AD FS',
+      name: 'Pending OIDC',
       protocol: 'OIDC',
       enabled: 0,
       clientSecretConfigured: false,
@@ -93,20 +93,20 @@ describe('SsoOverviewPanel', () => {
 
     renderPanel();
 
-    expect(await screen.findByText('员工 SSO')).toBeInTheDocument();
-    expect(screen.getAllByText('集团 AD FS').length).toBeGreaterThan(0);
-    expect(screen.getByText('备用 IdP')).toBeInTheDocument();
-    expect(screen.getByText('遗留 SAML')).toBeInTheDocument();
-    expect(screen.getByText('待启用 OIDC')).toBeInTheDocument();
+    expect(await screen.findByText('Employee SSO')).toBeInTheDocument();
+    expect(screen.getAllByText('Corporate AD FS').length).toBeGreaterThan(0);
+    expect(screen.getByText('Backup IdP')).toBeInTheDocument();
+    expect(screen.getByText('Legacy SAML')).toBeInTheDocument();
+    expect(screen.getByText('Pending OIDC')).toBeInTheDocument();
     expect(screen.getByText('SAML 2.0')).toBeInTheDocument();
     expect(screen.getAllByText('OIDC')).toHaveLength(2);
-    expect(screen.getAllByText('已启用')).toHaveLength(2);
-    expect(screen.getAllByText('未启用')).toHaveLength(3);
-    // OIDC 连接显示「是否已配置密钥」；SAML 不使用客户端密钥，显示占位符。
-    expect(screen.getByText('密钥已配置')).toBeInTheDocument();
-    expect(screen.getByText('密钥未配置')).toBeInTheDocument();
+    expect(screen.getAllByText('Enabled')).toHaveLength(2);
+    expect(screen.getAllByText('Disabled')).toHaveLength(3);
+    // OIDC connections show whether a secret is configured; SAML does not use a client secret and shows a placeholder.
+    expect(screen.getByText('Secret configured')).toBeInTheDocument();
+    expect(screen.getByText('Secret not configured')).toBeInTheDocument();
     expect(screen.getAllByText('—')).toHaveLength(2);
-    expect(screen.getByText('SSO 登录方式由平台管理员维护，你只能查看概览，无法修改配置。')).toBeInTheDocument();
+    expect(screen.getByText('SSO sign-in methods are maintained by platform administrators. You can view this overview only and cannot change the configuration.')).toBeInTheDocument();
     expect(within(screen.getByRole('alert')).queryByRole('img')).not.toBeInTheDocument();
 
     for (const hidden of [
@@ -118,21 +118,21 @@ describe('SsoOverviewPanel', () => {
     ]) {
       expect(screen.queryByText(hidden)).toBeNull();
     }
-    expect(screen.queryByRole('button', { name: '添加身份提供方' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '添加登录连接' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '配置' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '回调地址' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add identity provider' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add login connection' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Configure' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Callback address' })).toBeNull();
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
-    // 只读概览只调用白名单端点，不触达管理面接口。
+    // The read-only overview only calls the whitelisted endpoint and never touches the admin-side APIs.
     expect(adminRequests).toBe(0);
   });
 
   it('translates the read-only overview in both languages', async () => {
     renderPanel();
 
-    expect(await screen.findByText('员工 SSO')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: '密钥状态' })).toBeInTheDocument();
-    expect(screen.getByText('密钥已配置')).toBeInTheDocument();
+    expect(await screen.findByText('Employee SSO')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Secret status' })).toBeInTheDocument();
+    expect(screen.getByText('Secret configured')).toBeInTheDocument();
 
     await language('en-US');
 
@@ -149,8 +149,8 @@ describe('SsoOverviewPanel', () => {
 
     await language('zh-CN');
 
-    expect(screen.getByText('SSO 登录方式由平台管理员维护，你只能查看概览，无法修改配置。')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: '密钥状态' })).toBeInTheDocument();
+    expect(screen.getByText('SSO sign-in methods are maintained by platform administrators. You can view this overview only and cannot change the configuration.')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Secret status' })).toBeInTheDocument();
   });
 
   it('recovers from a load failure through the retry action', async () => {
@@ -167,11 +167,11 @@ describe('SsoOverviewPanel', () => {
     renderPanel();
 
     expect(await screen.findByText('overview unavailable')).toBeInTheDocument();
-    expect(screen.getByText('加载企业 SSO 配置失败')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    expect(screen.getByText('Failed to load enterprise SSO configuration')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
 
-    expect(await screen.findByText('尚未配置身份提供方')).toBeInTheDocument();
-    expect(screen.getByText('尚未配置登录连接')).toBeInTheDocument();
+    expect(await screen.findByText('No identity providers configured')).toBeInTheDocument();
+    expect(screen.getByText('No login connections configured')).toBeInTheDocument();
     expect(attempts).toBe(2);
   });
 });

@@ -6,7 +6,7 @@ import { downloadSkillPackage, listAllSkills, type Skill } from './api';
 function pageSkill(id: number): Skill {
   return {
     id,
-    name: `能力 ${id}`,
+    name: `Capability ${id}`,
     type: 'SKILL',
     installSpec: 'built-in',
     description: '',
@@ -94,6 +94,6 @@ describe('native package download locale', () => {
     expect(fetcher.mock.calls[0]).toEqual(['/api/skills/7/package/download', { headers: { Authorization: 'Bearer test-token', 'Accept-Language': 'en-US' } }]);
     await i18n.changeLanguage('zh-CN');
     release(new Response('gateway', { status: 502 }));
-    await expect(download).rejects.toThrow('下载失败（HTTP 502）');
+    await expect(download).rejects.toThrow('Download failed (HTTP 502)');
   });
 });

@@ -13,7 +13,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** 基于 JDK HttpClient 的默认实现，不引入额外 HTTP 依赖。响应体不进异常信息，避免泄漏 IdP 返回的细节。 */
+/** Default implementation based on the JDK HttpClient, with no extra HTTP dependency. The response body is not included in exception messages to avoid leaking details returned by the IdP. */
 @Service
 public class JdkFederationHttpTransport implements FederationHttpTransport {
     private final HttpClient httpClient;

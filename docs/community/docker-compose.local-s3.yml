@@ -31,7 +31,7 @@ services:
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ENABLE: "false"
     ports:
-      - "127.0.0.1:${AUTOWONDER_S3_PORT:-9000}:9000"
+      - "${AUTOWONDER_S3_PORT:-9000}:9000"
     volumes:
       - rustfs-data:/data
     healthcheck:
@@ -98,7 +98,7 @@ services:
       S3_ACCESS_KEY_ID: ${AUTOWONDER_LOCAL_S3_ACCESS_KEY_ID:?Run docs/community/local-s3.sh init}
       S3_ACCESS_KEY_SECRET: ${AUTOWONDER_LOCAL_S3_ACCESS_KEY_SECRET:?Run docs/community/local-s3.sh init}
     ports: !override
-      - "127.0.0.1:${AUTOWONDER_APP_PORT:-7001}:7001"
+      - "${AUTOWONDER_APP_PORT:-7001}:7001"
     depends_on:
       rustfs-init:
         condition: service_completed_successfully

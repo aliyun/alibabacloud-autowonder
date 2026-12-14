@@ -30,21 +30,21 @@ describe('ScrollToEdgeButton', () => {
   it('reenables the bottom arrow when more timeline content is appended', async () => {
     const el = createMockContainer({ scrollHeight: 2000, clientHeight: 600, scrollTop: 1400 });
     render(<Wrapper containerEl={el} />);
-    expect(screen.getByTitle('到达底部')).toBeDisabled();
+    expect(screen.getByTitle('Go to bottom')).toBeDisabled();
     await act(async () => {
       Object.defineProperty(el, 'scrollHeight', { value: 4000, configurable: true });
       el.appendChild(document.createElement('div'));
     });
-    expect(screen.getByTitle('到达底部')).toBeEnabled();
+    expect(screen.getByTitle('Go to bottom')).toBeEnabled();
   });
   it('renders compact buttons anchored inside the scroll region', () => {
     const el = createMockContainer({ scrollHeight: 2000, clientHeight: 600 });
     const { container } = render(<Wrapper containerEl={el} />);
-    expect(screen.getByTitle('回到顶部')).toBeInTheDocument();
-    expect(screen.getByTitle('到达底部')).toBeInTheDocument();
+    expect(screen.getByTitle('Back to top')).toBeInTheDocument();
+    expect(screen.getByTitle('Go to bottom')).toBeInTheDocument();
 
-    // jsdom 中 offsetWidth === clientWidth，相当于叠加滚动条：
-    // 中线压右边框 = 右内边距 38 - 按钮 22 / 2 = 27px
+    // In jsdom offsetWidth === clientWidth, equivalent to overlaying the scrollbar:
+    // center line on the right edge = right padding 38 - button 22 / 2 = 27px
     expect(container.querySelector('[data-testid="scroll-edge-controls"]')).toHaveStyle({
       position: 'absolute',
       right: '27px',
@@ -55,17 +55,17 @@ describe('ScrollToEdgeButton', () => {
     });
   });
 
-  it('calls scrollTo with top=scrollHeight when clicking "到达底部"', () => {
+  it('calls scrollTo with top=scrollHeight when clicking "Go to bottom"', () => {
     const el = createMockContainer({ scrollHeight: 2000, clientHeight: 600 });
     render(<Wrapper containerEl={el} />);
-    fireEvent.click(screen.getByTitle('到达底部'));
+    fireEvent.click(screen.getByTitle('Go to bottom'));
     expect(el.scrollTo).toHaveBeenCalledWith({ top: 2000, behavior: 'smooth' });
   });
 
-  it('calls scrollTo with top=0 when clicking "回到顶部"', () => {
+  it('calls scrollTo with top=0 when clicking "Back to top"', () => {
     const el = createMockContainer({ scrollHeight: 2000, clientHeight: 600, scrollTop: 500 });
     render(<Wrapper containerEl={el} />);
-    fireEvent.click(screen.getByTitle('回到顶部'));
+    fireEvent.click(screen.getByTitle('Back to top'));
     expect(el.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
   });
 

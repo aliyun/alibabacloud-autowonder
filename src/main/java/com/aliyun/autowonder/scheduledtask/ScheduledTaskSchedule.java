@@ -42,7 +42,7 @@ public class ScheduledTaskSchedule {
         if (count <= 0 || count > MAX_PREVIEW_COUNT) {
             throw BizException.keyed(ErrorCode.SCHEDULED_TASK_VALIDATION_FAILED,
                     "scheduled_task.validation.preview_count", new Object[]{1, MAX_PREVIEW_COUNT},
-                    "预览次数必须在 1 到 " + MAX_PREVIEW_COUNT + " 之间");
+                    "Preview count must be between 1 and " + MAX_PREVIEW_COUNT);
         }
         List<Instant> result = new ArrayList<>(count);
         Set<Instant> unique = new HashSet<>(count);

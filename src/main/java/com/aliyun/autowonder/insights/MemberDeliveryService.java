@@ -24,7 +24,7 @@ public class MemberDeliveryService {
             notStarted += c.notStarted; pendingDecision += c.pendingDecision; requirements += c.requirements;
         }
     }
-    /** 周期计数按 (memberId, workType) 分组返回：同一次查询既满足 summary 的类型过滤，也保留 members 的全类型明细。 */
+    /** Period counts are returned grouped by (memberId, workType): one query serves both the summary's type filtering and the all-type members details. */
     @Getter @Setter public static class TypeCounts extends Counts {
         private String workType;
     }
@@ -53,11 +53,11 @@ public class MemberDeliveryService {
         for (TypeCounts counts : query(tenantId, start, end)) {
             Member member = members.computeIfAbsent(counts.getMemberId(), id -> {
                 Member m = new Member(); m.setMemberId(id);
-                m.setMemberName(id == null ? "未归属成员" : "历史成员 #" + id);
+                m.setMemberName(id == null ? "Unassigned member" : "Historical member #" + id);
                 if (id != null) m.setMemberNameKind("HISTORICAL_MEMBER_FALLBACK");
                 return m;
             });
-            // members 明细始终累加全部类型，工单类型只收敛 summary，接口层锁死表格作用域。
+            // The members details always accumulate all types; the work item type only narrows the summary, and the API layer locks the table scope.
             member.add(counts);
             if (type == null || type.equals(counts.getWorkType())) summary.add(counts);
         }

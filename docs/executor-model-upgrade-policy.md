@@ -1,8 +1,8 @@
-# 执行器任务模型升级策略
+# Executor task model upgrade policy
 
-每个执行器可在执行器详情中独立管理任务模型升级策略，或使用 MCP 的
-`autowonder.get_executor_launch_config` / `autowonder.update_executor_launch_config`。
-策略在下次任务派发时读取，不改变执行器进程的默认模型。
+Each executor can manage its task model upgrade policy independently in the executor details, or via the MCP
+`autowonder.get_executor_launch_config` / `autowonder.update_executor_launch_config`.
+The policy is read at the next task dispatch and does not change the executor process's default model.
 
 ```json
 {
@@ -22,31 +22,31 @@
 }
 ```
 
-模型 ID 仅作示例，必须使用该执行器 provider 支持的实际 ID。Qoder 模型由服务端目录校验；
-其他执行器的模型 ID 由用户填写，并由对应 provider 在实际启动时验证。
-进入次数必须是递增的整数，第一项至少为 2，模型不可重复。模型顺序由用户定义，平台不推断能力排名。
-不配置或设置 `enabled: false` 均不升级；旧客户端省略整个策略字段时保留现有策略。
-关闭并清空可传 `{ "enabled": false, "levels": [] }`。
-仅更新策略时，MCP 传入 `id`、`version` 和 `modelUpgradePolicy` 即可；其他启动参数保持原值。
-页面使用独立的 `GET/PUT /api/executors/{id}/model-upgrade-policy`，不修改启动命令。
-同时更新启动参数仍沿用既有全量保存规则，应先读取配置并回传需要保留的其他参数与版本号。
+Model IDs are examples only; you must use actual IDs supported by that executor's provider. Qoder models are validated against the server-side catalog;
+model IDs for other executors are entered by the user and verified by the corresponding provider at actual startup.
+Entry counts must be increasing integers, the first item at least 2, and models must not repeat. Model order is user-defined; the platform does not infer a capability ranking.
+No configuration or `enabled: false` both mean no upgrade; when an older client omits the entire policy field, the existing policy is preserved.
+To disable and clear, pass `{ "enabled": false, "levels": [] }`.
+To update only the policy, pass `id`, `version`, and `modelUpgradePolicy` via MCP; other launch parameters keep their current values.
+The UI uses a separate `GET/PUT /api/executors/{id}/model-upgrade-policy` and does not modify the startup command.
+Updating launch parameters at the same time still follows the existing full-save rules: read the configuration first and send back the other parameters to keep along with the version number.
 
-同一工作项或同一定时任务运行分别计数，按 Agent ID 区分：首次进入 QA 不升级，QA 返回 RD 时
-RD 的进入次数增加。同一 Agent 内步骤推进、重试、恢复和评论交互不增加次数。
-到达最后一级后保持最后一级；新任务重新计数并使用默认模型。
-既有自动交接次数上限及转人工逻辑保持有效，不因升级策略增加交接预算。
+The same work item or the same scheduled task run counts separately, distinguished by Agent ID: the first entry into QA does not upgrade; when QA returns to RD,
+RD's entry count increases. Step progression, retries, recovery, and comment interactions within the same Agent do not increase the count.
+After reaching the last level, it stays at the last level; a new task restarts counting and uses the default model.
+The existing automatic handoff count limit and transfer-to-human logic remain in effect; the upgrade policy does not increase the handoff budget.
 
-每个 dispatch 的选择结果写入 `dispatch_model_selection`，后续发送复用冻结结果，避免重复升级。
-启动日志包含实际模型、进入次数、命中阈值、策略版本和原因码：
-`POLICY_DISABLED`、`THRESHOLD_NOT_REACHED`、`ENTRY_THRESHOLD_REACHED`、`INTERACTION`、`MODEL_UNAVAILABLE`。
-目录中已不可用的 Qoder 升级模型不会下发，改用执行器默认配置并记录 `MODEL_UNAVAILABLE`。
+Each dispatch's selection result is written to `dispatch_model_selection`; subsequent sends reuse the frozen result to avoid repeated upgrades.
+Startup logs include the actual model, entry count, hit threshold, policy version, and reason code:
+`POLICY_DISABLED`, `THRESHOLD_NOT_REACHED`, `ENTRY_THRESHOLD_REACHED`, `INTERACTION`, `MODEL_UNAVAILABLE`.
+Qoder upgrade models no longer available in the catalog are not dispatched; the executor's default configuration is used instead and `MODEL_UNAVAILABLE` is recorded.
 
-## 上线顺序
+## Rollout order
 
-1. 执行 `docs/migration/V080__dispatch_model_selection.sql`，创建决策快照表。
-2. 发布并启动支持 `TASK_MODEL_SELECTION_V1` 的 runtime。
-3. 发布服务端和前端，再按需启用执行器策略。
+1. Run `docs/migration/V080__dispatch_model_selection.sql` to create the decision snapshot table.
+2. Release and start a runtime that supports `TASK_MODEL_SELECTION_V1`.
+3. Release the server and frontend, then enable executor policies as needed.
 
-未达到升级阈值时仍兼容旧 runtime；实际升级要求 runtime 声明上述协议能力，否则显式失败，
-防止服务端记录已升级但执行器仍用旧模型。runtime 日志和新任务默认模型行为的验证不等同于
-已完成真实 provider 的端到端启动验收。
+Old runtimes remain compatible when the upgrade threshold is not reached; an actual upgrade requires the runtime to declare the protocol capability above, otherwise it fails explicitly,
+preventing the server from recording an upgrade while the executor still uses the old model. Verifying runtime logs and new-task default model behavior is not equivalent
+to completing end-to-end startup acceptance with a real provider.

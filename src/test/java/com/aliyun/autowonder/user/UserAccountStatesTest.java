@@ -91,9 +91,9 @@ class UserAccountStatesTest {
     @Test
     void theNicknameWinsOverTheUsernameWhenItIsPresent() {
         UserDO user = user("alice");
-        user.setNickname("爱丽丝");
+        user.setNickname("Alice");
 
-        assertEquals("爱丽丝", UserAccountStates.displayName(user));
+        assertEquals("Alice", UserAccountStates.displayName(user));
     }
 
     @Test
@@ -109,7 +109,7 @@ class UserAccountStatesTest {
     @Test
     void aDeletedRowPrefersTheSnapshotEvenWhenANicknameSurvives() {
         UserDO user = user("#deleted-7");
-        user.setNickname("爱丽丝");
+        user.setNickname("Alice");
         user.setIsDeleted(1);
         user.setDeletedUsername("alice");
 

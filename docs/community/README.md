@@ -256,7 +256,7 @@ deployment and operations guidance is maintained inside the deployment Skill.
 Four defaults differ from the internal upstream product, which sets all four to
 `false`. `AUTOWONDER_COMMUNITY_EDITION` defaults to `true` and is reported as
 `communityEdition` by `GET /api/platform/branding/public`. When it is `true` the
-frontend hides the 「更多客户端接入」 panel of the new-MCP-token dialog, which
+frontend hides the "More clients" panel of the new-MCP-token dialog, which
 lists integration snippets for client runtimes the community edition does not
 ship. Set it to `false` only to restore that panel; nothing else depends on it.
 

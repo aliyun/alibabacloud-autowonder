@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getSpaceDashboardOverview, type SpaceDashboardParams } from './api';
 
-/** 看板数据非实时：一次请求覆盖三个版块，60 秒内不重复取数。 */
+/** Dashboard data is not realtime: one request covers all three sections, with no refetch within 60 seconds. */
 export function useSpaceDashboardOverview(params: SpaceDashboardParams) {
   return useQuery({
     queryKey: [
@@ -14,9 +14,9 @@ export function useSpaceDashboardOverview(params: SpaceDashboardParams) {
     ],
     queryFn: () => getSpaceDashboardOverview(params),
     staleTime: 60 * 1000,
-    // 切换时间窗或类型时保留上一次结果，避免筛选控件随骨架屏卸载。
+    // Keep the previous result when switching the time window or types, so the filter controls are not unmounted with the skeleton.
     placeholderData: (previous) => previous,
-    // 403 无权限与参数错误重试也不会成功，交给页面渲染对应空态。
+    // 403 no-permission and parameter errors will not succeed on retry either; let the page render the matching empty state.
     retry: false,
   });
 }

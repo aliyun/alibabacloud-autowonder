@@ -51,9 +51,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 在真实 MySQL 上验证 V070 的升级语义与运行时约束：旧库数据保留且可重复执行、
- * LEGACY/SHARED 与用途隔离约束、渠道切换与准入的行锁边界、以及 IM 回复持久投递的
- * 领取/租约/UNKNOWN 状态机。
+ * Verifies V070 upgrade semantics and runtime constraints on real MySQL: legacy data is preserved and
+ * the migration is rerunnable, LEGACY/SHARED and purpose-isolation constraints, row-lock boundaries for
+ * channel switching and admission, and the claim/lease/UNKNOWN state machine of durable IM reply delivery.
  */
 @Testcontainers(disabledWithoutDocker = true)
 class SharedGroupChannelMySqlTest {
@@ -806,7 +806,7 @@ class SharedGroupChannelMySqlTest {
         jdbc.update("INSERT INTO agent_conversation_turn "
                 + "(id, tenant_id, conversation_id, direction, content, external_msg_id, request_id, "
                 + "source_context, status, error, last_dispatch_at, dispatch_attempt) "
-                + "VALUES (10, 1, 2, 'IN', '旧消息', 'legacy-msg', NULL, NULL, 'DONE', NULL, NULL, 0)");
+                + "VALUES (10, 1, 2, 'IN', 'Legacy message', 'legacy-msg', NULL, NULL, 'DONE', NULL, NULL, 0)");
     }
 
     private static void seedGroupChatConfigs() {

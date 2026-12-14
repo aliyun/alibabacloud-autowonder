@@ -3,7 +3,7 @@ package com.aliyun.autowonder.user.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 管理端调整用户在某空间的权限档位（三档：只读 / 读写 / 管理）。 */
+/** Admin-side adjustment of a user's access level in a workspace (three levels: read-only / read-write / admin). */
 @Getter
 @Setter
 public class UserWorkspaceLevelRequest {

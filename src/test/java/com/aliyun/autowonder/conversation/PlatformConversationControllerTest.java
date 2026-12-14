@@ -40,14 +40,16 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 平台管家对话入口。
+ * Platform assistant conversation entry point.
  *
- * <p>重点盯 PATCH：改名与归档必须由 service 的单个事务方法一次做完。
- * 入口自己拼两次调用时，前一个已提交、后一个抛异常，会话就停在半截状态。
+ * <p>Focus on PATCH: renaming and archiving must be done in one go by a single transactional service
+ * method. If the entry stitches two calls together, the first commits and the second throws, leaving
+ * the conversation half-updated.
  *
- * <p>其余端点逐个扫一遍：入口只做三件事 —— 取当前身份、抬写操作闸门、原样转发参数。
- * 归属判定一律下沉给 service，所以这里盯的是「身份有没有被换掉」「参数有没有被改写」
- * 「读闸门有没有先于取数据执行」，而不是业务规则本身。
+ * <p>Sweep the remaining endpoints one by one: the entry does only three things — get the current
+ * identity, raise the write gate, forward parameters verbatim. Ownership decisions are all pushed down
+ * to the service, so what is watched here is "was the identity swapped", "were parameters rewritten",
+ * "did the read gate run before fetching data", not the business rules themselves.
  */
 class PlatformConversationControllerTest {
 
@@ -92,16 +94,16 @@ class PlatformConversationControllerTest {
     @Test
     void patchDelegatesBothFieldsToTheSingleTransactionalServiceCall() {
         PlatformConversationVO vo = PlatformConversationVO.builder().id(CONVERSATION_ID).build();
-        when(service.patch(WORKSPACE_ID, CONVERSATION_ID, USER_ID, "新标题", true)).thenReturn(vo);
+        when(service.patch(WORKSPACE_ID, CONVERSATION_ID, USER_ID, "New title", true)).thenReturn(vo);
         PlatformConversationPatchRequest request = new PlatformConversationPatchRequest();
-        request.setTitle("新标题");
+        request.setTitle("New title");
         request.setArchived(true);
 
         Result<PlatformConversationVO> result = controller.patch(CONVERSATION_ID, request);
 
         assertSame(vo, result.getData());
-        verify(service).patch(WORKSPACE_ID, CONVERSATION_ID, USER_ID, "新标题", true);
-        // 入口不得再自己拼调用：两次独立事务会留下「改了名没归档」的半截状态。
+        verify(service).patch(WORKSPACE_ID, CONVERSATION_ID, USER_ID, "New title", true);
+        // The entry must not stitch calls together itself: two independent transactions would leave a "renamed but not archived" half-state.
         verify(service, never()).rename(anyLong(), anyLong(), anyLong(), anyString());
         verify(service, never()).archive(anyLong(), anyLong(), anyLong(), anyBoolean());
         verify(service, never()).get(anyLong(), anyLong(), anyLong());
@@ -110,9 +112,9 @@ class PlatformConversationControllerTest {
     @Test
     void patchPassesAnAbsentFieldThroughAsNullSoTheServiceCanTellNoChangeFromClear() {
         PlatformConversationPatchRequest titleOnly = new PlatformConversationPatchRequest();
-        titleOnly.setTitle("新标题");
+        titleOnly.setTitle("New title");
         controller.patch(CONVERSATION_ID, titleOnly);
-        verify(service).patch(WORKSPACE_ID, CONVERSATION_ID, USER_ID, "新标题", null);
+        verify(service).patch(WORKSPACE_ID, CONVERSATION_ID, USER_ID, "New title", null);
 
         PlatformConversationPatchRequest archiveOnly = new PlatformConversationPatchRequest();
         archiveOnly.setArchived(false);
@@ -123,7 +125,7 @@ class PlatformConversationControllerTest {
         verify(service).patch(WORKSPACE_ID, CONVERSATION_ID, USER_ID, null, null);
     }
 
-    /** 改名与归档都是写操作，工作空间管理员也不例外，必须要求 READ_WRITE。 */
+    /** Renaming and archiving are both write operations; workspace admins are no exception and READ_WRITE is required. */
     @Test
     void patchStillRequiresReadWriteAccess() throws NoSuchMethodException {
         RequireWorkspaceAccess access = PlatformConversationController.class
@@ -134,7 +136,7 @@ class PlatformConversationControllerTest {
         assertEquals(WorkspaceAccessLevel.READ_ONLY, access.value());
     }
 
-    /** 类级闸门是 READ_ONLY：读取放行给被分享人，写操作逐方法抬到 READ_WRITE。 */
+    /** The class-level gate is READ_ONLY: reads are admitted for grantees, write operations are raised to READ_WRITE per method. */
     @Test
     void theClassLevelGateStaysReadOnlySoGranteesCanStillRead() {
         RequireWorkspaceAccess access = PlatformConversationController.class
@@ -145,19 +147,19 @@ class PlatformConversationControllerTest {
         verify(service, never()).patch(anyLong(), anyLong(), anyLong(), any(), any());
     }
 
-    /** 列表把调用者身份一并下沉给 service，归属过滤不依赖调用方自觉。 */
+    /** The list pushes the caller identity down to the service as well; ownership filtering does not rely on caller discipline. */
     @Test
     void listForwardsTheCallerIdentityAndEveryFilterUnchanged() {
         PlatformConversationVO vo = PlatformConversationVO.builder().id(CONVERSATION_ID).build();
-        when(service.list(WORKSPACE_ID, USER_ID, true, "管家", 20, 2)).thenReturn(List.of(vo));
+        when(service.list(WORKSPACE_ID, USER_ID, true, "assistant", 20, 2)).thenReturn(List.of(vo));
 
-        Result<List<PlatformConversationVO>> result = controller.list(true, "管家", 20, 2);
+        Result<List<PlatformConversationVO>> result = controller.list(true, "assistant", 20, 2);
 
         assertSame(vo, result.getData().get(0));
-        verify(service).list(WORKSPACE_ID, USER_ID, true, "管家", 20, 2);
+        verify(service).list(WORKSPACE_ID, USER_ID, true, "assistant", 20, 2);
     }
 
-    /** 过滤项缺省时原样传 null：分页与关键字的默认值只能在 service 里定，入口不自己造。 */
+    /** Missing filters pass null verbatim: paging and keyword defaults may only be decided in the service, never invented by the entry. */
     @Test
     void listPassesAbsentFiltersThroughAsNull() {
         controller.list(null, null, null, null);
@@ -168,16 +170,16 @@ class PlatformConversationControllerTest {
     @Test
     void createDelegatesAgentAndTitleUnderTheCallerIdentity() {
         PlatformConversationVO vo = PlatformConversationVO.builder().id(CONVERSATION_ID).build();
-        when(service.create(WORKSPACE_ID, USER_ID, AGENT_ID, "平台管家")).thenReturn(vo);
+        when(service.create(WORKSPACE_ID, USER_ID, AGENT_ID, "Platform assistant")).thenReturn(vo);
         PlatformConversationRequest request = new PlatformConversationRequest();
         request.setAgentId(AGENT_ID);
-        request.setTitle("平台管家");
+        request.setTitle("Platform assistant");
 
         assertSame(vo, controller.create(request).getData());
-        verify(service).create(WORKSPACE_ID, USER_ID, AGENT_ID, "平台管家");
+        verify(service).create(WORKSPACE_ID, USER_ID, AGENT_ID, "Platform assistant");
     }
 
-    /** 标题可缺省，由服务端按首条消息生成；入口不得替它填一个空串。 */
+    /** The title may be omitted and is generated server-side from the first message; the entry must not fill in an empty string for it. */
     @Test
     void createPassesAnAbsentTitleThroughAsNull() {
         PlatformConversationRequest request = new PlatformConversationRequest();
@@ -213,7 +215,7 @@ class PlatformConversationControllerTest {
         }
     }
 
-    /** 时间线读取先过归属闸门再取事件；分页上限固定在入口，免得一次把整条会话拉全。 */
+    /** Timeline reads pass the ownership gate before fetching events; the paging cap is fixed at the entry so one call cannot pull the whole conversation. */
     @Test
     void eventsVerifiesReadabilityBeforeReturningTheTimeline() throws Exception {
         AgentConversationTurnEventDO event = new AgentConversationTurnEventDO();
@@ -233,12 +235,12 @@ class PlatformConversationControllerTest {
         Result<?> result = (Result<?>) captor.getValue();
         assertEquals(List.of(event), result.getData());
 
-        // 轮询游标原样透传：入口若把它重置成 0，客户端会反复重读同一批事件。
+        // The polling cursor passes through verbatim: if the entry reset it to 0, the client would re-read the same batch of events forever.
         controller.events(CONVERSATION_ID, 57L, httpRequest, httpResponse);
         verify(turnEventService).listEventsAfterBounded(WORKSPACE_ID, CONVERSATION_ID, 57L, 200);
     }
 
-    /** 读不到会话的人不能拿到别人的时间线：闸门抛出后不得再碰事件查询。 */
+    /** Someone who cannot read the conversation must not get someone else's timeline: after the gate throws, event queries must not be touched. */
     @Test
     void eventsStopsBeforeTheTimelineWhenTheCallerCannotReadTheConversation() {
         doThrow(new BizException(ErrorCode.PLATFORM_CONVERSATION_NOT_FOUND_OR_NO_PERMISSION))
@@ -295,16 +297,16 @@ class PlatformConversationControllerTest {
         verifyNoInteractions(boundedResponse);
     }
 
-    /** 幂等键必须原样送到 service：刷新重发时服务端靠它去重，入口改了就会重复入队。 */
+    /** The idempotency key must reach the service verbatim: the server deduplicates refresh-resends with it, and an entry-side change would double-queue. */
     @Test
     void submitTurnForwardsContentAndTheClientIdempotencyKey() {
         PlatformTurnRequest request = new PlatformTurnRequest();
-        request.setContent("帮我看一下今天的发布计划");
+        request.setContent("Help me review today's release plan");
         request.setClientMessageId("cli-msg-0001");
 
         assertTrue(controller.submitTurn(CONVERSATION_ID, request).isSuccess());
         verify(service).submitTurn(WORKSPACE_ID, CONVERSATION_ID, USER_ID,
-                "帮我看一下今天的发布计划", "cli-msg-0001", null);
+                "Help me review today's release plan", "cli-msg-0001", null);
     }
 
     @Test
@@ -313,7 +315,7 @@ class PlatformConversationControllerTest {
         verify(service).cancelTurn(WORKSPACE_ID, CONVERSATION_ID, USER_ID, TURN_ID);
     }
 
-    /** 答案 JSON 原样透传：结构由 Agent 的 requestedSchema 决定，服务端不解释也不重排。 */
+    /** The answer JSON passes through verbatim: the structure is decided by the Agent's requestedSchema; the server neither interprets nor reorders it. */
     @Test
     void replyElicitationPassesActionAndRawAnswerThroughUnchanged() {
         ElicitationReplyRequest request = new ElicitationReplyRequest();
@@ -326,7 +328,7 @@ class PlatformConversationControllerTest {
                 "req-1", "accept", "{\"q0\":\"A\",\"q1\":[1,2]}");
     }
 
-    /** 用户点「跳过」时没有答案也要照发，decline 的语义由 service 判，入口不替它补内容。 */
+    /** When the user clicks "skip", send even without an answer; decline semantics are judged by the service, and the entry must not fill in content for it. */
     @Test
     void replyElicitationForwardsADeclineWithoutAnAnswer() {
         ElicitationReplyRequest request = new ElicitationReplyRequest();
@@ -338,7 +340,7 @@ class PlatformConversationControllerTest {
                 "req-2", "decline", null);
     }
 
-    /** 命令探针是只读能力：先过归属闸门，且不得顺带改动会话状态。 */
+    /** The commands probe is a read-only capability: pass the ownership gate first, and never change conversation state along the way. */
     @Test
     void refreshCommandsIsAReadOnlyProbeBehindTheOwnershipGate() {
         controller.refreshCommands(CONVERSATION_ID);
@@ -362,7 +364,7 @@ class PlatformConversationControllerTest {
         verify(commandsService, never()).refresh(anyLong(), anyLong());
     }
 
-    /** 每个写端点都要自己抬到 READ_WRITE：类级闸门是 READ_ONLY，被分享人只该能读。 */
+    /** Every write endpoint must raise itself to READ_WRITE: the class-level gate is READ_ONLY, and grantees should only be able to read. */
     @Test
     void everyMutatingEndpointElevatesTheGateToReadWrite() throws NoSuchMethodException {
         assertReadWrite("create", PlatformConversationRequest.class);
@@ -373,7 +375,7 @@ class PlatformConversationControllerTest {
         assertReadWrite("replyElicitation", Long.class, String.class, ElicitationReplyRequest.class);
     }
 
-    /** 未认证的请求必须在入口就被拒：带着 null 身份落到 service，归属过滤就形同虚设。 */
+    /** Unauthenticated requests must be rejected at the entry: landing in the service with a null identity would make ownership filtering useless. */
     @Test
     void aCallerWithoutAWorkspaceIsRejectedBeforeAnyServiceCall() {
         AutoWonderContext.get().setCurrentWorkspaceId(null);
@@ -402,8 +404,8 @@ class PlatformConversationControllerTest {
                 .getMethod(method, parameterTypes)
                 .getAnnotation(RequireWorkspaceAccess.class);
 
-        assertNotNull(access, method + " 缺少工作空间闸门");
+        assertNotNull(access, method + " is missing the workspace gate");
         assertEquals(WorkspaceAccessLevel.READ_ONLY, access.value(),
-                method + " 是写操作，必须抬到 READ_WRITE");
+                method + " is a write operation and must be raised to READ_WRITE");
     }
 }

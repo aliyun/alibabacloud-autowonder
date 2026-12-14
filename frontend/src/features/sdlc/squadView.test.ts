@@ -43,7 +43,7 @@ function build(
 }
 
 describe('buildSdlcGroupViews', () => {
-  it('orders groups by size desc, then by name, and keeps 未分组 last', () => {
+  it('orders groups by size desc, then by name, and keeps Ungrouped last', () => {
     const views = build([
       sdlc(1, 'ENABLED', [7]),
       sdlc(2, 'ENABLED', [8]),

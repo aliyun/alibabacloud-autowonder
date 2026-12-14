@@ -78,7 +78,7 @@ class GuidanceServiceTest {
         AgentDO agent = new AgentDO();
         agent.setId(40013L);
         agent.setTenantId(100L);
-        agent.setName("AW全栈开发");
+        agent.setName("AW full-stack developer");
         agent.setOnlineVersionId(40033L);
         when(agentDao.findById(40013L)).thenReturn(agent);
         when(sdlcResolver.resolveSdlcId(100L, 40013L)).thenReturn(810L);
@@ -102,7 +102,7 @@ class GuidanceServiceTest {
         when(guidanceDao.bindPendingDispatch(anyLong(), anyLong(), anyLong())).thenReturn(1);
         CommentVO acknowledgement = new CommentVO();
         acknowledgement.setId(901L);
-        when(workitemService.addAgentComment(anyLong(), eq("收到，已转入正式工作流程。"),
+        when(workitemService.addAgentComment(anyLong(), eq("Received. Switched to the formal workflow."),
                 anyLong(), anyLong())).thenReturn(acknowledgement);
         when(guidanceDao.bindReplyComment(701L, 100L, 901L)).thenReturn(1);
         DispatchDO formal = dispatch(93L, "PENDING");
@@ -159,7 +159,7 @@ class GuidanceServiceTest {
 
     @Test
     void commentTargetsExplicitAgentsBeforeParsingText() {
-        service.createForComment(100L, 50L, 600L, "@AW测试工程师 请执行", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW QA engineer please execute", List.of(40013L), 7L);
 
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40013L).equals(row.getTargetAgentId())));
         verify(workitemService, never()).getParticipants(anyLong(), anyLong());
@@ -171,7 +171,7 @@ class GuidanceServiceTest {
                 811L, 701L, 7L)).thenThrow(closedDeliveryConflict());
 
         BizException failure = assertThrows(BizException.class,
-                () -> service.createForComment(100L, 50L, 600L, "@AW全栈开发 看下", List.of(40013L), 7L));
+                () -> service.createForComment(100L, 50L, 600L, "@AW full-stack developer please take a look", List.of(40013L), 7L));
 
         assertEquals(ErrorCode.WORKITEM_DELIVERY_CLOSED.getCode(), failure.getCode());
         assertEquals("workitem.comment.delivery_closed", failure.getMessageKey());
@@ -183,7 +183,7 @@ class GuidanceServiceTest {
         when(dispatchService.enqueue(100L, 50L, 811L, 40013L, 1, 7L)).thenThrow(closedDeliveryConflict());
 
         BizException failure = assertThrows(BizException.class,
-                () -> service.createForComment(100L, 50L, 600L, "@AW全栈开发", List.of(40013L), 7L));
+                () -> service.createForComment(100L, 50L, 600L, "@AW full-stack developer", List.of(40013L), 7L));
 
         assertEquals(ErrorCode.WORKITEM_DELIVERY_CLOSED.getCode(), failure.getCode());
         assertEquals("workitem.comment.delivery_closed", failure.getMessageKey());
@@ -191,13 +191,15 @@ class GuidanceServiceTest {
 
     @Test
     void otherCommentConflictsKeepTheirOwnCodeAndMessageKey() {
-        when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of(participant(40013L, "AW全栈开发")));
+        // Single-token name: the plain-text @mention parser takes the first whitespace-delimited
+        // token, so a multi-word name could never auto-resolve here.
+        when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of(participant(40013L, "AW-full-stack-developer")));
         when(dispatchService.enqueueCommentInteraction(100L, 50L, 40013L, null, false,
                 811L, 701L, 7L)).thenThrow(BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.busy",
-                        new Object[0], "恢复请求正在处理中"));
+                        new Object[0], "A recovery request is already being processed."));
 
         BizException failure = assertThrows(BizException.class,
-                () -> service.createForComment(100L, 50L, 600L, "请 @AW全栈开发 看下", null, 7L));
+                () -> service.createForComment(100L, 50L, 600L, "Please @AW-full-stack-developer take a look", null, 7L));
 
         assertEquals(ErrorCode.CONFLICT.getCode(), failure.getCode());
         assertEquals("dispatch.recovery.busy", failure.getMessageKey());
@@ -208,7 +210,7 @@ class GuidanceServiceTest {
         when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of());
         when(agentDao.listByTenant(100L)).thenReturn(List.of());
 
-        service.createForComment(100L, 50L, 600L, "普通评论，没有提及任何人", null, 7L);
+        service.createForComment(100L, 50L, 600L, "Ordinary comment, mentioning no one", null, 7L);
 
         verify(guidanceDao, never()).insert(any(GuidanceDO.class));
         verifyNoInteractions(dispatchService);
@@ -218,7 +220,7 @@ class GuidanceServiceTest {
     void agentAuthoredCommentIgnoresExplicitAgentTargets() {
         authorComment("AGENT", 40013L);
 
-        service.createForComment(100L, 50L, 600L, "@AW测试工程师 请执行", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW QA engineer please execute", List.of(40013L), 7L);
 
         verify(commentDao).findById(100L, 600L);
         verify(guidanceDao, never()).insert(any(GuidanceDO.class));
@@ -230,7 +232,7 @@ class GuidanceServiceTest {
     void agentAuthoredCommentIgnoresTextAgentMention() {
         authorComment("AGENT", 40013L);
 
-        service.createForComment(100L, 50L, 600L, "请 @AW全栈开发 重新修改", null, 7L);
+        service.createForComment(100L, 50L, 600L, "Please @AW full-stack developer revise it again", null, 7L);
 
         verify(guidanceDao, never()).insert(any(GuidanceDO.class));
         verify(workitemService, never()).getParticipants(anyLong(), anyLong());
@@ -242,11 +244,11 @@ class GuidanceServiceTest {
         authorComment("AGENT", 40013L);
         when(dispatchDao.listByWorkitem(100L, 50L)).thenReturn(List.of());
 
-        service.createForComment(100L, 50L, 600L, "@AW全栈开发", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW full-stack developer", List.of(40013L), 7L);
 
         verify(workitemService, never()).rebindForInteractionRework(anyLong(), anyLong(), anyLong(),
                 anyLong(), anyLong(), anyLong());
-        verify(workitemService, never()).addAgentComment(anyLong(), eq("收到，已转入正式工作流程。"),
+        verify(workitemService, never()).addAgentComment(anyLong(), eq("Received. Switched to the formal workflow."),
                 anyLong(), anyLong());
         verify(dispatchService, never()).enqueue(anyLong(), anyLong(), anyLong(), anyLong(), anyInt(), anyLong());
         verify(guidanceDao, never()).insert(any(GuidanceDO.class));
@@ -258,7 +260,7 @@ class GuidanceServiceTest {
         when(dispatchService.enqueueCommentInteraction(anyLong(), anyLong(), anyLong(), any(), anyBoolean(),
                 any(), anyLong(), anyLong())).thenThrow(closedDeliveryConflict());
 
-        service.createForComment(100L, 50L, 600L, "@AW全栈开发 看下", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW full-stack developer please take a look", List.of(40013L), 7L);
 
         verify(guidanceDao, never()).insert(any(GuidanceDO.class));
         verifyNoInteractions(dispatchService);
@@ -270,7 +272,7 @@ class GuidanceServiceTest {
         when(dispatchService.enqueueCommentInteraction(100L, 50L, 40013L, null, false,
                 811L, 701L, 7L)).thenReturn(interaction);
 
-        service.createForComment(100L, 50L, 600L, "@AW全栈开发 看下", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW full-stack developer please take a look", List.of(40013L), 7L);
 
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40013L).equals(row.getTargetAgentId())));
         verify(dispatchService).enqueueCommentInteraction(100L, 50L, 40013L, null, false,
@@ -284,7 +286,7 @@ class GuidanceServiceTest {
         when(dispatchService.enqueueCommentInteraction(100L, 50L, 40013L, null, false,
                 811L, 701L, 7L)).thenReturn(interaction);
 
-        service.createForComment(100L, 50L, 600L, "@AW全栈开发 看下", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW full-stack developer please take a look", List.of(40013L), 7L);
 
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40013L).equals(row.getTargetAgentId())));
         verify(dispatchService).enqueueCommentInteraction(100L, 50L, 40013L, null, false,
@@ -304,7 +306,7 @@ class GuidanceServiceTest {
 
     private static BizException closedDeliveryConflict() {
         return BizException.keyed(ErrorCode.CONFLICT, DispatchRecoveryService.DELIVERY_CLOSED_MESSAGE_KEY,
-                new Object[0], "工单已关闭，请先重新打开交付");
+                new Object[0], "This work item is closed. Reopen delivery first.");
     }
 
     @Test
@@ -430,22 +432,22 @@ class GuidanceServiceTest {
         CommentVO reply = new CommentVO(); reply.setId(902L);
         when(guidanceDao.acknowledge(701L, 100L, 9L, GuidanceStatus.APPLIED, null)).thenReturn(1);
         when(guidanceDao.findById(701L)).thenReturn(guidance);
-        when(runComments.addAgentComment(100L, 50L, 40013L, "已完成")).thenReturn(reply);
+        when(runComments.addAgentComment(100L, 50L, 40013L, "Done")).thenReturn(reply);
         when(guidanceDao.bindReplyComment(701L, 100L, 902L)).thenReturn(1);
 
-        service.acknowledge(100L, 9L, 701L, GuidanceStatus.APPLIED, null, "已完成");
+        service.acknowledge(100L, 9L, 701L, GuidanceStatus.APPLIED, null, "Done");
 
-        verify(runComments).addAgentComment(100L, 50L, 40013L, "已完成");
-        verify(workitemService, never()).addAgentComment(anyLong(), eq("已完成"), anyLong(), anyLong());
+        verify(runComments).addAgentComment(100L, 50L, 40013L, "Done");
+        verify(workitemService, never()).addAgentComment(anyLong(), eq("Done"), anyLong(), anyLong());
     }
 
     @Test
     void commentWithoutExplicitTargetsResolvesUniqueMentionAnywhere() {
-        ParticipantVO developer = participant(40013L, "AW全栈开发");
-        ParticipantVO tester = participant(40015L, "AW测试工程师");
+        ParticipantVO developer = participant(40013L, "AW-full-stack-developer");
+        ParticipantVO tester = participant(40015L, "AW-QA-engineer");
         when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of(developer, tester));
 
-        service.createForComment(100L, 50L, 600L, "请 @AW全栈开发 重新修改", null, 7L);
+        service.createForComment(100L, 50L, 600L, "Please @AW-full-stack-developer revise it again", null, 7L);
 
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40013L).equals(row.getTargetAgentId())));
     }
@@ -455,26 +457,26 @@ class GuidanceServiceTest {
         AgentDO terraformAgent = new AgentDO();
         terraformAgent.setId(40037L);
         terraformAgent.setTenantId(100L);
-        terraformAgent.setName("Terraform-PD数字人");
+        terraformAgent.setName("Terraform-PD Agent");
         terraformAgent.setOnlineVersionId(40075L);
         when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of());
         when(agentDao.listByTenant(100L)).thenReturn(List.of(terraformAgent));
         when(agentDao.findById(40037L)).thenReturn(terraformAgent);
 
-        service.createForComment(100L, 50L, 600L, "请@Terraform-PD数字人处理一下", null, 7L);
+        service.createForComment(100L, 50L, 600L, "please@Terraform-PD Agent handle this", null, 7L);
 
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40037L).equals(row.getTargetAgentId())));
     }
 
     @Test
     void commentWithoutExplicitTargetsResolvesUniqueTenantAgentOutsideParticipants() {
-        when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of(participant(40013L, "AW全栈开发")));
+        when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of(participant(40013L, "AW full-stack developer")));
         AgentDO conflictResolver = new AgentDO();
         conflictResolver.setId(40037L);
         conflictResolver.setTenantId(100L);
-        conflictResolver.setName("AW代码冲突解决工程师");
+        conflictResolver.setName("AW-code-conflict-resolution-engineer");
         conflictResolver.setOnlineVersionId(40075L);
-        when(agentDao.findByExactName(100L, "AW代码冲突解决工程师"))
+        when(agentDao.findByExactName(100L, "AW-code-conflict-resolution-engineer"))
                 .thenReturn(List.of(conflictResolver));
         when(agentDao.findById(40037L)).thenReturn(conflictResolver);
         when(sdlcResolver.resolveSdlcId(100L, 40037L)).thenReturn(null);
@@ -482,7 +484,7 @@ class GuidanceServiceTest {
         when(dispatchService.enqueueCommentInteraction(100L, 50L, 40037L, null, false,
                 null, 701L, 7L)).thenReturn(interaction);
 
-        service.createForComment(100L, 50L, 600L, "@AW代码冲突解决工程师 解决下", null, 7L);
+        service.createForComment(100L, 50L, 600L, "@AW-code-conflict-resolution-engineer please resolve this", null, 7L);
 
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40037L).equals(row.getTargetAgentId())));
         verify(dispatchService).enqueueCommentInteraction(100L, 50L, 40037L, null, false,
@@ -495,21 +497,21 @@ class GuidanceServiceTest {
         AgentDO terraformAgent = new AgentDO();
         terraformAgent.setId(40037L);
         terraformAgent.setTenantId(100L);
-        terraformAgent.setName("Terraform-PD数字人");
+        terraformAgent.setName("Terraform-PD Agent");
         terraformAgent.setOnlineVersionId(40075L);
         when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of());
-        when(agentDao.findByExactName(100L, "Terraform-PD数字人")).thenReturn(List.of(terraformAgent));
+        when(agentDao.findByExactName(100L, "Terraform-PD Agent")).thenReturn(List.of(terraformAgent));
         when(agentDao.findById(40037L)).thenReturn(terraformAgent);
         String content = "<article class=\"4ever-article\">"
                 + "<p><span data-type=\"text\"></span></p>"
                 + "<p><span data-type=\"text\"></span>"
                 + "<span data-type=\"mention\" data-login=\"WORKER_1783582374386\">"
-                + "@Terraform-PD数字人(WORKER_1783582374386)</span>"
-                + "<span data-type=\"text\">看下截图报告为什么降级</span></p></article>";
+                + "@Terraform-PD Agent(WORKER_1783582374386)</span>"
+                + "<span data-type=\"text\">take a look at why the screenshot report was downgraded</span></p></article>";
 
         service.createForComment(100L, 50L, 600L, content, null, 7L);
 
-        verify(agentDao).findByExactName(100L, "Terraform-PD数字人");
+        verify(agentDao).findByExactName(100L, "Terraform-PD Agent");
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40037L).equals(row.getTargetAgentId())));
     }
 
@@ -518,37 +520,40 @@ class GuidanceServiceTest {
         AgentDO terraformAgent = new AgentDO();
         terraformAgent.setId(40037L);
         terraformAgent.setTenantId(100L);
-        terraformAgent.setName("Terraform-PD数字人");
+        terraformAgent.setName("Terraform-PD Agent");
         terraformAgent.setOnlineVersionId(40075L);
         when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of());
-        when(agentDao.findByExactName(100L, "Terraform-PD数字人")).thenReturn(List.of(terraformAgent));
+        when(agentDao.findByExactName(100L, "Terraform-PD Agent")).thenReturn(List.of(terraformAgent));
         when(agentDao.findById(40037L)).thenReturn(terraformAgent);
-        String content = "<article class=\"4ever-article\"><p>请 "
+        String content = "<article class=\"4ever-article\"><p>Please "
                 + "<span data-type=\"mention\" data-login=\"WORKER_1783582374386\">"
-                + "@Terraform-PD数字人(WORKER_1783582374386)</span> 看一下</p></article>";
+                + "@Terraform-PD Agent(WORKER_1783582374386)</span> take a look</p></article>";
 
         service.createForComment(100L, 50L, 600L, content, null, 7L);
 
-        verify(agentDao).findByExactName(100L, "Terraform-PD数字人");
+        verify(agentDao).findByExactName(100L, "Terraform-PD Agent");
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40037L).equals(row.getTargetAgentId())));
     }
 
     @Test
     void aoneHtmlTextMentionTreatsNonBreakingSpaceAsSeparator() {
+        // Single-token name: this fixture goes through the whitespace-token text parser (a plain
+        // text span, not a mention span), so the name must not contain spaces. The NBSP after the
+        // mention is what separates it from the trailing instruction.
         AgentDO terraformAgent = new AgentDO();
         terraformAgent.setId(40037L);
         terraformAgent.setTenantId(100L);
-        terraformAgent.setName("Terraform-PD数字人");
+        terraformAgent.setName("Terraform-PD-Agent");
         terraformAgent.setOnlineVersionId(40075L);
         when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of());
-        when(agentDao.findByExactName(100L, "Terraform-PD数字人")).thenReturn(List.of(terraformAgent));
+        when(agentDao.findByExactName(100L, "Terraform-PD-Agent")).thenReturn(List.of(terraformAgent));
         when(agentDao.findById(40037L)).thenReturn(terraformAgent);
         String content = "<article class=\"4ever-article\"><p><span data-type=\"text\">"
-                + "@Terraform-PD数字人&nbsp;看一下</span></p></article>";
+                + "@Terraform-PD-Agent&nbsp;take a look</span></p></article>";
 
         service.createForComment(100L, 50L, 600L, content, null, 7L);
 
-        verify(agentDao).findByExactName(100L, "Terraform-PD数字人");
+        verify(agentDao).findByExactName(100L, "Terraform-PD-Agent");
         verify(guidanceDao).insert(argThat(row -> Long.valueOf(40037L).equals(row.getTargetAgentId())));
     }
 
@@ -557,17 +562,17 @@ class GuidanceServiceTest {
         AgentDO draftAgent = new AgentDO();
         draftAgent.setId(40044L);
         draftAgent.setTenantId(100L);
-        draftAgent.setName("AW代码冲突解决工程师");
+        draftAgent.setName("AW code conflict resolution engineer");
         draftAgent.setOnlineVersionId(null);
         when(agentDao.findById(40044L)).thenReturn(draftAgent);
 
         GuidanceDO result = service.create(100L, 50L, 600L, 40044L, 7L);
 
         assertEquals(GuidanceStatus.FAILED, result.getStatus());
-        assertEquals("目标数字员工未发布在线版本，无法启动会话", result.getError());
+        assertEquals("The target agent has no published online version, so the conversation cannot start", result.getError());
         verify(guidanceDao).insert(argThat(row -> GuidanceStatus.FAILED.equals(row.getStatus())
                 && row.getDispatchId() == null
-                && "目标数字员工未发布在线版本，无法启动会话".equals(row.getError())));
+                && "The target agent has no published online version, so the conversation cannot start".equals(row.getError())));
         verify(dispatchService, never()).enqueueCommentInteraction(
                 anyLong(), anyLong(), anyLong(), any(), anyBoolean(), any(), anyLong(), anyLong());
         verify(eventPublisher, never()).publishEvent(any());
@@ -576,9 +581,9 @@ class GuidanceServiceTest {
     @Test
     void commentDoesNotResolveAmbiguousMention() {
         when(workitemService.getParticipants(50L, 100L)).thenReturn(List.of(
-                participant(40013L, "AW全栈开发"), participant(40016L, "AW全栈开发")));
+                participant(40013L, "AW-full-stack-developer"), participant(40016L, "AW-full-stack-developer")));
 
-        service.createForComment(100L, 50L, 600L, "请 @AW全栈开发 看一下", null, 7L);
+        service.createForComment(100L, 50L, 600L, "Please @AW-full-stack-developer take a look", null, 7L);
 
         verify(guidanceDao, never()).insert(any());
     }
@@ -920,10 +925,10 @@ class GuidanceServiceTest {
         when(dispatchDao.listByWorkitem(100L, 50L)).thenReturn(List.of());
         when(dispatchService.enqueue(100L, 50L, 811L, 40013L, 1, 7L)).thenReturn(formal);
 
-        service.createForComment(100L, 50L, 600L, "@AW全栈开发", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW full-stack developer", List.of(40013L), 7L);
 
         verify(workitemService).rebindForInteractionRework(100L, 50L, 40013L, 810L, 811L, 7L);
-        verify(workitemService).addAgentComment(50L, "收到，已转入正式工作流程。", 100L, 40013L);
+        verify(workitemService).addAgentComment(50L, "Received. Switched to the formal workflow.", 100L, 40013L);
         verify(guidanceDao).bindReplyComment(701L, 100L, 901L);
         verify(dispatchService).enqueue(100L, 50L, 811L, 40013L, 1, 7L);
         verify(dispatchService, never()).enqueueCommentInteraction(
@@ -938,7 +943,7 @@ class GuidanceServiceTest {
         when(dispatchService.enqueueCommentInteraction(100L, 50L, 40013L, null, false,
                 811L, 701L, 7L)).thenReturn(interaction);
 
-        service.createForComment(100L, 50L, 600L, "@AW全栈开发 在吗", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW full-stack developer are you there", List.of(40013L), 7L);
 
         verify(dispatchService).enqueueCommentInteraction(100L, 50L, 40013L, null, false,
                 811L, 701L, 7L);
@@ -972,7 +977,7 @@ class GuidanceServiceTest {
         when(dispatchService.enqueueCommentInteraction(100L, 50L, 40013L, null, false,
                 811L, 701L, 7L)).thenReturn(interaction);
 
-        service.createForComment(100L, 50L, 600L, "@AW全栈开发", List.of(40013L), 7L);
+        service.createForComment(100L, 50L, 600L, "@AW full-stack developer", List.of(40013L), 7L);
 
         verify(dispatchService).enqueueCommentInteraction(100L, 50L, 40013L, null, false,
                 811L, 701L, 7L);
@@ -1112,8 +1117,8 @@ class GuidanceServiceTest {
         TimelineItemVO reply = new TimelineItemVO();
         reply.setId(900L);
         reply.setType("comment");
-        reply.setContent("因为当时正式流程已经交接。 ");
-        reply.setAuthorName("AW全栈开发");
+        reply.setContent("Because the formal workflow had already been handed over at that time. ");
+        reply.setAuthorName("AW full-stack developer");
         List<TimelineItemVO> timeline = new java.util.ArrayList<>(List.of(question, reply));
 
         service.attachInteractionStatuses(100L, 50L, timeline);
@@ -1123,7 +1128,7 @@ class GuidanceServiceTest {
         assertEquals(1, question.getInteractions().size());
         assertEquals(GuidanceStatus.APPLIED, question.getInteractions().get(0).getStatus());
         assertEquals(900L, question.getInteractions().get(0).getReplyCommentId());
-        assertEquals("因为当时正式流程已经交接。 ", question.getInteractions().get(0).getReplyContent());
+        assertEquals("Because the formal workflow had already been handed over at that time. ", question.getInteractions().get(0).getReplyContent());
     }
 
     @Test
@@ -1210,7 +1215,7 @@ class GuidanceServiceTest {
         try {
             var handler = new com.aliyun.autowonder.common.web.GlobalExceptionHandler();
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.SIMPLIFIED_CHINESE);
-            assertEquals("定时运行快照无法用于指导", handler.handleIllegalArg(failure).getMessage());
+            assertEquals("Scheduled run snapshot is invalid for guidance", handler.handleIllegalArg(failure).getMessage());
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
             assertEquals("Scheduled run snapshot is invalid for guidance", handler.handleIllegalArg(failure).getMessage());
             assertEquals("scheduled run snapshot is invalid for guidance", failure.getLocalizedMessage());

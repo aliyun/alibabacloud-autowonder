@@ -94,7 +94,7 @@ public class AoneIntegrationService {
             }
             result.setSuccess(true);
             result.setMessage(com.aliyun.autowonder.common.i18n.SystemMessages.render(
-                    "integration.aone_connection_succeeded", new Object[0], "Aone 连接测试成功"));
+                    "integration.aone_connection_succeeded", new Object[0], "Aone connection test succeeded"));
         } catch (Exception e) {
             result.setSuccess(false);
             result.setMessage(e.getMessage());

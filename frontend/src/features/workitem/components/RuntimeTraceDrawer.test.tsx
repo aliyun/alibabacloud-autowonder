@@ -39,15 +39,15 @@ describe('RuntimeTraceDrawer', () => {
       }),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: '开发', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: 'Dev', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
     const drawer = await screen.findByTestId('runtime-trace-drawer');
-    expect(await within(drawer).findByRole('button', { name: /^Turn turn:1 的/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(await within(drawer).findByRole('button', { name: /steps in turn turn:1/ })).toHaveAttribute('aria-expanded', 'false');
     expect(within(drawer).queryByText('Observed Thinking')).not.toBeInTheDocument();
     fireEvent.click(await within(drawer).findByText(/Turn turn:1/));
     await waitFor(() => expect(turnRequests).toBe(1));
     expect(within(drawer).getByText('exact system prompt')).toBeInTheDocument();
     expect(within(drawer).getByText('exact user prompt')).toBeInTheDocument();
-    expect(within(drawer).getByText(/部分覆盖/)).toBeInTheDocument();
+    expect(within(drawer).getByText(/partial coverage/)).toBeInTheDocument();
     expect(within(drawer).getByText('Observed Thinking')).toBeInTheDocument();
     expect(within(drawer).getByText('Model / Provider Wait')).toBeInTheDocument();
 
@@ -73,7 +73,7 @@ describe('RuntimeTraceDrawer', () => {
       http.get('/api/dispatches/44/runtime-trace', () => HttpResponse.json({ success: true, code: '0', message: '', data: failedTracePayload })),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: '开发', status: 'FAILED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: 'Dev', status: 'FAILED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
     const alert = await screen.findByTestId('dispatch-failure-reason');
     expect(within(alert).getByText(gateReason)).toBeInTheDocument();
     const drawer = screen.getByTestId('runtime-trace-drawer');
@@ -93,7 +93,7 @@ describe('RuntimeTraceDrawer', () => {
       } })),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: '开发', status: 'FAILED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: 'Dev', status: 'FAILED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
     const alert = await screen.findByTestId('dispatch-failure-reason');
     expect(within(alert).getByText(blockage)).toBeInTheDocument();
     expect(within(alert).queryByText('missing completion request')).not.toBeInTheDocument();
@@ -104,9 +104,9 @@ describe('RuntimeTraceDrawer', () => {
       http.get('/api/dispatches/44/runtime-trace', () => HttpResponse.json({ success: true, code: '0', message: '', data: failedTracePayload })),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: '开发', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
-    await screen.findByText('Runtime 与 SDLC');
-    expect(screen.queryByText('Dispatch 失败原因')).not.toBeInTheDocument();
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: 'Dev', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    await screen.findByText('Runtime & SDLC');
+    expect(screen.queryByText('Dispatch failure reason')).not.toBeInTheDocument();
   });
 
   it('renders the bounded failure history of every failed round', async () => {
@@ -134,13 +134,13 @@ describe('RuntimeTraceDrawer', () => {
       } })),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: '开发', status: 'FAILED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:44', dispatchId: 44, agentName: 'Dev', status: 'FAILED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
     const panel = await screen.findByTestId('dispatch-failure-history');
-    expect(within(panel).getByText('共 2 轮失败')).toBeInTheDocument();
+    expect(within(panel).getByText('2 failed rounds')).toBeInTheDocument();
     expect(within(panel).getByTestId('failure-history-round-error-1')).toHaveTextContent('RESOURCE_LIMIT 10605 model_queued Queuing failed');
     expect(within(panel).getByTestId('failure-history-round-error-2')).toHaveTextContent('semantic inactivity timeout after 10m0s');
-    fireEvent.click(within(panel).getByRole('button', { name: '展开第 1 轮失败详情' }));
-    fireEvent.click(within(panel).getByRole('button', { name: '展开第 1 条诊断' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Expand failure details of round 1' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Expand diagnostic 1' }));
     expect(within(panel).getByText('f203f510-c793-4e82-b64d-18c879abb08c')).toBeInTheDocument();
     expect(within(panel).getByText('689186f5-a6bd-4816-9fa1-6bff68e7b896')).toBeInTheDocument();
     expect(await screen.findByTestId('dispatch-failure-reason')).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('RuntimeTraceDrawer usage display', () => {
     };
   }
 
-  const node = { key: 'dispatch:45', dispatchId: 45, agentName: '开发', status: 'SUCCEEDED' };
+  const node = { key: 'dispatch:45', dispatchId: 45, agentName: 'Dev', status: 'SUCCEEDED' };
 
   it('shows only credits for dispatch and session usage, never token counts', async () => {
     server.use(
@@ -183,7 +183,7 @@ describe('RuntimeTraceDrawer usage display', () => {
 
     render(<RuntimeTraceDrawer node={node} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
     const drawer = await screen.findByTestId('runtime-trace-drawer');
-    await waitFor(() => expect(within(drawer).getByRole('button', { name: /会话\s*s1/ })).toBeInTheDocument());
+    await waitFor(() => expect(within(drawer).getByRole('button', { name: /Session\s*s1/ })).toBeInTheDocument());
     expect(within(drawer).queryByText(/tokens/)).not.toBeInTheDocument();
     expect(within(drawer).queryByText(/credits/)).not.toBeInTheDocument();
     expect(within(drawer).queryByText(/💰/)).not.toBeInTheDocument();
@@ -202,7 +202,7 @@ describe('RuntimeTraceDrawer usage display', () => {
 
     render(<RuntimeTraceDrawer node={node} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
     const drawer = await screen.findByTestId('runtime-trace-drawer');
-    await waitFor(() => expect(within(drawer).getByRole('button', { name: /会话\s*s1/ })).toBeInTheDocument());
+    await waitFor(() => expect(within(drawer).getByRole('button', { name: /Session\s*s1/ })).toBeInTheDocument());
     expect(within(drawer).queryByText(/credits/)).not.toBeInTheDocument();
     expect(within(drawer).queryByText(/tokens/)).not.toBeInTheDocument();
     expect(within(drawer).queryByText(/💰/)).not.toBeInTheDocument();
@@ -236,10 +236,10 @@ describe('RuntimeTraceDrawer independent pane scrolling', () => {
 
   it('bounds the timeline and the detail into independent scroll areas', async () => {
     server.use(
-      http.get('/api/dispatches/46/runtime-trace', () => HttpResponse.json({ success: true, code: '0', message: '', data: liveTrace(46, [liveTurn('t1', '需求分析')]) })),
+      http.get('/api/dispatches/46/runtime-trace', () => HttpResponse.json({ success: true, code: '0', message: '', data: liveTrace(46, [liveTurn('t1', 'Requirement analysis')]) })),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:46', dispatchId: 46, agentName: '开发', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:46', dispatchId: 46, agentName: 'Dev', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
 
     const panes = await screen.findByTestId('runtime-trace-panes');
     expect(panes).toHaveStyle({ display: 'grid', gridTemplateColumns: 'minmax(240px, 30%) 1fr', minHeight: '0', overflow: 'hidden' });
@@ -255,7 +255,7 @@ describe('RuntimeTraceDrawer independent pane scrolling', () => {
       ]) })),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:46', dispatchId: 46, agentName: '开发', status: 'FAILED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:46', dispatchId: 46, agentName: 'Dev', status: 'FAILED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
 
     const summary = await screen.findByTestId('runtime-trace-dispatch-summary');
     expect(summary).toHaveStyle({ flexShrink: '0' });
@@ -270,10 +270,10 @@ describe('RuntimeTraceDrawer independent pane scrolling', () => {
 
   it('starts the detail pane at its own top when another turn is selected', async () => {
     server.use(
-      http.get('/api/dispatches/47/runtime-trace', () => HttpResponse.json({ success: true, code: '0', message: '', data: liveTrace(47, [liveTurn('t1', '需求分析'), liveTurn('t2', '编码实现')]) })),
+      http.get('/api/dispatches/47/runtime-trace', () => HttpResponse.json({ success: true, code: '0', message: '', data: liveTrace(47, [liveTurn('t1', 'Requirement analysis'), liveTurn('t2', 'Code implementation')]) })),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:47', dispatchId: 47, agentName: '开发', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:47', dispatchId: 47, agentName: 'Dev', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
     const drawer = await screen.findByTestId('runtime-trace-drawer');
     fireEvent.click(await within(drawer).findByText(/Turn t1/));
 
@@ -285,17 +285,17 @@ describe('RuntimeTraceDrawer independent pane scrolling', () => {
 
     expect(scroll.top).toBe(0);
     expect(within(drawer).getByTestId('runtime-trace-detail-pane')).toBe(pane);
-    expect(within(drawer).getByText('编码实现')).toBeInTheDocument();
+    expect(within(drawer).getByText('Code implementation')).toBeInTheDocument();
   });
 
   it('starts the detail pane at its own top when a context file preview opens', async () => {
     const file = { contentRef: 'ctx:1', name: 'notes.md', role: 'CONTEXT', mediaType: 'text/markdown', sizeBytes: 12, previewable: true };
     server.use(
-      http.get('/api/dispatches/48/runtime-trace', () => HttpResponse.json({ success: true, code: '0', message: '', data: liveTrace(48, [liveTurn('t1', '需求分析', [file])]) })),
+      http.get('/api/dispatches/48/runtime-trace', () => HttpResponse.json({ success: true, code: '0', message: '', data: liveTrace(48, [liveTurn('t1', 'Requirement analysis', [file])]) })),
       http.get('/api/dispatches/48/runtime-trace/context', () => HttpResponse.text('preview body')),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:48', dispatchId: 48, agentName: '开发', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:48', dispatchId: 48, agentName: 'Dev', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
     const drawer = await screen.findByTestId('runtime-trace-drawer');
     fireEvent.click(await within(drawer).findByText(/Turn t1/));
 
@@ -315,7 +315,7 @@ describe('RuntimeTraceDrawer states', () => {
     render(<RuntimeTraceDrawer node={null} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
 
     expect(screen.queryByTestId('runtime-trace-drawer')).not.toBeInTheDocument();
-    expect(screen.queryByText('执行 Trace')).not.toBeInTheDocument();
+    expect(screen.queryByText('Execution trace')).not.toBeInTheDocument();
   });
 
   it('surfaces a trace load failure in an alert', async () => {
@@ -323,7 +323,7 @@ describe('RuntimeTraceDrawer states', () => {
       http.get('/api/dispatches/49/runtime-trace', () => HttpResponse.json({ success: false, code: '500', message: 'trace backend exploded', data: null }, { status: 500 })),
     );
 
-    render(<RuntimeTraceDrawer node={{ key: 'dispatch:49', dispatchId: 49, agentName: '开发', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+    render(<RuntimeTraceDrawer node={{ key: 'dispatch:49', dispatchId: 49, agentName: 'Dev', status: 'SUCCEEDED' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
 
     expect(await screen.findByText('trace backend exploded')).toBeInTheDocument();
     expect(screen.queryByTestId('runtime-trace-panes')).not.toBeInTheDocument();
@@ -382,9 +382,9 @@ describe('dispatchFailureReason', () => {
 
 it('localizes the actual drawer close parent and hides the installed error glyph while keeping raw failure reason', async () => {
   server.use(http.get('/api/dispatches/99/runtime-trace', () => HttpResponse.json({ success: true, code: '0', data: { schemaVersion: 'autowonder.runtime-trace.v2', source: 'LIVE', dispatchId: 99, changed: true, tokenUsage: usage, events: [{ eventType: 'step.failed', detail: { reason: 'raw <b>reason</b>' } }], sessions: [] } })));
-  render(<RuntimeTraceDrawer node={{ key: 'dispatch:99', dispatchId: 99, agentName: '真人', agentNameFallback: 'HUMAN', status: 'FAILED', error: 'raw <b>reason</b>' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
+  render(<RuntimeTraceDrawer node={{ key: 'dispatch:99', dispatchId: 99, agentName: 'Human', agentNameFallback: 'HUMAN', status: 'FAILED', error: 'raw <b>reason</b>' }} processGraph={{ nodes: [], edges: [] }} onClose={() => {}} />);
   await screen.findByTestId('runtime-trace-drawer');
-  expect(screen.getByRole('button', { name: '关闭' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   expect(screen.queryByRole('img', { name: 'close-circle' })).not.toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();

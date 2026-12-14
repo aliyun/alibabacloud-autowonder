@@ -90,7 +90,7 @@ public class ImChannelIdentityGuard {
         }
         if (occupiedBy != null && !occupiedBy.equals(excludeBindingId)) {
             throw BizException.keyed(ErrorCode.CONFLICT, "integration.group_already_bound",
-                    new Object[0], "该群已绑定到数字人，请先解除原绑定");
+                    new Object[0], "This group is already bound to an Agent; remove the existing binding first");
         }
     }
 

@@ -1,9 +1,9 @@
 /**
- * 「启动交付」前的需求澄清引导降噪开关（工单 54819）。
+ * Noise-reduction switch for the requirement clarification prompt before "Start delivery" (work item 54819).
  *
- * 作用域是用户级而不是按工单：勾选「下次不再提醒」后所有工单都不再弹引导。
- * 存 localStorage 而非后端：这是按浏览器生效的降噪偏好，与仓库既有 UI 偏好
- * （侧栏折叠、列表范围、澄清 squad/agent 预填）同一套做法。
+ * Scoped per user, not per work item: once "Remember my choice and do not remind me again" is checked, the prompt no longer pops up for any work item.
+ * Stored in localStorage rather than the backend: this is a per-browser noise-reduction preference, following the same
+ * approach as existing UI preferences in the repo (sidebar collapse, list scope, clarification squad/agent prefill).
  */
 import { readViewPreference, writeViewPreference } from '@/shared/lib/viewPreference';
 

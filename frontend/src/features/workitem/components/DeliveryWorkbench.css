@@ -1,4 +1,4 @@
-/* ============ 原型 05 ⑧ 交付工作台弹层 ============ */
+/* ============ Prototype 05 ⑧ Delivery workbench modal ============ */
 .delivery-workbench-modal .ant-modal-content { padding:0; overflow:hidden; }
 .delivery-workbench-modal .ant-modal-header { margin:0; padding:10px 46px 10px 14px; border-bottom:1px solid var(--aw-border); }
 .delivery-workbench-modal .ant-modal-title { font-size:14px; line-height:20px; }
@@ -19,7 +19,7 @@
 .delivery-workbench-layout { display:grid; grid-template-columns:var(--delivery-rail-width,228px) minmax(0,1fr); min-height:0; flex:1; overflow:hidden; }
 .delivery-workbench-layout.without-rail { grid-template-columns:minmax(0,1fr); }
 
-/* 左栏执行轨迹 */
+/* Left rail: execution trace */
 .delivery-workbench-rail { position:relative; display:flex; flex-direction:column; min-height:0; border-right:1px solid var(--aw-border); overflow:hidden; }
 .delivery-workbench-rail:has(> .delivery-workbench-resizer:hover), .delivery-workbench-rail:has(> .delivery-workbench-resizer:focus-visible), .delivery-workbench-rail:has(> .delivery-workbench-resizer:active) { border-right-color:var(--aw-primary); }
 .delivery-workbench-resizer { position:absolute; top:0; right:0; bottom:0; z-index:1; width:5px; cursor:col-resize; touch-action:none; outline:none; }
@@ -55,7 +55,7 @@
 .delivery-workbench-entry-r1 .delivery-workbench-entry-meta { font-size:12px; color:var(--aw-text); }
 .delivery-workbench-entry-r1 .ant-tag { flex:0 1 auto; max-width:100%; min-height:18px; margin:0 0 0 auto; padding:0 6px; font-size:11px; line-height:16px; white-space:normal; overflow-wrap:anywhere; }
 .delivery-workbench-entry-r2 { display:block; margin-top:2px; font-size:11px; color:var(--aw-text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-/* 未执行的数字人：单行空心灰点 + 说明，不画状态 Tag。 */
+/* Agents that have not run: a single-line hollow gray dot + note; no status Tag is rendered. */
 .delivery-workbench-entry.is-idle { display:flex; align-items:center; gap:8px; padding-top:6px; padding-bottom:6px; font-size:12px; color:var(--aw-text-3); }
 .delivery-workbench-idle-dash { flex:none; width:8px; height:1.5px; border-radius:1px; background:var(--aw-text-disabled); }
 .delivery-workbench-side-foot { display:grid; gap:4px; padding:8px 12px; border-top:1px solid var(--aw-border); font-size:11px; color:var(--aw-text-3); }
@@ -64,7 +64,7 @@ html .delivery-workbench-side-foot .ant-btn { justify-self:start; height:22px; p
 html .delivery-workbench-side-foot .ant-btn:not(:disabled):hover { background:var(--aw-gray-bg); color:var(--aw-text); }
 .delivery-workbench-side-foot .execution-control-records.is-compact { margin:0; padding:6px 0 0; }
 
-/* 右栏：会话条 + tab */
+/* Right column: session bar + tabs */
 .delivery-workbench-main { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:auto; }
 .delivery-workbench-session { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 16px; font-size:12px; color:var(--aw-text-3); }
 .delivery-workbench-session-dispatch { display:inline-flex; align-items:center; height:28px; }
@@ -87,7 +87,7 @@ html .delivery-workbench-session .ant-btn { height:26px; padding:0 8px; border-r
 .delivery-workbench-main > .ant-tabs > .ant-tabs-content-holder > .ant-tabs-content { flex:1; display:flex; flex-direction:column; min-height:0; }
 .delivery-workbench-main .ant-tabs-tabpane:has([data-testid="runtime-trace-drawer"]) { flex:1; display:flex; flex-direction:column; min-height:320px; }
 
-/* Terminal tab：工具条 + 深色终端 + 发送引导 */
+/* Terminal tab: toolbar + dark terminal + steering input */
 .runtime-log-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:8px 16px; font-size:11px; color:var(--aw-text-3); }
 .runtime-log-toolbar .ant-input-affix-wrapper { height:26px; font-size:11px; }
 .runtime-log-toolbar .ant-input { font-size:11px; }
@@ -102,7 +102,7 @@ html .runtime-terminal-follow.ant-btn { position:absolute; bottom:12px; left:50%
 html .runtime-terminal-follow.ant-btn:not(:disabled):hover { color:var(--aw-primary); border-color:var(--aw-border); background:var(--aw-panel); }
 .runtime-log-panel.is-embedded .dispatch-guidance { margin-top:8px; padding:0 16px 12px; }
 
-/* 执行详情 tab：阶段胶囊 + 任务分解 */
+/* Execution detail tab: stage pills + task breakdown */
 .delivery-workbench-stages { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px; }
 .delivery-workbench-stage { display:inline-flex; align-items:center; gap:5px; min-width:0; max-width:100%; padding:3px 9px; border:1px solid var(--aw-border); border-radius:999px; background:none; font:inherit; font-size:11px; line-height:16px; color:var(--aw-text-2); cursor:pointer; overflow-wrap:anywhere; }
 .delivery-workbench-stage:hover { border-color:var(--aw-primary); color:var(--aw-primary); }
@@ -131,12 +131,12 @@ html .runtime-terminal-follow.ant-btn:not(:disabled):hover { color:var(--aw-prim
 .delivery-stage-body > [data-testid^="dispatch-activities-"] { margin:0 !important; max-height:240px; overflow:auto; }
 .delivery-stage-body > .delivery-step-substeps { margin-top:0; max-height:240px; overflow:auto; }
 
-/* 控制记录 tab */
+/* Control records tab */
 .delivery-workbench-controls:empty { display:none; }
 .delivery-workbench-controls:not(:empty) + .delivery-workbench-controls-empty { display:none; }
 .delivery-workbench-controls .execution-control-records { margin:0; }
 
-/* 近期动作 tab */
+/* Recent activity tab */
 .live-activity-feed { display:grid; gap:4px; font-size:12px; color:var(--aw-text-2); }
 .live-activity-feed-current { display:flex; align-items:center; gap:8px; padding:4px 8px; border-radius:4px; background:var(--aw-primary-weak); color:var(--aw-primary); font-size:12px; }
 .live-activity-feed-current .ant-typography { color:inherit; font-size:12px; }
@@ -146,7 +146,7 @@ html .runtime-terminal-follow.ant-btn:not(:disabled):hover { color:var(--aw-prim
 .live-activity-feed-row .ant-tag { flex:none; margin:0; height:18px; padding:0 6px; font-size:11px; line-height:16px; }
 .live-activity-feed-text.ant-typography { min-width:0; font-size:12px; color:var(--aw-text-2); }
 
-/* 产物 tab */
+/* Artifacts tab */
 .delivery-artifact-gname.ant-typography { font-size:11px; color:var(--aw-text-3); }
 .delivery-artifact-list { display:grid; gap:0; }
 .delivery-artifact-row { display:flex; align-items:center; gap:8px; width:100%; min-width:0; padding:5px 8px; border-radius:4px; font-size:12px; color:var(--aw-text-2); }
@@ -207,7 +207,7 @@ html .execution-graph-tip .ant-tooltip-inner { min-height:0; padding:8px 10px; b
 .execution-control-record { display:flex; align-items:baseline; gap:10px; padding:8px 0; }
 .execution-control-record > .ant-typography { flex-shrink:0; }
 
-/* ============ 原型 05 右栏交付轨道（side-kpis / agent-rows / cur-exec / rail-note） ============ */
+/* ============ Prototype 05 right-column delivery rail (side-kpis / agent-rows / cur-exec / rail-note) ============ */
 .aw-side-kpis { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
 .aw-side-kpi { border:1px solid var(--aw-border); border-radius:6px; padding:10px; min-width:0; }
 .aw-side-kpi .aw-side-kpi-k { font-size:11px; color:var(--aw-text-3); }
@@ -224,14 +224,14 @@ html .execution-graph-tip .ant-tooltip-inner { min-height:0; padding:8px 10px; b
 .aw-credit-row .aw-credit-amount { font-family:var(--aw-font-mono); color:var(--aw-text-2); white-space:nowrap; flex-shrink:0; }
 .aw-credit-row.is-total { margin-top:4px; padding-top:4px; border-top:1px solid var(--aw-border); }
 .aw-credit-row.is-total .aw-credit-amount { color:var(--aw-text); font-weight:600; }
-/* ============ 原型 57/58 方案 A：数字人分隔行（组标题 + 关注行展开 + 交付启动记录） ============ */
+/* ============ Prototype 57/58 option A: agent separator rows (group heading + focused-row expansion + delivery start records) ============ */
 .aw-agent-group-head { display:flex; align-items:baseline; gap:6px; margin:0 0 6px; padding:0 2px; font-size:11px; line-height:17px; color:var(--aw-text-3); }
 .aw-agent-group-head .aw-agent-group-title { font-weight:600; color:var(--aw-text-2); }
 .aw-agent-group-head .aw-agent-group-sort { margin-left:auto; }
 .aw-agent-blocks { display:flex; flex-direction:column; gap:0; margin-bottom:12px; }
 .aw-agent-block { border-radius:4px; min-width:0; }
 .aw-agent-block + .aw-agent-block { border-top:1px solid color-mix(in srgb,var(--aw-border) 55%,transparent); }
-/* 关注行恢复原来的整卡边框：1px 外框 + 3px 状态左轨 + 6px 圆角，底色跟随执行状态。 */
+/* The focused row restores the original full-card border: 1px outer frame + 3px status left rail + 6px radius; the background follows the execution status. */
 .aw-agent-block.is-open { margin:6px 0 7px; border:1px solid var(--aw-border); border-left:3px solid var(--aw-primary); border-radius:6px; background:color-mix(in srgb,var(--aw-primary) 5%,var(--aw-panel)); }
 .aw-agent-block.is-open.is-live { background:color-mix(in srgb,var(--aw-primary) 5%,var(--aw-panel)); border-left-color:var(--aw-primary); }
 .aw-agent-block.is-open.is-done { background:var(--aw-panel); border-left-color:var(--aw-success); }
@@ -241,7 +241,7 @@ html .execution-graph-tip .ant-tooltip-inner { min-height:0; padding:8px 10px; b
 .aw-agent-block.is-open + .aw-agent-block { border-top:0; }
 .aw-agent-block:not(.is-open):hover { background:var(--aw-gray-bg); }
 .aw-agent-block-head { display:flex; align-items:center; padding:0 10px; }
-/* 关注卡卡头下保留分割线但不贯通：左右内缩到文字留白处。 */
+/* Keep a divider under the focused card head but not full-bleed: inset left/right to the text padding. */
 .aw-agent-block.is-open .aw-agent-block-head { position:relative; }
 .aw-agent-block.is-open .aw-agent-block-head::after { content:''; position:absolute; left:10px; right:10px; bottom:0; height:1px; background:var(--aw-border); }
 .aw-agent-block-main { display:flex; align-items:center; gap:8px; flex:1; min-width:0; padding:8px 0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
@@ -255,24 +255,24 @@ html .execution-graph-tip .ant-tooltip-inner { min-height:0; padding:8px 10px; b
 .aw-agent-block-main:hover .aw-agent-block-chev { color:var(--aw-primary); }
 .aw-agent-block-body { padding:9px 10px 10px; }
 .aw-agent-block-empty { margin:0; font-size:11px; line-height:17px; color:var(--aw-text-3); }
-/* 空态不是一个数字人：卡头降为弱标签，说明行与块内文字同样缩进。 */
+/* The empty state is not an agent: the card head is demoted to a weak label, and the note line shares the block text indent. */
 .aw-agent-block-head + .aw-agent-block-empty { padding:0 10px 9px; }
 .aw-agent-block.is-empty .aw-agent-block-main { padding:8px 0 4px; }
 .aw-agent-block.is-empty .aw-agent-name { font-size:11px; font-weight:600; color:var(--aw-text-2); }
 .aw-fn-mark { width:20px; height:20px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0; background:var(--aw-gray-bg); color:var(--aw-text-2); }
 
-/* 非关注块的交付启动摘要：一行说明最新异常，正常时只剩一个弱化折叠入口。 */
+/* Delivery start summary for non-focused blocks: one line describing the latest anomaly; when all is well only a muted collapse entry remains. */
 .aw-agent-block-sub { display:flex; align-items:center; gap:6px; padding:0 10px 7px; margin-top:-3px; min-width:0; font-size:11px; line-height:17px; color:var(--aw-text-3); }
 .aw-agent-block-sub.is-quiet { width:100%; border:0; background:none; font-family:inherit; text-align:left; cursor:pointer; }
 .aw-agent-block-sub.is-quiet:hover, .aw-agent-block-sub.is-quiet:focus-visible { color:var(--aw-primary); }
 .aw-agent-block-sub-k { flex:none; color:var(--aw-text-2); font-weight:600; }
 .aw-agent-block-sub-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .aw-agent-block-sub time { flex:none; color:var(--aw-text-3); font-variant-numeric:tabular-nums; }
-/* 轮次状态淡化：只有失败用红字，其余与时间等信息同色。 */
+/* Round statuses are muted: only failure uses red text; the rest share the color of the time and other info. */
 .aw-restart-status { flex:none; font-size:11px; line-height:17px; color:var(--aw-text-3); white-space:nowrap; }
 .aw-restart-status.is-failed { color:var(--aw-error-deep); font-weight:500; }
 
-/* 关注块卡身：当前/最近一次执行、动作、控制记录。 */
+/* Focused block body: current/latest execution, actions, control records. */
 .aw-agent-block-exec-line { display:flex; align-items:baseline; gap:6px; min-width:0; font-size:12px; line-height:18px; color:var(--aw-text-2); }
 .aw-agent-block-exec-k { flex:none; font-size:11px; font-weight:600; color:var(--aw-text-2); }
 .aw-agent-block-exec-k.is-live { color:var(--aw-primary); }
@@ -292,9 +292,9 @@ html .aw-agent-block-actions .ant-btn { height:24px; padding:0 8px; gap:4px; bor
 .aw-history-link:hover, .aw-history-link:focus-visible { color:var(--aw-primary); }
 .aw-history-link svg { width:12px; height:12px; flex:none; }
 
-/* 交付启动记录：段头 + 折叠 + 两行固定栅格。 */
+/* Delivery start records: section head + fold + fixed two-row grid. */
 .aw-restart-sec { margin-top:9px; padding-top:6px; border-top:1px solid var(--aw-border); }
-/* 非关注块展开的轮次直接挂在卡身外，需要自己补上卡内边距；段头与首行留白对称。 */
+/* Rounds expanded from non-focused blocks sit directly outside the card body and need their own card padding; the section head and first row have symmetric spacing. */
 .aw-agent-block > .aw-restart-sec { margin-top:2px; padding:5px 10px 9px; }
 .aw-restart-sec .aw-restart-row { padding-left:10px; }
 .aw-restart-head { display:flex; align-items:center; gap:6px; margin-bottom:2px; font-size:11px; line-height:17px; color:var(--aw-text-3); }

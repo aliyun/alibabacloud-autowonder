@@ -54,23 +54,23 @@ describe('DebugLogList', () => {
 
     renderList();
 
-    expect(await screen.findByText('第 1 轮')).toBeInTheDocument();
-    expect(screen.getByText('第 2 轮')).toBeInTheDocument();
-    expect(screen.getByText('截断')).toBeInTheDocument();
+    expect(await screen.findByText('Round 1')).toBeInTheDocument();
+    expect(screen.getByText('Round 2')).toBeInTheDocument();
+    expect(screen.getByText('Truncated')).toBeInTheDocument();
     expect(screen.getByText('presign rejected')).toBeInTheDocument();
     expect(screen.getByText(/3.0 MB/)).toBeInTheDocument();
 
-    const downloads = screen.getAllByRole('link', { name: /下\s?载/ });
+    const downloads = screen.getAllByRole('link', { name: /Download/ });
     expect(downloads).toHaveLength(1);
     expect(downloads[0]).toHaveAttribute('href', 'https://oss/get?sig=1');
   });
 
   /**
-   * 强制契约（S9/S12 评审）：UPLOADED 行的 errorMessage 是 Writer Close 收尾注记，
-   * 必须渲染为 warning 语义而非 danger；FAILED 行才用 danger；
-   * UPLOADED 且 errorMessage 为 null 的行不渲染任何错误文本；
-   * dispatch_status 可能是非终态临时值（RUNNING，relay 补插路径），原样展示；
-   * downloadUrl 为 null 的行不渲染下载链接。
+   * Hard contract (S9/S12 review): errorMessage on UPLOADED rows is a Writer Close wrap-up note and
+   * must render with warning semantics, not danger; only FAILED rows use danger;
+   * UPLOADED rows with a null errorMessage render no error text at all;
+   * dispatch_status may be a non-terminal transient value (RUNNING, the relay backfill path) and is displayed as-is;
+   * rows with a null downloadUrl render no download link.
    */
   it('shows UPLOADED close note as warning, FAILED error as danger, and RUNNING status verbatim', async () => {
     server.use(http.get('/api/debug-logs', () => ok([
@@ -106,16 +106,16 @@ describe('DebugLogList', () => {
     const failed = screen.getByText('relay rejected');
     expect(failed).toHaveClass('ant-typography-danger');
 
-    // UPLOADED 且 errorMessage 为 null 的行（第 5 轮）不渲染任何错误文本
-    expect(screen.getByText('第 5 轮')).toBeInTheDocument();
+    // UPLOADED rows with a null errorMessage (round 5) render no error text at all
+    expect(screen.getByText('Round 5')).toBeInTheDocument();
     expect(container.querySelectorAll('.ant-typography-warning')).toHaveLength(1);
     expect(container.querySelectorAll('.ant-typography-danger')).toHaveLength(1);
 
-    // 非终态 dispatch_status 原样展示，不按白名单过滤
-    expect(screen.getByText('执行中')).toBeInTheDocument();
+    // Non-terminal dispatch_status is displayed as-is, not filtered by a whitelist
+    expect(screen.getByText('Running')).toBeInTheDocument();
 
-    // downloadUrl 为 null 的 FAILED 行没有下载链接
-    const downloads = screen.getAllByRole('link', { name: /下\s?载/ });
+    // FAILED rows with a null downloadUrl have no download link
+    const downloads = screen.getAllByRole('link', { name: /Download/ });
     expect(downloads).toHaveLength(2);
     expect(downloads[0]).toHaveAttribute('href', 'https://oss/get?sig=3');
     expect(downloads[1]).toHaveAttribute('href', 'https://oss/get?sig=5');

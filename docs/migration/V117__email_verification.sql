@@ -1,20 +1,20 @@
--- 平台邮箱验证与邮箱后缀约束（工单 #59313）。
--- 存量数据库执行一次本迁移；新建数据库使用 docs/autowonder-schema.sql。
--- 不会自动执行迁移：请在发布代码前手动执行；先迁移、再发布服务端与前端。
+-- Platform email verification and email suffix restrictions (work item #59313).
+-- Run this migration once on existing databases; new databases use docs/autowonder-schema.sql.
+-- The migration does not run automatically: execute it manually before releasing the code; migrate first, then release the server and frontend.
 --
--- 模型：
---   user.verified_email/verified_at        最近一次成功验证的邮箱快照；当前 email 不等于该值即未验证。
---   user.first_verified_at                 首次验证成功时间；用于区分"新账号首次验证"与"存量账号"。
---   user.verification_invalidated          后缀策略变更等导致的验证失效标记；重新加入后缀不自动恢复。
---   platform_email_policy                  单行策略：总开关、存量强制、后缀约束、启用周期起点、策略版本。
---   platform_mail_settings                 单行 SMTP 配置：draft/active 版本、密钥版本、测试指纹与结果。
---   platform_email_verification_notice     强制验证开启通知去重（按策略版本，失败可重试）。
+-- Model:
+--   user.verified_email/verified_at        snapshot of the most recently successfully verified email; the current email is unverified if it differs from this value.
+--   user.first_verified_at                 time of the first successful verification; used to distinguish "first verification of a new account" from "legacy accounts".
+--   user.verification_invalidated          invalidation flag caused by suffix policy changes etc.; re-adding the suffix does not automatically restore verification.
+--   platform_email_policy                  single-row policy: master switch, force-existing, suffix restriction, enablement period start, policy version.
+--   platform_mail_settings                 single-row SMTP config: draft/active versions, secret versions, test fingerprint and result.
+--   platform_email_verification_notice     deduplication of the forced-verification enablement notice (by policy version; failures retryable).
 --
--- 重复执行：加列前先查 information_schema；CREATE TABLE 带 IF NOT EXISTS，可安全重跑。
+-- Re-runs: columns are checked against information_schema before being added; CREATE TABLE has IF NOT EXISTS, safe to re-run.
 
 SET @ddl = (
   SELECT IF(COUNT(*) = 0,
-    'ALTER TABLE `user` ADD COLUMN `verified_email` VARCHAR(128) DEFAULT NULL COMMENT ''最近一次验证成功的邮箱快照；与 email 不一致即未验证'' AFTER `email`',
+    'ALTER TABLE `user` ADD COLUMN `verified_email` VARCHAR(128) DEFAULT NULL COMMENT ''Snapshot of the most recently verified email; unverified if it differs from email'' AFTER `email`',
     'SELECT 1')
   FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'verified_email'
@@ -25,7 +25,7 @@ DEALLOCATE PREPARE stmt;
 
 SET @ddl = (
   SELECT IF(COUNT(*) = 0,
-    'ALTER TABLE `user` ADD COLUMN `verified_at` DATETIME(3) DEFAULT NULL COMMENT ''最近一次验证成功时间'' AFTER `verified_email`',
+    'ALTER TABLE `user` ADD COLUMN `verified_at` DATETIME(3) DEFAULT NULL COMMENT ''Time of the most recent successful verification'' AFTER `verified_email`',
     'SELECT 1')
   FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'verified_at'
@@ -36,7 +36,7 @@ DEALLOCATE PREPARE stmt;
 
 SET @ddl = (
   SELECT IF(COUNT(*) = 0,
-    'ALTER TABLE `user` ADD COLUMN `first_verified_at` DATETIME(3) DEFAULT NULL COMMENT ''首次验证成功时间；用于区分新账号首次验证'' AFTER `verified_at`',
+    'ALTER TABLE `user` ADD COLUMN `first_verified_at` DATETIME(3) DEFAULT NULL COMMENT ''Time of the first successful verification; used to distinguish first verification of new accounts'' AFTER `verified_at`',
     'SELECT 1')
   FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'first_verified_at'
@@ -47,7 +47,7 @@ DEALLOCATE PREPARE stmt;
 
 SET @ddl = (
   SELECT IF(COUNT(*) = 0,
-    'ALTER TABLE `user` ADD COLUMN `verification_invalidated` TINYINT NOT NULL DEFAULT 0 COMMENT ''0 有效 / 1 被后缀策略等置为需重新验证'' AFTER `first_verified_at`',
+    'ALTER TABLE `user` ADD COLUMN `verification_invalidated` TINYINT NOT NULL DEFAULT 0 COMMENT ''0 valid / 1 marked as requiring re-verification by the suffix policy etc.'' AFTER `first_verified_at`',
     'SELECT 1')
   FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'user' AND COLUMN_NAME = 'verification_invalidated'
@@ -57,43 +57,43 @@ EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
 CREATE TABLE IF NOT EXISTS `platform_email_policy` (
-  `id`                        TINYINT      NOT NULL DEFAULT 1 COMMENT '固定单行',
-  `verification_enabled`      TINYINT      NOT NULL DEFAULT 0 COMMENT '邮箱验证总开关',
-  `force_existing_enabled`    TINYINT      NOT NULL DEFAULT 0 COMMENT '强制存量用户验证',
-  `suffix_restriction_enabled` TINYINT     NOT NULL DEFAULT 0 COMMENT '邮箱后缀约束开关',
-  `allowed_suffixes`          TEXT         DEFAULT NULL COMMENT '允许的完整域名列表，按逗号分隔，已规范化',
-  `period_started_at`         DATETIME(3)  DEFAULT NULL COMMENT '最近一次开启总开关的时间；此前账号按存量处理',
-  `policy_version`            BIGINT       NOT NULL DEFAULT 0 COMMENT '策略乐观锁版本',
-  `updated_by`                BIGINT UNSIGNED DEFAULT NULL COMMENT '最近修改人',
+  `id`                        TINYINT      NOT NULL DEFAULT 1 COMMENT 'Fixed single row',
+  `verification_enabled`      TINYINT      NOT NULL DEFAULT 0 COMMENT 'Email verification master switch',
+  `force_existing_enabled`    TINYINT      NOT NULL DEFAULT 0 COMMENT 'Force existing users to verify',
+  `suffix_restriction_enabled` TINYINT     NOT NULL DEFAULT 0 COMMENT 'Email suffix restriction switch',
+  `allowed_suffixes`          TEXT         DEFAULT NULL COMMENT 'Comma-separated list of allowed full domain names, normalized',
+  `period_started_at`         DATETIME(3)  DEFAULT NULL COMMENT 'Time the master switch was last enabled; accounts created before it are treated as legacy',
+  `policy_version`            BIGINT       NOT NULL DEFAULT 0 COMMENT 'Policy optimistic-lock version',
+  `updated_by`                BIGINT UNSIGNED DEFAULT NULL COMMENT 'Last modifier',
   `gmt_create`                DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `gmt_modified`              DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='平台邮箱验证策略（单行）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Platform email verification policy (single row)';
 
 CREATE TABLE IF NOT EXISTS `platform_mail_settings` (
-  `id`                    TINYINT        NOT NULL DEFAULT 1 COMMENT '固定单行',
-  `draft_config`          TEXT           DEFAULT NULL COMMENT '草稿发信配置 JSON（不含密钥）',
-  `active_config`         TEXT           DEFAULT NULL COMMENT '生效发信配置 JSON（不含密钥）',
-  `draft_secret_ref`      MEDIUMTEXT   DEFAULT NULL COMMENT '草稿密钥加密引用',
-  `active_secret_ref`     MEDIUMTEXT   DEFAULT NULL COMMENT '生效密钥加密引用',
-  `draft_secret_version`  BIGINT         NOT NULL DEFAULT 0 COMMENT '草稿密钥版本',
-  `active_secret_version` BIGINT         NOT NULL DEFAULT 0 COMMENT '生效密钥版本',
-  `draft_version`         BIGINT         NOT NULL DEFAULT 0 COMMENT '草稿乐观锁版本',
-  `active_version`        BIGINT         NOT NULL DEFAULT 0 COMMENT '生效乐观锁版本',
-  `tested_fingerprint`    CHAR(64)       DEFAULT NULL COMMENT '最近一次成功测试的配置指纹',
-  `tested_at`             DATETIME(3)    DEFAULT NULL COMMENT '最近一次成功测试时间',
-  `test_success`          TINYINT        NOT NULL DEFAULT 0 COMMENT '最近一次测试是否成功',
-  `test_result`           VARCHAR(512)   DEFAULT NULL COMMENT '最近一次测试的脱敏结果',
-  `updated_by`            BIGINT UNSIGNED DEFAULT NULL COMMENT '最近修改人',
+  `id`                    TINYINT        NOT NULL DEFAULT 1 COMMENT 'Fixed single row',
+  `draft_config`          TEXT           DEFAULT NULL COMMENT 'Draft mail delivery config JSON (excluding secrets)',
+  `active_config`         TEXT           DEFAULT NULL COMMENT 'Active mail delivery config JSON (excluding secrets)',
+  `draft_secret_ref`      MEDIUMTEXT   DEFAULT NULL COMMENT 'Encrypted reference of the draft secret',
+  `active_secret_ref`     MEDIUMTEXT   DEFAULT NULL COMMENT 'Encrypted reference of the active secret',
+  `draft_secret_version`  BIGINT         NOT NULL DEFAULT 0 COMMENT 'Draft secret version',
+  `active_secret_version` BIGINT         NOT NULL DEFAULT 0 COMMENT 'Active secret version',
+  `draft_version`         BIGINT         NOT NULL DEFAULT 0 COMMENT 'Draft optimistic-lock version',
+  `active_version`        BIGINT         NOT NULL DEFAULT 0 COMMENT 'Active optimistic-lock version',
+  `tested_fingerprint`    CHAR(64)       DEFAULT NULL COMMENT 'Config fingerprint of the most recent successful test',
+  `tested_at`             DATETIME(3)    DEFAULT NULL COMMENT 'Time of the most recent successful test',
+  `test_success`          TINYINT        NOT NULL DEFAULT 0 COMMENT 'Whether the most recent test succeeded',
+  `test_result`           VARCHAR(512)   DEFAULT NULL COMMENT 'Sanitized result of the most recent test',
+  `updated_by`            BIGINT UNSIGNED DEFAULT NULL COMMENT 'Last modifier',
   `gmt_create`            DATETIME(3)    NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `gmt_modified`          DATETIME(3)    NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='平台邮件发送配置（单行）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Platform mail delivery settings (single row)';
 
 CREATE TABLE IF NOT EXISTS `platform_email_verification_notice` (
-  `policy_version` BIGINT      NOT NULL COMMENT '触发通知的策略版本',
+  `policy_version` BIGINT      NOT NULL COMMENT 'Policy version that triggered the notice',
   `notified_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `recipient_count` INT        NOT NULL DEFAULT 0,
   `failure_count`  INT         NOT NULL DEFAULT 0,
   PRIMARY KEY (`policy_version`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='强制存量验证开启通知去重';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Deduplication of the forced legacy verification enablement notice';

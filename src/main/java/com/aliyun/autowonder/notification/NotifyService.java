@@ -71,7 +71,7 @@ public class NotifyService {
         if (!workspaceActive(event.getTenantId(), event.getScope(), event.getType())) {
             return;
         }
-        // IM 渠道名取自平台当前选定 provider，同一事件内只解析一次，避免逐收件人重复读配置。
+        // The IM channel name comes from the platform's currently selected provider; resolve it once per event to avoid re-reading config for every recipient.
         List<NamedChannel> namedChannels = new ArrayList<>(channels.size());
         for (NotifyChannel channel : channels) {
             namedChannels.add(new NamedChannel(channel.name(), channel));
@@ -99,7 +99,7 @@ public class NotifyService {
             persister.persist(n);
 
             Map<String, String> channelResults = new HashMap<>();
-            // 平台级通知没有业务空间偏好可查；旧个人 IM 偏好也不再阻断系统通知的 IM 同步。
+            // Platform-level notifications have no workspace preferences to consult; legacy personal IM preferences no longer block IM sync of system notifications either.
             NotifyPrefDO pref = platformScope
                     ? null
                     : prefDao.findByUserAndType(event.getTenantId(), recipientId, event.getType());
@@ -136,9 +136,9 @@ public class NotifyService {
     }
 
     /**
-     * IM 副本只在通知事务提交后入队：回滚的通知不应发出。AFTER_COMMIT 监听器内注册的
-     * afterCompletion 仍会执行（与 NotificationRealtimePublisher 同范式）；入队失败只记录，
-     * 既不影响已提交的业务，也不冒充投递成功。
+     * IM copies are enqueued only after the notification transaction commits: rolled-back notifications must not be sent.
+     * An afterCompletion registered inside an AFTER_COMMIT listener still runs (same pattern as NotificationRealtimePublisher);
+     * enqueue failures are only logged — they neither affect the committed business nor pretend delivery succeeded.
      */
     private void deliverDeferred(DeferredBatch batch) {
         NotificationDO first = batch.notifications().get(0);
@@ -186,14 +186,15 @@ public class NotifyService {
     }
 
     public void delete(long notificationId, Long tenantId, long userId) {
-        // 归属校验在 SQL 的 WHERE 上，0 行说明通知不存在或不属于当前用户，不能静默成功。
+        // Ownership is checked in the SQL WHERE; 0 rows means the notification does not exist or does not belong to the current user — never succeed silently.
         if (notificationDao.delete(notificationId, tenantId, userId) == 0) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "error.notification_not_found", null, "通知不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "error.notification_not_found", null, "Notification not found");
         }
     }
 
     /**
-     * 已删除空间不再产生任何空间级通知；平台级通知（tenantId = 0）与没有注入守卫的单测保持旧行为。
+     * Deleted workspaces no longer produce any workspace-level notifications; platform-level notifications (tenantId = 0)
+     * and unit tests without an injected guard keep the old behavior.
      */
     private boolean workspaceActive(long tenantId, String scope, String type) {
         if (workspaceLiveness == null) {
@@ -210,7 +211,7 @@ public class NotifyService {
         return false;
     }
 
-    /** 旧个人偏好只保留站内开关语义；IM 同步条件由渠道按平台配置与接收身份自行判定。 */
+    /** Legacy personal preferences keep only the in-app switch semantics; IM sync conditions are decided by each channel from platform config and recipient identity. */
     private boolean shouldDeliver(String channelName, NotifyPrefDO pref) {
         if (!IN_APP_CHANNEL.equals(channelName)) {
             return true;

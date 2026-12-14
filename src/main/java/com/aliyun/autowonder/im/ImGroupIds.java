@@ -24,7 +24,7 @@ public final class ImGroupIds {
         }
         if (!valid) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "integration.group_id_invalid",
-                    new Object[0], "群 ID 格式不正确");
+                    new Object[0], "Group ID has an invalid format");
         }
         return value;
     }

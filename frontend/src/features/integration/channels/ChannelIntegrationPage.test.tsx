@@ -7,8 +7,8 @@ import { server } from '@/test/mocks/server';
 import { useAuthStore } from '@/shared/auth/store';
 import { ChannelIntegrationPage } from './ChannelIntegrationPage';
 
-const platformAdmin = { id: 1, username: 'admin', nickname: '平台管理员', email: 'admin@example.com', isAdmin: true };
-const regularUser = { id: 2, username: 'alice', nickname: '爱丽丝', email: 'alice@example.com', isAdmin: false };
+const platformAdmin = { id: 1, username: 'admin', nickname: 'Platform administrator', email: 'admin@example.com', isAdmin: true };
+const regularUser = { id: 2, username: 'alice', nickname: 'Alice', email: 'alice@example.com', isAdmin: false };
 
 afterEach(() => {
   useAuthStore.setState({ user: null });
@@ -67,13 +67,13 @@ describe('ChannelIntegrationPage', () => {
     mockChannelList([{ provider, selected: true, enabled: true }]);
     mockSelection(provider);
     renderPage();
-    const label = provider === 'FEISHU' ? '飞书' : '钉钉';
-    const other = provider === 'FEISHU' ? '钉钉' : '飞书';
-    expect(await screen.findByText(`${label}机器人绑定`)).toBeInTheDocument();
-    expect(screen.queryByText(`${other}机器人绑定`)).not.toBeInTheDocument();
+    const label = provider === 'FEISHU' ? 'Feishu' : 'DingTalk';
+    const other = provider === 'FEISHU' ? 'DingTalk' : 'Feishu';
+    expect(await screen.findByText(`${label} bot bindings`)).toBeInTheDocument();
+    expect(screen.queryByText(`${other} bot bindings`)).not.toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(
-      await screen.findByRole('button', { name: provider === 'FEISHU' ? /新建飞书绑定/ : /新建绑定/ }),
+      await screen.findByRole('button', { name: provider === 'FEISHU' ? /New Feishu binding/ : /New binding/ }),
     ).toBeInTheDocument();
   });
 
@@ -84,8 +84,8 @@ describe('ChannelIntegrationPage', () => {
     mockSelection('FEISHU');
     renderPage();
 
-    expect(await screen.findByText('飞书机器人绑定')).toBeInTheDocument();
-    expect(screen.queryByText('钉钉机器人绑定')).not.toBeInTheDocument();
+    expect(await screen.findByText('Feishu bot bindings')).toBeInTheDocument();
+    expect(screen.queryByText('DingTalk bot bindings')).not.toBeInTheDocument();
   });
 
   it('falls back to the channel list while the selection request is unavailable', async () => {
@@ -93,24 +93,24 @@ describe('ChannelIntegrationPage', () => {
     server.use(http.get('/api/platform/im-channels/selection', () => HttpResponse.error()));
     renderPage();
 
-    expect(await screen.findByText('飞书机器人绑定')).toBeInTheDocument();
+    expect(await screen.findByText('Feishu bot bindings')).toBeInTheDocument();
   });
 
   it('defaults to the dingtalk channel when no provider is selected', async () => {
     mockChannelList([]);
     mockSelection('DINGTALK');
     renderPage();
-    expect(await screen.findByText('钉钉机器人绑定')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /新建绑定/ })).toBeInTheDocument();
+    expect(await screen.findByText('DingTalk bot bindings')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /New binding/ })).toBeInTheDocument();
   });
 
   it('shows the placeholder empty state for an unregistered channel', async () => {
     mockChannelList([{ provider: 'SLACK', selected: true, enabled: false }]);
     mockSelection('SLACK');
     renderPage();
-    expect(await screen.findByText('该渠道尚未接入')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '新建绑定' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '新建飞书绑定' })).not.toBeInTheDocument();
+    expect(await screen.findByText('This channel is not available yet')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New binding' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New Feishu binding' })).not.toBeInTheDocument();
   });
 
   it('shows that receiving is paused after the platform switched channels', async () => {
@@ -119,10 +119,10 @@ describe('ChannelIntegrationPage', () => {
     mockGroupConfig({ status: 'PAUSED', drainingCount: 2 });
     renderPage();
 
-    expect(await screen.findByText('已暂停接收')).toBeInTheDocument();
-    expect(screen.getByText('待收尾 2 条')).toBeInTheDocument();
-    expect(screen.getByText('平台通道接入')).toBeInTheDocument();
-    expect(await screen.findByText('钉钉机器人绑定')).toBeInTheDocument();
+    expect(await screen.findByText('Receiving paused')).toBeInTheDocument();
+    expect(screen.getByText('2 pending')).toBeInTheDocument();
+    expect(screen.getByText('Platform channel access')).toBeInTheDocument();
+    expect(await screen.findByText('DingTalk bot bindings')).toBeInTheDocument();
   });
 
   it('shows draining, failed and unknown delivery counts for the shared bot', async () => {
@@ -131,10 +131,10 @@ describe('ChannelIntegrationPage', () => {
     mockGroupConfig({ status: 'DRAINING', drainingCount: 4, failedCount: 2, unknownCount: 1 });
     renderPage();
 
-    expect(await screen.findByText('收尾中')).toBeInTheDocument();
-    expect(screen.getByText('待收尾 4 条')).toBeInTheDocument();
-    expect(screen.getByText('投递失败 2 条')).toBeInTheDocument();
-    expect(screen.getByText('投递结果未知 1 条')).toBeInTheDocument();
+    expect(await screen.findByText('Draining')).toBeInTheDocument();
+    expect(screen.getByText('4 pending')).toBeInTheDocument();
+    expect(screen.getByText('2 failed')).toBeInTheDocument();
+    expect(screen.getByText('1 unknown')).toBeInTheDocument();
   });
 
   it('warns when the shared bot configuration is not ready', async () => {
@@ -143,7 +143,7 @@ describe('ChannelIntegrationPage', () => {
     mockGroupConfig({ status: 'ERROR', ready: false });
     renderPage();
 
-    expect(await screen.findByText('群聊机器人配置异常')).toBeInTheDocument();
+    expect(await screen.findByText('Group bot misconfigured')).toBeInTheDocument();
   });
 
   it('blocks new bindings and points to platform configuration when the bot is not ready', async () => {
@@ -153,10 +153,10 @@ describe('ChannelIntegrationPage', () => {
     mockGroupConfig({ status: 'DISABLED', ready: false, desiredEnabled: false });
     renderPage();
 
-    expect(await screen.findByText('群聊机器人未启用')).toBeInTheDocument();
-    expect(screen.getByText('平台尚未启用当前渠道的共享群聊机器人，群内 @机器人 消息不会被接收。')).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /新建绑定/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '去平台配置' })).toBeInTheDocument();
+    expect(await screen.findByText('Group bot disabled')).toBeInTheDocument();
+    expect(screen.getByText('The platform has not enabled the shared group bot for this channel, so @mentions in groups are not received.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /New binding/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Open platform configuration' })).toBeInTheDocument();
   });
 
   it('points members without platform configuration rights to their administrator', async () => {
@@ -166,10 +166,10 @@ describe('ChannelIntegrationPage', () => {
     mockGroupConfig({ status: 'DISABLED', ready: false, desiredEnabled: false });
     renderPage();
 
-    expect(await screen.findByText('群聊机器人未启用')).toBeInTheDocument();
-    expect(screen.getByText(/请联系平台管理员在平台配置中启用共享群聊机器人并填写完整凭据。/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '去平台配置' })).not.toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: /新建绑定/ })).toBeDisabled();
+    expect(await screen.findByText('Group bot disabled')).toBeInTheDocument();
+    expect(screen.getByText(/Contact a platform administrator to enable the shared group bot and fill in complete credentials in platform configuration./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open platform configuration' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /New binding/ })).toBeDisabled();
   });
 
   it('shows an unknown platform access state instead of green when the status is unrecognized', async () => {
@@ -178,8 +178,8 @@ describe('ChannelIntegrationPage', () => {
     mockGroupConfig({ status: 'QUARANTINED' });
     renderPage();
 
-    expect(await screen.findByText('未知')).toBeInTheDocument();
-    expect(screen.queryByText('运行中')).not.toBeInTheDocument();
+    expect(await screen.findByText('Unknown')).toBeInTheDocument();
+    expect(screen.queryByText('Running')).not.toBeInTheDocument();
   });
 
   it('shows a load-failure state for platform access instead of a healthy tag', async () => {
@@ -188,7 +188,7 @@ describe('ChannelIntegrationPage', () => {
     server.use(http.get('/api/integrations/channels/group-config', () => HttpResponse.error()));
     renderPage();
 
-    expect(await screen.findByText('加载失败')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load')).toBeInTheDocument();
   });
 
   it('shows the platform access explanation on keyboard focus', async () => {
@@ -197,10 +197,10 @@ describe('ChannelIntegrationPage', () => {
     mockGroupConfig({ status: 'ACTIVE' });
     renderPage();
 
-    const tag = await screen.findByText('运行中');
+    const tag = await screen.findByText('Running');
     expect(tag).toHaveAttribute('tabindex', '0');
     fireEvent.focus(tag);
-    expect(await screen.findByText('这是平台配置允许接入的状态，不代表每个群都已确认，也不保证每条消息处理或投递成功。')).toBeInTheDocument();
+    expect(await screen.findByText('This is the state the platform configuration permits. It does not mean every group is confirmed, nor that every message is processed or delivered successfully.')).toBeInTheDocument();
   });
 
   it('surfaces channel list loading failures', async () => {
@@ -208,6 +208,6 @@ describe('ChannelIntegrationPage', () => {
     mockSelection('DINGTALK');
     mockGroupConfig({});
     renderPage();
-    expect(await screen.findByText('协作通知渠道加载失败，请刷新重试')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load collaboration channels. Refresh and try again.')).toBeInTheDocument();
   });
 });

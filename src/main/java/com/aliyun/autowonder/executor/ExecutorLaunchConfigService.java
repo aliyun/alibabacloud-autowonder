@@ -17,7 +17,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Server-side persistence for the executor launch config, the single source of truth the page's 启动命令 dialog, the
+ * Server-side persistence for the executor launch config, the single source of truth the page's Startup command dialog, the
  * page's command generation and every MCP executor tool share. One JSON row per executor in executor.launch_config
  * guarded by an optimistic-lock version in executor.config_version. Nothing here ever reads a browser preference or
  * backfills a system default into a stored config: an incomplete config is reported as incomplete.
@@ -42,7 +42,7 @@ public class ExecutorLaunchConfigService {
 
     /**
      * Page read path. A missing config is not an error: it returns every field null at version 1 so the page can show
-     * 「未配置」 and the first PUT can carry version=1. A stored model the live catalog no longer offers is cleared here
+     * "Not configured" and the first PUT can carry version=1. A stored model the live catalog no longer offers is cleared here
      * and best-effort written back, so the page prompts the operator to pick again instead of launching a dead id; the
      * write-back never blocks the read and, when it lands, the returned version already reflects the bump.
      */
@@ -62,7 +62,7 @@ public class ExecutorLaunchConfigService {
     /**
      * Page and MCP write path. Validates every value against the same source of truth the create form uses; a model
      * the catalog no longer offers is rejected so a dead id is never persisted, and a stale version is a conflict the
-     * page turns into "刷新后重试". The returned VO is what the database now holds.
+     * page turns into "Refresh and try again". The returned VO is what the database now holds.
      *
      * <p>Executors created before client kinds were enforced (client_kind NULL/blank) recover here: the caller must
      * pick QODER_CLI/QODER_CN_CLI once and the kind is persisted with the config in the same guarded write, so the
@@ -72,7 +72,7 @@ public class ExecutorLaunchConfigService {
             long userId) {
         ExecutorDO executor = requireExecutor(id, tenantId);
         if (req == null || req.getVersion() == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.version_required", null, "缺少启动配置版本号");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.version_required", null, "The startup configuration version is required.");
         }
         int expectedVersion = req.getVersion();
         String kindToPersist = resolveRecoveryClientKind(executor.getClientKind(), req.getClientKind());
@@ -92,7 +92,7 @@ public class ExecutorLaunchConfigService {
     public LaunchConfig previewConfig(long id, long tenantId, UpdateExecutorLaunchConfigRequest request) {
         ExecutorDO executor = requireExecutor(id, tenantId);
         if (request == null || request.getVersion() == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.version_required", null, "缺少启动配置版本号");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.version_required", null, "The startup configuration version is required.");
         }
         if (request.getVersion() != versionOf(executor)) {
             throw new BizException(ErrorCode.EXECUTOR_LAUNCH_CONFIG_VERSION_CONFLICT);
@@ -127,7 +127,7 @@ public class ExecutorLaunchConfigService {
             UpdateExecutorLaunchConfigRequest request, long userId) {
         ExecutorDO executor = requireExecutor(id, tenantId);
         if (request == null || request.getVersion() == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.version_required", null, "缺少启动配置版本号");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.version_required", null, "The startup configuration version is required.");
         }
         if (request.getModelUpgradePolicy() == null) throw invalidPolicy();
         LaunchConfig stored = parse(executor.getLaunchConfig());
@@ -162,13 +162,13 @@ public class ExecutorLaunchConfigService {
         if (isNotBlank(currentKind)) {
             if (isNotBlank(requestedKind) && !currentKind.trim().equalsIgnoreCase(requestedKind.trim())) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.client_kind_immutable",
-                        new Object[]{currentKind}, "执行器客户端类型已存在（" + currentKind + "），不允许通过启动配置修改");
+                        new Object[]{currentKind}, "The Executor already has client type " + currentKind + ". It cannot be changed through startup configuration.");
             }
             return null;
         }
         if (!isNotBlank(requestedKind)) {
             throw BizException.keyed(ErrorCode.EXECUTOR_CLIENT_KIND_MISSING, "executor.config.client_kind_required", null,
-                    "该执行器缺少客户端类型，请在保存启动配置时选择客户端类型");
+                    "This Executor has no client type. Select a client type when saving startup configuration.");
         }
         String canonical = ExecutorLaunchOptionsService.canonicalClientKind(requestedKind);
         if (!ExecutorLaunchOptionsService.isCreatableClientKind(canonical)) {
@@ -227,7 +227,7 @@ public class ExecutorLaunchConfigService {
         }
         if (!modelIds(tenantId, provider).contains(stored.model)) {
             throw BizException.keyed(ErrorCode.EXECUTOR_LAUNCH_CONFIG_MODEL_INVALID, "executor.config.saved_model_unavailable",
-                    new Object[]{stored.model}, "已保存的模型 " + stored.model + " 已不可用，请重新选择并保存启动配置");
+                    new Object[]{stored.model}, "The saved model " + stored.model + " is no longer available. Select another model and save startup configuration.");
         }
         return stored;
     }
@@ -236,7 +236,7 @@ public class ExecutorLaunchConfigService {
         try {
             return JSON_MAPPER.writeValueAsString(config);
         } catch (JsonProcessingException exception) {
-            throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "executor.config.serialization_failed", null, "启动配置序列化失败");
+            throw BizException.keyed(ErrorCode.SYSTEM_ERROR, "executor.config.serialization_failed", null, "Failed to serialize startup configuration.");
         }
     }
 
@@ -325,7 +325,7 @@ public class ExecutorLaunchConfigService {
         if (version != null && (!version.matches("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)")
                 || RuntimeVersion.compare(version, version).isEmpty())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.command.version_invalid", null,
-                    "执行器版本必须是 X.Y.Z 格式的稳定发布版本");
+                    "The executor version must be a stable release in X.Y.Z format.");
         }
         return version;
     }
@@ -334,7 +334,7 @@ public class ExecutorLaunchConfigService {
         if (value.isBlank()) return null;
         if (value.length() > maxLength || value.chars().anyMatch(Character::isISOControl)) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.command.parameter_invalid", null,
-                    "启动参数过长或包含控制字符");
+                    "A startup argument is too long or contains control characters.");
         }
         return value;
     }
@@ -342,7 +342,7 @@ public class ExecutorLaunchConfigService {
     public static int resolveMaxConcurrentDispatches(Integer value) {
         if (value == null) return DEFAULT_MAX_CONCURRENT_DISPATCHES;
         if (value < 1 || value > 10) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.concurrency_invalid", null, "最大并发任务数必须为 1 到 10 的整数");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.concurrency_invalid", null, "Maximum concurrent tasks must be an integer from 1 to 10.");
         }
         return value;
     }
@@ -369,7 +369,7 @@ public class ExecutorLaunchConfigService {
 
     private static BizException invalidPolicy() {
         return BizException.keyed(ErrorCode.PARAM_INVALID, "executor.config.upgrade_policy_invalid", null,
-                "模型升级策略必须包含递增且不小于 2 的进入次数，以及不重复的有效模型 ID");
+                "The model upgrade policy must contain strictly increasing entry thresholds of at least 2 and distinct valid model IDs.");
     }
 
     private static boolean isNotBlank(String value) {

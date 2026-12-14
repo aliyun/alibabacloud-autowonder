@@ -5,7 +5,7 @@ import type { Workitem, WorkitemDetail, TimelineEvent, Comment, Participant, Del
 
 export type WorkitemStatusCategory = 'NEW' | 'IN_PROGRESS' | 'PENDING_DECISION' | 'DONE' | 'CANCELED';
 
-/** 定时工单过滤：ALL=待触发+已触发，PENDING=仅待触发，TRIGGERED=仅已触发。 */
+/** Scheduled work item filter: ALL=pending trigger+triggered, PENDING=pending trigger only, TRIGGERED=triggered only. */
 export type WorkitemScheduledStartFilter = 'ALL' | 'PENDING' | 'TRIGGERED';
 
 export interface WorkitemQuery {
@@ -18,26 +18,26 @@ export interface WorkitemQuery {
   assigneeRef?: number;
   pendingDecisionOnly?: boolean;
   mineScope?: 'CREATED' | 'ASSIGNED' | 'WATCHED' | 'COMMENTED';
-  /** 工作台个人关系并集：逗号分隔，服务端在同一查询内 OR 去重后分页。 */
+  /** Workbench personal relation union: comma-separated; the server ORs and deduplicates within the same query before paginating. */
   mineScopes?: string;
-  /** 工作台多分类过滤：逗号分隔，列表与计数同一口径；缺省保持既有单分类行为。 */
+  /** Workbench multi-category filter: comma-separated; the list and counts use the same basis; when omitted, the existing single-category behavior is preserved. */
   statusCategories?: string;
-  /** 工作台排序扩展：UPDATED 按最近更新时间倒序（同值以 id 倒序）。 */
+  /** Workbench sort extension: UPDATED sorts by most recent update time descending (ties broken by id descending). */
   sortBy?: 'UPDATED';
   keyword?: string;
   tag?: string;
   scheduledStart?: WorkitemScheduledStartFilter;
-  /** 创建时间高级筛选下界（含），ISO-8601 瞬间；缺省表示不限。 */
+  /** Lower bound (inclusive) of the created-time advanced filter, an ISO-8601 instant; omitted means no limit. */
   createdFrom?: string;
-  /** 创建时间高级筛选上界（排他，取结束日次日 00:00），ISO-8601 瞬间；缺省表示不限。 */
+  /** Upper bound (exclusive, set to 00:00 of the day after the end date) of the created-time advanced filter, an ISO-8601 instant; omitted means no limit. */
   createdTo?: string;
-  /** 创建者高级筛选：本地用户 ID 的逗号分隔列表；缺省表示不限。 */
+  /** Creator advanced filter: comma-separated list of local user IDs; omitted means no limit. */
   creatorIds?: string;
-  /** 标签逻辑条件：JSON 数组字符串，条件之间 AND。 */
+  /** Tag logical conditions: a JSON array string; conditions are ANDed together. */
   tagConditions?: string;
-  /** 交付小队高级筛选：小队 id 的逗号分隔列表；与 unassignedSquad 互斥。 */
+  /** Delivery squad advanced filter: comma-separated list of squad ids; mutually exclusive with unassignedSquad. */
   squadIds?: string;
-  /** 仅筛选「未归属小队」；与 squadIds 互斥。 */
+  /** Filter only "unassigned squad"; mutually exclusive with squadIds. */
   unassignedSquad?: boolean;
 }
 
@@ -108,7 +108,7 @@ export async function updateWorkitemTags(id: number | string, tags: string[]): P
   return resp.data;
 }
 
-/** 当前工作空间已使用过的标签，按使用次数降序，供筛选与编辑联想。 */
+/** Tags already used in the current workspace, sorted by usage count descending, for filter and edit suggestions. */
 export async function listWorkitemTagOptions(): Promise<string[]> {
   const resp = await apiClient.get<string[]>('/api/workitems/tag-options');
   return resp.data;
@@ -212,26 +212,26 @@ export async function getMentionCandidates(
   return resp.data;
 }
 
-/** 关注状态，对应后端 WatchStateVO。 */
+/** Watch state, corresponding to the backend WatchStateVO. */
 export interface WatchState {
   workitemId: number;
   watched: boolean;
   watcherCount: number;
 }
 
-/** 关注工单进展（幂等）。关注不授予任何写权限。 */
+/** Watch work item progress (idempotent). Watching grants no write permission. */
 export async function watchWorkitem(workitemId: number | string): Promise<WatchState> {
   const resp = await apiClient.post<WatchState>(`/api/workitems/${workitemId}/watch`);
   return resp.data;
 }
 
-/** 取消关注（幂等）。 */
+/** Unwatch (idempotent). */
 export async function unwatchWorkitem(workitemId: number | string): Promise<WatchState> {
   const resp = await apiClient.delete<WatchState>(`/api/workitems/${workitemId}/watch`);
   return resp.data;
 }
 
-/** 工单当前有效关注人列表。 */
+/** Current active watcher list of the work item. */
 export async function getWatchers(workitemId: number | string): Promise<Participant[]> {
   const resp = await apiClient.get<Participant[]>(`/api/workitems/${workitemId}/watchers`);
   return resp.data;
@@ -402,12 +402,12 @@ export interface DebugLogEntry {
 }
 
 /**
- * 小队 debug 日志查询（GET /api/debug-logs，S12 契约）：
- * - 返回裸 List（非 PageResult），没有 total 字段，不要假设分页元数据存在；
- * - size 服务端钳制 1..200，这里单页取 100 足够覆盖一个工单的全部轮次；
- * - 仅 UPLOADED 行有 downloadUrl（PENDING/FAILED 为 null）；
- * - UPLOADED 行的 errorMessage 可非空（Writer Close 收尾注记），不得据此推断失败；
- * - dispatchStatus 可能是非终态临时值（RUNNING，relay 补插路径），展示层原样渲染。
+ * Squad debug log query (GET /api/debug-logs, S12 contract):
+ * - Returns a bare List (not PageResult) with no total field; do not assume pagination metadata exists;
+ * - size is clamped server-side to 1..200; fetching 100 per page here is enough to cover all rounds of one work item;
+ * - Only UPLOADED rows have a downloadUrl (PENDING/FAILED are null);
+ * - errorMessage on UPLOADED rows may be non-empty (Writer Close finishing notes); do not infer failure from it;
+ * - dispatchStatus may be a non-terminal transient value (RUNNING, relay backfill path); the display layer renders it as-is.
  */
 export async function listDebugLogs(workitemId: number | string): Promise<DebugLogEntry[]> {
   const resp = await apiClient.get<DebugLogEntry[]>('/api/debug-logs', {
@@ -450,12 +450,12 @@ export async function sendDispatchGuidance(dispatchId: number, content: string, 
   return (await apiClient.post<DispatchGuidance[]>(`/api/dispatches/${dispatchId}/guidance`, { content, requestKey })).data;
 }
 
-/** 一条重复命中：标题同名或同意图。 */
+/** One duplicate hit: identical title or same intent. */
 export interface DuplicateMatch {
   id: number;
   title: string;
   statusName?: string | null;
-  /** 系统播种状态节点的展示键；用户自建/改名节点为 null。 */
+  /** Display key of a system-seeded status node; null for user-created/renamed nodes. */
   statusLabelKey?: string | null;
   statusCategory?: string | null;
   url?: string | null;
@@ -470,7 +470,7 @@ export interface DuplicateCheckParams {
   size?: number;
 }
 
-/** 预检结果：同名同步就绪，同意图异步就绪。 */
+/** Precheck result: exact-title matches are ready synchronously, same-intent matches asynchronously. */
 export interface DuplicateCheckResult {
   checkId?: number | null;
   title: string;

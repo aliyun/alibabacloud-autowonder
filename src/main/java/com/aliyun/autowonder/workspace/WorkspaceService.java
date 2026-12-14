@@ -93,7 +93,8 @@ public class WorkspaceService {
 
     @Transactional
     public WorkspaceVO create(CreateWorkspaceRequest req, long ownerUserId) {
-        // 平台级权限判断先于任何写操作与初始化副作用：页面打开后被撤权或直接调用接口同样拒绝。
+        // The platform-level permission check runs before any write or initialization side effect:
+        // a permission revoked after the page opened, or a direct API call, is rejected the same way.
         workspaceCreationPermissionService.assertCanCreate(ownerUserId);
         if (req == null) {
             throw new BizException(ErrorCode.WORKSPACE_NAME_REQUIRED);
@@ -225,9 +226,11 @@ public class WorkspaceService {
     }
 
     /**
-     * 跨空间复制小队的目标授权：普通用户需要目标空间的有效成员身份且角色为 READ_WRITE/ADMIN；
-     * 平台管理员不受成员身份限制（已有只读成员身份也不阻止复制）。本判定只服务复制功能，
-     * 不改变其他接口的授权语义。
+     * Target authorization for cross-workspace squad copying: regular users need an active
+     * membership in the target workspace with a READ_WRITE/ADMIN role; platform admins are not
+     * restricted by membership (an existing read-only membership does not block copying either).
+     * This check serves the copy feature only and does not change other endpoints' authorization
+     * semantics.
      */
     public boolean allowsCopyTarget(long workspaceId, long userId) {
         if (systemAdminService.isSystemAdmin(userId)) {
@@ -241,7 +244,7 @@ public class WorkspaceService {
                 || isExactLevel(member, WorkspaceAccessLevel.ADMIN);
     }
 
-    /** 个人令牌和对话每次调用都读取当前角色，角色变更不等待令牌失效。 */
+    /** Personal tokens and conversations read the current role on every call; role changes take effect without waiting for token expiry. */
     public Set<WorkspaceDomain> activeReadOnlyDomains(long workspaceId, long userId) {
         WorkspaceMemberDO member = workspaceMemberDao.findByWorkspaceAndUser(workspaceId, userId);
         return isActiveMember(member) ? Set.copyOf(readOnlyDomainsOf(member)) : Set.of();
@@ -257,7 +260,7 @@ public class WorkspaceService {
         WorkspaceDO workspace = workspaceDao.findById(workspaceId);
         if (workspace == null) {
             throw BizException.keyed(ErrorCode.NOT_FOUND, "workspace.not_found", null,
-                    "工作空间不存在");
+                    "Workspace does not exist.");
         }
         return toVO(workspace);
     }
@@ -311,7 +314,7 @@ public class WorkspaceService {
         return result;
     }
 
-    /** MCP 目录保留既有的用户身份回读与关键字匹配，精确查询和普通分页限于请求范围。 */
+    /** The MCP directory keeps the existing user identity read-back and keyword matching; exact lookup and plain pagination stay within the request scope. */
     @Transactional(readOnly = true)
     public PageResult<MemberVO> listMembers(long workspaceId, String keyword, Long userId, int page, int size) {
         String needle = keyword == null || keyword.isBlank() ? null : keyword.trim().toLowerCase(Locale.ROOT);
@@ -461,13 +464,13 @@ public class WorkspaceService {
     public void addMember(long workspaceId, Long targetUserId, Long roleId, long operatorId) {
         if (targetUserId == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "workspace.user_required", null,
-                    "用户不能为空");
+                    "User is required.");
         }
         if (workspaceDao.findByIdForUpdate(workspaceId) == null) throw new BizException(ErrorCode.NOT_FOUND);
         UserDO targetUser = userDao.findById(targetUserId);
         if (targetUser == null) {
             throw BizException.keyed(ErrorCode.NOT_FOUND, "user.not_found", null,
-                    "用户不存在");
+                    "User does not exist.");
         }
         WorkspaceMemberDO existing = workspaceMemberDao.findByWorkspaceAndUser(workspaceId, targetUserId);
         if (isActiveMember(existing)) {
@@ -475,7 +478,7 @@ public class WorkspaceService {
         }
         if (!Integer.valueOf(0).equals(targetUser.getStatus())) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "workspace.user_inactive", null,
-                    "用户不可添加");
+                    "User cannot be added.");
         }
 
         WorkspaceMemberDO member = new WorkspaceMemberDO();
@@ -593,11 +596,11 @@ public class WorkspaceService {
     public WorkspaceVO updateWorkspace(long workspaceId, WorkspaceUpdateRequest req, long operatorId) {
         if (req == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "workspace.request_body_required", null,
-                    "请求体不能为空");
+                    "Request body is required.");
         }
         if (req.getVersion() == null) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "workspace.version_required", null,
-                    "version 不能为空");
+                    "version is required.");
         }
         WorkspaceDO workspace = requireManageableWorkspace(workspaceId, operatorId);
         String name = requireName(req.getName());
@@ -642,7 +645,7 @@ public class WorkspaceService {
         int deleted = workspaceDao.softDelete(workspaceId, operatorId);
         if (deleted != 1) {
             throw BizException.keyed(ErrorCode.CONFLICT, "workspace.already_deleted", null,
-                    "工作空间已被删除");
+                    "Workspace has already been deleted.");
         }
         int pausedTasks = deletionLinkage.pauseScheduledTasks(workspaceId, operatorId);
         int disabledBindings = deletionLinkage.disableSharedBindings(workspaceId, operatorId);
@@ -852,7 +855,7 @@ public class WorkspaceService {
         String trimmed = rawName.trim();
         if (trimmed.length() > NAME_MAX_LENGTH) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "workspace.name_too_long",
-                    new Object[]{NAME_MAX_LENGTH}, "工作空间名称不能超过 " + NAME_MAX_LENGTH + " 个字符");
+                    new Object[]{NAME_MAX_LENGTH}, "Workspace name must not exceed " + NAME_MAX_LENGTH + " characters.");
         }
         return trimmed;
     }
@@ -864,7 +867,7 @@ public class WorkspaceService {
         String trimmed = description.trim();
         if (trimmed.length() > DESCRIPTION_MAX_LENGTH) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "workspace.description_too_long",
-                    new Object[]{DESCRIPTION_MAX_LENGTH}, "工作空间描述不能超过 " + DESCRIPTION_MAX_LENGTH + " 个字符");
+                    new Object[]{DESCRIPTION_MAX_LENGTH}, "Workspace description must not exceed " + DESCRIPTION_MAX_LENGTH + " characters.");
         }
         return trimmed;
     }

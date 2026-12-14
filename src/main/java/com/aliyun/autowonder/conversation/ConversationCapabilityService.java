@@ -91,8 +91,8 @@ public class ConversationCapabilityService {
                     "conversation.actor_unknown", null, "conversation turn sender is unavailable; send a new message");
         }
         long principalId = actorScoped ? turn.getSubmittedUserId() : resolvePrincipal(conversation, agent);
-        // 小队工作流与后台一次性调用只做纯文本判断：不给仓库、不给技能，避免 Chief 用
-        // 全量能力包去调用与本次判断无关的工具。
+        // Squad workflow and one-shot background calls make plain-text judgments only: no repositories,
+        // no skills, so the Chief does not use the full capability package to call tools unrelated to this judgment.
         boolean restricted = SquadWorkflowChannelSink.CHANNEL.equals(conversation.getChannel())
                 || PlatformIntelligenceChannelSink.CHANNEL.equals(conversation.getChannel());
         boolean officialChief = !restricted && PlatformAgentSeeder.PLATFORM_KIND.equals(agent.getKind());
@@ -131,9 +131,11 @@ public class ConversationCapabilityService {
     }
 
     /**
-     * 平台管家会话的 MCP 身份只能是会话 Owner 本人。此前这里回退到 Agent 的创建者/修改者，
-     * 结果是所有人共用最后一个改过 Chief 的人的身份，写操作与审计全部记在他名下。
-     * Owner 缺失时宁可整轮失败，也不能退回旧行为；IM 渠道保留旧规则，网页澄清必须走持久化回合。
+     * The MCP identity for a platform assistant conversation can only be the conversation Owner
+     * personally. This used to fall back to the agent's creator/modifier, so everyone shared the
+     * identity of whoever last modified the Chief, and all writes and audit records landed under that
+     * person's name. When the Owner is missing, fail the whole turn rather than revert to the old
+     * behavior; IM channels keep the old rule, and web clarification must go through a persisted turn.
      */
     private long resolvePrincipal(AgentConversationDO conversation, AgentDO agent) {
         if (PlatformConversationChannel.CHANNEL.equals(conversation.getChannel())
@@ -159,7 +161,7 @@ public class ConversationCapabilityService {
             return Map.of();
         }
         if (secretCrypto == null) {
-            throw new IllegalStateException("MCP 私密配置需要密文存储支持");
+            throw new IllegalStateException("MCP secret configuration requires encrypted storage support");
         }
         Map<String, String> values = new LinkedHashMap<>();
         for (String ref : refs.keySet()) {

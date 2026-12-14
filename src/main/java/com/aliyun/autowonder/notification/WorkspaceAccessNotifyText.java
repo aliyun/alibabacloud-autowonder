@@ -19,7 +19,7 @@ final class WorkspaceAccessNotifyText {
 
     static String workspaceLabel(String workspaceName, Locale locale) {
         return workspaceName == null || workspaceName.isBlank()
-                ? SystemMessages.render("notification.workspace_fallback", null, "未命名工作空间", locale) : workspaceName;
+                ? SystemMessages.render("notification.workspace_fallback", null, "Unnamed workspace", locale) : workspaceName;
     }
 
     static String accessLevelLabel(String accessLevel) {
@@ -28,9 +28,9 @@ final class WorkspaceAccessNotifyText {
 
     static String accessLevelLabel(String accessLevel, Locale locale) {
         return switch (safe(accessLevel)) {
-            case "READ_ONLY" -> SystemMessages.render("notification.role.viewer", null, "只读者", locale);
-            case "READ_WRITE" -> SystemMessages.render("notification.role.collaborator", null, "读写者", locale);
-            case "ADMIN" -> SystemMessages.render("notification.access.admin", null, "管理员", locale);
+            case "READ_ONLY" -> SystemMessages.render("notification.role.viewer", null, "Viewer", locale);
+            case "READ_WRITE" -> SystemMessages.render("notification.role.collaborator", null, "Collaborator", locale);
+            case "ADMIN" -> SystemMessages.render("notification.access.admin", null, "Administrator", locale);
             default -> safe(accessLevel);
         };
     }

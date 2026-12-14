@@ -42,8 +42,8 @@ class ScheduledRunPackageContextTest {
 
         assertEquals(50001L, context.getWorkitemId());
         assertEquals("TASK", context.getWorkType());
-        assertEquals("夜间全量回归", context.getWorkitemTitle());
-        assertTrue(context.getWorkitemContentMd().contains("执行全量回归"));
+        assertEquals("Nightly full regression", context.getWorkitemTitle());
+        assertTrue(context.getWorkitemContentMd().contains("Run the full regression"));
         assertNull(context.getSdlcId());
         assertNull(context.getSdlc());
         assertTrue(context.isOmitSdlcFileWhenAbsent());
@@ -231,8 +231,8 @@ class ScheduledRunPackageContextTest {
     private String snapshot(String sdlcMember, String agentContexts) {
         String sdlc = sdlcMember == null ? "\"sdlc\":null," : sdlcMember;
         return "{\"schemaVersion\":\"autowonder.scheduledTaskExecutionSnapshot.v1\","
-                + "\"task\":{\"id\":7001,\"name\":\"夜间全量回归\","
-                + "\"instructionMd\":\"执行全量回归并分析失败原因\"},"
+                + "\"task\":{\"id\":7001,\"name\":\"Nightly full regression\","
+                + "\"instructionMd\":\"Run the full regression and analyze failure causes\"},"
                 + "\"assignment\":{\"squadId\":201,\"initialAgentId\":301}," + sdlc
                 + "\"agentContexts\":[" + agentContexts + "],"
                 + "\"requirementDocuments\":[{\"artifactId\":91,"

@@ -76,7 +76,7 @@ class PrdAcceptanceServiceTest {
         PrdDesignData data = design("REQ-001");
         PrdDesignData.Requirement excluded = new PrdDesignData.Requirement();
         excluded.setKey("REQ-002");
-        excluded.setTitle("本期不做");
+        excluded.setTitle("Out of scope this round");
         excluded.setExcluded(true);
         data.getRequirements().add(excluded);
 
@@ -146,7 +146,7 @@ class PrdAcceptanceServiceTest {
         PrdDesignData data = design("REQ-001");
         PrdDesignData.Requirement excluded = new PrdDesignData.Requirement();
         excluded.setKey("REQ-002");
-        excluded.setTitle("本期不做");
+        excluded.setTitle("Out of scope this round");
         excluded.setExcluded(true);
         data.getRequirements().add(excluded);
         f.given(data);
@@ -223,7 +223,7 @@ class PrdAcceptanceServiceTest {
 
         int written = f.service.report(WS, DISPATCH, List.of(
                 passed("REQ-001", artifact.getId()),
-                failed("REQ-002", "上传超过 10MB 时没有拒绝")), REPORTER);
+                failed("REQ-002", "Uploads over 10MB were not rejected")), REPORTER);
 
         assertEquals(2, written);
         Map<String, PrdRequirementAcceptanceDO> byKey = byKey(f.acceptances.listByDispatch(WS, DISPATCH));
@@ -252,10 +252,10 @@ class PrdAcceptanceServiceTest {
     void theViewCarriesRequirementTitlesAndExclusionFromTheFrozenDesign() {
         Fixture f = new Fixture();
         PrdDesignData data = design("REQ-001");
-        data.getRequirements().get(0).setTitle("上传 CSV");
+        data.getRequirements().get(0).setTitle("Upload CSV");
         PrdDesignData.Requirement excluded = new PrdDesignData.Requirement();
         excluded.setKey("REQ-002");
-        excluded.setTitle("本期不做");
+        excluded.setTitle("Out of scope this round");
         excluded.setExcluded(true);
         data.getRequirements().add(excluded);
         f.given(data);
@@ -265,7 +265,7 @@ class PrdAcceptanceServiceTest {
             byKey.put(vo.getRequirementKey(), vo);
         }
 
-        assertEquals("上传 CSV", byKey.get("REQ-001").getRequirementTitle());
+        assertEquals("Upload CSV", byKey.get("REQ-001").getRequirementTitle());
         assertFalse(byKey.get("REQ-001").isExcluded());
         assertTrue(byKey.get("REQ-002").isExcluded());
         assertEquals(AcceptanceVerdict.NOT_APPLICABLE, byKey.get("REQ-002").getVerdict());
@@ -295,7 +295,7 @@ class PrdAcceptanceServiceTest {
         ArtifactDO artifact = f.artifactFor(DISPATCH);
         f.service.report(WS, DISPATCH, List.of(
                 passed("REQ-001", artifact.getId()),
-                failed("REQ-002", "未完成")), REPORTER);
+                failed("REQ-002", "Not completed")), REPORTER);
 
         PrdDeliveryAcceptanceVO view = f.service.deliveryAcceptance(WS, WORKITEM, DISPATCH);
 
@@ -349,7 +349,7 @@ class PrdAcceptanceServiceTest {
         report.setRequirementKey(key);
         report.setImplementation(ImplementationResult.IMPLEMENTED);
         report.setVerdict(AcceptanceVerdict.PASSED);
-        report.setNote("按验收标准实现");
+        report.setNote("Implemented per the acceptance criteria");
         report.setEvidence(List.of(evidence(AcceptanceEvidence.ARTIFACT, String.valueOf(artifactId))));
         return report;
     }
@@ -367,19 +367,19 @@ class PrdAcceptanceServiceTest {
         RequirementAcceptanceReport.EvidenceRef e = new RequirementAcceptanceReport.EvidenceRef();
         e.setKind(kind);
         e.setRef(ref);
-        e.setTitle("验收证据");
+        e.setTitle("Acceptance evidence");
         return e;
     }
 
     private static PrdDesignData design(String... keys) {
         PrdDesignData data = new PrdDesignData();
-        data.setTitle("工单批量导入");
+        data.setTitle("Bulk work item import");
         List<PrdDesignData.Requirement> requirements = new ArrayList<>();
         for (String key : keys) {
             PrdDesignData.Requirement requirement = new PrdDesignData.Requirement();
             requirement.setKey(key);
-            requirement.setTitle("需求 " + key);
-            requirement.setAcceptanceCriteria(new ArrayList<>(List.of("满足标准")));
+            requirement.setTitle("Requirement " + key);
+            requirement.setAcceptanceCriteria(new ArrayList<>(List.of("Meets the criteria")));
             requirements.add(requirement);
         }
         data.setRequirements(requirements);

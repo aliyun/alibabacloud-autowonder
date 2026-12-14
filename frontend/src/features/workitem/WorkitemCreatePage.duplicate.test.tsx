@@ -15,8 +15,8 @@ function renderPage() {
       <MemoryRouter initialEntries={['/workitems/new']}>
         <Routes>
           <Route path="/workitems/new" element={<WorkitemCreatePage />} />
-          <Route path="/workitems/:id" element={<div>工单详情</div>} />
-          <Route path="/workitems" element={<div>工单列表</div>} />
+          <Route path="/workitems/:id" element={<div>Work item details</div>} />
+          <Route path="/workitems" element={<div>Work item list</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -39,11 +39,11 @@ describe('WorkitemCreatePage duplicate checks', () => {
         traceId: 'trace-dup',
         data: {
           checkId: null,
-          title: '同名工单',
+          title: 'Same-title work item',
           exactMatches: [{
             id: 77,
-            title: '同名工单',
-            statusName: '新建',
+            title: 'Same-title work item',
+            statusName: 'New',
             statusCategory: 'NEW',
             url: 'https://aw.example.com/workitems/77',
             matchType: 'EXACT_TITLE',
@@ -59,14 +59,14 @@ describe('WorkitemCreatePage duplicate checks', () => {
     );
     renderPage();
 
-    await userEvent.type(screen.getByLabelText('标题'), '同名工单');
+    await userEvent.type(screen.getByLabelText('Title'), 'Same-title work item');
     await userEvent.tab();
 
-    await waitFor(() => expect(screen.getByText('发现重复工单')).toBeInTheDocument());
-    const link = screen.getByRole('link', { name: '在新标签页查看' });
+    await waitFor(() => expect(screen.getByText('Possible duplicate work items')).toBeInTheDocument());
+    const link = screen.getByRole('link', { name: 'Open in a new tab' });
     expect(link).toHaveAttribute('target', '_blank');
-    // 提醒不改变表单内容。
-    expect(screen.getByLabelText('标题')).toHaveValue('同名工单');
+    // The reminder does not change the form content.
+    expect(screen.getByLabelText('Title')).toHaveValue('Same-title work item');
   });
 
   it('keeps creating without waiting when nothing is duplicated', async () => {
@@ -76,17 +76,17 @@ describe('WorkitemCreatePage duplicate checks', () => {
         posted = true;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: 88, workType: 'REQ', title: '独立工单', contentMd: 'body', priority: 2 },
+          data: { id: 88, workType: 'REQ', title: 'Standalone work item', contentMd: 'body', priority: 2 },
         });
       }),
     );
     renderPage();
 
-    await userEvent.type(screen.getByLabelText('标题'), '独立工单');
-    await userEvent.type(screen.getByLabelText('描述'), 'body');
-    await userEvent.click(screen.getByRole('button', { name: /创\s*建/ }));
+    await userEvent.type(screen.getByLabelText('Title'), 'Standalone work item');
+    await userEvent.type(screen.getByLabelText('Description'), 'body');
+    await userEvent.click(screen.getByRole('button', { name: /Create/ }));
 
     await waitFor(() => expect(posted).toBe(true));
-    expect(screen.queryByText('发现重复工单')).not.toBeInTheDocument();
+    expect(screen.queryByText('Possible duplicate work items')).not.toBeInTheDocument();
   });
 });

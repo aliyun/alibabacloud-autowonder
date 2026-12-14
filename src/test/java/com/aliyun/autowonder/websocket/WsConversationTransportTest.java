@@ -40,7 +40,7 @@ class WsConversationTransportTest {
         assertTrue(prompt.startsWith("OFFICIAL_IDENTITY"));
         assertFalse(prompt.contains("OLD_"));
         assertTrue(prompt.contains("autowonder.propose_platform_actions"));
-        assertEquals(!acp, prompt.contains("不能使用AskUserQuestion"));
+        assertEquals(!acp, prompt.contains("cannot use interaction tools such as AskUserQuestion"));
         assertEquals(50L, frame.path("agentVersionId").asLong());
     }
 
@@ -74,7 +74,7 @@ class WsConversationTransportTest {
         assertTrue(prompt.startsWith("OFFICIAL_IDENTITY"));
         assertFalse(prompt.contains("OLD_IDENTITY"));
         assertTrue(prompt.contains("autowonder.propose_platform_actions"));
-        assertEquals(!acp, prompt.contains("不能使用AskUserQuestion"));
+        assertEquals(!acp, prompt.contains("cannot use interaction tools such as AskUserQuestion"));
     }
 
     private final SessionRegistry sessionRegistry = mock(SessionRegistry.class);

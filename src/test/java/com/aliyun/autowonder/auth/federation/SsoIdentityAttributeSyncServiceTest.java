@@ -90,9 +90,9 @@ class SsoIdentityAttributeSyncServiceTest {
 
     @Test
     void profileSyncUpdatesNicknameAndEmailWhenValuesArePresent() {
-        service.syncProfile(USER, profile("  测试张三  ", "  zhangsan@corp.example.com "));
+        service.syncProfile(USER, profile("  Test Zhang San  ", "  zhangsan@corp.example.com "));
 
-        verify(userDao).updateNickname(USER, "测试张三");
+        verify(userDao).updateNickname(USER, "Test Zhang San");
         verify(userDao).updateEmail(USER, "zhangsan@corp.example.com");
     }
 
@@ -108,17 +108,17 @@ class SsoIdentityAttributeSyncServiceTest {
     void profileSyncSkipsAnEmailOwnedByAnotherAccountWithoutMerging() {
         doThrow(new DuplicateKeyException("uk_email")).when(userDao).updateEmail(USER, "taken@corp.example.com");
 
-        service.syncProfile(USER, profile("测试张三", "taken@corp.example.com"));
+        service.syncProfile(USER, profile("Test Zhang San", "taken@corp.example.com"));
 
-        verify(userDao).updateNickname(USER, "测试张三");
+        verify(userDao).updateNickname(USER, "Test Zhang San");
         verify(userDao).updateEmail(USER, "taken@corp.example.com");
     }
 
     @Test
     void profileSyncSkipsOverlongEmailAndTruncatesOverlongNickname() {
-        service.syncProfile(USER, profile("昵".repeat(70), "mail-" + "x".repeat(130) + "@corp.example.com"));
+        service.syncProfile(USER, profile("N".repeat(70), "mail-" + "x".repeat(130) + "@corp.example.com"));
 
-        verify(userDao).updateNickname(USER, "昵".repeat(64));
+        verify(userDao).updateNickname(USER, "N".repeat(64));
         verify(userDao, never()).updateEmail(anyLong(), any());
     }
 
@@ -127,12 +127,12 @@ class SsoIdentityAttributeSyncServiceTest {
         doThrow(new IllegalStateException("db down")).when(userDao).updateNickname(anyLong(), any());
         doThrow(new IllegalStateException("db down")).when(userDao).updateEmail(anyLong(), any());
 
-        service.syncProfile(USER, profile("测试张三", "zhangsan@corp.example.com"));
+        service.syncProfile(USER, profile("Test Zhang San", "zhangsan@corp.example.com"));
     }
 
     @Test
     void profileSyncIgnoresMissingArguments() {
-        service.syncProfile(null, profile("测试张三", "zhangsan@corp.example.com"));
+        service.syncProfile(null, profile("Test Zhang San", "zhangsan@corp.example.com"));
         service.syncProfile(USER, null);
 
         verifyNoInteractions(userDao);
@@ -147,7 +147,7 @@ class SsoIdentityAttributeSyncServiceTest {
 
     private static ExternalIdentity identity(String feishuUserId) {
         return new ExternalIdentity(7L, "https://idp.example.com", "employee-1",
-                "林晓", "lin@corp.example.com", feishuUserId);
+                "Lin Xiao", "lin@corp.example.com", feishuUserId);
     }
 
     private static ExternalIdentity profile(String displayName, String email) {

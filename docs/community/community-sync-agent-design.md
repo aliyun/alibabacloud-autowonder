@@ -17,16 +17,16 @@ authorized version publication, publish the tag and GitHub Release after merge.
 
 ## AutoWonder Resources
 
-Create these resources in organization `Autowonder 自迭代`:
+Create these resources in organization `Autowonder self-iteration`:
 
 | Resource | Value |
 | --- | --- |
 | Hosted GitHub repository | `https://github.com/aliyun/alibabacloud-autowonder.git` |
 | Public community directory | repository root |
-| Digital employee | `社区同步发布工程师` |
+| Digital employee | `Community sync release engineer` |
 | Role code | `COMMUNITY_RELEASE_ENGINEER` |
-| Squad | `社区版本同步与发布小队` |
-| SDLC | `社区版本同步发布 SDLC` |
+| Squad | `Community version sync and release squad` |
+| SDLC | `Community version sync and release SDLC` |
 
 The squad has one member. Grant the digital employee only the repository access
 needed to create and push temporary synchronization branches. It must not merge
@@ -195,47 +195,47 @@ The digital employee must post this structure with real values and Markdown
 links. Omit no section; use `None` only when verified as not applicable.
 
 ```markdown
-## 社区版本同步总结
+## Community Version Sync Summary
 
-### 发布信息
-- 版本：`<old>` -> `<new>`
-- Master 基线：`<previous>` -> `<target>`
-- Community Commit：`<commit>`
-- GitHub Main Base：`<commit>`
-- 发布文件：[release_vX.Y.Z_YYYYMMDD.md](<release-file-url>)
+### Release Information
+- Version: `<old>` -> `<new>`
+- Master baseline: `<previous>` -> `<target>`
+- Community Commit: `<commit>`
+- GitHub Main Base: `<commit>`
+- Release file: [release_vX.Y.Z_YYYYMMDD.md](<release-file-url>)
 
-### 功能更新
+### Feature Updates
 - <feature or fix>
 
-### 社区适配
+### Community Adaptations
 - <adaptation or None>
 
-### 验证结果
-- 后端：<result>
-- 前端：<result>
-- 部署 Skill：<result>
-- 依赖与内部引用扫描：<result>
-- Community/GitHub 根树一致性：<result>
+### Verification Results
+- Backend: <result>
+- Frontend: <result>
+- Deployment Skill: <result>
+- Dependency and internal-reference scan: <result>
+- Community/GitHub root-tree identity: <result>
 
-### 风险总结
-| 风险 | 等级 | 处理结论 |
+### Risk Summary
+| Risk | Level | Decision |
 | --- | --- | --- |
 | <risk or None> | <Low/Medium/High> | <decision> |
 
-### 交付链接
-- [内部 Community MR](<mr-url>)
-- [GitHub PR](<pr-url>)，创建受阻时记录 [compare 入口](<compare-url>)及原因
-- 正式版本记录 [Tag](<tag-url>) 和 [GitHub Release](<release-url>)
+### Delivery Links
+- [Internal Community MR](<mr-url>)
+- [GitHub PR](<pr-url>); if creation is blocked, record the [compare link](<compare-url>) and the reason
+- For official releases, record the [Tag](<tag-url>) and [GitHub Release](<release-url>)
 
-### 待真人操作
-1. 审核并合并内部 MR。
-2. 审核并合并 GitHub PR。
-3. 正式版本确认发布授权。执行者回读合并提交后创建并验证 Tag 和 Release。
+### Pending Human Actions
+1. Review and merge the internal MR.
+2. Review and merge the GitHub PR.
+3. For official releases, confirm publication authorization. The executor reads back the merge commit, then creates and verifies the Tag and Release.
 ```
 
 ## Acceptance
 
-- The standalone GitHub repository is registered in workspace `Autowonder 自迭代`.
+- The standalone GitHub repository is registered in workspace `Autowonder self-iteration`.
 - The digital employee, one-member squad, repository permission, and dedicated
   SDLC exist and are active.
 - The SDLC encodes exact baseline sources, both temporary-branch flows, conflict

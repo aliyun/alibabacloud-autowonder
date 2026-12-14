@@ -29,7 +29,7 @@ interface WorkitemCreditsBadgeProps {
   usage?: WorkitemUsageSummary | null;
 }
 
-/** 工单详情页顶部的累计 credits 徽标，hover 展开按执行轮次拆分的费用清单。 */
+/** Cumulative credits badge at the top of the work item detail page; hover expands the cost breakdown split by execution run. */
 export function WorkitemCreditsBadge({ usage }: WorkitemCreditsBadgeProps) {
   useTranslation('workitem');
   const credits = usage?.credits ?? 0;

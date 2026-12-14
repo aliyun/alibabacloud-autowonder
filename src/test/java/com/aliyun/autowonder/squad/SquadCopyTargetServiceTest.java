@@ -95,13 +95,13 @@ class SquadCopyTargetServiceTest {
     }
 
     private static CopySourceSnapshot.SourceSquad squadSource(String name, Boolean debugLogEnabled) {
-        return new CopySourceSnapshot.SourceSquad(5L, name, "小队描述", debugLogEnabled);
+        return new CopySourceSnapshot.SourceSquad(5L, name, "Squad description", debugLogEnabled);
     }
 
     private static CopySourceSnapshot.AgentSnapshot agentSnapshot(Long agentId, String name, Long sdlcId,
                                                                   List<Long> skillIds, List<Long> envVarIds) {
         return new CopySourceSnapshot.AgentSnapshot(agentId, name, "avatar.png", 90L, 1,
-                "后端工程师", "AW_FS_DEV", "背景", "职责", null, sdlcId, skillIds, envVarIds);
+                "Backend engineer", "AW_FS_DEV", "Background", "Responsibilities", null, sdlcId, skillIds, envVarIds);
     }
 
     private static CopySourceSnapshot snapshot(
@@ -117,12 +117,12 @@ class SquadCopyTargetServiceTest {
     }
 
     private static CopySourceSnapshot emptySnapshot() {
-        return snapshot(squadSource("开发小队", null), List.of(), List.of(), List.of(), List.of(),
+        return snapshot(squadSource("Development squad", null), List.of(), List.of(), List.of(), List.of(),
                 List.of(), List.of());
     }
 
     private void stubSquadInsert(long newSquadId) {
-        when(squadDao.countByTenantAndName(TARGET, "开发小队")).thenReturn(0);
+        when(squadDao.countByTenantAndName(TARGET, "Development squad")).thenReturn(0);
         doAnswer(invocation -> {
             ((SquadDO) invocation.getArgument(0)).setId(newSquadId);
             return null;
@@ -140,24 +140,24 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_rejectsMissingDependenciesBeforeAnyWrite() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of("skill#3", "plugin#github"));
 
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.dependency_missing");
-        assertEquals("复制依赖无法解析：skill#3、plugin#github", ex.getMessage());
+        assertEquals("A copy dependency cannot be resolved: skill#3, plugin#github", ex.getMessage());
         verifyNoInteractions(squadDao, skillDao, agentDao, objectStorage);
         verify(operationDao, never()).markSuccess(anyLong(), anyLong());
     }
 
     @Test
     void copyToTarget_copiesSquadAndMembersAndMarksSuccessInOrder() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(), List.of())),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(), List.of())),
                 List.of(), List.of(), List.of(), List.of(), List.of());
         stubSquadInsert(700L);
-        when(agentDao.findByExactName(TARGET, "后端数字人")).thenReturn(List.of());
+        when(agentDao.findByExactName(TARGET, "Backend agent")).thenReturn(List.of());
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
             return null;
@@ -176,7 +176,7 @@ class SquadCopyTargetServiceTest {
         verify(agentDao).insert(agentCaptor.capture());
         AgentDO agent = agentCaptor.getValue();
         assertEquals(TARGET, agent.getTenantId());
-        assertEquals("后端数字人", agent.getName());
+        assertEquals("Backend agent", agent.getName());
         assertEquals("DRAFT", agent.getStatus());
         assertEquals("STANDARD", agent.getKind());
         assertEquals("avatar.png", agent.getAvatarUrl());
@@ -188,20 +188,20 @@ class SquadCopyTargetServiceTest {
         assertEquals(555L, version.getAgentId());
         assertEquals(1, version.getVersionNo());
         assertEquals("APPROVED", version.getStatus());
-        assertEquals("后端工程师", version.getRoleName());
+        assertEquals("Backend engineer", version.getRoleName());
         assertNull(version.getSdlcId());
         assertNotNull(version.getIdentityJson());
-        assertTrue(version.getIdentityJson().contains("\"name\":\"后端数字人\""));
+        assertTrue(version.getIdentityJson().contains("\"name\":\"Backend agent\""));
         assertTrue(version.getIdentityJson().contains("\"evolutionMode\":\"ASSISTED\""),
-                "identityJson 缺失时 evolutionMode 取默认值");
+                "evolutionMode falls back to the default when identityJson is missing");
 
         ArgumentCaptor<SquadDO> squadCaptor = ArgumentCaptor.forClass(SquadDO.class);
         verify(squadDao).insert(squadCaptor.capture());
         SquadDO squad = squadCaptor.getValue();
-        assertEquals("开发小队", squad.getName());
-        assertEquals("小队描述", squad.getDescription());
+        assertEquals("Development squad", squad.getName());
+        assertEquals("Squad description", squad.getDescription());
         assertEquals(TARGET, squad.getTenantId());
-        assertNull(squad.getOwnerId(), "副本不设置负责人");
+        assertNull(squad.getOwnerId(), "the copy has no owner");
         verify(squadDao, never()).update(anyLong(), anyLong(), any(), any(), any(), any(), anyInt(), anyLong());
 
         ArgumentCaptor<SquadMemberDO> memberCaptor = ArgumentCaptor.forClass(SquadMemberDO.class);
@@ -233,24 +233,24 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_debugLogEnabledTrueUpdatesSquadWithItsRealName() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", Boolean.TRUE), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", Boolean.TRUE), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of());
         stubSquadInsert(700L);
-        when(squadDao.update(700L, TARGET, "开发小队", "小队描述", null, Boolean.TRUE, 0, USER)).thenReturn(1);
+        when(squadDao.update(700L, TARGET, "Development squad", "Squad description", null, Boolean.TRUE, 0, USER)).thenReturn(1);
         when(operationDao.markSuccess(OPERATION_ID, 700L)).thenReturn(1);
 
         service.copyToTarget(snapshot, TARGET, USER, operation, ledger);
 
-        verify(squadDao).update(700L, TARGET, "开发小队", "小队描述", null, Boolean.TRUE, 0, USER);
+        verify(squadDao).update(700L, TARGET, "Development squad", "Squad description", null, Boolean.TRUE, 0, USER);
         verify(operationDao).markSuccess(OPERATION_ID, 700L);
     }
 
     @Test
     void copyToTarget_debugLogUpdateGuardRejectsFailsSystemError() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", Boolean.TRUE), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", Boolean.TRUE), List.of(), List.of(),
                 List.of(), List.of(), List.of(), List.of());
         stubSquadInsert(700L);
-        when(squadDao.update(700L, TARGET, "开发小队", "小队描述", null, Boolean.TRUE, 0, USER)).thenReturn(0);
+        when(squadDao.update(700L, TARGET, "Development squad", "Squad description", null, Boolean.TRUE, 0, USER)).thenReturn(0);
 
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
@@ -260,21 +260,21 @@ class SquadCopyTargetServiceTest {
     @Test
     void copyToTarget_skillPackageCopiedToTargetPathAndTrackedInLedger() {
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
-                3L, "SKILL", "打包能力", "{\"command\":\"run\"}", "能力描述", "PACKAGE",
+                3L, "SKILL", "Packaged capability", "{\"command\":\"run\"}", "Capability description", "PACKAGE",
                 "bucket-a/t/100/skills/3/skill.zip", "pkg.zip", 10L, "md5-old");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(3L), List.of())),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(3L), List.of())),
                 List.of(), List.of(capability), List.of(), List.of(), List.of());
         byte[] bytes = {1, 2, 3};
         when(objectStorage.get("bucket-a/t/100/skills/3/skill.zip")).thenReturn(bytes);
-        when(skillDao.releaseSoftDeletedName(TARGET, "SKILL", "打包能力")).thenReturn(1);
+        when(skillDao.releaseSoftDeletedName(TARGET, "SKILL", "Packaged capability")).thenReturn(1);
         doAnswer(invocation -> {
             ((SkillDO) invocation.getArgument(0)).setId(88L);
             return null;
         }).when(skillDao).insert(any(SkillDO.class));
         StoredObject stored = new StoredObject("bucket-a/t/200/skills/88/skill.zip", "md5-new", 3L);
         when(objectStorage.put("bucket-a", "t/200/skills/88/skill.zip", bytes)).thenReturn(stored);
-        when(skillDao.updatePackage(88L, TARGET, "SKILL", "{\"command\":\"run\"}", "打包能力", "能力描述",
+        when(skillDao.updatePackage(88L, TARGET, "SKILL", "{\"command\":\"run\"}", "Packaged capability", "Capability description",
                 "PACKAGE", "bucket-a/t/200/skills/88/skill.zip", "pkg.zip", 3L, "md5-new", 0, USER)).thenReturn(1);
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
@@ -290,33 +290,33 @@ class SquadCopyTargetServiceTest {
 
         service.copyToTarget(snapshot, TARGET, USER, operation, ledger);
 
-        verify(skillDao).releaseSoftDeletedName(TARGET, "SKILL", "打包能力");
-        verify(skillDao).updatePackage(88L, TARGET, "SKILL", "{\"command\":\"run\"}", "打包能力", "能力描述",
+        verify(skillDao).releaseSoftDeletedName(TARGET, "SKILL", "Packaged capability");
+        verify(skillDao).updatePackage(88L, TARGET, "SKILL", "{\"command\":\"run\"}", "Packaged capability", "Capability description",
                 "PACKAGE", "bucket-a/t/200/skills/88/skill.zip", "pkg.zip", 3L, "md5-new", 0, USER);
         ArgumentCaptor<AgentSkillDO> refCaptor = ArgumentCaptor.forClass(AgentSkillDO.class);
         verify(agentSkillDao).insert(refCaptor.capture());
-        assertEquals(88L, refCaptor.getValue().getSkillId(), "能力引用必须指向目标空间新技能");
+        assertEquals(88L, refCaptor.getValue().getSkillId(), "the capability reference must point to the new skill in the target workspace");
         assertEquals(901L, refCaptor.getValue().getAgentVersionId());
         assertEquals(TARGET, refCaptor.getValue().getTenantId());
         assertEquals(1, ledger.entries().size());
         assertEquals(SquadCopyResourceLedger.KIND_PACKAGE, ledger.entries().get(0).kind());
-        assertEquals("SKILL#打包能力", ledger.entries().get(0).label());
+        assertEquals("SKILL#Packaged capability", ledger.entries().get(0).label());
         assertEquals("bucket-a/t/200/skills/88/skill.zip", ledger.entries().get(0).ossRef());
     }
 
     @Test
     void copyToTarget_missingPackageBytesFailsPackageUnavailable() {
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
-                3L, "SKILL", "打包能力", "{}", null, "PACKAGE",
+                3L, "SKILL", "Packaged capability", "{}", null, "PACKAGE",
                 "bucket-a/t/100/skills/3/skill.zip", "pkg.zip", 10L, "md5-old");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         when(objectStorage.get("bucket-a/t/100/skills/3/skill.zip")).thenReturn(null);
 
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.package_unavailable");
-        assertEquals("能力安装包内容无法读取：SKILL#打包能力", ex.getMessage());
+        assertEquals("The stored capability package cannot be read: SKILL#Packaged capability", ex.getMessage());
         verify(skillDao, never()).insert(any());
         assertTrue(ledger.entries().isEmpty());
     }
@@ -324,9 +324,9 @@ class SquadCopyTargetServiceTest {
     @Test
     void copyToTarget_packageReadErrorFailsPackageUnavailable() {
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
-                3L, "SKILL", "打包能力", "{}", null, "PACKAGE",
+                3L, "SKILL", "Packaged capability", "{}", null, "PACKAGE",
                 "bucket-a/t/100/skills/3/skill.zip", "pkg.zip", 10L, "md5-old");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         when(objectStorage.get(anyString())).thenThrow(new IllegalStateException("oss down"));
 
@@ -338,9 +338,9 @@ class SquadCopyTargetServiceTest {
     @Test
     void copyToTarget_packageWithoutBucketPrefixFailsPackageUnavailable() {
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
-                3L, "SKILL", "打包能力", "{}", null, "PACKAGE",
+                3L, "SKILL", "Packaged capability", "{}", null, "PACKAGE",
                 "skill.zip", "pkg.zip", 10L, "md5-old");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         when(objectStorage.get("skill.zip")).thenReturn(new byte[]{1});
 
@@ -358,7 +358,7 @@ class SquadCopyTargetServiceTest {
                 + "\"env\":{\"TOKEN\":{\"kind\":\"secretRef\",\"ref\":\"kc:env-old\"},\"PLAIN\":\"p\"}}";
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
                 4L, "MCP", "github-mcp", installSpec, null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         when(secretCrypto.decrypt("kc:old")).thenReturn("plain-secret");
         when(secretCrypto.encrypt("plain-secret")).thenReturn("kc:new-1");
@@ -378,8 +378,8 @@ class SquadCopyTargetServiceTest {
         String rewritten = skillCaptor.getValue().getInstallSpec();
         assertFalse(rewritten.contains("kc:old"));
         assertFalse(rewritten.contains("kc:env-old"));
-        assertFalse(rewritten.contains("plain-secret"), "明文不得进入目标配置");
-        assertFalse(rewritten.contains("plain-env"), "明文不得进入目标配置");
+        assertFalse(rewritten.contains("plain-secret"), "plaintext must not enter the target configuration");
+        assertFalse(rewritten.contains("plain-env"), "plaintext must not enter the target configuration");
         assertEquals("kc:new-1", JSON.parseObject(rewritten).getJSONObject("headers")
                 .getJSONObject("Authorization").getString("ref"));
         assertEquals("kc:new-2", JSON.parseObject(rewritten).getJSONObject("env")
@@ -398,14 +398,14 @@ class SquadCopyTargetServiceTest {
         String installSpec = "{\"headers\":{\"Authorization\":{\"kind\":\"secretRef\",\"ref\":\"kc:old\"}}}";
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
                 4L, "MCP", "github-mcp", installSpec, null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         when(secretCrypto.decrypt("kc:old")).thenThrow(new IllegalStateException("kc down"));
 
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.secret_unresolvable");
-        assertEquals("私密配置无法重新加密：MCP#github-mcp.headers.Authorization", ex.getMessage());
+        assertEquals("The secret configuration cannot be re-encrypted: MCP#github-mcp.headers.Authorization", ex.getMessage());
         verify(skillDao, never()).insert(any());
     }
 
@@ -414,7 +414,7 @@ class SquadCopyTargetServiceTest {
         String installSpec = "{\"headers\":{\"Authorization\":{\"kind\":\"secretRef\",\"ref\":\"kc:old\"}}}";
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
                 4L, "MCP", "github-mcp", installSpec, null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         when(secretCrypto.decrypt("kc:old")).thenReturn("   ");
 
@@ -431,7 +431,7 @@ class SquadCopyTargetServiceTest {
         String installSpec = "{\"headers\":{\"Authorization\":{\"kind\":\"secretRef\",\"ref\":\"kc:old\"}}}";
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
                 4L, "MCP", "github-mcp", installSpec, null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
 
         BizException ex = assertBizException(
@@ -443,12 +443,12 @@ class SquadCopyTargetServiceTest {
     @Test
     void copyToTarget_nonMcpAndUnparseableInstallSpecsCopiedVerbatim() {
         CopySourceSnapshot.CapabilitySnapshot skill = new CopySourceSnapshot.CapabilitySnapshot(
-                3L, "SKILL", "普通能力", "plain-text-spec", null, null, null, null, null, null);
+                3L, "SKILL", "Plain capability", "plain-text-spec", null, null, null, null, null, null);
         CopySourceSnapshot.CapabilitySnapshot mcp = new CopySourceSnapshot.CapabilitySnapshot(
-                4L, "MCP", "坏配置mcp", "not-json", null, null, null, null, null, null);
+                4L, "MCP", "Bad config MCP", "not-json", null, null, null, null, null, null);
         CopySourceSnapshot.CapabilitySnapshot mcpNull = new CopySourceSnapshot.CapabilitySnapshot(
-                5L, "MCP", "空配置mcp", null, null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+                5L, "MCP", "Empty config MCP", null, null, null, null, null, null, null);
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(skill, mcp, mcpNull), List.of(), List.of(), List.of());
         stubSquadInsert(700L);
         when(operationDao.markSuccess(OPERATION_ID, 700L)).thenReturn(1);
@@ -467,11 +467,11 @@ class SquadCopyTargetServiceTest {
     @Test
     void copyToTarget_envVarCredentialReencryptedAndBlankKeptEmpty() {
         CopySourceSnapshot.EnvVarSnapshot secretVar = new CopySourceSnapshot.EnvVarSnapshot(
-                11L, "API_TOKEN", "令牌", "kc:env");
+                11L, "API_TOKEN", "Token", "kc:env");
         CopySourceSnapshot.EnvVarSnapshot blankVar = new CopySourceSnapshot.EnvVarSnapshot(
                 12L, "PLAIN_VAR", null, "   ");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(), List.of(11L, 12L))),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(), List.of(11L, 12L))),
                 List.of(), List.of(), List.of(secretVar, blankVar), List.of(), List.of());
         when(secretCrypto.decrypt("kc:env")).thenReturn("plain-token");
         when(secretCrypto.encrypt("plain-token")).thenReturn("kc:env-new");
@@ -500,7 +500,7 @@ class SquadCopyTargetServiceTest {
         assertEquals("API_TOKEN", copiedSecret.getName());
         assertEquals("kc:env-new", copiedSecret.getCredentialRef());
         assertEquals(TARGET, copiedSecret.getTenantId());
-        assertNull(varCaptor.getAllValues().get(1).getCredentialRef(), "空值源凭证保持为空");
+        assertNull(varCaptor.getAllValues().get(1).getCredentialRef(), "an empty source credential stays empty");
         ArgumentCaptor<AgentEnvironmentVariableRefDO> refCaptor =
                 ArgumentCaptor.forClass(AgentEnvironmentVariableRefDO.class);
         verify(environmentVariableRefDao, times(2)).insert(refCaptor.capture());
@@ -515,14 +515,14 @@ class SquadCopyTargetServiceTest {
     void copyToTarget_envVarUnresolvableSecretFailsBeforeCreate() {
         CopySourceSnapshot.EnvVarSnapshot secretVar = new CopySourceSnapshot.EnvVarSnapshot(
                 11L, "API_TOKEN", null, "kc:env");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(), List.of(secretVar), List.of(), List.of());
         when(secretCrypto.decrypt("kc:env")).thenReturn(null);
 
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.env_value_unresolvable");
-        assertEquals("环境变量私密值无法重新加密：environment_variable#API_TOKEN", ex.getMessage());
+        assertEquals("The environment variable secret cannot be re-encrypted: environment_variable#API_TOKEN", ex.getMessage());
         verify(environmentVariableDao, never()).insert(any());
     }
 
@@ -530,7 +530,7 @@ class SquadCopyTargetServiceTest {
     void copyToTarget_envVarConflictingNameUsesUnderscoreSuffix() {
         CopySourceSnapshot.EnvVarSnapshot var = new CopySourceSnapshot.EnvVarSnapshot(
                 11L, "API_TOKEN", null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(), List.of(var), List.of(), List.of());
         EnvironmentVariableDO existing = new EnvironmentVariableDO();
         when(environmentVariableDao.findActiveByNameIgnoreCase(TARGET, "API_TOKEN")).thenReturn(existing);
@@ -548,9 +548,9 @@ class SquadCopyTargetServiceTest {
     void copyToTarget_envVarDuplicateKeyRaceRetriesWithNextSuffix() {
         CopySourceSnapshot.EnvVarSnapshot var = new CopySourceSnapshot.EnvVarSnapshot(
                 11L, "API_TOKEN", null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(), List.of(var), List.of(), List.of());
-        // 入参 DO 在重试间被复用，须在调用当刻记录名称，捕获器只会拿到最终可变状态。
+        // The input DO is reused across retries; record the name at call time, since the captor only sees the final mutable state.
         List<String> attemptedNames = new ArrayList<>();
         doAnswer(invocation -> {
             attemptedNames.add(((EnvironmentVariableDO) invocation.getArgument(0)).getName());
@@ -572,7 +572,7 @@ class SquadCopyTargetServiceTest {
     void copyToTarget_envVarNameExhaustionThrowsConflict() {
         CopySourceSnapshot.EnvVarSnapshot var = new CopySourceSnapshot.EnvVarSnapshot(
                 11L, "API_TOKEN", null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(), List.of(var), List.of(), List.of());
         when(environmentVariableDao.findActiveByNameIgnoreCase(eq(TARGET), anyString()))
                 .thenReturn(new EnvironmentVariableDO());
@@ -587,7 +587,7 @@ class SquadCopyTargetServiceTest {
     void copyToTarget_longEnvVarNameTruncatedSoSuffixFitsIdentifierLimit() {
         String longName = "A".repeat(128);
         CopySourceSnapshot.EnvVarSnapshot var = new CopySourceSnapshot.EnvVarSnapshot(11L, longName, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(), List.of(var), List.of(), List.of());
         EnvironmentVariableDO existing = new EnvironmentVariableDO();
         when(environmentVariableDao.findActiveByNameIgnoreCase(TARGET, longName)).thenReturn(existing);
@@ -601,14 +601,14 @@ class SquadCopyTargetServiceTest {
         String name = varCaptor.getValue().getName();
         assertEquals(128, name.length());
         assertTrue(name.endsWith("_copy"));
-        assertTrue(name.matches("[A-Za-z_][A-Za-z0-9_]*"), "环境变量名必须保持运行期标识符形态");
+        assertTrue(name.matches("[A-Za-z_][A-Za-z0-9_]*"), "environment variable names must keep the runtime identifier shape");
     }
 
     @Test
     void copyToTarget_squadNameConflictAppendsSuffix() {
         CopySourceSnapshot snapshot = emptySnapshot();
-        when(squadDao.countByTenantAndName(TARGET, "开发小队")).thenReturn(1);
-        when(squadDao.countByTenantAndName(TARGET, "开发小队-copy")).thenReturn(0);
+        when(squadDao.countByTenantAndName(TARGET, "Development squad")).thenReturn(1);
+        when(squadDao.countByTenantAndName(TARGET, "Development squad-copy")).thenReturn(0);
         doAnswer(invocation -> {
             ((SquadDO) invocation.getArgument(0)).setId(700L);
             return null;
@@ -619,7 +619,7 @@ class SquadCopyTargetServiceTest {
 
         ArgumentCaptor<SquadDO> squadCaptor = ArgumentCaptor.forClass(SquadDO.class);
         verify(squadDao).insert(squadCaptor.capture());
-        assertEquals("开发小队-copy", squadCaptor.getValue().getName());
+        assertEquals("Development squad-copy", squadCaptor.getValue().getName());
     }
 
     @Test
@@ -635,12 +635,12 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_agentNameConflictAppendsSuffix() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(), List.of())),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(), List.of())),
                 List.of(), List.of(), List.of(), List.of(), List.of());
         AgentDO existing = new AgentDO();
-        when(agentDao.findByExactName(TARGET, "后端数字人")).thenReturn(List.of(existing));
-        when(agentDao.findByExactName(TARGET, "后端数字人-copy")).thenReturn(List.of());
+        when(agentDao.findByExactName(TARGET, "Backend agent")).thenReturn(List.of(existing));
+        when(agentDao.findByExactName(TARGET, "Backend agent-copy")).thenReturn(List.of());
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
             return null;
@@ -657,13 +657,13 @@ class SquadCopyTargetServiceTest {
 
         ArgumentCaptor<AgentDO> agentCaptor = ArgumentCaptor.forClass(AgentDO.class);
         verify(agentDao).insert(agentCaptor.capture());
-        assertEquals("后端数字人-copy", agentCaptor.getValue().getName());
+        assertEquals("Backend agent-copy", agentCaptor.getValue().getName());
     }
 
     @Test
     void copyToTarget_agentNameExhaustionThrowsConflict() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(), List.of())),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(), List.of())),
                 List.of(), List.of(), List.of(), List.of(), List.of());
         AgentDO existing = new AgentDO();
         when(agentDao.findByExactName(eq(TARGET), anyString())).thenReturn(List.of(existing));
@@ -676,8 +676,8 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_agentOnlineGuardRejectsFailsSystemError() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(), List.of())),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(), List.of())),
                 List.of(), List.of(), List.of(), List.of(), List.of());
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
@@ -696,10 +696,10 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_agentIdentityJsonKeepsDeclaredEvolutionMode() {
-        CopySourceSnapshot.AgentSnapshot agent = new CopySourceSnapshot.AgentSnapshot(9L, "后端数字人",
-                "avatar.png", 90L, 1, "后端工程师", "AW_FS_DEV", "背景", "职责",
+        CopySourceSnapshot.AgentSnapshot agent = new CopySourceSnapshot.AgentSnapshot(9L, "Backend agent",
+                "avatar.png", 90L, 1, "Backend engineer", "AW_FS_DEV", "Background", "Responsibilities",
                 "{\"evolutionMode\":\"AUTO_PROPOSAL\"}", null, List.of(), List.of());
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(agent),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(agent),
                 List.of(), List.of(), List.of(), List.of(), List.of());
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
@@ -722,8 +722,8 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_agentMissingSkillReferenceFailsDependencyMissing() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(77L), List.of())),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(77L), List.of())),
                 List.of(), List.of(), List.of(), List.of(), List.of());
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
@@ -738,14 +738,14 @@ class SquadCopyTargetServiceTest {
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.dependency_missing");
-        assertEquals("复制依赖无法解析：skill#77", ex.getMessage());
+        assertEquals("A copy dependency cannot be resolved: skill#77", ex.getMessage());
         verify(agentSkillDao, never()).insert(any());
     }
 
     @Test
     void copyToTarget_agentMissingEnvVarReferenceFailsDependencyMissing() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(), List.of(88L))),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(), List.of(88L))),
                 List.of(), List.of(), List.of(), List.of(), List.of());
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
@@ -760,42 +760,42 @@ class SquadCopyTargetServiceTest {
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.dependency_missing");
-        assertEquals("复制依赖无法解析：environment_variable#88", ex.getMessage());
+        assertEquals("A copy dependency cannot be resolved: environment_variable#88", ex.getMessage());
     }
 
     @Test
     void copyToTarget_agentMissingSdlcReferenceFailsDependencyMissing() {
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", 21L, List.of(), List.of())),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", 21L, List.of(), List.of())),
                 List.of(), List.of(), List.of(), List.of(), List.of());
 
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.dependency_missing");
-        assertEquals("复制依赖无法解析：sdlc#21", ex.getMessage());
+        assertEquals("A copy dependency cannot be resolved: sdlc#21", ex.getMessage());
         verify(agentDao, never()).insert(any());
     }
 
     @Test
     void copyToTarget_executorWithoutCopiedAgentFailsDependencyMissing() {
         CopySourceSnapshot.ExecutorSnapshot executor = new CopySourceSnapshot.ExecutorSnapshot(
-                51L, 999L, "执行器-1", "QODER_CLI", "{\"model\":\"x\"}");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+                51L, 999L, "Executor-1", "QODER_CLI", "{\"model\":\"x\"}");
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(), List.of(), List.of(executor), List.of());
 
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.dependency_missing");
-        assertEquals("复制依赖无法解析：agent#999", ex.getMessage());
+        assertEquals("A copy dependency cannot be resolved: agent#999", ex.getMessage());
         verify(executorDao, never()).insert(any());
     }
 
     @Test
     void copyToTarget_executorCopiedOfflineWithFreshTokenRef() {
         CopySourceSnapshot.ExecutorSnapshot executor = new CopySourceSnapshot.ExecutorSnapshot(
-                51L, 9L, "执行器-1", "QODER_CLI", "{\"model\":\"x\"}");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", null, List.of(), List.of())),
+                51L, 9L, "Executor-1", "QODER_CLI", "{\"model\":\"x\"}");
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", null, List.of(), List.of())),
                 List.of(), List.of(), List.of(), List.of(executor), List.of());
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
@@ -821,27 +821,27 @@ class SquadCopyTargetServiceTest {
         ExecutorDO copied = executorCaptor.getValue();
         assertEquals(TARGET, copied.getTenantId());
         assertEquals(555L, copied.getAgentId());
-        assertEquals("执行器-1", copied.getName());
+        assertEquals("Executor-1", copied.getName());
         assertEquals("OFFLINE", copied.getStatus());
         assertEquals("QODER_CLI", copied.getClientKind());
         assertEquals("{\"model\":\"x\"}", copied.getLaunchConfig());
         verify(executorDao).updateTokenRef(42L, "ref-1");
         assertTrue(ledger.entries().stream().noneMatch(entry -> entry.label().contains("plaintext-token")),
-                "台账不得包含执行器凭证明文");
+                "the ledger must not contain executor credential plaintext");
     }
 
     @Test
     void copyToTarget_sdlcCopiedWithStepsEntryRemapAndDefaultFlag() {
-        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "标准流程", "流程描述",
+        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "Standard flow", "Flow description",
                 "REQ", "ENABLED", 1, true, 501L, List.of(
-                        new CopySourceSnapshot.StepSnapshot(501L, 0, "分析", "TASK", "instr", null, null,
+                        new CopySourceSnapshot.StepSnapshot(501L, 0, "Analysis", "TASK", "instr", null, null,
                                 true, 600, 2, "ANALYZE", "AGENT", "ROLE", "IN_PROGRESS", "OK", "FAIL"),
-                        new CopySourceSnapshot.StepSnapshot(502L, 1, "编码", "TASK", "instr", null, null,
+                        new CopySourceSnapshot.StepSnapshot(502L, 1, "Coding", "TASK", "instr", null, null,
                                 true, 600, 2, "CODE", "AGENT", "ROLE", "IN_PROGRESS", "OK", "FAIL")));
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null),
-                List.of(agentSnapshot(9L, "后端数字人", 21L, List.of(), List.of())),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null),
+                List.of(agentSnapshot(9L, "Backend agent", 21L, List.of(), List.of())),
                 List.of(sdlc), List.of(), List.of(), List.of(), List.of());
-        when(sdlcDao.countByTenantAndName(TARGET, "标准流程")).thenReturn(0);
+        when(sdlcDao.countByTenantAndName(TARGET, "Standard flow")).thenReturn(0);
         doAnswer(invocation -> {
             ((SdlcDO) invocation.getArgument(0)).setId(600L);
             return null;
@@ -871,11 +871,11 @@ class SquadCopyTargetServiceTest {
         verify(sdlcDao).insert(sdlcCaptor.capture());
         SdlcDO copiedSdlc = sdlcCaptor.getValue();
         assertEquals(TARGET, copiedSdlc.getTenantId());
-        assertEquals("标准流程", copiedSdlc.getName());
+        assertEquals("Standard flow", copiedSdlc.getName());
         assertEquals("REQ", copiedSdlc.getWorkType());
         assertTrue(copiedSdlc.isStageTimingEnabled());
         assertEquals("ENABLED", copiedSdlc.getStatus());
-        assertEquals(1, copiedSdlc.getIsDefault(), "目标空间无同类型默认流程时保留默认标记");
+        assertEquals(1, copiedSdlc.getIsDefault(), "keep the default flag when the target workspace has no default flow of the same type");
         ArgumentCaptor<SdlcStepDO> stepCaptor = ArgumentCaptor.forClass(SdlcStepDO.class);
         verify(stepDao, times(2)).insert(stepCaptor.capture());
         assertEquals(List.of(600L, 600L), stepCaptor.getAllValues().stream()
@@ -885,16 +885,16 @@ class SquadCopyTargetServiceTest {
         verify(sdlcDao).updateStatus(600L, TARGET, "ENABLED", 701L, 0, USER);
         ArgumentCaptor<AgentVersionDO> versionCaptor = ArgumentCaptor.forClass(AgentVersionDO.class);
         verify(versionDao).insert(versionCaptor.capture());
-        assertEquals(600L, versionCaptor.getValue().getSdlcId(), "数字人必须绑定目标空间的新流程");
+        assertEquals(600L, versionCaptor.getValue().getSdlcId(), "the agent must bind to the new flow in the target workspace");
     }
 
     @Test
     void copyToTarget_sdlcDefaultNotKeptWhenTargetAlreadyHasOne() {
-        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "标准流程", null,
+        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "Standard flow", null,
                 "REQ", "DRAFT", 1, false, null, List.of());
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(),
                 List.of(sdlc), List.of(), List.of(), List.of(), List.of());
-        when(sdlcDao.countByTenantAndName(TARGET, "标准流程")).thenReturn(0);
+        when(sdlcDao.countByTenantAndName(TARGET, "Standard flow")).thenReturn(0);
         doAnswer(invocation -> {
             ((SdlcDO) invocation.getArgument(0)).setId(600L);
             return null;
@@ -909,17 +909,17 @@ class SquadCopyTargetServiceTest {
 
         ArgumentCaptor<SdlcDO> sdlcCaptor = ArgumentCaptor.forClass(SdlcDO.class);
         verify(sdlcDao).insert(sdlcCaptor.capture());
-        assertEquals(0, sdlcCaptor.getValue().getIsDefault(), "不替换目标空间已有默认流程");
+        assertEquals(0, sdlcCaptor.getValue().getIsDefault(), "do not replace an existing default flow in the target workspace");
         verify(sdlcDao).updateStatus(600L, TARGET, "DRAFT", null, 0, USER);
     }
 
     @Test
     void copyToTarget_sdlcDefaultWithoutWorkTypeStaysDefault() {
-        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "通用流程", null,
+        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "Generic flow", null,
                 null, "DRAFT", 1, false, null, List.of());
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(),
                 List.of(sdlc), List.of(), List.of(), List.of(), List.of());
-        when(sdlcDao.countByTenantAndName(TARGET, "通用流程")).thenReturn(0);
+        when(sdlcDao.countByTenantAndName(TARGET, "Generic flow")).thenReturn(0);
         doAnswer(invocation -> {
             ((SdlcDO) invocation.getArgument(0)).setId(600L);
             return null;
@@ -938,11 +938,11 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_enabledSdlcWithoutEntryStepFailsEntryUnresolved() {
-        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "标准流程", null,
+        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "Standard flow", null,
                 "REQ", "ENABLED", 0, false, null, List.of());
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(),
                 List.of(sdlc), List.of(), List.of(), List.of(), List.of());
-        when(sdlcDao.countByTenantAndName(TARGET, "标准流程")).thenReturn(0);
+        when(sdlcDao.countByTenantAndName(TARGET, "Standard flow")).thenReturn(0);
         doAnswer(invocation -> {
             ((SdlcDO) invocation.getArgument(0)).setId(600L);
             return null;
@@ -951,18 +951,18 @@ class SquadCopyTargetServiceTest {
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.sdlc_entry_unresolved");
-        assertEquals("流程入口步骤无法映射：sdlc#标准流程", ex.getMessage());
+        assertEquals("The flow entry step cannot be mapped: sdlc#Standard flow", ex.getMessage());
     }
 
     @Test
     void copyToTarget_sdlcEntryStepOutsideStepsFailsEntryUnresolved() {
-        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "标准流程", null,
+        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "Standard flow", null,
                 "REQ", "ENABLED", 0, false, 999L, List.of(
-                        new CopySourceSnapshot.StepSnapshot(501L, 0, "分析", "TASK", null, null, null,
+                        new CopySourceSnapshot.StepSnapshot(501L, 0, "Analysis", "TASK", null, null, null,
                                 true, 600, 2, "ANALYZE", "AGENT", "ROLE", "IN_PROGRESS", "OK", "FAIL")));
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(),
                 List.of(sdlc), List.of(), List.of(), List.of(), List.of());
-        when(sdlcDao.countByTenantAndName(TARGET, "标准流程")).thenReturn(0);
+        when(sdlcDao.countByTenantAndName(TARGET, "Standard flow")).thenReturn(0);
         doAnswer(invocation -> {
             ((SdlcDO) invocation.getArgument(0)).setId(600L);
             return null;
@@ -979,12 +979,12 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_sdlcNameConflictAppendsSuffix() {
-        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "标准流程", null,
+        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "Standard flow", null,
                 "REQ", "DRAFT", 0, false, null, List.of());
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(),
                 List.of(sdlc), List.of(), List.of(), List.of(), List.of());
-        when(sdlcDao.countByTenantAndName(TARGET, "标准流程")).thenReturn(1);
-        when(sdlcDao.countByTenantAndName(TARGET, "标准流程-copy")).thenReturn(0);
+        when(sdlcDao.countByTenantAndName(TARGET, "Standard flow")).thenReturn(1);
+        when(sdlcDao.countByTenantAndName(TARGET, "Standard flow-copy")).thenReturn(0);
         doAnswer(invocation -> {
             ((SdlcDO) invocation.getArgument(0)).setId(600L);
             return null;
@@ -997,16 +997,16 @@ class SquadCopyTargetServiceTest {
 
         ArgumentCaptor<SdlcDO> sdlcCaptor = ArgumentCaptor.forClass(SdlcDO.class);
         verify(sdlcDao).insert(sdlcCaptor.capture());
-        assertEquals("标准流程-copy", sdlcCaptor.getValue().getName());
+        assertEquals("Standard flow-copy", sdlcCaptor.getValue().getName());
     }
 
     @Test
     void copyToTarget_skillNameConflictRetriesWithSuffix() {
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
-                3L, "SKILL", "打包能力", "{}", null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+                3L, "SKILL", "Packaged capability", "{}", null, null, null, null, null, null);
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
-        // 入参 DO 在重试间被复用，须在调用当刻记录名称，捕获器只会拿到最终可变状态。
+        // The input DO is reused across retries; record the name at call time, since the captor only sees the final mutable state.
         List<String> attemptedNames = new ArrayList<>();
         doAnswer(invocation -> {
             attemptedNames.add(((SkillDO) invocation.getArgument(0)).getName());
@@ -1021,15 +1021,15 @@ class SquadCopyTargetServiceTest {
         service.copyToTarget(snapshot, TARGET, USER, operation, ledger);
 
         verify(skillDao, times(2)).insert(any(SkillDO.class));
-        assertEquals(List.of("打包能力", "打包能力-copy"), attemptedNames);
+        assertEquals(List.of("Packaged capability", "Packaged capability-copy"), attemptedNames);
         verify(skillDao, times(2)).releaseSoftDeletedName(eq(TARGET), eq("SKILL"), anyString());
     }
 
     @Test
     void copyToTarget_skillNameExhaustionThrowsConflict() {
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
-                3L, "SKILL", "打包能力", "{}", null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+                3L, "SKILL", "Packaged capability", "{}", null, null, null, null, null, null);
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         doThrow(new DuplicateKeyException("uk")).when(skillDao).insert(any(SkillDO.class));
 
@@ -1042,9 +1042,9 @@ class SquadCopyTargetServiceTest {
     @Test
     void copyToTarget_skillPackageUpdateGuardRejectsFailsSystemError() {
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
-                3L, "SKILL", "打包能力", "{}", null, "PACKAGE",
+                3L, "SKILL", "Packaged capability", "{}", null, "PACKAGE",
                 "bucket-a/t/100/skills/3/skill.zip", "pkg.zip", 10L, "md5-old");
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         when(objectStorage.get("bucket-a/t/100/skills/3/skill.zip")).thenReturn(new byte[]{1});
         doAnswer(invocation -> {
@@ -1064,12 +1064,12 @@ class SquadCopyTargetServiceTest {
     @Test
     void copyToTarget_mcpExplicitNullAndNonMapSectionsCopiedVerbatim() {
         CopySourceSnapshot.CapabilitySnapshot nullConfig = new CopySourceSnapshot.CapabilitySnapshot(
-                6L, "MCP", "空值mcp", "null", null, null, null, null, null, null);
+                6L, "MCP", "Null value MCP", "null", null, null, null, null, null, null);
         CopySourceSnapshot.CapabilitySnapshot nonMapHeaders = new CopySourceSnapshot.CapabilitySnapshot(
-                7L, "MCP", "非映射头mcp",
+                7L, "MCP", "Non-map headers MCP",
                 "{\"headers\":\"plain-token\",\"env\":{\"TOKEN\":{\"kind\":\"literal\",\"value\":\"v\"}}}",
                 null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(nullConfig, nonMapHeaders), List.of(), List.of(), List.of());
         stubSquadInsert(700L);
         when(operationDao.markSuccess(OPERATION_ID, 700L)).thenReturn(1);
@@ -1090,7 +1090,7 @@ class SquadCopyTargetServiceTest {
         String installSpec = "{\"headers\":{\"Authorization\":{\"kind\":\"secretRef\",\"ref\":\"kc:old\"}}}";
         CopySourceSnapshot.CapabilitySnapshot capability = new CopySourceSnapshot.CapabilitySnapshot(
                 4L, "MCP", "github-mcp", installSpec, null, null, null, null, null, null);
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(), List.of(),
                 List.of(capability), List.of(), List.of(), List.of());
         when(secretCrypto.decrypt("kc:old")).thenReturn("plain-secret");
         when(secretCrypto.encrypt("plain-secret")).thenReturn("   ");
@@ -1098,17 +1098,17 @@ class SquadCopyTargetServiceTest {
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.SQUAD_COPY_DEPENDENCY_UNRESOLVED.getCode(), "squad.copy.secret_unresolvable");
-        assertEquals("私密配置无法重新加密：MCP#github-mcp.headers.Authorization", ex.getMessage());
+        assertEquals("The secret configuration cannot be re-encrypted: MCP#github-mcp.headers.Authorization", ex.getMessage());
         verify(skillDao, never()).insert(any());
     }
 
     @Test
     void copyToTarget_sdlcStatusUpdateGuardRejectsFailsSystemError() {
-        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "标准流程", null,
+        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "Standard flow", null,
                 "REQ", "DRAFT", 0, false, null, List.of());
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(),
                 List.of(sdlc), List.of(), List.of(), List.of(), List.of());
-        when(sdlcDao.countByTenantAndName(TARGET, "标准流程")).thenReturn(0);
+        when(sdlcDao.countByTenantAndName(TARGET, "Standard flow")).thenReturn(0);
         doAnswer(invocation -> {
             ((SdlcDO) invocation.getArgument(0)).setId(600L);
             return null;
@@ -1124,26 +1124,26 @@ class SquadCopyTargetServiceTest {
 
     @Test
     void copyToTarget_sdlcNameExhaustionThrowsConflict() {
-        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "标准流程", null,
+        CopySourceSnapshot.SdlcSnapshot sdlc = new CopySourceSnapshot.SdlcSnapshot(21L, "Standard flow", null,
                 "REQ", "DRAFT", 0, false, null, List.of());
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(),
                 List.of(sdlc), List.of(), List.of(), List.of(), List.of());
         when(sdlcDao.countByTenantAndName(eq(TARGET), anyString())).thenReturn(1);
 
         BizException ex = assertBizException(() -> service.copyToTarget(snapshot, TARGET, USER, operation, ledger));
 
         assertKeyed(ex, ErrorCode.CONFLICT.getCode(), "error.conflict");
-        assertEquals("目标空间同名资源过多，复制无法生成唯一名称: sdlc#标准流程", ex.getMessage());
+        assertEquals("Too many resources with the same name in the target workspace; the copy cannot generate a unique name: sdlc#Standard flow", ex.getMessage());
         verify(sdlcDao, times(5)).countByTenantAndName(eq(TARGET), anyString());
         verify(sdlcDao, never()).insert(any(SdlcDO.class));
     }
 
     @Test
     void copyToTarget_agentUnparsableIdentityJsonFallsBackToDefaultEvolutionMode() {
-        CopySourceSnapshot.AgentSnapshot agent = new CopySourceSnapshot.AgentSnapshot(9L, "后端数字人",
-                "avatar.png", 90L, 1, "后端工程师", "AW_FS_DEV", "背景", "职责",
+        CopySourceSnapshot.AgentSnapshot agent = new CopySourceSnapshot.AgentSnapshot(9L, "Backend agent",
+                "avatar.png", 90L, 1, "Backend engineer", "AW_FS_DEV", "Background", "Responsibilities",
                 "not-json", null, List.of(), List.of());
-        CopySourceSnapshot snapshot = snapshot(squadSource("开发小队", null), List.of(agent),
+        CopySourceSnapshot snapshot = snapshot(squadSource("Development squad", null), List.of(agent),
                 List.of(), List.of(), List.of(), List.of(), List.of());
         doAnswer(invocation -> {
             ((AgentDO) invocation.getArgument(0)).setId(555L);
@@ -1162,7 +1162,7 @@ class SquadCopyTargetServiceTest {
         ArgumentCaptor<AgentVersionDO> versionCaptor = ArgumentCaptor.forClass(AgentVersionDO.class);
         verify(versionDao).insert(versionCaptor.capture());
         assertTrue(versionCaptor.getValue().getIdentityJson().contains("\"evolutionMode\":\"ASSISTED\""),
-                "无法解析的源身份配置回落默认演化模式");
+                "an unparseable source identity configuration falls back to the default evolution mode");
     }
 
     @FunctionalInterface

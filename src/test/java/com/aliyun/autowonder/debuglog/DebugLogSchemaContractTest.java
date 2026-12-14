@@ -24,13 +24,13 @@ class DebugLogSchemaContractTest {
         // Decision 5: TINYINT (not TINYINT(1)) for squad.debug_log_enabled
         // Decision 10: AFTER clause for squad ALTER
         assertTrue(migration.contains("ALTER TABLE `squad` ADD COLUMN `debug_log_enabled`"
-                        + " TINYINT NOT NULL DEFAULT 0 COMMENT '小队级 debug 日志收集开关' AFTER `status`"),
+                        + " TINYINT NOT NULL DEFAULT 0 COMMENT 'Squad-level debug log collection switch' AFTER `status`"),
                 "squad ALTER must add debug_log_enabled TINYINT AFTER `status`");
 
         // Decision 5: TINYINT (not TINYINT(1)) for dispatch.debug_log_enabled
         // Decision 10: AFTER clause for dispatch ALTER
         assertTrue(migration.contains("ALTER TABLE `dispatch` ADD COLUMN `debug_log_enabled`"
-                        + " TINYINT NOT NULL DEFAULT 0 COMMENT '打包时冻结：本轮是否收集全量 debug 日志' AFTER `resume_mode`"),
+                        + " TINYINT NOT NULL DEFAULT 0 COMMENT 'Frozen at packaging: whether this round collects full debug logs' AFTER `resume_mode`"),
                 "dispatch ALTER must add debug_log_enabled TINYINT AFTER `resume_mode`");
 
         String debugLog = normalize(tableDefinition(migration, "debug_log"));
@@ -68,7 +68,7 @@ class DebugLogSchemaContractTest {
                 // Decision 1: S11 reconciliation scan WHERE status='PENDING' AND gmt_modified < ?
                 "KEY `idx_pending_reconcile` (`status`, `gmt_modified`)",
                 // Decision 10: table-level COMMENT
-                "ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='小队 debug 日志登记'");
+                "ENGINE=InnoDB AUTO_INCREMENT=10000 DEFAULT CHARSET=utf8mb4 COMMENT='Squad debug log registry'");
 
         // Decision 7: column order — gmt_create must follow error_message
         int errorIdx = debugLog.indexOf("`error_message`");

@@ -251,8 +251,8 @@ class EnvironmentVariableServiceTest {
         BizException error = assertThrows(BizException.class, () -> service.delete(41L, 7L, 9L));
 
         assertEquals("33005", error.getCode());
-        assertTrue(error.getMessage().contains("Reviewer(#12) 在线版本 v4"));
-        assertTrue(error.getMessage().contains("Builder(#13) 编辑草稿 v5"));
+        assertTrue(error.getMessage().contains("Reviewer(#12) online version v4"));
+        assertTrue(error.getMessage().contains("Builder(#13) editing draft v5"));
         verify(dao, never()).softDelete(anyLong(), anyLong(), anyInt(), anyLong());
     }
 
@@ -363,8 +363,8 @@ class EnvironmentVariableServiceTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"choice,updateValue 参数必须显式提供,The updateValue parameter must be provided explicitly",
-        "description,环境变量说明不能超过512个字符,Environment variable descriptions cannot exceed 512 characters"})
+    @org.junit.jupiter.params.provider.CsvSource({"choice,The updateValue parameter must be provided explicitly,The updateValue parameter must be provided explicitly",
+        "description,Environment variable descriptions cannot exceed 512 characters,Environment variable descriptions cannot exceed 512 characters"})
     void ownedMetadataValidationPreservesOrderRawAndHttp400(String branch,String raw,String en) {
         when(dao.findActiveById(41L,9L)).thenReturn(row(9L,41L,"TOKEN","kc:raw",3));
         var error=assertThrows(BizException.class,()->service.update(41L,7L,9L,
@@ -375,7 +375,7 @@ class EnvironmentVariableServiceTest {
         try {for(var locale:List.of(java.util.Locale.CHINA,java.util.Locale.US)) {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(locale);
             var response=new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleBiz(error);
-            assertEquals(400,response.getStatusCodeValue());assertEquals(locale.equals(java.util.Locale.US)?en:raw,response.getBody().getMessage());
+            assertEquals(400,response.getStatusCodeValue());assertEquals(en,response.getBody().getMessage());
         }} finally {org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();}
     }
 
@@ -390,8 +390,8 @@ class EnvironmentVariableServiceTest {
         when(dao.listActiveReferences(41L,9L)).thenReturn(refs);
         org.springframework.context.i18n.LocaleContextHolder.setLocale(language.equals("en")?java.util.Locale.US:java.util.Locale.CHINA);
         var error=assertThrows(BizException.class,()->service.delete(41L,7L,9L));
-        String detail="数字员工(#1234567890123) 在线版本 v1234；<b>O'Brien {0}</b>(#1234) 编辑草稿；数字员工(#null) 编辑草稿；数字员工(#99) 编辑草稿 v4";
-        String raw="环境变量仍被数字员工引用,无法删除:"+detail+"。请先在对应草稿解除挂载并发布后再删除。";
+        String detail="数字员工(#1234567890123) online version v1234; <b>O'Brien {0}</b>(#1234) editing draft; Agent(#null) editing draft; Agent(#99) editing draft v4";
+        String raw="The environment variable is still referenced by Agents and cannot be deleted: "+detail+". Unmount it from the corresponding drafts and publish them before deleting it.";
         assertEquals(raw,error.getMessage());assertEquals(raw,error.getLocalizedMessage());assertEquals("33005",error.getCode());
         assertEquals(BizException.class,error.getClass());assertNull(error.getCause());verifyNoInteractions(keyCenter,audit);
         verify(dao,never()).softDelete(anyLong(),anyLong(),anyInt(),anyLong());
@@ -399,7 +399,7 @@ class EnvironmentVariableServiceTest {
         try {
             var response=new com.aliyun.autowonder.common.web.GlobalExceptionHandler().handleBiz(error);
             assertEquals(200,response.getStatusCodeValue());assertEquals("33005",response.getBody().getCode());
-            assertEquals(language.equals("en")?"The environment variable is still referenced by Agents and cannot be deleted: 数字员工(#1234567890123) online version v1234; <b>O'Brien {0}</b>(#1234) editing draft; Agent(#null) editing draft; Agent(#99) editing draft v4. Unmount it from the corresponding drafts and publish them before deleting it.":raw,response.getBody().getMessage());
+            assertEquals(raw,response.getBody().getMessage());
             assertEquals(" ",refs.get(2).getAgentName());assertNull(refs.get(3).getRefType());
         } finally {org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();}
     }
@@ -414,16 +414,16 @@ class EnvironmentVariableServiceTest {
             return 1;
         }).when(dao).insert(any());
         EnvironmentVariableDO persisted = row(9L, 41L, "QODER_PERSONAL_ACCESS_TOKEN", "kc:pat", 0);
-        persisted.setDescription("Qoder 密钥 PAT");
+        persisted.setDescription("Qoder API key (PAT)");
         persisted.setDescriptionLabelKey("envPreset.qoder");
         when(dao.findActiveById(41L, 9L)).thenReturn(persisted);
 
         EnvironmentVariableVO result = service.create(41L, 7L, new CreateEnvironmentVariableRequest(
-                "QODER_PERSONAL_ACCESS_TOKEN", "pat", "Qoder 密钥 PAT", "qoder"));
+                "QODER_PERSONAL_ACCESS_TOKEN", "pat", "Qoder API key (PAT)", "qoder"));
 
         assertEquals("envPreset.qoder", captureInserted().getDescriptionLabelKey());
         assertEquals("envPreset.qoder", result.getDescriptionLabelKey());
-        assertEquals("Qoder 密钥 PAT", result.getDescription());
+        assertEquals("Qoder API key (PAT)", result.getDescription());
     }
 
     @org.junit.jupiter.params.ParameterizedTest
@@ -438,7 +438,7 @@ class EnvironmentVariableServiceTest {
         when(dao.findActiveById(41L, 9L)).thenReturn(row(9L, 41L, name, "kc:x", 0));
 
         EnvironmentVariableVO result = service.create(41L, 7L,
-                new CreateEnvironmentVariableRequest(name, "v", "描述", presetKey));
+                new CreateEnvironmentVariableRequest(name, "v", "Description", presetKey));
 
         assertNull(captureInserted().getDescriptionLabelKey());
         assertNull(result.getDescriptionLabelKey());

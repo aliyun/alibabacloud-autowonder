@@ -1,4 +1,4 @@
-/** 空间级看板响应（后端 /api/space-dashboard/overview）。 */
+/** Workspace-level dashboard response (backend /api/space-dashboard/overview). */
 
 export interface SpaceDashboardWorkspace {
   id: number;
@@ -11,7 +11,7 @@ export interface SpaceDashboardWindow {
 }
 
 export interface SpaceDashboardDeliveryWindow extends SpaceDashboardWindow {
-  /** 生效的工单类型；未筛选时为 REQ / BUG / TASK 全量。 */
+  /** Effective work item types; when unfiltered, the full REQ / BUG / TASK set. */
   workTypes: string[];
 }
 
@@ -36,11 +36,11 @@ export interface SpaceDashboardAgents {
 
 export interface SpaceDashboardDelivery {
   window: SpaceDashboardDeliveryWindow;
-  /** 窗口内创建（含已取消、已完成）。 */
+  /** Created within the window (including canceled and completed). */
   workitemCount: number;
-  /** 窗口内完成（最近一次进入 DONE 节点）。 */
+  /** Completed within the window (most recent entry into a DONE node). */
   completedCount: number;
-  /** 窗口内创建且当前未结束。 */
+  /** Created within the window and not currently finished. */
   inProgressCount: number;
   topCompleted: SpaceDashboardCompletedRank[];
   topCompletedTotal: number;
@@ -52,9 +52,9 @@ export interface SpaceDashboardCost {
   window: SpaceDashboardWindow;
   totalCredits: number;
   dailyAverage: number;
-  /** 交付窗口内全部类型的已完成数（单任务 Credits 的分母，与类型筛选无关）。 */
+  /** Completed count across all types within the delivery window (denominator for per-task Credits, independent of the type filter). */
   completedWorkitemCount: number;
-  /** 交付窗口内全部类型的已完成数为 0 时为 null。 */
+  /** Null when the completed count across all types within the delivery window is 0. */
   perCompletedWorkitem: number | null;
   topCredits: SpaceDashboardCreditsRank[];
   topCreditsTotal: number;

@@ -24,34 +24,34 @@ const readyGraph: WorkflowGraph = {
       {
         id: 'n-dev',
         kind: 'MEMBER',
-        label: '开发',
+        label: 'Dev',
         agentId: '1',
-        responsibility: '实现需求并移交评审',
+        responsibility: 'Implement the requirement and hand off to review',
         stepSummaries: [
           {
             stepId: '101',
-            label: '编码',
-            description: '提交代码与自测',
-            evidenceRefs: [{ sourceId: 'agent:1:agent-md', fieldPath: 'responsibilities', quote: '负责实现需求' }],
+            label: 'Code',
+            description: 'Submit code and self-test',
+            evidenceRefs: [{ sourceId: 'agent:1:agent-md', fieldPath: 'responsibilities', quote: 'Responsible for implementing the requirement' }],
           },
         ],
-        evidenceRefs: [{ sourceId: 'agent:1:agent-md', fieldPath: 'responsibilities', quote: '负责实现' }],
+        evidenceRefs: [{ sourceId: 'agent:1:agent-md', fieldPath: 'responsibilities', quote: 'Responsible for implementation' }],
       },
       {
         id: 'n-review',
         kind: 'MEMBER',
-        label: '评审',
+        label: 'Review',
         agentId: '2',
-        responsibility: '评审代码',
+        responsibility: 'Review code',
         stepSummaries: [],
         evidenceRefs: [],
       },
       {
         id: 'n-human',
         kind: 'HUMAN',
-        label: '发布审批',
+        label: 'Release approval',
         agentId: null,
-        responsibility: '人工审批发布',
+        responsibility: 'Human approval of the release',
         stepSummaries: [],
         evidenceRefs: [],
       },
@@ -62,25 +62,25 @@ const readyGraph: WorkflowGraph = {
         source: 'n-dev',
         target: 'n-review',
         kind: 'HANDOFF',
-        condition: '编码完成后移交评审',
+        condition: 'Hand off to review after coding is complete',
         isMainPath: true,
-        evidenceRefs: [{ sourceId: 'agent:1:agent-md', fieldPath: 'responsibilities', quote: '完成后移交' }],
+        evidenceRefs: [{ sourceId: 'agent:1:agent-md', fieldPath: 'responsibilities', quote: 'Hand off after completion' }],
       },
       {
         id: 'e-review-dev',
         source: 'n-review',
         target: 'n-dev',
         kind: 'REWORK',
-        condition: '评审发现阻塞缺陷',
+        condition: 'Review finds a blocking defect',
         isMainPath: false,
-        evidenceRefs: [{ sourceId: 'agent:2:agent-md', fieldPath: 'responsibilities', quote: '可退回' }],
+        evidenceRefs: [{ sourceId: 'agent:2:agent-md', fieldPath: 'responsibilities', quote: 'Can send back' }],
       },
     ],
     findings: [
       {
         id: 'f-1',
         kind: 'INFORMATION',
-        summary: '评审节点未配置 SDLC',
+        summary: 'The review node has no SDLC configured',
         nodeIds: ['n-review'],
         edgeIds: [],
         evidenceRefs: [],
@@ -101,7 +101,7 @@ const escalationGraph: WorkflowGraph = {
         source: 'n-dev',
         target: 'n-human',
         kind: 'ESCALATION',
-        condition: '超时未响应升级',
+        condition: 'Escalate if no response before the timeout',
         isMainPath: false,
         evidenceRefs: [],
       },
@@ -127,7 +127,7 @@ function useWorkflow(viewBody: unknown) {
   server.use(
     http.get('/api/squads', () => HttpResponse.json({
       success: true, code: '0', message: '', traceId: null,
-      data: { list: [{ id: 40022, name: '交付小队' }], total: 1, pageNum: 1, pageSize: 100 },
+      data: { list: [{ id: 40022, name: 'Delivery squad' }], total: 1, pageNum: 1, pageSize: 100 },
     })),
     http.get('/api/squads/40022/workflow', () => HttpResponse.json({
       success: true, code: '0', message: '', traceId: null, data: viewBody,
@@ -144,9 +144,9 @@ function renderPanel() {
   );
 }
 
-async function selectSquad(label = '选择小队') {
+async function selectSquad(label = 'Select a squad') {
   await userEvent.click(await screen.findByRole('combobox', { name: label }));
-  await userEvent.click(await screen.findByText('交付小队', { selector: '.ant-select-item-option-content' }));
+  await userEvent.click(await screen.findByText('Delivery squad', { selector: '.ant-select-item-option-content' }));
 }
 
 describe('workflowPollInterval', () => {
@@ -174,8 +174,8 @@ describe('SquadWorkflowPanel', () => {
     useWorkflow(view('MISSING'));
     renderPanel();
 
-    expect(await screen.findByText('选择一个小队，查看由成员线上配置推导出的协作图。')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: '选择小队' })).toBeInTheDocument();
+    expect(await screen.findByText('Select a squad to view the collaboration graph derived from its online configuration.')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Select a squad' })).toBeInTheDocument();
   });
 
   it('offers to generate a missing graph and posts the current input hash', async () => {
@@ -192,9 +192,9 @@ describe('SquadWorkflowPanel', () => {
     renderPanel();
     await selectSquad();
 
-    await userEvent.click(await screen.findByRole('button', { name: '生成协作图' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Generate graph' }));
 
-    expect(await screen.findByText('正在分析小队线上配置…')).toBeInTheDocument();
+    expect(await screen.findByText('Analyzing the squad\'s online configuration…')).toBeInTheDocument();
     expect(requestBody).toMatchObject({ expectedInputHash: 'hash-1', retry: false });
   });
 
@@ -205,9 +205,9 @@ describe('SquadWorkflowPanel', () => {
 
     await waitFor(() => expect(renderedNodes()).toEqual(['n-dev', 'n-review']));
     expect(renderedEdges()).toEqual(['e-dev-review']);
-    expect(screen.getByText(/生成于.*2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Generated at.*2026/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('全部路径'));
+    await userEvent.click(screen.getByText('All paths'));
 
     await waitFor(() => expect(renderedNodes()).toHaveLength(3));
     expect(renderedEdges()).toEqual(['e-dev-review', 'e-review-dev']);
@@ -220,10 +220,10 @@ describe('SquadWorkflowPanel', () => {
     await waitFor(() => expect(renderedNodes().length).toBeGreaterThan(0));
 
     expect(document.querySelectorAll('.aw-workflow-detail-panel')).toHaveLength(1);
-    expect(screen.getByText('点击节点或连线查看详情；下方为全部分析发现。')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '连线' })).not.toBeInTheDocument();
-    expect(screen.queryByText('完成后移交')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: '分析发现' })).getByText('评审节点未配置 SDLC')).toBeInTheDocument();
+    expect(screen.getByText('Select a node or edge to inspect it. All analysis findings are listed below.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Edge' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Hand off after completion')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Findings' })).getByText('The review node has no SDLC configured')).toBeInTheDocument();
   });
 
   it('replaces node details with a selected handoff and returns to its source with fresh scroll state', async () => {
@@ -232,45 +232,45 @@ describe('SquadWorkflowPanel', () => {
     await selectSquad();
     await waitFor(() => expect(renderedNodes().length).toBeGreaterThan(0));
 
-    await userEvent.click(screen.getByRole('button', { name: '开发' }));
-    const nodeRegion = await screen.findByRole('region', { name: '节点' });
+    await userEvent.click(screen.getByRole('button', { name: 'Dev' }));
+    const nodeRegion = await screen.findByRole('region', { name: 'Node' });
     expect(document.querySelectorAll('.aw-workflow-detail-panel')).toHaveLength(1);
-    expect(within(nodeRegion).getByText('实现需求并移交评审')).toBeInTheDocument();
-    expect(within(nodeRegion).getByText('提交代码与自测')).toBeInTheDocument();
-    expect(within(nodeRegion).getByText('负责实现')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '连线' })).not.toBeInTheDocument();
-    expect(screen.queryByText('完成后移交')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '返回节点' })).not.toBeInTheDocument();
+    expect(within(nodeRegion).getByText('Implement the requirement and hand off to review')).toBeInTheDocument();
+    expect(within(nodeRegion).getByText('Submit code and self-test')).toBeInTheDocument();
+    expect(within(nodeRegion).getByText('Responsible for implementation')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Edge' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Hand off after completion')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Back to node' })).not.toBeInTheDocument();
     expect(document.querySelector('[data-workflow-edge-label="e-dev-review"]')).toHaveAttribute('aria-pressed', 'false');
     const nodeBody = nodeRegion.querySelector<HTMLElement>('.aw-workflow-detail-body')!;
     nodeBody.scrollTop = 180;
 
-    await userEvent.click(within(nodeRegion).getByRole('button', { name: /移交.*评审/ }));
-    const edgeRegion = await screen.findByRole('region', { name: '连线' });
+    await userEvent.click(within(nodeRegion).getByRole('button', { name: /Handoff.*Review/ }));
+    const edgeRegion = await screen.findByRole('region', { name: 'Edge' });
     expect(document.querySelectorAll('.aw-workflow-detail-panel')).toHaveLength(1);
-    expect(within(edgeRegion).getByText('编码完成后移交评审')).toBeInTheDocument();
-    expect(within(edgeRegion).getByText('移交', { selector: '.ant-tag' })).toBeInTheDocument();
-    expect(within(edgeRegion).getByText('完成后移交')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '节点' })).not.toBeInTheDocument();
-    expect(screen.queryByText('实现需求并移交评审')).not.toBeInTheDocument();
-    expect(screen.queryByText('提交代码与自测')).not.toBeInTheDocument();
-    expect(screen.queryByText('负责实现')).not.toBeInTheDocument();
-    expect(screen.queryByText('负责实现需求')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: '分析发现' })).getByText('评审节点未配置 SDLC')).toBeInTheDocument();
+    expect(within(edgeRegion).getByText('Hand off to review after coding is complete')).toBeInTheDocument();
+    expect(within(edgeRegion).getByText('Handoff', { selector: '.ant-tag' })).toBeInTheDocument();
+    expect(within(edgeRegion).getByText('Hand off after completion')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Node' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Implement the requirement and hand off to review')).not.toBeInTheDocument();
+    expect(screen.queryByText('Submit code and self-test')).not.toBeInTheDocument();
+    expect(screen.queryByText('Responsible for implementation')).not.toBeInTheDocument();
+    expect(screen.queryByText('Responsible for implementing the requirement')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Findings' })).getByText('The review node has no SDLC configured')).toBeInTheDocument();
     const edgeBody = edgeRegion.querySelector<HTMLElement>('.aw-workflow-detail-body')!;
     expect(edgeBody).not.toBe(nodeBody);
     expect(edgeBody.scrollTop).toBe(0);
     edgeBody.scrollTop = 90;
 
-    await userEvent.click(within(edgeRegion).getByRole('button', { name: '返回节点' }));
-    const restoredNodeRegion = await screen.findByRole('region', { name: '节点' });
+    await userEvent.click(within(edgeRegion).getByRole('button', { name: 'Back to node' }));
+    const restoredNodeRegion = await screen.findByRole('region', { name: 'Node' });
     expect(document.querySelectorAll('.aw-workflow-detail-panel')).toHaveLength(1);
-    expect(within(restoredNodeRegion).getByText('实现需求并移交评审')).toBeInTheDocument();
-    expect(within(restoredNodeRegion).getByText('提交代码与自测')).toBeInTheDocument();
-    expect(within(restoredNodeRegion).getByText('负责实现')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '开发' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('region', { name: '连线' })).not.toBeInTheDocument();
-    expect(screen.queryByText('完成后移交')).not.toBeInTheDocument();
+    expect(within(restoredNodeRegion).getByText('Implement the requirement and hand off to review')).toBeInTheDocument();
+    expect(within(restoredNodeRegion).getByText('Submit code and self-test')).toBeInTheDocument();
+    expect(within(restoredNodeRegion).getByText('Responsible for implementation')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dev' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('region', { name: 'Edge' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Hand off after completion')).not.toBeInTheDocument();
     const restoredNodeBody = restoredNodeRegion.querySelector<HTMLElement>('.aw-workflow-detail-body')!;
     expect(restoredNodeBody).not.toBe(nodeBody);
     expect(restoredNodeBody).not.toBe(edgeBody);
@@ -290,12 +290,12 @@ describe('SquadWorkflowPanel', () => {
     expect(entry).toBeInTheDocument();
     await userEvent.click(entry as Element);
 
-    const edgeRegion = await screen.findByRole('region', { name: '连线' });
+    const edgeRegion = await screen.findByRole('region', { name: 'Edge' });
     expect(document.querySelectorAll('.aw-workflow-detail-panel')).toHaveLength(1);
-    expect(within(edgeRegion).getByText('编码完成后移交评审')).toBeInTheDocument();
-    expect(within(edgeRegion).getByText('完成后移交')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '节点' })).not.toBeInTheDocument();
-    expect(screen.queryByText('实现需求并移交评审')).not.toBeInTheDocument();
+    expect(within(edgeRegion).getByText('Hand off to review after coding is complete')).toBeInTheDocument();
+    expect(within(edgeRegion).getByText('Hand off after completion')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Node' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Implement the requirement and hand off to review')).not.toBeInTheDocument();
   });
 
   it('selects the source and target nodes through accessible endpoint buttons', async () => {
@@ -304,24 +304,24 @@ describe('SquadWorkflowPanel', () => {
     await selectSquad();
     await waitFor(() => expect(renderedNodes().length).toBeGreaterThan(0));
 
-    await userEvent.click(screen.getByRole('button', { name: '编码完成后移交评审' }));
-    const edgeRegion = await screen.findByRole('region', { name: '连线' });
-    expect(within(edgeRegion).getByRole('button', { name: '查看节点：开发' })).toHaveTextContent('开发');
-    expect(within(edgeRegion).getByRole('button', { name: '查看节点：评审' })).toHaveTextContent('评审');
-    await userEvent.click(within(edgeRegion).getByRole('button', { name: '查看节点：开发' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hand off to review after coding is complete' }));
+    const edgeRegion = await screen.findByRole('region', { name: 'Edge' });
+    expect(within(edgeRegion).getByRole('button', { name: 'View node: Dev' })).toHaveTextContent('Dev');
+    expect(within(edgeRegion).getByRole('button', { name: 'View node: Review' })).toHaveTextContent('Review');
+    await userEvent.click(within(edgeRegion).getByRole('button', { name: 'View node: Dev' }));
 
-    expect(within(await screen.findByRole('region', { name: '节点' })).getByText('实现需求并移交评审')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '开发' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('region', { name: '连线' })).not.toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Node' })).getByText('Implement the requirement and hand off to review')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dev' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('region', { name: 'Edge' })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '编码完成后移交评审' }));
-    await userEvent.click(within(await screen.findByRole('region', { name: '连线' })).getByRole('button', { name: '查看节点：评审' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hand off to review after coding is complete' }));
+    await userEvent.click(within(await screen.findByRole('region', { name: 'Edge' })).getByRole('button', { name: 'View node: Review' }));
 
-    expect(within(await screen.findByRole('region', { name: '节点' })).getByText('评审代码')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '评审' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: '开发' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('region', { name: '连线' })).not.toBeInTheDocument();
-    expect(screen.queryByText('完成后移交')).not.toBeInTheDocument();
+    expect(within(await screen.findByRole('region', { name: 'Node' })).getByText('Review code')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Dev' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('region', { name: 'Edge' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Hand off after completion')).not.toBeInTheDocument();
     expect(document.querySelectorAll('.aw-workflow-detail-panel')).toHaveLength(1);
   });
 
@@ -336,23 +336,23 @@ describe('SquadWorkflowPanel', () => {
     await selectSquad();
     await waitFor(() => expect(renderedNodes().length).toBeGreaterThan(0));
 
-    await userEvent.click(screen.getByRole('button', { name: '评审' }));
-    const reviewRegion = await screen.findByRole('region', { name: '节点' });
-    expect(within(reviewRegion).getByText('评审代码')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
+    const reviewRegion = await screen.findByRole('region', { name: 'Node' });
+    expect(within(reviewRegion).getByText('Review code')).toBeInTheDocument();
     expect(within(reviewRegion).queryAllByRole('button')).toHaveLength(0);
-    expect(screen.queryByRole('region', { name: '连线' })).not.toBeInTheDocument();
-    expect(screen.queryByText('完成后移交')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Edge' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Hand off after completion')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('全部路径'));
-    await userEvent.click(await screen.findByRole('button', { name: '发布审批' }));
-    const humanRegion = await screen.findByRole('region', { name: '节点' });
-    expect(within(humanRegion).getByText('人工审批发布')).toBeInTheDocument();
-    expect(within(humanRegion).getByText('人工', { selector: '.ant-tag' })).toBeInTheDocument();
+    await userEvent.click(screen.getByText('All paths'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Release approval' }));
+    const humanRegion = await screen.findByRole('region', { name: 'Node' });
+    expect(within(humanRegion).getByText('Human approval of the release')).toBeInTheDocument();
+    expect(within(humanRegion).getByText('Human', { selector: '.ant-tag' })).toBeInTheDocument();
     expect(within(humanRegion).queryAllByRole('button')).toHaveLength(0);
-    expect(screen.getByRole('button', { name: '发布审批' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('region', { name: '连线' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Release approval' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('region', { name: 'Edge' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('.aw-workflow-detail-panel')).toHaveLength(1);
-    expect(within(screen.getByRole('region', { name: '分析发现' })).getByText('评审节点未配置 SDLC')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Findings' })).getByText('The review node has no SDLC configured')).toBeInTheDocument();
   });
 
   it('translates handoff navigation in English without translating user-written node names or evidence', async () => {
@@ -362,23 +362,23 @@ describe('SquadWorkflowPanel', () => {
     await selectSquad('Select a squad');
     await waitFor(() => expect(renderedNodes().length).toBeGreaterThan(0));
 
-    await userEvent.click(screen.getByRole('button', { name: '编码完成后移交评审' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hand off to review after coding is complete' }));
     const edgeRegion = await screen.findByRole('region', { name: 'Edge' });
     expect(within(edgeRegion).getByRole('button', { name: 'Back to node' })).toHaveTextContent('Back to node');
-    expect(within(edgeRegion).getByRole('button', { name: 'View node: 开发' })).toHaveTextContent('开发');
-    expect(within(edgeRegion).getByRole('button', { name: 'View node: 评审' })).toHaveTextContent('评审');
-    expect(within(edgeRegion).getByText('完成后移交')).toBeInTheDocument();
+    expect(within(edgeRegion).getByRole('button', { name: 'View node: Dev' })).toHaveTextContent('Dev');
+    expect(within(edgeRegion).getByRole('button', { name: 'View node: Review' })).toHaveTextContent('Review');
+    expect(within(edgeRegion).getByText('Hand off after completion')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Node' })).not.toBeInTheDocument();
-    await userEvent.click(within(edgeRegion).getByRole('button', { name: 'View node: 开发' }));
-    expect(within(await screen.findByRole('region', { name: 'Node' })).getByText('实现需求并移交评审')).toBeInTheDocument();
+    await userEvent.click(within(edgeRegion).getByRole('button', { name: 'View node: Dev' }));
+    expect(within(await screen.findByRole('region', { name: 'Node' })).getByText('Implement the requirement and hand off to review')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '编码完成后移交评审' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hand off to review after coding is complete' }));
     await userEvent.click(within(await screen.findByRole('region', { name: 'Edge' })).getByRole('button', { name: 'Back to node' }));
-    expect(within(await screen.findByRole('region', { name: 'Node' })).getByText('负责实现')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '开发' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(await screen.findByRole('region', { name: 'Node' })).getByText('Responsible for implementation')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dev' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('region', { name: 'Edge' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('.aw-workflow-detail-panel')).toHaveLength(1);
-    expect(within(screen.getByRole('region', { name: 'Findings' })).getByText('评审节点未配置 SDLC')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Findings' })).getByText('The review node has no SDLC configured')).toBeInTheDocument();
   });
 
   it('reports an empty squad without offering generation', async () => {
@@ -386,8 +386,8 @@ describe('SquadWorkflowPanel', () => {
     renderPanel();
     await selectSquad();
 
-    expect(await screen.findByText('小队暂无可分析的线上成员配置')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '生成协作图' })).not.toBeInTheDocument();
+    expect(await screen.findByText('This squad has no online member configuration to analyze')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Generate graph' })).not.toBeInTheDocument();
   });
 
   it('shows repair progress while the chief fixes a rejected result', async () => {
@@ -395,7 +395,7 @@ describe('SquadWorkflowPanel', () => {
     renderPanel();
     await selectSquad();
 
-    expect(await screen.findByText('结果校验未通过，Chief 正在自动修复…')).toBeInTheDocument();
+    expect(await screen.findByText('Validation failed; the Chief is repairing the result…')).toBeInTheDocument();
   });
 
   it('warns when a ready snapshot carries no graph', async () => {
@@ -403,14 +403,14 @@ describe('SquadWorkflowPanel', () => {
     renderPanel();
     await selectSquad();
 
-    expect(await screen.findByText('协作图中没有可展示的节点')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /刷\s*新/ }).length).toBeGreaterThan(0);
+    expect(await screen.findByText('The graph has no node to display')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Refresh/ }).length).toBeGreaterThan(0);
   });
 
   it('retries a timed-out generation with the retry flag', async () => {
     let requestBody: Record<string, unknown> | null = null;
     useWorkflow(view('FAILED', {
-      error: { code: 'DEADLINE_EXCEEDED', message: '分析超时', retryable: true },
+      error: { code: 'DEADLINE_EXCEEDED', message: 'Generation timed out. Generate again.', retryable: true },
     }));
     server.use(
       http.post('/api/squads/40022/workflow/generations', async ({ request }) => {
@@ -423,23 +423,23 @@ describe('SquadWorkflowPanel', () => {
     renderPanel();
     await selectSquad();
 
-    expect(await screen.findByText('分析超时')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    expect(await screen.findByText('Generation timed out. Generate again.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
 
-    expect(await screen.findByText('正在分析小队线上配置…')).toBeInTheDocument();
+    expect(await screen.findByText('Analyzing the squad\'s online configuration…')).toBeInTheDocument();
     expect(requestBody).toMatchObject({ retry: true });
   });
 
   it('hides retry when the failure is not retryable', async () => {
     useWorkflow(view('FAILED', {
-      error: { code: 'INPUT_TOO_LARGE', message: '配置内容过大', retryable: false },
+      error: { code: 'INPUT_TOO_LARGE', message: 'The squad\'s online configuration is too large to analyze.', retryable: false },
     }));
     renderPanel();
     await selectSquad();
 
-    expect(await screen.findByText('配置内容过大')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /重\s*试/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /刷\s*新/ }).length).toBeGreaterThan(0);
+    expect(await screen.findByText('The squad\'s online configuration is too large to analyze.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Retry/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Refresh/ }).length).toBeGreaterThan(0);
   });
 
   it('switches to the fresh snapshot when the online configuration changed', async () => {
@@ -449,33 +449,33 @@ describe('SquadWorkflowPanel', () => {
     useWorkflow(view('MISSING'));
     server.use(
       http.post('/api/squads/40022/workflow/generations', () => HttpResponse.json({
-        success: false, code: '38003', message: '小队线上配置已变化，请刷新后重试', traceId: null,
+        success: false, code: '38003', message: 'The squad\'s online configuration changed. Refresh and try again.', traceId: null,
         data: view('MISSING', { inputHash: 'hash-2' }),
       })),
     );
     renderPanel();
     await selectSquad();
-    await userEvent.click(await screen.findByRole('button', { name: '生成协作图' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Generate graph' }));
 
-    await waitFor(() => expect(info).toHaveBeenCalledWith('小队线上配置已变化，已切换到最新版本。'));
-    expect(await screen.findByRole('button', { name: '生成协作图' })).toBeInTheDocument();
+    await waitFor(() => expect(info).toHaveBeenCalledWith('The squad\'s online configuration changed; the latest version is now shown.'));
+    expect(await screen.findByRole('button', { name: 'Generate graph' })).toBeInTheDocument();
   });
 
   it('shows a retryable load error', async () => {
     server.use(
       http.get('/api/squads', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { list: [{ id: 40022, name: '交付小队' }], total: 1, pageNum: 1, pageSize: 100 },
+        data: { list: [{ id: 40022, name: 'Delivery squad' }], total: 1, pageNum: 1, pageSize: 100 },
       })),
       http.get('/api/squads/40022/workflow', () => HttpResponse.json({
-        success: false, code: '38004', message: '当前工作空间已有进行中的生成任务', traceId: null, data: null,
+        success: false, code: '38004', message: 'This workspace already has generation tasks in progress', traceId: null, data: null,
       })),
     );
     renderPanel();
     await selectSquad();
 
-    expect(await screen.findByText('当前工作空间已有进行中的生成任务')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /刷\s*新/ }).length).toBeGreaterThan(0);
+    expect(await screen.findByText('This workspace already has generation tasks in progress')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Refresh/ }).length).toBeGreaterThan(0);
   });
 
   it('recovers from a transient load error with the refresh button', async () => {
@@ -483,13 +483,13 @@ describe('SquadWorkflowPanel', () => {
     server.use(
       http.get('/api/squads', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { list: [{ id: 40022, name: '交付小队' }], total: 1, pageNum: 1, pageSize: 100 },
+        data: { list: [{ id: 40022, name: 'Delivery squad' }], total: 1, pageNum: 1, pageSize: 100 },
       })),
       http.get('/api/squads/40022/workflow', () => {
         calls += 1;
         if (calls === 1) {
           return HttpResponse.json({
-            success: false, code: '38004', message: '当前工作空间已有进行中的生成任务', traceId: null, data: null,
+            success: false, code: '38004', message: 'This workspace already has generation tasks in progress', traceId: null, data: null,
           });
         }
         return HttpResponse.json({
@@ -501,18 +501,18 @@ describe('SquadWorkflowPanel', () => {
     renderPanel();
     await selectSquad();
 
-    expect(await screen.findByText('当前工作空间已有进行中的生成任务')).toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole('button', { name: /刷\s*新/ })[0]);
+    expect(await screen.findByText('This workspace already has generation tasks in progress')).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: /Refresh/ })[0]);
 
     await waitFor(() => expect(renderedNodes().length).toBeGreaterThan(0));
-    expect(screen.getByText('交付流程 / DELIVERY WORKFLOW')).toBeInTheDocument();
+    expect(screen.getByText('DELIVERY WORKFLOW')).toBeInTheDocument();
   });
 
   it('resets the view mode and selection when another squad is selected', async () => {
     server.use(
       http.get('/api/squads', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { list: [{ id: 40022, name: '交付小队' }, { id: 40023, name: '另一个小队' }], total: 2, pageNum: 1, pageSize: 100 },
+        data: { list: [{ id: 40022, name: 'Delivery squad' }, { id: 40023, name: 'Another squad' }], total: 2, pageNum: 1, pageSize: 100 },
       })),
       http.get('/api/squads/40022/workflow', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null, data: view('READY', { graph: readyGraph }),
@@ -525,20 +525,20 @@ describe('SquadWorkflowPanel', () => {
     await selectSquad();
     await waitFor(() => expect(renderedNodes().length).toBeGreaterThan(0));
 
-    await userEvent.click(screen.getByText('全部路径'));
+    await userEvent.click(screen.getByText('All paths'));
     await waitFor(() => expect(renderedEdges()).toHaveLength(2));
-    await userEvent.click(screen.getByRole('button', { name: '开发' }));
-    expect(await screen.findByText('实现需求并移交评审')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Dev' }));
+    expect(await screen.findByText('Implement the requirement and hand off to review')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('combobox', { name: '选择小队' }));
-    await userEvent.click(await screen.findByText('另一个小队', { selector: '.ant-select-item-option-content' }));
-    expect(await screen.findByRole('button', { name: '生成协作图' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Select a squad' }));
+    await userEvent.click(await screen.findByText('Another squad', { selector: '.ant-select-item-option-content' }));
+    expect(await screen.findByRole('button', { name: 'Generate graph' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('combobox', { name: '选择小队' }));
-    await userEvent.click(await screen.findByText('交付小队', { selector: '.ant-select-item-option-content' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Select a squad' }));
+    await userEvent.click(await screen.findByText('Delivery squad', { selector: '.ant-select-item-option-content' }));
 
     await waitFor(() => expect(renderedEdges()).toEqual(['e-dev-review']));
-    expect(screen.queryByText('实现需求并移交评审')).not.toBeInTheDocument();
+    expect(screen.queryByText('Implement the requirement and hand off to review')).not.toBeInTheDocument();
   });
 
   it('marks rework red and escalation orange in the edge details', async () => {
@@ -546,13 +546,13 @@ describe('SquadWorkflowPanel', () => {
     renderPanel();
     await selectSquad();
     await waitFor(() => expect(renderedNodes().length).toBeGreaterThan(0));
-    await userEvent.click(screen.getByText('全部路径'));
+    await userEvent.click(screen.getByText('All paths'));
     await waitFor(() => expect(renderedEdges()).toHaveLength(3));
 
     await userEvent.click(document.querySelector('[data-edge-id="e-review-dev"]') as HTMLElement);
-    expect((await screen.findByText('返工', { selector: '.ant-tag' })).closest('.ant-tag')).toHaveClass('ant-tag-red');
+    expect((await screen.findByText('Rework', { selector: '.ant-tag' })).closest('.ant-tag')).toHaveClass('ant-tag-red');
 
     await userEvent.click(document.querySelector('[data-edge-id="e-escalate"]') as HTMLElement);
-    expect((await screen.findByText('升级', { selector: '.ant-tag' })).closest('.ant-tag')).toHaveClass('ant-tag-orange');
+    expect((await screen.findByText('Escalation', { selector: '.ant-tag' })).closest('.ant-tag')).toHaveClass('ant-tag-orange');
   });
 });

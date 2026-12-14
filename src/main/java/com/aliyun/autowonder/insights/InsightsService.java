@@ -76,7 +76,7 @@ public class InsightsService {
             totalCredits = BigDecimal.ZERO;
         }
         cost.setTotalCredits(totalCredits);
-        // Credits 均值分母包含「只有工单绑定对话用量」的工单；Token 指标口径保持不变。
+        // The credits average denominator includes work items that "only have usage from work-item-bound conversations"; the token metric scope stays unchanged.
         int creditUsageWorkitems = insightsDao.countCreditUsageWorkitems(tenantId, since, agentId);
         cost.setAvgCreditsPerTask(creditUsageWorkitems > 0
                 ? totalCredits.divide(BigDecimal.valueOf(creditUsageWorkitems), 2, RoundingMode.HALF_UP)

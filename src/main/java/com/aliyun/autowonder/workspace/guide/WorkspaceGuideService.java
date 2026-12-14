@@ -13,15 +13,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 新空间 Chief 初始化引导。资格来自空间创建时登记的记录，进度按 workspace_id + user_id 隔离，
- * 写入一律带乐观锁版本，迟到的标签页请求不会覆盖新进度。
+ * New-workspace Chief initialization guide. Eligibility comes from the record registered at
+ * workspace creation; progress is isolated by workspace_id + user_id, and every write carries an
+ * optimistic-lock version so a late tab request never overwrites newer progress.
  */
 @Service
 public class WorkspaceGuideService {
 
-    /** 账号级永久关闭偏好；与普通跳过分开保存在用户设置里，跨设备生效。 */
+    /** Account-level permanent dismissal preference; stored in user settings separately from a plain skip, effective across devices. */
     public static final String DISABLE_SETTING_KEY = "workspace_guide.disabled";
-    /** 57450 的空间初始化 Skill；能力以平台技能目录是否已收录为准，不用工单状态猜测。 */
+    /** The workspace initialization Skill from 57450; capability is decided by whether the platform skill catalog already includes it, never guessed from work item status. */
     static final String INITIALIZATION_SKILL_ID = "initialize-autowonder-workspace";
 
     static final int MAX_STAGE = 4;
@@ -39,7 +40,7 @@ public class WorkspaceGuideService {
         this.platformSkillCatalog = platformSkillCatalog;
     }
 
-    /** 空间创建事务提交后为创建者登记资格；重复登记由唯一键吞掉。 */
+    /** Registers eligibility for the creator after the workspace creation transaction commits; duplicate registrations are absorbed by the unique key. */
     public void registerEligibility(long workspaceId, long userId) {
         WorkspaceGuideProgressDO row = new WorkspaceGuideProgressDO();
         row.setWorkspaceId(workspaceId);
@@ -52,7 +53,7 @@ public class WorkspaceGuideService {
         guideDao.insertIfAbsent(row);
     }
 
-    /** 读取资格与进度。只有账号偏好读取失败会转成专属错误码向上抛出，前端据此显示非阻塞重试而不是强制弹窗。 */
+    /** Reads eligibility and progress. Only an account-preference read failure is converted into a dedicated error code and propagated, so the frontend shows a non-blocking retry instead of a forced dialog. */
     public WorkspaceGuideVO get(long workspaceId, long userId) {
         WorkspaceGuideProgressDO row = guideDao.findByWorkspaceAndUser(workspaceId, userId);
         WorkspaceGuideVO vo = new WorkspaceGuideVO();
@@ -72,8 +73,9 @@ public class WorkspaceGuideService {
     }
 
     /**
-     * 推进阶段或子步骤。只允许前进：阶段最多跨一级，子步骤不得回退；
-     * 同一阶段/子步骤允许补写会话与去重标识（发送前预留），也允许在阶段 4 置为 COMPLETED。
+     * Advances a stage or substep. Forward-only: a stage may jump at most one level and substeps
+     * must not regress; the same stage/substep may backfill the conversation and dedup id
+     * (reserved before sending), and stage 4 may be set to COMPLETED.
      */
     @Transactional
     public WorkspaceGuideVO advance(long workspaceId, long userId, UpdateWorkspaceGuideRequest req) {
@@ -120,7 +122,7 @@ public class WorkspaceGuideService {
         return get(workspaceId, userId);
     }
 
-    /** 普通跳过只改当前空间的记录；已跳过时幂等返回，不改动版本。 */
+    /** A plain skip only changes the current workspace's record; when already skipped it returns idempotently without touching the version. */
     @Transactional
     public WorkspaceGuideVO skip(long workspaceId, long userId, SkipWorkspaceGuideRequest req) {
         WorkspaceGuideProgressDO current = requireRow(workspaceId, userId);
@@ -162,8 +164,9 @@ public class WorkspaceGuideService {
     }
 
     /**
-     * 账号偏好读取失败单独归一到一个错误码，前端才能把它和引导表、鉴权、网络失败区分开；
-     * 原始异常作为 cause 保留，诊断信息不丢失。
+     * Account-preference read failures are normalized to a single error code so the frontend can
+     * tell them apart from guide-table, authorization, and network failures; the original
+     * exception is kept as the cause so no diagnostic information is lost.
      */
     private boolean globallyDisabled(long userId) {
         UserSettingVO setting;

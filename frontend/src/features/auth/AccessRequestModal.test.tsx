@@ -11,16 +11,16 @@ import { AccessRequestModal } from './AccessRequestModal';
 
 const terra: WorkspaceListItem = {
   id: 31,
-  name: '星云工坊',
-  description: '多 Agent 研发协作空间',
+  name: 'Nebula Workshop',
+  description: 'Multi-agent R&D collaboration workspace',
   membershipStatus: 'NOT_MEMBER',
   accessLevel: null,
 };
 
 const nebula: WorkspaceListItem = {
   id: 42,
-  name: '云效集成平台',
-  description: '连接 Aone 工单与执行器集群',
+  name: 'Yunxiao Integration Platform',
+  description: 'Connects Aone work items and executor clusters',
   membershipStatus: 'NOT_MEMBER',
   accessLevel: null,
 };
@@ -55,16 +55,16 @@ describe('AccessRequestModal', () => {
     renderModal(null);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByText(/申请加入/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Request to join/)).not.toBeInTheDocument();
   });
 
   it('shows the workspace name in the title and defaults to READ_ONLY', async () => {
     renderModal(terra);
 
-    expect(await screen.findByText('申请加入「星云工坊」')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /只读者/ })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /读写者/ })).not.toBeChecked();
-    expect(screen.getByRole('radio', { name: /管理员/ })).not.toBeChecked();
+    expect(await screen.findByText('Request to join Nebula Workshop')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Viewer/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Collaborator/ })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /Administrator/ })).not.toBeChecked();
   });
 
   it('submits the selected level and closes on success', async () => {
@@ -84,14 +84,14 @@ describe('AccessRequestModal', () => {
 
     renderModal(terra, onClose);
 
-    await user.click(await screen.findByRole('radio', { name: /读写者/ }));
-    await user.click(screen.getByRole('button', { name: /提交申请/ }));
+    await user.click(await screen.findByRole('radio', { name: /Collaborator/ }));
+    await user.click(screen.getByRole('button', { name: /Submit request/ }));
 
     await waitFor(() => {
       expect(submittedBody).toEqual({ requestedLevel: 'READ_WRITE' });
     });
     expect(submittedUrl).toBe('/api/workspaces/31/access-requests');
-    expect(await screen.findByText(/等待管理员审批/)).toBeInTheDocument();
+    expect(await screen.findByText(/Wait for an administrator to review it/)).toBeInTheDocument();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
@@ -103,7 +103,7 @@ describe('AccessRequestModal', () => {
         {
           success: false,
           code: '12012',
-          message: '已有待审批的申请',
+          message: 'An access request is already pending',
           data: null,
           traceId: 'trace-12012',
         },
@@ -113,10 +113,10 @@ describe('AccessRequestModal', () => {
 
     renderModal(terra, onClose);
 
-    await user.click(await screen.findByRole('button', { name: /提交申请/ }));
+    await user.click(await screen.findByRole('button', { name: /Submit request/ }));
 
-    expect(await screen.findByText('已有待审批的申请')).toBeInTheDocument();
-    expect(screen.getByText('申请加入「星云工坊」')).toBeInTheDocument();
+    expect(await screen.findByText('An access request is already pending')).toBeInTheDocument();
+    expect(screen.getByText('Request to join Nebula Workshop')).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -129,12 +129,12 @@ describe('AccessRequestModal', () => {
 
     renderModal(terra, onClose);
 
-    await user.click(await screen.findByRole('button', { name: /提交申请/ }));
+    await user.click(await screen.findByRole('button', { name: /Submit request/ }));
 
     // The axios interceptor wraps transport failures as ApiError('10000', 'Network Error'),
     // so the modal surfaces that message and stays open for a retry.
     expect(await screen.findByText('Network Error')).toBeInTheDocument();
-    expect(screen.getByText('申请加入「星云工坊」')).toBeInTheDocument();
+    expect(screen.getByText('Request to join Nebula Workshop')).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -142,17 +142,17 @@ describe('AccessRequestModal', () => {
     const user = userEvent.setup();
     const { rerender } = renderModal(terra);
 
-    await user.click(await screen.findByRole('radio', { name: /管理员/ }));
-    expect(screen.getByRole('radio', { name: /管理员/ })).toBeChecked();
+    await user.click(await screen.findByRole('radio', { name: /Administrator/ }));
+    expect(screen.getByRole('radio', { name: /Administrator/ })).toBeChecked();
 
     rerender(null);
     rerender(nebula);
 
-    expect(await screen.findByText('申请加入「云效集成平台」')).toBeInTheDocument();
+    expect(await screen.findByText('Request to join Yunxiao Integration Platform')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByRole('radio', { name: /只读者/ })).toBeChecked();
+      expect(screen.getByRole('radio', { name: /Viewer/ })).toBeChecked();
     });
-    expect(screen.getByRole('radio', { name: /管理员/ })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /Administrator/ })).not.toBeChecked();
   });
 
   it('submits READ_ONLY after a reset rather than the previously chosen level', async () => {
@@ -168,11 +168,11 @@ describe('AccessRequestModal', () => {
     );
     const { rerender } = renderModal(terra);
 
-    await user.click(await screen.findByRole('radio', { name: /管理员/ }));
+    await user.click(await screen.findByRole('radio', { name: /Administrator/ }));
     rerender(null);
     rerender(nebula);
-    await screen.findByText('申请加入「云效集成平台」');
-    await user.click(screen.getByRole('button', { name: /提交申请/ }));
+    await screen.findByText('Request to join Yunxiao Integration Platform');
+    await user.click(screen.getByRole('button', { name: /Submit request/ }));
 
     await waitFor(() => {
       expect(submittedBody).toEqual({ requestedLevel: 'READ_ONLY' });
@@ -182,10 +182,10 @@ describe('AccessRequestModal', () => {
   it('describes what each access level allows', async () => {
     renderModal(terra);
 
-    expect(await screen.findByRole('radio', { name: /只读者/ })).toBeInTheDocument();
-    expect(screen.getByText(/可查看工作空间内的信息/)).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /读写者/ })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /管理员/ })).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /Viewer/ })).toBeInTheDocument();
+    expect(screen.getByText(/View work items, agents, and executions/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Collaborator/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Administrator/ })).toBeInTheDocument();
   });
 
   it('closes without submitting when cancelled', async () => {
@@ -193,8 +193,8 @@ describe('AccessRequestModal', () => {
     const onClose = vi.fn();
     renderModal(terra, onClose);
 
-    // antd injects a space between two CJK characters in button labels.
-    await user.click(await screen.findByRole('button', { name: /取\s*消/ }));
+    // antd's autoInsertSpace only inserts a space between two CJK characters; the label is now the English "Cancel", so match it directly.
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(onClose).toHaveBeenCalled();
   });

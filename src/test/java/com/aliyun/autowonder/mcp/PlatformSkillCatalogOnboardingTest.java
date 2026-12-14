@@ -22,7 +22,7 @@ class PlatformSkillCatalogOnboardingTest {
     @Test
     void onboardingSkillListsEveryContractTool() {
         PlatformSkillVO skill = catalog.get(PlatformSkillCatalog.ONBOARDING_SKILL_ID);
-        assertEquals("AutoWonder 工作空间初始化", skill.getName());
+        assertEquals("AutoWonder Workspace Initialization", skill.getName());
         JSONArray tools = JSON.parseObject(skill.getInstallSpec()).getJSONArray("tools");
         Set<String> names = new LinkedHashSet<>();
         tools.forEach(tool -> names.add(String.valueOf(tool)));

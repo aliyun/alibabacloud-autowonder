@@ -3,10 +3,11 @@ package com.aliyun.autowonder.common.i18n;
 import java.util.Set;
 
 /**
- * 系统播种/预置文案的有限展示键注册表。
+ * Finite display-key registry for system-seeded/preset copy.
  *
- * <p>只有系统播种与预置写入路径可以使用这些键；用户自定义名称、说明不携带来源键，前端按原文展示。
- * 前端只接受此处声明的键，未知键安全回退原文，禁止把任意服务端字符串当作翻译键。</p>
+ * <p>Only system seeding and preset write paths may use these keys; user-defined names and descriptions carry no
+ * source key and are displayed verbatim by the frontend. The frontend only accepts keys declared here; unknown keys
+ * safely fall back to the original text, and arbitrary server strings must never be treated as translation keys.</p>
  */
 public final class SystemLabelKeys {
     public static final String STATUS_TEMPLATE_REQ = "statusTemplate.REQ";

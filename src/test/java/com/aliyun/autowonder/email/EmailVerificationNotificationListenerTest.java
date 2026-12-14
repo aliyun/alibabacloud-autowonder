@@ -100,7 +100,7 @@ class EmailVerificationNotificationListenerTest {
 
         listener.replay(9L);
 
-        // 重放保留去重行（不删除历史），仍向当前未验证用户重发并覆盖本次计数。
+        // Replay keeps the dedupe row (history is not deleted), still resends to currently unverified users and overwrites this run's counts.
         verify(noticeDao).updateCounts(9L, 1, 0);
         verify(notifyService).notify(any());
     }

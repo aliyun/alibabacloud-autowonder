@@ -8,6 +8,6 @@ import lombok.Setter;
 public class UpdateIdpRequest {
     private String name;
     private String description;
-    /** null 表示保持现状。 */
+    /** null means keep the status quo. */
     private Integer enabled;
 }

@@ -146,7 +146,7 @@ describe('buildPackageTree', () => {
   });
 
   it('drops a file entry whose path collides with a directory key', () => {
-    // 退化包里 a 与 a/b 并存：antd Tree 不允许重复 key，冲突的叶子必须让位给目录
+    // Degenerate package where a and a/b coexist: antd Tree forbids duplicate keys, so the conflicting leaf must yield to the directory
     const tree = buildPackageTree([entry('a', 'TEXT', 10), entry('a/b.md', 'TEXT', 10)]);
 
     expect(tree).toHaveLength(1);
@@ -175,6 +175,6 @@ describe('skillPackage current language', () => {
     expect(buildPackageTree([entry('原始文件.md', 'TEXT', 1024)])[0]).toEqual({ title: '原始文件.md  1.0 KB', key: '原始文件.md', isLeaf: true });
     expect(formatBytes(1023)).toBe('1,023 B');
     await i18n.changeLanguage('zh-CN');
-    await expect(buildDirectoryZip([])).rejects.toThrow('请选择文件夹，最多 500 个文件，总大小不超过 100 MB');
+    await expect(buildDirectoryZip([])).rejects.toThrow('Select a folder with up to 500 files and a total size no larger than 100 MB');
   });
 });

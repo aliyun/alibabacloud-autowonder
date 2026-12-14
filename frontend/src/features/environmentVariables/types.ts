@@ -3,7 +3,7 @@ export interface EnvironmentVariable {
   name: string;
   value: '**';
   description: string | null;
-  /** 预置说明展示键；用户编辑说明或改名后为 null。 */
+  /** Display key of the preset description; null once the user edits the description or renames the variable. */
   descriptionLabelKey?: string | null;
   gmtCreate: string;
   gmtModified: string;
@@ -16,7 +16,7 @@ export interface CreateEnvironmentVariableInput {
   name: string;
   value: string;
   description?: string;
-  /** 选中的预置键；服务端有限注册表校验后才记录说明来源。 */
+  /** Selected preset key; the description source is recorded only after the server validates it against the finite registry. */
   presetKey?: 'qoder' | 'qodercn';
 }
 

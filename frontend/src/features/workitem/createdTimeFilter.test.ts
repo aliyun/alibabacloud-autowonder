@@ -28,7 +28,7 @@ describe('createdTimeFilter', () => {
 
     expect(query.createdFrom).toBe(localDayStart('2026-10-01'));
     expect(query.createdTo).toBe(localNextDayStart('2026-10-10'));
-    // 结束日全天都在区间内：排他上界必须晚于结束日当天起点
+    // The whole end day is inside the range: the exclusive upper bound must be later than the start of the end day
     expect(new Date(query.createdTo!).getTime()).toBeGreaterThan(new Date(localDayStart('2026-10-10')).getTime());
   });
 

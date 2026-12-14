@@ -47,7 +47,7 @@ class WorkitemClarificationConversationControllerCommandsTest {
         AutoWonderContext.destroy();
     }
 
-    /** 打开会话触发命令探针：先校验会话归属，再转调 commandsService.refresh。 */
+    /** Opening a conversation triggers the commands probe: validate conversation ownership first, then delegate to commandsService.refresh. */
     @Test
     void refreshCommandsVerifiesOwnershipThenDelegates() {
         Result<Void> result = controller.refreshCommands(100L, 42L);
@@ -59,7 +59,7 @@ class WorkitemClarificationConversationControllerCommandsTest {
         assertNull(result.getData());
     }
 
-    /** 不属于该工单的会话必须在触发探针之前就被拒掉，别给别人的会话拉起探针。 */
+    /** A conversation that does not belong to this work item must be rejected before triggering the probe; never launch probes for someone else's conversation. */
     @Test
     void refreshCommandsRejectsConversationFromAnotherWorkitem() {
         doThrow(new IllegalArgumentException("conversation does not belong to this workitem"))
@@ -71,8 +71,9 @@ class WorkitemClarificationConversationControllerCommandsTest {
     }
 
     /**
-     * 探针只读取能力、不改会话数据，因此继承类级 READ_ONLY：
-     * 方法上不得再挂 READ_WRITE，否则只读成员打不开命令列表。
+     * The probe only reads capabilities and does not change conversation data, so it inherits the
+     * class-level READ_ONLY: the method must not carry READ_WRITE, otherwise read-only members could
+     * not open the command list.
      */
     @Test
     void refreshCommandsInheritsReadOnlyAccessAndUsesSlashPath() throws NoSuchMethodException {

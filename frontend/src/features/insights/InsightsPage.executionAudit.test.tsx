@@ -56,7 +56,7 @@ function stubInsights() {
       requests.metrics.push(new URL(request.url).search);
       return ok(metricsPayload);
     }),
-    http.get('/api/insights/workers', () => ok([{ id: 12, name: '验收数字员工' }])),
+    http.get('/api/insights/workers', () => ok([{ id: 12, name: 'Acceptance agent' }])),
     http.get('/api/insights/audit', ({ request }) => {
       requests.audit.push(new URL(request.url).search);
       return ok({ items: [], total: 0 });
@@ -67,7 +67,7 @@ function stubInsights() {
 function renderInsights() {
   const router = createMemoryRouter([
     { path: '/insights', element: <InsightsPage /> },
-    { path: '/audit-logs', element: <div>审计日志落点</div> },
+    { path: '/audit-logs', element: <div>Audit logs landing</div> },
   ], { initialEntries: ['/insights'] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
@@ -90,7 +90,7 @@ describe('InsightsPage execution audit handoff', () => {
 
     const router = renderInsights();
 
-    expect(await screen.findByText('审计日志落点')).toBeInTheDocument();
+    expect(await screen.findByText('Audit logs landing')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/audit-logs');
     const params = new URLSearchParams(router.state.location.search);
     expect(params.get('actorType')).toBe('AGENT');
@@ -98,8 +98,8 @@ describe('InsightsPage execution audit handoff', () => {
     expect(params.get('riskLevel')).toBe('high');
     expect(params.get('endTime')).toBe(new Date(`${dayjs().format('YYYY-MM-DD')}T23:59:59.999+08:00`).toISOString());
     expect(params.get('startTime')).toBe(new Date(`${dayjs().subtract(6, 'day').format('YYYY-MM-DD')}T00:00:00+08:00`).toISOString());
-    // 重定向优先于默认 tab 渲染，页面不得先渲染洞察内容再跳转。
-    expect(screen.queryByText('数据洞察')).toBeNull();
+    // The redirect takes priority over rendering the default tab; the page must not render insights content before navigating.
+    expect(screen.queryByText('Insights')).toBeNull();
   });
 
   it('redirects without fetching hidden audit and metrics summaries', async () => {
@@ -107,7 +107,7 @@ describe('InsightsPage execution audit handoff', () => {
 
     renderInsights();
 
-    expect(await screen.findByText('审计日志落点')).toBeInTheDocument();
+    expect(await screen.findByText('Audit logs landing')).toBeInTheDocument();
     expect(requests.audit).toHaveLength(0);
     expect(requests.metrics).toHaveLength(0);
   });
@@ -117,7 +117,7 @@ describe('InsightsPage execution audit handoff', () => {
 
     const router = renderInsights();
 
-    expect(await screen.findByText('审计日志落点')).toBeInTheDocument();
+    expect(await screen.findByText('Audit logs landing')).toBeInTheDocument();
     const params = new URLSearchParams(router.state.location.search);
     expect(params.get('actorType')).toBeNull();
     expect(params.get('actorId')).toBeNull();
@@ -133,7 +133,7 @@ describe('InsightsPage execution audit handoff', () => {
 
     const router = renderInsights();
 
-    expect(await screen.findByText('审计日志落点')).toBeInTheDocument();
+    expect(await screen.findByText('Audit logs landing')).toBeInTheDocument();
     const params = new URLSearchParams(router.state.location.search);
     expect(params.get('actorId')).toBe('12');
     expect(params.get('riskLevel')).toBeNull();
@@ -144,12 +144,12 @@ describe('InsightsPage execution audit handoff', () => {
 
     const router = renderInsights();
 
-    expect(await screen.findByText('数据洞察')).toBeInTheDocument();
-    expect(screen.queryByText('执行审计')).toBeNull();
-    for (const label of ['实时看板', '人机协作', '工单交付', '阶段耗时']) {
+    expect(await screen.findByText('Insights')).toBeInTheDocument();
+    expect(screen.queryByText('Execution audit')).toBeNull();
+    for (const label of ['Realtime dashboard', 'Human–Agent participation', 'Work item delivery', 'Stage duration']) {
       expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
     }
-    expect(screen.queryByRole('tab', { name: '需求交付' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Requirement delivery' })).toBeNull();
     expect(router.state.location.pathname).toBe('/insights');
   });
 
@@ -159,7 +159,7 @@ describe('InsightsPage execution audit handoff', () => {
 
     const router = renderInsights();
 
-    expect(await screen.findByText('数据洞察')).toBeInTheDocument();
+    expect(await screen.findByText('Insights')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/insights');
     expect(window.localStorage.getItem('aw:insights:v1:anonymous:none:audit.worker')).toBe('12');
   });

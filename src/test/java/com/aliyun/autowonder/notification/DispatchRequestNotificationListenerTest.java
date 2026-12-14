@@ -42,22 +42,22 @@ class DispatchRequestNotificationListenerTest {
         var notifications = new NotifyService(dao, mock(NotifyPrefDao.class), List.of(channel));
         var listener = new DispatchRequestNotificationListener(notifications);
         for (String kind : List.of("APPROVAL", "INPUT")) {
-            listener.onCreated(new HumanRequestCreated(1, 10, 7, "测试工单", kind,
-                    "编写验收摘要并等待批准", "请选择环境", null, List.of(9L, 10L)));
+            listener.onCreated(new HumanRequestCreated(1, 10, 7, "Test work item", kind,
+                    "Write the acceptance summary and wait for approval", "Please select an environment", null, List.of(9L, 10L)));
         }
         var rows = ArgumentCaptor.forClass(NotificationDO.class);
         verify(dao, times(4)).insert(rows.capture());
         assertEquals(List.of(9L, 10L, 9L, 10L), rows.getAllValues().stream().map(NotificationDO::getRecipientId).toList());
-        assertTrue(rows.getAllValues().stream().allMatch(n -> n.getTitle().contains("编写验收摘要并等待批准") && "UNREAD".equals(n.getStatus())));
+        assertTrue(rows.getAllValues().stream().allMatch(n -> n.getTitle().contains("Write the acceptance summary and wait for approval") && "UNREAD".equals(n.getStatus())));
         var queued = ArgumentCaptor.forClass(ImNotificationTask.class);
         verify(queue, times(4)).enqueue(queued.capture());
         for (var task : queued.getAllValues()) {
-            assertTrue(task.notificationTitle().contains("编写验收摘要并等待批准"));
-            assertTrue(task.notificationContent().contains("测试工单"));
+            assertTrue(task.notificationTitle().contains("Write the acceptance summary and wait for approval"));
+            assertTrue(task.notificationContent().contains("Test work item"));
             assertEquals("https://test.example/workitems/10?workspaceId=1", task.notificationLink());
             String markdown = new ImNotificationFormatter().formatSystemNotification(task);
-            assertTrue(markdown.contains("编写验收摘要并等待批准"));
-            assertTrue(markdown.contains("测试工单"));
+            assertTrue(markdown.contains("Write the acceptance summary and wait for approval"));
+            assertTrue(markdown.contains("Test work item"));
             assertTrue(markdown.contains("/workitems/10?workspaceId=1"));
         }
     }
@@ -105,9 +105,12 @@ class DispatchRequestNotificationListenerTest {
         assertEquals("Work item: " + title + "\nStep: " + step + "\n" + (approval
                 ? "This step is complete. Review the artifacts, then approve to continue or request changes with a note."
                 : question), english.getContent());
-        assertEquals((approval ? "待审批：" : "待回答：") + step, chinese.getTitle());
-        assertEquals("工单「" + title + "」\n步骤「" + step + "」\n" + (approval
-                ? "本步骤已完成，请检查产物后批准继续，或填写意见要求修改。" : question), chinese.getContent());
+        // zh-CN resources now mirror the en-US English text, so both recipients render the same English;
+        // the locale-resolution mechanics and the raw-content passthrough stay unchanged.
+        assertEquals((approval ? "Approval required: " : "Answer required: ") + step, chinese.getTitle());
+        assertEquals("Work item: " + title + "\nStep: " + step + "\n" + (approval
+                ? "This step is complete. Review the artifacts, then approve to continue or request changes with a note."
+                : question), chinese.getContent());
         ArgumentCaptor<Map<String, String>> fields = ArgumentCaptor.forClass(Map.class);
         verify(redis, times(2)).xadd(anyString(), fields.capture(), anyLong());
         var mapper = new ObjectMapper();

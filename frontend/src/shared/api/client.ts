@@ -13,7 +13,7 @@ import { migrateAuthState } from '@/shared/auth/store';
 
 declare module 'axios' {
   export interface AxiosRequestConfig {
-    /** 定时轮询/自动刷新请求：即使页面活跃也不得顺延会话。 */
+    /** Scheduled polling/auto-refresh requests: must never extend the session even when the page is active. */
     backgroundActivity?: boolean;
   }
 }
@@ -61,7 +61,7 @@ async function synchronizeWorkspaceAfterFailure(code: string, config?: InternalA
   }
 }
 
-/** 前台用户操作触发的续期可顺延会话；后台轮询与自动重连只换发访问令牌。 */
+/** Refreshes triggered by foreground user actions may extend the session; background polling and auto-reconnect only reissue the access token. */
 export type RefreshTrigger = 'user' | 'background';
 
 let refreshPromise: Promise<string | null> | null = null;
@@ -190,8 +190,8 @@ function refreshAccessToken(trigger: RefreshTrigger): Promise<string | null> {
   if (trigger === 'background' || refreshTrigger === 'user') {
     return refreshPromise;
   }
-  // 前台请求加入正在进行的后台续期：后台续期不会顺延，必须在前台合并请求上补一次前台续期，
-  // 否则后台来源会吞掉本次本应发生的会话顺延机会。
+  // A foreground request joins an in-flight background refresh: background refreshes never extend the session,
+  // so a foreground refresh must be appended to the merged request, or the background origin swallows this session-extension opportunity.
   const inFlight = refreshPromise;
   const promoted = inFlight.then((token) => {
     if (token === null) return null;
@@ -244,8 +244,8 @@ useAuthStore.subscribe((state) => {
 });
 
 /**
- * 续期来源：显式后台优先；否则只有「页面可见 + 最近有真实交互」才算前台。
- * 隐藏标签页或闲置页面上的定时轮询缺省按后台处理，不顺延会话。
+ * Refresh origin: explicit background wins; otherwise only "page visible + recent real interaction" counts as foreground.
+ * Scheduled polling on hidden or idle tabs defaults to background and never extends the session.
  */
 function refreshTriggerFor(config: InternalAxiosRequestConfig): RefreshTrigger {
   if (config.backgroundActivity === true) return 'background';
@@ -267,8 +267,8 @@ function redirectToLogin(): void {
   }
 }
 
-// 邮箱验证门禁：普通会话被服务端拒绝后必须重新登录取得 15 分钟受限凭证，
-// 不能把受限凭证或旧会话当作可用会话继续调用业务接口。
+// Email verification gate: once a normal session is rejected by the server, the user must log in again to obtain a 15-minute restricted credential;
+// neither the restricted credential nor the old session may be treated as a usable session for further business API calls.
 function requireEmailVerification(): void {
   useAuthStore.getState().clearSession();
   if (typeof window === 'undefined') return;
@@ -416,8 +416,8 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
   const snapshot = useAuthStore.getState();
   requestContexts.set(config, { workspaceId: snapshot.currentWorkspace?.id, refreshToken: snapshot.refreshToken, accessToken: snapshot.accessToken });
   const token = snapshot.accessToken;
-  // 显式 Authorization 仅在受限验证凭证（awev_）时优先保留；普通会话仍以当前令牌覆盖，
-  // 否则 401 重试会带着旧令牌重放。
+  // An explicit Authorization header is preserved only for restricted verification credentials (awev_); normal sessions are still overwritten with the current token,
+  // otherwise a 401 retry would replay with the stale token.
   const explicitAuth = config.headers.Authorization;
   const restrictedAuth = typeof explicitAuth === 'string' && explicitAuth.startsWith('Bearer awev');
   if (token && !restrictedAuth) {

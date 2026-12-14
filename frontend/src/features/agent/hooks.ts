@@ -7,7 +7,7 @@ import { listWorkitems } from '@/features/workitem/api';
 
 import { useAuthStore } from '@/shared/auth/store';
 
-/** 审核角标与审核列表是两份独立缓存，键在此统一定义，避免两处漂移后再次出现不一致 */
+/** The review badge and the review list are two independent caches; their keys are defined here in one place so drift between the two cannot cause inconsistency again */
 export const PENDING_REVIEW_COUNT_QUERY_KEY = ['agents', 'reviews', 'count'] as const;
 export const PENDING_REVIEWS_QUERY_KEY = ['pendingReviews'] as const;
 
@@ -306,16 +306,16 @@ export function usePendingReviews() {
     refetchOnWindowFocus: true,
   });
 
-  // 只订阅角标缓存、不额外发请求（角标查询由侧栏常驻维护）；
-  // 需要 disabled 观察者才能在角标轮询/聚焦刷新后感知新值。
+  // Only subscribes to the badge cache without issuing extra requests (the badge query is maintained by the persistent sidebar);
+  // a disabled observer is needed to pick up new values after badge polling/focus refetches.
   const { data: pendingCount } = useQuery({
     queryKey: PENDING_REVIEW_COUNT_QUERY_KEY,
     queryFn: api.getPendingReviewCount,
     enabled: false,
   });
 
-  // 列表刷新后若与角标缓存不一致，让角标重取服务端真值。
-  // 反向联动见下方 effect：两处都只在双方数据都已缓存且仍不一致时触发失效，避免请求环。
+  // If the refreshed list disagrees with the badge cache, make the badge refetch the server truth.
+  // The reverse linkage is in the effect below: both sides invalidate only when both datasets are already cached and still disagree, avoiding request loops.
   const pendingList = query.data;
   useEffect(() => {
     if (!pendingList) return;
@@ -325,8 +325,8 @@ export function usePendingReviews() {
     }
   }, [pendingList, queryClient]);
 
-  // 角标轮询/聚焦刷新后若与已缓存的列表长度不一致，让列表重取服务端真值。
-  // 只响应角标值的实际变化（首次值与相同值不触发）；联动只存在于审核页内，天然单实例。
+  // If badge polling/focus refetches disagree with the cached list length, make the list refetch the server truth.
+  // Only reacts to actual changes of the badge value (the first value and identical values do not trigger); the linkage exists only inside the review page, naturally a single instance.
   const lastObservedCount = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (typeof pendingCount !== 'number') return;

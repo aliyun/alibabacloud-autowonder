@@ -307,7 +307,7 @@ public class MemoryService {
             audit.setMemoryId(id);
             audit.setReviewerId(userId);
             audit.setDecision("SCOPE_CHANGE");
-            audit.setComment("范围变更: " + m.getScope() + "(" + m.getOwnerRef() + ") -> "
+            audit.setComment("Scope change: " + m.getScope() + "(" + m.getOwnerRef() + ") -> "
                     + requestedScope + "(" + requestedOwnerRef + ")");
             memoryReviewDao.insert(audit);
             if (memoryDistributionService != null) {
@@ -338,13 +338,13 @@ public class MemoryService {
         audit.setMemoryId(id);
         audit.setReviewerId(userId);
         audit.setDecision("DELETE");
-        audit.setComment("软删除记忆并移除员工绑定；历史执行快照保持不变");
+        audit.setComment("Soft-deleted the memory and removed agent bindings; historical execution snapshots remain unchanged");
         memoryReviewDao.insert(audit);
     }
 
     private void requireUnmigrated(long tenantId, long memoryId) {
         if (memoryDao.isMigrated(tenantId, memoryId)) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "memory.legacy.migrated", null, "该记忆已迁移，请在记忆页面维护正文和索引");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "memory.legacy.migrated", null, "This memory has been migrated. Maintain its body and index on the Memory page.");
         }
     }
 
@@ -355,7 +355,7 @@ public class MemoryService {
             throw new BizException(ErrorCode.MEMORY_NOT_FOUND);
         }
         if (!"ADOPT".equals(req.getDecision()) && !"REJECT".equals(req.getDecision())) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "memory.legacy.decision", null, "decision 必须为 ADOPT 或 REJECT");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "memory.legacy.decision", null, "Decision must be ADOPT or REJECT");
         }
         if (!"PENDING".equals(m.getStatus())) {
             throw new BizException(ErrorCode.MEMORY_NOT_PENDING);

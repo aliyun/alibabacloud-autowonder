@@ -30,7 +30,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/squads")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看小队", actionKey = "access.action.view_squads")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "view Squads", actionKey = "access.action.view_squads")
 public class SquadController {
 
     private final SquadService squadService;
@@ -42,7 +42,7 @@ public class SquadController {
     }
 
     @PostMapping
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "创建小队", actionKey = "access.action.create_a_squad")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "create a Squad", actionKey = "access.action.create_a_squad")
     public Result<SquadVO> create(@RequestBody CreateSquadRequest req) {
         return Result.ok(squadService.create(req, currentWorkspaceId(), currentUserId()));
     }
@@ -60,13 +60,13 @@ public class SquadController {
     }
 
     @PutMapping("/{id}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "更新小队", actionKey = "access.action.update_a_squad")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "update a Squad", actionKey = "access.action.update_a_squad")
     public Result<SquadVO> update(@PathVariable("id") Long id, @RequestBody UpdateSquadRequest req) {
         return Result.ok(squadService.update(id, req, currentWorkspaceId(), currentUserId()));
     }
 
     @DeleteMapping("/{id}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "删除小队", actionKey = "access.action.delete_a_squad")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "delete a Squad", actionKey = "access.action.delete_a_squad")
     public Result<Void> delete(@PathVariable("id") Long id) {
         squadService.delete(id, currentWorkspaceId(), currentUserId());
         return Result.ok(null);
@@ -78,14 +78,14 @@ public class SquadController {
     }
 
     @PostMapping("/{id}/members")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "添加小队成员", actionKey = "access.action.add_a_squad_member")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "add a Squad member", actionKey = "access.action.add_a_squad_member")
     public Result<Void> addMembers(@PathVariable("id") Long id, @RequestBody AddMembersRequest req) {
         squadService.addMembers(id, req.getAgentIds(), currentWorkspaceId());
         return Result.ok(null);
     }
 
     @DeleteMapping("/{id}/members/{agentId}")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "移除小队成员", actionKey = "access.action.remove_a_squad_member")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "remove a Squad member", actionKey = "access.action.remove_a_squad_member")
     public Result<Void> removeMember(@PathVariable("id") Long id, @PathVariable("agentId") Long agentId) {
         squadService.removeMember(id, agentId, currentWorkspaceId());
         return Result.ok(null);
@@ -106,7 +106,7 @@ public class SquadController {
     }
 
     @PostMapping("/{id}/copy")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "复制小队到工作空间", actionKey = "access.action.copy_a_squad")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "copy a Squad to workspaces", actionKey = "access.action.copy_a_squad")
     public Result<CopySquadResultVO> copy(@PathVariable("id") Long id, @RequestBody CopySquadRequest req) {
         return Result.ok(squadCopyService.copySquad(id, currentWorkspaceId(), currentUserId(), req));
     }

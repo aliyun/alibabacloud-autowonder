@@ -15,7 +15,7 @@ class PlatformSkillCatalogOptimizerTest {
         var config = JSON.parseObject(skill.getInstallSpec());
         String body = config.getString("instructions");
         for (String path : List.of("SKILL.md", "references/collect.md", "references/analyze.md", "references/report-and-apply.md"))
-            assertTrue(body.contains("## 内嵌文档：" + path), path);
+            assertTrue(body.contains("## Embedded document: " + path), path);
         var custom = Map.<String, Object>of("id", 71L, "name", "team-custom", "type", "SKILL",
                 "config", Map.of("instructions", "retain this"));
         var resolved = new ChiefEffectiveConfigResolver(catalog).resolve(List.of(custom));

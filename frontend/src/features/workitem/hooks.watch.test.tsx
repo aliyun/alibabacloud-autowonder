@@ -11,14 +11,14 @@ function ok(data: unknown) {
   return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data });
 }
 
-// 用非鉴权类错误码，避免触发 client 的 workspace 重新同步逻辑
+// Use a non-auth error code to avoid triggering the client's workspace re-sync logic
 function fail(errorMessage: string, code = '10500') {
   return HttpResponse.json({ success: false, code, message: errorMessage, traceId: null, data: null });
 }
 
-// useToggleWatch 是列表页与详情页共用的关注入口逻辑：
-// 这里直接跑真实 hook（不 mock api），覆盖「关注/取消」的 HTTP 方法分流、
-// 成功后的 toast 与三处缓存失效、失败时的两种文案分支。
+// useToggleWatch is the watch entry logic shared by the list and detail pages:
+// here we run the real hook (no api mock), covering the watch/unwatch HTTP method split,
+// the success toast and three cache invalidations, and the two failure copy branches.
 describe('useToggleWatch', () => {
   let queryClient: QueryClient;
 
@@ -33,7 +33,7 @@ describe('useToggleWatch', () => {
     vi.restoreAllMocks();
   });
 
-  it('未关注态发起 POST /watch（关注）', async () => {
+  it('issues POST /watch when not watched (watch)', async () => {
     const requests: Array<{ method: string; url: string }> = [];
     server.use(
       http.post('/api/workitems/:id/watch', ({ request }) => {
@@ -54,7 +54,7 @@ describe('useToggleWatch', () => {
     expect(requests).toEqual([{ method: 'POST', url: '/api/workitems/42/watch' }]);
   });
 
-  it('已关注态发起 DELETE /watch（取消关注）', async () => {
+  it('issues DELETE /watch when already watched (unwatch)', async () => {
     const requests: Array<{ method: string; url: string }> = [];
     server.use(
       http.post('/api/workitems/:id/watch', ({ request }) => {
@@ -75,7 +75,7 @@ describe('useToggleWatch', () => {
     expect(requests).toEqual([{ method: 'DELETE', url: '/api/workitems/42/watch' }]);
   });
 
-  it('关注成功后 toast「已关注」并失效详情/关注人/列表三处缓存', async () => {
+  it('toasts "Work item watched." on success and invalidates the detail/watchers/list caches', async () => {
     const success = vi.spyOn(message, 'success').mockImplementation(
       () => undefined as unknown as ReturnType<typeof message.success>,
     );
@@ -89,13 +89,13 @@ describe('useToggleWatch', () => {
       await result.current.mutateAsync({ id: 7, watched: false });
     });
 
-    expect(success).toHaveBeenCalledWith('已关注');
+    expect(success).toHaveBeenCalledWith('Work item watched.');
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['workitem', 7] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['workitem', 7, 'watchers'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['workitems'] });
   });
 
-  it('取消成功后 toast「已取消关注」', async () => {
+  it('toasts "Work item unwatched." after unwatching', async () => {
     const success = vi.spyOn(message, 'success').mockImplementation(
       () => undefined as unknown as ReturnType<typeof message.success>,
     );
@@ -108,14 +108,14 @@ describe('useToggleWatch', () => {
       await result.current.mutateAsync({ id: 7, watched: true });
     });
 
-    expect(success).toHaveBeenCalledWith('已取消关注');
+    expect(success).toHaveBeenCalledWith('Work item unwatched.');
   });
 
-  it('失败时用后端返回的错误信息 toast', async () => {
+  it('toasts the backend error message on failure', async () => {
     const error = vi.spyOn(message, 'error').mockImplementation(
       () => undefined as unknown as ReturnType<typeof message.error>,
     );
-    server.use(http.post('/api/workitems/:id/watch', () => fail('无访问权限')));
+    server.use(http.post('/api/workitems/:id/watch', () => fail('No access permission')));
 
     const { result } = renderHook(() => useToggleWatch(), { wrapper });
     await act(async () => {
@@ -123,10 +123,10 @@ describe('useToggleWatch', () => {
     });
 
     expect(result.current.isError).toBe(true);
-    expect(error).toHaveBeenCalledWith('无访问权限');
+    expect(error).toHaveBeenCalledWith('No access permission');
   });
 
-  it('失败且后端无错误信息时回退到默认文案', async () => {
+  it('falls back to the default copy when failure has no backend message', async () => {
     const error = vi.spyOn(message, 'error').mockImplementation(
       () => undefined as unknown as ReturnType<typeof message.error>,
     );
@@ -138,6 +138,6 @@ describe('useToggleWatch', () => {
     });
 
     expect(result.current.isError).toBe(true);
-    expect(error).toHaveBeenCalledWith('操作失败');
+    expect(error).toHaveBeenCalledWith('The operation failed.');
   });
 });

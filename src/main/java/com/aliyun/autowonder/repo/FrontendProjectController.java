@@ -31,7 +31,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/repos")
 @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY,
-        action = "查看前端项目", actionKey = "access.action.view_frontend_projects")
+        action = "view frontend projects", actionKey = "access.action.view_frontend_projects")
 public class FrontendProjectController {
 
     private final FrontendProjectProbeService probeService;
@@ -42,7 +42,7 @@ public class FrontendProjectController {
 
     @PostMapping("/frontend-projects/discover")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "探测前端项目", actionKey = "access.action.probe_frontend_projects")
+            action = "probe frontend projects", actionKey = "access.action.probe_frontend_projects")
     public Result<List<FrontendProjectProbeVO>> discover() {
         throw BizException.keyed(ErrorCode.PARAM_INVALID, "frontend.probe.retired", new Object[]{}, "Repository probing retired");
     }
@@ -50,7 +50,7 @@ public class FrontendProjectController {
     /** Enqueue a fresh probe. Rejects when one is already running for the repo. */
     @PostMapping("/{id}/frontend-projects/probe")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE,
-            action = "探测前端项目", actionKey = "access.action.probe_frontend_projects")
+            action = "probe frontend projects", actionKey = "access.action.probe_frontend_projects")
     public Result<FrontendProjectProbeVO> probe(@PathVariable("id") Long repoId) {
         throw BizException.keyed(ErrorCode.PARAM_INVALID, "frontend.probe.retired", new Object[]{}, "Repository probing retired");
     }

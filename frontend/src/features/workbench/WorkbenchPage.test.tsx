@@ -80,16 +80,16 @@ function workitem(overrides: Partial<Workitem>): Workitem {
   return {
     id: 1,
     workType: 'REQ',
-    title: '工单',
+    title: 'Work item',
     contentMd: '',
     templateId: null,
     statusNodeId: 1,
-    statusName: '开发中',
+    statusName: 'In Development',
     sdlcId: null,
     sdlcName: null,
     assigneeType: 'HUMAN',
     assigneeRef: 7,
-    assigneeName: '我',
+    assigneeName: 'Me',
     priority: 2,
     version: 0,
     gmtCreate: '2026-11-12T00:00:00.000Z',
@@ -110,7 +110,7 @@ function totalPage(list: Workitem[], total: number, query: { page?: number; size
 function pendingAgent(overrides: Partial<Agent>): Agent {
   return {
     id: 9,
-    name: '代码小云',
+    name: 'Code Xiaoyun',
     avatarUrl: null,
     status: 'PENDING_REVIEW',
     onlineVersionId: null,
@@ -125,7 +125,7 @@ function pendingAgent(overrides: Partial<Agent>): Agent {
 function scheduledTask(overrides: Partial<ScheduledTask>): ScheduledTask {
   return {
     id: 5,
-    name: '每日对账巡检',
+    name: 'Daily reconciliation inspection',
     instructionMd: '',
     squadId: 1,
     initialAgentId: 88,
@@ -235,14 +235,14 @@ function openDropdown(): HTMLElement {
   return document.querySelector('.ant-select-dropdown:not(.ant-select-dropdown-hidden)') as HTMLElement;
 }
 
-/** 跟进筛选区最后一个下拉是「当前负责人」，避免按文案取到无障碍 live region。 */
+/** The last dropdown in the following filter bar is "Assignee"; select by position to avoid grabbing the accessibility live region by text. */
 function assigneeSelectSelector(): HTMLElement {
   const selects = document.querySelectorAll('.aw-wb-bar .ant-select');
   const root = selects[selects.length - 1] as HTMLElement;
   return root.querySelector('.ant-select-selector') as HTMLElement;
 }
 
-/** 展开分页的页大小选择器并按位置选中选项（0=5、1=10、2=20），避免依赖语言文案。 */
+/** Open the pagination page-size selector and pick an option by position (0=5, 1=10, 2=20) to avoid depending on locale text. */
 async function changePageSize(container: HTMLElement, optionIndex: number) {
   await userEvent.click(within(paginationOf(container)).getByRole('combobox'));
   const options = Array.from(
@@ -251,25 +251,25 @@ async function changePageSize(container: HTMLElement, optionIndex: number) {
   await userEvent.click(options[optionIndex] as HTMLElement);
 }
 
-/** 默认列表路由：跟进（mineScopes/mineScope）→ 决策桶 → 指派桶。 */
+/** Default list routing: following (mineScopes/mineScope) → decision bucket → assigned bucket. */
 function defaultListWorkitems(query: {
   mineScopes?: string; mineScope?: string; assigneeType?: string; assigneeRef?: number; statusCategories?: string;
 }) {
   if (query.mineScopes || query.mineScope) {
     return Promise.resolve(page([workitem({
       id: 2,
-      title: '跟进事项',
+      title: 'Followed item',
       assigneeType: 'AGENT',
       assigneeRef: 88,
       assigneeName: 'Agent-88',
-      assigneeSquadName: '交付小队',
+      assigneeSquadName: 'Delivery squad',
       roundStartedAt: new Date(Date.now() - 10 * 60_000).toISOString(),
       roundEndedAt: null,
       externalCollaboration: externalWorkitem('AONE-1', 'https://example.com/aone/1'),
     })]));
   }
   if (query.assigneeType === 'HUMAN' && query.assigneeRef === 7 && query.statusCategories === 'PENDING_DECISION') {
-    return Promise.resolve(page([workitem({ id: 1, title: '待我处理事项', statusCategory: 'PENDING_DECISION' })]));
+    return Promise.resolve(page([workitem({ id: 1, title: 'Item awaiting my action', statusCategory: 'PENDING_DECISION' })]));
   }
   return Promise.resolve(page([]));
 }
@@ -278,7 +278,7 @@ beforeEach(() => {
   window.sessionStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
   useAuthStore.getState().clear();
-  useAuthStore.getState().setUser({ id: 7, username: 'me', nickname: '我', email: 'me@example.com' });
+  useAuthStore.getState().setUser({ id: 7, username: 'me', nickname: 'Me', email: 'me@example.com' });
   useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'W', description: '' }, 'READ_WRITE');
   listWorkitemsMock.mockReset();
   listNotificationsMock.mockReset();
@@ -302,10 +302,10 @@ beforeEach(() => {
   listScheduledTaskRunsMock.mockResolvedValue([]);
   getRunningWorkitemsMock.mockResolvedValue([]);
   getUnreadNotificationCountMock.mockResolvedValue(0);
-  useMembersMock.mockReturnValue({ data: [{ userId: 7, nickname: '我', username: 'me' }] });
+  useMembersMock.mockReturnValue({ data: [{ userId: 7, nickname: 'Me', username: 'me' }] });
   listNotificationsMock.mockResolvedValue({
     items: [{
-      id: 11, type: 'COMMENT', title: '有新的评论', content: '请看下工单', link: null,
+      id: 11, type: 'COMMENT', title: 'New comment', content: 'Please check the work item', link: null,
       refType: 'WORKITEM', refId: 2, status: 'UNREAD', gmtCreate: '2026-11-12T02:00:00.000Z',
       relatedLinks: null,
     }],
@@ -316,7 +316,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  // antd message 挂在 body 上、不随组件卸载消失，残留文案会让后续用例重复命中。
+  // antd message mounts on body and does not disappear on unmount; leftover text would cause duplicate matches in later tests.
   message.destroy();
   useAuthStore.getState().clear();
 });
@@ -325,7 +325,7 @@ describe('WorkbenchPage', () => {
   it('loads the decision queue with the server-side pending-decision filter and updated-first order', async () => {
     renderPage();
 
-    expect(await screen.findByText('待我处理事项')).toBeInTheDocument();
+    expect(await screen.findByText('Item awaiting my action')).toBeInTheDocument();
     await waitFor(() => {
       expect(listWorkitemsMock).toHaveBeenCalledWith(expect.objectContaining({
         assigneeType: 'HUMAN',
@@ -342,31 +342,31 @@ describe('WorkbenchPage', () => {
         size: 50,
       }));
     });
-    expect(screen.getByText('去决策')).toBeInTheDocument();
-    expect(screen.getByText('数字员工等待你的决定')).toBeInTheDocument();
+    expect(screen.getByText('Decide')).toBeInTheDocument();
+    expect(screen.getByText('A digital worker is waiting for your decision')).toBeInTheDocument();
     expect(screen.getByText('#1')).toBeInTheDocument();
   });
 
   it('merges assigned workitems into the queue with their own kind and action', async () => {
     listWorkitemsMock.mockImplementation((query: { mineScopes?: string; mineScope?: string; statusCategories?: string }) => {
-      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: '跟进事项' })]));
+      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: 'Followed item' })]));
       if (query.statusCategories === 'NEW,IN_PROGRESS') {
-        return Promise.resolve(page([workitem({ id: 3, title: '指派事项', statusCategory: 'IN_PROGRESS' })]));
+        return Promise.resolve(page([workitem({ id: 3, title: 'Assigned item', statusCategory: 'IN_PROGRESS' })]));
       }
       return Promise.resolve(page([]));
     });
 
     renderPage();
 
-    expect(await screen.findByText('指派事项')).toBeInTheDocument();
-    expect(screen.getByText('去处理')).toBeInTheDocument();
-    expect(screen.getByText('当前负责人是本人')).toBeInTheDocument();
+    expect(await screen.findByText('Assigned item')).toBeInTheDocument();
+    expect(screen.getByText('Handle')).toBeInTheDocument();
+    expect(screen.getByText('You are the current assignee')).toBeInTheDocument();
   });
 
   it('loads the following list as a de-duplicated personal union with agent details and duration', async () => {
     renderPage();
 
-    expect(await screen.findByText('跟进事项')).toBeInTheDocument();
+    expect(await screen.findByText('Followed item')).toBeInTheDocument();
     await waitFor(() => {
       expect(listWorkitemsMock).toHaveBeenCalledWith(expect.objectContaining({
         mineScopes: 'CREATED,WATCHED,COMMENTED',
@@ -377,14 +377,14 @@ describe('WorkbenchPage', () => {
     });
     expect(screen.getByText('Agent-88')).toBeInTheDocument();
     expect(screen.getByText('Aone AONE-1')).toBeInTheDocument();
-    expect(screen.getByText(/分钟/)).toBeInTheDocument();
+    expect(screen.getByText(/min/)).toBeInTheDocument();
   });
 
   it('switches the relation tab to a single server-side scope', async () => {
     renderPage();
-    await screen.findByText('跟进事项');
+    await screen.findByText('Followed item');
 
-    await userEvent.click(screen.getByText('我创建的'));
+    await userEvent.click(screen.getByText('Created by me'));
 
     await waitFor(() => {
       expect(listWorkitemsMock).toHaveBeenCalledWith(expect.objectContaining({ mineScope: 'CREATED' }));
@@ -394,8 +394,8 @@ describe('WorkbenchPage', () => {
   it('renders recent activity from notifications with an all-notifications entry', async () => {
     renderPage();
 
-    expect(await screen.findByText('有新的评论')).toBeInTheDocument();
-    expect(screen.getByText('全部通知')).toBeInTheDocument();
+    expect(await screen.findByText('New comment')).toBeInTheDocument();
+    expect(screen.getByText('All notifications')).toBeInTheDocument();
     expect(listNotificationsMock).toHaveBeenCalledWith({ page: 1, size: 6 });
   });
 
@@ -403,7 +403,7 @@ describe('WorkbenchPage', () => {
     window.sessionStorage.setItem('aw.workbench.following.1.scope', JSON.stringify('CREATED'));
     window.sessionStorage.setItem('aw.workbench.following.1.status', JSON.stringify('DONE'));
     window.sessionStorage.setItem('aw.workbench.following.1.assignee', JSON.stringify('AGENT:88'));
-    window.sessionStorage.setItem('aw.workbench.following.1.keyword', JSON.stringify('关键字'));
+    window.sessionStorage.setItem('aw.workbench.following.1.keyword', JSON.stringify('keyword'));
     window.sessionStorage.setItem('aw.workbench.following.1.page', JSON.stringify(3));
     window.sessionStorage.setItem('aw.workbench.following.1.size', JSON.stringify(10));
 
@@ -415,7 +415,7 @@ describe('WorkbenchPage', () => {
         statusCategories: 'DONE',
         assigneeType: 'AGENT',
         assigneeRef: 88,
-        keyword: '关键字',
+        keyword: 'keyword',
         page: 3,
         size: 10,
       }));
@@ -446,10 +446,10 @@ describe('WorkbenchPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('加载失败，请重试')).toBeInTheDocument();
-    expect(screen.getByText('待我处理事项')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load, please retry')).toBeInTheDocument();
+    expect(screen.getByText('Item awaiting my action')).toBeInTheDocument();
     const before = listWorkitemsMock.mock.calls.length;
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
     await waitFor(() => expect(listWorkitemsMock.mock.calls.length).toBeGreaterThan(before));
   });
 
@@ -457,10 +457,10 @@ describe('WorkbenchPage', () => {
     listWorkitemsMock.mockImplementation((query: { mineScopes?: string; mineScope?: string }) => (
       query.mineScopes || query.mineScope
         ? Promise.resolve(page([
-            workitem({ id: 2, title: '未指派事项', assigneeType: 'HUMAN', assigneeRef: null }),
+            workitem({ id: 2, title: 'Unassigned item', assigneeType: 'HUMAN', assigneeRef: null }),
             workitem({
               id: 3,
-              title: '无链接外部事项',
+              title: 'External item without link',
               assigneeType: 'AGENT',
               assigneeRef: 99,
               assigneeName: 'Agent-99',
@@ -473,15 +473,15 @@ describe('WorkbenchPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('未指派事项')).toBeInTheDocument();
-    expect(screen.getByText('未指派')).toBeInTheDocument();
+    expect(await screen.findByText('Unassigned item')).toBeInTheDocument();
+    expect(screen.getByText('Unassigned')).toBeInTheDocument();
     expect(screen.getByText(/Aone AONE-9/)).toBeInTheDocument();
   });
 
   it('opens an activity item with a relative link', async () => {
     listNotificationsMock.mockResolvedValue({
       items: [{
-        id: 12, type: 'SYSTEM', title: '系统通知', content: null, link: '/settings',
+        id: 12, type: 'SYSTEM', title: 'System notification', content: null, link: '/settings',
         refType: 'OTHER', refId: null, status: 'READ', gmtCreate: '2026-11-12T02:00:00.000Z',
         relatedLinks: null,
       }],
@@ -490,81 +490,81 @@ describe('WorkbenchPage', () => {
 
     renderPage();
 
-    await userEvent.click(await screen.findByText('系统通知'));
-    expect(screen.queryByText('有新的评论')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByText('System notification'));
+    expect(screen.queryByText('New comment')).not.toBeInTheDocument();
   });
 
   it('paginates the merged queue client-side at eight rows per page', async () => {
     const decisionRows = Array.from({ length: 10 }, (_, index) => workitem({
       id: 101 + index,
-      title: `决策事项${index + 1}`,
+      title: `Decision item ${index + 1}`,
       statusCategory: 'PENDING_DECISION',
       gmtModified: new Date(Date.now() - index * 60_000).toISOString(),
     }));
     listWorkitemsMock.mockImplementation((query: { mineScopes?: string; mineScope?: string; statusCategories?: string }) => {
-      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: '跟进事项' })]));
+      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: 'Followed item' })]));
       if (query.statusCategories === 'PENDING_DECISION') return Promise.resolve(totalPage(decisionRows, 10));
       return Promise.resolve(page([]));
     });
 
     const { container } = renderPage();
     const card = queueCard(container);
-    await within(card).findByText('决策事项1');
-    expect(within(card).getAllByText(/决策事项/)).toHaveLength(8);
-    expect(within(card).getByText('共 10 条')).toBeInTheDocument();
+    await within(card).findByText('Decision item 1');
+    expect(within(card).getAllByText(/Decision item/)).toHaveLength(8);
+    expect(within(card).getByText('10 total')).toBeInTheDocument();
 
     const callsBefore = listWorkitemsMock.mock.calls.length;
     await userEvent.click(within(paginationOf(card)).getByTitle('2'));
-    expect(within(card).getAllByText(/决策事项/)).toHaveLength(2);
-    expect(within(card).getByText('决策事项9')).toBeInTheDocument();
-    // 客户端分页不触发新的服务端请求。
+    expect(within(card).getAllByText(/Decision item/)).toHaveLength(2);
+    expect(within(card).getByText('Decision item 9')).toBeInTheDocument();
+    // Client-side pagination does not trigger new server requests.
     expect(listWorkitemsMock.mock.calls.length).toBe(callsBefore);
   });
 
   it('retries a failed queue after the error state', async () => {
     let failQueue = true;
     listWorkitemsMock.mockImplementation((query: { mineScopes?: string; mineScope?: string; statusCategories?: string }) => {
-      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: '跟进事项' })]));
+      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: 'Followed item' })]));
       if (query.statusCategories === 'PENDING_DECISION') {
         return failQueue
           ? Promise.reject(new Error('boom'))
-          : Promise.resolve(page([workitem({ id: 1, title: '待我处理事项', statusCategory: 'PENDING_DECISION' })]));
+          : Promise.resolve(page([workitem({ id: 1, title: 'Item awaiting my action', statusCategory: 'PENDING_DECISION' })]));
       }
       return Promise.resolve(page([]));
     });
 
     renderPage();
 
-    expect(await screen.findByText('加载失败，请重试')).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load, please retry')).toBeInTheDocument();
     failQueue = false;
-    await userEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
-    expect(await screen.findByText('待我处理事项')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Retry/ }));
+    expect(await screen.findByText('Item awaiting my action')).toBeInTheDocument();
   });
 
   it('shows the queue empty state with a shortcut to the following card', async () => {
     listWorkitemsMock.mockImplementation((query: { mineScopes?: string; mineScope?: string }) => {
-      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: '跟进事项' })]));
+      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: 'Followed item' })]));
       return Promise.resolve(page([]));
     });
     const { container } = renderPage();
 
-    expect(await within(queueCard(container)).findByText('今天没有需要你处理的事')).toBeInTheDocument();
-    expect(within(queueCard(container)).getByText('全部')).toBeInTheDocument();
-    await userEvent.click(within(queueCard(container)).getByRole('button', { name: '查看我在跟进' }));
+    expect(await within(queueCard(container)).findByText('Nothing needs your action today')).toBeInTheDocument();
+    expect(within(queueCard(container)).getByText('All')).toBeInTheDocument();
+    await userEvent.click(within(queueCard(container)).getByRole('button', { name: 'View following' }));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
   it('searches the following list from the input and clears the keyword', async () => {
     renderPage();
-    await screen.findByText('跟进事项');
+    await screen.findByText('Followed item');
 
-    const search = screen.getByPlaceholderText('搜索标题、外部或平台工单号');
-    await userEvent.type(search, '支付');
+    const search = screen.getByPlaceholderText('Search title, external or platform ID');
+    await userEvent.type(search, 'payment');
     await userEvent.keyboard('{Enter}');
 
     await waitFor(() => {
       expect(listWorkitemsMock).toHaveBeenCalledWith(expect.objectContaining({
-        keyword: '支付',
+        keyword: 'payment',
         page: 1,
       }));
     });
@@ -579,13 +579,13 @@ describe('WorkbenchPage', () => {
   it('paginates the following list independently', async () => {
     listWorkitemsMock.mockImplementation((query: { mineScopes?: string; mineScope?: string; page?: number; size?: number }) => (
       query.mineScopes || query.mineScope
-        ? Promise.resolve(totalPage([workitem({ id: 2, title: '跟进事项' })], 12, query))
+        ? Promise.resolve(totalPage([workitem({ id: 2, title: 'Followed item' })], 12, query))
         : defaultListWorkitems(query)
     ));
 
     const { container } = renderPage();
     const card = followingCard(container);
-    await within(card).findByText('跟进事项');
+    await within(card).findByText('Followed item');
     const pagination = paginationOf(card);
 
     await userEvent.click(within(pagination).getByTitle('2'));
@@ -607,14 +607,14 @@ describe('WorkbenchPage', () => {
   });
 
   it('builds assignee options from the member and agent directories', async () => {
-    useMembersMock.mockReturnValue({ data: [{ userId: 21, nickname: '小安', username: 'an' }] });
+    useMembersMock.mockReturnValue({ data: [{ userId: 21, nickname: 'Xiao An', username: 'an' }] });
     listAgentsMock.mockResolvedValue([{ id: 88, name: 'Agent-88' }]);
 
     renderPage();
-    await screen.findByText('跟进事项');
+    await screen.findByText('Followed item');
 
     await userEvent.click(assigneeSelectSelector());
-    await userEvent.click(within(openDropdown()).getByText('小安'));
+    await userEvent.click(within(openDropdown()).getByText('Xiao An'));
 
     await waitFor(() => {
       expect(listWorkitemsMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -641,7 +641,7 @@ describe('WorkbenchPage', () => {
       query.mineScopes || query.mineScope
         ? Promise.resolve(page([workitem({
             id: 2,
-            title: '无姓名事项',
+            title: 'Item without a name',
             assigneeType: 'HUMAN',
             assigneeRef: 55,
             assigneeName: null,
@@ -658,7 +658,7 @@ describe('WorkbenchPage', () => {
   it('navigates to the referenced workitem from recent activity', async () => {
     listNotificationsMock.mockResolvedValue({
       items: [{
-        id: 13, type: 'COMMENT', title: '工单动态', content: null, link: null,
+        id: 13, type: 'COMMENT', title: 'Work item activity', content: null, link: null,
         refType: 'WORKITEM', refId: 42, status: 'UNREAD', gmtCreate: '2026-11-12T02:00:00.000Z',
         relatedLinks: null,
       }],
@@ -667,7 +667,7 @@ describe('WorkbenchPage', () => {
 
     renderPageWithRoutes();
 
-    await userEvent.click(await screen.findByText('工单动态'));
+    await userEvent.click(await screen.findByText('Work item activity'));
     expect(await screen.findByTestId('route-path')).toHaveTextContent('/workitems/42');
   });
 
@@ -676,7 +676,7 @@ describe('WorkbenchPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('暂无最近动态')).toBeInTheDocument();
+    expect(await screen.findByText('No recent activity')).toBeInTheDocument();
   });
 
   it('renders the review bucket and jumps to the agent review tab when permitted', async () => {
@@ -685,9 +685,10 @@ describe('WorkbenchPage', () => {
 
     renderPageWithRoutes();
 
-    expect(await screen.findByText('数字员工「代码小云」v3 版本待审核')).toBeInTheDocument();
-    expect(screen.getByText('版本变更等待评审')).toBeInTheDocument();
-    await userEvent.click(screen.getByText('去审核'));
+    expect(await screen.findByText('Digital worker “Code Xiaoyun” v3 is pending review')).toBeInTheDocument();
+    expect(screen.getByText('A version change is waiting for review')).toBeInTheDocument();
+    // The filter segment, the row kind label and the row action all read "Review"; click the row's action link.
+    await userEvent.click(within(screen.getByTestId('workbench-queue-review-9')).getByText('Review', { selector: '.aw-wb-act-go' }));
     expect(await screen.findByTestId('route-path')).toHaveTextContent('/agents?tab=reviews');
   });
 
@@ -695,11 +696,11 @@ describe('WorkbenchPage', () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'W', description: '' }, 'READ_ONLY');
 
     renderPage();
-    await screen.findByText('待我处理事项');
+    await screen.findByText('Item awaiting my action');
 
     expect(getPendingReviewCountMock).not.toHaveBeenCalled();
     expect(listPendingReviewsMock).not.toHaveBeenCalled();
-    expect(screen.queryByText('待审核')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pending review')).not.toBeInTheDocument();
   });
 
   it('hides the review bucket silently when the count query fails', async () => {
@@ -707,17 +708,17 @@ describe('WorkbenchPage', () => {
     listPendingReviewsMock.mockResolvedValue([pendingAgent({})]);
 
     renderPage();
-    await screen.findByText('待我处理事项');
+    await screen.findByText('Item awaiting my action');
 
-    expect(screen.queryByText('待审核')).not.toBeInTheDocument();
-    expect(screen.queryByText('数字员工「代码小云」v3 版本待审核')).not.toBeInTheDocument();
-    expect(screen.queryByText('加载失败，请重试')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pending review')).not.toBeInTheDocument();
+    expect(screen.queryByText('Digital worker “Code Xiaoyun” v3 is pending review')).not.toBeInTheDocument();
+    expect(screen.queryByText('Failed to load, please retry')).not.toBeInTheDocument();
   });
 
   it('aggregates scheduled-task attention rows by the backend run-status condition', async () => {
     getScheduledTaskSummaryMock.mockResolvedValue({ running: 0, today: 0, success30d: 0, completed30d: 0, attention: 1 });
     listScheduledTasksMock.mockResolvedValue({
-      list: [scheduledTask({ id: 5 }), scheduledTask({ id: 6, name: '正常任务' })],
+      list: [scheduledTask({ id: 5 }), scheduledTask({ id: 6, name: 'Normal task' })],
       total: 2, offset: 0, size: 50,
     });
     listScheduledTaskRunsMock.mockImplementation((id: number) => Promise.resolve([
@@ -726,60 +727,60 @@ describe('WorkbenchPage', () => {
 
     renderPageWithRoutes();
 
-    expect(await screen.findByText('定时任务「每日对账巡检」需要关注')).toBeInTheDocument();
-    expect(screen.queryByText('定时任务「正常任务」需要关注')).not.toBeInTheDocument();
-    expect(screen.getByText('需要关注最近一次运行')).toBeInTheDocument();
+    expect(await screen.findByText('Scheduled task “Daily reconciliation inspection” needs attention')).toBeInTheDocument();
+    expect(screen.queryByText('Scheduled task “Normal task” needs attention')).not.toBeInTheDocument();
+    expect(screen.getByText('The latest run needs attention')).toBeInTheDocument();
     expect(listScheduledTasksMock).toHaveBeenCalledWith({ size: 50, offset: 0 });
     expect(listScheduledTaskRunsMock).toHaveBeenCalledWith(5, 1, 0);
-    await userEvent.click(screen.getByText('去查看'));
+    await userEvent.click(screen.getByText('View'));
     expect(await screen.findByTestId('route-path')).toHaveTextContent('/scheduled-tasks/5');
   });
 
   it('takes filter counts from server totals and filters only the visible list', async () => {
     listWorkitemsMock.mockImplementation((query: { mineScopes?: string; mineScope?: string; statusCategories?: string }) => {
-      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: '跟进事项' })]));
+      if (query.mineScopes || query.mineScope) return Promise.resolve(page([workitem({ id: 2, title: 'Followed item' })]));
       if (query.statusCategories === 'PENDING_DECISION') {
-        return Promise.resolve(totalPage([workitem({ id: 1, title: '待我处理事项', statusCategory: 'PENDING_DECISION' })], 3));
+        return Promise.resolve(totalPage([workitem({ id: 1, title: 'Item awaiting my action', statusCategory: 'PENDING_DECISION' })], 3));
       }
       if (query.statusCategories === 'NEW,IN_PROGRESS') {
-        return Promise.resolve(totalPage([workitem({ id: 3, title: '指派事项' })], 2));
+        return Promise.resolve(totalPage([workitem({ id: 3, title: 'Assigned item' })], 2));
       }
       return Promise.resolve(page([]));
     });
 
     const { container } = renderPage();
     const card = queueCard(container);
-    await within(card).findByText('指派事项');
+    await within(card).findByText('Assigned item');
 
-    // 概览与卡头计数来自服务端 total（3+2），不是当前分页行数。
+    // Overview and card-header counts come from the server total (3+2), not the current page's row count.
     expect(card.querySelector('.aw-wb-cnt')?.textContent).toBe('5');
     const qbar = card.querySelector('.aw-wb-qbar') as HTMLElement;
     expect(within(qbar).getByText('3')).toBeInTheDocument();
     expect(within(qbar).getByText('2')).toBeInTheDocument();
 
-    await userEvent.click(within(qbar).getByText('待决策'));
-    expect(within(card).getByText('待我处理事项')).toBeInTheDocument();
-    expect(within(card).queryByText('指派事项')).not.toBeInTheDocument();
-    expect(within(card).getByText('共 3 条')).toBeInTheDocument();
-    // 过滤不改概览：指派徽标仍为 2。
+    await userEvent.click(within(qbar).getByText('Decision'));
+    expect(within(card).getByText('Item awaiting my action')).toBeInTheDocument();
+    expect(within(card).queryByText('Assigned item')).not.toBeInTheDocument();
+    expect(within(card).getByText('3 total')).toBeInTheDocument();
+    // Filtering does not change the overview: the assigned badge stays 2.
     expect(within(qbar).getByText('2')).toBeInTheDocument();
   });
 
   it('renders running deliveries with agent, step and elapsed time', async () => {
     getRunningWorkitemsMock.mockResolvedValue([
-      { workitemId: 2, title: '跟进事项', agentName: '代码小云', stepName: '编码', runningMinutes: 24, runningDispatchCount: 1 },
-      { workitemId: 3, title: '长时任务', agentName: '测试小满', stepName: '回归测试', runningMinutes: 72, runningDispatchCount: 1 },
+      { workitemId: 2, title: 'Followed item', agentName: 'Code Xiaoyun', stepName: 'Code', runningMinutes: 24, runningDispatchCount: 1 },
+      { workitemId: 3, title: 'Long-running task', agentName: 'QA Xiaoman', stepName: 'Regression testing', runningMinutes: 72, runningDispatchCount: 1 },
     ]);
 
     renderPageWithRoutes();
 
-    expect(await screen.findByText('运行中的交付')).toBeInTheDocument();
-    expect(screen.getByText('已运行 24 分钟')).toBeInTheDocument();
-    expect(screen.getByText('已运行 1 小时 12 分')).toBeInTheDocument();
-    expect(screen.getByText('编码')).toBeInTheDocument();
-    expect(screen.getByText('执行记录')).toBeInTheDocument();
+    expect(await screen.findByText('Running deliveries')).toBeInTheDocument();
+    expect(screen.getByText('Running for 24 minutes')).toBeInTheDocument();
+    expect(screen.getByText('Running for 1 hours 12 min')).toBeInTheDocument();
+    expect(screen.getByText('Code')).toBeInTheDocument();
+    expect(screen.getByText('Execution history')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('长时任务'));
+    await userEvent.click(screen.getByText('Long-running task'));
     expect(await screen.findByTestId('route-path')).toHaveTextContent('/workitems/3');
   });
 
@@ -788,19 +789,19 @@ describe('WorkbenchPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('未读通知')).toBeInTheDocument();
-    const badge = screen.getByText('未读通知').closest('.aw-wb-kpi') as HTMLElement;
+    expect(await screen.findByText('Unread notifications')).toBeInTheDocument();
+    const badge = screen.getByText('Unread notifications').closest('.aw-wb-kpi') as HTMLElement;
     expect(within(badge).getByText('6')).toBeInTheDocument();
   });
 
   it('refreshes all workbench queries from the overview refresh button', async () => {
     renderPage();
-    await screen.findByText('待我处理事项');
+    await screen.findByText('Item awaiting my action');
     await waitFor(() => expect(getRunningWorkitemsMock).toHaveBeenCalled());
 
     const before = listWorkitemsMock.mock.calls.length;
     const runningBefore = getRunningWorkitemsMock.mock.calls.length;
-    await userEvent.click(screen.getByRole('button', { name: /刷\s*新/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Refresh/ }));
     await waitFor(() => {
       expect(listWorkitemsMock.mock.calls.length).toBeGreaterThan(before);
       expect(getRunningWorkitemsMock.mock.calls.length).toBeGreaterThan(runningBefore);
@@ -811,20 +812,20 @@ describe('WorkbenchPage', () => {
 const TEMPLATE_ID = 10;
 
 const statusNodes: StatusNode[] = [
-  { id: 20, templateId: TEMPLATE_ID, code: 'todo', name: '待处理', systemLabelKey: null, category: 'INIT', sort: 1, gmtCreate: '' },
-  { id: 21, templateId: TEMPLATE_ID, code: 'done', name: '已完成', systemLabelKey: null, category: 'DONE', sort: 3, gmtCreate: '' },
-  { id: 22, templateId: TEMPLATE_ID, code: 'doing', name: '执行中', systemLabelKey: null, category: 'IN_PROGRESS', sort: 2, gmtCreate: '' },
+  { id: 20, templateId: TEMPLATE_ID, code: 'todo', name: 'New', systemLabelKey: null, category: 'INIT', sort: 1, gmtCreate: '' },
+  { id: 21, templateId: TEMPLATE_ID, code: 'done', name: 'Done', systemLabelKey: null, category: 'DONE', sort: 3, gmtCreate: '' },
+  { id: 22, templateId: TEMPLATE_ID, code: 'doing', name: 'In progress', systemLabelKey: null, category: 'IN_PROGRESS', sort: 2, gmtCreate: '' },
 ];
 
 function followingRow(overrides: Partial<Workitem> = {}): Workitem {
   return workitem({
-    id: 2, title: '跟进事项', templateId: TEMPLATE_ID, statusNodeId: 20, statusName: '待处理', version: 3, ...overrides,
+    id: 2, title: 'Followed item', templateId: TEMPLATE_ID, statusNodeId: 20, statusName: 'New', version: 3, ...overrides,
   });
 }
 
 function workitemDetail(overrides: Partial<WorkitemDetail> = {}): WorkitemDetail {
   return {
-    ...workitem({ id: 2, title: '跟进事项', templateId: TEMPLATE_ID, statusNodeId: 20, statusName: '待处理', version: 3 }),
+    ...workitem({ id: 2, title: 'Followed item', templateId: TEMPLATE_ID, statusNodeId: 20, statusName: 'New', version: 3 }),
     ...overrides,
   };
 }
@@ -833,13 +834,13 @@ function statusTemplate(overrides: Partial<TemplateDetail> = {}): TemplateDetail
   return {
     id: TEMPLATE_ID,
     workType: 'REQ',
-    name: '默认模板',
+    name: 'Default template',
     systemLabelKey: null,
     isDefault: true,
     gmtCreate: '',
     gmtModified: '',
     nodes: statusNodes,
-    transitions: [{ id: 1, templateId: TEMPLATE_ID, fromNodeId: 20, toNodeId: 22, name: '开始执行', systemLabelKey: null, gmtCreate: '' }],
+    transitions: [{ id: 1, templateId: TEMPLATE_ID, fromNodeId: 20, toNodeId: 22, name: 'Start execution', systemLabelKey: null, gmtCreate: '' }],
     ...overrides,
   };
 }
@@ -848,20 +849,20 @@ function mockFollowingRows(rows: Workitem[]) {
   listWorkitemsMock.mockImplementation((query: { mineScopes?: string }) => (
     query.mineScopes
       ? Promise.resolve(page(rows))
-      : Promise.resolve(page([workitem({ id: 1, title: '待我处理事项' })]))
+      : Promise.resolve(page([workitem({ id: 1, title: 'Item awaiting my action' })]))
   ));
 }
 
-async function openStatusChange(title = '跟进事项'): Promise<void> {
+async function openStatusChange(title = 'Followed item'): Promise<void> {
   const row = (await screen.findByText(title)).closest('tr') as HTMLElement;
-  await userEvent.click(within(row).getByRole('button', { name: '改状态' }));
+  await userEvent.click(within(row).getByRole('button', { name: 'Change status' }));
 }
 
 function followingCalls(): number {
   return listWorkitemsMock.mock.calls.filter(([query]) => (query as { mineScopes?: string }).mineScopes).length;
 }
 
-/** antd Modal 关闭后保留隐藏 DOM，按可见性判断弹层是否仍打开。 */
+/** antd Modal keeps hidden DOM after closing; judge whether the dialog is still open by visibility. */
 function statusDialogOpen(): boolean {
   const wrap = document.querySelector('.ant-modal-wrap') as HTMLElement | null;
   return wrap != null && wrap.style.display !== 'none';
@@ -872,33 +873,33 @@ describe('WorkbenchPage inline status change', () => {
     mockFollowingRows([followingRow()]);
     getWorkitemMock.mockResolvedValue(workitemDetail());
     getTemplateDetailMock.mockResolvedValue(statusTemplate());
-    transitionWorkitemMock.mockResolvedValue(workitemDetail({ statusNodeId: 22, statusName: '执行中', version: 4 }));
+    transitionWorkitemMock.mockResolvedValue(workitemDetail({ statusNodeId: 22, statusName: 'In progress', version: 4 }));
 
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByText('选择目标状态')).toBeInTheDocument();
-    expect(screen.getByText('推荐流转')).toBeInTheDocument();
-    expect(screen.getByText('其他状态')).toBeInTheDocument();
-    expect(screen.getByText('流转「开始执行」')).toBeInTheDocument();
-    expect(screen.getByText('不在模板推荐范围')).toBeInTheDocument();
+    expect(await screen.findByText('Select a target status')).toBeInTheDocument();
+    expect(screen.getByText('Recommended')).toBeInTheDocument();
+    expect(screen.getByText('Other statuses')).toBeInTheDocument();
+    expect(screen.getByText('Transition “Start execution”')).toBeInTheDocument();
+    expect(screen.getByText('Not in template recommendations')).toBeInTheDocument();
     const dialog = document.querySelector('.aw-wb-transition') as HTMLElement;
     const radios = within(dialog).getAllByRole('radio');
-    expect(radios.map(radio => radio.getAttribute('aria-label'))).toEqual(['执行中', '已完成']);
+    expect(radios.map(radio => radio.getAttribute('aria-label'))).toEqual(['In progress', 'Done']);
     expect(radios.every(radio => radio.getAttribute('aria-checked') === 'false')).toBe(true);
     expect(getWorkitemMock).toHaveBeenCalledWith(2);
     expect(getTemplateDetailMock).toHaveBeenCalledWith(TEMPLATE_ID);
 
-    await userEvent.click(screen.getByRole('radio', { name: '执行中' }));
-    expect(screen.getByRole('radio', { name: '执行中' })).toHaveAttribute('aria-checked', 'true');
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'In progress' }));
+    expect(screen.getByRole('radio', { name: 'In progress' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(transitionWorkitemMock).toHaveBeenCalledWith(
       2, 22, expect.objectContaining({ fromNodeId: 20, expectedVersion: 3 }),
     ));
-    expect(await screen.findByText('状态已更新为「执行中」')).toBeInTheDocument();
+    expect(await screen.findByText('Status updated to “In progress”.')).toBeInTheDocument();
     await waitFor(() => expect(statusDialogOpen()).toBe(false));
-    /* 成功后退效工作台查询，「我在跟进」重新拉取。 */
+    /* On success, invalidate workbench queries so "Following" refetches. */
     await waitFor(() => expect(followingCalls()).toBeGreaterThan(1));
   });
 
@@ -910,9 +911,9 @@ describe('WorkbenchPage inline status change', () => {
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByRole('button', { name: '确认流转' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('radio', { name: '已完成' }));
-    expect(screen.getByRole('button', { name: '确认流转' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Confirm' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'Done' }));
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled();
     expect(transitionWorkitemMock).not.toHaveBeenCalled();
   });
 
@@ -920,16 +921,16 @@ describe('WorkbenchPage inline status change', () => {
     mockFollowingRows([followingRow()]);
     getWorkitemMock.mockResolvedValue(workitemDetail());
     getTemplateDetailMock.mockResolvedValue(statusTemplate());
-    transitionWorkitemMock.mockResolvedValue(workitemDetail({ statusNodeId: 22, statusName: '执行中', version: 4 }));
+    transitionWorkitemMock.mockResolvedValue(workitemDetail({ statusNodeId: 22, statusName: 'In progress', version: 4 }));
 
     renderPage();
     await openStatusChange();
-    await userEvent.click(await screen.findByRole('radio', { name: '执行中' }));
-    await userEvent.type(screen.getByRole('textbox', { name: '流转备注（选填）' }), '客户确认方案');
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'In progress' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Note (optional)' }), 'Customer confirmed the plan');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(transitionWorkitemMock).toHaveBeenCalledWith(
-      2, 22, expect.objectContaining({ fromNodeId: 20, expectedVersion: 3, reason: '客户确认方案' }),
+      2, 22, expect.objectContaining({ fromNodeId: 20, expectedVersion: 3, reason: 'Customer confirmed the plan' }),
     ));
   });
 
@@ -938,15 +939,15 @@ describe('WorkbenchPage inline status change', () => {
     getWorkitemMock.mockResolvedValue(workitemDetail());
     getTemplateDetailMock.mockResolvedValue(statusTemplate());
     transitionWorkitemMock.mockResolvedValue(workitemDetail({
-      statusNodeId: 21, statusName: '已完成', transitionWarning: '该流转不在模板推荐范围内',
+      statusNodeId: 21, statusName: 'Done', transitionWarning: 'This transition is outside the template recommendations.',
     }));
 
     renderPage();
     await openStatusChange();
-    await userEvent.click(await screen.findByRole('radio', { name: '已完成' }));
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Done' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('该流转不在模板推荐范围内')).toBeInTheDocument();
+    expect(await screen.findByText('This transition is outside the template recommendations.')).toBeInTheDocument();
   });
 
   it('blocks the change when the list row is stale', async () => {
@@ -956,7 +957,7 @@ describe('WorkbenchPage inline status change', () => {
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByText('工单已被更新，请重试')).toBeInTheDocument();
+    expect(await screen.findByText('This work item was updated. Please try again.')).toBeInTheDocument();
     expect(getTemplateDetailMock).not.toHaveBeenCalled();
     expect(transitionWorkitemMock).not.toHaveBeenCalled();
     expect(statusDialogOpen()).toBe(false);
@@ -969,7 +970,7 @@ describe('WorkbenchPage inline status change', () => {
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByText('该工单未配置状态流程，无法直接改状态')).toBeInTheDocument();
+    expect(await screen.findByText('This work item has no status workflow, so its status cannot be changed here.')).toBeInTheDocument();
     expect(getTemplateDetailMock).not.toHaveBeenCalled();
   });
 
@@ -980,7 +981,7 @@ describe('WorkbenchPage inline status change', () => {
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByText('该工单未配置状态流程，无法直接改状态')).toBeInTheDocument();
+    expect(await screen.findByText('This work item has no status workflow, so its status cannot be changed here.')).toBeInTheDocument();
     expect(getTemplateDetailMock).not.toHaveBeenCalled();
   });
 
@@ -992,7 +993,7 @@ describe('WorkbenchPage inline status change', () => {
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByText('当前模板没有其他可流转的状态节点')).toBeInTheDocument();
+    expect(await screen.findByText('This template has no other status node to transition to.')).toBeInTheDocument();
     expect(transitionWorkitemMock).not.toHaveBeenCalled();
   });
 
@@ -1002,23 +1003,23 @@ describe('WorkbenchPage inline status change', () => {
     getTemplateDetailMock.mockResolvedValue(statusTemplate());
 
     renderPage();
-    const row = (await screen.findByText('跟进事项')).closest('tr') as HTMLElement;
+    const row = (await screen.findByText('Followed item')).closest('tr') as HTMLElement;
     expect(within(row).getByText('-')).toBeInTheDocument();
 
-    await userEvent.click(within(row).getByRole('button', { name: '改状态' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Change status' }));
 
-    expect(await screen.findByText('选择目标状态')).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '执行中' })).toBeInTheDocument();
+    expect(await screen.findByText('Select a target status')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'In progress' })).toBeInTheDocument();
   });
 
   it('surfaces the error message when the latest state cannot be loaded', async () => {
     mockFollowingRows([followingRow()]);
-    getWorkitemMock.mockRejectedValue(new Error('网络不可用'));
+    getWorkitemMock.mockRejectedValue(new Error('Network unavailable'));
 
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByText('网络不可用')).toBeInTheDocument();
+    expect(await screen.findByText('Network unavailable')).toBeInTheDocument();
     expect(transitionWorkitemMock).not.toHaveBeenCalled();
   });
 
@@ -1030,24 +1031,24 @@ describe('WorkbenchPage inline status change', () => {
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByText('读取可变更状态失败，请重试')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load available statuses. Please try again.')).toBeInTheDocument();
   });
 
   it('keeps the dialog open with an error when the transition fails', async () => {
     mockFollowingRows([followingRow()]);
     getWorkitemMock.mockResolvedValue(workitemDetail());
     getTemplateDetailMock.mockResolvedValue(statusTemplate());
-    transitionWorkitemMock.mockRejectedValue(new Error('状态已变化'));
+    transitionWorkitemMock.mockRejectedValue(new Error('Status has changed'));
 
     renderPage();
     await openStatusChange();
-    await userEvent.click(await screen.findByRole('radio', { name: '执行中' }));
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'In progress' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('状态已变化')).toBeInTheDocument();
+    expect(await screen.findByText('Status has changed')).toBeInTheDocument();
     expect(statusDialogOpen()).toBe(true);
 
-    await userEvent.click(screen.getByRole('button', { name: /^取\s*消$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Cancel$/ }));
     await waitFor(() => expect(statusDialogOpen()).toBe(false));
   });
 
@@ -1059,10 +1060,10 @@ describe('WorkbenchPage inline status change', () => {
 
     renderPage();
     await openStatusChange();
-    await userEvent.click(await screen.findByRole('radio', { name: '执行中' }));
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'In progress' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('状态更新失败，请重试')).toBeInTheDocument();
+    expect(await screen.findByText('Could not update the status. Please try again.')).toBeInTheDocument();
     expect(statusDialogOpen()).toBe(true);
   });
 
@@ -1070,20 +1071,20 @@ describe('WorkbenchPage inline status change', () => {
     mockFollowingRows([followingRow()]);
     getWorkitemMock.mockResolvedValue(workitemDetail());
     getTemplateDetailMock.mockResolvedValue(statusTemplate());
-    transitionWorkitemMock.mockRejectedValue(new ApiError('13005', '工单已被修改,请重试', null));
+    transitionWorkitemMock.mockRejectedValue(new ApiError('13005', 'Work item has changed. Try again', null));
 
     renderPage();
     await openStatusChange();
-    await userEvent.click(await screen.findByRole('radio', { name: '执行中' }));
-    await userEvent.click(screen.getByRole('button', { name: '确认流转' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'In progress' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('工单已被更新，请重试')).toBeInTheDocument();
-    expect(screen.getByText('加载后按最新状态重新给出可流转目标。')).toBeInTheDocument();
+    expect(await screen.findByText('This work item was updated. Please try again.')).toBeInTheDocument();
+    expect(screen.getByText('Reload to get the targets for the latest status.')).toBeInTheDocument();
     expect(statusDialogOpen()).toBe(true);
 
-    await userEvent.click(screen.getByRole('button', { name: '重新加载' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reload' }));
     await waitFor(() => expect(getWorkitemMock).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText('选择目标状态')).toBeInTheDocument();
+    expect(await screen.findByText('Select a target status')).toBeInTheDocument();
   });
 
   it('closes the dialog without submitting', async () => {
@@ -1093,9 +1094,9 @@ describe('WorkbenchPage inline status change', () => {
 
     renderPage();
     await openStatusChange();
-    expect(await screen.findByText('选择目标状态')).toBeInTheDocument();
+    expect(await screen.findByText('Select a target status')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '关闭' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     await waitFor(() => expect(statusDialogOpen()).toBe(false));
     expect(transitionWorkitemMock).not.toHaveBeenCalled();
@@ -1108,8 +1109,8 @@ describe('WorkbenchPage inline status change', () => {
     getTemplateDetailMock.mockResolvedValue(statusTemplate());
 
     renderPage();
-    const row = (await screen.findByText('跟进事项')).closest('tr') as HTMLElement;
-    const trigger = within(row).getByRole('button', { name: '改状态' });
+    const row = (await screen.findByText('Followed item')).closest('tr') as HTMLElement;
+    const trigger = within(row).getByRole('button', { name: 'Change status' });
     await userEvent.click(trigger);
     await waitFor(() => expect(getWorkitemMock).toHaveBeenCalledTimes(1));
 
@@ -1117,7 +1118,7 @@ describe('WorkbenchPage inline status change', () => {
     expect(getWorkitemMock).toHaveBeenCalledTimes(1);
 
     resolveDetail(workitemDetail());
-    expect(await screen.findByText('选择目标状态')).toBeInTheDocument();
+    expect(await screen.findByText('Select a target status')).toBeInTheDocument();
   });
 
   it('denies the change for read-only access without fetching', async () => {
@@ -1127,7 +1128,7 @@ describe('WorkbenchPage inline status change', () => {
     renderPage();
     await openStatusChange();
 
-    expect(await screen.findByText('当前为只读权限，流转工单状态需要读写权限')).toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read-only access. Change work item status requires Read and write access.')).toBeInTheDocument();
     expect(getWorkitemMock).not.toHaveBeenCalled();
   });
 });

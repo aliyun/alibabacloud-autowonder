@@ -4,8 +4,9 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * 登录页公开配置：只含注册开关与默认连接 ID，不含端点、证书或任何管理面信息。
- * 前端仅在默认连接也出现在可用连接列表时才自动发起认证。
+ * Public config for the login page: contains only the registration switch and the default connection ID,
+ * no endpoints, certificates, or any admin-surface information. The frontend auto-starts authentication
+ * only when the default connection also appears in the available connection list.
  */
 @Getter
 @Setter

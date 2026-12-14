@@ -34,9 +34,9 @@ class ExecutorLaunchCommandParserTest {
     @Test void parsesExplicitVersionChangesAndOtherLaunchOptions() {
         var config = ExecutorLaunchCommandParser.parse(COMMAND.replace("@0.3.8", "@0.3.9")
                 .replace("--max-tasks 5", "--max-tasks=3")
-                + " --workspace-root '/data/任务 a' --name 'owner'\\''s machine' --debug", COMMAND, 9);
+                + " --workspace-root '/data/task a' --name 'owner'\\''s machine' --debug", COMMAND, 9);
         assertEquals("0.3.9", config.getRuntimeVersion());
-        assertEquals("/data/任务 a", config.getWorkspaceRoot());
+        assertEquals("/data/task a", config.getWorkspaceRoot());
         assertEquals("owner's machine", config.getDaemonName());
         assertEquals(3, config.getMaxConcurrentDispatches());
         assertEquals("auto", config.getModel());
@@ -101,7 +101,7 @@ class ExecutorLaunchCommandParserTest {
         LocaleContextHolder.setLocale(Locale.US);
         assertTrue(Result.fail(error).getMessage().startsWith("Invalid startup command."));
         LocaleContextHolder.setLocale(Locale.CHINA);
-        assertTrue(Result.fail(error).getMessage().startsWith("启动命令格式无效"));
-        assertTrue(error.getMessage().startsWith("启动命令格式无效"));
+        assertTrue(Result.fail(error).getMessage().startsWith("Invalid startup command."));
+        assertTrue(error.getMessage().startsWith("Invalid startup command."));
     }
 }

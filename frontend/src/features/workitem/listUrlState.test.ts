@@ -35,7 +35,7 @@ describe('parseWorkitemListSearchParams', () => {
       scope: 'COMMENTED',
       workType: 'BUG',
       statusCategory: 'CANCELED',
-      keyword: '登录 失败',
+      keyword: 'login failure',
       tag: 'backend',
       createdFrom: '2026-11-01',
       createdTo: '2026-11-03',
@@ -47,7 +47,7 @@ describe('parseWorkitemListSearchParams', () => {
     expect(parsed.scope).toBe('COMMENTED');
     expect(parsed.workType).toBe('BUG');
     expect(parsed.statusCategory).toBe('CANCELED');
-    expect(parsed.keyword).toBe('登录 失败');
+    expect(parsed.keyword).toBe('login failure');
     expect(parsed.tag).toBe('backend');
     expect(parsed.advancedFilter.created.from?.format('YYYY-MM-DD')).toBe('2026-11-01');
     expect(parsed.advancedFilter.created.to?.format('YYYY-MM-DD')).toBe('2026-11-03');
@@ -139,7 +139,7 @@ describe('toWorkitemListSearchParams', () => {
       scope: 'WATCHED',
       workType: 'REQ',
       statusCategory: 'IN_PROGRESS',
-      keyword: '巡检',
+      keyword: 'inspection',
       tag: 'backend',
       advancedFilter: {
         created: { from: dayjs('2026-11-01'), to: dayjs('2026-11-03') },
@@ -153,7 +153,7 @@ describe('toWorkitemListSearchParams', () => {
     expect(params.get(WORKITEM_LIST_URL_PARAM.scope)).toBe('WATCHED');
     expect(params.get(WORKITEM_LIST_URL_PARAM.workType)).toBe('REQ');
     expect(params.get(WORKITEM_LIST_URL_PARAM.statusCategory)).toBe('IN_PROGRESS');
-    expect(params.get(WORKITEM_LIST_URL_PARAM.keyword)).toBe('巡检');
+    expect(params.get(WORKITEM_LIST_URL_PARAM.keyword)).toBe('inspection');
     expect(params.get(WORKITEM_LIST_URL_PARAM.tag)).toBe('backend');
     expect(params.get(WORKITEM_LIST_URL_PARAM.createdFrom)).toBe('2026-11-01');
     expect(params.get(WORKITEM_LIST_URL_PARAM.createdTo)).toBe('2026-11-03');
@@ -180,8 +180,8 @@ describe('toWorkitemListSearchParams', () => {
       scope: 'ASSIGNED',
       workType: 'TASK',
       statusCategory: 'DONE',
-      keyword: '<raw 用户>',
-      tag: '前端',
+      keyword: '<raw user>',
+      tag: 'frontend',
       advancedFilter: {
         created: { from: dayjs('2026-10-01'), to: dayjs('2026-10-10') },
         creatorIds: [12],
@@ -196,8 +196,8 @@ describe('toWorkitemListSearchParams', () => {
     expect(parsed.scope).toBe('ASSIGNED');
     expect(parsed.workType).toBe('TASK');
     expect(parsed.statusCategory).toBe('DONE');
-    expect(parsed.keyword).toBe('<raw 用户>');
-    expect(parsed.tag).toBe('前端');
+    expect(parsed.keyword).toBe('<raw user>');
+    expect(parsed.tag).toBe('frontend');
     expect(parsed.advancedFilter.created.from?.format('YYYY-MM-DD')).toBe('2026-10-01');
     expect(parsed.advancedFilter.created.to?.format('YYYY-MM-DD')).toBe('2026-10-10');
     expect(parsed.advancedFilter.creatorIds).toEqual([12]);
@@ -213,7 +213,7 @@ describe('mergeWorkitemListFilters', () => {
       scope: 'WATCHED',
       workType: 'BUG',
       statusCategory: 'DONE',
-      keyword: '巡检',
+      keyword: 'inspection',
       tag: 'backend',
     });
 

@@ -44,8 +44,8 @@ function renderPanel() {
 }
 
 async function openConfirmModal() {
-  await userEvent.click(await screen.findByRole('button', { name: '注销账号' }));
-  return screen.getByRole('textbox', { name: '输入用户名' });
+  await userEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
+  return screen.getByRole('textbox', { name: 'Enter username' });
 }
 
 describe('DeactivationPanel', () => {
@@ -56,7 +56,7 @@ describe('DeactivationPanel', () => {
     await i18n.changeLanguage('zh-CN');
     useAuthStore.getState().clear();
     useAuthStore.getState().setTokens('test-access', 'test-refresh');
-    useAuthStore.getState().setUser({ id: 1, username, nickname: '爱丽丝', email: 'alice@example.com' });
+    useAuthStore.getState().setUser({ id: 1, username, nickname: 'Alice', email: 'alice@example.com' });
   });
   afterEach(async () => {
     vi.restoreAllMocks();
@@ -70,10 +70,10 @@ describe('DeactivationPanel', () => {
     const input = await openConfirmModal();
     // The warning copy also renders on the panel; pin the copy that belongs to the dialog.
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('此操作将立即删除您的账号（数据保留）')).toBeInTheDocument();
-    expect(within(dialog).getByText('2. 删除立即生效，无法在个人中心自行恢复')).toBeInTheDocument();
+    expect(within(dialog).getByText('This deletes your account immediately (data is retained)')).toBeInTheDocument();
+    expect(within(dialog).getByText('2. Deletion takes effect immediately and cannot be undone from the profile page')).toBeInTheDocument();
 
-    const confirm = screen.getByRole('button', { name: '确认注销' });
+    const confirm = screen.getByRole('button', { name: 'Confirm deletion' });
     expect(confirm).toBeDisabled();
     await userEvent.type(input, 'alice-other');
     expect(confirm).toBeDisabled();
@@ -81,7 +81,7 @@ describe('DeactivationPanel', () => {
     await userEvent.type(input, username);
     expect(confirm).toBeEnabled();
 
-    await userEvent.click(screen.getByRole('button', { name: '取消' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(remove).not.toHaveBeenCalled();
     const reopened = await openConfirmModal();
@@ -104,15 +104,15 @@ describe('DeactivationPanel', () => {
   });
 
   it('keeps the session and surfaces the server reason when deletion is blocked', async () => {
-    const blocked = new ApiError('29002', '存在未完结工单，无法注销', 'trace-1');
+    const blocked = new ApiError('29002', 'Unfinished work items exist; account deletion is blocked', 'trace-1');
     vi.spyOn(profileApi, 'deleteMyAccount').mockRejectedValue(blocked);
     const { router } = renderPanel();
 
     const input = await openConfirmModal();
     await userEvent.type(input, username);
-    await userEvent.click(screen.getByRole('button', { name: '确认注销' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
 
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('存在未完结工单，无法注销'));
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('Unfinished work items exist; account deletion is blocked'));
     expect(useAuthStore.getState().accessToken).toBe('test-access');
     expect(router.state.location.pathname).toBe('/profile/settings');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -124,8 +124,8 @@ describe('DeactivationPanel', () => {
 
     const input = await openConfirmModal();
     await userEvent.type(input, username);
-    await userEvent.click(screen.getByRole('button', { name: '确认注销' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm deletion' }));
 
-    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('注销失败'));
+    await waitFor(() => expect(errorMock).toHaveBeenCalledWith('Failed to delete the account'));
   });
 });

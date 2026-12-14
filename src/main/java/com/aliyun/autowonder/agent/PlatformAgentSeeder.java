@@ -11,7 +11,7 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** 为工作空间播种出厂平台数字人 "Chief of Staff"（kind=PLATFORM，直接 ONLINE）。幂等：已存在则跳过。 */
+/** Seeds the factory platform agent "Chief of Staff" for a workspace (kind=PLATFORM, directly ONLINE). Idempotent: skips if it already exists. */
 @Component
 public class PlatformAgentSeeder {
 
@@ -30,7 +30,7 @@ public class PlatformAgentSeeder {
         this.versionDao = versionDao;
     }
 
-    /** @return true 当且仅当本次调用实际创建了平台数字人。 */
+    /** @return true if and only if this call actually created the platform agent. */
     public boolean seed(long tenantId, long creatorId) {
         if (agentDao.findPlatformAgent(tenantId) != null) {
             return false;
@@ -70,7 +70,7 @@ public class PlatformAgentSeeder {
         return true;
     }
 
-    /** 与 AgentService#buildIdentityJson 输出同构（evolutionMode 默认 ASSISTED）。 */
+    /** Same shape as the AgentService#buildIdentityJson output (evolutionMode defaults to ASSISTED). */
     private String buildIdentityJson(String agentMd, String soulMd) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("name", PLATFORM_AGENT_NAME);

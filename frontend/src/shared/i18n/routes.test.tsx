@@ -24,62 +24,62 @@ afterEach(async () => { cleanup(); await i18n.changeLanguage('zh-CN'); });
 it('updates a routed login form in place and preserves entered credentials across both languages', async () => {
   const router = createMemoryRouter([{ element: <AuthLayout />, children: [{ path: '/login', element: <LoginPage /> }] }], { initialEntries: ['/login'] });
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><LocaleProvider><RouterProvider router={router} /></LocaleProvider></QueryClientProvider>);
-  const languageSwitch = screen.getByRole('button', { name: '切换语言' });
-  const appearanceSwitch = screen.getByRole('button', { name: '切换外观' });
+  const languageSwitch = screen.getByRole('button', { name: 'Switch language' });
+  const appearanceSwitch = screen.getByRole('button', { name: 'Switch appearance' });
   expect(languageSwitch.closest('.login-topbar-right')).not.toBeNull();
   expect(languageSwitch.closest('.login-topbar-right')).toBe(appearanceSwitch.closest('.login-topbar-right'));
-  const username = screen.getByLabelText(/^用户名\*?$/);
-  const password = screen.getByLabelText(/^密码\*?$/);
-  fireEvent.change(username, { target: { value: '用户名' } });
+  const username = screen.getByLabelText(/^Username\*?$/);
+  const password = screen.getByLabelText(/^Password\*?$/);
+  fireEvent.change(username, { target: { value: 'Username' } });
   fireEvent.change(password, { target: { value: 'secret-draft' } });
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   expect(screen.getByLabelText(/^Username\*?$/)).toBe(username);
   expect(screen.getByLabelText(/^Password\*?$/)).toBe(password);
-  expect(username).toHaveValue('用户名');
+  expect(username).toHaveValue('Username');
   expect(password).toHaveValue('secret-draft');
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
-  expect(screen.getByRole('heading', { name: '登录' })).toBeInTheDocument();
-  expect(screen.getByLabelText(/^用户名\*?$/)).toBe(username);
+  expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  expect(screen.getByLabelText(/^Username\*?$/)).toBe(username);
   expect(password).toHaveValue('secret-draft');
 });
 
 it('subscribes the routed sidebar itself so cached route elements update navigation labels', async () => {
   const router = createMemoryRouter([{ path: '/', element: <Sidebar /> }]);
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
-  expect(screen.getByText('工单')).toBeInTheDocument();
+  expect(screen.getByText('Work items')).toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByText('Work items')).toBeInTheDocument();
-  expect(screen.queryByText('工单')).not.toBeInTheDocument();
+  expect(screen.getAllByText('Work items')).toHaveLength(1);
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
-  expect(screen.getByText('工单')).toBeInTheDocument();
+  expect(screen.getByText('Work items')).toBeInTheDocument();
 });
 
 it('resolves shared access labels and document validation in the current language at call time', async () => {
-  const files = [new File(['draft'], '设计.md')];
-  const context = { existingCount: 1, existingNames: ['设计.md'], existingTotalBytes: 0 };
-  expect(ACCESS_LEVEL_LABEL.ADMIN).toBe('管理员权限');
-  expect(validateDocumentSelection(files, context)).toEqual({ ok: false, message: '附件已存在：设计.md' });
+  const files = [new File(['draft'], 'design.md')];
+  const context = { existingCount: 1, existingNames: ['design.md'], existingTotalBytes: 0 };
+  expect(ACCESS_LEVEL_LABEL.ADMIN).toBe('Administrator access');
+  expect(validateDocumentSelection(files, context)).toEqual({ ok: false, message: 'An attachment named design.md already exists.' });
   await i18n.changeLanguage('en-US');
   expect(ACCESS_LEVEL_LABEL.ADMIN).toBe('Administrator access');
-  expect(validateDocumentSelection(files, context)).toEqual({ ok: false, message: 'An attachment named 设计.md already exists.' });
+  expect(validateDocumentSelection(files, context)).toEqual({ ok: false, message: 'An attachment named design.md already exists.' });
 });
 
 it('updates memory type option labels while keeping canonical enum values and authored content', async () => {
   const onChange = vi.fn();
-  render(<MemoryImportRenderer value={{ items: [{ type: '项目知识', title: '项目知识', contentMd: '工作空间内容' }] }} onChange={onChange} />);
-  expect(screen.getByText('项目知识')).toBeInTheDocument();
+  render(<MemoryImportRenderer value={{ items: [{ type: '项目知识', title: '项目知识', contentMd: 'Workspace content' }] }} onChange={onChange} />);
+  expect(screen.getByText('Project knowledge')).toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByText('Project knowledge')).toBeInTheDocument();
   expect(screen.getByDisplayValue('项目知识')).toBeInTheDocument();
-  fireEvent.change(screen.getByDisplayValue('项目知识'), { target: { value: '新标题' } });
-  expect(onChange).toHaveBeenCalledWith({ items: [{ type: '项目知识', title: '新标题', contentMd: '工作空间内容' }] });
+  fireEvent.change(screen.getByDisplayValue('项目知识'), { target: { value: 'New title' } });
+  expect(onChange).toHaveBeenCalledWith({ items: [{ type: '项目知识', title: 'New title', contentMd: 'Workspace content' }] });
 });
 
 it('updates an existing preview error in place without reloading the artifact', async () => {
   const loadBlob = vi.fn();
-  render(<FilePreview name="设计.md" size={null} loadBlob={loadBlob} />);
-  expect(screen.getByText('无法确认产物大小，请下载后查看')).toBeInTheDocument();
+  render(<FilePreview name="design.md" size={null} loadBlob={loadBlob} />);
+  expect(screen.getByText('The artifact size could not be determined. Download it to view it.')).toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByText('The artifact size could not be determined. Download it to view it.')).toBeInTheDocument();
   expect(loadBlob).not.toHaveBeenCalled();
@@ -88,22 +88,22 @@ it('updates an existing preview error in place without reloading the artifact', 
 it('refreshes existing login validation errors when the routed form changes language', async () => {
   const router = createMemoryRouter([{ path: '/login', element: <LoginPage /> }], { initialEntries: ['/login'] });
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
-  const username = screen.getByLabelText(/^用户名\*?$/);
+  const username = screen.getByLabelText(/^Username\*?$/);
   fireEvent.change(username, { target: { value: 'draft' } });
   fireEvent.change(username, { target: { value: '' } });
-  expect(await screen.findByText('请输入用户名')).toBeInTheDocument();
-  expect(screen.queryByText('请输入密码')).not.toBeInTheDocument();
+  expect(await screen.findByText('Enter your username')).toBeInTheDocument();
+  expect(screen.queryByText('Enter your password')).not.toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(await screen.findByText('Enter your username')).toBeInTheDocument();
-  expect(screen.queryByText('请输入用户名')).not.toBeInTheDocument();
+  expect(screen.getAllByText('Enter your username')).toHaveLength(1);
   expect(screen.queryByText('Enter your password')).not.toBeInTheDocument();
   expect(screen.getByLabelText(/^Username\*?$/)).toBe(username);
 });
 
 it('translates known timeline event codes without changing the actor name', async () => {
   await i18n.changeLanguage('en-US');
-  render(<WorkitemTimeline events={[{ id: 1, eventType: 'DISPATCH', actorType: 'HUMAN', actorRef: 1, actorDisplayName: '用户', fromVal: null, toVal: null, detailJson: null, gmtCreate: '' }]} />);
-  expect(screen.getByText('用户')).toBeInTheDocument();
+  render(<WorkitemTimeline events={[{ id: 1, eventType: 'DISPATCH', actorType: 'HUMAN', actorRef: 1, actorDisplayName: 'User', fromVal: null, toVal: null, detailJson: null, gmtCreate: '' }]} />);
+  expect(screen.getByText('User')).toBeInTheDocument();
   expect(screen.getByText(/started an execution/)).toBeInTheDocument();
   expect(screen.queryByText('DISPATCH')).not.toBeInTheDocument();
 });

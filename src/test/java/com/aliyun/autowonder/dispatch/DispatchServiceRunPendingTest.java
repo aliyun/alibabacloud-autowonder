@@ -1515,13 +1515,13 @@ class DispatchServiceRunPendingTest {
         when(executorSelector.select(400L)).thenReturn(9L);
         when(assembler.assemble(eq(d), any(AgentVersionDO.class))).thenThrow(
                 new IllegalStateException("COMMENT_REWORK_CONTEXT_MISSING: trigger comment is missing; "
-                        + "dispatchId=500; 请重新发送 @ 评论发起返工"));
+                        + "dispatchId=500; resend the @ comment to start rework"));
 
         assertFalse(service.runPending(500L));
 
         verify(dispatchDao).updateStatus(eq(500L), eq(TENANT), eq(DispatchStatus.FAILED),
                 isNull(), isNull(), isNull(), isNull(),
-                argThat(error -> error.contains("请重新发送 @ 评论")
+                argThat(error -> error.contains("resend the @ comment")
                         && error.contains("dispatchId=500")),
                 eq(1), eq(0L));
         verify(dispatchDao, never()).returnPackagingToPending(anyLong(), anyLong(), anyInt(), anyLong());
@@ -1802,7 +1802,7 @@ class DispatchServiceRunPendingTest {
         // The stable reason must stay WORKSPACE_DELETED instead of collapsing into AGENT_OFFLINE.
         verify(dispatchDao).updateStatus(eq(500L), eq(TENANT), eq(DispatchStatus.FAILED),
                 isNull(), isNull(), isNull(), isNull(),
-                startsWith("WORKSPACE_DELETED: 工作空间已删除"), anyInt(), anyLong());
+                startsWith("WORKSPACE_DELETED: The workspace has been deleted"), anyInt(), anyLong());
         verify(transport, never()).dispatch(any(), any());
         verify(sdlcDriver, never()).onDeliveryStart(anyLong(), anyLong());
     }

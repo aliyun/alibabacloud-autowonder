@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 基于 H2 的 sdlc_step 唯一键 uk_sdlc_order 回归测试，
- * 覆盖“删除末尾步骤后新增”“删除中间步骤后重排”“历史软删除数据占位”场景。
+ * H2-based regression tests for the sdlc_step unique key uk_sdlc_order,
+ * covering "insert after deleting the last step", "reorder after deleting a middle step", and "legacy soft-deleted data placeholders" scenarios.
  */
 class SdlcStepDaoUniqueKeyTest {
 
@@ -95,10 +95,10 @@ class SdlcStepDaoUniqueKeyTest {
         SdlcStepDO tail = insertActiveStep(3);
 
         assertEquals(1, dao.softDelete(tail.getId(), TENANT, SDLC_ID, -1, USER));
-        // 软删除行必须释放正数序号（置为负数），不再占用 uk_sdlc_order
+        // Soft-deleted rows must release their positive order (set to negative) so they no longer occupy uk_sdlc_order
         assertTrue(rawStepOrder(tail.getId()) < 0);
 
-        // 复现工单场景：删除末尾步骤后再次新增同序号步骤，不应唯一键冲突
+        // Reproduce the work item scenario: after deleting the last step, adding a step with the same order again must not hit a unique-key conflict
         SdlcStepDO replacement = insertActiveStep(3);
         assertTrue(replacement.getId() > 0);
         List<SdlcStepDO> active = dao.listBySdlc(SDLC_ID);
@@ -116,7 +116,7 @@ class SdlcStepDaoUniqueKeyTest {
         assertEquals(1, dao.softDelete(middle.getId(), TENANT, SDLC_ID, -1, USER));
         assertTrue(rawStepOrder(middle.getId()) < 0);
 
-        // 服务端重排：把剩余步骤规整为连续序号，不应触发唯一键冲突
+        // Server-side reorder: normalizing remaining steps to consecutive orders must not trigger unique-key conflicts
         assertEquals(1, dao.updateOrder(last.getId(), TENANT, SDLC_ID, 2, USER));
 
         List<SdlcStepDO> active = dao.listBySdlc(SDLC_ID);
@@ -129,7 +129,7 @@ class SdlcStepDaoUniqueKeyTest {
         SdlcStepDO first = insertActiveStep(1);
         SdlcStepDO second = insertActiveStep(2);
 
-        // 与服务端 reorderSteps 一致的两段式：先进负数临时区，再赋目标序号
+        // Same two-phase approach as the server's reorderSteps: first move into the negative temporary range, then assign target orders
         assertEquals(1, dao.updateOrder(second.getId(), TENANT, SDLC_ID, Integer.MIN_VALUE, USER));
         assertEquals(1, dao.updateOrder(first.getId(), TENANT, SDLC_ID, Integer.MIN_VALUE + 1, USER));
         assertEquals(1, dao.updateOrder(second.getId(), TENANT, SDLC_ID, 1, USER));
@@ -145,17 +145,17 @@ class SdlcStepDaoUniqueKeyTest {
     @Test
     void legacy_soft_deleted_placeholder_released_by_migration_dml() throws Exception {
         insertActiveStep(1);
-        // 模拟历史数据：软删除行仍以正数序号占位
+        // Simulate legacy data: soft-deleted rows still occupy positive orders
         try (Connection c = DriverManager.getConnection(JDBC_URL, "sa", "");
              Statement st = c.createStatement()) {
             st.execute("INSERT INTO sdlc_step (tenant_id, sdlc_id, step_order, name, required, is_deleted) "
                     + "VALUES (" + TENANT + ", " + SDLC_ID + ", 2, 'legacy-deleted', 1, 1)");
         }
 
-        // 占位存在时，新增同序号步骤会被唯一键拦截
+        // While the placeholder exists, inserting a step with the same order is blocked by the unique key
         assertThrows(DataIntegrityViolationException.class, () -> insertActiveStep(2));
 
-        // 应用迁移 V038 的清理 DML 后，序号被释放，新增成功
+        // After applying migration V038's cleanup DML, the order is released and the insert succeeds
         try (Connection c = DriverManager.getConnection(JDBC_URL, "sa", "");
              Statement st = c.createStatement()) {
             st.execute("UPDATE sdlc_step SET step_order = -id WHERE is_deleted = 1 AND step_order > 0");

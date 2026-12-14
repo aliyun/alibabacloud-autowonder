@@ -27,7 +27,7 @@ import java.util.Set;
 
 @Service
 public class ScheduledTaskRunParticipantService {
-    private static final String NON_FROZEN_PARTICIPANT_REASON = "不在本次运行的冻结快照中，无法 @ 触发执行";
+    private static final String NON_FROZEN_PARTICIPANT_REASON = "Not in this run’s frozen snapshot; cannot trigger execution with @";
 
     private final DispatchDao dispatchDao;
     private final AgentDao agentDao;

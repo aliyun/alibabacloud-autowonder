@@ -231,8 +231,8 @@ public class HumanAgentParticipationRefreshService implements DisposableBean {
         String ownerToken = UUID.randomUUID().toString();
         boolean locked = redisManager.tryAcquireLock(lockKey, ownerToken, properties.getLockTtlMillis());
         if (!locked) {
-            // 上一次刷新可能异常退出遗留锁；强制释放后重试一次，避免用户再也无法重建快照。
-            // releaseLock 按 owner token 比对删除，旧任务结束时不会误删这里重新获取的锁。
+            // The previous refresh may have exited abnormally and left a lock behind; force-release it and retry once so users are not permanently unable to rebuild the snapshot.
+            // releaseLock deletes by comparing the owner token, so the old task finishing will not accidentally delete the lock re-acquired here.
             redisManager.del(lockKey);
             ownerToken = UUID.randomUUID().toString();
             locked = redisManager.tryAcquireLock(lockKey, ownerToken, properties.getLockTtlMillis());

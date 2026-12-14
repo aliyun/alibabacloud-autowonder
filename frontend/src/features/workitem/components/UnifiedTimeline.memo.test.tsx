@@ -20,7 +20,7 @@ function makeComment(id: number, content: string): TimelineItem {
     id,
     type: 'comment',
     authorId: 10,
-    authorName: '蔡何',
+    authorName: 'Cai He',
     authorType: 'HUMAN',
     isAgent: false,
     content,
@@ -30,7 +30,7 @@ function makeComment(id: number, content: string): TimelineItem {
 
 describe('UnifiedTimeline parent re-render containment', () => {
   it('does not re-render existing comments when the parent updates with stable props', () => {
-    let items = [makeComment(2, '评论 2'), makeComment(1, '评论 1')];
+    let items = [makeComment(2, 'Comment 2'), makeComment(1, 'Comment 1')];
     let bump: () => void = () => undefined;
 
     function Harness() {
@@ -40,17 +40,17 @@ describe('UnifiedTimeline parent re-render containment', () => {
     }
 
     render(<Harness />);
-    expect(markdownRenderSpy.mock.calls.map(([content]) => content)).toEqual(['评论 2', '评论 1']);
+    expect(markdownRenderSpy.mock.calls.map(([content]) => content)).toEqual(['Comment 2', 'Comment 1']);
     markdownRenderSpy.mockClear();
 
     act(() => { bump(); });
     act(() => { bump(); });
     expect(markdownRenderSpy).not.toHaveBeenCalled();
 
-    items = [makeComment(3, '评论 3'), ...items];
+    items = [makeComment(3, 'Comment 3'), ...items];
     act(() => { bump(); });
 
     expect(markdownRenderSpy).toHaveBeenCalledTimes(1);
-    expect(markdownRenderSpy).toHaveBeenCalledWith('评论 3');
+    expect(markdownRenderSpy).toHaveBeenCalledWith('Comment 3');
   });
 });

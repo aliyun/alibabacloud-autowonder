@@ -10,7 +10,7 @@ import { createAppRoutes } from '@/app/router';
 import { i18n } from '@/shared/i18n';
 import { useAuthStore } from '@/shared/auth/store';
 
-const task = { name: '原始任务', instructionMd: '原始指令', squadId: 2, initialAgentId: 5, scheduleType: 'CRON', runAt: null, cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', sessionMode: 'CONTINUOUS', overlapPolicy: 'QUEUE', misfirePolicy: 'FIRE_ALL', startDeadlineSeconds: 300, affinityTimeoutSeconds: 60, version: 7 };
+const task = { name: 'Original task', instructionMd: 'Original instruction', squadId: 2, initialAgentId: 5, scheduleType: 'CRON', runAt: null, cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', sessionMode: 'CONTINUOUS', overlapPolicy: 'QUEUE', misfirePolicy: 'FIRE_ALL', startDeadlineSeconds: 300, affinityTimeoutSeconds: 60, version: 7 };
 function renderEdit() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const route = createAppRoutes().flatMap(route => route.children ?? []).find(route => route.path === '/scheduled-tasks/:id/edit')!;
@@ -25,20 +25,20 @@ describe('ScheduledTaskEditPage locale', () => {
     server.use(http.get('/api/scheduled-tasks/9', () => HttpResponse.json({ success: true, code: '0', data: { id: 9, ...task } })),
       http.put('/api/scheduled-tasks/9', async ({ request }) => { saved = await request.json(); return HttpResponse.json({ success: true, code: '0', data: task }); }));
     renderEdit();
-    const name = await screen.findByLabelText('任务名称');
+    const name = await screen.findByLabelText('Task name');
     fireEvent.change(name, { target: { value: '' } });
-    await userEvent.setup().click(screen.getByRole('button', { name: /保\s*存/ }));
-    await screen.findByText('任务名称不能为空');
+    await userEvent.setup().click(screen.getByRole('button', { name: /Save/ }));
+    await screen.findByText('Task name is required');
     await act(() => i18n.changeLanguage('en-US'));
     expect(await screen.findByText('Task name is required')).toBeInTheDocument();
     expect(screen.getByLabelText('Task name')).toBe(name);
-    expect(screen.getByLabelText('Task instruction')).toHaveValue('原始指令');
+    expect(screen.getByLabelText('Task instruction')).toHaveValue('Original instruction');
     expect(screen.getByText('Continuous session')).toBeInTheDocument();
     expect(screen.getByText('Queue and wait')).toBeInTheDocument();
     expect(screen.getByText('Run all missed triggers')).toBeInTheDocument();
-    fireEvent.change(name, { target: { value: '<b>新名称</b>' } });
+    fireEvent.change(name, { target: { value: '<b>New name</b>' } });
     await userEvent.setup().click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(saved).toEqual({ ...task, name: '<b>新名称</b>', runAt: undefined }));
+    await waitFor(() => expect(saved).toEqual({ ...task, name: '<b>New name</b>', runAt: undefined }));
     await act(() => i18n.changeLanguage('zh-CN'));
   });
 });

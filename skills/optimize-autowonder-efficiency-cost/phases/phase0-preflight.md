@@ -1,45 +1,45 @@
-# Phase 0: 环境自检
+# Phase 0: Environment Self-Check
 
-## 检查 MCP
+## Check MCP
 
 ```bash
-# 尝试调用 autowonder MCP 列出 workspace
+# Try calling the autowonder MCP to list workspaces
 curl -s "<MCP_URL>" -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | head -1
 ```
 
-如果失败,提示用户:
+If it fails, prompt the user:
 
-> autowonder MCP 未连接。请按你所用客户端(Claude Code / Qoder / Codex / Cursor 等)的方式配置好 autowonder MCP,具体配置方法参考对应客户端文档。
+> The autowonder MCP is not connected. Configure the autowonder MCP using the method for your client (Claude Code / Qoder / Codex / Cursor, etc.); refer to the corresponding client documentation for the exact setup.
 >
-> MCP 的作用:①获取 SDLC/Agent 的当前配置 ②获取工单评论 ③优化完成后一键应用修改。
-> 没有 MCP 也能完成分析(日志里有足够信息),但优化方案只能手动应用。
+> What MCP does: ① fetch the current SDLC/Agent configuration ② fetch work item comments ③ apply changes with one click after optimization.
+> Analysis can be completed without MCP (the logs contain enough information), but the optimization plan can only be applied manually.
 
-## 检查日志
+## Check Logs
 
-询问用户日志路径。如果用户说"还没跑",给出启动指引:
+Ask the user for the log paths. If the user says "haven't run it yet", give startup guidance:
 
-> 请按以下步骤启动执行器并收集日志:
+> Follow these steps to start the executors and collect logs:
 >
-> 1. 到平台**执行器页面**,对链路上每个数字人的执行器点「启动命令」,复制 **debug 模式命令**(日志文件名平台已自动生成好)
-> 2. 用复制到的命令重启对应的客户端执行器,每个执行器一个终端
-> 3. 在 AutoWonder 管理界面派发一个工单给你的小队
-> 4. 等待全链路完成(最后一个数字人交接给真人)
-> 5. 告诉我各个日志文件的路径
+> 1. Go to the platform's **executor page**, click "Launch command" for each agent's executor in the chain, and copy the **debug-mode command** (the platform has already generated the log file name)
+> 2. Restart the corresponding client executor with the copied command, one terminal per executor
+> 3. Dispatch a work item to your squad in the AutoWonder management UI
+> 4. Wait for the whole chain to complete (the last agent hands off to a human)
+> 5. Tell me the paths of each log file
 
-## 验证日志可读
+## Verify Logs Are Readable
 
 ```bash
-# 确认日志包含 dispatch 事件
+# Confirm the logs contain dispatch events
 grep -c "event dispatch.assigned" ~/aw-dev.log
 grep -c "event dispatch.completed" ~/aw-dev.log
 ```
 
-如果 `dispatch.assigned` 有但 `dispatch.completed` 没有 → 任务还没跑完或跑失败了。
+If `dispatch.assigned` is present but `dispatch.completed` is not → the task has not finished or it failed.
 
-## 就绪条件
+## Readiness Conditions
 
-- [ ] 至少一个日志文件可读且包含完整的 dispatch 生命周期
-- [ ] (可选)MCP 连接成功
+- [ ] At least one log file is readable and contains a complete dispatch lifecycle
+- [ ] (Optional) MCP connected successfully
 
-满足后进入 Phase 1。
+Once satisfied, proceed to Phase 1.

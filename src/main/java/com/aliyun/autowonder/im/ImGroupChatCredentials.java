@@ -79,12 +79,12 @@ public record ImGroupChatCredentials(String appSecret, String verificationToken,
 
     private static BizException invalid() {
         return BizException.keyed(ErrorCode.IM_CHANNEL_NOT_READY,
-                "im.group_credentials_invalid", new Object[0], "共享群聊凭据格式不正确");
+                "im.group_credentials_invalid", new Object[0], "Shared group-chat credentials are malformed");
     }
 
     private static BizException unsupportedVersion() {
         return BizException.keyed(ErrorCode.IM_CHANNEL_NOT_READY,
                 "im.group_credentials_version_unsupported", new Object[0],
-                "共享群聊凭据格式版本不受支持");
+                "Shared group-chat credential format version is not supported");
     }
 }

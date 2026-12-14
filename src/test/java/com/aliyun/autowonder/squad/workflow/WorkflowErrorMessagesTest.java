@@ -12,7 +12,7 @@ class WorkflowErrorMessagesTest {
         String message = WorkflowErrorMessages.message(WorkflowErrorMessages.DEADLINE_EXCEEDED);
 
         assertFalse(message.isBlank());
-        assertTrue(message.contains("超时"));
+        assertTrue(message.contains("timed out"));
     }
 
     @Test
@@ -25,7 +25,7 @@ class WorkflowErrorMessagesTest {
                 assertTrue(WorkflowErrorMessages.message("EXECUTION_FAILED", "qoder startup failed pid 38553")
                         .endsWith("qoder startup failed pid 38553"));
                 if (locale.equals(java.util.Locale.US)) assertTrue(fallback.startsWith("Execution failed."));
-                else assertTrue(fallback.startsWith("底层执行失败"));
+                else assertTrue(fallback.startsWith("Execution failed."));
             }
         } finally {
             org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();

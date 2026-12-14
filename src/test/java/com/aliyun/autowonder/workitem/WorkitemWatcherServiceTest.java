@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * 关注关系服务：幂等关注/取消、关注人可见性过滤（失去工作空间访问权即不可见）、列表回填。
+ * Watch relationship service: idempotent watch/unwatch, watcher visibility filtering (invisible once workspace access is lost), list backfill.
  */
 class WorkitemWatcherServiceTest {
 
@@ -101,7 +101,7 @@ class WorkitemWatcherServiceTest {
         WatchStateVO first = service.follow(WORKITEM, TENANT, USER);
         WatchStateVO second = service.follow(WORKITEM, TENANT, USER);
 
-        // insertIgnore 走 ON DUPLICATE KEY，重复关注不新增行，状态保持一致
+        // insertIgnore uses ON DUPLICATE KEY; repeated watching adds no row and the state stays consistent
         verify(watcherDao, times(2)).insertIgnore(any(WorkitemWatcherDO.class));
         assertEquals(first.getWatcherCount(), second.getWatcherCount());
         assertTrue(second.isWatched());
@@ -143,7 +143,7 @@ class WorkitemWatcherServiceTest {
 
         WatchStateVO state = service.unfollow(WORKITEM, TENANT, USER);
 
-        // 取消不存在的关注同样返回未关注状态，不抛异常
+        // Unwatching a non-existent watch also returns the not-watching state without throwing
         assertDoesNotThrow(() -> service.unfollow(WORKITEM, TENANT, USER));
         assertFalse(state.isWatched());
     }
@@ -155,7 +155,7 @@ class WorkitemWatcherServiceTest {
         when(workitemDao.findById(WORKITEM)).thenReturn(workitem(TENANT));
         when(watcherDao.listByWorkitem(TENANT, WORKITEM)).thenReturn(Arrays.asList(row(active), row(left)));
         activeMember(active);
-        // left 已退出工作空间：成员记录状态非 0
+        // left has left the workspace: the member record status is non-zero
         WorkspaceMemberDO inactive = new WorkspaceMemberDO();
         inactive.setStatus(1);
         when(workspaceMemberDao.findByWorkspaceAndUser(TENANT, left)).thenReturn(inactive);
@@ -166,7 +166,7 @@ class WorkitemWatcherServiceTest {
         assertEquals(1, watchers.size());
         assertEquals(active, watchers.get(0).getUserId());
         assertEquals("Active", watchers.get(0).getName());
-        assertEquals("关注人", watchers.get(0).getRoleName());
+        assertEquals("Watcher", watchers.get(0).getRoleName());
         assertEquals("HUMAN", watchers.get(0).getTargetType());
     }
 
@@ -225,7 +225,7 @@ class WorkitemWatcherServiceTest {
 
         assertTrue(watchedItem.getWatched());
         assertFalse(plainItem.getWatched());
-        // 一页只发起一次关注关系查询
+        // Only one watch-relationship query per page
         verify(watcherDao, times(1)).listByUser(TENANT, USER);
     }
 
@@ -247,13 +247,13 @@ class WorkitemWatcherServiceTest {
         assertNull(WorkitemWatcherService.userName(null));
     }
 
-    // ---- NB-QA-3：防御性 null 保护分支 ----
+    // ---- NB-QA-3: defensive null-guard branches ----
 
     @Test
     void watcherUserIdsSkipsRowWhenUserRecordMissing() {
         when(watcherDao.listByWorkitem(TENANT, WORKITEM)).thenReturn(Collections.singletonList(row(USER)));
         activeMember(USER);
-        // userDao 查不到对应用户 → 该关注行被过滤
+        // userDao cannot find the user -> that watch row is filtered out
         when(userDao.findById(USER)).thenReturn(null);
 
         List<Long> ids = service.watcherUserIds(TENANT, WORKITEM);
@@ -266,7 +266,7 @@ class WorkitemWatcherServiceTest {
         service.applyWatchState((List<WorkitemVO>) null, TENANT, USER);
         service.applyWatchState(Collections.<WorkitemVO>emptyList(), TENANT, USER);
 
-        // items 为 null/空时早退，不发起关注关系查询
+        // Early return when items is null/empty; no watch-relationship query is issued
         verify(watcherDao, never()).listByUser(anyLong(), anyLong());
     }
 
@@ -274,7 +274,7 @@ class WorkitemWatcherServiceTest {
     void followThrowsWhenWorkitemTenantIdIsNull() {
         WorkitemDO workitem = new WorkitemDO();
         workitem.setId(WORKITEM);
-        // tenantId 未设置 → null，requireWorkitem 判定不可见
+        // tenantId unset -> null; requireWorkitem decides it is invisible
         when(workitemDao.findById(WORKITEM)).thenReturn(workitem);
 
         assertThrows(BizException.class, () -> service.follow(WORKITEM, TENANT, USER));
@@ -286,7 +286,7 @@ class WorkitemWatcherServiceTest {
         when(workitemDao.findById(WORKITEM)).thenReturn(workitem(TENANT));
         when(watcherDao.listByWorkitem(TENANT, WORKITEM)).thenReturn(Collections.singletonList(row(USER)));
         WorkspaceMemberDO member = new WorkspaceMemberDO();
-        // status 未设置 → null，isActiveWorkspaceMember 判定为非活跃成员
+        // status unset -> null; isActiveWorkspaceMember decides the member is inactive
         when(workspaceMemberDao.findByWorkspaceAndUser(TENANT, USER)).thenReturn(member);
 
         List<ParticipantVO> watchers = service.listWatchers(WORKITEM, TENANT);

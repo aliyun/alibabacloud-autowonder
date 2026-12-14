@@ -16,14 +16,14 @@ import type { ScheduledRunCommentBody, ScheduledRunMentionCandidate } from '../t
 
 function buildCandidates(): ScheduledRunMentionCandidate[] {
   return [
-    { userId: 12, targetType: 'AGENT', name: '缺陷分析数字人', displayId: '40013', isAgent: true, online: true, mentionable: true, mentionDisabledReason: null },
-    { userId: 21, targetType: 'AGENT', name: '归档数字人', displayId: '40021', isAgent: true, online: false, mentionable: false, mentionDisabledReason: '不在本次运行的冻结快照中，无法 @ 触发执行' },
-    { userId: 5, targetType: 'HUMAN', name: '张三', displayId: null, isAgent: false, online: true, mentionable: true, mentionDisabledReason: null },
+    { userId: 12, targetType: 'AGENT', name: 'Bug analysis agent', displayId: '40013', isAgent: true, online: true, mentionable: true, mentionDisabledReason: null },
+    { userId: 21, targetType: 'AGENT', name: 'Archive agent', displayId: '40021', isAgent: true, online: false, mentionable: false, mentionDisabledReason: 'Not in this run’s frozen snapshot; cannot trigger execution with @' },
+    { userId: 5, targetType: 'HUMAN', name: 'Zhang San', displayId: null, isAgent: false, online: true, mentionable: true, mentionDisabledReason: null },
   ];
 }
 
 function getTextArea(): HTMLTextAreaElement {
-  return screen.getByPlaceholderText(/评论本次运行/) as HTMLTextAreaElement;
+  return screen.getByPlaceholderText(/Comment on this run/) as HTMLTextAreaElement;
 }
 
 function openMentionMenu(value: string): HTMLTextAreaElement {
@@ -64,13 +64,13 @@ describe('RunCommentInput mention menu', () => {
     expect(items[0]).toHaveAttribute('aria-current', 'true');
 
     fireEvent.keyDown(textarea, { key: 'Enter' });
-    expect(textarea.value).toBe('@缺陷分析数字人 ');
+    expect(textarea.value).toBe('@Bug analysis agent ');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(submitPayload(onSubmit)).toEqual({
-      contentMd: '@缺陷分析数字人',
+      contentMd: '@Bug analysis agent',
       targetAgentIds: [12],
       targetHumanIds: [],
     });
@@ -78,18 +78,18 @@ describe('RunCommentInput mention menu', () => {
 
   it('selects a human with the mouse and only submits targetHumanIds', () => {
     mockCandidates = [
-      { userId: 5, targetType: 'HUMAN', name: '张三', displayId: null, isAgent: false, online: true, mentionable: true, mentionDisabledReason: null },
+      { userId: 5, targetType: 'HUMAN', name: 'Zhang San', displayId: null, isAgent: false, online: true, mentionable: true, mentionDisabledReason: null },
     ];
     const onSubmit = vi.fn();
     render(<RunCommentInput runId={10482} onSubmit={onSubmit} />);
     openMentionMenu('@');
 
-    fireEvent.click(screen.getByRole('menuitem', { name: /张三/ }));
-    expect(getTextArea().value).toBe('@张三 ');
+    fireEvent.click(screen.getByRole('menuitem', { name: /Zhang San/ }));
+    expect(getTextArea().value).toBe('@Zhang San ');
 
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(submitPayload(onSubmit)).toEqual({
-      contentMd: '@张三',
+      contentMd: '@Zhang San',
       targetAgentIds: [],
       targetHumanIds: [5],
     });
@@ -104,7 +104,7 @@ describe('RunCommentInput mention menu', () => {
     const disabledItem = items[1];
     expect(disabledItem).toBeDisabled();
     expect(disabledItem).toHaveAttribute('aria-disabled', 'true');
-    expect(disabledItem.textContent).toContain('不在本次运行的冻结快照中，无法 @ 触发执行');
+    expect(disabledItem.textContent).toContain('Not in this run’s frozen snapshot; cannot trigger execution with @');
     expect(disabledItem).not.toHaveAttribute('aria-current');
 
     fireEvent.click(disabledItem);
@@ -116,11 +116,11 @@ describe('RunCommentInput mention menu', () => {
     expect(afterArrowDown[2]).toHaveAttribute('aria-current', 'true');
 
     fireEvent.keyDown(textarea, { key: 'Enter' });
-    expect(textarea.value).toBe('@张三 ');
+    expect(textarea.value).toBe('@Zhang San ');
 
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(submitPayload(onSubmit)).toEqual({
-      contentMd: '@张三',
+      contentMd: '@Zhang San',
       targetAgentIds: [],
       targetHumanIds: [5],
     });
@@ -142,12 +142,12 @@ describe('RunCommentInput mention menu', () => {
 
   it('filters candidates by the typed query and forwards it to the candidate endpoint', () => {
     render(<RunCommentInput runId={10482} onSubmit={vi.fn()} />);
-    openMentionMenu('@张');
-    expect(mentionCandidatesMock).toHaveBeenLastCalledWith(10482, '张', true);
+    openMentionMenu('@Zhang');
+    expect(mentionCandidatesMock).toHaveBeenLastCalledWith(10482, 'Zhang', true);
 
     const items = screen.getAllByRole('menuitem');
     expect(items).toHaveLength(1);
-    expect(items[0].textContent).toContain('张三');
+    expect(items[0].textContent).toContain('Zhang San');
   });
 
   it('submits a plain comment with empty targets', () => {
@@ -155,12 +155,12 @@ describe('RunCommentInput mention menu', () => {
     render(<RunCommentInput runId={10482} onSubmit={onSubmit} />);
     const textarea = getTextArea();
 
-    fireEvent.change(textarea, { target: { value: '请补充失败日志', selectionStart: 7 } });
+    fireEvent.change(textarea, { target: { value: 'Please add the failure logs', selectionStart: 27 } });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(submitPayload(onSubmit)).toEqual({
-      contentMd: '请补充失败日志',
+      contentMd: 'Please add the failure logs',
       targetAgentIds: [],
       targetHumanIds: [],
     });
@@ -172,13 +172,13 @@ describe('RunCommentInput mention menu', () => {
     render(<RunCommentInput runId={10482} onSubmit={onSubmit} />);
     const textarea = openMentionMenu('@');
     fireEvent.keyDown(textarea, { key: 'Enter' });
-    expect(textarea.value).toBe('@缺陷分析数字人 ');
+    expect(textarea.value).toBe('@Bug analysis agent ');
 
-    fireEvent.change(textarea, { target: { value: '好的', selectionStart: 2 } });
-    fireEvent.click(screen.getByRole('button', { name: '发送' }));
+    fireEvent.change(textarea, { target: { value: 'OK', selectionStart: 2 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     expect(submitPayload(onSubmit)).toEqual({
-      contentMd: '好的',
+      contentMd: 'OK',
       targetAgentIds: [],
       targetHumanIds: [],
     });
@@ -189,11 +189,11 @@ describe('RunCommentInput mention menu', () => {
     render(<RunCommentInput runId={10482} onSubmit={onSubmit} />);
     const textarea = getTextArea();
 
-    fireEvent.change(textarea, { target: { value: '继续观察', selectionStart: 4 } });
+    fireEvent.change(textarea, { target: { value: 'Continue observing', selectionStart: 18 } });
     fireEvent.keyDown(textarea, { key: 'Enter' });
 
     expect(submitPayload(onSubmit)).toEqual({
-      contentMd: '继续观察',
+      contentMd: 'Continue observing',
       targetAgentIds: [],
       targetHumanIds: [],
     });
@@ -201,70 +201,70 @@ describe('RunCommentInput mention menu', () => {
 
   it('groups the current run squad first and labels every squad name', () => {
     mockCandidates = [
-      { userId: 12, targetType: 'AGENT', name: '缺陷分析数字人', displayId: '40013', isAgent: true, online: true, mentionable: true, squadName: '交付一队', currentSquad: true },
-      { userId: 21, targetType: 'AGENT', name: '归档数字人', displayId: '40021', isAgent: true, online: false, mentionable: false, mentionDisabledReason: '不在本次运行的冻结快照中，无法 @ 触发执行', squadName: '其他小队', currentSquad: false },
-      { userId: 5, targetType: 'HUMAN', name: '张三', displayId: null, isAgent: false, online: true, mentionable: true },
+      { userId: 12, targetType: 'AGENT', name: 'Bug analysis agent', displayId: '40013', isAgent: true, online: true, mentionable: true, squadName: 'Delivery squad 1', currentSquad: true },
+      { userId: 21, targetType: 'AGENT', name: 'Archive agent', displayId: '40021', isAgent: true, online: false, mentionable: false, mentionDisabledReason: 'Not in this run’s frozen snapshot; cannot trigger execution with @', squadName: 'Other squad', currentSquad: false },
+      { userId: 5, targetType: 'HUMAN', name: 'Zhang San', displayId: null, isAgent: false, online: true, mentionable: true },
     ];
     const onSubmit = vi.fn();
     render(<RunCommentInput runId={10482} onSubmit={onSubmit} />);
     openMentionMenu('@');
 
     const menu = screen.getByRole('menu');
-    expect(menu.querySelector('.aw-mm-group-label')?.textContent).toBe('当前交付小队交付一队');
-    expect(within(menu).getByText('其他小队成员')).toBeInTheDocument();
+    expect(menu.querySelector('.aw-mm-group-label')?.textContent).toBe('Current delivery squadDelivery squad 1');
+    expect(within(menu).getByText('Other squad members')).toBeInTheDocument();
 
     const items = screen.getAllByRole('menuitem');
     expect(items).toHaveLength(3);
-    expect(items[0]).toHaveTextContent('缺陷分析数字人');
-    expect(items[0]).toHaveTextContent('交付一队');
-    expect(items[1]).toHaveTextContent('归档数字人');
-    expect(items[1]).toHaveTextContent('其他小队');
-    expect(items[2]).toHaveTextContent('张三');
+    expect(items[0]).toHaveTextContent('Bug analysis agent');
+    expect(items[0]).toHaveTextContent('Delivery squad 1');
+    expect(items[1]).toHaveTextContent('Archive agent');
+    expect(items[1]).toHaveTextContent('Other squad');
+    expect(items[2]).toHaveTextContent('Zhang San');
 
     fireEvent.click(items[0]);
-    expect(getTextArea().value).toBe('@缺陷分析数字人 ');
+    expect(getTextArea().value).toBe('@Bug analysis agent ');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('falls back to a bare current-squad header when the squad name is missing', () => {
     mockCandidates = [
-      { userId: 33, targetType: 'AGENT', name: '未命名小队助手', isAgent: true, online: true, mentionable: true, currentSquad: true, squadName: null },
+      { userId: 33, targetType: 'AGENT', name: 'Unnamed squad assistant', isAgent: true, online: true, mentionable: true, currentSquad: true, squadName: null },
     ];
     render(<RunCommentInput runId={10482} onSubmit={vi.fn()} />);
     openMentionMenu('@');
-    expect(screen.getByRole('menu').querySelector('.aw-mm-group-label')?.textContent).toBe('当前交付小队');
+    expect(screen.getByRole('menu').querySelector('.aw-mm-group-label')?.textContent).toBe('Current delivery squad');
   });
 });
 
 it('switches an open mention menu without losing targets, caret, draft or raw names/reasons', async () => {
   mockCandidates = [
-    { userId: 12, targetType: 'AGENT', name: '<b>工程师</b>', online: false, mentionable: true },
-    { userId: 5, targetType: 'HUMAN', name: '张三', mentionable: true },
-    { userId: 21, targetType: 'AGENT', name: '自定义', mentionable: false, mentionDisabledReason: '<b>后端原因</b>' },
-    { userId: 22, targetType: 'AGENT', name: '未冻结', mentionable: false },
+    { userId: 12, targetType: 'AGENT', name: '<b>Engineer</b>', online: false, mentionable: true },
+    { userId: 5, targetType: 'HUMAN', name: 'Zhang San', mentionable: true },
+    { userId: 21, targetType: 'AGENT', name: 'Custom', mentionable: false, mentionDisabledReason: '<b>Backend reason</b>' },
+    { userId: 22, targetType: 'AGENT', name: 'Not frozen', mentionable: false },
   ];
   const onSubmit = vi.fn();
   const { container } = render(<RunCommentInput runId={10482} onSubmit={onSubmit} />);
   const textarea = openMentionMenu('@');
   fireEvent.keyDown(textarea, { key: 'Enter' });
   await waitFor(() => expect(textarea.selectionStart).toBe(textarea.value.length));
-  fireEvent.change(textarea, { target: { value: '@<b>工程师</b> @', selectionStart: 13 } });
+  fireEvent.change(textarea, { target: { value: '@<b>Engineer</b> @', selectionStart: 18 } });
   fireEvent.keyDown(textarea, { key: 'ArrowDown' });
   const caret = textarea.selectionStart;
   await act(() => i18n.changeLanguage('en-US'));
   expect(screen.getByRole('textbox', { name: 'Comment on this run' })).toBe(textarea);
-  expect(textarea.value).toBe('@<b>工程师</b> @');
+  expect(textarea.value).toBe('@<b>Engineer</b> @');
   expect(textarea.selectionStart).toBe(caret);
-  expect(screen.getByRole('menuitem', { name: /张三 Human/ })).toHaveAttribute('aria-current', 'true');
-  expect(screen.getByRole('menuitem', { name: /工程师.*Agent.*Offline/ })).toBeEnabled();
-  expect(screen.getByRole('menuitem', { name: /自定义.*<b>后端原因<\/b>/ })).toBeDisabled();
-  expect(screen.getByRole('menuitem', { name: /未冻结.*Not in this run’s frozen snapshot/ })).toBeDisabled();
+  expect(screen.getByRole('menuitem', { name: /Zhang San Human/ })).toHaveAttribute('aria-current', 'true');
+  expect(screen.getByRole('menuitem', { name: /Engineer.*Agent.*Offline/ })).toBeEnabled();
+  expect(screen.getByRole('menuitem', { name: /Custom.*<b>Backend reason<\/b>/ })).toBeDisabled();
+  expect(screen.getByRole('menuitem', { name: /Not frozen.*Not in this run’s frozen snapshot/ })).toBeDisabled();
   expect(container.querySelector('b')).toBeNull();
   fireEvent.keyDown(textarea, { key: 'Enter', isComposing: true });
   expect(onSubmit).not.toHaveBeenCalled();
   fireEvent.keyDown(textarea, { key: 'Enter' });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-  expect(submitPayload(onSubmit)).toEqual({ contentMd: '@<b>工程师</b> @张三', targetAgentIds: [12], targetHumanIds: [5] });
+  expect(submitPayload(onSubmit)).toEqual({ contentMd: '@<b>Engineer</b> @Zhang San', targetAgentIds: [12], targetHumanIds: [5] });
   await act(() => i18n.changeLanguage('zh-CN'));
 });
 

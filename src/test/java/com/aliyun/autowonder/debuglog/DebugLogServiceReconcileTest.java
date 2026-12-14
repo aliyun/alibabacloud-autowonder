@@ -53,7 +53,7 @@ class DebugLogServiceReconcileTest {
         OssProperties props = new OssProperties();
         props.setArtifactBucket(artifactBucket);
         DispatchDao dispatchDao = mock(DispatchDao.class);
-        // naming/key 集群已抽到 DebugLogObjectNamer（S10）：对账不碰命名，按真实组件装配即可。
+        // The naming/key cluster has been extracted to DebugLogObjectNamer (S10): reconciliation does not touch naming; wiring the real component is enough.
         return new DebugLogService(debugLogDao, dispatchDao, mock(SquadDao.class),
                 namer(dispatchDao, mock(AgentVersionDao.class), mock(ScheduledTaskRunDao.class)),
                 storage, props, capability(mapperMode));
@@ -129,7 +129,7 @@ class DebugLogServiceReconcileTest {
         verifyNoInteractions(debugLogDao, storage);
     }
 
-    /** 单行失败必须留下可 grep 的痕迹（沿用 S6 I2 的 {@code reason=<TOKEN>} 形态），且不得收敛该行。 */
+    /** A single-row failure must leave a greppable trace (following S6 I2's {@code reason=<TOKEN>} shape) and must not converge that row. */
     @Test
     void individualRowFailureWarnsWithReasonToken() {
         DebugLogDO bad = pendingRow(23L, "debug/200/DevAgent-run-3.log.gz");
@@ -148,7 +148,7 @@ class DebugLogServiceReconcileTest {
         verify(debugLogDao, never()).markReconciled(any(), any(), any());
     }
 
-    /** best-effort：DB 侧单行失败同样不得中止整批（任务规则「任何单行失败不得中止整批」）。 */
+    /** best-effort: a single-row DB failure must likewise not abort the batch (task rule "no single-row failure may abort the batch"). */
     @Test
     void continuesPastIndividualDatabaseFailures() {
         DebugLogDO bad = pendingRow(25L, "debug/200/DevAgent-run-5.log.gz");
@@ -165,7 +165,7 @@ class DebugLogServiceReconcileTest {
         verify(debugLogDao).markReconciled(26L, DebugLogStatus.UPLOADED, null);
     }
 
-    /** 已 UPLOADED 的并发收敛（markReconciled 的 status='PENDING' 守卫落空）按非错误计入 0。 */
+    /** Concurrent convergence of an already-UPLOADED row (markReconciled's status='PENDING' guard misses) counts as 0 without error. */
     @Test
     void rowSettledConcurrentlyCountsAsZeroWithoutWarning() {
         DebugLogDO row = pendingRow(27L, "debug/200/DevAgent-run-7.log.gz");
@@ -176,13 +176,15 @@ class DebugLogServiceReconcileTest {
         List<String> warns = captureWarns(() -> assertEquals(0,
                 service(V037MapperMode.SOURCE_AWARE).reconcilePendingOnce()));
 
-        assertTrue(warns.isEmpty(), "并发收敛不是错误，不得告警：" + warns);
+        assertTrue(warns.isEmpty(), "concurrent convergence is not an error and must not warn: " + warns);
     }
 
     /**
-     * I1 对账可观测性：每轮恰一条 sweep 汇总 INFO（scanned/uploaded/failed/skipped breakdown），
-     * 实际写 FAILED 的行逐条留 MARK_FAILED INFO；rows==0 的并发收敛不留 MARK_FAILED 痕迹、
-     * 只计入 scanned；skipped 只数单行异常（ROW_FAILED warn 照旧，不在 INFO 里重复）。
+     * I1 reconciliation observability: exactly one sweep summary INFO per round (scanned/uploaded/
+     * failed/skipped breakdown); rows actually written as FAILED each leave a MARK_FAILED INFO;
+     * concurrent convergence with rows==0 leaves no MARK_FAILED trace and counts only into scanned;
+     * skipped counts only single-row exceptions (the ROW_FAILED warn stays as is, not duplicated in
+     * INFO).
      */
     @Test
     void sweepLogsBreakdownAndIndividualFailedRows() {
@@ -208,17 +210,17 @@ class DebugLogServiceReconcileTest {
         List<String> sweeps = infos.stream()
                 .filter(message -> message.contains("reason=DEBUG_LOG_RECONCILE_SWEEP"))
                 .toList();
-        assertEquals(1, sweeps.size(), "每轮对账恰一条 sweep 汇总：" + infos);
+        assertEquals(1, sweeps.size(), "exactly one sweep summary per reconciliation round: " + infos);
         assertTokens(sweeps.get(0), "scanned=4", "uploaded=1", "failed=1", "skipped=1");
         List<String> marks = infos.stream()
                 .filter(message -> message.contains("reason=DEBUG_LOG_RECONCILE_MARK_FAILED"))
                 .toList();
-        assertEquals(1, marks.size(), "只有实际写 FAILED 的行才留 MARK_FAILED 痕迹：" + infos);
+        assertEquals(1, marks.size(), "only rows actually written as FAILED leave a MARK_FAILED trace: " + infos);
         assertTokens(marks.get(0), "debugLogId=32", "dispatchId=902",
                 "objectKey=debug/300/DevAgent-run-2.log.gz");
     }
 
-    /** I1：scanned=0 的空扫也打心跳——运维需要「任务确实跑过」的证据（DispatchCompensationTask 先例）。 */
+    /** I1: even an empty sweep with scanned=0 emits the heartbeat — operations needs evidence that "the task really ran" (DispatchCompensationTask precedent). */
     @Test
     void idleSweepStillLogsHeartbeatLine() {
         when(debugLogDao.listPendingOlderThan(anyLong(), eq(200))).thenReturn(List.of());
@@ -232,9 +234,10 @@ class DebugLogServiceReconcileTest {
     }
 
     /**
-     * I2：oss.artifact-bucket 未配置（null/blank）时整轮放弃——bucket() 回落的字面量不匹配任何
-     * 环境配置，OSS doesObjectExist 对 NoSuchBucket 返回 false 不抛（S3 404 同理），继续扫会把
-     * 全部过期 PENDING 行批量误标 FAILED 且零诊断。
+     * I2: when oss.artifact-bucket is unconfigured (null/blank), abandon the whole round — the
+     * literal bucket() falls back to matches no environment configuration, and OSS doesObjectExist
+     * returns false without throwing for NoSuchBucket (same for S3 404); continuing the sweep would
+     * mass-mismark every stale PENDING row as FAILED with zero diagnostics.
      */
     @Test
     void nullBucketSkipsSweepWithErrorLog() {
@@ -261,11 +264,11 @@ class DebugLogServiceReconcileTest {
 
     private static void assertTokens(String message, String... tokens) {
         for (String token : tokens) {
-            assertTrue(message.contains(token), () -> "日志缺少 " + token + "：" + message);
+            assertTrue(message.contains(token), () -> "log missing " + token + ": " + message);
         }
     }
 
-    /** 仿 {@code DebugLogServiceResultReportTest} 的 log4j2 捕获器：收 DebugLogService 指定级别的日志行。 */
+    /** Modeled on the log4j2 capturer in {@code DebugLogServiceResultReportTest}: collects DebugLogService log lines at the given level. */
     private static List<String> captureAt(Level level, Runnable action) {
         Logger logger = (Logger) LogManager.getLogger(DebugLogService.class);
         Level previousLevel = logger.getLevel();

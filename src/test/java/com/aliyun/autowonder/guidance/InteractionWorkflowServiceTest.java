@@ -152,11 +152,11 @@ class InteractionWorkflowServiceTest {
         when(resolver.resolveSdlcId(100L, 40015L)).thenReturn(820L);
         SdlcStepDO testing = new SdlcStepDO();
         testing.setId(821L);
-        when(resolver.resolveStep(100L, 820L, null, "获取上下文与评论")).thenReturn(testing);
+        when(resolver.resolveStep(100L, 820L, null, "Fetch context and comments")).thenReturn(testing);
         when(workitemDao.findByIdForUpdate(50L, 100L)).thenReturn(null);
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 123L);
-        plan.put("targetStepHint", "获取上下文与评论");
+        plan.put("targetStepHint", "Fetch context and comments");
 
         DispatchDO result = assertDoesNotThrow(() -> service.apply(100L, 103L, plan));
 
@@ -222,14 +222,14 @@ class InteractionWorkflowServiceTest {
         when(resolver.resolveSdlcId(100L, 40013L)).thenReturn(810L);
         SdlcStepDO coding = new SdlcStepDO();
         coding.setId(812L);
-        when(resolver.resolveStep(100L, 810L, null, "编码实现")).thenReturn(coding);
+        when(resolver.resolveStep(100L, 810L, null, "Coding implementation")).thenReturn(coding);
         DispatchDO waiting = dispatch(104L, 40013L, DispatchStatus.WAITING_FOR_PAUSE, "COMMENT_REWORK");
         when(dispatchService.enqueueInteractionRework(
                 100L, 50L, 40013L, 812L, 101L, 103L, 102L, 0L)).thenReturn(waiting);
 
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 40013L);
-        plan.put("targetStepHint", "编码实现");
+        plan.put("targetStepHint", "Coding implementation");
         service.apply(100L, 103L, plan);
 
         InOrder order = inOrder(dispatchService, pauseService);
@@ -290,14 +290,14 @@ class InteractionWorkflowServiceTest {
         when(resolver.resolveSdlcId(100L, 40013L)).thenReturn(810L);
         SdlcStepDO coding = new SdlcStepDO();
         coding.setId(812L);
-        when(resolver.resolveStep(100L, 810L, null, "编码实现")).thenReturn(coding);
+        when(resolver.resolveStep(100L, 810L, null, "Coding implementation")).thenReturn(coding);
         when(resolver.resolveStep(100L, 810L, "812", null)).thenReturn(coding);
         when(dispatchService.enqueueInteractionRework(
                 100L, 50L, 40013L, 812L, 99L, 103L, null, 0L)).thenReturn(rework);
         when(dispatchService.releaseInteractionRework(100L, 104L)).thenReturn(true);
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 40013L);
-        plan.put("targetStepHint", "编码实现");
+        plan.put("targetStepHint", "Coding implementation");
 
         service.apply(100L, 103L, plan);
 
@@ -329,14 +329,14 @@ class InteractionWorkflowServiceTest {
         when(resolver.resolveSdlcId(100L, 40030L)).thenReturn(820L);
         SdlcStepDO affectedStep = new SdlcStepDO();
         affectedStep.setId(822L);
-        when(resolver.resolveStep(100L, 820L, null, "执行变更")).thenReturn(affectedStep);
+        when(resolver.resolveStep(100L, 820L, null, "Execute changes")).thenReturn(affectedStep);
         when(resolver.resolveStep(100L, 820L, "822", null)).thenReturn(affectedStep);
         when(dispatchService.enqueueInteractionRework(
                 100L, 50L, 40030L, 822L, 103L, 103L, null, 0L)).thenReturn(rework);
         when(dispatchService.releaseInteractionRework(100L, 104L)).thenReturn(true);
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 40030L);
-        plan.put("targetStepHint", "执行变更");
+        plan.put("targetStepHint", "Execute changes");
 
         service.apply(100L, 103L, plan);
 
@@ -407,7 +407,7 @@ class InteractionWorkflowServiceTest {
         when(dao.listByWorkitem(100L, 50L)).thenReturn(List.of(priorFormal, interaction));
         when(dispatchService.isInteractionDispatch(interaction)).thenReturn(true);
         when(resolver.resolveSdlcId(100L, 40044L)).thenReturn(40087L);
-        when(resolver.resolveStep(100L, 40087L, null, "解决冲突")).thenReturn(null);
+        when(resolver.resolveStep(100L, 40087L, null, "Resolve conflicts")).thenReturn(null);
         SdlcStepDO authoritativeStep = new SdlcStepDO();
         authoritativeStep.setId(400284L);
         when(resolver.resolveStep(100L, 40087L, "400284", null)).thenReturn(authoritativeStep);
@@ -416,7 +416,7 @@ class InteractionWorkflowServiceTest {
         when(dispatchService.releaseInteractionRework(100L, 104L)).thenReturn(true);
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 40044L);
-        plan.put("targetStepHint", "解决冲突");
+        plan.put("targetStepHint", "Resolve conflicts");
 
         service.apply(100L, 103L, plan);
 
@@ -455,14 +455,14 @@ class InteractionWorkflowServiceTest {
         when(resolver.resolveSdlcId(100L, 40030L)).thenReturn(820L);
         SdlcStepDO firstStep = new SdlcStepDO();
         firstStep.setId(821L);
-        when(resolver.resolveStep(100L, 820L, null, "扫描变更与甄别")).thenReturn(firstStep);
+        when(resolver.resolveStep(100L, 820L, null, "Scan and triage changes")).thenReturn(firstStep);
         when(resolver.resolveStep(100L, 820L, "821", null)).thenReturn(firstStep);
         when(dispatchService.enqueueInteractionRework(
                 100L, 50L, 40030L, 821L, 103L, 103L, null, 0L)).thenReturn(rework);
         when(dispatchService.releaseInteractionRework(100L, 104L)).thenReturn(true);
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 40030L);
-        plan.put("targetStepHint", "扫描变更与甄别");
+        plan.put("targetStepHint", "Scan and triage changes");
 
         service.apply(100L, 103L, plan);
 
@@ -533,7 +533,7 @@ class InteractionWorkflowServiceTest {
         when(resolver.resolveSdlcId(100L, 40013L)).thenReturn(810L);
         SdlcStepDO coding = new SdlcStepDO();
         coding.setId(812L);
-        when(resolver.resolveStep(100L, 810L, null, "编码实现")).thenReturn(coding);
+        when(resolver.resolveStep(100L, 810L, null, "Coding implementation")).thenReturn(coding);
         when(resolver.resolveStep(100L, 810L, "812", null)).thenReturn(coding);
         when(dispatchService.enqueueInteractionRework(
                 100L, 50L, 40013L, 812L, 99L, 103L, 102L, 0L)).thenReturn(rework);
@@ -541,7 +541,7 @@ class InteractionWorkflowServiceTest {
         when(dispatchService.releaseInteractionRework(100L, 104L)).thenReturn(true);
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 40013L);
-        plan.put("targetStepHint", "编码实现");
+        plan.put("targetStepHint", "Coding implementation");
 
         service.apply(100L, 103L, plan);
 
@@ -573,14 +573,14 @@ class InteractionWorkflowServiceTest {
         when(resolver.resolveSdlcId(100L, 40013L)).thenReturn(810L);
         SdlcStepDO coding = new SdlcStepDO();
         coding.setId(812L);
-        when(resolver.resolveStep(100L, 810L, null, "编码实现")).thenReturn(coding);
+        when(resolver.resolveStep(100L, 810L, null, "Coding implementation")).thenReturn(coding);
         when(dispatchService.enqueueInteractionRework(
                 100L, 50L, 40013L, 812L, 99L, 103L, 102L, 0L)).thenReturn(rework);
         RuntimeException transportFailure = new RuntimeException("ambiguous send failure");
         when(pauseService.requestPause(100L, 50L, 102L, 0L)).thenThrow(transportFailure);
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 40013L);
-        plan.put("targetStepHint", "编码实现");
+        plan.put("targetStepHint", "Coding implementation");
 
         assertThrows(RuntimeException.class, () -> service.apply(100L, 103L, plan));
 
@@ -609,10 +609,10 @@ class InteractionWorkflowServiceTest {
         when(resolver.resolveSdlcId(100L, 40015L)).thenReturn(820L);
         SdlcStepDO testing = new SdlcStepDO();
         testing.setId(821L);
-        when(resolver.resolveStep(100L, 820L, null, "测试开始")).thenReturn(testing);
+        when(resolver.resolveStep(100L, 820L, null, "Start testing")).thenReturn(testing);
         JSONObject plan = new JSONObject();
         plan.put("targetAgentId", 40015L);
-        plan.put("targetStepHint", "测试开始");
+        plan.put("targetStepHint", "Start testing");
 
         DispatchDO rework = dispatch(104L, 40015L, DispatchStatus.WAITING_FOR_PAUSE, "COMMENT_REWORK");
         rework.setSdlcStepId(821L);

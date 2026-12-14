@@ -168,7 +168,7 @@ class DingTalkChannelSinkSharedTest {
         var failure = assertThrows(ImDeliveryTargetChangedException.class,
                 () -> f.sink().deliverReply(conversation("binding:7:cid_group"), "reply", "m-1"));
 
-        assertEquals("共享群聊绑定缺少路由快照，未投递", failure.getMessage());
+        assertEquals("Shared group-chat binding is missing a route snapshot; not delivered", failure.getMessage());
         verifyNoInteractions(f.sender);
     }
 
@@ -189,64 +189,64 @@ class DingTalkChannelSinkSharedTest {
         var foreign = sharedBinding();
         foreign.setId(9L);
         when(f.dao.findById(1L, 7L)).thenReturn(foreign);
-        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "钉钉绑定已变更");
+        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "DingTalk binding has changed");
         when(f.dao.findById(1L, 7L)).thenReturn(binding);
 
         expectRejected(f, conv, context(new ImRouteSnapshot("DINGTALK", 7L, "SHARED", 50L,
                 2L, 4L, 2L, 3L, "cid_group", 0L, System.currentTimeMillis()), null),
-                "钉钉绑定空间已变更");
+                "DingTalk binding workspace has changed");
         expectRejected(f, conv, context(new ImRouteSnapshot("DINGTALK", 7L, "SHARED", 50L,
                 2L, 4L, 1L, 9L, "cid_group", 0L, System.currentTimeMillis()), null),
-                "钉钉绑定数字人已变更");
+                "DingTalk binding agent has changed");
 
         binding.setStatus("DISABLED");
-        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "钉钉绑定已停用");
+        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "DingTalk binding has been disabled");
         binding.setStatus("ENABLED");
 
-        expectRejected(f, conv, context(snapshot(7, 1, 4), null), "钉钉绑定路由已变更");
+        expectRejected(f, conv, context(snapshot(7, 1, 4), null), "DingTalk binding route has changed");
 
         binding.setBindingMode("LEGACY");
-        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "钉钉绑定模式已变更");
+        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "DingTalk binding mode has changed");
         binding.setBindingMode("SHARED");
 
         expectRejected(f, conv, context(new ImRouteSnapshot("DINGTALK", 7L, "SHARED", 51L,
                 2L, 4L, 1L, 3L, "cid_group", 0L, System.currentTimeMillis()), null),
-                "共享群聊配置已变更");
+                "Shared group-chat configuration has changed");
         expectRejected(f, conv, context(new ImRouteSnapshot("DINGTALK", 7L, "SHARED", 50L,
                 2L, 4L, 1L, 3L, "cid_other", 0L, System.currentTimeMillis()), null),
-                "共享群聊目标群已变更");
+                "Shared group-chat target group has changed");
 
         when(f.imConfigs.findGroupChatById(50L)).thenReturn(null);
-        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "共享群聊机器人配置已删除");
+        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "Shared group-chat bot configuration has been deleted");
 
         var wrongProvider = config(4);
         wrongProvider.setProvider("FEISHU");
         when(f.imConfigs.findGroupChatById(50L)).thenReturn(wrongProvider);
-        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "共享群聊渠道已变更");
+        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "Shared group-chat channel has changed");
 
         var disabled = config(4);
         disabled.setEnabled(0);
         when(f.imConfigs.findGroupChatById(50L)).thenReturn(disabled);
-        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "共享群聊机器人已停用");
+        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "Shared group-chat bot has been disabled");
 
         when(f.imConfigs.findGroupChatById(50L)).thenReturn(config(3));
-        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "共享群聊机器人路由已变更");
+        expectRejected(f, conv, context(snapshot(7, 2, 4), null), "Shared group-chat bot route has changed");
         when(f.imConfigs.findGroupChatById(50L)).thenReturn(config(4));
 
         expectRejected(f, conv, context(ImRouteSnapshot.legacy("DINGTALK", 7L, 2, 1L, 3L, 0,
-                System.currentTimeMillis()), null), "钉钉绑定模式已变更");
+                System.currentTimeMillis()), null), "DingTalk binding mode has changed");
 
         binding.setBindingMode("OTHER");
         expectRejected(f, conv, context(ImRouteSnapshot.legacy("DINGTALK", 7L, 2, 1L, 3L, 0,
-                System.currentTimeMillis()), null), "钉钉绑定模式无效");
+                System.currentTimeMillis()), null), "Invalid DingTalk binding mode");
 
         binding.setBindingMode("LEGACY");
         expectRejected(f, conv, context(ImRouteSnapshot.legacy("DINGTALK", 7L, 2, 1L, 3L, 0,
-                System.currentTimeMillis()), "rc-other"), "钉钉机器人已变更");
+                System.currentTimeMillis()), "rc-other"), "DingTalk bot has changed");
 
         var malformed = context(snapshot(7, 2, 4), null);
         malformed.setRouteSnapshot("{invalid");
-        expectRejected(f, conv, malformed, "钉钉路由快照无效，未投递");
+        expectRejected(f, conv, malformed, "Invalid DingTalk route snapshot; not delivered");
 
         verifyNoInteractions(f.sender);
         verify(f.bindings, never()).markHealth(any(), any(), any(), any());
@@ -273,9 +273,9 @@ class DingTalkChannelSinkSharedTest {
                 ImDeliveryUnknownException.class);
         assertClassified(f, conv, ctx, new RuntimeException(new IOException("lost response")),
                 ImDeliveryUnknownException.class);
-        assertClassified(f, conv, ctx, new IllegalStateException("共享群聊机器人配置已变更"),
+        assertClassified(f, conv, ctx, new IllegalStateException("Shared group-chat bot configuration has changed"),
                 ImDeliveryTargetChangedException.class);
-        assertClassified(f, conv, ctx, new IllegalStateException("共享群聊机器人凭据不可用"),
+        assertClassified(f, conv, ctx, new IllegalStateException("Shared group-chat bot credentials are unavailable"),
                 ImDeliveryFailedException.class);
         assertClassified(f, conv, ctx, new IllegalStateException("access token response is incomplete"),
                 ImDeliveryFailedException.class);

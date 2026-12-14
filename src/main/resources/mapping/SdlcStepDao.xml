@@ -54,7 +54,7 @@
         </choose>
         ORDER BY sdlc_id ASC, step_order ASC, id ASC
     </select>
-    <!-- 列表页只需要步骤数，聚合出 count 即可，避免把 MEDIUMTEXT 的 instruction_md 整页拉回。 -->
+    <!-- The list page only needs the step count; aggregate a count instead of pulling back whole pages of MEDIUMTEXT instruction_md. -->
     <select id="countBySdlcIds" resultType="com.aliyun.autowonder.sdlc.dto.SdlcStepCount">
         SELECT sdlc_id AS sdlcId, COUNT(*) AS cnt FROM sdlc_step
         WHERE is_deleted = 0

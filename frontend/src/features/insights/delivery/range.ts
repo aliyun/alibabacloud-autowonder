@@ -3,7 +3,7 @@
 export const PARTIAL_OPACITY = 0.55;
 
 export interface WeekRange {
-  /** 后端新增的展示区间；旧版本只返回 start/end，读不到时回退。 */
+  /** Display range added by the backend; older versions only return start/end, so fall back when it cannot be read. */
   displayStart?: string;
   displayEnd?: string;
   start?: string;

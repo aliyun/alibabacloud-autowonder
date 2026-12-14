@@ -3,8 +3,9 @@ package com.aliyun.autowonder.websocket;
 import org.springframework.stereotype.Service;
 
 /**
- * 通知主题按「工作空间 + 收件人」隔离：只允许 principal 自己订阅本人当前工作空间的 channel，
- * 不信任浏览器自报的归属，也不向整个工作空间广播通知内容。
+ * Notification topics are isolated by "workspace + recipient": a principal may only subscribe to
+ * channels of their own current workspace; the browser's self-reported ownership is not trusted,
+ * and notification content is never broadcast to the whole workspace.
  */
 @Service
 public class NotificationRealtimeAuthorizationService implements RealtimeChannelAuthorizationService {

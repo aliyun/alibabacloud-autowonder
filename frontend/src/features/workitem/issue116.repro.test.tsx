@@ -9,7 +9,7 @@ vi.mock('./api', () => ({ getWorkitem: vi.fn(), getDeliveryProgress: vi.fn() }))
 
 const workitemFixture: Awaited<ReturnType<typeof api.getWorkitem>> = {
   id: 42, workType: 'TASK', title: 'Polling fixture', contentMd: '',
-  templateId: null, statusNodeId: null, statusName: '待修复', sdlcId: null, sdlcName: null,
+  templateId: null, statusNodeId: null, statusName: 'Open', sdlcId: null, sdlcName: null,
   assigneeType: 'HUMAN', assigneeRef: null, assigneeName: null,
   priority: 2, version: 0, gmtCreate: '', gmtModified: '',
 };
@@ -17,10 +17,10 @@ afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
 
 it('refreshes business status after asynchronous delivery start without navigation', async () => {
   vi.useFakeTimers();
-  let serverStatus = '待修复';
+  let serverStatus = 'Open';
   let executionStatus = 'PENDING';
   vi.mocked(api.getWorkitem).mockImplementation(async () => ({ ...workitemFixture, statusName: serverStatus,
-    statusCategory: serverStatus === '待修复' ? 'NEW' : 'IN_PROGRESS' }));
+    statusCategory: serverStatus === 'Open' ? 'NEW' : 'IN_PROGRESS' }));
   vi.mocked(api.getDeliveryProgress).mockImplementation(async () => ({ steps: [], agents: [],
     executions: [{ dispatchId: 7, status: executionStatus, executorName: null, startedAt: null, durationMs: null }] }));
   const client = new QueryClient({ defaultOptions: { queries: {
@@ -35,8 +35,8 @@ it('refreshes business status after asynchronous delivery start without navigati
   }, { wrapper });
   try {
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
-    expect(result.current.detail.data?.statusName).toBe('待修复');
-    serverStatus = '修复中'; executionStatus = 'RUNNING';
+    expect(result.current.detail.data?.statusName).toBe('Open');
+    serverStatus = 'Fixing'; executionStatus = 'RUNNING';
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
     expect(result.current.progress.data?.executions?.[0].status).toBe('RUNNING');
     const displayedStatus = result.current.detail.data?.statusName;
@@ -46,7 +46,7 @@ it('refreshes business status after asynchronous delivery start without navigati
       progressRequests: vi.mocked(api.getDeliveryProgress).mock.calls.length }));
     // Positive control: fetching the same endpoint returns the new business status.
     await act(async () => { await result.current.detail.refetch(); await vi.advanceTimersByTimeAsync(10); });
-    expect(result.current.detail.data?.statusName).toBe('修复中');
-    expect(displayedStatus).toBe('修复中');
+    expect(result.current.detail.data?.statusName).toBe('Fixing');
+    expect(displayedStatus).toBe('Fixing');
   } finally { unmount(); client.clear(); }
 });

@@ -201,8 +201,8 @@ class RedisImNotificationQueueTest {
         RedisImNotificationQueue queue = new RedisImNotificationQueue(redis, properties);
         String oldPayload = """
                 {"notificationKey":"notification-key-1","workitemEventId":100,"tenantId":7,"workitemId":42,
-                "recipientUserId":9,"actorType":"USER","actorRef":3,"actorDisplayName":"张三",
-                "requestId":"rid-1","workitemTitle":"生产环境发布审批"}""";
+                "recipientUserId":9,"actorType":"USER","actorRef":3,"actorDisplayName":"Zhang San",
+                "requestId":"rid-1","workitemTitle":"Production release approval"}""";
         when(redis.xreadGroup("autowonder:im-notification:stream",
                 "autowonder-im-notification", "worker-1", 1, 0))
                 .thenReturn(List.of(new StreamEntry(new StreamEntryID("1-0"),
@@ -212,7 +212,7 @@ class RedisImNotificationQueueTest {
 
         assertEquals(1, envelopes.size());
         assertEquals(ImNotificationTask.TYPE_WORKITEM_ASSIGNED, envelopes.get(0).task().notificationType());
-        assertEquals("生产环境发布审批", envelopes.get(0).task().workitemTitle());
+        assertEquals("Production release approval", envelopes.get(0).task().workitemTitle());
     }
 
     private static String queuePayload(ImNotificationTask task) {
@@ -234,8 +234,8 @@ class RedisImNotificationQueueTest {
                 9L,
                 "USER",
                 3L,
-                "张三",
+                "Zhang San",
                 "rid-1",
-                "生产环境发布审批");
+                "Production release approval");
     }
 }

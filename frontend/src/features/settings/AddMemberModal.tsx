@@ -38,7 +38,7 @@ export function AddMemberModal({
   const defaultRoleId = roles.find((role) => role.code === 'READ_ONLY')?.id;
 
   const handleOk = () => {
-    // 未选择人员时确认按钮禁用，走到这里 selectedUserId 必然有值。
+    // The confirm button is disabled until a person is selected, so selectedUserId is guaranteed to have a value here.
     onConfirm(selectedUserId!, selectedRoleId);
   };
 

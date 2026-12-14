@@ -1,104 +1,104 @@
-# Phase 5: 应用
+# Phase 5: Apply
 
-## 询问用户
+## Ask the User
 
-> 优化方案已生成,你可以在 `~/aw-diagnosis-{date}/` 中查看。
+> The optimization plan has been generated; you can review it in `~/aw-diagnosis-{date}/`.
 >
-> 应用方式:
-> 1. **通过 MCP 自动应用** — 我来调用 `update_agent` 和 `update_sdlc_step`,你确认即可
-> 2. **手动复制** — 打开 rewrite 目录里的文件,复制到管理界面
+> How to apply:
+> 1. **Apply automatically via MCP** — I call `update_agent` and `update_sdlc_step`; you just confirm
+> 2. **Copy manually** — open the files in the rewrite directory and copy them into the management UI
 >
-> 选哪种?
+> Which do you choose?
 
-## MCP 自动应用流程
+## MCP Automatic Apply Flow
 
-### ⚠️ 关键安全规则:`update_agent_config` 是全量替换
+### ⚠️ Key safety rule: `update_agent_config` is a full replacement
 
-**`autowonder.update_agent_config` 不是 partial update —— 没传的字段会被服务端置为 null。**
+**`autowonder.update_agent_config` is not a partial update — fields you do not pass are set to null by the server.**
 
-这意味着:如果只传 `agentMd` 而省略 `roleCode`/`roleName`/`soulMd`,这些字段会被清空。
-清空 `roleCode` 的后果:该 agent 在下游 dispatch 的 roster 中丢失角色标识,导致 handoff 被 runtime 拒绝
-("unknown handoff target"),整条链路断裂。
+This means: if you pass only `agentMd` and omit `roleCode`/`roleName`/`soulMd`, those fields are cleared.
+The consequence of clearing `roleCode`: the agent loses its role identity in the downstream dispatch's roster, causing the handoff to be rejected by the runtime
+("unknown handoff target") and breaking the whole chain.
 
-**实测教训(2026-08-24):** 更新 agent 40013/40015 时只传了 `agentMd`,导致 `roleCode=null`。
-CR 尝试交接 QA 时 runtime 返回 `"unknown handoff target \"QA\""`,因为 roster 中 40015 的条目
-变成了 `{"agentId":40015}`(无 roleCode)。agent 正确降级到交接真人,但 QA 没被自动派发。
+**Lesson from testing (2026-08-24):** when updating agents 40013/40015 we passed only `agentMd`, resulting in `roleCode=null`.
+When CR tried to hand off to QA, the runtime returned `"unknown handoff target \"QA\""` because the roster entry for 40015
+had become `{"agentId":40015}` (no roleCode). The agent correctly fell back to handing off to a human, but QA was not dispatched automatically.
 
-### 正确的 Agent 更新步骤
+### The correct Agent update steps
 
 ```
-1. 先读取当前配置(获取要保留的字段):
+1. First read the current configuration (to get the fields to preserve):
    autowonder.get_agent(workspaceId, id)
-   → 记录: roleCode, roleName, businessBackground(soulMd), responsibilities(agentMd)
+   → record: roleCode, roleName, businessBackground(soulMd), responsibilities(agentMd)
 
-2. 合并你要改的字段到完整 payload:
+2. Merge the fields you want to change into the full payload:
    autowonder.update_agent_config(
      workspaceId,
      agentId,
-     roleCode = <从 get_agent 读到的,或你要改的新值>,
-     roleName = <从 get_agent 读到的,或你要改的新值>,
-     soulMd   = <从 get_agent 读到的,或你要改的新值>,
-     agentMd  = <你优化后的全文>
+     roleCode = <the value read from get_agent, or the new value you want>,
+     roleName = <the value read from get_agent, or the new value you want>,
+     soulMd   = <the value read from get_agent, or the new value you want>,
+     agentMd  = <your full optimized text>
    )
 
-3. 提交审核 + 发布:
+3. Submit for review + publish:
    autowonder.submit_agent_for_review(workspaceId, id)
    autowonder.publish_agent(workspaceId, id)
 
-4. 验证(发布后):
+4. Verify (after publishing):
    autowonder.get_agent_version(workspaceId, agentId, versionNo=<latest>)
-   → 确认 roleCode/roleName/soulMd 非空
+   → confirm roleCode/roleName/soulMd are non-empty
 ```
 
-**必须传的字段清单(每次都传,无例外):**
+**List of fields that must be passed (every time, no exceptions):**
 
-| 字段 | 对应 API 参数 | 清空后果 |
+| Field | Corresponding API parameter | Consequence if cleared |
 |---|---|---|
-| 角色代码 | `roleCode` | roster 丢失角色标识 → handoff 失败 |
-| 角色名称 | `roleName` | 管理界面显示异常 |
-| Soul.md | `soulMd` | agent 丢失业务背景(system prompt 中 Business Background 段消失) |
-| Agent.md | `agentMd` | agent 丢失 Scope/Boundaries/Scale |
+| role code | `roleCode` | roster loses the role identity → handoff fails |
+| role name | `roleName` | display anomaly in the management UI |
+| Soul.md | `soulMd` | the agent loses its business background (the Business Background section disappears from the system prompt) |
+| Agent.md | `agentMd` | the agent loses Scope/Boundaries/Scale |
 
-### SDLC 步骤更新(无此风险)
+### SDLC step update (no such risk)
 
-`autowonder.update_sdlc_step` 是 **partial update** —— 只传你要改的字段,未传的保持不变。
-所以只改 `instructionMd` 不会影响 `checklistJson`/`gatePolicyJson`。
+`autowonder.update_sdlc_step` is a **partial update** — pass only the fields you want to change; the rest stay unchanged.
+So changing only `instructionMd` does not affect `checklistJson`/`gatePolicyJson`.
 
 ```
-autowonder.update_sdlc_step(workspaceId, sdlcId, stepId, instructionMd=<新内容>)
-→ checklistJson / gatePolicyJson 保持原值 ✓
+autowonder.update_sdlc_step(workspaceId, sdlcId, stepId, instructionMd=<new content>)
+→ checklistJson / gatePolicyJson keep their original values ✓
 ```
 
-### 完整应用流程
+### The complete apply flow
 
-1. **Agent 更新**(每个数字人):
-   - `get_agent` → 记录 roleCode/roleName/soulMd
-   - `update_agent_config` → **全量传入**所有字段(含未改的)
+1. **Agent update** (for each agent):
+   - `get_agent` → record roleCode/roleName/soulMd
+   - `update_agent_config` → **pass all fields in full** (including unchanged ones)
    - `submit_agent_for_review` → `publish_agent`
-   - `get_agent_version` → 验证非空
+   - `get_agent_version` → verify non-empty
 
-2. **SDLC 步骤更新**(每步):
-   - `update_sdlc_step` → 只传要改的字段即可(partial update)
+2. **SDLC step update** (for each step):
+   - `update_sdlc_step` → pass only the fields to change (partial update)
 
-3. 如果 SDLC 是 disabled/草稿态,更新后提示用户重新 enable
+3. If the SDLC is disabled/in draft state, prompt the user to re-enable it after the update
 
-4. 输出应用结果:
+4. Output the apply result:
    ```
-   ✓ Agent {name} 已更新 (roleCode={code}, roleName={name}, soulMd={len}字符, agentMd={len}字符)
-   ✓ SDLC step {id}「{name}」instructionMd 已更新
+   ✓ Agent {name} updated (roleCode={code}, roleName={name}, soulMd={len} chars, agentMd={len} chars)
+   ✓ SDLC step {id} "{name}" instructionMd updated
    ...
    ```
 
-## 手动复制指引
+## Manual Copy Guidance
 
-> 请按以下顺序操作:
-> 1. 打开 AutoWonder 管理界面 → 数字人管理
-> 2. 找到 {name} → 编辑 → 将 `agent-profile.md` 中的内容粘贴到对应字段
-> 3. 打开 SDLC 管理 → 找到对应的 SDLC → 编辑步骤
-> 4. 将 `sdlc-steps.json` 中每步的 instructionMd/checklistJson/gatePolicyJson 粘贴到对应字段
+> Follow this order:
+> 1. Open the AutoWonder management UI → agent management
+> 2. Find {name} → edit → paste the content of `agent-profile.md` into the corresponding fields
+> 3. Open SDLC management → find the corresponding SDLC → edit the steps
+> 4. Paste each step's instructionMd/checklistJson/gatePolicyJson from `sdlc-steps.json` into the corresponding fields
 
-## 验证提示
+## Verification Prompt
 
-应用完成后:
-> 建议重跑同一个工单(或同类型的新工单)来验证效果。
-> 重跑后把新的日志路径给我,我可以做前后对比分析。
+After applying:
+> We recommend rerunning the same work item (or a new work item of the same type) to verify the effect.
+> After the rerun, give me the new log paths and I can do a before/after comparison analysis.

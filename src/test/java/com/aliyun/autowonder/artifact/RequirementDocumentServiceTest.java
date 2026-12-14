@@ -369,9 +369,9 @@ class RequirementDocumentServiceTest {
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.forLanguageTag(language));
         try {
             byte[] workbook = TestArchives.zipOf("xl/workbook.xml", "<workbook/>".getBytes(StandardCharsets.UTF_8));
-            service.uploadWeb(3L, new MultipartFile[]{new MockMultipartFile("files", "统计.XLSX", "text/html", workbook)}, 100L, 7L);
+            service.uploadWeb(3L, new MultipartFile[]{new MockMultipartFile("files", "statistics.XLSX", "text/html", workbook)}, 100L, 7L);
             service.uploadCli(3L, new MultipartFile[]{new MockMultipartFile("files", "custom.data", "text/html", new byte[]{0, 1})}, 100L, 7L);
-            assertArrayEquals(workbook, storage.get("artifact-bucket/t/100/workitem/3/requirements/统计.XLSX"));
+            assertArrayEquals(workbook, storage.get("artifact-bucket/t/100/workitem/3/requirements/statistics.XLSX"));
             verify(artifactDao, times(2)).insert(argThat(artifact -> artifact.getMetaJson().contains("application/octet-stream")));
         } finally {
             org.springframework.context.i18n.LocaleContextHolder.resetLocaleContext();
@@ -599,7 +599,7 @@ class RequirementDocumentServiceTest {
 
     @Test
     void uploadMcpStoresDocxWordContextWithDetectedContentType() {
-        byte[] docx = TestArchives.docx("验收标准");
+        byte[] docx = TestArchives.docx("Acceptance criteria");
         service.uploadMcp(3L, "spec.docx", docx, 100L, 7L, null);
 
         assertArrayEquals(docx, storage.get("artifact-bucket/t/100/workitem/3/requirements/spec.docx"));
@@ -747,7 +747,7 @@ class RequirementDocumentServiceTest {
                 () -> service.uploadMcp(3L, "assets.zip", encrypted, 100L, 7L, null));
 
         assertEquals("10001", ex.getCode());
-        assertEquals("压缩包无法解析", ex.getMessage());
+        assertEquals("The archive cannot be parsed", ex.getMessage());
         verify(artifactDao, never()).insert(any());
     }
 
@@ -759,7 +759,7 @@ class RequirementDocumentServiceTest {
                 () -> service.uploadMcp(3L, "assets.zip", truncated, 100L, 7L, null));
 
         assertEquals("10001", ex.getCode());
-        assertEquals("压缩包无法解析", ex.getMessage());
+        assertEquals("The archive cannot be parsed", ex.getMessage());
         verify(artifactDao, never()).insert(any());
     }
 
@@ -771,7 +771,7 @@ class RequirementDocumentServiceTest {
                 () -> service.uploadMcp(3L, "spec.docx", truncated, 100L, 7L, null));
 
         assertEquals("10001", ex.getCode());
-        assertEquals("压缩包无法解析", ex.getMessage());
+        assertEquals("The archive cannot be parsed", ex.getMessage());
         assertFalse(ex.getMessage().contains(TestArchives.TRUNCATED_ENTRY_NAME),
                 "archive internals must not leak into the error message");
         verify(artifactDao, never()).insert(any());
@@ -797,7 +797,7 @@ class RequirementDocumentServiceTest {
                     "payload #" + i);
 
             assertEquals("10001", ex.getCode());
-            assertEquals("文件内容与 ZIP 格式不符", ex.getMessage());
+            assertEquals("File content does not match the ZIP format", ex.getMessage());
         }
         verify(artifactDao, never()).insert(any());
     }
@@ -814,14 +814,14 @@ class RequirementDocumentServiceTest {
                     "magic byte #" + index);
 
             assertEquals("10001", ex.getCode());
-            assertEquals("文件内容与 .doc 格式不符", ex.getMessage());
+            assertEquals("File content does not match the .doc format", ex.getMessage());
         }
         verify(artifactDao, never()).insert(any());
     }
 
     @Test
     void uploadAcceptsDocxCarryingAnExplicitDirectoryEntry() {
-        byte[] docx = TestArchives.docxWithDirectoryEntry("验收标准");
+        byte[] docx = TestArchives.docxWithDirectoryEntry("Acceptance criteria");
 
         service.uploadMcp(3L, "spec.docx", docx, 100L, 7L, null);
 
@@ -838,20 +838,22 @@ class RequirementDocumentServiceTest {
                 () -> service.uploadMcp(3L, "assets.zip", zip, 100L, 7L, null));
 
         assertEquals("10001", ex.getCode());
-        assertEquals("压缩包条目数超过上限 " + RequirementDocumentService.MAX_ZIP_ENTRIES, ex.getMessage());
+        assertEquals("Archive entry count exceeds the limit of " + RequirementDocumentService.MAX_ZIP_ENTRIES, ex.getMessage());
         verify(artifactDao, never()).insert(any());
     }
 
     @Test
     void uploadRejectsBlankAndBackslashLedEntryNames() {
-        for (String entryName : new String[]{" ", "\\escape.txt"}) {
+        // A tab is used as the blank sample: the English error text contains ordinary spaces,
+        // so a space fixture would trivially "echo" itself and defeat the no-echo assertion.
+        for (String entryName : new String[]{"\t", "\\escape.txt"}) {
             byte[] zip = TestArchives.zipOf(entryName, "payload".getBytes(StandardCharsets.UTF_8));
 
             BizException ex = assertThrows(BizException.class,
                     () -> service.uploadMcp(3L, "assets.zip", zip, 100L, 7L, null), entryName);
 
             assertEquals("10001", ex.getCode());
-            assertEquals("压缩包条目名非法，疑似路径穿越", ex.getMessage());
+            assertEquals("Invalid archive entry name; possible path traversal", ex.getMessage());
             assertFalse(ex.getMessage().contains(entryName),
                     "entry names must not be echoed back into the error message");
         }
@@ -979,17 +981,19 @@ class RequirementDocumentServiceTest {
             case "depth" -> TestArchives.zipWithNestedPath(21);
             default -> new byte[]{1};
         };
+        // Production diagnostics are now English; both locales render the same English message,
+        // and the raw exception diagnostic must equal it exactly.
         String diagnostic=switch(problem) {
-            case "pdf" -> "文件内容与 PDF 格式不符";
-            case "image" -> "文件内容与图片格式不符";
-            case "doc" -> "文件内容与 .doc 格式不符";
-            case "zip" -> "文件内容与 ZIP 格式不符";
-            case "docx" -> "文件内容与 .docx 格式不符";
-            case "entries" -> "压缩包条目数超过上限 500";
-            case "inflated" -> "压缩包解压后大小超过上限 50MB";
-            case "corrupt" -> "压缩包无法解析";
-            case "path" -> "压缩包条目名非法，疑似路径穿越";
-            default -> "压缩包目录层级超过上限 20";
+            case "pdf" -> "File content does not match the PDF format";
+            case "image" -> "File content does not match the image format";
+            case "doc" -> "File content does not match the .doc format";
+            case "zip" -> "File content does not match the ZIP format";
+            case "docx" -> "File content does not match the .docx format";
+            case "entries" -> "Archive entry count exceeds the limit of 500";
+            case "inflated" -> "Archive uncompressed size exceeds the limit of 50MB";
+            case "corrupt" -> "The archive cannot be parsed";
+            case "path" -> "Invalid archive entry name; possible path traversal";
+            default -> "Archive directory depth exceeds the limit of 20";
         };
         String english=switch(problem) {
             case "pdf" -> "File content does not match the PDF format";

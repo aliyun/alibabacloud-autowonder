@@ -13,13 +13,13 @@ import { kanbanTransitionTargets, nodeColumn, useKanbanTransition } from './useK
 vi.mock('./api', () => ({ getWorkitem: vi.fn(), transitionWorkitem: vi.fn() }));
 vi.mock('@/features/statemachine/api', () => ({ getTemplateDetail: vi.fn() }));
 const item = {
-  id: 1, templateId: 10, statusNodeId: 20, statusName: '新建', statusCategory: 'NEW', version: 3,
+  id: 1, templateId: 10, statusNodeId: 20, statusName: 'New', statusCategory: 'NEW', version: 3,
 } as Workitem;
 const template = {
   nodes: [
-    { id: 21, name: '开发中', category: 'IN_PROGRESS' },
-    { id: 22, name: '验证中', category: 'IN_PROGRESS' },
-    { id: 23, name: '已完成', category: 'DONE' },
+    { id: 21, name: 'In Development', category: 'IN_PROGRESS' },
+    { id: 22, name: 'Verifying', category: 'IN_PROGRESS' },
+    { id: 23, name: 'Done', category: 'DONE' },
   ],
   transitions: [{ fromNodeId: 20, toNodeId: 21 }],
 } as TemplateDetail;
@@ -51,22 +51,22 @@ beforeEach(() => {
 afterEach(async () => { await i18n.changeLanguage('zh-CN'); });
 
 it('updates an open state-choice dialog in place and preserves authored workflow node names', async () => {
-  vi.mocked(getWorkitem).mockResolvedValue({ ...item, statusName: '<strong>待处理</strong>' } as WorkitemDetail);
+  vi.mocked(getWorkitem).mockResolvedValue({ ...item, statusName: '<strong>New</strong>' } as WorkitemDetail);
   vi.mocked(getTemplateDetail).mockResolvedValue({ ...template, transitions: [
     ...template.transitions, { fromNodeId: 20, toNodeId: 22 } as TemplateDetail['transitions'][number],
   ] });
   setup();
   await move();
-  expect(screen.getByText('选择目标状态')).toBeInTheDocument();
+  expect(screen.getByText('Choose a target status')).toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByText('Choose a target status')).toBeInTheDocument();
-  expect(screen.getByText('Current status “<strong>待处理</strong>” can transition to:')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '验证中' })).toBeInTheDocument();
+  expect(screen.getByText('Current status “<strong>New</strong>” can transition to:')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Verifying' })).toBeInTheDocument();
   expect(document.querySelector('.ant-modal-body strong')).toBeNull();
 });
 
-describe('nodeColumn（节点类别 → 看板列，规格 3.1）', () => {
-  const node = (category: string) => ({ id: 1, name: '节点', category }) as StatusNode;
+describe('nodeColumn (node category → kanban column, spec 3.1)', () => {
+  const node = (category: string) => ({ id: 1, name: 'Node', category }) as StatusNode;
 
   it('maps node categories to board columns without using names', () => {
     expect(nodeColumn(node('INIT'), false)).toBe('NEW');
@@ -83,7 +83,7 @@ describe('nodeColumn（节点类别 → 看板列，规格 3.1）', () => {
   });
 });
 
-describe('看板流转门禁', () => {
+describe('Kanban transition gating', () => {
   it('checks fresh state and edges before submitting the source and version', async () => {
     const invalidate = setup();
     await move();
@@ -94,12 +94,12 @@ describe('看板流转门禁', () => {
     expect(hook.busy).toBe(false);
   });
 
-  it('warns when the server allows an out-of-template transition（规格 3.3 越界放行+提示）', async () => {
-    vi.mocked(transitionWorkitem).mockResolvedValue({ ...item, transitionWarning: '该流转不在模板推荐范围内' });
+  it('warns when the server allows an out-of-template transition (spec 3.3: out-of-bound allowed + warning)', async () => {
+    vi.mocked(transitionWorkitem).mockResolvedValue({ ...item, transitionWarning: 'This transition is outside the template recommendations.' });
     setup();
     await move();
     expect(message.success).toHaveBeenCalled();
-    expect(message.warning).toHaveBeenCalledWith('该流转不在模板推荐范围内');
+    expect(message.warning).toHaveBeenCalledWith('This transition is outside the template recommendations.');
     expect(hook.busy).toBe(false);
   });
 
@@ -109,7 +109,7 @@ describe('看板流转门禁', () => {
     expect(message.warning).not.toHaveBeenCalled();
   });
 
-  it('allows an in-template non-recommended target（规格 3.3 推荐边不拦截）', async () => {
+  it('allows an in-template non-recommended target (spec 3.3: recommended edges do not block)', async () => {
     setup();
     await move('DONE');
     expect(transitionWorkitem).toHaveBeenCalledWith(1, 23, { fromNodeId: 20, expectedVersion: 3 });
@@ -121,7 +121,7 @@ describe('看板流转门禁', () => {
     setup();
     await move('CANCELED');
     expect(transitionWorkitem).not.toHaveBeenCalled();
-    expect(message.error).toHaveBeenCalledWith(expect.stringContaining('没有可流转到'));
+    expect(message.error).toHaveBeenCalledWith(expect.stringContaining('has no status node for'));
     expect(hook.busy).toBe(false);
   });
 
@@ -131,23 +131,23 @@ describe('看板流转门禁', () => {
     await move();
     expect(getTemplateDetail).not.toHaveBeenCalled();
     expect(transitionWorkitem).not.toHaveBeenCalled();
-    expect(message.error).toHaveBeenCalledWith(expect.stringContaining('已被更新'));
+    expect(message.error).toHaveBeenCalledWith(expect.stringContaining('has changed'));
   });
 
   it('fails closed if the gate cannot load the workflow', async () => {
-    vi.mocked(getTemplateDetail).mockRejectedValue(new Error('网络不可用'));
+    vi.mocked(getTemplateDetail).mockRejectedValue(new Error('Network unavailable'));
     setup();
     await move();
     expect(transitionWorkitem).not.toHaveBeenCalled();
-    expect(message.error).toHaveBeenCalledWith('网络不可用');
+    expect(message.error).toHaveBeenCalledWith('Network unavailable');
     expect(hook.busy).toBe(false);
   });
 
   it('surfaces backend rejection and refreshes the board', async () => {
-    vi.mocked(transitionWorkitem).mockRejectedValue(new Error('状态已变化'));
+    vi.mocked(transitionWorkitem).mockRejectedValue(new Error('Status has changed'));
     const invalidate = setup();
     await move();
-    expect(message.error).toHaveBeenCalledWith('状态已变化');
+    expect(message.error).toHaveBeenCalledWith('Status has changed');
     expect(message.success).not.toHaveBeenCalled();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['workitems'] });
     expect(hook.busy).toBe(false);
@@ -161,7 +161,7 @@ describe('看板流转门禁', () => {
     await move();
     expect(transitionWorkitem).not.toHaveBeenCalled();
     expect(hook.busy).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: '验证中' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verifying' }));
     await waitFor(() => expect(hook.busy).toBe(false));
     expect(transitionWorkitem).toHaveBeenCalledWith(1, 22, { fromNodeId: 20, expectedVersion: 3 });
   });
@@ -172,7 +172,7 @@ describe('看板流转门禁', () => {
     ] });
     setup();
     await move();
-    expect(screen.getByRole('button', { name: '关闭' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
     await act(async () => { await i18n.changeLanguage('en-US'); });
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(hook.busy).toBe(false);
@@ -202,7 +202,7 @@ describe('看板流转门禁', () => {
 
   it('requires explicit target selection when reopening a terminal workitem, even with a single recommended edge', async () => {
     const done = {
-      ...item, statusNodeId: 23, statusName: '已完成', statusCategory: 'DONE',
+      ...item, statusNodeId: 23, statusName: 'Done', statusCategory: 'DONE',
     } as Workitem;
     vi.mocked(getWorkitem).mockResolvedValue(done as WorkitemDetail);
     vi.mocked(getTemplateDetail).mockResolvedValue({ ...template, transitions: [
@@ -211,10 +211,10 @@ describe('看板流转门禁', () => {
     setup();
     await act(async () => { await hook.move(done, 'NEW'); });
 
-    // 不得静默自动提交唯一推荐节点：终态重开后的落列由服务端分类决定
+    // Must not silently auto-commit the single recommended node: the column after reopening from a terminal state is decided by server classification
     expect(transitionWorkitem).not.toHaveBeenCalled();
     expect(hook.busy).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: '开发中' }));
+    fireEvent.click(screen.getByRole('button', { name: 'In Development' }));
     await waitFor(() => expect(hook.busy).toBe(false));
     expect(transitionWorkitem).toHaveBeenCalledWith(1, 21, { fromNodeId: 23, expectedVersion: 3 });
   });
@@ -241,26 +241,26 @@ describe('看板流转门禁', () => {
     expect(inProgress[0].id).toBe(21);
   });
 
-  it('offers unfinished nodes for every unfinished column when reopening a terminal workitem（终态 pendingDecision 被掩蔽，不预测落列）', () => {
-    const done = { ...item, statusNodeId: 23, statusName: '已完成', statusCategory: 'DONE', pendingDecision: false } as WorkitemDetail;
+  it('offers unfinished nodes for every unfinished column when reopening a terminal workitem (terminal pendingDecision is masked; do not predict the column)', () => {
+    const done = { ...item, statusNodeId: 23, statusName: 'Done', statusCategory: 'DONE', pendingDecision: false } as WorkitemDetail;
     const tpl = { ...template, nodes: [
-      { id: 20, name: '新建', category: 'INIT' },
-      { id: 21, name: '开发中', category: 'IN_PROGRESS' },
-      { id: 23, name: '已完成', category: 'DONE' },
+      { id: 20, name: 'New', category: 'INIT' },
+      { id: 21, name: 'In Development', category: 'IN_PROGRESS' },
+      { id: 23, name: 'Done', category: 'DONE' },
     ] } as TemplateDetail;
 
-    // 无从终态出发的推荐边：待决策列此前被误报没有候选
+    // No recommended edges leave the terminal state: the pending-decision column was previously misreported as having no candidates
     expect(kanbanTransitionTargets(done, tpl, 'PENDING_DECISION').map(node => node.id)).toEqual([20, 21]);
     expect(kanbanTransitionTargets(done, tpl, 'NEW').map(node => node.id)).toEqual([20, 21]);
     expect(kanbanTransitionTargets(done, tpl, 'IN_PROGRESS').map(node => node.id)).toEqual([20, 21]);
-    // 终态互转仍按列匹配；DONE→DONE 在拖拽入口已被同列拦截
+    // Terminal-to-terminal transitions still match by column; DONE→DONE is already blocked at the drag entry as a same-column move
     expect(kanbanTransitionTargets(done, tpl, 'DONE').map(node => node.id)).toEqual([]);
   });
 
-  it('never picks a node by its display name（规格 3.1：名称仅展示）', () => {
+  it('never picks a node by its display name (spec 3.1: names are display-only)', () => {
     const named = { ...template, nodes: [
-      { id: 21, name: '待决策复核', category: 'IN_PROGRESS' },
-      { id: 23, name: '已完成', category: 'DONE' },
+      { id: 21, name: 'Pending decision review', category: 'IN_PROGRESS' },
+      { id: 23, name: 'Done', category: 'DONE' },
     ] } as TemplateDetail;
     expect(kanbanTransitionTargets(item as WorkitemDetail, named, 'IN_PROGRESS').map(node => node.id)).toEqual([21]);
   });
@@ -274,7 +274,7 @@ it('uses completion-time locale for an owned warning and preserves legacy/raw wa
     const moving = hook.move(item, 'IN_PROGRESS');
     await waitFor(() => expect(transitionWorkitem).toHaveBeenCalled());
     await i18n.changeLanguage('en-US');
-    finish({ ...item, transitionWarning: '该流转不在模板推荐范围内', transitionWarningCode: 'OUT_OF_TEMPLATE' });
+    finish({ ...item, transitionWarning: 'This transition is outside the template recommendations.', transitionWarningCode: 'OUT_OF_TEMPLATE' });
     await moving;
   });
   expect(message.warning).toHaveBeenCalledWith('This transition is outside the template recommendations.');

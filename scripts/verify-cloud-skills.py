@@ -86,7 +86,7 @@ def main(argv=None):
                    GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='core.hooksPath',
                    GIT_CONFIG_VALUE_0=os.devnull, PYTHONUTF8='1', PYTHONDONTWRITEBYTECODE='1')
         for skill in SUITES:
-            print('验证 ' + skill, file=sys.stderr, flush=True)
+            print('Verifying ' + skill, file=sys.stderr, flush=True)
             command = [sys.executable, '-B', str(Path(__file__).resolve()), '--worker', skill]
             started = time.monotonic()
             try:

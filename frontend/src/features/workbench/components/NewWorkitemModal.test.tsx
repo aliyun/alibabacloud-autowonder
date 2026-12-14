@@ -29,7 +29,7 @@ function renderModal(onClose = vi.fn()) {
       <MemoryRouter initialEntries={['/workbench']}>
         <Routes>
           <Route path="/workbench" element={<NewWorkitemModal open onClose={onClose} />} />
-          <Route path="/workitems/:id" element={<div>工单详情页</div>} />
+          <Route path="/workitems/:id" element={<div>Work item detail page</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -39,7 +39,7 @@ function renderModal(onClose = vi.fn()) {
 
 const deliveryHandlers = [
   http.get('/api/squads', () => ok({
-    list: [{ id: 1, name: 'AW交付组', description: '', memberCount: 1, gmtCreate: '' }],
+    list: [{ id: 1, name: 'AW delivery group', description: '', memberCount: 1, gmtCreate: '' }],
     total: 1, pageNum: 1, pageSize: 100,
   })),
   http.get('/api/squads/:squadId/members', () => ok([
@@ -49,18 +49,18 @@ const deliveryHandlers = [
 ];
 
 async function pickSquadAndAgent() {
-  await userEvent.click(screen.getByLabelText(/交付小队/));
-  await userEvent.click(await screen.findByText('AW交付组'));
-  await userEvent.click(await screen.findByLabelText(/交付数字员工/));
+  await userEvent.click(screen.getByLabelText(/Delivery squad/));
+  await userEvent.click(await screen.findByText('AW delivery group'));
+  await userEvent.click(await screen.findByLabelText(/Delivery digital worker/));
   await userEvent.click(await screen.findByText('Agent-77 (AW_FS_DEV)'));
 }
 
 async function fillRequiredFields() {
-  await userEvent.type(screen.getByLabelText('标题'), '工作台新建工单');
-  await userEvent.type(screen.getByLabelText('描述'), '正文内容');
+  await userEvent.type(screen.getByLabelText('Title'), 'Workbench new work item');
+  await userEvent.type(screen.getByLabelText('Description'), 'Body content');
 }
 
-/** 在日期选择器里输入未来时间并回车/失焦确认（rc-picker 的文本输入路径）。 */
+/** Type a future time into the date picker and confirm with Enter/blur (rc-picker's text input path). */
 async function pickFutureTime(value: string) {
   const input = document.querySelector('.ant-picker-input input') as HTMLInputElement;
   fireEvent.mouseDown(input);
@@ -72,7 +72,7 @@ async function pickFutureTime(value: string) {
 
 beforeEach(() => {
   useAuthStore.getState().clear();
-  useAuthStore.getState().setUser({ id: 7, username: 'me', nickname: '我', email: 'me@example.com' });
+  useAuthStore.getState().setUser({ id: 7, username: 'me', nickname: 'Me', email: 'me@example.com' });
   useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'W', description: '' }, 'READ_WRITE');
   createMock.mockReset();
   assignMock.mockReset();
@@ -91,7 +91,7 @@ describe('NewWorkitemModal', () => {
     renderModal();
 
     expect(screen.getByTestId('workitem-create-file-input')).toHaveStyle({ display: 'none' });
-    expect(screen.getAllByRole('button', { name: /添加文件或图片/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Add files or images/ })).toHaveLength(1);
     expect(document.querySelector('.ant-form input[type="file"]')).toHaveStyle({ display: 'none' });
   });
 
@@ -99,16 +99,16 @@ describe('NewWorkitemModal', () => {
     createMock.mockResolvedValue({ id: 100 });
     const { onClose } = renderModal();
 
-    expect(screen.getByText('新建工单')).toBeInTheDocument();
+    expect(screen.getByText('New work item')).toBeInTheDocument();
     await fillRequiredFields();
-    await userEvent.click(screen.getByRole('button', { name: '创建工单' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => {
       expect(createMock).toHaveBeenCalledWith(expect.objectContaining({
         workType: 'REQ',
         priority: 2,
-        title: '工作台新建工单',
-        contentMd: '正文内容',
+        title: 'Workbench new work item',
+        contentMd: 'Body content',
       }));
     });
     const payload = createMock.mock.calls[0][0] as Record<string, unknown>;
@@ -116,7 +116,7 @@ describe('NewWorkitemModal', () => {
     expect(payload.assigneeRef).toBeUndefined();
     expect(payload.scheduledStartAt).toBeUndefined();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(await screen.findByText('工单详情页')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail page')).toBeInTheDocument();
   });
 
   it('creates and starts immediately with the selected digital worker and squad', async () => {
@@ -125,8 +125,8 @@ describe('NewWorkitemModal', () => {
 
     await fillRequiredFields();
     await pickSquadAndAgent();
-    expect(await screen.findByText('立即启动')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '创建并启动' }));
+    expect(await screen.findByText('Start now')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Create and start' }));
 
     await waitFor(() => {
       expect(createMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -144,11 +144,11 @@ describe('NewWorkitemModal', () => {
     await fillRequiredFields();
     await pickSquadAndAgent();
 
-    await userEvent.click(screen.getByText('定时启动'));
-    await userEvent.click(await screen.findByRole('button', { name: '创建并定时启动' }));
+    await userEvent.click(screen.getByText('Schedule'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Create and schedule' }));
 
     await waitFor(() => {
-      expect(screen.getByText('请选择未来的启动时间')).toBeInTheDocument();
+      expect(screen.getByText('Choose a future start time')).toBeInTheDocument();
     });
     expect(createMock).not.toHaveBeenCalled();
   });
@@ -158,29 +158,29 @@ describe('NewWorkitemModal', () => {
     renderModal();
 
     await fillRequiredFields();
-    await userEvent.click(screen.getByRole('button', { name: '创建工单' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(createMock).toHaveBeenCalled());
-    expect(screen.getByLabelText('标题')).toHaveValue('工作台新建工单');
-    expect(screen.queryByText('工单详情页')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('Workbench new work item');
+    expect(screen.queryByText('Work item detail page')).not.toBeInTheDocument();
   });
 
-  /** QA-F2：定时模式下的成功提交必须带上未来时间，且与指派参数一次提交。 */
+  /** QA-F2: a successful submission in scheduled mode must carry a future time and submit it together with the assignment parameters. */
   it('creates and schedules with a future time in the request payload', async () => {
     createMock.mockResolvedValue({ id: 102 });
     renderModal();
 
     await fillRequiredFields();
     await pickSquadAndAgent();
-    await userEvent.click(screen.getByText('定时启动'));
+    await userEvent.click(screen.getByText('Schedule'));
     await pickFutureTime('2030-01-01 10:00:00');
-    await userEvent.click(screen.getByRole('button', { name: '创建并定时启动' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create and schedule' }));
 
     await waitFor(() => {
       const payload = createMock.mock.calls[0]?.[0] as Record<string, unknown>;
       expect(payload).toMatchObject({ assigneeType: 'AGENT', assigneeRef: 77, squadId: 1 });
       expect(payload.scheduledStartAt).toEqual(expect.any(String));
-      // 与时区无关：提交的启动时间必须能解析且晚于当前。
+      // Timezone-independent: the submitted start time must parse and be later than now.
       const scheduledAt = Date.parse(String(payload.scheduledStartAt));
       expect(Number.isNaN(scheduledAt)).toBe(false);
       expect(scheduledAt).toBeGreaterThan(Date.now());
@@ -203,11 +203,11 @@ describe('NewWorkitemModal', () => {
 
     await fillRequiredFields();
     await pickSquadAndAgent();
-    fireEvent.paste(screen.getByLabelText('描述'), {
+    fireEvent.paste(screen.getByLabelText('Description'), {
       clipboardData: clipboardWith([new File([new Uint8Array(8)], 'image.png', { type: 'image/png' })]),
     });
     expect(await screen.findByText(/^粘贴-.*\.png$/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '创建并启动' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create and start' }));
 
     await waitFor(() => expect(assignMock).toHaveBeenCalled());
     expect(uploadCalls).toBe(1);
@@ -220,7 +220,7 @@ describe('NewWorkitemModal', () => {
       assigneeRef: 77,
       squadId: 1,
     }));
-    expect(await screen.findByText('工单详情页')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail page')).toBeInTheDocument();
   });
 
   it('keeps the creator assignment but still uploads attachments without a digital worker', async () => {
@@ -233,17 +233,17 @@ describe('NewWorkitemModal', () => {
     renderModal();
 
     await fillRequiredFields();
-    fireEvent.paste(screen.getByLabelText('描述'), {
+    fireEvent.paste(screen.getByLabelText('Description'), {
       clipboardData: clipboardWith([new File(['notes'], 'shot.txt', { type: 'text/plain' })]),
     });
     expect(await screen.findByText('shot.txt')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '创建工单' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }));
 
     await waitFor(() => expect(uploadCalls).toBe(1));
     const payload = createMock.mock.calls[0][0] as Record<string, unknown>;
     expect(payload.assigneeType).toBeUndefined();
     expect(assignMock).not.toHaveBeenCalled();
-    expect(await screen.findByText('工单详情页')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail page')).toBeInTheDocument();
   });
 
   it('skips assignment and opens the work item when the attachment upload fails', async () => {
@@ -256,15 +256,15 @@ describe('NewWorkitemModal', () => {
 
     await fillRequiredFields();
     await pickSquadAndAgent();
-    fireEvent.paste(screen.getByLabelText('描述'), {
+    fireEvent.paste(screen.getByLabelText('Description'), {
       clipboardData: clipboardWith([new File([new Uint8Array(8)], 'image.png', { type: 'image/png' })]),
     });
     await screen.findByText(/^粘贴-.*\.png$/);
-    await userEvent.click(screen.getByRole('button', { name: '创建并启动' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create and start' }));
 
-    expect(await screen.findByText('附件上传失败，工单已创建，请在详情页重新上传。')).toBeInTheDocument();
+    expect(await screen.findByText('Attachments could not be uploaded. The work item was created; retry from its detail page.')).toBeInTheDocument();
     expect(assignMock).not.toHaveBeenCalled();
-    expect(await screen.findByText('工单详情页')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail page')).toBeInTheDocument();
   });
 
   it('opens the created work item when assigning the worker fails after upload', async () => {
@@ -275,14 +275,14 @@ describe('NewWorkitemModal', () => {
 
     await fillRequiredFields();
     await pickSquadAndAgent();
-    fireEvent.paste(screen.getByLabelText('描述'), {
+    fireEvent.paste(screen.getByLabelText('Description'), {
       clipboardData: clipboardWith([new File([new Uint8Array(8)], 'image.png', { type: 'image/png' })]),
     });
     await screen.findByText(/^粘贴-.*\.png$/);
-    await userEvent.click(screen.getByRole('button', { name: '创建并启动' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create and start' }));
 
-    expect(await screen.findByText('工单已创建，但分配数字员工失败，请在详情页重试。')).toBeInTheDocument();
+    expect(await screen.findByText('The work item was created, but assigning the digital worker failed. Retry from its detail page.')).toBeInTheDocument();
     expect(assignMock).toHaveBeenCalledWith(expect.objectContaining({ id: 103, assigneeRef: 77 }));
-    expect(await screen.findByText('工单详情页')).toBeInTheDocument();
+    expect(await screen.findByText('Work item detail page')).toBeInTheDocument();
   });
 });

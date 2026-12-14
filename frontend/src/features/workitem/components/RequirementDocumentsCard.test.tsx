@@ -46,9 +46,9 @@ describe('RequirementDocumentsCard', () => {
   it('shows attachment terminology and limit guidance', () => {
     render(<RequirementDocumentsCard workitemId={1} documents={[]} />);
 
-    expect(screen.getByText('附件')).toBeInTheDocument();
-    expect(screen.getByText(/暂无附件/)).toBeInTheDocument();
-    expect(screen.getByText(/最多 10 个.*20 MB/)).toBeInTheDocument();
+    expect(screen.getByText('Attachments')).toBeInTheDocument();
+    expect(screen.getByText(/No attachments yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Up to 10 files.*20 MB/)).toBeInTheDocument();
   });
 
   it('uploads a selected PNG file', async () => {
@@ -71,7 +71,7 @@ describe('RequirementDocumentsCard', () => {
 
   it('allows every file type in the picker and explains the limits', () => {
     render(<RequirementDocumentsCard workitemId={1} documents={[]} />);
-    expect(screen.getByText(/最多 10 个文件/)).toBeInTheDocument();
+    expect(screen.getByText(/Up to 10 files/)).toBeInTheDocument();
     expect(screen.getByTestId('requirement-document-file-input')).not.toHaveAttribute('accept');
   });
 
@@ -133,12 +133,12 @@ describe('RequirementDocumentsCard', () => {
     fireEvent.drop(zone, {
       dataTransfer: { types: ['Files'], items: [{ kind: 'file', webkitGetAsEntry: () => ({ isDirectory: true }) }] },
     });
-    expect(errorSpy).toHaveBeenCalledWith('不支持上传文件夹，请拖入文件');
+    expect(errorSpy).toHaveBeenCalledWith('Folders cannot be uploaded. Drop files instead.');
 
     fireEvent.drop(zone, {
       dataTransfer: { types: ['text/uri-list'], items: [{ kind: 'string' }], files: [] },
     });
-    expect(errorSpy).toHaveBeenCalledWith('未识别到可上传的文件，请拖入本地文件');
+    expect(errorSpy).toHaveBeenCalledWith('No uploadable files found. Drop files from your device.');
 
     expect(uploadMutate).not.toHaveBeenCalled();
     errorSpy.mockRestore();
@@ -160,7 +160,7 @@ describe('RequirementDocumentsCard', () => {
       dataTransfer: droppedFiles([new File(['# Plan'], 'plan.md', { type: 'text/markdown' })]),
     });
 
-    expect(errorSpy).toHaveBeenCalledWith('附件已存在：plan.md');
+    expect(errorSpy).toHaveBeenCalledWith('An attachment named plan.md already exists.');
     expect(uploadMutate).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });

@@ -14,13 +14,13 @@ import {
   type AnswerValues,
   type OtherText,
 } from './elicitationAnswer';
-// 首席助理、派发请求确认也复用向导，不能依赖澄清面板先加载样式。
+// Chief of Staff and dispatch request confirmation also reuse the wizard, so it must not depend on the clarification panel loading the styles first.
 import '../clarification.css';
 
 const AUTO_ADVANCE_MS = 300;
-/** 跨进最后一题后主按钮的静默期：挡住把「下一题」连点/回车落到刚变成的「提交」上。 */
+/** Quiet period for the primary button after stepping into the last question: stops rapid clicks/Enter on "Next question" from landing on the just-changed "Submit". */
 const SUBMIT_ARM_MS = 400;
-/** 收起/展开的高度过渡时长，与出现/消失动画同一量级，保持卡片动效风格统一。 */
+/** Height transition duration for collapse/expand, on the same scale as the appear/disappear animation, keeping the card motion style consistent. */
 const FOLD_MS = 180;
 
 const reducedMotionPreferred = () =>
@@ -32,12 +32,12 @@ interface ElicitationWizardProps {
   message?: string;
   schema: unknown;
   submitting?: boolean;
-  /** 保留入参：全屏左右留白现由面板 .is-fullscreen 样式承担。 */
+  /** Kept for the input contract: fullscreen side padding is now handled by the panel's .is-fullscreen style. */
   fullscreen?: boolean;
-  /** 由澄清面板显式开启：标题行提供收起/展开入口。
-   *  默认关闭，首席助理与派发请求确认两处复用无收起入口。 */
+  /** Explicitly enabled by the clarification panel: the title row provides a collapse/expand entry.
+   *  Off by default; the Chief of Staff and dispatch request confirmation reuse sites have no collapse entry. */
   collapsible?: boolean;
-  /** 答完/跳过后父级在卸载前标记：卡片淡出且不可交互，随后由父级移除。 */
+  /** Marked by the parent after answering/skipping, before unmount: the card fades out and becomes non-interactive, then the parent removes it. */
   dismissing?: boolean;
   onReply: (reply: ElicitationReply) => void;
 }
@@ -72,8 +72,8 @@ export function ElicitationWizard({
   useEffect(() => {
     const previous = settledStepRef.current;
     settledStepRef.current = stepIndex;
-    // 主按钮在「下一题 → 提交」之间原位复用同一个 DOM 节点，焦点和连点会跨步带过去。
-    // 只在跨进最后一题那一帧短暂禁用并移出焦点，其余步进保持原样。
+    // The primary button reuses the same DOM node in place between "Next question → Submit", so focus and rapid clicks carry across steps.
+    // Only briefly disable it and move focus away on the frame that steps into the last question; other steps stay as they are.
     if (total === 0 || stepIndex !== total - 1 || previous === stepIndex) return;
     setSubmitArmed(false);
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -84,8 +84,8 @@ export function ElicitationWizard({
   const toggleCollapsed = () => {
     if (!collapsible) return;
     const root = rootRef.current;
-    // 收起/展开按需求只做条件渲染（收起的区块不留在 DOM 里），高度变化改由一次性
-    // 像素过渡承接：切换前记录旧高度，切换后从旧高度过渡到新高度。
+    // Per the requirement, collapse/expand only does conditional rendering (collapsed blocks do not stay in the DOM); height changes are instead handled by a one-shot
+    // pixel transition: record the old height before switching, then transition from the old height to the new height after switching.
     foldFromHeightRef.current = root ? root.offsetHeight : null;
     setCollapsed((cur) => !cur);
   };
@@ -94,7 +94,7 @@ export function ElicitationWizard({
     const from = foldFromHeightRef.current;
     foldFromHeightRef.current = null;
     const root = rootRef.current;
-    // jsdom 无布局（offsetHeight 恒为 0）与「减少动画」偏好下直接跳过，保证瞬时切换。
+    // Skip outright under jsdom's lack of layout (offsetHeight is always 0) and the "reduce motion" preference, guaranteeing an instant switch.
     if (from == null || !root || reducedMotionPreferred()) return;
     const to = root.offsetHeight;
     if (!from || !to || from === to) return;
@@ -132,7 +132,7 @@ export function ElicitationWizard({
 
   const handleValueChange = (name: string, control: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }));
-    // 单选改选真实项即与「有其他想法」互斥，清空补充文本。
+    // Picking a real single-choice option is mutually exclusive with "Other ideas"; clear the supplementary text.
     if (control === 'select' && value !== OTHER_SENTINEL) {
       setOtherText((prev) => ({ ...prev, [name]: '' }));
     }
@@ -165,7 +165,7 @@ export function ElicitationWizard({
       setStepIndex(firstInvalidIndex);
       return;
     }
-    // 必答项齐了但仍有可选题没答：先让用户确认真要按现有答案提交，不静默丢弃。
+    // Required items are all answered but optional questions remain unanswered: first let the user confirm they really want to submit with the current answers; do not silently discard them.
     if (unansweredFields(fields, values, otherText).length > 0) {
       setConfirming(true);
       return;
@@ -224,7 +224,7 @@ export function ElicitationWizard({
               {t('clarification.skip')}
             </Button>
           )}
-          {/* 收起态仍可点击（含提交/跳过在途），不阻塞原有流程，因此不加 disabled。 */}
+          {/* The collapsed state stays clickable (including submit/skip in flight) and does not block the original flow, so no disabled is added. */}
           {collapsible ? (
             <Button
               type="text"

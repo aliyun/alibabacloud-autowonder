@@ -61,7 +61,7 @@ export interface TimelineRaw {
   payload: ProviderEventPayload | null;
 }
 
-/** 大事件/不可用事件的确定性摘要，正文按需从有界分段接口读取。 */
+/** Deterministic summary for large/unavailable events; the body is read on demand from the bounded segment API. */
 export interface TimelineDisplaySummary {
   deferred?: boolean;
   eventId: number;
@@ -87,7 +87,7 @@ export interface TimelineNode {
   raw?: TimelineRaw;
 }
 
-/** 结构上兼容 hooks 的 StreamedEvent，但不反向依赖 hooks，避免模块环。 */
+/** Structurally compatible with hooks' StreamedEvent, but does not depend back on hooks, avoiding a module cycle. */
 export interface TimelineInputEvent {
   dispatchAttempt?: number;
   eventSeq: number;
@@ -97,7 +97,7 @@ export interface TimelineInputEvent {
 }
 
 export function buildTimeline(events: readonly TimelineInputEvent[]): TimelineNode[] {
-  // eventSeq 每轮次从 1 重新递增，只按它排会把不同轮次的事件交错在一起。
+  // eventSeq restarts from 1 each turn; sorting by it alone would interleave events from different turns.
   const ordered = events
     .map((event, arrivalIndex) => ({ event, arrivalIndex }))
     .sort((a, b) => a.event.turnId - b.event.turnId
@@ -121,7 +121,7 @@ export function buildTimeline(events: readonly TimelineInputEvent[]): TimelineNo
         const chunk = payload?.content ?? '';
         if (!chunk && !payload?.displayWindow) break;
         const last = nodes[nodes.length - 1];
-        // 同轮次才合并：跨轮次拼接会把两次作答揉成一段。
+        // Only merge within the same turn: cross-turn concatenation would mash two answers into one block.
         if (last && !last.contentWindow && !payload?.displayWindow && last.kind === event.eventType && last.turnId === event.turnId && (last.dispatchAttempt ?? 0) === (event.dispatchAttempt ?? 0)) {
           last.text = (last.text ?? '') + chunk;
         } else {
@@ -131,7 +131,7 @@ export function buildTimeline(events: readonly TimelineInputEvent[]): TimelineNo
       }
 
       case 'tool_use': {
-        // callId 由执行器每轮独立生成，归并键必须带 turnId 才不会跨轮撞号。
+        // callId is generated independently per turn by the executor; the merge key must include turnId to avoid cross-turn collisions.
         const callId = payload?.callId ?? `seq-${event.eventSeq}`;
         const key = `${event.turnId}:${event.dispatchAttempt ?? 0}:${callId}`;
         const existing = nodeAt(nodes, toolIndex.get(key));
@@ -158,7 +158,7 @@ export function buildTimeline(events: readonly TimelineInputEvent[]): TimelineNo
       }
 
       case 'tool_result': {
-        // 重连时起始帧可能已滚出窗口，只有结果帧也要能建节点。
+        // On reconnect the start frame may have scrolled out of the window; a node must still be creatable from a result frame alone.
         const callId = payload?.callId ?? `seq-${event.eventSeq}`;
         const key = `${event.turnId}:${event.dispatchAttempt ?? 0}:${callId}`;
         const existing = nodeAt(nodes, toolIndex.get(key));
@@ -186,7 +186,7 @@ export function buildTimeline(events: readonly TimelineInputEvent[]): TimelineNo
       }
 
       case 'acp_plan': {
-        // 全量替换语义：原地刷新该轮唯一的快照节点，不让它随刷新跳到时间线末尾。
+        // Full-replacement semantics: refresh the turn's single snapshot node in place, so it does not jump to the end of the timeline on refresh.
         const key = `plan-${event.turnId}-${event.dispatchAttempt ?? 0}`;
         const snapshot: TimelinePlan = { entries: data?.entries ?? [] };
         const existing = nodeAt(nodes, snapshotIndex.get(key));
@@ -283,7 +283,7 @@ export function buildTimeline(events: readonly TimelineInputEvent[]): TimelineNo
         break;
 
       default:
-        // 静默丢弃会让新增的 Agent 能力在前端凭空消失且无人知晓。
+        // Silently dropping would make newly added agent capabilities vanish from the frontend with nobody noticing.
         nodes.push({ ...base(event, 'unknown'), raw: { eventType: event.eventType, payload } });
         break;
     }

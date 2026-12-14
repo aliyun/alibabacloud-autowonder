@@ -297,7 +297,7 @@ class ScheduledTaskRunOrchestratorTest {
         when(dispatch.listBySource(1L, ExecutionSourceType.SCHEDULED_TASK_RUN, 77L)).thenReturn(java.util.List.of(paused));
         var service = orchestrator(runs, dispatch);
         BizException failure = assertThrows(BizException.class, () -> service.resumePaused(1L, 77L, 9L));
-        assertBilingual(failure, "execution snapshot is invalid", "执行快照不合法", "Execution snapshot is invalid");
+        assertBilingual(failure, "execution snapshot is invalid", "Execution snapshot is invalid", "Execution snapshot is invalid");
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
             service.start(1L, 77L, 9L);
@@ -333,7 +333,7 @@ class ScheduledTaskRunOrchestratorTest {
                 snapshot -> snapshot.put("agentContexts", new com.aliyun.autowonder.json.JSONArray()),
                 snapshot -> snapshot.getJSONArray("agentContexts").add(snapshot.getJSONArray("agentContexts").get(0)));
         String[] diagnostic = {"execution snapshot schema is invalid", "execution snapshot is incomplete", "execution snapshot is incomplete", "frozen agent context is missing", "agent context is duplicated"};
-        String[] chinese = {"执行快照格式不合法", "执行快照不完整", "执行快照不完整", "冻结数字员工上下文缺失", "数字员工上下文重复"};
+        String[] chinese = {"Execution snapshot schema is invalid", "Execution snapshot is incomplete", "Execution snapshot is incomplete", "Frozen agent context is missing", "Agent context is duplicated"};
         String[] english = {"Execution snapshot schema is invalid", "Execution snapshot is incomplete", "Execution snapshot is incomplete", "Frozen agent context is missing", "Agent context is duplicated"};
         org.junit.jupiter.api.Assertions.assertAll(java.util.stream.IntStream.range(0, corruptions.size()).mapToObj(i ->
                 (org.junit.jupiter.api.function.Executable) () -> {

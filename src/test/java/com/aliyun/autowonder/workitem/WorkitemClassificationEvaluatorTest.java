@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 统一分类口径单测（工单 #55395 规格 3.1/3.2）：优先级、派发事实、标签同条件。
- * 状态名称不参与判断 —— 任意自定义名称（如「待开发」「已发布待验收」）不影响分类结果。
+ * Unit tests for the unified classification basis (work item #55395 spec 3.1/3.2): priority, dispatch facts, same-condition tags.
+ * Status names do not participate — any custom name (e.g. "To develop", "Released pending acceptance") leaves the classification unchanged.
  */
 class WorkitemClassificationEvaluatorTest {
 
@@ -53,7 +53,7 @@ class WorkitemClassificationEvaluatorTest {
 
     @Test
     void activeDispatchMakesInitNodeExecuting() {
-        // 启动交付后（活跃派发）即使节点仍在初始态也归入执行中，避免自动推进前的瞬态落到待处理。
+        // After delivery starts (active dispatch), even a node still in the initial state classifies as in progress, so the transient state before auto-advance does not fall into new.
         assertEquals(WorkitemClassificationEvaluator.CATEGORY_IN_PROGRESS,
                 WorkitemClassificationEvaluator.classify("INIT", false, false, true));
     }
@@ -68,7 +68,7 @@ class WorkitemClassificationEvaluatorTest {
 
     @Test
     void pendingDecisionNeedsStartedDispatchNotOnlyAssigned() {
-        // 新建且从未派发（即使已指派真人）= 待处理。
+        // New and never dispatched (even if assigned to a human) = new.
         assertEquals(WorkitemClassificationEvaluator.CATEGORY_NEW,
                 WorkitemClassificationEvaluator.classify("INIT", true, false, false));
     }
@@ -83,7 +83,7 @@ class WorkitemClassificationEvaluatorTest {
 
     @Test
     void pendingDecisionNeedsInFlightNode() {
-        // 未结束 = 节点类别 ∈ {INIT, IN_PROGRESS}；未识别类别（null/其他值）不算在途。
+        // Not finished = node category in {INIT, IN_PROGRESS}; unrecognized categories (null/other values) do not count as in flight.
         assertEquals(WorkitemClassificationEvaluator.CATEGORY_NEW,
                 WorkitemClassificationEvaluator.classify(null, true, true, false));
         assertEquals(WorkitemClassificationEvaluator.CATEGORY_NEW,
@@ -174,18 +174,18 @@ class WorkitemClassificationEvaluatorTest {
 
     @Test
     void classifyWithDispatchListSumsUpHistoryFacts() {
-        // 历史派发已终态（成功或失败）都算「成功启动过」；最新一条排队中不算活跃。
+        // Historical dispatches in a terminal state (success or failure) all count as "successfully started"; the latest one queueing does not count as active.
         DispatchDO succeeded = dispatch(DispatchStatus.SUCCEEDED);
         DispatchDO failed = dispatch(DispatchStatus.FAILED);
         assertEquals(WorkitemClassificationEvaluator.CATEGORY_PENDING_DECISION,
                 WorkitemClassificationEvaluator.classify("IN_PROGRESS", "HUMAN", 7L, List.of(succeeded, failed)));
 
-        // 已转交真人，历史遗留 PAUSED 不再覆盖待决策。
+        // Handed off to a human; a leftover historical PAUSED no longer overrides pending decision.
         DispatchDO paused = dispatch(DispatchStatus.PAUSED);
         assertEquals(WorkitemClassificationEvaluator.CATEGORY_PENDING_DECISION,
                 WorkitemClassificationEvaluator.classify("INIT", "HUMAN", 7L, List.of(paused, succeeded)));
 
-        // 派发仅在排队/打包中：未成功启动过，也不是活跃派发。
+        // Dispatches only queueing/packaging: never successfully started, and not active dispatches.
         DispatchDO queued = dispatch(DispatchStatus.PENDING);
         DispatchDO packaging = dispatch(DispatchStatus.PACKAGING);
         assertEquals(WorkitemClassificationEvaluator.CATEGORY_NEW,
@@ -238,8 +238,8 @@ class WorkitemClassificationEvaluatorTest {
 
     @Test
     void statusNameNeverChangesClassification() {
-        // 规格 5.1：重命名任意状态节点（如「待开发」「已发布待验收」）后分类结果不变。
-        // 分类入参不含名称，这里通过节点类别不变断言语义：名称无法传入。
+        // Spec 5.1: renaming any status node (e.g. "To develop", "Released pending acceptance") leaves the classification unchanged.
+        // Classification inputs contain no names; the semantics are asserted here via unchanged node categories: names cannot be passed in.
         assertEquals(
                 WorkitemClassificationEvaluator.classify("IN_PROGRESS", "HUMAN", 7L,
                         List.of(dispatch(DispatchStatus.SUCCEEDED))),

@@ -13,6 +13,13 @@ public class DingTalkMessageReactionService {
 
     /** Candidate acknowledgements posted right after an @ message; one is picked per message. */
     static final List<String> ACK_EMOTIONS = List.of(
+            "🤔Thinking", "👀Received", "⚡Speeding up", "📥Got it", "🔍Processing");
+
+    /** Pre-translation acknowledgement names, index-aligned with ACK_EMOTIONS.
+     *  Reactions posted before the English translation carry these names; the recall API
+     *  matches by emotion name, so recall must try the legacy name as well. Functional
+     *  legacy identifiers — do not translate or remove while old messages may exist. */
+    static final List<String> LEGACY_ACK_EMOTIONS = List.of(
             "🤔思考中", "👀收到", "⚡加速中", "📥已收到", "🔍处理中");
 
     private final DingTalkBindingService bindingService;
@@ -49,12 +56,17 @@ public class DingTalkMessageReactionService {
         if (binding == null || isBlank(openConversationId) || isBlank(openMsgId)) {
             return;
         }
-        String emotion = ackEmotionFor(openMsgId);
+        DingTalkBindingService.EffectiveIdentity identity;
         try {
-            DingTalkBindingService.EffectiveIdentity identity =
-                    bindingService.effectiveIdentity(binding);
+            identity = bindingService.effectiveIdentity(binding);
+        } catch (Exception e) {
+            log.warn("dingtalk ack reaction recall failed robotCode={} conversationId={} msgId={}: {}",
+                    binding.getRobotCode(), openConversationId, openMsgId, e.getMessage());
+            return;
+        }
+        try {
             sender.recallReceivedEmotion(identity.appKey(), identity.secret(), identity.baseUrl(),
-                    identity.robotCode(), openConversationId, openMsgId, emotion,
+                    identity.robotCode(), openConversationId, openMsgId, ackEmotionFor(openMsgId),
                     System.currentTimeMillis());
             log.info("dingtalk ack reaction recalled robotCode={} conversationId={} msgId={}",
                     identity.robotCode(), openConversationId, openMsgId);
@@ -62,11 +74,27 @@ public class DingTalkMessageReactionService {
             log.warn("dingtalk ack reaction recall failed robotCode={} conversationId={} msgId={}: {}",
                     binding.getRobotCode(), openConversationId, openMsgId, e.getMessage());
         }
+        // Best-effort recall of the pre-translation name: a message acknowledged before the
+        // English translation carries the legacy Chinese reaction, and recall matches by name.
+        // Absent legacy reactions are expected, so failures here are only debug noise.
+        try {
+            sender.recallReceivedEmotion(identity.appKey(), identity.secret(), identity.baseUrl(),
+                    identity.robotCode(), openConversationId, openMsgId, legacyAckEmotionFor(openMsgId),
+                    System.currentTimeMillis());
+        } catch (Exception e) {
+            log.debug("dingtalk legacy ack reaction recall skipped robotCode={} conversationId={} msgId={}: {}",
+                    binding.getRobotCode(), openConversationId, openMsgId, e.getMessage());
+        }
     }
 
     /** Stable per message so reply and recall carry the same emotion without extra state. */
     static String ackEmotionFor(String openMsgId) {
         return ACK_EMOTIONS.get(Math.floorMod(openMsgId.hashCode(), ACK_EMOTIONS.size()));
+    }
+
+    /** Index-aligned pre-translation name for the same message (same selection hash). */
+    static String legacyAckEmotionFor(String openMsgId) {
+        return LEGACY_ACK_EMOTIONS.get(Math.floorMod(openMsgId.hashCode(), LEGACY_ACK_EMOTIONS.size()));
     }
 
     private boolean isBlank(String value) {

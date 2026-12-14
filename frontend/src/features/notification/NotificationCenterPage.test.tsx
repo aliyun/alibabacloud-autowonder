@@ -39,8 +39,8 @@ function notification(overrides: Partial<Notification> = {}): Notification {
   return {
     id: 1,
     type: 'DISPATCH_ALERT',
-    title: '派单失败',
-    content: '工单 42 的派单执行失败，请检查执行器状态',
+    title: 'Dispatch failed',
+    content: 'Dispatch execution for work item 42 failed; check the executor status',
     link: '/workitems/42',
     refType: 'WORKITEM',
     refId: 42,
@@ -51,11 +51,11 @@ function notification(overrides: Partial<Notification> = {}): Notification {
   };
 }
 
-// 后端按创建时间倒序返回，这里让编号小的更新，贴近真实排序
+// The backend returns items newest-first by creation time; here smaller IDs are newer, matching real ordering
 function manyNotifications(count: number, status: Notification['status'] = 'UNREAD'): Notification[] {
   return Array.from({ length: count }, (_, index) => notification({
     id: index + 1,
-    title: `通知 ${index + 1}`,
+    title: `Notification ${index + 1}`,
     status,
     gmtCreate: new Date(1789000000000 - index * 3600000).toISOString(),
   }));
@@ -70,20 +70,20 @@ function rows(container: HTMLElement): HTMLElement[] {
 }
 
 async function openRowMenu(container: HTMLElement, index = 0) {
-  await userEvent.click(within(rows(container)[index]).getByRole('button', { name: /更多操作|More actions/ }));
+  await userEvent.click(within(rows(container)[index]).getByRole('button', { name: 'More actions' }));
 }
 
-// 行内低频操作收在「···」菜单里，点菜单项前要先展开当前行的菜单。
+// Low-frequency row actions live in the "···" menu; expand the current row's menu before clicking a menu item.
 async function clickRowAction(container: HTMLElement, name: string | RegExp, index = 0) {
   await openRowMenu(container, index);
   await userEvent.click(await screen.findByRole('menuitem', { name }));
 }
 
-// 单目标通知的整行点击会直达关联页面，要检查详情只能用菜单里的「详情」；
-// 无直达目标时整行点击本身就是打开详情，菜单里不重复放「详情」。
+// Clicking the whole row of a single-target notification goes straight to the related page, so checking the details requires the "Details" menu item;
+// with no direct target, the row click itself opens the details, and the menu does not duplicate a "Details" entry.
 async function openDetailByAction(container: HTMLElement, index = 0) {
   await openRowMenu(container, index);
-  const detailItem = screen.queryByRole('menuitem', { name: /详情|Details/ });
+  const detailItem = screen.queryByRole('menuitem', { name: 'Details' });
   if (detailItem) {
     await userEvent.click(detailItem);
     return;
@@ -92,7 +92,7 @@ async function openDetailByAction(container: HTMLElement, index = 0) {
   await userEvent.click(rows(container)[index]);
 }
 
-// 一个会随写操作变化的假后端，这样断言的是「操作后 UI 与角标真的刷新」而不是只断言请求发出
+// A fake backend that mutates on write operations, so assertions verify "the UI and badge really refresh after the action" rather than just that a request was sent
 function installApi() {
   server.use(
     http.get('/api/notifications', ({ request }) => {
@@ -142,7 +142,7 @@ function installApi() {
       const target = detailStore.get(id);
       if (!target) {
         return HttpResponse.json(
-          { success: false, code: '10404', message: '通知不存在', traceId: null, data: null },
+          { success: false, code: '10404', message: 'Notification not found', traceId: null, data: null },
           { status: 404 },
         );
       }
@@ -190,79 +190,79 @@ beforeEach(() => {
 });
 
 describe('NotificationCenterPage', () => {
-  it('defaults to the 全部 tab and requests the list without a status filter', async () => {
+  it('defaults to the All tab and requests the list without a status filter', async () => {
     store = [
-      notification({ id: 1, title: '未读一', status: 'UNREAD' }),
-      notification({ id: 2, title: '已读一', status: 'READ' }),
+      notification({ id: 1, title: 'Unread one', status: 'UNREAD' }),
+      notification({ id: 2, title: 'Read one', status: 'READ' }),
     ];
     renderPage();
 
-    // 默认「全部」意味着两种状态的行都要出现，且请求不带 status
-    expect(await screen.findByText('未读一')).toBeInTheDocument();
-    expect(screen.getByText('已读一')).toBeInTheDocument();
+    // The default "All" tab means rows of both statuses must appear, and the request carries no status
+    expect(await screen.findByText('Unread one')).toBeInTheDocument();
+    expect(screen.getByText('Read one')).toBeInTheDocument();
     expect(listRequests[0]).toEqual({ status: null, page: 1, size: 10 });
-    expect(screen.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'All' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('shows the unread marker, title, truncated summary and time on each row', async () => {
     const longContent = 'A'.repeat(80);
     store = [
-      notification({ id: 1, title: '未读一', content: longContent, status: 'UNREAD' }),
-      notification({ id: 2, title: '已读一', content: '短内容', status: 'READ' }),
+      notification({ id: 1, title: 'Unread one', content: longContent, status: 'UNREAD' }),
+      notification({ id: 2, title: 'Read one', content: 'Short content', status: 'READ' }),
     ];
     const { container } = renderPage();
-    await screen.findByText('未读一');
+    await screen.findByText('Unread one');
 
     const [unreadRow, readRow] = rows(container);
-    expect(within(unreadRow).getByText('未读')).toBeInTheDocument();
-    expect(within(readRow).queryByText('未读')).not.toBeInTheDocument();
-    // 原型 17：标题统一 13px/600，未读只靠圆点区分；未读文案留在行内供读屏与状态断言使用
+    expect(within(unreadRow).getByText('Unread')).toBeInTheDocument();
+    expect(within(readRow).queryByText('Unread')).not.toBeInTheDocument();
+    // Prototype 17: titles are uniformly 13px/600, unread is distinguished only by the dot; the unread text stays in the row for screen readers and status assertions
     const titleOf = (row: HTMLElement) => row.querySelector('.ntf-line1 .ntf-title') as HTMLElement;
-    expect(titleOf(unreadRow).textContent).toBe('未读一');
-    expect(titleOf(readRow).textContent).toBe('已读一');
+    expect(titleOf(unreadRow).textContent).toBe('Unread one');
+    expect(titleOf(readRow).textContent).toBe('Read one');
     expect(unreadRow.querySelector('.ntf-unread-dot')).not.toBeNull();
     expect(readRow.querySelector('.ntf-unread-dot')).toBeNull();
-    // 列表只做 60 字摘要，完整正文留给抽屉
+    // The list only shows a 60-character summary; the full body is left to the drawer
     expect(within(unreadRow).getByText(`${'A'.repeat(60)}...`)).toBeInTheDocument();
     expect(within(unreadRow).queryByText(longContent)).not.toBeInTheDocument();
-    expect(within(readRow).getByText('短内容')).toBeInTheDocument();
+    expect(within(readRow).getByText('Short content')).toBeInTheDocument();
     expect(unreadRow.textContent).toContain(new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date('2026-09-01T10:00:00.000Z')));
   });
 
   it('filters by status when switching tabs and jumps back to the first page', async () => {
-    store = [notification({ id: 1, title: '未读一', status: 'UNREAD' }), notification({ id: 2, title: '已读一', status: 'READ' })];
+    store = [notification({ id: 1, title: 'Unread one', status: 'UNREAD' }), notification({ id: 2, title: 'Read one', status: 'READ' })];
     renderPage();
-    await screen.findByText('未读一');
+    await screen.findByText('Unread one');
 
-    await userEvent.click(screen.getByRole('tab', { name: '未读' }));
-    await waitFor(() => expect(screen.queryByText('已读一')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('tab', { name: 'Unread' }));
+    await waitFor(() => expect(screen.queryByText('Read one')).not.toBeInTheDocument());
     expect(lastListRequest()).toEqual({ status: 'UNREAD', page: 1, size: 10 });
 
-    await userEvent.click(screen.getByRole('tab', { name: '已读' }));
-    expect(await screen.findByText('已读一')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Read' }));
+    expect(await screen.findByText('Read one')).toBeInTheDocument();
     expect(lastListRequest()).toEqual({ status: 'READ', page: 1, size: 10 });
   });
 
   it('paginates ten per page using the total returned by the API', async () => {
     store = manyNotifications(25);
     renderPage();
-    await screen.findByText('通知 1');
+    await screen.findByText('Notification 1');
 
-    expect(screen.getByText('共 25 条')).toBeInTheDocument();
+    expect(screen.getByText('25 notifications')).toBeInTheDocument();
     expect(listRequests[0]).toEqual({ status: null, page: 1, size: 10 });
-    expect(screen.queryByText('通知 11')).not.toBeInTheDocument();
+    expect(screen.queryByText('Notification 11')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByTitle('3'));
 
-    expect(await screen.findByText('通知 21')).toBeInTheDocument();
+    expect(await screen.findByText('Notification 21')).toBeInTheDocument();
     expect(lastListRequest()).toEqual({ status: null, page: 3, size: 10 });
   });
 
   it('opens the drawer with the full body, type, time and related object', async () => {
-    const longContent = '完整正文'.repeat(30);
+    const longContent = 'Full body'.repeat(30);
     store = [notification({
       id: 7,
-      title: '派单失败',
+      title: 'Dispatch failed',
       content: longContent,
       type: 'DISPATCH_ALERT',
       refType: 'WORKITEM',
@@ -270,85 +270,85 @@ describe('NotificationCenterPage', () => {
       status: 'READ',
     })];
     const { container } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await openDetailByAction(container);
 
-    expect(await screen.findByText('通知详情')).toBeInTheDocument();
+    expect(await screen.findByText('Notification details')).toBeInTheDocument();
     expect(screen.getByText(longContent)).toBeInTheDocument();
-    // 行内类型 Tag 与抽屉会重复展示同一类型文案，断言限定在抽屉内
+    // The inline type Tag and the drawer both show the same type text, so scope the assertion to the drawer
     expect(within(screen.getByRole('dialog')).getByText('DISPATCH_ALERT')).toBeInTheDocument();
-    expect(screen.getByText('工单 #42')).toBeInTheDocument();
+    expect(screen.getByText('Work item #42')).toBeInTheDocument();
   });
 
   it('omits the related object when the notification has none', async () => {
     store = [notification({ id: 11, refType: null, refId: null, status: 'READ' })];
     const { container } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await openDetailByAction(container);
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).queryByText('关联对象')).not.toBeInTheDocument();
+    expect(within(dialog).queryByText('Related object')).not.toBeInTheDocument();
     expect(within(dialog).queryByText('—')).not.toBeInTheDocument();
   });
 
   it('auto-marks an unread notification as read when its drawer opens', async () => {
-    store = [notification({ id: 7, title: '未读一', status: 'UNREAD' })];
+    store = [notification({ id: 7, title: 'Unread one', status: 'UNREAD' })];
     const { container } = renderPage();
-    await screen.findByText('未读一');
-    expect(within(rows(container)[0]).getByText('未读')).toBeInTheDocument();
+    await screen.findByText('Unread one');
+    expect(within(rows(container)[0]).getByText('Unread')).toBeInTheDocument();
 
     await openDetailByAction(container);
 
     await waitFor(() => expect(readCalls).toEqual([7]));
-    // 抽屉保持打开并展示打开时的快照，列表里的未读标识消失
-    expect(screen.getByText('通知详情')).toBeInTheDocument();
-    await waitFor(() => expect(within(rows(container)[0]).queryByText('未读')).not.toBeInTheDocument());
+    // The drawer stays open showing the snapshot from when it opened; the unread marker in the list disappears
+    expect(screen.getByText('Notification details')).toBeInTheDocument();
+    await waitFor(() => expect(within(rows(container)[0]).queryByText('Unread')).not.toBeInTheDocument());
   });
 
   it('does not call mark-read when the opened notification is already read', async () => {
     store = [notification({ id: 8, status: 'READ' })];
     const { container } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await openDetailByAction(container);
 
-    expect(await screen.findByText('通知详情')).toBeInTheDocument();
+    expect(await screen.findByText('Notification details')).toBeInTheDocument();
     expect(readCalls).toEqual([]);
   });
 
-  it('navigates from 前往处理 when the notification carries a link', async () => {
+  it('navigates from Open related item when the notification carries a link', async () => {
     store = [notification({ id: 9, status: 'READ', link: '/workitems/42' })];
     const { container } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await openDetailByAction(container);
-    await userEvent.click(await screen.findByRole('button', { name: '前往处理' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open related item' }));
 
     expect(await screen.findByTestId('workitem-page')).toBeInTheDocument();
   });
 
-  it('hides 前往处理 when the notification has no link', async () => {
+  it('hides Open related item when the notification has no link', async () => {
     store = [notification({ id: 10, status: 'READ', link: null })];
     const { container } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await userEvent.click(rows(container)[0]);
 
-    expect(await screen.findByText('通知详情')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '前往处理' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Notification details')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open related item' })).not.toBeInTheDocument();
   });
 
   it('jumps straight to the related work item when a linked row is clicked', async () => {
-    store = [notification({ id: 21, title: '工单进度更新', link: '/workitems/42', status: 'UNREAD' })];
+    store = [notification({ id: 21, title: 'Work item progress update', link: '/workitems/42', status: 'UNREAD' })];
     const { container } = renderPage();
-    await screen.findByText('工单进度更新');
+    await screen.findByText('Work item progress update');
 
     await userEvent.click(rows(container)[0]);
 
     expect(await screen.findByTestId('workitem-page')).toBeInTheDocument();
-    // 跳转前先把未读通知标记为已读，不能让用户回到列表后仍看到未读角标
+    // Mark the unread notification read before navigating, so the user doesn't still see an unread badge after returning to the list
     await waitFor(() => expect(readCalls).toEqual([21]));
   });
 
@@ -356,185 +356,185 @@ describe('NotificationCenterPage', () => {
     store = [notification({
       id: 22,
       type: 'WORKSPACE_ACCESS_REQUEST',
-      title: '有新的权限申请',
-      content: '张三 申请加入「项目」，申请角色：只读',
+      title: 'New workspace access request',
+      content: 'Zhang San requested to join workspace “Project” with the Read-only role.',
       link: '/settings/members?tab=requests&workspaceId=10002',
       refType: 'WORKSPACE_ACCESS_REQUEST',
       refId: 9,
       status: 'READ',
     })];
     const { container } = renderPage();
-    await screen.findByText('有新的权限申请');
+    await screen.findByText('New workspace access request');
 
     await userEvent.click(rows(container)[0]);
 
     expect(await screen.findByTestId('members-page')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '前往处理' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open related item' })).not.toBeInTheDocument();
   });
 
   it('keeps the detail drawer instead of jumping for duplicate-intent snapshots', async () => {
     store = [notification({
       id: 23,
       type: 'DUPLICATE_INTENT',
-      title: '重复工单提醒',
+      title: 'Duplicate work item',
       status: 'READ',
       relatedLinks: [
-        { kind: 'SUBMITTED', title: '新工单', url: '/workitems/55?workspaceId=10002' },
-        { kind: 'DUPLICATE', title: '旧工单', url: '/workitems/2?workspaceId=10002' },
+        { kind: 'SUBMITTED', title: 'New work item', url: '/workitems/55?workspaceId=10002' },
+        { kind: 'DUPLICATE', title: 'Old work item', url: '/workitems/2?workspaceId=10002' },
       ],
     })];
     const { container } = renderPage();
-    // 该类型的 Tag 文案与标题相同，行内会出现两处，按行定位
-    await screen.findAllByText('重复工单提醒');
+    // This type's Tag text equals the title, so it appears twice in the row; locate by row
+    await screen.findAllByText('Duplicate work item');
     await waitFor(() => expect(rows(container)).toHaveLength(1));
 
-    // 多个工单目标时整行只打开详情让用户选择，菜单里不提供会直接跳单一链接的「详情」
+    // With multiple work item targets, the whole row only opens the details so the user can choose; the menu does not offer a "Details" entry that jumps straight to a single link
     await openRowMenu(container);
-    expect(screen.queryByRole('menuitem', { name: '详情' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Details' })).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(rows(container)[0]);
 
-    expect(await screen.findByText('通知详情')).toBeInTheDocument();
+    expect(await screen.findByText('Notification details')).toBeInTheDocument();
     expect(screen.queryByTestId('workitem-page')).not.toBeInTheDocument();
   });
 
   it('keeps the detail drawer instead of jumping when the notification has no link', async () => {
-    store = [notification({ id: 24, title: '无链接通知', link: null, status: 'READ' })];
+    store = [notification({ id: 24, title: 'Notification without a link', link: null, status: 'READ' })];
     const { container } = renderPage();
-    await screen.findByText('无链接通知');
+    await screen.findByText('Notification without a link');
 
     await openRowMenu(container);
-    expect(screen.queryByRole('menuitem', { name: '详情' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Details' })).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(rows(container)[0]);
 
-    expect(await screen.findByText('通知详情')).toBeInTheDocument();
+    expect(await screen.findByText('Notification details')).toBeInTheDocument();
     expect(screen.queryByTestId('workitem-page')).not.toBeInTheDocument();
   });
 
   it('keeps the current page after the detail modal is closed', async () => {
     store = manyNotifications(25, 'READ');
     const { container } = renderPage();
-    await screen.findByText('通知 1');
+    await screen.findByText('Notification 1');
 
     await userEvent.click(screen.getByTitle('2'));
-    expect(await screen.findByText('通知 11')).toBeInTheDocument();
+    expect(await screen.findByText('Notification 11')).toBeInTheDocument();
 
     await openDetailByAction(container);
-    expect(await screen.findByText('通知详情')).toBeInTheDocument();
+    expect(await screen.findByText('Notification details')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '关闭' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    // 弹窗关闭后其内容仍挂在 body 上的 portal 里，断言要限定在页面容器内
-    expect(within(container).getByText('通知 11')).toBeInTheDocument();
+    // After the modal closes, its content still hangs in a portal on body, so scope assertions to the page container
+    expect(within(container).getByText('Notification 11')).toBeInTheDocument();
     expect(within(container).getByTitle('2')).toHaveClass('ant-pagination-item-active');
     expect(readCalls).toEqual([]);
   });
 
   it('keeps the active status tab after the detail modal is closed', async () => {
-    store = [notification({ id: 1, title: '未读一', status: 'UNREAD' }), notification({ id: 2, title: '已读一', status: 'READ' })];
+    store = [notification({ id: 1, title: 'Unread one', status: 'UNREAD' }), notification({ id: 2, title: 'Read one', status: 'READ' })];
     const { container } = renderPage();
-    await screen.findByText('未读一');
+    await screen.findByText('Unread one');
 
-    await userEvent.click(screen.getByRole('tab', { name: '未读' }));
-    await waitFor(() => expect(screen.queryByText('已读一')).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('tab', { name: 'Unread' }));
+    await waitFor(() => expect(screen.queryByText('Read one')).not.toBeInTheDocument());
 
     await openDetailByAction(container);
-    expect(await screen.findByText('通知详情')).toBeInTheDocument();
+    expect(await screen.findByText('Notification details')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '关闭' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    expect(screen.getByRole('tab', { name: '未读' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Unread' })).toHaveAttribute('aria-selected', 'true');
     expect(lastListRequest()).toEqual({ status: 'UNREAD', page: 1, size: 10 });
   });
 
-  it('shows 标记已读 only on unread rows and refreshes the row and the bell badge', async () => {
+  it('shows Mark as read only on unread rows and refreshes the row and the bell badge', async () => {
     store = [
-      notification({ id: 1, title: '未读一', status: 'UNREAD' }),
-      notification({ id: 2, title: '已读一', status: 'READ' }),
+      notification({ id: 1, title: 'Unread one', status: 'UNREAD' }),
+      notification({ id: 2, title: 'Read one', status: 'READ' }),
     ];
     const { container } = renderPage({ withBell: true });
-    await screen.findByText('未读一');
+    await screen.findByText('Unread one');
 
     await openRowMenu(container, 1);
-    expect(screen.queryByRole('menuitem', { name: '标记已读' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Mark as read' })).not.toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
 
     const callsBefore = unreadCountCalls;
-    await clickRowAction(container, '标记已读');
+    await clickRowAction(container, 'Mark as read');
 
     await waitFor(() => expect(readCalls).toEqual([1]));
-    await waitFor(() => expect(within(rows(container)[0]).queryByText('未读')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(rows(container)[0]).queryByText('Unread')).not.toBeInTheDocument());
     await waitFor(() => expect(unreadCountCalls).toBeGreaterThan(callsBefore));
   });
 
   it('does not open the drawer when an action button is clicked', async () => {
-    store = [notification({ id: 1, title: '未读一', status: 'UNREAD' })];
+    store = [notification({ id: 1, title: 'Unread one', status: 'UNREAD' })];
     const { container } = renderPage();
-    await screen.findByText('未读一');
+    await screen.findByText('Unread one');
 
-    await clickRowAction(container, '标记已读');
+    await clickRowAction(container, 'Mark as read');
 
     await waitFor(() => expect(readCalls).toEqual([1]));
-    expect(screen.queryByText('通知详情')).not.toBeInTheDocument();
+    expect(screen.queryByText('Notification details')).not.toBeInTheDocument();
   });
 
   it('marks everything read and clears every unread marker', async () => {
     store = [
-      notification({ id: 1, title: '未读一', status: 'UNREAD' }),
-      notification({ id: 2, title: '未读二', status: 'UNREAD' }),
+      notification({ id: 1, title: 'Unread one', status: 'UNREAD' }),
+      notification({ id: 2, title: 'Unread two', status: 'UNREAD' }),
     ];
     const { container } = renderPage({ withBell: true });
-    await screen.findByText('未读一');
-    expect(screen.getByText('共 2 条')).toBeInTheDocument();
+    await screen.findByText('Unread one');
+    expect(screen.getByText('2 notifications')).toBeInTheDocument();
 
     const callsBefore = unreadCountCalls;
-    await userEvent.click(screen.getByRole('button', { name: '全部已读' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mark all as read' }));
 
     await waitFor(() => expect(readAllCalls).toBe(1));
     await waitFor(() => {
-      expect(rows(container).some((row) => within(row).queryByText('未读') !== null)).toBe(false);
+      expect(rows(container).some((row) => within(row).queryByText('Unread') !== null)).toBe(false);
     });
     await waitFor(() => expect(unreadCountCalls).toBeGreaterThan(callsBefore));
   });
 
   it('asks for confirmation before deleting and keeps the row when cancelled', async () => {
-    store = [notification({ id: 1, title: '未读一', status: 'UNREAD' })];
+    store = [notification({ id: 1, title: 'Unread one', status: 'UNREAD' })];
     const { container } = renderPage();
-    await screen.findByText('未读一');
+    await screen.findByText('Unread one');
 
-    await clickRowAction(container, '删除');
-    expect(await screen.findByText('确认删除这条通知？')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '确认删除' })).toBeInTheDocument();
-    // 点「删除」只能弹二次确认，不能直接发出删除请求
+    await clickRowAction(container, 'Delete');
+    expect(await screen.findByText('Delete this notification?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm deletion' })).toBeInTheDocument();
+    // Clicking "Delete" must only pop the second confirmation, not send the delete request directly
     expect(deleteCalls).toEqual([]);
 
-    // antd 会给两个汉字的普通按钮插入空格，可访问名是「取 消」
-    await userEvent.click(screen.getByRole('button', { name: /取\s*消/ }));
+    // antd's auto-spacing only applies to two-character Chinese labels; the English accessible name is plain "Cancel"
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(deleteCalls).toEqual([]);
-    expect(within(rows(container)[0]).getByText('未读一')).toBeInTheDocument();
+    expect(within(rows(container)[0]).getByText('Unread one')).toBeInTheDocument();
   });
 
   it('deletes after confirmation and refreshes the list total and the bell badge', async () => {
     store = [
-      notification({ id: 1, title: '未读一', status: 'UNREAD' }),
-      notification({ id: 2, title: '已读一', status: 'READ' }),
+      notification({ id: 1, title: 'Unread one', status: 'UNREAD' }),
+      notification({ id: 2, title: 'Read one', status: 'READ' }),
     ];
     const { container } = renderPage({ withBell: true });
-    await screen.findByText('未读一');
-    expect(screen.getByText('共 2 条')).toBeInTheDocument();
+    await screen.findByText('Unread one');
+    expect(screen.getByText('2 notifications')).toBeInTheDocument();
 
     const callsBefore = unreadCountCalls;
-    await clickRowAction(container, '删除');
-    await userEvent.click(await screen.findByRole('button', { name: '确认删除' }));
+    await clickRowAction(container, 'Delete');
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm deletion' }));
 
     await waitFor(() => expect(deleteCalls).toEqual([1]));
-    expect(await screen.findByText('共 1 条')).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByText('未读一')).not.toBeInTheDocument());
+    expect(await screen.findByText('1 notifications')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Unread one')).not.toBeInTheDocument());
     await waitFor(() => expect(unreadCountCalls).toBeGreaterThan(callsBefore));
   });
 
@@ -542,11 +542,11 @@ describe('NotificationCenterPage', () => {
     store = [];
     renderPage();
 
-    expect(await screen.findByText('暂无通知')).toBeInTheDocument();
+    expect(await screen.findByText('No notifications')).toBeInTheDocument();
   });
 
   it('shows a loading indicator while the list request is in flight', async () => {
-    store = [notification({ id: 1, title: '未读一' })];
+    store = [notification({ id: 1, title: 'Unread one' })];
     let release: () => void = () => {};
     server.use(
       http.get('/api/notifications', async () => {
@@ -559,75 +559,75 @@ describe('NotificationCenterPage', () => {
     await waitFor(() => expect(container.querySelector('.ant-spin-spinning')).not.toBeNull());
 
     release();
-    expect(await screen.findByText('未读一')).toBeInTheDocument();
+    expect(await screen.findByText('Unread one')).toBeInTheDocument();
   });
 
   it('shows the failure reason with a retry action when the list request fails', async () => {
     server.use(
       http.get('/api/notifications', () => HttpResponse.json({
-        success: false, code: '10500', message: '服务暂时不可用', traceId: null, data: null,
+        success: false, code: '10500', message: 'Service temporarily unavailable', traceId: null, data: null,
       })),
     );
     renderPage();
 
-    expect(await screen.findByText('通知列表加载失败')).toBeInTheDocument();
-    expect(screen.getByText('服务暂时不可用')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /重\s*试/ })).toBeInTheDocument();
+    expect(await screen.findByText('Failed to load notifications')).toBeInTheDocument();
+    expect(screen.getByText('Service temporarily unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
 
-  // CR-1：末页唯一一行被删除后 total 收缩，受控 Pagination 不会自行回退，页码必须收敛到最后一页
+  // CR-1: after the only row on the last page is deleted, total shrinks and controlled Pagination won't roll back on its own; the page number must clamp to the last page
   it('falls back to the previous page after the only row on the last page is deleted', async () => {
     store = manyNotifications(21);
     const { container } = renderPage();
-    await screen.findByText('通知 1');
+    await screen.findByText('Notification 1');
 
     await userEvent.click(screen.getByTitle('3'));
-    expect(await screen.findByText('通知 21')).toBeInTheDocument();
+    expect(await screen.findByText('Notification 21')).toBeInTheDocument();
     expect(rows(container)).toHaveLength(1);
 
-    await clickRowAction(container, '删除');
-    await userEvent.click(await screen.findByRole('button', { name: '确认删除' }));
+    await clickRowAction(container, 'Delete');
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm deletion' }));
 
     await waitFor(() => expect(deleteCalls).toEqual([21]));
-    expect(await screen.findByText('共 20 条')).toBeInTheDocument();
+    expect(await screen.findByText('20 notifications')).toBeInTheDocument();
     await waitFor(() => expect(within(container).getByTitle('2')).toHaveClass('ant-pagination-item-active'));
-    // 回落后必须真的把第 2 页的数据取回来，而不是留下「暂无通知」与「共 20 条」同屏的假空态
-    expect(await screen.findByText('通知 11')).toBeInTheDocument();
-    expect(within(container).queryByText('暂无通知')).not.toBeInTheDocument();
+    // After falling back, page 2's data must actually be fetched, instead of leaving a fake empty state with "No notifications" and "20 notifications" on screen together
+    expect(await screen.findByText('Notification 11')).toBeInTheDocument();
+    expect(within(container).queryByText('No notifications')).not.toBeInTheDocument();
     expect(lastListRequest()).toEqual({ status: null, page: 2, size: 10 });
   });
 
-  // CR-1：「未读」Tab 末页唯一一行被自动已读后离开筛选，total 同样收缩，页码要回落
+  // CR-1: on the "Unread" tab, the only row on the last page leaves the filter after being auto-read; total shrinks the same way and the page number must fall back
   it('falls back to the first page when the last unread row on the current page is auto-read', async () => {
     store = manyNotifications(11, 'UNREAD');
     const { container } = renderPage();
-    await screen.findByText('通知 1');
+    await screen.findByText('Notification 1');
 
-    await userEvent.click(screen.getByRole('tab', { name: '未读' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Unread' }));
     await waitFor(() => expect(lastListRequest()).toEqual({ status: 'UNREAD', page: 1, size: 10 }));
     await waitFor(() => expect(rows(container)).toHaveLength(10));
 
     await userEvent.click(screen.getByTitle('2'));
-    expect(await screen.findByText('通知 11')).toBeInTheDocument();
+    expect(await screen.findByText('Notification 11')).toBeInTheDocument();
     expect(lastListRequest()).toEqual({ status: 'UNREAD', page: 2, size: 10 });
 
     await openDetailByAction(container);
 
     await waitFor(() => expect(readCalls).toEqual([11]));
-    expect(await screen.findByText('共 10 条')).toBeInTheDocument();
+    expect(await screen.findByText('10 notifications')).toBeInTheDocument();
     await waitFor(() => expect(within(container).getByTitle('1')).toHaveClass('ant-pagination-item-active'));
-    expect(within(container).getByText('通知 1')).toBeInTheDocument();
-    expect(within(container).queryByText('暂无通知')).not.toBeInTheDocument();
-    // 弹窗不因该行离开筛选而变空，仍展示打开时的快照
+    expect(within(container).getByText('Notification 1')).toBeInTheDocument();
+    expect(within(container).queryByText('No notifications')).not.toBeInTheDocument();
+    // The modal must not go empty because the row left the filter; it still shows the snapshot from when it opened
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(lastListRequest()).toEqual({ status: 'UNREAD', page: 1, size: 10 });
   });
 
-  // CR-1 的钳制不得在请求在途（data 为空、total 暂为 0）时把页码打回第 1 页
+  // The CR-1 clamp must not knock the page back to page 1 while a request is in flight (data empty, total temporarily 0)
   it('does not rewind the page while its own request is still in flight', async () => {
     store = manyNotifications(25);
     const { container } = renderPage();
-    await screen.findByText('通知 1');
+    await screen.findByText('Notification 1');
 
     let release: () => void = () => {};
     server.use(
@@ -653,32 +653,32 @@ describe('NotificationCenterPage', () => {
 
     release();
 
-    expect(await screen.findByText('通知 21')).toBeInTheDocument();
+    expect(await screen.findByText('Notification 21')).toBeInTheDocument();
     expect(within(container).getByTitle('3')).toHaveClass('ant-pagination-item-active');
-    // 全过程只允许出现首屏那一次第 1 页请求，钳制没有制造抖动
+    // Only the initial first-page request is allowed throughout; the clamp must not cause jitter
     expect(listRequests.filter((request) => request.page === 1)).toHaveLength(1);
     expect(lastListRequest()).toEqual({ status: null, page: 3, size: 10 });
   });
 
-  // NB-1：详情改为居中弹窗，宽度不再固定占满右侧也不会溢出窄视口
+  // NB-1: the details are now a centered modal; the width no longer fixedly fills the right side and won't overflow narrow viewports
   it('renders the detail in a centered modal with a scrollable body', async () => {
     store = [notification({ id: 12, status: 'READ' })];
     const { container, baseElement } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await openDetailByAction(container);
-    expect(await screen.findByText('通知详情')).toBeInTheDocument();
+    expect(await screen.findByText('Notification details')).toBeInTheDocument();
 
     const modal = baseElement.querySelector('.ant-modal') as HTMLElement;
     expect(modal).not.toBeNull();
     expect(modal.closest('.ant-modal-centered')).not.toBeNull();
-    // 正文区独立滚动（max-height 80vh 由样式表提供，jsdom 不加载 CSS，这里只断言结构）
+    // The body scrolls independently (max-height 80vh comes from the stylesheet; jsdom doesn't load CSS, so only the structure is asserted here)
     expect(baseElement.querySelector('.ntf-detail-modal .ant-modal-body')).not.toBeNull();
   });
 
-  // NB-2：删除请求在途时确认按钮必须禁用，否则第二次点击命中后端 0 行分支弹「删除失败」
+  // NB-2: the confirm button must be disabled while the delete request is in flight, otherwise a second click hits the backend's 0-row branch and pops "Failed to delete notification"
   it('disables the delete confirmation while the delete request is in flight', async () => {
-    store = [notification({ id: 1, title: '未读一', status: 'UNREAD' })];
+    store = [notification({ id: 1, title: 'Unread one', status: 'UNREAD' })];
     let release: () => void = () => {};
     server.use(
       http.delete('/api/notifications/:id', async ({ params }) => {
@@ -690,26 +690,26 @@ describe('NotificationCenterPage', () => {
       }),
     );
     const { container } = renderPage();
-    await screen.findByText('未读一');
+    await screen.findByText('Unread one');
 
-    await clickRowAction(container, '删除');
-    await userEvent.click(await screen.findByRole('button', { name: /确认删除/ }));
+    await clickRowAction(container, 'Delete');
+    await userEvent.click(await screen.findByRole('button', { name: /Confirm deletion/ }));
 
     await waitFor(() => expect(deleteCalls).toEqual([1]));
-    // 请求在途时确认气泡保持打开且确认按钮禁用；行内「···」也禁用，无法从菜单再次发起删除。
-    await waitFor(() => expect(screen.getByRole('button', { name: /确认删除/ })).toBeDisabled());
-    expect(within(rows(container)[0]).getByRole('button', { name: '更多操作' })).toBeDisabled();
+    // While the request is in flight, the confirm bubble stays open with the confirm button disabled; the inline "···" is also disabled, so delete cannot be triggered again from the menu.
+    await waitFor(() => expect(screen.getByRole('button', { name: /Confirm deletion/ })).toBeDisabled());
+    expect(within(rows(container)[0]).getByRole('button', { name: 'More actions' })).toBeDisabled();
 
     release();
-    await waitFor(() => expect(screen.queryByText('未读一')).not.toBeInTheDocument());
-    // 全程只允许一次删除请求，也就不会有第二次命中 NOT_FOUND 后弹出的「删除失败」
+    await waitFor(() => expect(screen.queryByText('Unread one')).not.toBeInTheDocument());
+    // Only one delete request is allowed throughout, so there is no second "Failed to delete notification" popup after hitting NOT_FOUND
     expect(deleteCalls).toEqual([1]);
-    expect(screen.queryByText('删除失败')).not.toBeInTheDocument();
+    expect(screen.queryByText('Failed to delete notification')).not.toBeInTheDocument();
   });
 
-  // NB-2：标记已读同样要在请求在途时禁用，避免重复点击发出重复请求
-  it('disables 标记已读 while the mark-read request is in flight', async () => {
-    store = [notification({ id: 1, title: '未读一', status: 'UNREAD' })];
+  // NB-2: mark-read must likewise be disabled while its request is in flight, so repeated clicks don't send duplicate requests
+  it('disables Mark as read while the mark-read request is in flight', async () => {
+    store = [notification({ id: 1, title: 'Unread one', status: 'UNREAD' })];
     let release: () => void = () => {};
     server.use(
       http.post('/api/notifications/:id/read', async ({ params }) => {
@@ -722,19 +722,19 @@ describe('NotificationCenterPage', () => {
       }),
     );
     const { container } = renderPage();
-    await screen.findByText('未读一');
+    await screen.findByText('Unread one');
 
-    await clickRowAction(container, '标记已读');
+    await clickRowAction(container, 'Mark as read');
 
     await waitFor(() => expect(readCalls).toEqual([1]));
-    // 请求在途时菜单项禁用，重新展开菜单也无法再次触发同一操作
+    // The menu item is disabled while the request is in flight; reopening the menu cannot trigger the same action again
     await openRowMenu(container);
-    expect(await screen.findByRole('menuitem', { name: '标记已读' })).toHaveAttribute('aria-disabled', 'true');
+    expect(await screen.findByRole('menuitem', { name: 'Mark as read' })).toHaveAttribute('aria-disabled', 'true');
     await userEvent.keyboard('{Escape}');
     expect(readCalls).toEqual([1]);
 
     release();
-    await waitFor(() => expect(within(rows(container)[0]).queryByText('未读')).not.toBeInTheDocument());
+    await waitFor(() => expect(within(rows(container)[0]).queryByText('Unread')).not.toBeInTheDocument());
     expect(readCalls).toEqual([1]);
   });
 
@@ -742,115 +742,115 @@ describe('NotificationCenterPage', () => {
     store = [notification({
       id: 7,
       type: 'DUPLICATE_INTENT',
-      title: '发现可能重复的工单',
-      content: '纯文本摘要',
+      title: 'Potential duplicate work item',
+      content: 'Plain text summary',
       relatedLinks: [
-        { kind: 'SUBMITTED', title: '新工单 [草稿]', url: '/workitems/55?workspaceId=10002' },
-        { kind: 'DUPLICATE', title: '旧工单', url: '/workitems/2?workspaceId=10002' },
+        { kind: 'SUBMITTED', title: 'New work item [draft]', url: '/workitems/55?workspaceId=10002' },
+        { kind: 'DUPLICATE', title: 'Old work item', url: '/workitems/2?workspaceId=10002' },
       ],
     })];
     const { container } = renderPage();
-    await screen.findByText('发现可能重复的工单');
+    await screen.findByText('Potential duplicate work item');
 
     await userEvent.click(rows(container)[0]);
 
-    const submitted = await screen.findByRole('link', { name: '新工单 [草稿]' });
-    const duplicate = screen.getByRole('link', { name: '旧工单' });
+    const submitted = await screen.findByRole('link', { name: 'New work item [draft]' });
+    const duplicate = screen.getByRole('link', { name: 'Old work item' });
     for (const link of [submitted, duplicate]) {
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
     expect(submitted).toHaveAttribute('href', '/workitems/55?workspaceId=10002');
     expect(duplicate).toHaveAttribute('href', '/workitems/2?workspaceId=10002');
-    expect(screen.getByText('新工单')).toBeInTheDocument();
-    expect(screen.getByText('已存在的重复工单')).toBeInTheDocument();
-    // 有完整快照时标题以链接呈现，不再重复渲染纯文本摘要。
-    expect(within(screen.getByRole('dialog')).queryByText('纯文本摘要')).not.toBeInTheDocument();
+    expect(screen.getByText('Submitted work item')).toBeInTheDocument();
+    expect(screen.getByText('Existing duplicate work items')).toBeInTheDocument();
+    // With a complete snapshot, titles are rendered as links and the plain-text summary is not rendered again.
+    expect(within(screen.getByRole('dialog')).queryByText('Plain text summary')).not.toBeInTheDocument();
   });
 
   it('keeps legacy duplicate notifications as plain text without link groups', async () => {
     store = [notification({
       id: 12,
       type: 'DUPLICATE_INTENT',
-      content: '旧通知纯文本正文',
+      content: 'Legacy notification plain-text body',
       status: 'READ',
       relatedLinks: null,
     })];
     const { container } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await openDetailByAction(container);
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('旧通知纯文本正文')).toBeInTheDocument();
-    expect(screen.queryByText('已存在的重复工单')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '旧工单' })).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Legacy notification plain-text body')).toBeInTheDocument();
+    expect(screen.queryByText('Existing duplicate work items')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Old work item' })).not.toBeInTheDocument();
   });
 
   it('ignores duplicate links whose title is blank', async () => {
     store = [notification({
       id: 13,
       type: 'DUPLICATE_INTENT',
-      content: '空标题快照正文',
+      content: 'Blank-title snapshot body',
       status: 'READ',
       relatedLinks: [
-        { kind: 'SUBMITTED', title: '新工单', url: '/workitems/55?workspaceId=10002' },
+        { kind: 'SUBMITTED', title: 'New work item', url: '/workitems/55?workspaceId=10002' },
         { kind: 'DUPLICATE', title: '   ', url: '/workitems/2?workspaceId=10002' },
       ],
     })];
     const { container } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await openDetailByAction(container);
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('空标题快照正文')).toBeInTheDocument();
-    expect(screen.queryByText('已存在的重复工单')).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Blank-title snapshot body')).toBeInTheDocument();
+    expect(screen.queryByText('Existing duplicate work items')).not.toBeInTheDocument();
   });
 
   it('ignores duplicate links that do not point at a workitem', async () => {
     store = [notification({
       id: 14,
       type: 'DUPLICATE_INTENT',
-      content: '不安全链接正文',
+      content: 'Unsafe-link body',
       status: 'READ',
       relatedLinks: [
-        { kind: 'SUBMITTED', title: '新工单', url: '/workitems/55?workspaceId=10002' },
-        { kind: 'DUPLICATE', title: '旧工单', url: 'javascript:alert(1)' },
+        { kind: 'SUBMITTED', title: 'New work item', url: '/workitems/55?workspaceId=10002' },
+        { kind: 'DUPLICATE', title: 'Old work item', url: 'javascript:alert(1)' },
       ],
     })];
     const { container } = renderPage();
-    await screen.findByText('派单失败');
+    await screen.findByText('Dispatch failed');
 
     await openDetailByAction(container);
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('不安全链接正文')).toBeInTheDocument();
-    expect(screen.queryByText('已存在的重复工单')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '新工单' })).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Unsafe-link body')).toBeInTheDocument();
+    expect(screen.queryByText('Existing duplicate work items')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New work item' })).not.toBeInTheDocument();
   });
 
   it('localizes duplicate link group labels', async () => {
     store = [notification({
       id: 15,
       type: 'DUPLICATE_INTENT',
-      title: '发现可能重复的工单',
-      content: '纯文本摘要',
+      title: 'Potential duplicate work item',
+      content: 'Plain text summary',
       status: 'READ',
       relatedLinks: [
-        { kind: 'SUBMITTED', title: '新工单 [草稿]', url: '/workitems/55?workspaceId=10002' },
-        { kind: 'DUPLICATE', title: '旧工单', url: '/workitems/2?workspaceId=10002' },
+        { kind: 'SUBMITTED', title: 'New work item [draft]', url: '/workitems/55?workspaceId=10002' },
+        { kind: 'DUPLICATE', title: 'Old work item', url: '/workitems/2?workspaceId=10002' },
       ],
     })];
     const { container } = renderPage();
-    await screen.findByText('发现可能重复的工单');
+    await screen.findByText('Potential duplicate work item');
     await switchLanguage('en-US');
 
     await userEvent.click(rows(container)[0]);
 
     expect(await screen.findByText('Submitted work item')).toBeInTheDocument();
     expect(screen.getByText('Existing duplicate work items')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '新工单 [草稿]' })).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('link', { name: 'New work item [draft]' })).toHaveAttribute('target', '_blank');
   });
 });
 
@@ -858,19 +858,19 @@ const switchLanguage = (locale: string) => act(async () => { await i18n.changeLa
 afterEach(async () => { vi.restoreAllMocks(); message.destroy(); await i18n.changeLanguage('zh-CN'); });
 it('keeps both history languages, current page and drawer while translating known codes without rereading', async () => {
   store = manyNotifications(11, 'READ');
-  store[0] = notification({ title: '历史中文<img src=x>', content: '历史正文<img src=x>', status: 'READ', type: 'WORKITEM_ASSIGNED' });
+  store[0] = notification({ title: 'Historical title<img src=x>', content: 'Historical body<img src=x>', status: 'READ', type: 'WORKITEM_ASSIGNED' });
   store[10] = notification({ id: 11, title: 'Past English title', content: 'Past English body <b>raw</b>', status: 'READ', type: 'SCHEDULED_TASK_RUN_FAILED' });
-  const { container } = renderPage(); await screen.findByText('历史中文<img src=x>');
+  const { container } = renderPage(); await screen.findByText('Historical title<img src=x>');
   await switchLanguage('en-US'); expect(screen.getByRole('heading', { name: 'Notification center' })).toBeInTheDocument();
-  expect(screen.getByText('历史正文<img src=x>')).toBeInTheDocument(); expect(screen.getByText('11 notifications')).toBeInTheDocument();
+  expect(screen.getByText('Historical body<img src=x>')).toBeInTheDocument(); expect(screen.getByText('11 notifications')).toBeInTheDocument();
   expect(within(rows(container)[0]).getByText(new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date('2026-09-01T10:00:00.000Z')))).toBeInTheDocument();
   await userEvent.click(screen.getByTitle('2')); await screen.findByText('Past English title');
   await openDetailByAction(container); await screen.findByText('Notification details');
   expect(within(screen.getByRole('dialog')).getByText('Scheduled task run failed')).toBeInTheDocument(); expect(screen.getByText('Work item #42')).toBeInTheDocument();
   const body = within(screen.getByRole('dialog')).getByText('Past English body <b>raw</b>'); const calls = listRequests.length;
   expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-  await switchLanguage('zh-CN'); expect(screen.getByRole('button', { name: '关闭' })).toBeInTheDocument();
-  expect(within(screen.getByRole('dialog')).getByText('定时任务运行失败')).toBeInTheDocument(); expect(screen.getByText('工单 #42')).toBeInTheDocument();
+  await switchLanguage('zh-CN'); expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  expect(within(screen.getByRole('dialog')).getByText('Scheduled task run failed')).toBeInTheDocument(); expect(screen.getByText('Work item #42')).toBeInTheDocument();
   expect(within(screen.getByRole('dialog')).getByText('Past English body <b>raw</b>')).toBe(body); expect(within(container).getByTitle('2')).toHaveClass('ant-pagination-item-active');
   expect(listRequests).toHaveLength(calls); expect(readCalls).toEqual([]); expect(document.querySelector('b')).toBeNull();
 });
@@ -879,14 +879,14 @@ it('retains an unread snapshot and pending delete while completion feedback uses
   let release!: () => void;
   server.use(http.delete('/api/notifications/:id', async () => { await new Promise<void>(resolve => { release = resolve; }); return HttpResponse.json({ success: false, code: '10500', message: '', data: null }); }));
   const error = vi.spyOn(message, 'error').mockImplementation(() => undefined as unknown as ReturnType<typeof message.error>);
-  const { container } = renderPage(); await screen.findByText('raw held'); await userEvent.click(screen.getByRole('tab', { name: '未读' }));
+  const { container } = renderPage(); await screen.findByText('raw held'); await userEvent.click(screen.getByRole('tab', { name: 'Unread' }));
   await waitFor(() => expect(lastListRequest().status).toBe('UNREAD')); await openDetailByAction(container); await waitFor(() => expect(readCalls).toEqual([1]));
   await waitFor(() => expect(rows(container)).toHaveLength(0)); await switchLanguage('en-US');
   expect(screen.getByRole('tab', { name: 'Unread' })).toHaveAttribute('aria-selected', 'true'); expect(screen.getByText('No body')).toBeInTheDocument();
   expect(screen.getByText('future.type')).toBeInTheDocument(); expect(screen.getByText('future.ref #42')).toBeInTheDocument(); expect(readCalls).toEqual([1]);
   await userEvent.click(screen.getByRole('button', { name: 'Close' })); await userEvent.click(screen.getByRole('tab', { name: 'All' })); await waitFor(() => expect(rows(container)).toHaveLength(1));
   await clickRowAction(container, 'Delete'); await userEvent.click(screen.getByRole('button', { name: 'Confirm deletion' })); await waitFor(() => expect(release).toBeDefined());
-  await switchLanguage('zh-CN'); expect(screen.getByRole('button', { name: '确认删除' })).toBeDisabled(); await act(async () => { release(); }); await waitFor(() => expect(error).toHaveBeenCalledWith('删除失败'));
+  await switchLanguage('zh-CN'); expect(screen.getByRole('button', { name: 'Confirm deletion' })).toBeDisabled(); await act(async () => { release(); }); await waitFor(() => expect(error).toHaveBeenCalledWith('Failed to delete notification'));
 });
 it('resolves zero count during pending loading and singular totals in English', async () => {
   let release!: () => void; server.use(http.get('/api/notifications', async () => { await new Promise<void>(resolve => { release = resolve; }); return ok({ items: [notification({ status: 'READ' })], total: 1 }); }));
@@ -895,7 +895,7 @@ it('resolves zero count during pending loading and singular totals in English', 
 });
 
 it('keeps notification error details raw and its icon decorative in both languages', async () => {
-  const rawError = 'raw failure <b>保留</b>';
+  const rawError = 'raw failure <b>kept</b>';
   server.use(http.get('/api/notifications', () => HttpResponse.json({ success: false, code: '10500', message: rawError, data: null })));
   renderPage();
   await screen.findByText(rawError);
@@ -903,8 +903,8 @@ it('keeps notification error details raw and its icon decorative in both languag
     await switchLanguage(locale);
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent(rawError);
-    expect(alert).toHaveTextContent(locale === 'zh-CN' ? '通知列表加载失败' : 'Failed to load notifications');
-    expect(within(alert).getByRole('button', { name: locale === 'zh-CN' ? /^重\s*试$/ : 'Retry' })).toBeEnabled();
+    expect(alert).toHaveTextContent('Failed to load notifications');
+    expect(within(alert).getByRole('button', { name: 'Retry' })).toBeEnabled();
     expect.soft(within(alert).queryByRole('img')).not.toBeInTheDocument();
   }
 });
@@ -912,13 +912,13 @@ it('keeps the open deletion confirmation decorative and cancellable in both lang
   store = [notification({ title: 'raw history', status: 'READ' })];
   const { container } = renderPage();
   await screen.findByText('raw history');
-  await clickRowAction(container, '删除');
+  await clickRowAction(container, 'Delete');
   const popup = await screen.findByRole('tooltip');
   for (const locale of ['zh-CN', 'en-US']) {
     await switchLanguage(locale);
-    expect(popup).toHaveTextContent(locale === 'zh-CN' ? '确认删除这条通知？' : 'Delete this notification?');
-    expect(popup).toHaveTextContent(locale === 'zh-CN' ? '删除后不可恢复' : 'Deletion cannot be undone');
-    expect(within(popup).getByRole('button', { name: locale === 'zh-CN' ? '确认删除' : 'Confirm deletion' })).toBeEnabled();
+    expect(popup).toHaveTextContent('Delete this notification?');
+    expect(popup).toHaveTextContent('Deletion cannot be undone');
+    expect(within(popup).getByRole('button', { name: 'Confirm deletion' })).toBeEnabled();
     expect.soft(within(popup).queryByRole('img')).not.toBeInTheDocument();
   }
   await userEvent.click(within(popup).getByRole('button', { name: 'Cancel' }));
@@ -930,30 +930,30 @@ describe('browser notification entry', () => {
   it('shows the current permission state and only asks after a click', async () => {
     renderPage();
 
-    expect(await screen.findByText('尚未授权，点击后按浏览器提示申请')).toBeInTheDocument();
+    expect(await screen.findByText('Not requested yet. Click to ask your browser.')).toBeInTheDocument();
     expect(browserNotification.requestBrowserNotificationPermission).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: '启用浏览器通知' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enable browser notifications' }));
 
     await waitFor(() => expect(browserNotification.requestBrowserNotificationPermission).toHaveBeenCalledTimes(1));
-    expect(await screen.findByText('当前浏览器已允许通知')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '启用浏览器通知' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Notifications are allowed in this browser.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enable browser notifications' })).not.toBeInTheDocument();
   });
 
   it('does not prompt again when permission was denied', async () => {
     browserNotification.getBrowserNotificationPermission.mockReturnValue('denied');
     renderPage();
 
-    expect(await screen.findByText('通知已被阻止，请在浏览器站点设置中修改')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '启用浏览器通知' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Notifications are blocked. Change this in your browser site settings.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enable browser notifications' })).not.toBeInTheDocument();
   });
 
   it('explains an environment without browser notification support', async () => {
     browserNotification.getBrowserNotificationPermission.mockReturnValue('unsupported');
     renderPage();
 
-    expect(await screen.findByText(/当前环境不支持浏览器通知/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '启用浏览器通知' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Browser notifications are unavailable here/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enable browser notifications' })).not.toBeInTheDocument();
   });
 });
 
@@ -968,37 +968,37 @@ describe('notification deep link', () => {
   });
 
   it('opens a notification outside the current page and marks it read', async () => {
-    detailStore.set(99, notification({ id: 99, title: '分页外通知', content: '分页外正文', status: 'UNREAD' }));
+    detailStore.set(99, notification({ id: 99, title: 'Notification outside the current page', content: 'Body outside the current page', status: 'UNREAD' }));
     renderPage({ initialEntries: ['/notifications?notificationId=99'] });
 
-    expect(await screen.findByText('分页外通知')).toBeInTheDocument();
+    expect(await screen.findByText('Notification outside the current page')).toBeInTheDocument();
     await waitFor(() => expect(readCalls).toContain(99));
-    // 标记已读会使 ['notifications'] 前缀失效，详情查询会再取一次，首请求必须是深链 ID。
+    // Marking read invalidates the ['notifications'] prefix, so the detail query fetches again; the first request must be for the deep-link ID.
     expect(detailRequests[0]).toBe(99);
   });
 
   it('never requests a malformed deep-link id', async () => {
     renderPage({ initialEntries: ['/notifications?notificationId=abc'] });
 
-    await screen.findByRole('tab', { name: '全部' });
+    await screen.findByRole('tab', { name: 'All' });
     expect(detailRequests).toEqual([]);
   });
 
   it('reports a deleted or foreign notification without marking it read', async () => {
     renderPage({ initialEntries: ['/notifications?notificationId=404'] });
 
-    expect(await screen.findByText('通知不存在或已被删除')).toBeInTheDocument();
+    expect(await screen.findByText('This notification no longer exists')).toBeInTheDocument();
     expect(readCalls).toEqual([]);
   });
 
   it('offers a retry when the deep-link read fails and opens after success', async () => {
     detailFailures = 1;
-    detailStore.set(99, notification({ id: 99, title: '重试后可见', status: 'READ' }));
+    detailStore.set(99, notification({ id: 99, title: 'Visible after retry', status: 'READ' }));
     renderPage({ initialEntries: ['/notifications?notificationId=99'] });
 
-    expect(await screen.findByText('通知详情加载失败')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }));
+    expect(await screen.findByText('Could not load the notification details')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByText('重试后可见')).toBeInTheDocument();
+    expect(await screen.findByText('Visible after retry')).toBeInTheDocument();
   });
 });

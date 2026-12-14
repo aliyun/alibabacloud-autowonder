@@ -47,7 +47,7 @@ class McpMemoryDocumentAdapterTest {
         });
         McpMemoryDocumentAdapter adapter = new McpMemoryDocumentAdapter(stores, documents, mutations);
         CreateMemoryRequest request = new CreateMemoryRequest();
-        request.setTitle("部署偏好");
+        request.setTitle("Deployment preferences");
         request.setType("feedback");
         request.setContentMd("Use lane B after verifying current config.");
 

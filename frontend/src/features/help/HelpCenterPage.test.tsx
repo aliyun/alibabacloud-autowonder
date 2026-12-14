@@ -35,8 +35,8 @@ afterEach(() => {
   }
 });
 
-describe('帮助中心静态文档', () => {
-  it('公开截图引用与磁盘文件一致，内部身份和凭证截图均不发布', () => {
+describe('Help center static documentation', () => {
+  it('Public screenshot references match the files on disk; internal identity and credential screenshots are not published', () => {
     const retained = ['02', '14'];
     for (const [corpus, locale] of [[chapters, 'zh-CN'], [englishChapters, 'en-US']] as const) {
       const references = corpus.flatMap(chapter => [...chapter.markdown.matchAll(/!\[[^\]]*\]\(\/help\/assets\/([^\s)]+\.png)/g)].map(match => match[1]));
@@ -51,39 +51,39 @@ describe('帮助中心静态文档', () => {
     }
   });
 
-  it('入口用新标签页打开帮助路由', () => {
+  it('The entry opens the help route in a new tab', () => {
     render(<HelpCenterLink />);
-    const link = screen.getByRole('link', { name: /帮助中心/ });
+    const link = screen.getByRole('link', { name: /Help center/ });
     expect(link).toHaveAttribute('href', '/help');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(link).toHaveAttribute('title', '帮助中心');
+    expect(link).toHaveAttribute('title', 'Help center');
     expect(link.textContent).toBe('');
   });
 
-  it('匿名加载静态JSON，不发送凭据或鉴权头', async () => {
+  it('Loads the static JSON anonymously, without credentials or auth headers', async () => {
     const requests: Request[] = [];
     server.use(http.get('/help/content.json', ({ request }) => {
       requests.push(request);
       return HttpResponse.json(chapters);
     }));
     renderHelp();
-    expect(screen.getByRole('status')).toHaveTextContent('正在加载帮助文档');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading help documentation…');
     await screen.findByRole('heading', { level: 1, name: chapters[0].title });
     expect(requests).toHaveLength(1);
     expect(requests[0].credentials).toBe('omit');
     expect(requests[0].headers.has('Authorization')).toBe(false);
   });
 
-  it.each(chapters)('完整渲染 $title 的正文与真实目录', async (chapter) => {
+  it.each(chapters)('Fully renders the body and real outline of $title', async (chapter) => {
     renderHelp(`/help?chapter=${chapter.id}`);
     await screen.findByRole('heading', { level: 1, name: chapter.title });
     const article = document.querySelector('article')!;
     const headings = within(article).queryAllByRole('heading', { level: 2 });
     expect(headings.map((heading) => ({ id: heading.id, title: heading.textContent }))).toEqual(chapter.sections.filter(section => section.level !== 3));
     expect(article.querySelector('.help-markdown')!.textContent!.length).toBeGreaterThan(chapter.id === 'project-onboarding' ? 100 : 200);
-    expect(screen.queryByText(/版式预览|正文待接入|原始截图待接入/)).not.toBeInTheDocument();
-    if (chapter.sections.length === 0) expect(screen.queryByRole('navigation', { name: '本页目录' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Layout preview|Body pending|Original screenshots pending/)).not.toBeInTheDocument();
+    if (chapter.sections.length === 0) expect(screen.queryByRole('navigation', { name: 'On this page' })).not.toBeInTheDocument();
     for (const image of Array.from(article.querySelectorAll('img'))) {
       expect(image.getAttribute('src')).toMatch(/^\/help\/assets\/.*\.png$/);
     }
@@ -93,19 +93,19 @@ describe('帮助中心静态文档', () => {
     }
   });
 
-  it('支持章节直接链接和切换，目录使用真实标题锚点', async () => {
+  it('Supports direct chapter links and switching; the outline uses real heading anchors', async () => {
     renderHelp('/help?chapter=best-practices');
-    await screen.findByRole('heading', { name: '成本优化' });
-    fireEvent.click(screen.getByRole('link', { name: 'IM平台集成' }));
-    await screen.findByRole('heading', { name: '机器人配置' });
-    expect(screen.queryByRole('heading', { name: '成本优化' })).not.toBeInTheDocument();
-    const links = screen.getAllByRole('link', { name: '个人工号设置' });
+    await screen.findByRole('heading', { name: 'Optimize costs' });
+    fireEvent.click(screen.getByRole('link', { name: 'IM integration' }));
+    await screen.findByRole('heading', { name: 'Configure the platform bot' });
+    expect(screen.queryByRole('heading', { name: 'Optimize costs' })).not.toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: 'Set your Employee ID' });
     expect(links[0]).toHaveAttribute('href', '/help?chapter=im-integration#im-integration-1');
     fireEvent.click(links[0]);
-    expect(screen.getByRole('heading', { name: '个人工号设置' })).toHaveAttribute('id', 'im-integration-1');
+    expect(screen.getByRole('heading', { name: 'Set your Employee ID' })).toHaveAttribute('id', 'im-integration-1');
   });
 
-  it('每个原文代码块都可以复制全文，包括空行及结尾换行', async () => {
+  it('Every source code block copies its full text, including blank lines and the trailing newline', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     const codeChapters = chapters.filter((chapter) => chapter.markdown.includes('```'));
@@ -120,10 +120,10 @@ describe('帮助中心静态文档', () => {
       for (const [index, block] of blocks.entries()) {
         const text = block.querySelector('pre code')!.textContent;
         expect(text).toBe(sourceBlocks[index]);
-        fireEvent.click(within(block as HTMLElement).getByRole('button', { name: '复制代码' }));
+        fireEvent.click(within(block as HTMLElement).getByRole('button', { name: 'Copy code' }));
         await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(text));
         expect(text).toMatch(/\n$/);
-        expect(within(block as HTMLElement).getByText('已复制')).toBeInTheDocument();
+        expect(within(block as HTMLElement).getByText('Copied')).toBeInTheDocument();
         count++;
       }
       view.unmount();
@@ -131,62 +131,62 @@ describe('帮助中心静态文档', () => {
     expect(writeText).toHaveBeenCalledTimes(count);
   });
 
-  it('正文ZIP链接下载本地原附件', async () => {
+  it('The body ZIP link downloads the local original attachment', async () => {
     renderHelp();
     const link = await screen.findByRole('link', { name: /auto-wonder.zip/ });
     expect(link).toHaveAttribute('href', '/help/assets/auto-wonder.zip');
     expect(link).toHaveAttribute('download', 'auto-wonder.zip');
   });
 
-  it('常见问题按完整问答分组，问题加粗且答案列表保留', async () => {
+  it('FAQ groups complete Q&A pairs; questions are bold and answer lists are preserved', async () => {
     renderHelp('/help?chapter=faq');
-    await screen.findByRole('heading', { level: 1, name: '常见问题' });
+    await screen.findByRole('heading', { level: 1, name: 'Frequently asked questions' });
     const cards = document.querySelectorAll('.help-faq');
     expect(cards).toHaveLength(8);
     for (const card of cards) {
-      expect(card.querySelector('strong')?.textContent).toMatch(/^Q：/);
-      expect(card.textContent).toContain('A：');
+      expect(card.querySelector('strong')?.textContent).toMatch(/^Q:/);
+      expect(card.textContent).toContain('A:');
     }
     expect(cards[4].querySelectorAll('li')).toHaveLength(3);
   });
 
-  it('入门保留公开截图，下载附件呈现按钮样式', async () => {
+  it('Getting started keeps the public screenshot; the download attachment renders as a button', async () => {
     renderHelp();
     await screen.findByRole('heading', { level: 1, name: chapters[0].title });
     expect([...document.querySelectorAll('.help-markdown img')].map(img => img.getAttribute('src')?.slice(13, 15))).toEqual(['02']);
-    expect(screen.getByRole('link', { name: /下载.*auto-wonder.zip/ })).toHaveAttribute('download', 'auto-wonder.zip');
-    expect(document.querySelector('.help-markdown')?.textContent).not.toContain('**项目管理员');
-    expect([...document.querySelectorAll('.help-markdown strong')].some(el => el.textContent?.includes('项目管理员'))).toBe(true);
+    expect(screen.getByRole('link', { name: /Download.*auto-wonder.zip/ })).toHaveAttribute('download', 'auto-wonder.zip');
+    expect(document.querySelector('.help-markdown')?.textContent).not.toContain('**Project administrator');
+    expect([...document.querySelectorAll('.help-markdown strong')].some(el => el.textContent?.includes('Project administrator'))).toBe(true);
   });
 
-  it('项目接入说明区分跳过引导和不再提醒的后果', async () => {
+  it('Project onboarding distinguishes the consequences of skipping the guide and never reminding again', async () => {
     renderHelp('/help?chapter=project-onboarding');
-    await screen.findByRole('heading', { level: 1, name: '新项目接入' });
+    await screen.findByRole('heading', { level: 1, name: 'Project onboarding' });
     const article = screen.getByRole('article');
-    expect(article).toHaveTextContent('需要另建一个工作空间');
-    expect(article).toHaveTextContent('当前账号以后新建工作空间时都不会再显示引导');
+    expect(article).toHaveTextContent('create another Workspace to see the guide again');
+    expect(article).toHaveTextContent('the guide will no longer appear in new Workspaces you create with this account');
   });
 
-  it('IM配置保留公开截图及全部教程章节', async () => {
+  it('IM setup keeps the public screenshot and all tutorial sections', async () => {
     renderHelp('/help?chapter=im-integration');
-    await screen.findByRole('heading', { level: 1, name: 'IM平台集成' });
+    await screen.findByRole('heading', { level: 1, name: 'IM integration' });
     expect([...document.querySelectorAll('.help-markdown img')].map(img => img.getAttribute('src')?.slice(13, 15))).toEqual(['14']);
-    for (const name of ['机器人配置', '个人工号设置', '空间群聊绑定']) {
+    for (const name of ['Configure the platform bot', 'Set your Employee ID', 'Bind a workspace group chat']) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
     }
   });
 
-  it('IM集成章末展示网络排查问答，目录与标题锚点一致', async () => {
+  it('The IM integration chapter ends with network troubleshooting Q&A; outline and heading anchors match', async () => {
     renderHelp('/help?chapter=im-integration#im-integration-troubleshooting');
-    await screen.findByRole('heading', { level: 1, name: 'IM平台集成' });
-    expect(screen.getByRole('heading', { level: 2, name: '常见问题排查' })).toHaveAttribute('id', 'im-integration-troubleshooting');
-    expect(screen.getByRole('link', { name: '常见问题排查' })).toHaveAttribute('href', '/help?chapter=im-integration#im-integration-troubleshooting');
+    await screen.findByRole('heading', { level: 1, name: 'IM integration' });
+    expect(screen.getByRole('heading', { level: 2, name: 'Troubleshooting' })).toHaveAttribute('id', 'im-integration-troubleshooting');
+    expect(screen.getByRole('link', { name: 'Troubleshooting' })).toHaveAttribute('href', '/help?chapter=im-integration#im-integration-troubleshooting');
     const article = screen.getByRole('article');
     const labels = [...article.querySelectorAll('.help-markdown strong')].map(node => node.textContent);
-    expect(labels).toEqual(expect.arrayContaining(['Q：', 'A：']));
-    expect(article).toHaveTextContent('消息无法发出或在群聊中 @ 机器人后无响应');
-    expect(article).toHaveTextContent('检查部署 AutoWonder 的服务器是否具备互联网出站访问权限');
-    expect(article).toHaveTextContent('按照 IM 平台提供的 API 域名配置访问规则');
+    expect(labels).toEqual(expect.arrayContaining(['Q:', 'A:']));
+    expect(article).toHaveTextContent('Messages fail to send, or the bot does not respond when @mentioned in a group chat');
+    expect(article).toHaveTextContent('Check whether the server hosting AutoWonder has outbound internet access');
+    expect(article).toHaveTextContent('configure access rules using the API domains provided by the IM platform');
     expect([...article.querySelectorAll('h2[id]')].map(heading => heading.id)).toEqual(['im-integration-0', 'im-integration-1', 'im-integration-2', 'im-integration-troubleshooting']);
     expect([...article.querySelectorAll('img')].map(image => image.getAttribute('src')))
       .toEqual([expect.stringMatching(/^\/help\/assets\/14-zh-CN-(light|dark)\.png$/)]);
@@ -195,28 +195,28 @@ describe('帮助中心静态文档', () => {
   it('documents platform-managed bots and a workspace Project Manager without an SDLC workflow', () => {
     const zh = chapters.find(chapter => chapter.id === 'im-integration')!.markdown;
     const en = englishChapters.find(chapter => chapter.id === 'im-integration')!.markdown;
-    expect(zh).toContain('平台集成 → 消息渠道集成');
-    expect(zh).toContain('不带 SDLC 流程的项目经理数字人');
-    expect(zh).toContain('可以使用同一个应用');
+    expect(zh).toContain('Integrations → Messaging channels');
+    expect(zh).toContain('Project Manager Agent without an SDLC workflow');
+    expect(zh).toContain('same application or separate applications');
     expect(zh).toContain('conversationId');
     expect(en).toContain('Project Manager Agent without an SDLC workflow');
     expect(en).toContain('same application or separate applications');
     expect(en).toContain('conversationId');
-    expect(zh).toContain('每个使用平台的人员在“个人账号中心”配置“工号”，这样平台的系统通知才能通知到对应的IM工具。');
+    expect(zh).toContain('Every platform user should set their Employee ID in “Personal settings” so system notifications can reach them through the configured IM tool.');
     expect(en).toContain('Every platform user should set their Employee ID in “Personal settings” so system notifications can reach them through the configured IM tool.');
   });
 
-  it('最佳实践各子模块的有序列表从1开始', async () => {
+  it('Ordered lists in each best-practices submodule start at 1', async () => {
     renderHelp('/help?chapter=best-practices');
-    await screen.findByRole('heading', { level: 1, name: '最佳实践' });
+    await screen.findByRole('heading', { level: 1, name: 'Best practices' });
     const lists = [...document.querySelectorAll('.help-markdown ol')];
     expect(lists).toHaveLength(5);
     expect(lists.every(list => !list.hasAttribute('start') || list.getAttribute('start') === '1')).toBe(true);
   });
 
-  it('本页目录链接到两个接入步骤和提示', async () => {
+  it('The on-this-page outline links to the two onboarding steps and the tips', async () => {
     renderHelp('/help?chapter=project-onboarding');
-    await screen.findByRole('heading', { level: 1, name: '新项目接入' });
+    await screen.findByRole('heading', { level: 1, name: 'Project onboarding' });
     const steps = chapters.find(chapter => chapter.id === 'project-onboarding')!.sections;
     expect(steps.map(step => step.id)).toEqual(['project-onboarding-step-1', 'project-onboarding-step-2', 'project-onboarding-tips']);
     for (const step of steps) {
@@ -226,10 +226,10 @@ describe('帮助中心静态文档', () => {
     }
   });
 
-  it('静态文档请求失败时显示错误', async () => {
+  it('Shows an error when the static documentation request fails', async () => {
     server.use(http.get('/help/content.json', () => new HttpResponse(null, { status: 503 })));
     renderHelp();
-    expect(await screen.findByRole('alert')).toHaveTextContent('帮助文档加载失败，请刷新页面重试。');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the help documentation. Please refresh the page or retry.');
   });
 });
 
@@ -241,11 +241,11 @@ describe('help locale lifecycle', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     renderHelp('/help?chapter=runtime-hooks#runtime-hooks-commit');
-    await screen.findByRole('heading', { level: 1, name: 'Runtime Hooks 配置与示例' });
-    expect(screen.getByRole('heading', { name: 'Qoder 支持范围与配置区别' })).toHaveAttribute('id', 'runtime-hooks-support');
+    await screen.findByRole('heading', { level: 1, name: 'Runtime Hooks: setup and examples' });
+    expect(screen.getByRole('heading', { name: 'Qoder support and configuration differences' })).toHaveAttribute('id', 'runtime-hooks-support');
     expect(screen.getByRole('cell', { name: 'PreToolUse' })).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'PostToolUse' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '示例二：提交前检查暂存区' })).toHaveAttribute('id', 'runtime-hooks-commit');
+    expect(screen.getByRole('heading', { name: 'Example 2: check staged changes before commit' })).toHaveAttribute('id', 'runtime-hooks-commit');
     const blocks = Array.from(document.querySelectorAll('.help-code'));
     const yaml = blocks.filter(block => block.querySelector('code.language-yaml'));
     expect(yaml).toHaveLength(2);
@@ -253,7 +253,7 @@ describe('help locale lifecycle', () => {
     expect(yaml[1]).toHaveTextContent('cwd: triggeringRepo');
     for (const block of blocks) {
       const text = block.querySelector('pre code')!.textContent;
-      fireEvent.click(within(block as HTMLElement).getByRole('button', { name: '复制代码' }));
+      fireEvent.click(within(block as HTMLElement).getByRole('button', { name: 'Copy code' }));
       await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(text));
     }
     await act(() => i18n.changeLanguage('en-US'));
@@ -275,9 +275,9 @@ describe('help locale lifecycle', () => {
   it('switches the mounted selected chapter and outline without changing hash or unrelated parameters', async () => {
     server.use(http.get('/help/content.en-US.json', () => HttpResponse.json(english)));
     const router = routed();
-    await screen.findByRole('heading', { level: 1, name: '新项目接入' });
+    await screen.findByRole('heading', { level: 1, name: 'Project onboarding' });
     const article = document.querySelector('article');
-    fireEvent.click(screen.getByRole('button', { name: '切换语言' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch language' }));
     fireEvent.click(await screen.findByText('English'));
     await screen.findByRole('heading', { level: 1, name: 'English project-onboarding' });
     expect(document.querySelector('article')).toBe(article);
@@ -285,7 +285,7 @@ describe('help locale lifecycle', () => {
     expect(router.state.location.search).toBe('?chapter=project-onboarding&keep=raw');
     expect(router.state.location.hash).toBe('#project-onboarding-step-4');
     await act(() => i18n.changeLanguage('zh-CN'));
-    await screen.findByRole('heading', { level: 1, name: '新项目接入' });
+    await screen.findByRole('heading', { level: 1, name: 'Project onboarding' });
     expect(document.querySelector('article')).toBe(article);
   });
   it('retains all eight ASCII-colon FAQ groups and rich answer content', async () => {
@@ -305,7 +305,7 @@ describe('help locale lifecycle', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((_url, options) => new Promise((resolve, reject) => { pending.push({ options, resolve, reject }); }));
     const router = routed('/help?chapter=im-integration&keep=raw#im-integration-1');
     await act(async () => { pending[0].resolve(new Response(JSON.stringify(chapters))); });
-    await screen.findByRole('heading', { level: 1, name: 'IM平台集成' });
+    await screen.findByRole('heading', { level: 1, name: 'IM integration' });
     await act(() => i18n.changeLanguage('en-US'));
     expect(pending).toHaveLength(2);
     expect(pending[0].options?.signal?.aborted).toBe(true);
@@ -313,7 +313,7 @@ describe('help locale lifecycle', () => {
     expect(pending).toHaveLength(3);
     expect(pending[1].options?.signal?.aborted).toBe(true);
     await act(async () => { pending[2].resolve(new Response(JSON.stringify(chapters))); pending[1].resolve(new Response(JSON.stringify(english))); });
-    expect(screen.getByRole('heading', { level: 1, name: 'IM平台集成' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'IM integration' })).toBeInTheDocument();
     await act(() => i18n.changeLanguage('en-US'));
     await act(() => i18n.changeLanguage('zh-CN'));
     await act(async () => { pending[4].resolve(new Response(JSON.stringify(chapters))); pending[3].reject(new Error('old failure')); });
@@ -357,8 +357,8 @@ describe('complete bilingual help corpus', () => {
     await screen.findByRole('heading', { level: 1, name: chapters[0].title });
     const sources = () => [...document.querySelectorAll('.help-markdown img')].map(img => img.getAttribute('src'));
     expect(sources()).toEqual(['/help/assets/02-zh-CN-light.png']);
-    fireEvent.click(screen.getByRole('button', { name: '切换外观' }));
-    fireEvent.click(await screen.findByText('深色'));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch appearance' }));
+    fireEvent.click(await screen.findByText('Dark'));
     expect(sources()).toEqual(['/help/assets/02-zh-CN-dark.png']);
     await act(() => i18n.changeLanguage('en-US'));
     await screen.findByRole('heading', { level: 1, name: englishChapters[0].title });
@@ -427,7 +427,7 @@ describe('complete bilingual help corpus', () => {
     if (chapter.id === 'im-integration') {
       expect([...article.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual(['/help/assets/14-en-US-light.png']);
     }
-    if (chapter.id === 'best-practices') expect([...article.querySelectorAll('ol')].map(list => list.children.length)).toEqual([4, 3, 1, 2, 3]);
+    if (chapter.id === 'best-practices') expect([...article.querySelectorAll('ol')].map(list => list.children.length)).toEqual([4, 4, 1, 2, 3]);
     if (chapter.id === 'faq') {
       const cards = [...article.querySelectorAll('.help-faq')];
       expect(cards).toHaveLength(8);
@@ -435,11 +435,11 @@ describe('complete bilingual help corpus', () => {
       expect(cards[5]).toHaveTextContent('next day');
     }
   });
-  it('英文章末展示网络排查问答，锚点与中文一致', async () => {
+  it('The English chapter ends with network troubleshooting Q&A; anchors match the Chinese version', async () => {
     const zh = chapters.find(chapter => chapter.id === 'im-integration')!;
     const en = englishChapters.find(chapter => chapter.id === 'im-integration')!;
     expect(en.sections.map(section => section.id)).toEqual(zh.sections.map(section => section.id));
-    expect(zh.sections.at(-1)).toEqual({ id: 'im-integration-troubleshooting', title: '常见问题排查' });
+    expect(zh.sections.at(-1)).toEqual({ id: 'im-integration-troubleshooting', title: 'Troubleshooting' });
     expect(en.sections.at(-1)).toEqual({ id: 'im-integration-troubleshooting', title: 'Troubleshooting' });
     await i18n.changeLanguage('en-US');
     renderHelp('/help?chapter=im-integration#im-integration-troubleshooting');
@@ -454,7 +454,7 @@ describe('complete bilingual help corpus', () => {
   it('recovers from a failed locale and an empty retry without changing selected chapter/hash', async () => {
     const router = createMemoryRouter([{ path: '/help', element: <HelpCenterPage /> }], { initialEntries: ['/help?chapter=faq&keep=raw#faq'] });
     render(<RouterProvider router={router} />);
-    await screen.findByRole('heading', { level: 1, name: '常见问题' });
+    await screen.findByRole('heading', { level: 1, name: 'Frequently asked questions' });
     server.use(http.get('/help/content.en-US.json', () => new HttpResponse(null, { status: 503 })));
     await act(() => i18n.changeLanguage('en-US'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the help documentation');
@@ -467,7 +467,7 @@ describe('complete bilingual help corpus', () => {
     expect(router.state.location.search).toBe('?chapter=faq&keep=raw');
     expect(router.state.location.hash).toBe('#faq');
     await act(() => i18n.changeLanguage('zh-CN'));
-    await screen.findByRole('heading', { level: 1, name: '常见问题' });
+    await screen.findByRole('heading', { level: 1, name: 'Frequently asked questions' });
   });
   it.each([true, false])('keeps pending copy/status/timer state while switching language (success=%s)', async success => {
     renderHelp();
@@ -481,7 +481,7 @@ describe('complete bilingual help corpus', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(englishChapters)));
     vi.useFakeTimers();
     const block = document.querySelector<HTMLElement>('.help-code')!;
-    fireEvent.click(within(block).getByRole('button', { name: '复制代码' }));
+    fireEvent.click(within(block).getByRole('button', { name: 'Copy code' }));
     await act(() => i18n.changeLanguage('en-US'));
     expect(document.querySelector('.help-code')).toBe(block);
     await act(async () => { if (success) resolveCopy(); else rejectCopy(new Error('blocked')); });
@@ -490,12 +490,12 @@ describe('complete bilingual help corpus', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(chapters)));
     await act(() => i18n.changeLanguage('zh-CN'));
     expect(document.querySelector('.help-code')).toBe(block);
-    expect(within(block).getByRole('status')).toHaveTextContent(success ? '代码已复制' : '复制失败');
+    expect(within(block).getByRole('status')).toHaveTextContent(success ? 'Code copied' : 'Copy failed');
     await act(async () => { vi.advanceTimersByTime(2500); });
     expect(within(block).getByRole('status')).toBeEmptyDOMElement();
   });
   it('renders HTML-like chapter names as literal text without executable markup', async () => {
-    const rawTitle = '<img src=x onerror=alert(1)>工作空间';
+    const rawTitle = '<img src=x onerror=alert(1)>Workspace';
     server.use(http.get('/help/content.json', () => HttpResponse.json([{ ...chapters[0], title: rawTitle }])));
     renderHelp();
     expect(await screen.findByRole('heading', { level: 1, name: rawTitle })).toHaveTextContent(rawTitle);

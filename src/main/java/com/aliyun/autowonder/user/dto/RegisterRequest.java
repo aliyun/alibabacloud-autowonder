@@ -10,6 +10,6 @@ public class RegisterRequest {
     private String password;
     private String email;
     private String nickname;
-    /** 邮箱验证开启时必填：注册用途的一次性验证 proof，绑定目标邮箱。 */
+    /** Required when email verification is on: a one-time verification proof for registration, bound to the target email. */
     private String emailVerificationProof;
 }

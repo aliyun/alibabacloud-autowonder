@@ -41,10 +41,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 平台管家对话业务入口。
+ * Business entry point for platform assistant conversations.
  *
- * <p>可见性闸门用的是真实的 {@link PlatformConversationAccessService}（只 mock 两张表），
- * 这样每个用例都真的过一遍 Owner 校验，而不是把校验 stub 成永远放行。
+ * <p>The visibility gate uses the real {@link PlatformConversationAccessService} (only the two tables
+ * are mocked), so every test genuinely goes through Owner validation instead of stubbing the check to
+ * always admit.
  */
 class PlatformConversationServiceTest {
 
@@ -99,7 +100,7 @@ class PlatformConversationServiceTest {
         when(conversationDao.findById(TENANT_ID, CONVERSATION_ID)).thenReturn(ownedConversation());
         var cards = java.util.stream.LongStream.rangeClosed(1, 50).mapToObj(id -> {
             var card = new AgentConversationElicitationDO(); card.setId(id); card.setTurnId(TURN_ID);
-            card.setRequestId("question-" + id); card.setMessage("问".repeat(1024)); card.setStatus("ANSWERED");
+            card.setRequestId("question-" + id); card.setMessage("q".repeat(1024)); card.setStatus("ANSWERED");
             return card;
         }).toList();
         when(elicitationService.listQuestionHistory(TENANT_ID, CONVERSATION_ID)).thenReturn(cards);
@@ -164,17 +165,17 @@ class PlatformConversationServiceTest {
             return 1;
         });
 
-        PlatformConversationVO vo = service.create(TENANT_ID, OWNER_ID, AGENT_ID, "  发布计划  ");
+        PlatformConversationVO vo = service.create(TENANT_ID, OWNER_ID, AGENT_ID, "  Release plan  ");
 
         AgentConversationDO saved = captureInsertedConversation();
-        assertEquals(OWNER_ID, saved.getOwnerUserId(), "创建者就是不可变更的 Owner");
+        assertEquals(OWNER_ID, saved.getOwnerUserId(), "the creator is the immutable Owner");
         assertEquals(PlatformConversationChannel.CHANNEL, saved.getChannel());
         assertEquals(TENANT_ID, saved.getTenantId());
         assertEquals(AGENT_ID, saved.getAgentId());
         assertEquals("ACTIVE", saved.getStatus());
         assertEquals(EXECUTOR_ID, saved.getExecutorId());
         assertNotNull(saved.getChannelConversationId());
-        assertEquals("发布计划", saved.getTitle(), "标题去掉首尾空白后落库");
+        assertEquals("Release plan", saved.getTitle(), "the title is persisted after trimming leading/trailing whitespace");
         assertEquals("USER", saved.getTitleSource());
         assertEquals(CONVERSATION_ID, vo.getId());
         assertTrue(vo.isOwner());
@@ -193,7 +194,7 @@ class PlatformConversationServiceTest {
         verify(conversationDao, times(2)).insert(captor.capture());
         List<AgentConversationDO> rows = captor.getAllValues();
         assertNotEquals(rows.get(0).getChannelConversationId(), rows.get(1).getChannelConversationId(),
-                "两条会话共用一个渠道会话 id 会让轮次串到一起");
+                "two conversations sharing one channel conversation id would tangle their turns together");
     }
 
     @Test
@@ -209,7 +210,7 @@ class PlatformConversationServiceTest {
         verify(conversationDao, times(3)).insert(captor.capture());
         for (AgentConversationDO row : captor.getAllValues()) {
             assertNull(row.getTitle());
-            assertNull(row.getTitleSource(), "没有用户标题就不能标成 USER，否则自动标题永远不会生效");
+            assertNull(row.getTitleSource(), "without a user title it must not be marked USER, otherwise auto titles would never take effect");
         }
     }
 
@@ -230,7 +231,7 @@ class PlatformConversationServiceTest {
         AgentDO deleted = onlineChief();
         deleted.setIsDeleted(1);
 
-        // agentId 为空时根本不去查库：查了也只是把 NPE 换成一次无意义的往返。
+        // With a null agentId, do not query the database at all: querying would only trade an NPE for a pointless round trip.
         assertAgentNotFound(() -> service.create(TENANT_ID, OWNER_ID, null, null));
         verifyNoInteractions(agentDao);
 
@@ -250,7 +251,7 @@ class PlatformConversationServiceTest {
         chief.setOnlineVersionId(null);
         stubChief(chief);
 
-        // 工单要求入口在就绪前不接受新会话：建一个永远回不了话的空会话比直接拒绝更糟。
+        // The work item requires the entry to accept no new conversations before readiness: creating an empty conversation that can never reply is worse than rejecting outright.
         BizException exception = assertThrows(BizException.class,
                 () -> service.create(TENANT_ID, OWNER_ID, AGENT_ID, null));
         assertEquals(ErrorCode.PLATFORM_CONVERSATION_NOT_READY.getCode(), exception.getCode());
@@ -268,7 +269,7 @@ class PlatformConversationServiceTest {
 
         assertEquals(1, page.size());
         assertTrue(page.get(0).isOwner());
-        // 归属条件必须下沉到 SQL，靠调用方自觉过滤等于没有过滤。
+        // The ownership condition must be pushed down into SQL; relying on callers to filter voluntarily is no filtering at all.
         verify(conversationDao).listPlatformByOwner(TENANT_ID, OWNER_ID, null, null, 50, 0);
     }
 
@@ -277,8 +278,8 @@ class PlatformConversationServiceTest {
         service.list(TENANT_ID, OWNER_ID, Boolean.TRUE, "   ", 1000, 3);
         verify(conversationDao).listPlatformByOwner(TENANT_ID, OWNER_ID, Boolean.TRUE, null, 200, 400);
 
-        service.list(TENANT_ID, OWNER_ID, Boolean.FALSE, "  发布计划  ", 20, 0);
-        verify(conversationDao).listPlatformByOwner(TENANT_ID, OWNER_ID, Boolean.FALSE, "发布计划", 20, 0);
+        service.list(TENANT_ID, OWNER_ID, Boolean.FALSE, "  Release plan  ", 20, 0);
+        verify(conversationDao).listPlatformByOwner(TENANT_ID, OWNER_ID, Boolean.FALSE, "Release plan", 20, 0);
 
         service.list(TENANT_ID, OWNER_ID, null, "x", 0, -5);
         verify(conversationDao).listPlatformByOwner(TENANT_ID, OWNER_ID, null, "x", 50, 0);
@@ -288,7 +289,7 @@ class PlatformConversationServiceTest {
     void anEmptyListDoesNotProbeTheRuntimeAtAll() {
         service.list(TENANT_ID, OWNER_ID, null, null, null, null);
 
-        // 列表页逐会话探能力会把 N 次 Redis 往返摊到首屏上。
+        // Probing capabilities per conversation on the list page would spread N Redis round trips across the first screen.
         verifyNoInteractions(runtimePresence);
     }
 
@@ -304,9 +305,9 @@ class PlatformConversationServiceTest {
         List<PlatformConversationVO> page = service.list(TENANT_ID, OWNER_ID, null, null, null, null);
 
         assertEquals(2, page.size());
-        assertEquals("平台管家", page.get(0).getAgentName());
-        assertEquals("平台管家", page.get(1).getAgentName());
-        // 一页里几乎都是同一个 Chief，逐行查 agentDao 是白跑 N 次。
+        assertEquals("Platform assistant", page.get(0).getAgentName());
+        assertEquals("Platform assistant", page.get(1).getAgentName());
+        // A page is almost always the same Chief; querying agentDao per row would waste N round trips.
         verify(agentDao, times(1)).findById(AGENT_ID);
     }
 
@@ -331,12 +332,12 @@ class PlatformConversationServiceTest {
     void getReturnsTheBodyTurnsAndPendingCardsToTheOwner() {
         stubConversation(ownedConversation());
         when(turnDao.listHistoryPage(TENANT_ID, CONVERSATION_ID, null, 51, false))
-                .thenReturn(List.of(turn(301L, "IN", "在吗"), turn(302L, "OUT", "在")));
+                .thenReturn(List.of(turn(301L, "IN", "Are you there"), turn(302L, "OUT", "Here")));
         AgentConversationElicitationDO elicitation = new AgentConversationElicitationDO();
         elicitation.setRequestId("req-1");
         elicitation.setTurnId(302L);
         elicitation.setMode("SINGLE");
-        elicitation.setMessage("要发布到哪个环境？");
+        elicitation.setMessage("Which environment should this be released to?");
         elicitation.setSchemaJson("{}");
         elicitation.setStatus("PENDING");
         when(elicitationService.listPending(TENANT_ID, CONVERSATION_ID)).thenReturn(List.of(elicitation));
@@ -348,10 +349,10 @@ class PlatformConversationServiceTest {
         List<PlatformTurnVO> turns = vo.getTurns();
         assertEquals(2, turns.size());
         assertEquals("IN", turns.get(0).getDirection());
-        assertEquals("在吗", turns.get(0).getContent());
+        assertEquals("Are you there", turns.get(0).getContent());
         assertEquals(1, vo.getPendingElicitations().size());
         assertEquals("req-1", vo.getPendingElicitations().get(0).getRequestId());
-        assertEquals("要发布到哪个环境？", vo.getPendingElicitations().get(0).getMessage());
+        assertEquals("Which environment should this be released to?", vo.getPendingElicitations().get(0).getMessage());
         assertTrue(vo.getShares().isEmpty());
         verify(commandsService).snapshot(TENANT_ID, CONVERSATION_ID);
     }
@@ -370,7 +371,7 @@ class PlatformConversationServiceTest {
     void getReportsTheRunningTurnSoTheUiCanRestoreStreaming() {
         stubConversation(ownedConversation());
         when(turnDao.listHistoryPage(TENANT_ID, CONVERSATION_ID, null, 51, false))
-                .thenReturn(List.of(turn(TURN_ID, "IN", "在吗")));
+                .thenReturn(List.of(turn(TURN_ID, "IN", "Are you there")));
 
         PlatformConversationVO vo = service.get(TENANT_ID, CONVERSATION_ID, OWNER_ID);
 
@@ -382,7 +383,7 @@ class PlatformConversationServiceTest {
     @Test
     void getFallsBackToTheQueuedTurnWhenNothingIsProcessing() {
         stubConversation(ownedConversation());
-        AgentConversationTurnDO queued = turn(TURN_ID, "IN", "排队中");
+        AgentConversationTurnDO queued = turn(TURN_ID, "IN", "queued");
         queued.setStatus("QUEUED");
         when(turnDao.listHistoryPage(TENANT_ID, CONVERSATION_ID, null, 51, false)).thenReturn(List.of(queued));
 
@@ -454,11 +455,11 @@ class PlatformConversationServiceTest {
         conversation.setArchivedAt(archivedAt);
         stubConversation(conversation);
 
-        PlatformConversationVO vo = service.rename(TENANT_ID, CONVERSATION_ID, OWNER_ID, "  新标题  ");
+        PlatformConversationVO vo = service.rename(TENANT_ID, CONVERSATION_ID, OWNER_ID, "  New title  ");
 
         verify(conversationDao).updatePlatformMetadata(TENANT_ID, CONVERSATION_ID, OWNER_ID,
-                "新标题", "USER", archivedAt);
-        assertEquals("新标题", vo.getTitle());
+                "New title", "USER", archivedAt);
+        assertEquals("New title", vo.getTitle());
         assertEquals("USER", vo.getTitleSource());
     }
 
@@ -472,7 +473,7 @@ class PlatformConversationServiceTest {
             assertEquals(ErrorCode.PLATFORM_CONVERSATION_TITLE_INVALID.getCode(), exception.getCode());
         }
         BizException tooLong = assertThrows(BizException.class,
-                () -> service.rename(TENANT_ID, CONVERSATION_ID, OWNER_ID, "长".repeat(256)));
+                () -> service.rename(TENANT_ID, CONVERSATION_ID, OWNER_ID, "x".repeat(256)));
         assertEquals(ErrorCode.PLATFORM_CONVERSATION_TITLE_INVALID.getCode(), tooLong.getCode());
 
         verify(conversationDao, never()).updatePlatformMetadata(anyLong(), anyLong(), anyLong(),
@@ -494,13 +495,13 @@ class PlatformConversationServiceTest {
     @Test
     void archiveStampsTheTimeAndKeepsTheExistingTitle() {
         AgentConversationDO conversation = ownedConversation();
-        conversation.setTitle("发布计划");
+        conversation.setTitle("Release plan");
         conversation.setTitleSource("USER");
         stubConversation(conversation);
 
         PlatformConversationVO vo = service.archive(TENANT_ID, CONVERSATION_ID, OWNER_ID, true);
 
-        // 这条 update 同时写 title / title_source / archived_at，漏传就会把用户的标题抹掉。
+        // This update writes title / title_source / archived_at together; omitting one would wipe the user's title.
         verify(conversationDao).updatePlatformMetadata(eq(TENANT_ID), eq(CONVERSATION_ID), eq(OWNER_ID),
                 isNull(), eq("USER"), any(Date.class));
         assertNotNull(vo.getArchivedAt());
@@ -523,19 +524,19 @@ class PlatformConversationServiceTest {
     @Test
     void patchAppliesRenameAndArchiveInASingleUpdate() {
         AgentConversationDO conversation = ownedConversation();
-        conversation.setTitle("旧标题");
+        conversation.setTitle("Old title");
         conversation.setTitleSource("AUTO");
         stubConversation(conversation);
 
-        PlatformConversationVO vo = service.patch(TENANT_ID, CONVERSATION_ID, OWNER_ID, "  新标题  ", true);
+        PlatformConversationVO vo = service.patch(TENANT_ID, CONVERSATION_ID, OWNER_ID, "  New title  ", true);
 
-        // 一次 PATCH 只能落一条 update：拆成 rename + archive 两次调用时，
-        // 第二条失败会留下「改了名没归档」的半截状态，而客户端看到的是失败响应。
+        // One PATCH may land only one update: split into rename + archive calls, a failure of the
+        // second would leave a "renamed but not archived" half-state while the client sees a failure response.
         ArgumentCaptor<Date> archivedAt = ArgumentCaptor.forClass(Date.class);
         verify(conversationDao, times(1)).updatePlatformMetadata(eq(TENANT_ID), eq(CONVERSATION_ID),
-                eq(OWNER_ID), eq("新标题"), eq("USER"), archivedAt.capture());
+                eq(OWNER_ID), eq("New title"), eq("USER"), archivedAt.capture());
         assertNotNull(archivedAt.getValue());
-        assertEquals("新标题", vo.getTitle());
+        assertEquals("New title", vo.getTitle());
         assertEquals("USER", vo.getTitleSource());
         assertNotNull(vo.getArchivedAt());
     }
@@ -548,17 +549,17 @@ class PlatformConversationServiceTest {
         conversation.setTitleSource("AUTO");
         stubConversation(conversation);
 
-        PlatformConversationVO vo = service.patch(TENANT_ID, CONVERSATION_ID, OWNER_ID, "新标题", null);
+        PlatformConversationVO vo = service.patch(TENANT_ID, CONVERSATION_ID, OWNER_ID, "New title", null);
 
         verify(conversationDao).updatePlatformMetadata(TENANT_ID, CONVERSATION_ID, OWNER_ID,
-                "新标题", "USER", archivedAt);
-        assertEquals(archivedAt, vo.getArchivedAt(), "不传 archived 就不能动归档状态");
+                "New title", "USER", archivedAt);
+        assertEquals(archivedAt, vo.getArchivedAt(), "without archived supplied, the archive state must not change");
     }
 
     @Test
     void patchKeepsTheTitleWhenOnlyTheArchiveFlagIsSupplied() {
         AgentConversationDO conversation = ownedConversation();
-        conversation.setTitle("发布计划");
+        conversation.setTitle("Release plan");
         conversation.setTitleSource("USER");
         stubConversation(conversation);
 
@@ -566,7 +567,7 @@ class PlatformConversationServiceTest {
 
         verify(conversationDao).updatePlatformMetadata(eq(TENANT_ID), eq(CONVERSATION_ID), eq(OWNER_ID),
                 isNull(), eq("USER"), any(Date.class));
-        assertEquals("发布计划", vo.getTitle(), "title 传 null 表示本次不改名，不能把标题抹掉");
+        assertEquals("Release plan", vo.getTitle(), "a null title means no rename this time; the title must not be wiped");
         assertNotNull(vo.getArchivedAt());
     }
 
@@ -574,7 +575,7 @@ class PlatformConversationServiceTest {
     void patchUnarchivesWithoutTouchingTheTitle() {
         AgentConversationDO conversation = ownedConversation();
         conversation.setArchivedAt(new Date());
-        conversation.setTitle("发布计划");
+        conversation.setTitle("Release plan");
         conversation.setTitleSource("USER");
         stubConversation(conversation);
 
@@ -583,22 +584,22 @@ class PlatformConversationServiceTest {
         verify(conversationDao).updatePlatformMetadata(TENANT_ID, CONVERSATION_ID, OWNER_ID,
                 null, "USER", null);
         assertNull(vo.getArchivedAt());
-        assertEquals("发布计划", vo.getTitle());
+        assertEquals("Release plan", vo.getTitle());
     }
 
     @Test
     void anEmptyPatchDoesNotWriteAnything() {
         AgentConversationDO conversation = ownedConversation();
-        conversation.setTitle("发布计划");
+        conversation.setTitle("Release plan");
         conversation.setTitleSource("USER");
         stubConversation(conversation);
 
         PlatformConversationVO vo = service.patch(TENANT_ID, CONVERSATION_ID, OWNER_ID, null, null);
 
-        // 两个字段都没传就什么都不该写：白写一次会把 version 与 gmt_modified 顶上去。
+        // With neither field supplied, nothing should be written: a pointless write would bump version and gmt_modified.
         verify(conversationDao, never()).updatePlatformMetadata(anyLong(), anyLong(), anyLong(),
                 any(), any(), any());
-        assertEquals("发布计划", vo.getTitle());
+        assertEquals("Release plan", vo.getTitle());
         assertNull(vo.getArchivedAt());
     }
 
@@ -613,10 +614,10 @@ class PlatformConversationServiceTest {
             assertEquals(ErrorCode.PLATFORM_CONVERSATION_TITLE_INVALID.getCode(), exception.getCode());
         }
         BizException tooLong = assertThrows(BizException.class,
-                () -> service.patch(TENANT_ID, CONVERSATION_ID, OWNER_ID, "长".repeat(256), true));
+                () -> service.patch(TENANT_ID, CONVERSATION_ID, OWNER_ID, "x".repeat(256), true));
         assertEquals(ErrorCode.PLATFORM_CONVERSATION_TITLE_INVALID.getCode(), tooLong.getCode());
 
-        // 归档标记本身合法也不能先落库：改名失败时整条 PATCH 必须一起失败。
+        // Even a valid archive flag must not persist first: when the rename fails, the whole PATCH must fail together.
         verify(conversationDao, never()).updatePlatformMetadata(anyLong(), anyLong(), anyLong(),
                 any(), any(), any());
     }
@@ -672,11 +673,11 @@ class PlatformConversationServiceTest {
         stubConversation(conversation);
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(EXECUTOR_ID);
 
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", "client-1");
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", "client-1");
 
-        // 幂等键自带会话身份：uk_external_msg 只按租户唯一，不带会话就会跨会话撞键。
+        // The idempotency key carries the conversation identity: uk_external_msg is unique per tenant only, and without the conversation it would collide across conversations.
         verify(conversationService).submitTurn(TENANT_ID, AGENT_ID,
-                PlatformConversationChannel.CHANNEL, CHANNEL_CONVERSATION_ID, "在吗",
+                PlatformConversationChannel.CHANNEL, CHANNEL_CONVERSATION_ID, "Are you there",
                 "web-platform:" + CONVERSATION_ID + ":client-1", null, OWNER_ID);
         verify(conversationDao, never()).updateExecutor(anyLong(), anyLong(), anyLong());
     }
@@ -686,12 +687,12 @@ class PlatformConversationServiceTest {
         stubConversation(ownedConversation());
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(EXECUTOR_ID);
 
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", null);
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", "  ");
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", null);
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", "  ");
 
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(conversationService, times(2)).submitTurn(eq(TENANT_ID), eq(AGENT_ID),
-                eq(PlatformConversationChannel.CHANNEL), eq(CHANNEL_CONVERSATION_ID), eq("在吗"),
+                eq(PlatformConversationChannel.CHANNEL), eq(CHANNEL_CONVERSATION_ID), eq("Are you there"),
                 captor.capture(), isNull(), eq(OWNER_ID));
         String scopedPrefix = "web-platform:" + CONVERSATION_ID + ":";
         for (String externalMsgId : captor.getAllValues()) {
@@ -699,7 +700,7 @@ class PlatformConversationServiceTest {
             assertTrue(externalMsgId.length() > scopedPrefix.length());
         }
         assertNotEquals(captor.getAllValues().get(0), captor.getAllValues().get(1),
-                "两次发送共用一个外部消息 id 会被幂等去重吃掉一条");
+                "two sends sharing one external message id would lose one to idempotent deduplication");
     }
 
     @Test
@@ -712,14 +713,14 @@ class PlatformConversationServiceTest {
         when(conversationDao.findById(TENANT_ID, otherConversationId)).thenReturn(other);
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(EXECUTOR_ID);
 
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", "client-1");
-        service.submitTurn(TENANT_ID, otherConversationId, OWNER_ID, "在吗", "client-1");
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", "client-1");
+        service.submitTurn(TENANT_ID, otherConversationId, OWNER_ID, "Are you there", "client-1");
 
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(conversationService, times(2)).submitTurn(eq(TENANT_ID), eq(AGENT_ID),
-                eq(PlatformConversationChannel.CHANNEL), anyString(), eq("在吗"), captor.capture(), isNull(), eq(OWNER_ID));
+                eq(PlatformConversationChannel.CHANNEL), anyString(), eq("Are you there"), captor.capture(), isNull(), eq(OWNER_ID));
         assertNotEquals(captor.getAllValues().get(0), captor.getAllValues().get(1),
-                "两个会话复用同一个 clientMessageId 时，后到的消息会被幂等去重静默丢弃");
+                "when two conversations reuse the same clientMessageId, the later message would be silently dropped by idempotent deduplication");
     }
 
     @Test
@@ -729,7 +730,7 @@ class PlatformConversationServiceTest {
         stubConversation(conversation);
 
         BizException exception = assertThrows(BizException.class,
-                () -> service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", null));
+                () -> service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", null));
         assertEquals(ErrorCode.PLATFORM_CONVERSATION_ARCHIVED.getCode(), exception.getCode());
         verifyNoInteractions(conversationService);
     }
@@ -741,7 +742,7 @@ class PlatformConversationServiceTest {
         stubConversation(conversation);
 
         BizException exception = assertThrows(BizException.class,
-                () -> service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", null));
+                () -> service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", null));
         assertEquals(ErrorCode.PLATFORM_CONVERSATION_DELETED.getCode(), exception.getCode());
         verifyNoInteractions(conversationService);
     }
@@ -764,9 +765,9 @@ class PlatformConversationServiceTest {
         stubConversation(ownedConversation());
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(null);
 
-        // 静默丢消息比报错更糟：用户会一直等一个永远不会来的回复。
+        // Silently dropping a message is worse than an error: the user would keep waiting for a reply that never comes.
         IllegalStateException exception = assertThrows(IllegalStateException.class,
-                () -> service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", null));
+                () -> service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", null));
         assertEquals("RUNTIME_OFFLINE", exception.getMessage());
         verifyNoInteractions(conversationService);
     }
@@ -776,7 +777,7 @@ class PlatformConversationServiceTest {
         stubConversation(ownedConversation());
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(NEXT_EXECUTOR_ID);
 
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", null);
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", null);
 
         verify(executorRouter).selectPlatform(TENANT_ID, AGENT_ID, 88L, EXECUTOR_ID);
         verify(conversationDao).updateExecutor(TENANT_ID, CONVERSATION_ID, NEXT_EXECUTOR_ID);
@@ -789,7 +790,7 @@ class PlatformConversationServiceTest {
         stubConversation(conversation);
         when(executorSelector.select(AGENT_ID, null)).thenReturn(EXECUTOR_ID);
 
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", null);
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", null);
 
         verify(conversationDao).updateExecutor(TENANT_ID, CONVERSATION_ID, EXECUTOR_ID);
     }
@@ -799,17 +800,17 @@ class PlatformConversationServiceTest {
         stubConversation(ownedConversation());
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(EXECUTOR_ID);
 
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "  帮我看看\n\n  发布计划  ", null);
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "  Review\n\n  the release plan  ", null);
 
         verify(conversationDao).updatePlatformMetadata(TENANT_ID, CONVERSATION_ID, OWNER_ID,
-                "帮我看看 发布计划", "AUTO", null);
+                "Review the release plan", "AUTO", null);
     }
 
     @Test
     void aLongFirstMessageIsTruncatedIntoAReadableTitle() {
         stubConversation(ownedConversation());
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(EXECUTOR_ID);
-        String content = "一二三四五六七八九十".repeat(6);
+        String content = "one two three four five six seven eight nine ten".repeat(6);
 
         service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, content, null);
 
@@ -821,12 +822,12 @@ class PlatformConversationServiceTest {
     @Test
     void aUserChosenTitleIsNeverOverwrittenByTheAutoTitle() {
         AgentConversationDO conversation = ownedConversation();
-        conversation.setTitle("我自己起的名字");
+        conversation.setTitle("A name I chose myself");
         conversation.setTitleSource("USER");
         stubConversation(conversation);
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(EXECUTOR_ID);
 
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "在吗", null);
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "Are you there", null);
 
         verify(conversationDao, never()).updatePlatformMetadata(anyLong(), anyLong(), anyLong(),
                 any(), any(), any());
@@ -835,12 +836,12 @@ class PlatformConversationServiceTest {
     @Test
     void anExistingAutoTitleIsNotRecomputedOnEveryTurn() {
         AgentConversationDO conversation = ownedConversation();
-        conversation.setTitle("帮我看看发布计划");
+        conversation.setTitle("Help me review the release plan");
         conversation.setTitleSource("AUTO");
         stubConversation(conversation);
         when(executorSelector.select(AGENT_ID, EXECUTOR_ID)).thenReturn(EXECUTOR_ID);
 
-        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "第二条消息", null);
+        service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, "second message", null);
 
         verify(conversationDao, never()).updatePlatformMetadata(anyLong(), anyLong(), anyLong(),
                 any(), any(), any());
@@ -852,7 +853,7 @@ class PlatformConversationServiceTest {
         when(shareDao.findActive(TENANT_ID, CONVERSATION_ID, GRANTEE_ID))
                 .thenReturn(activeShare(GRANTEE_ID));
 
-        assertOwnerOnly(() -> service.submitTurn(TENANT_ID, CONVERSATION_ID, GRANTEE_ID, "在吗", null));
+        assertOwnerOnly(() -> service.submitTurn(TENANT_ID, CONVERSATION_ID, GRANTEE_ID, "Are you there", null));
         verifyNoInteractions(conversationService);
     }
 
@@ -862,7 +863,7 @@ class PlatformConversationServiceTest {
     void cancelTurnAsksThePipelineToStopTheOwnersTurn() {
         stubConversation(ownedConversation());
         when(turnDao.findByConversationTurn(TENANT_ID, CONVERSATION_ID, TURN_ID))
-                .thenReturn(turn(TURN_ID, "IN", "在吗"));
+                .thenReturn(turn(TURN_ID, "IN", "Are you there"));
 
         service.cancelTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, TURN_ID);
 
@@ -899,7 +900,7 @@ class PlatformConversationServiceTest {
         service.replyElicitation(TENANT_ID, CONVERSATION_ID, OWNER_ID, "req-1", "ACCEPT", "{}");
         verify(elicitationService).reply(TENANT_ID, CONVERSATION_ID, "req-1", "ACCEPT", "{}", OWNER_ID);
 
-        // 回答问题卡片会驱动挂起的 Agent 继续本轮，是写操作，被分享人不能代答。
+        // Answering a question card drives the pending Agent to continue this turn; it is a write operation, and grantees must not answer on the Owner's behalf.
         assertOwnerOnly(() -> service.replyElicitation(TENANT_ID, CONVERSATION_ID, GRANTEE_ID,
                 "req-1", "ACCEPT", "{}"));
     }
@@ -921,7 +922,7 @@ class PlatformConversationServiceTest {
         assertFalse(vo.isAttachmentManifestSupported());
         assertFalse(vo.isArtifactOutputSupported());
         assertFalse(vo.isActionPlanSupported());
-        // 执行器都不在线，逐项探能力是白跑六次 Redis。
+        // The executor is offline; probing each capability would waste six Redis round trips.
         verify(runtimePresence).isExecutorOnline(EXECUTOR_ID);
         verify(runtimePresence, never()).supportsProtocolFeature(anyLong(), anyString());
     }
@@ -936,7 +937,7 @@ class PlatformConversationServiceTest {
         PlatformConversationVO vo = service.get(TENANT_ID, CONVERSATION_ID, OWNER_ID);
 
         assertTrue(vo.isExecutorOnline());
-        // 老执行器没有行动计划通路时，前端必须把写操作入口整个隐藏，而不是让用户点了再报错。
+        // When an old executor has no action-plan path, the frontend must hide the write-operation entry entirely, not let the user click and then get an error.
         assertTrue(vo.isActionPlanSupported());
         assertFalse(vo.isStreamingSupported());
         assertFalse(vo.isCancelSupported());
@@ -975,13 +976,13 @@ class PlatformConversationServiceTest {
         AgentConversationDO conversation = ownedConversation();
         stubConversation(conversation);
         AgentDO chief = onlineChief();
-        chief.setName("平台管家");
+        chief.setName("Platform assistant");
         chief.setKind("PLATFORM");
         when(agentDao.findById(AGENT_ID)).thenReturn(chief);
 
         PlatformConversationVO vo = service.get(TENANT_ID, CONVERSATION_ID, OWNER_ID);
 
-        assertEquals("平台管家", vo.getAgentName());
+        assertEquals("Platform assistant", vo.getAgentName());
         assertEquals(CHANNEL_CONVERSATION_ID, vo.getChannelConversationId());
         assertEquals("ACTIVE", vo.getStatus());
     }
@@ -998,7 +999,7 @@ class PlatformConversationServiceTest {
         chief.setTenantId(TENANT_ID);
         chief.setOnlineVersionId(88L);
         chief.setIsDeleted(0);
-        chief.setName("平台管家");
+        chief.setName("Platform assistant");
         chief.setKind("PLATFORM");
         return chief;
     }
@@ -1069,7 +1070,7 @@ class PlatformConversationServiceTest {
         when(conversationDao.findById(TENANT_ID, CONVERSATION_ID)).thenReturn(ownedConversation());
         AgentConversationTurnDO turn = new AgentConversationTurnDO();
         turn.setId(TURN_ID); turn.setDirection("OUT"); turn.setStatus("SUCCESS");
-        turn.setContent("（数字人未返回内容）");
+        turn.setContent("(The Agent returned no content.)");
         turn.setSourceContext("{\"private\":\"secret\",\"conversationDisplay\":{\"content\":{\"code\":\"EMPTY_OUTPUT\",\"args\":{}}}}");
         when(turnDao.listHistoryPage(TENANT_ID, CONVERSATION_ID, null, 51, false)).thenReturn(List.of(turn));
         var json = com.aliyun.autowonder.json.JSON.parseObject(com.aliyun.autowonder.json.JSON.toJSONString(
@@ -1088,7 +1089,7 @@ class PlatformConversationServiceTest {
             if ("blank".equals(branch)) service.submitTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, " ", "client-id");
             else service.cancelTurn(TENANT_ID, CONVERSATION_ID, OWNER_ID, TURN_ID);
         });
-        assertEquals("blank".equals(branch) ? "消息内容不能为空" : "轮次不存在", error.getMessage());
+        assertEquals("blank".equals(branch) ? "Message content must not be blank." : "Conversation turn not found.", error.getMessage());
         assertNull(error.getCause());
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
         try {

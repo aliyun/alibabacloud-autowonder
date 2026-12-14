@@ -9,7 +9,7 @@ import java.util.Set;
 
 @RestController
 @RequestMapping("/api/insights/delivery-analysis")
-@RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_ONLY,action="查看洞察",actionKey="access.action.view_insights")
+@RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_ONLY,action="view Insights",actionKey="access.action.view_insights")
 public class DeliveryAnalyticsController {
     private final DeliveryAnalyticsService service;
     public DeliveryAnalyticsController(DeliveryAnalyticsService service){this.service=service;}

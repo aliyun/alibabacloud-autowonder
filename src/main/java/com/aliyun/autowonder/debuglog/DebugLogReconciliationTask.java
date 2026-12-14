@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-/** debug_log PENDING 超 24h 对账兜底（设计文档 §4.7），集群内 Redis 锁保证单实例执行。 */
+/** Reconciliation fallback for debug_log PENDING older than 24h (design doc §4.7); a cluster-wide Redis lock guarantees single-instance execution. */
 @Component
 public class DebugLogReconciliationTask {
 
@@ -31,8 +31,9 @@ public class DebugLogReconciliationTask {
             return;
         }
         try {
-            // sweep 汇总日志（含 scanned=0 的 idle 心跳）由 reconcilePendingOnce 自己打
-            // （reason=DEBUG_LOG_RECONCILE_SWEEP，S11 评审 I1）：每轮恰一行，任务层不再重复。
+            // The sweep summary log (including the idle heartbeat with scanned=0) is emitted by
+            // reconcilePendingOnce itself (reason=DEBUG_LOG_RECONCILE_SWEEP, S11 review I1):
+            // exactly one line per round; the task layer does not duplicate it.
             debugLogService.reconcilePendingOnce();
         } catch (RuntimeException e) {
             log.warn("debug log reconciliation failed", e);

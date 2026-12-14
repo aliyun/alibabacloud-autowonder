@@ -20,7 +20,7 @@ describe('resolvePlatformBaseUrl', () => {
   });
 
   it('treats the seeded internal domain as unconfigured and uses the deployment endpoint', () => {
-    // DEFAULT_DOMAIN 在私有化部署里不可达，必须退回 autowonder.public-base-url
+    // DEFAULT_DOMAIN is unreachable in private deployments, so it must fall back to autowonder.public-base-url
     expect(resolvePlatformBaseUrl(branding({
       domain: DEFAULT_BRANDING.domain,
       mcpBaseUrl: 'https://aw.internal.example.com/api/mcp',
@@ -53,7 +53,7 @@ describe('resolvePlatformBaseUrl', () => {
   });
 
   it('falls back to the current origin when mcpBaseUrl carries no usable base', () => {
-    // 不是 /api/mcp 结尾、或去掉后缀就空了，都不能拼出一个链接
+    // Neither a value that doesn't end with /api/mcp nor one that becomes empty after stripping the suffix can form a link
     expect(resolvePlatformBaseUrl(branding({ domain: null, mcpBaseUrl: 'https://aw.example.com/api' })))
       .toBe(window.location.origin);
     expect(resolvePlatformBaseUrl(branding({ domain: null, mcpBaseUrl: '/api/mcp' })))

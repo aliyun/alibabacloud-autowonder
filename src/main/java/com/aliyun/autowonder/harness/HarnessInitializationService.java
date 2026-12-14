@@ -44,8 +44,8 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * 初始化批次：Skill 包 → SDLC → 数字人与绑定 → 审核发布 → 小队成员 → 默认执行器。
- * 对象级幂等键让重复确认与恢复只补未完成项；失败保留已完成对象，不回滚、不删除。
+ * Initialization batch: Skill packages → SDLC → agents and bindings → review and publish → squad members → default executors.
+ * Object-level idempotency keys let repeated confirmation and recovery fill in only unfinished items; failures keep completed objects, with no rollback or deletion.
  */
 @Service
 public class HarnessInitializationService {
@@ -93,7 +93,7 @@ public class HarnessInitializationService {
 
     public Map<String, Object> initialize(long workspaceId, long userId, Map<String, Object> args) {
         long snapshotId = required(WorkspaceOnboardingService.longArg(args, "snapshotId"), "snapshotId");
-        // 重复确认先返回同一批次：快照已被本批次消费，但结果必须可回读而不是报过期。
+        // Repeated confirmation returns the same batch first: the snapshot was consumed by this batch, but the result must remain readable instead of reporting expiry.
         HarnessRunDO existing = dao.findRunBySnapshot(workspaceId, snapshotId);
         if (existing != null) {
             onboardingService.require(workspaceId, userId, existing.getOnboardingId());
@@ -201,7 +201,7 @@ public class HarnessInitializationService {
                     Long skillId = skills.get(skillKey);
                     if (skillId == null) {
                         throw BizException.keyed(ErrorCode.HARNESS_INITIALIZATION_FAILED, "harness.readiness.skill_missing",
-                                new Object[]{agent.roleCode(), skillKey}, "模板 Skill 未成功导入");
+                                new Object[]{agent.roleCode(), skillKey}, "Template Skill was not imported successfully");
                     }
                     runStep(run, onboarding, ++stepNo, "agent-skill:" + agent.roleCode() + ":" + skillKey,
                             "AGENT_SKILL", () -> bindSkill(agentId, skillId, workspaceId, userId));
@@ -225,7 +225,7 @@ public class HarnessInitializationService {
                 Long agentId = agents.get(roleCode);
                 if (agentId == null) {
                     throw BizException.keyed(ErrorCode.HARNESS_INITIALIZATION_FAILED, "harness.executor.missing",
-                            new Object[]{roleCode}, "模板角色未创建数字人");
+                            new Object[]{roleCode}, "No agent was created for the template role");
                 }
                 executorIds.put(roleCode, runStep(run, onboarding, ++stepNo, "executor:" + roleCode, "EXECUTOR",
                         () -> ensureExecutor(agentId, spec, workspaceId, userId)));
@@ -268,7 +268,7 @@ public class HarnessInitializationService {
     }
 
     /**
-     * 数据库型创建与进度映射在同一事务内提交；中断后恢复时先按 run_step/自然键复用，不重复创建。
+     * Database-backed creation and progress mapping commit in the same transaction; recovery after interruption reuses by run_step/natural key first and never re-creates.
      */
     private ObjectStep runObjectStep(HarnessRunDO run, WorkspaceOnboardingDO onboarding, int stepNo,
             String objectKey, String objectType, Supplier<Long> action) {
@@ -294,7 +294,7 @@ public class HarnessInitializationService {
         }
     }
 
-    /** 复用判定型创建步骤（Skill/SDLC）：返回值额外携带是否复用了同空间共享对象。 */
+    /** Creation step with reuse detection (Skill/SDLC): the return value also carries whether a workspace-shared object was reused. */
     private ObjectStep runEnsuredStep(HarnessRunDO run, WorkspaceOnboardingDO onboarding, int stepNo,
             String objectKey, String objectType, Supplier<Ensured> action) {
         HarnessRunStepDO stored = dao.findRunStep(run.getTenantId(), run.getId(), objectKey);
@@ -340,8 +340,8 @@ public class HarnessInitializationService {
     }
 
     /**
-     * 同名 Skill 只有在包摘要与模板包一致时才复用；内容不同直接冲突，绝不原地覆盖他人技能。
-     * 外部包上传在事务外完成，事务内只建记录与写 run_step。
+     * A Skill with the same name is reused only when its package digest matches the template package; different content conflicts outright and never overwrites someone else's skill in place.
+     * The external package upload happens outside the transaction; inside the transaction only records and run_step writes occur.
      */
     private Ensured ensureSkill(HarnessSkill skill, PreparedSkill prepared, long workspaceId, long userId) {
         if (prepared.existingId() != null) {
@@ -363,7 +363,7 @@ public class HarnessInitializationService {
                 return new PreparedSkill(existing.getId(), md5, null);
             }
             throw BizException.keyed(ErrorCode.HARNESS_SHARED_OBJECT_CONFLICT, "harness.shared_object_conflict",
-                    new Object[]{"Skill", skill.name()}, "同名 Skill 内容与模板不一致");
+                    new Object[]{"Skill", skill.name()}, "The Skill with the same name differs from the template");
         }
         SkillPackageService.UploadedPackage uploaded = skillPackageService.uploadMcpPackage(
                 skill.name() + ".zip", archive, "SKILL", skill.name(), skill.description(), null, md5, workspaceId);
@@ -378,7 +378,7 @@ public class HarnessInitializationService {
     }
 
     /**
-     * 同名 SDLC 比对步骤签名后才复用；内容不同直接冲突，避免把其他小队的流程当成模板实例。
+     * An SDLC with the same name is reused only after comparing step signatures; different content conflicts outright, so another squad's flow is never mistaken for a template instance.
      */
     private Ensured ensureSdlc(HarnessSdlc original, Map<String, String> variableValues,
             WorkspaceOnboardingDO onboarding, long workspaceId, long userId) {
@@ -392,7 +392,7 @@ public class HarnessInitializationService {
                 return new Ensured(existing.getId(), true);
             }
             throw BizException.keyed(ErrorCode.HARNESS_SHARED_OBJECT_CONFLICT, "harness.shared_object_conflict",
-                    new Object[]{"SDLC", sdlc.name()}, "同名 SDLC 步骤签名与模板不一致");
+                    new Object[]{"SDLC", sdlc.name()}, "The SDLC with the same name has a step signature that differs from the template");
         }
         CreateSdlcRequest request = new CreateSdlcRequest();
         request.setName(sdlc.name());
@@ -426,7 +426,7 @@ public class HarnessInitializationService {
         return new HarnessSdlc(sdlc.name(), sdlc.description(), sdlc.workType(), steps);
     }
 
-    /** 保存首次实例化的位置，后续修改仍按确切步骤定位，不全局替换旧值。 */
+    /** Saves where each variable was first instantiated; later edits still locate the exact step instead of globally replacing old values. */
     private void recordInitialVariables(WorkspaceOnboardingDO onboarding, HarnessSdlc original,
             List<com.aliyun.autowonder.sdlc.dto.StepVO> steps, Map<String, String> values, long userId) {
         if (values == null) {
@@ -510,7 +510,7 @@ public class HarnessInitializationService {
         if (existing != null) {
             if (!Objects.equals(existing.getSdlcId(), sdlcId)) {
                 throw BizException.keyed(ErrorCode.HARNESS_INITIALIZATION_FAILED, "harness.executor.conflict",
-                        new Object[]{agent.roleCode()}, "同角色数字人已存在且 SDLC 绑定不一致");
+                        new Object[]{agent.roleCode()}, "An agent with the same role already exists with a different SDLC binding");
             }
             return existing.getId();
         }
@@ -545,14 +545,14 @@ public class HarnessInitializationService {
         return agentId;
     }
 
-    /** 同名小队直接复用；归属不一致时冲突，避免并入他人小队。 */
+    /** A squad with the same name is reused directly; an ownership mismatch conflicts, so we never merge into someone else's squad. */
     private Long ensureSquad(HarnessTemplate template, long workspaceId, long userId) {
         var existing = squadDao.findByTenantAndName(workspaceId, template.getSquadName());
         if (existing != null) {
             if (existing.getOwnerId() != null && !existing.getOwnerId().equals(userId)) {
                 throw BizException.keyed(ErrorCode.HARNESS_SHARED_OBJECT_CONFLICT,
                         "harness.squad.owner_mismatch", new Object[]{template.getSquadName()},
-                        "同名小队归属其他成员，未复用");
+                        "Squad with the same name belongs to another member and was not reused");
             }
             return existing.getId();
         }
@@ -578,7 +578,7 @@ public class HarnessInitializationService {
             ExecutorLaunchConfigVO stored = launchConfigService.readStoredConfig(existing.getId(), workspaceId);
             if (!matches(existing, stored, spec)) {
                 throw BizException.keyed(ErrorCode.HARNESS_EXECUTOR_CONFLICT, "harness.executor.conflict",
-                        new Object[]{name}, "同名默认执行器配置不一致");
+                        new Object[]{name}, "Default executor with the same name has a different configuration");
             }
             return existing.getId();
         }
@@ -630,7 +630,7 @@ public class HarnessInitializationService {
         }
     }
 
-    /** 每完成一个对象就写回映射：中断后恢复既能复用对象，也知道它是否为共享对象。 */
+    /** Writes back the mapping after each completed object: recovery after interruption can both reuse the object and know whether it is shared. */
     private void persistObjects(WorkspaceOnboardingDO onboarding, long userId, Map<String, Long> skills,
             Map<String, Long> sdcls, Map<String, Long> agents, Map<String, Long> executors,
             Set<String> reusedSkills, Set<String> reusedSdcls, Long squadId) {
@@ -678,11 +678,11 @@ public class HarnessInitializationService {
     private record Ensured(Long id, boolean reused) {
     }
 
-    /** 事务外完成的上传结果：existingId 非空表示同名同摘要可复用。 */
+    /** Upload result completed outside the transaction: a non-null existingId means same name and digest, so it can be reused. */
     private record PreparedSkill(Long existingId, String md5, SkillPackageService.UploadedPackage upload) {
     }
 
-    /** reused 为 null 表示该对象在此前批次已落地，复用标记保持不变。 */
+    /** A null reused means the object already landed in a previous batch; the reuse flag stays unchanged. */
     private record ObjectStep(Long id, Boolean reused) {
     }
 

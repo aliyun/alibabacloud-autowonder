@@ -75,10 +75,10 @@ class AoneInboundSyncServiceTest {
         ReflectionTestUtils.setField(service, "principalService", principals);
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
-        detail.setTitle("新的标题");
+        detail.setTitle("New title");
         detail.setContentMd("");
         detail.setPriority(0);
-        detail.setStatusName("已完成");
+        detail.setStatusName("Done");
         detail.setSourceLifecycle("CLOSED");
         detail.setUpdatedAt(new Date(2000));
         ExternalWorkitemLinkDO link = link("old-hash");
@@ -88,17 +88,17 @@ class AoneInboundSyncServiceTest {
         existing.setAssigneeRef(42L);
         when(linkDao.findByExternalScope(100L, 1L, "84189105")).thenReturn(link);
         when(workitemDao.findById(500L)).thenReturn(existing);
-        when(workitemDao.updateExternalContent(500L, 100L, "新的标题", "", 0, 3, 9L)).thenReturn(1);
+        when(workitemDao.updateExternalContent(500L, 100L, "New title", "", 0, 3, 9L)).thenReturn(1);
         when(principals.resolveWorkitem("AONE", detail))
                 .thenReturn(new ExternalPrincipalService.IdentitySnapshot(11L, 22L, "[]"));
 
         service.syncLinkedWorkitem(binding, detail, 9L);
 
-        verify(workitemDao).updateExternalContent(500L, 100L, "新的标题", "", 0, 3, 9L);
+        verify(workitemDao).updateExternalContent(500L, 100L, "New title", "", 0, 3, 9L);
         verify(workitemDao, never()).updateStatus(any(), any(), any(), any(), any());
         verify(workitemDao, never()).insert(any());
         verifyNoInteractions(provider);
-        verify(linkDao).updateSnapshot(argThat(snapshot -> "已完成".equals(snapshot.getSourceStatusName())
+        verify(linkDao).updateSnapshot(argThat(snapshot -> "Done".equals(snapshot.getSourceStatusName())
                 && "CLOSED".equals(snapshot.getSourceLifecycle()) && snapshot.getBusinessOwnerPrincipalId() == 22L
                 && snapshot.getReporterPrincipalId() == 11L && detail.getUpdatedAt().equals(snapshot.getRemoteUpdatedAt())));
         assertEquals("AGENT", existing.getAssigneeType());
@@ -138,7 +138,7 @@ class AoneInboundSyncServiceTest {
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO link = link(hash(detail.getRawJson()));
         WorkitemDO oldWorkitem = workitem(10L, 20L, 3);
-        oldWorkitem.setTitle("需求");
+        oldWorkitem.setTitle("Requirement");
         oldWorkitem.setContentMd("body");
 
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
@@ -154,13 +154,13 @@ class AoneInboundSyncServiceTest {
         verify(workitemDao, never()).updateTemplateAndStatus(any(), any(), any(), any(), any(), any());
         verify(workitemDao, never()).updateContent(any(), any(), any(), any(), any(), any());
         verify(linkDao).updateSnapshot(argThat(snapshot ->
-                "待处理".equals(snapshot.getSourceStatusName())
+                "Pending".equals(snapshot.getSourceStatusName())
                         && snapshot.getSourceStatusId().equals(detail.getStatusId())));
     }
 
     @Test
     void refreshIssueIdsDoesNotOverwriteAwStatusWhenAoneStatusChanges() {
-        // 规格 3.5：后续对账/同步不覆盖、不重置 AW 业务状态；Aone 状态只更新 link 快照做只读展示。
+        // Spec 3.5: later reconciliation/sync never overwrites or resets the AW business status; the Aone status only updates the link snapshot for read-only display.
         ExternalWorkitemProvider provider = mock(ExternalWorkitemProvider.class);
         SecretCrypto secretCrypto = mock(SecretCrypto.class);
         WorkitemDao workitemDao = mock(WorkitemDao.class);
@@ -178,7 +178,7 @@ class AoneInboundSyncServiceTest {
         detail.setStatusName("Fixed");
         detail.setRawJson("{\"id\":84189105,\"status\":\"Fixed\"}");
         ExternalWorkitemLinkDO link = link(hash(detail.getRawJson()));
-        link.setSourceStatusName("待处理");
+        link.setSourceStatusName("Pending");
         WorkitemDO externalWorkitem = workitem(10L, 20L, 3);
         externalWorkitem.setAssigneeType("EXTERNAL");
 
@@ -218,7 +218,7 @@ class AoneInboundSyncServiceTest {
         detail.setStatusName("Fixed");
         detail.setRawJson("{\"id\":84189105,\"status\":\"Fixed\"}");
         ExternalWorkitemLinkDO link = link(hash(detail.getRawJson()));
-        link.setSourceStatusName("待处理");
+        link.setSourceStatusName("Pending");
         WorkitemDO deliveringWorkitem = workitem(10L, 20L, 3);
         deliveringWorkitem.setAssigneeType("AGENT");
         deliveringWorkitem.setAssigneeRef(40013L);
@@ -252,11 +252,11 @@ class AoneInboundSyncServiceTest {
         ExternalWorkitemDetail detail = detail();
         detail.setStatusId("100009");
         detail.setStatusName("Fixed");
-        detail.setTitle("需求V2");
+        detail.setTitle("Requirement V2");
         detail.setPriority(2);
-        detail.setRawJson("{\"id\":84189105,\"status\":\"Fixed\",\"title\":\"需求V2\"}");
+        detail.setRawJson("{\"id\":84189105,\"status\":\"Fixed\",\"title\":\"Requirement V2\"}");
         ExternalWorkitemLinkDO link = link(hash(detail.getRawJson()));
-        link.setSourceStatusName("待处理");
+        link.setSourceStatusName("Pending");
         WorkitemDO externalWorkitem = workitem(10L, 20L, 3);
         externalWorkitem.setAssigneeType("EXTERNAL");
         externalWorkitem.setPriority(2);
@@ -266,13 +266,13 @@ class AoneInboundSyncServiceTest {
         when(provider.listComments(any(AoneOpenApiConfig.class), eq(List.of("84189105")))).thenReturn(List.of());
         when(linkDao.findByExternalScope(100L, 1L, "84189105")).thenReturn(link);
         when(workitemDao.findById(500L)).thenReturn(externalWorkitem);
-        when(workitemDao.updateExternalContent(500L, 100L, "需求V2", "body", 2, 3, 9L)).thenReturn(1);
+        when(workitemDao.updateExternalContent(500L, 100L, "Requirement V2", "body", 2, 3, 9L)).thenReturn(1);
 
         AoneSyncResult result = service.refreshIssueIds(binding, List.of("84189105"), 9L);
 
         assertEquals(1, result.getUpdated());
         verify(workitemDao, never()).updateStatus(any(), any(), any(), any(), any());
-        verify(workitemDao).updateExternalContent(500L, 100L, "需求V2", "body", 2, 3, 9L);
+        verify(workitemDao).updateExternalContent(500L, 100L, "Requirement V2", "body", 2, 3, 9L);
         verify(eventDao, never()).insert(argThat(event ->
                 WorkitemEventType.STATUS_CHANGE.code().equals(event.getEventType())));
     }
@@ -405,7 +405,7 @@ class AoneInboundSyncServiceTest {
 
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
-        detail.setTitle("标".repeat(300));
+        detail.setTitle("T".repeat(300));
 
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
         when(linkDao.findByExternalScope(100L, 1L, "84189105")).thenReturn(null);
@@ -494,7 +494,7 @@ class AoneInboundSyncServiceTest {
         assertEquals(1, result.getImported());
         assertEquals(List.of(9004L), result.getWorkitemIds());
         verify(workitemDao).insert(argThat((WorkitemDO workitem) ->
-                "需求".equals(workitem.getTitle()) && workitem.getContentMd() == null));
+                "Requirement".equals(workitem.getTitle()) && workitem.getContentMd() == null));
     }
 
     @Test
@@ -564,7 +564,7 @@ class AoneInboundSyncServiceTest {
 
     @Test
     void syncWorkitemsImportsWithoutAnyAoneStatusRuleLookup() {
-        // 规格 3.5：首次导入与 Aone 状态无关，导入链路不再查询 Aone 状态规则，统一落在默认模板初始节点。
+        // Spec 3.5: first import is independent of the Aone status; the import path no longer queries Aone status rules and always lands on the default template's init node.
         ExternalWorkitemProvider provider = mock(ExternalWorkitemProvider.class);
         SecretCrypto secretCrypto = mock(SecretCrypto.class);
         WorkitemDao workitemDao = mock(WorkitemDao.class);
@@ -598,8 +598,8 @@ class AoneInboundSyncServiceTest {
 
     @Test
     void syncWorkitemsLandsFirstImportOnDefaultTemplateInitNodeRegardlessOfAoneStatus() {
-        // 规格 3.5：首次导入统一进入默认模板初始节点（新建），与 Aone 当前状态无关；
-        // Aone 状态只写入 link 快照作只读展示，不参与节点选择。
+        // Spec 3.5: first import always enters the default template's init node (New), regardless of the current Aone status;
+        // the Aone status is only written to the link snapshot for read-only display and does not participate in node selection.
         ExternalWorkitemProvider provider = mock(ExternalWorkitemProvider.class);
         SecretCrypto secretCrypto = mock(SecretCrypto.class);
         WorkitemDao workitemDao = mock(WorkitemDao.class);
@@ -614,8 +614,8 @@ class AoneInboundSyncServiceTest {
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
         detail.setStatusId("100009");
-        detail.setStatusName("已解决");
-        detail.setRawJson("{\"id\":84189105,\"status\":\"已解决\"}");
+        detail.setStatusName("Resolved");
+        detail.setRawJson("{\"id\":84189105,\"status\":\"Resolved\"}");
 
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
         when(templateDao.listByWorkType(100L, "REQ")).thenReturn(List.of(defaultTemplate()));
@@ -632,7 +632,7 @@ class AoneInboundSyncServiceTest {
         verify(workitemDao).insert(argThat((WorkitemDO workitem) ->
                 workitem.getTemplateId() == 30L && workitem.getStatusNodeId() == 31L));
         verify(linkDao).insert(argThat((ExternalWorkitemLinkDO newLink) ->
-                "已解决".equals(newLink.getSourceStatusName())
+                "Resolved".equals(newLink.getSourceStatusName())
                         && "100009".equals(newLink.getSourceStatusId())));
         verify(workitemDao, never()).updateStatus(any(), any(), any(), any(), any());
     }
@@ -770,10 +770,10 @@ class AoneInboundSyncServiceTest {
 
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
-        detail.setRawJson("{\"id\":84189105,\"status\":\"待处理\",\"lastViewedAt\":1}");
+        detail.setRawJson("{\"id\":84189105,\"status\":\"Pending\",\"lastViewedAt\":1}");
         ExternalWorkitemLinkDO link = link("old-hash");
         WorkitemDO existing = workitem(700L, 1000L, 3);
-        existing.setTitle("需求");
+        existing.setTitle("Requirement");
         existing.setContentMd("body");
 
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
@@ -811,8 +811,8 @@ class AoneInboundSyncServiceTest {
         ExternalWorkitemLinkDO link = link(hash(staleRemote.getRawJson()));
         link.setLastSyncDirection("OUTBOUND");
         WorkitemDO locallyEdited = workitem(700L, 1000L, 3);
-        locallyEdited.setTitle("本地新标题");
-        locallyEdited.setContentMd("本地新正文");
+        locallyEdited.setTitle("Local new title");
+        locallyEdited.setContentMd("Local new body");
 
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
         when(provider.getWorkitem(any(AoneOpenApiConfig.class), eq("84189105"))).thenReturn(staleRemote);
@@ -844,11 +844,11 @@ class AoneInboundSyncServiceTest {
 
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
-        detail.setRawJson("{\"id\":84189105,\"status\":\"处理中\"}");
-        detail.setStatusName("处理中");
+        detail.setRawJson("{\"id\":84189105,\"status\":\"In Progress\"}");
+        detail.setStatusName("In Progress");
         ExternalWorkitemLinkDO link = link("old-hash");
         WorkitemDO existing = workitem(700L, 1000L, 3);
-        existing.setTitle("需求");
+        existing.setTitle("Requirement");
         existing.setContentMd("body");
 
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
@@ -863,7 +863,7 @@ class AoneInboundSyncServiceTest {
         verify(workitemDao, never()).updateContent(any(), any(), any(), any(), any(), any());
         verify(workitemDao, never()).updateTemplateAndStatus(any(), any(), any(), any(), any(), any());
         verify(linkDao).updateSnapshot(argThat(snapshot ->
-                "处理中".equals(snapshot.getSourceStatusName())));
+                "In Progress".equals(snapshot.getSourceStatusName())));
         verify(eventDao, never()).insert(any());
     }
 
@@ -882,16 +882,16 @@ class AoneInboundSyncServiceTest {
 
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
-        detail.setTitle("新标题");
-        detail.setContentMd("新正文");
+        detail.setTitle("New title");
+        detail.setContentMd("New body");
         detail.setPriority(1);
         detail.setSourceLifecycle("CLOSED");
         detail.setRawJson("{\"id\":84189105,\"closed\":true}");
         ExternalWorkitemLinkDO link = link("old-hash");
         link.setSourceLifecycle("ACTIVE");
         WorkitemDO existing = workitem(700L, 1000L, 3);
-        existing.setTitle("旧标题");
-        existing.setContentMd("旧正文");
+        existing.setTitle("Old title");
+        existing.setContentMd("Old body");
         existing.setPriority(2);
 
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
@@ -899,13 +899,13 @@ class AoneInboundSyncServiceTest {
         when(provider.listComments(any(AoneOpenApiConfig.class), eq(List.of("84189105")))).thenReturn(List.of());
         when(linkDao.findByExternalScope(100L, 1L, "84189105")).thenReturn(link);
         when(workitemDao.findById(500L)).thenReturn(existing);
-        when(workitemDao.updateExternalContent(500L, 100L, "新标题", "新正文", 1, 3, 9L))
+        when(workitemDao.updateExternalContent(500L, 100L, "New title", "New body", 1, 3, 9L))
                 .thenReturn(1);
 
         AoneSyncResult result = service.refreshIssueIds(binding, List.of("84189105"), 9L);
 
         assertEquals(1, result.getUpdated());
-        verify(workitemDao).updateExternalContent(500L, 100L, "新标题", "新正文", 1, 3, 9L);
+        verify(workitemDao).updateExternalContent(500L, 100L, "New title", "New body", 1, 3, 9L);
         verify(workitemDao, never()).updateTemplateAndStatus(any(), any(), any(), any(), any(), any());
         verify(eventDao).insert(argThat(event ->
                 "AONE_UPDATE".equals(event.getEventType()) && "84189105".equals(event.getToVal())));
@@ -1060,15 +1060,15 @@ class AoneInboundSyncServiceTest {
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO link = link(hash(detail.getRawJson()));
         WorkitemDO existing = workitem(700L, 1000L, 3);
-        existing.setTitle("需求");
+        existing.setTitle("Requirement");
         existing.setContentMd("body");
         existing.setAssigneeType("HUMAN");
         existing.setAssigneeRef(9001L);
         Date createdAt = new Date(1720680000000L);
         Date updatedAt = new Date(1720680300000L);
-        ExternalComment comment = comment("124709999", "84189105", "外部回复");
-        comment.setAuthor(ExternalPrincipalRef.user("320687", "外部用户"));
-        comment.setAuthorName("外部用户");
+        ExternalComment comment = comment("124709999", "84189105", "External reply");
+        comment.setAuthor(ExternalPrincipalRef.user("320687", "External user"));
+        comment.setAuthorName("External user");
         comment.setCreatedAt(createdAt);
         comment.setUpdatedAt(updatedAt);
         comment.setSourceStatus("ACTIVE");
@@ -1104,7 +1104,7 @@ class AoneInboundSyncServiceTest {
         verify(notifyService).notify(argThat(event ->
                 "EXTERNAL_COMMENT".equals(event.getType())
                         && event.getRecipientIds().equals(List.of(9001L))
-                        && event.getContent().contains("外部用户：外部回复")
+                        && event.getContent().contains("External user: External reply")
                         && "/workitems/500".equals(event.getLink())));
     }
 
@@ -1127,10 +1127,10 @@ class AoneInboundSyncServiceTest {
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO workitemLink = link(hash(detail.getRawJson()));
         WorkitemDO existingWorkitem = workitem(700L, 1000L, 3);
-        existingWorkitem.setTitle("需求");
+        existingWorkitem.setTitle("Requirement");
         existingWorkitem.setContentMd("body");
-        ExternalComment comment = comment("124709999", "84189105", "原评论");
-        comment.setAuthor(ExternalPrincipalRef.user("320687", "外部用户"));
+        ExternalComment comment = comment("124709999", "84189105", "Original comment");
+        comment.setAuthor(ExternalPrincipalRef.user("320687", "External user"));
         comment.setSourceStatus("DELETED");
         comment.setUpdatedAt(new Date(3000L));
         ExternalCommentLinkDO existingCommentLink = new ExternalCommentLinkDO();
@@ -1156,7 +1156,7 @@ class AoneInboundSyncServiceTest {
 
         assertEquals(1, result.getCommentsImported());
         verify(commentDao).updateExternalContent(
-                100L, 88001L, 12001L, "（该外部评论已在来源平台删除）");
+                100L, 88001L, 12001L, "(This external comment has been deleted on the source platform)");
         verify(commentLinkDao).updateSourceMetadata(argThat(updated ->
                 updated.getId().equals(77L) && "DELETED".equals(updated.getSourceStatus())));
         verify(eventDao).insert(argThat(event ->
@@ -1184,10 +1184,10 @@ class AoneInboundSyncServiceTest {
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO workitemLink = link(hash(detail.getRawJson()));
         WorkitemDO existingWorkitem = workitem(700L, 1000L, 3);
-        existingWorkitem.setTitle("需求");
+        existingWorkitem.setTitle("Requirement");
         existingWorkitem.setContentMd("body");
-        ExternalComment comment = comment("124709999", "84189105", "原评论");
-        comment.setAuthor(ExternalPrincipalRef.user("320687", "外部用户"));
+        ExternalComment comment = comment("124709999", "84189105", "Original comment");
+        comment.setAuthor(ExternalPrincipalRef.user("320687", "External user"));
         comment.setSourceStatus("DELETED");
         comment.setUpdatedAt(new Date(3000L));
         ExternalCommentLinkDO existingCommentLink = new ExternalCommentLinkDO();
@@ -1216,7 +1216,7 @@ class AoneInboundSyncServiceTest {
         verify(provider).listComments(any(AoneOpenApiConfig.class), eq(List.of("84189105")));
 
         verify(commentDao).updateExternalContent(
-                100L, 88001L, 12001L, "（该外部评论已在来源平台删除）");
+                100L, 88001L, 12001L, "(This external comment has been deleted on the source platform)");
         verify(commentLinkDao).updateSourceMetadata(argThat(updated ->
                 updated.getId().equals(77L) && "DELETED".equals(updated.getSourceStatus())));
         verify(eventDao).insert(argThat(event ->
@@ -1243,8 +1243,8 @@ class AoneInboundSyncServiceTest {
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO workitemLink = link(hash(detail.getRawJson()));
-        ExternalComment comment = comment("124709999", "84189105", "原评论");
-        comment.setAuthor(ExternalPrincipalRef.user("440501", "煊童"));
+        ExternalComment comment = comment("124709999", "84189105", "Original comment");
+        comment.setAuthor(ExternalPrincipalRef.user("440501", "Xuantong"));
         comment.setUpdatedAt(new Date(3000L));
         comment.setSourceStatus("ACTIVE");
         ExternalCommentLinkDO existingCommentLink = new ExternalCommentLinkDO();
@@ -1271,7 +1271,7 @@ class AoneInboundSyncServiceTest {
         AoneSyncResult result = service.refreshIssueIds(binding, List.of("84189105"), 9L);
 
         assertEquals(1, result.getCommentsImported());
-        verify(commentDao).updateExternalContent(100L, 88001L, 12001L, "原评论");
+        verify(commentDao).updateExternalContent(100L, 88001L, 12001L, "Original comment");
         verify(commentLinkDao).updateSourceMetadata(existingCommentLink);
         verify(eventDao).insert(argThat(event ->
                 "EXTERNAL_COMMENT_AUTHOR_CHANGE".equals(event.getEventType())
@@ -1295,7 +1295,7 @@ class AoneInboundSyncServiceTest {
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO workitemLink = link(hash(detail.getRawJson()));
-        ExternalComment comment = comment("124709999", "84189105", "@Terraform-PD数字人 处理下");
+        ExternalComment comment = comment("124709999", "84189105", "@Terraform-PD Agent handle this");
 
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
         when(provider.getWorkitem(any(AoneOpenApiConfig.class), eq("84189105"))).thenReturn(detail);
@@ -1312,7 +1312,7 @@ class AoneInboundSyncServiceTest {
 
         assertEquals(1, result.getCommentsImported());
         verify(guidanceService).createForComment(
-                100L, 500L, 88001L, "@Terraform-PD数字人 处理下", null, 9L);
+                100L, 500L, 88001L, "@Terraform-PD Agent handle this", null, 9L);
     }
 
     @Test
@@ -1332,10 +1332,10 @@ class AoneInboundSyncServiceTest {
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO workitemLink = link(hash(detail.getRawJson()));
-        ExternalComment comment = comment("124709999", "84189105", "@Terraform-PD数字人 处理下");
+        ExternalComment comment = comment("124709999", "84189105", "@Terraform-PD Agent handle this");
 
         comment.setSourceStatus("DELETED");
-        ExternalComment selfComment = comment("self", "84189105", "@Terraform-PD数字人 回复");
+        ExternalComment selfComment = comment("self", "84189105", "@Terraform-PD Agent reply");
         selfComment.setAuthorStaffId(binding.getWritebackStaffId());
         when(secretCrypto.decrypt("ref")).thenReturn("secret");
         when(provider.getWorkitem(any(AoneOpenApiConfig.class), eq("84189105"))).thenReturn(detail);
@@ -1374,7 +1374,7 @@ class AoneInboundSyncServiceTest {
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO workitemLink = link(hash(detail.getRawJson()));
-        ExternalComment comment = comment("124709999", "84189105", "@Terraform-PD数字人 处理下");
+        ExternalComment comment = comment("124709999", "84189105", "@Terraform-PD Agent handle this");
 
         comment.setSourceStatus("ACTIVE");
 
@@ -1411,7 +1411,7 @@ class AoneInboundSyncServiceTest {
         verify(workitemDao, never()).updateStatus(any(), any(), any(), any(), any());
         verify(workitemDao, never()).updateTemplateAndStatus(any(), any(), any(), any(), any(), any());
         verify(guidanceService).createForComment(
-                100L, 500L, 88001L, "@Terraform-PD数字人 处理下", null, 9L);
+                100L, 500L, 88001L, "@Terraform-PD Agent handle this", null, 9L);
     }
 
     @Test
@@ -1432,7 +1432,7 @@ class AoneInboundSyncServiceTest {
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO workitemLink = link(hash(detail.getRawJson()));
-        ExternalComment comment = comment("126089476", "84189105", "本地写回的评论");
+        ExternalComment comment = comment("126089476", "84189105", "Locally written-back comment");
         comment.setUpdatedAt(new Date(1_786_000_456_000L));
         comment.setSourceStatus("ACTIVE");
         ExternalCommentLinkDO outboundLink = new ExternalCommentLinkDO();
@@ -1479,7 +1479,7 @@ class AoneInboundSyncServiceTest {
         ExternalProjectBindingDO binding = binding();
         ExternalWorkitemDetail detail = detail();
         ExternalWorkitemLinkDO workitemLink = link(hash(detail.getRawJson()));
-        ExternalComment comment = comment("126089476", "84189105", "本地写回的评论");
+        ExternalComment comment = comment("126089476", "84189105", "Locally written-back comment");
         comment.setUpdatedAt(new Date(1_786_000_456_000L));
         comment.setSourceStatus("ACTIVE");
         ExternalCommentLinkDO outboundLink = new ExternalCommentLinkDO();
@@ -1744,18 +1744,18 @@ class AoneInboundSyncServiceTest {
         detail.setExternalId("84189105");
         detail.setExternalProjectId("2161074");
         detail.setWorkType("REQ");
-        detail.setTitle("需求");
+        detail.setTitle("Requirement");
         detail.setContentMd("body");
         detail.setStatusId("100005");
-        detail.setStatusName("待处理");
-        detail.setRawJson("{\"id\":84189105,\"status\":\"待处理\"}");
+        detail.setStatusName("Pending");
+        detail.setRawJson("{\"id\":84189105,\"status\":\"Pending\"}");
         return detail;
     }
 
     private ExternalWorkitemDetail detail(String externalId) {
         ExternalWorkitemDetail detail = detail();
         detail.setExternalId(externalId);
-        detail.setRawJson("{\"id\":" + externalId + ",\"status\":\"待处理\"}");
+        detail.setRawJson("{\"id\":" + externalId + ",\"status\":\"Pending\"}");
         return detail;
     }
 
@@ -1795,7 +1795,7 @@ class AoneInboundSyncServiceTest {
         workitem.setTenantId(100L);
         workitem.setTemplateId(templateId);
         workitem.setStatusNodeId(statusNodeId);
-        workitem.setTitle("需求");
+        workitem.setTitle("Requirement");
         workitem.setContentMd("body");
         workitem.setVersion(version);
         return workitem;
@@ -1806,7 +1806,7 @@ class AoneInboundSyncServiceTest {
         template.setId(30L);
         template.setTenantId(100L);
         template.setWorkType("REQ");
-        template.setName("需求默认模板");
+        template.setName("Requirement default template");
         template.setIsDefault(1);
         return template;
     }
@@ -1815,7 +1815,7 @@ class AoneInboundSyncServiceTest {
         StatusNodeDO node = new StatusNodeDO();
         node.setId(31L);
         node.setTemplateId(30L);
-        node.setName("新建");
+        node.setName("New");
         node.setCategory("INIT");
         return node;
     }

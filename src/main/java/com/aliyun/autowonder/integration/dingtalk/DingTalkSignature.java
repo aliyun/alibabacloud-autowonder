@@ -9,7 +9,7 @@ public final class DingTalkSignature {
 
     private DingTalkSignature() {}
 
-    /** HmacSHA256(appSecret, timestamp) -> Base64。TODO(#阿里钉): 对齐真实 base string。 */
+    /** HmacSHA256(appSecret, timestamp) -> Base64. TODO(#DingTalk): align with the real base string. */
     public static String sign(String appSecret, String timestamp) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");

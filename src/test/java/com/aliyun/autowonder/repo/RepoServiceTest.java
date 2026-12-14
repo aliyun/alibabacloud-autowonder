@@ -188,8 +188,8 @@ class RepoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.create(req, 1L, 2L));
         assertEquals(ErrorCode.REPO_NAME_INVALID.getCode(), ex.getCode());
-        assertTrue(ex.getMessage().contains("单级目录名"), ex.getMessage());
-        assertTrue(ex.getMessage().contains("「api-tool-agent/terraform-provider-alicloud」"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("single directory segment"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("“api-tool-agent/terraform-provider-alicloud”"), ex.getMessage());
         assertTrue(ex.getMessage().contains("namespace/repo-name"), ex.getMessage());
         verify(repoDao, never()).insert(any());
     }
@@ -248,7 +248,7 @@ class RepoServiceTest {
             req.setName(bad);
 
             BizException ex = assertThrows(BizException.class, () -> service.update(1L, req, 1L, 2L));
-            assertEquals(ErrorCode.REPO_NAME_INVALID.getCode(), ex.getCode(), bad + " 应被拒绝");
+            assertEquals(ErrorCode.REPO_NAME_INVALID.getCode(), ex.getCode(), bad + " should be rejected");
         }
     }
 
@@ -280,12 +280,12 @@ class RepoServiceTest {
         repo.setVersion(0);
         when(repoDao.findById(1L)).thenReturn(repo);
         when(agentRepoPermDao.listActiveRefsByRepoId(1L, 1L))
-                .thenReturn(List.of(activeRef(40013L, "AW全栈开发", 90001L, 3, "ONLINE")));
+                .thenReturn(List.of(activeRef(40013L, "AW full-stack developer", 90001L, 3, "ONLINE")));
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(1L, 1L, 2L));
         assertEquals(ErrorCode.REPO_DELETE_IN_USE.getCode(), ex.getCode());
-        assertTrue(ex.getMessage().contains("AW全栈开发(#40013) 在线版本 v3"),
-                "错误信息必须指明有效引用来源，实际为: " + ex.getMessage());
+        assertTrue(ex.getMessage().contains("AW full-stack developer(#40013) online version v3"),
+                "The error message must identify the active reference source; actual: " + ex.getMessage());
         verify(repoDao, never()).softDelete(anyLong(), anyLong(), anyInt(), anyLong());
     }
 
@@ -297,11 +297,11 @@ class RepoServiceTest {
         repo.setVersion(0);
         when(repoDao.findById(1L)).thenReturn(repo);
         when(agentRepoPermDao.listActiveRefsByRepoId(1L, 1L))
-                .thenReturn(List.of(activeRef(40013L, "AW全栈开发", 90002L, 4, "EDITING")));
+                .thenReturn(List.of(activeRef(40013L, "AW full-stack developer", 90002L, 4, "EDITING")));
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(1L, 1L, 2L));
         assertEquals(ErrorCode.REPO_DELETE_IN_USE.getCode(), ex.getCode());
-        assertTrue(ex.getMessage().contains("编辑草稿 v4"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("editing draft v4"), ex.getMessage());
         verify(repoDao, never()).softDelete(anyLong(), anyLong(), anyInt(), anyLong());
     }
 
@@ -313,12 +313,12 @@ class RepoServiceTest {
         repo.setVersion(0);
         when(repoDao.findById(1L)).thenReturn(repo);
         when(agentRepoPermDao.listActiveRefsByRepoId(1L, 1L)).thenReturn(List.of(
-                activeRef(40013L, "AW全栈开发", 90001L, 3, "ONLINE"),
-                activeRef(40014L, "AW测试工程师", 90003L, 1, "EDITING")));
+                activeRef(40013L, "AW full-stack developer", 90001L, 3, "ONLINE"),
+                activeRef(40014L, "AW QA engineer", 90003L, 1, "EDITING")));
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(1L, 1L, 2L));
-        assertTrue(ex.getMessage().contains("AW全栈开发(#40013) 在线版本 v3"), ex.getMessage());
-        assertTrue(ex.getMessage().contains("AW测试工程师(#40014) 编辑草稿 v1"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("AW full-stack developer(#40013) online version v3"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("AW QA engineer(#40014) editing draft v1"), ex.getMessage());
         verify(repoDao, never()).softDelete(anyLong(), anyLong(), anyInt(), anyLong());
     }
 
@@ -335,9 +335,9 @@ class RepoServiceTest {
 
         BizException ex = assertThrows(BizException.class, () -> service.delete(1L, 1L, 2L));
         assertEquals(ErrorCode.REPO_DELETE_IN_USE.getCode(), ex.getCode());
-        assertTrue(ex.getMessage().contains("数字员工(#40013) 在线版本"), ex.getMessage());
-        assertTrue(ex.getMessage().contains("数字员工(#40014) 编辑草稿 v2"), ex.getMessage());
-        assertFalse(ex.getMessage().contains("在线版本 v"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("Agent(#40013) online version"), ex.getMessage());
+        assertTrue(ex.getMessage().contains("Agent(#40014) editing draft v2"), ex.getMessage());
+        assertFalse(ex.getMessage().contains("online version v"), ex.getMessage());
     }
 
     @Test
@@ -512,16 +512,16 @@ class RepoServiceTest {
         TestRepoConnectionRequest req = new TestRepoConnectionRequest();
         req.setUrl("git@github.com:workspace/repo.git");
         req.setDefaultBranch("main");
-        when(connectionTester.test(req)).thenReturn(RepoConnectionTestResult.ok("连接成功"));
+        when(connectionTester.test(req)).thenReturn(RepoConnectionTestResult.ok("Connection successful"));
 
         RepoConnectionTestResult result = service.testConnection(req);
 
         assertTrue(result.isSuccess());
-        assertEquals("连接成功", result.getMessage());
+        assertEquals("Connection successful", result.getMessage());
         verify(connectionTester).test(req);
     }
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"'a/b','仓库名称「a/b」必须是单级目录名（不含 / 或 \\ 等路径分隔符、也不能是 . 或 ..、绝对路径）。如填写的是 namespace/repo-name 形式的标识，请将完整标识填在 Git 仓库地址中，仓库名称只填单级目录名。','The repository name “a/b” must be a single directory segment, without path separators, ., .., or an absolute path. If it is a namespace/repo-name identifier, put the full identifier in the Git repository URL and use only one directory segment as the name.'", "'~raw','仓库名称不能以 ~ 或 % 开头','The repository name cannot start with ~ or %'", "'a\u0001b','仓库名称不能包含控制字符','The repository name cannot contain control characters'"})
+    @org.junit.jupiter.params.provider.CsvSource({"'a/b','The repository name “a/b” must be a single directory segment, without path separators, ., .., or an absolute path. If it is a namespace/repo-name identifier, put the full identifier in the Git repository URL and use only one directory segment as the name.','The repository name “a/b” must be a single directory segment, without path separators, ., .., or an absolute path. If it is a namespace/repo-name identifier, put the full identifier in the Git repository URL and use only one directory segment as the name.'", "'~raw','The repository name cannot start with ~ or %','The repository name cannot start with ~ or %'", "'a\u0001b','The repository name cannot contain control characters','The repository name cannot contain control characters'"})
     void nameIdentityProjectsWithoutChangingValidator(String name, String raw, String en) {
         var request = new CreateRepoRequest(); request.setName(name); request.setUrl("https://raw");
         var error = assertThrows(BizException.class, () -> service.create(request, 1L, 2L));
@@ -539,10 +539,10 @@ class RepoServiceTest {
         when(repoDao.findById(1L)).thenReturn(repo);
         when(agentRepoPermDao.listActiveRefsByRepoId(1L, 1L)).thenReturn(List.of(
             activeRef(9007199254740993L, " ", 11L, null, "ONLINE"),
-            activeRef(7L, "数字员工", 12L, 1000, "EDITING"),
+            activeRef(7L, "Agent", 12L, 1000, "EDITING"),
             activeRef(8L, "<b>raw</b>", 13L, null, "unknown")));
-        String raw = "仓库仍被数字员工引用,无法删除:数字员工(#9007199254740993) 在线版本；数字员工(#7) 编辑草稿 v1000；<b>raw</b>(#8) 编辑草稿。请先在对应版本解除该仓库权限,或发布解除后的新版本再删除仓库。";
-        String expected = language.equals("zh-CN") ? raw : "The repository is still referenced by Agents and cannot be deleted: Agent(#9007199254740993) online version; 数字员工(#7) editing draft v1000; <b>raw</b>(#8) editing draft. Remove the repository permission from the relevant version, or publish a new version without it before deleting the repository.";
+        String raw = "The repository is still referenced by Agents and cannot be deleted: Agent(#9007199254740993) online version; Agent(#7) editing draft v1000; <b>raw</b>(#8) editing draft. Remove the repository permission from the relevant version, or publish a new version without it before deleting the repository.";
+        String expected = raw;
         org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.forLanguageTag(language));
         com.aliyun.autowonder.context.AutoWonderContext.get().setCurrentWorkspaceId(1L);
         com.aliyun.autowonder.context.AutoWonderContext.get().setUserId(2L);

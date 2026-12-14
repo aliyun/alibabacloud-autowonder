@@ -23,15 +23,15 @@
         </if>
     </select>
 
-    <!-- 锁定读：与并发打标的 upsert 在 idx_tenant_category 范围锁上互斥，
-         使“删除分类前的引用检查”看到的是最新已提交数据，不留失效关联。
-         H2 不允许聚合查询带 FOR UPDATE，改为按 id 锁行，MySQL 语义等价 -->
+    <!-- Locking read: mutually exclusive with concurrent category-assignment upserts on the idx_tenant_category
+         range lock, so the "reference check before deleting a category" sees the latest committed data and leaves no stale associations.
+         H2 does not allow FOR UPDATE on aggregate queries, so rows are locked by id instead — semantically equivalent on MySQL -->
     <select id="listIdsByCategoryForUpdate" resultType="long">
         SELECT id FROM asset_category_ref
         WHERE tenant_id = #{tenantId} AND category_id = #{categoryId} AND is_deleted = 0 FOR UPDATE
     </select>
 
-    <!-- uk_tenant_asset 兜底并发写入；重复设置相同分类时 UPDATE 落在同一行，天然幂等 -->
+    <!-- uk_tenant_asset backstops concurrent writes; re-assigning the same category lands the UPDATE on the same row, naturally idempotent -->
     <insert id="upsert">
         INSERT INTO asset_category_ref (tenant_id, asset_type, asset_id, category_id, creator_id, is_deleted)
         VALUES (#{tenantId}, #{assetType}, #{assetId}, #{categoryId}, #{modifierId}, 0)
@@ -39,7 +39,7 @@
             category_id = #{categoryId}, modifier_id = #{modifierId}, is_deleted = 0, gmt_modified = CURRENT_TIMESTAMP(3)
     </insert>
 
-    <!-- 取消打标即物理删除：uk_tenant_asset 不留墓碑，重新打标可再次 upsert -->
+    <!-- Unassigning is a physical delete: uk_tenant_asset keeps no tombstone, so re-assigning can upsert again -->
     <delete id="deleteByAsset">
         DELETE FROM asset_category_ref
         WHERE tenant_id = #{tenantId} AND asset_type = #{assetType} AND asset_id = #{assetId}

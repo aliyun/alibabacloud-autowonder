@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
-/** 工单删除提交后再清理澄清附件；清理失败只留日志，不回滚已完成的工单删除。 */
+/** Clean up clarification attachments after the work item deletion commits; cleanup failures only log and never roll back the completed work item deletion. */
 @Component
 public class ClarificationAttachmentCleanupListener {
 

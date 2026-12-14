@@ -4,7 +4,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 发布清单中声明的模型族：按实时目录的标签与 ID 判定，避免把模型 ID 写死到业务提示词。
+ * A model family declared in the release manifest: matched by the live catalog's labels and IDs,
+ * so model IDs are never hard-coded into business prompts.
  */
 public record HarnessModelFamily(String name, List<String> labelContains, List<String> labelExcludes,
         List<String> idPrefixes, List<String> idPrefixExcludes, List<String> excludeIds) {

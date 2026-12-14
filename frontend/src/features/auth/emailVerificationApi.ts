@@ -31,7 +31,7 @@ export async function fetchEmailVerificationPolicy(): Promise<EmailVerificationP
   return resp.data;
 }
 
-/** 受限验证页必须显式携带受限凭证；普通流程沿用当前登录会话。 */
+/** The restricted verification page must explicitly carry the restricted credential; normal flows reuse the current login session. */
 function authConfig(authToken?: string | null) {
   return authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : undefined;
 }

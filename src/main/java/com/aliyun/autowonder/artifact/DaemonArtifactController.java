@@ -209,7 +209,8 @@ public class DaemonArtifactController {
                     relayTarget = debugLogService == null ? null
                             : debugLogService.relayTarget(auth.getTenantId(), dispatchId);
                 } catch (RuntimeException relayLookupFailure) {
-                    // best-effort：前置判定异常视同不接受，只 REJECT 该文件，不拖垮同批其他产物
+                    // best-effort: a lookup failure counts as not accepted; REJECT only this file
+                    // without dragging down the other artifacts in the same batch
                     log.warn("debug log relay lookup failed dispatchId={} path={}", dispatchId, path,
                             relayLookupFailure);
                     relayTarget = null;
@@ -220,7 +221,8 @@ public class DaemonArtifactController {
                             "DEBUG_LOG_DISABLED", null));
                     continue;
                 }
-                // key 重排：中转产物与直传签发落在完全相同的 canonical objectKey（设计文档 §4.6）
+                // Key rearrangement: relayed artifacts and direct-upload issuance land on exactly
+                // the same canonical objectKey (design doc §4.6)
                 storageKey = relayTarget.objectKey();
             }
             StoredObject so;
@@ -300,7 +302,8 @@ public class DaemonArtifactController {
                             relayTarget.objectKey(), relayTarget.runNo(), so.getSize(),
                             metadataEntry(metadata, i));
                 } catch (RuntimeException relayRecordFailure) {
-                    // best-effort：登记失败不影响 ACCEPTED 回执，行由对账任务/TASK_RESULT 收尾
+                    // best-effort: a registration failure does not affect the ACCEPTED receipt;
+                    // the row is finalized by the reconciliation task / TASK_RESULT
                     log.warn("debug log relay record failed dispatchId={} key={}",
                             dispatchId, storageKey, relayRecordFailure);
                 }
@@ -424,7 +427,7 @@ public class DaemonArtifactController {
                 || logicalPath.contains("/observability/"));
     }
 
-    /** 中转 debug 文件固定为 debug/{roleCode}-{dispatchId}.log.gz（协议契约），只认 logical 前缀。 */
+    /** Relayed debug files are fixed at debug/{roleCode}-{dispatchId}.log.gz (protocol contract); only the logical prefix is recognized. */
     static boolean isDebugLog(String logicalPath) {
         return logicalPath != null && logicalPath.startsWith("debug/");
     }

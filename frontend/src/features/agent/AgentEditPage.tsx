@@ -244,7 +244,7 @@ export function AgentEditPage() {
   // Reference data — backend returns raw arrays; API types say PageResult but runtime is T[]
   const { data: reposRaw } = useQuery({ queryKey: ['repos', 1, 100], queryFn: () => listRepos({ page: 1, size: 100 }) });
   const { data: skillsRaw } = useQuery({ queryKey: ['skills', 1, 100], queryFn: () => listSkills({ page: 1, size: 100 }) });
-  // 与创建页共用全量流程选项，避免只能看到前 100 条而在编辑时丢失已有绑定。
+  // Share the full workflow options with the create page, so editing does not lose existing bindings when only the first 100 items would be visible.
   const sdlcOptions = useAgentSdlcOptions();
   // Safe extract: handle both PageResult and raw array
   const reposList = useMemo(() => extractList(reposRaw), [reposRaw]);
@@ -324,7 +324,7 @@ export function AgentEditPage() {
       const skill = skillsList.find((item) => item.id === skillRef.skillId);
       return {
         skillId: skillRef.skillId,
-        // 本地技能列表只取第一页，优先用服务端解析出的名称，避免已绑定能力退化成 #id
+        // The local skill list only fetches the first page; prefer the server-resolved name so bound capabilities do not degrade to #id
         skillName: skillRef.skillName || skill?.name || `#${skillRef.skillId}`,
         type: skill?.type || 'SKILL',
         version: skill?.version,

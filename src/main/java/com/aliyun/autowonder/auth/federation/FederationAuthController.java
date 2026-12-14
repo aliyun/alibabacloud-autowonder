@@ -26,9 +26,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 联合登录入口（/api/auth/sso/** 属于无需登录的白名单）：登录页动态入口、跳转 IdP、
- * 协议回调落点、一次性票据换会话与首次绑定。浏览器导航类接口统一 302 回前端完成页，
- * 失败只带 35xxx 错误码，断言细节只进服务端日志。
+ * Federation login entry (/api/auth/sso/** is on the no-login-required whitelist): dynamic entries on the
+ * login page, redirect to the IdP, protocol callback landing, one-time ticket exchange for a session, and
+ * first-time binding. Browser-navigation endpoints uniformly 302 back to the frontend completion page;
+ * failures carry only a 35xxx error code, and assertion details go to server logs only.
  */
 @RestController
 @RequestMapping("/api/auth/sso")
@@ -55,7 +56,7 @@ public class FederationAuthController {
         return Result.ok(registryService.listLoginProviders());
     }
 
-    /** 登录页公开配置：只给注册开关与默认连接 ID，供自动发起和注册入口控制。 */
+    /** Public config for the login page: only the registration switch and the default connection ID, used for auto-start and registration entry control. */
     @GetMapping("/config")
     public Result<SsoLoginConfigVO> loginConfig() {
         SsoLoginConfigVO config = new SsoLoginConfigVO();
@@ -77,7 +78,7 @@ public class FederationAuthController {
         }
     }
 
-    /** SAML 的 HTTP-POST 绑定：IdP 以表单 POST 回传 SAMLResponse。 */
+    /** SAML HTTP-POST binding: the IdP posts the SAMLResponse back as a form POST. */
     @PostMapping("/{providerId}/acs")
     public ResponseEntity<Void> assertionConsumerService(@PathVariable("providerId") Long providerId,
                                                          @RequestParam Map<String, String> parameters) {
@@ -91,7 +92,7 @@ public class FederationAuthController {
         return callback(providerId, callbackParameters);
     }
 
-    /** OIDC 授权码回调：浏览器以 GET 携带 code 与 state 回到这里。 */
+    /** OIDC authorization code callback: the browser returns here via GET carrying code and state. */
     @GetMapping("/{providerId}/callback")
     public ResponseEntity<Void> oidcCallback(@PathVariable("providerId") Long providerId,
                                              @RequestParam Map<String, String> parameters) {

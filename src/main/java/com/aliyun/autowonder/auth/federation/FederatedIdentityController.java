@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 个人设置页的企业身份管理。跨 IdP 绑定只允许从这里发起（需要已登录的 AW 会话），
- * 与登录入口共用同一套 IdP 校验。
+ * Enterprise identity management on the personal settings page. Cross-IdP binding may only be started
+ * from here (requires a signed-in AW session) and shares the same IdP validation as the login entry.
  */
 @RestController
 @RequestMapping("/api/users/me/federated-identities")

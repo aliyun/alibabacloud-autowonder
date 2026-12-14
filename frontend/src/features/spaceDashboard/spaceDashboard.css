@@ -199,7 +199,7 @@
   margin-top: 2px;
 }
 
-/* 排行行：名称 | 等比条形 | 数值，整行可点下钻。条形长度按本卡最大值缩放。 */
+/* Rank row: name | proportional bar | value; the whole row is clickable for drill-down. Bar lengths scale to this card's maximum. */
 .space-dashboard-rank-row {
   display: grid;
   grid-template-columns: minmax(0, 9em) minmax(0, 1fr) max-content;
@@ -272,7 +272,7 @@
   font-size: 12px;
 }
 
-/* 原型 09 .sd-work-types：fieldset + 原生 checkbox（14px、accent 主色）+ 12px 标签。 */
+/* Prototype 09 .sd-work-types: fieldset + native checkboxes (14px, accent primary color) + 12px labels. */
 .space-dashboard-work-types {
   display: inline-flex;
   align-items: center;
@@ -327,9 +327,9 @@
 }
 
 @media (max-width: 820px) {
-  /* 保留日历弹层的视口边界：内部横向滚动，不让整个弹层左溢。
-     antd 在右缘触发器上会把弹层右对齐，自然宽度超出视口时左边缘会被推成负值，
-     因此直接贴视口左缘。 */
+  /* Keep the calendar popup within the viewport bounds: scroll horizontally inside instead of letting the whole popup overflow left.
+     antd right-aligns the popup on right-edge triggers; when its natural width exceeds the viewport the left edge would be pushed negative,
+     so pin it to the viewport's left edge instead. */
   .space-dashboard-date-popup {
     left: 0 !important;
     max-width: calc(100vw - 32px);

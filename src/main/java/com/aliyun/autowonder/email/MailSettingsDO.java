@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 平台邮件发送配置（全局单行表 platform_mail_settings）。 */
+/** Platform mail delivery settings (global single-row table platform_mail_settings). */
 @Getter
 @Setter
 public class MailSettingsDO {

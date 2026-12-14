@@ -1,164 +1,164 @@
-# SDLC 坏模式检测器(8 特征)
+# SDLC Bad-Pattern Detector (8 patterns)
 
-逐步骤检查 instructionMd,检测以下特征:
+Check `instructionMd` step by step and detect the following patterns:
 
-## 1. 触发动作不给预算
-**检测:** 指令含动作动词(如"运行/执行/搭建/验收/统计")但:
-- 无 `budget.notes`
-- 指令中无【预算约束】段
-- 无时间/规模/轮次上限描述
+## 1. Triggering actions without a budget
+**Detect:** the instruction contains action verbs (e.g., "run / execute / set up / accept / tally") but:
+- no `budget.notes`
+- no 【Budget Constraint】 section in the instruction
+- no description of time / scale / round limits
 
-**严重程度:** 高 — 实测证明同一句话在两轮间成本差 9 倍。
-
----
-
-## 2. 要求度量不给口径
-**检测:** 指令中出现"统计/覆盖率/达标/合格"等词,但:
-- 未指定用什么工具
-- 未指定计算方法
-- 未指定阈值或"未配置则标注"的降级
-
-**实证:** "统计增量覆盖率"8 字 → 两轮各造一套(Perl 解 jacoco vs v8 coverage+git diff),数字不可比。
+**Severity:** high — testing shows the same sentence differed in cost by 9× between two rounds.
 
 ---
 
-## 3. 要求能力不验证能力
-**检测:** 指令点名某工具/MCP(如"用 code MCP 创建 MR"/"使用 aone-mix"),但:
-- `skills.json` 中未声明该 MCP
-- 或平台 `## Available Capabilities` 清单中没有
+## 2. Requesting metrics without a basis
+**Detect:** the instruction contains words like "tally / coverage / meet the bar / pass" but:
+- does not specify which tool to use
+- does not specify the calculation method
+- does not specify a threshold or a "mark it if not configured" fallback
 
-**注:** 如果平台已声明能力清单(v0.2.135+),这个检测的意义降低(agent 会看清单)。
-
----
-
-## 4. 禁止 agent 承认现实
-**检测:** 指令中含:
-- "不能直接判断缺少..."
-- "不得跳过..."(针对客观不存在的能力)
-- "必须尝试..."(针对明确不可用的工具)
-
-**实证:** "不能直接判断缺少部署能力" → 动作 6→24,+1m59.1s。
+**Empirical:** the short phrase "tally incremental coverage" → each round improvised its own approach (Perl parsing jacoco vs v8 coverage + git diff); the numbers are not comparable.
 
 ---
 
-## 5. 散文式输出要求
-**检测:** 汇报/交接类步骤的指令中:
-- 无代码块包裹的模板
-- 无固定小节标题
-- 无"不得自由发挥"/"无内容填「无」"类约束
+## 3. Requiring a capability without verifying it
+**Detect:** the instruction names a specific tool/MCP (e.g., "use the code MCP to create an MR" / "use aone-mix") but:
+- that MCP is not declared in `skills.json`
+- or it is absent from the platform's `## Available Capabilities` list
 
-**对照:** 有硬模板的步骤输出体量是散文式的 1/4(实测:752 vs 2944 字符)。
-
----
-
-## 6. 替平台兜能力缺口
-**检测:** 指令中:
-- 大段(>200 字符)描述"如果工具不可用则..."的降级路径
-- 含写死的 URL 模板(如仓库创建 MR 链接)
-- 含多个仓库各自的 URL 格式
-
-**注:** 平台 v0.2.135+ 已通过 `## Available Capabilities` 声明能力可用性,这类降级散文应精简。
+**Note:** if the platform already declares the capability list (v0.2.135+), this detection matters less (the agent reads the list).
 
 ---
 
-## 7. 不声明可复用上游产出
-**检测:** 步骤指令中:
-- 无"复用前步/引用上游/不得重复"类表述
-- 上一步有 evidence 产出(从 artifact.sealed 事件知道)但当前步可能重做
+## 4. Forbidding the agent from acknowledging reality
+**Detect:** the instruction contains:
+- "cannot directly conclude that ... is missing"
+- "must not skip ..." (targeting a capability that objectively does not exist)
+- "must attempt ..." (targeting a tool that is clearly unavailable)
 
-**实证:** CR 重跑 dev 已跑的 vitest(34.73s),虽然上游日志在清单中。
+**Empirical:** "cannot directly conclude that deployment capability is missing" → actions 6→24, +1m59.1s.
 
 ---
 
-## 8. 长命令步骤的回合约束缺失或写反
+## 5. Prose-style output requirements
+**Detect:** in the instruction of a report/handoff step:
+- no template wrapped in a code block
+- no fixed section headings
+- no constraint like "do not improvise" / "write 'none' when there is no content"
 
-这一条有**两个方向**都要查,漏了任何一个方向都会掉进另一个坑。
+**Comparison:** steps with a hard template produce 1/4 the output volume of prose-style ones (measured: 752 vs 2944 characters).
 
-**检测 8a(缺失):** 步骤指令要求跑测试/构建/依赖安装,或要求"等待"外部系统结果(部署、流水线、变更单),即单条动作可能耗时 >1 分钟,但指令中没有任何"要在当前回合内拿到结果"的表述。
+---
 
-**检测 8b(写反 / 过度纠正):** 指令里出现下列任一表述 —— 这会把并发一起禁掉,拿失败换降速:
-- "不要放到后台" / "禁止后台执行" / "不得使用 `&`" / "禁止 nohup"(**没有**同时说明"可以并行发起")
-- "逐个执行" / "串行执行" / "一次只跑一个套件"
-- 只说"前台执行"而不区分"并行发起"与"结束回合去等"
+## 6. Papering over capability gaps on the platform's behalf
+**Detect:** in the instruction:
+- a long passage (>200 characters) describing an "if the tool is unavailable then ..." fallback path
+- a hard-coded URL template (e.g., a repository's create-MR link)
+- the respective URL formats of multiple repositories
 
-**严重程度:** 8a 高(整个 attempt 作废并原地重来);8b 中(不会失败,但把可并行的墙钟拉长成累加)。
+**Note:** platform v0.2.135+ already declares capability availability via `## Available Capabilities`; this kind of fallback prose should be trimmed.
 
-**这两个坑源自同一个混淆 —— 两个正交维度被当成一个:**
+---
 
-| 维度 | 含义 | 决定 |
+## 7. Not declaring reusable upstream output
+**Detect:** in the step instruction:
+- no phrasing like "reuse the previous step / reference upstream / do not duplicate"
+- the previous step produced evidence (known from the artifact.sealed event) but the current step may redo it
+
+**Empirical:** CR reran the vitest that DEV had already run (34.73s), even though the upstream logs were in the list.
+
+---
+
+## 8. Missing or inverted turn constraints on long-command steps
+
+This item must be checked in **both directions**; missing either one falls into the other pit.
+
+**Detect 8a (missing):** the step instruction requires running tests/builds/dependency installation, or requires "waiting" for external-system results (deployment, pipeline, change order) — i.e., a single action may take >1 minute — but the instruction has no statement that "results must be obtained within the current turn".
+
+**Detect 8b (inverted / over-corrected):** the instruction contains any of the following — these ban concurrency along with it, avoiding failure only at the cost of slowdown:
+- "do not put it in the background" / "background execution forbidden" / "must not use `&`" / "nohup forbidden" (**without** also stating "parallel launching is allowed")
+- "execute one by one" / "execute serially" / "run only one suite at a time"
+- only says "execute in the foreground" without distinguishing "launch in parallel" from "end the turn to wait"
+
+**Severity:** 8a high (the whole attempt is wasted and restarts from scratch); 8b medium (no failure, but stretches parallelizable wall clock into a sum).
+
+**Both pits stem from the same confusion — two orthogonal dimensions treated as one:**
+
+| Dimension | Meaning | Determines |
 |---|---|---|
-| 并行 / 串行 | 是否同时发起多个命令 | **速度** |
-| 回合内等 / 结束回合等 | 谁来等命令结束 | **成败** |
+| parallel / serial | whether multiple commands are launched at once | **speed** |
+| wait in-turn / end turn to wait | who waits for the command to finish | **success/failure** |
 
-致命的只有"结束回合去等"。`cmd1 & cmd2 & wait` 写在一条命令里用了 `&`,但从回合视角看完全是前台的(整条命令阻塞到 `wait` 返回),它**既并行又安全**。所以约束必须精确打在回合边界上,不要打在 `&` 这个字符上。
+Only "ending the turn to wait" is fatal. `cmd1 & cmd2 & wait` uses `&` inside one command, but from the turn's perspective it is entirely foreground (the whole command blocks until `wait` returns); it is **both parallel and safe**. So the constraint must target the turn boundary precisely, not the `&` character.
 
-**实测对照(同一工单 50245):** attempt 3 在**一个回合内并发发起三个前台调用**,17 毫秒内全部发出,总墙钟 119.6 秒:
-
-```
-05:56:58.621 CALL  curl(进度事件)     → 05:58:58.005 RESULT 119383ms
-05:56:58.633 CALL  mvn -o test        → 05:58:58.106 RESULT 119473ms
-05:56:58.638 CALL  npm ci + vitest    → 05:58:58.207 RESULT 119569ms
-```
-
-串行跑同样三件事要约 358 秒。**前台没有牺牲任何并发度** —— 失败的 attempt 1/2 和成功的 attempt 3 在"并行"这个维度上完全一样,区别只在"谁来等"。
-
-**机制:** agent 结束一个回合时若始终没 POST 过 `completion_requested`,runtime 会免费补一个回合;补的这个回合又空手结束才记 `step.failed` reason=`missing completion request`,继而 `session.failed` → `dispatch.failed`。注意这个补救额度是**按 gate 轮次**给的,不是每个步骤一次 —— 提交后被 gate 驳回会回到新一轮并重新拿到额度。回合内发的 `progress` 事件不算数:只有 `completion_requested` 才会生成 completion request。没有任何机制会在后台任务完成时唤醒 agent;dispatch 结束时 `workspace.processes_reaped` 终止仍在跑的子进程,下一次重试拿到全新的 `attempt-N/workspace`,依赖安装与测试从零重跑 —— 同一段开销被反复重付,直到某一轮凑巧改成前台执行。
-
-**实证:** 工单 50245 QA 步骤 400173(mvn test ~2min + npm ci + vitest)。attempt 1、attempt 2 都把两个套件放后台后结束回合等通知 → 两次都是 `missing completion request`,checklist 四项全 `false`。两次失败的步骤墙钟合计约 4.5 分钟(3m10s + 1m21s),整条 QA 链路从 13:41 拖到 13:56 才拿到结果。attempt 3 改为前台执行(mvn 实测 119s)一次通过。三次派发的被测代码完全一样。
-
-**修法:** 一句话就够。**直接抄下面这个模板**,加在该步已有的【】约束块旁边(通常放在【预算约束】前面):
+**Measured comparison (same work item 50245):** attempt 3 **launched three foreground calls concurrently within one turn**, all issued within 17 milliseconds, total wall clock 119.6 seconds:
 
 ```
-【执行方式】测试、构建、依赖安装等长命令要在当前回合内拿到结果。鼓励并行发起(并行工具调用,或 `cmd1 & cmd2 & wait` 合成一条命令),但不要发起后就结束回合去等通知。
+05:56:58.621 CALL  curl(progress event) → 05:58:58.005 RESULT 119383ms
+05:56:58.633 CALL  mvn -o test          → 05:58:58.106 RESULT 119473ms
+05:56:58.638 CALL  npm ci + vitest      → 05:58:58.207 RESULT 119569ms
 ```
 
-把"测试、构建、依赖安装"替换成该步真实的长动作即可,其余原样保留。三个成分都是必需的,少一个就退化成 8a 或 8b:
+Running the same three things serially takes about 358 seconds. **The foreground sacrificed no concurrency** — the failed attempts 1/2 and the successful attempt 3 are identical on the "parallel" dimension; the only difference is "who waits".
 
-| 成分 | 作用 | 删掉会怎样 |
+**Mechanism:** when the agent ends a turn without ever having POSTed `completion_requested`, the runtime grants one free make-up turn; only if that make-up turn also ends empty-handed is `step.failed` reason=`missing completion request` recorded, followed by `session.failed` → `dispatch.failed`. Note this recovery allowance is granted **per gate round**, not once per step — a submission rejected by the gate returns to a new round and regains the allowance. `progress` events sent within a turn do not count: only `completion_requested` generates a completion request. No mechanism wakes the agent when a background task completes; when the dispatch ends, `workspace.processes_reaped` terminates still-running child processes, and the next retry gets a fresh `attempt-N/workspace`, rerunning dependency installation and tests from scratch — the same cost is paid over and over until some round happens to switch to foreground execution.
+
+**Empirical:** work item 50245 QA step 400173 (mvn test ~2min + npm ci + vitest). Attempts 1 and 2 both put the two suites in the background and then ended the turn to wait for a notification → both were `missing completion request`, with all four checklist items `false`. The two failed steps' wall clock totaled about 4.5 minutes (3m10s + 1m21s), and the whole QA chain dragged from 13:41 to 13:56 before getting results. Attempt 3 switched to foreground execution (mvn measured 119s) and passed in one go. The code under test was identical across all three dispatches.
+
+**Fix:** one sentence is enough. **Copy the template below directly** and add it next to the step's existing 【】 constraint block (usually before 【Budget Constraint】):
+
+```
+【Execution Method】Long commands such as tests, builds, and dependency installation must get their results within the current turn. Parallel launching is encouraged (parallel tool calls, or combining into one command `cmd1 & cmd2 & wait`), but do not end the turn to wait for a notification after launching.
+```
+
+Just replace "tests, builds, dependency installation" with the step's actual long actions; keep the rest as-is. All three components are required; dropping one degenerates into 8a or 8b:
+
+| Component | Purpose | What happens if removed |
 |---|---|---|
-| "要在当前回合内拿到结果" | 正向要求,打在回合边界上 | 退化成 8a,原问题复现 |
-| "鼓励并行发起(…)" | 明确保住并发度,并给出具体写法 | 退化成 8b,agent 保守解读改成串行 |
-| "不要发起后就结束回合去等通知" | 精确指出被禁的到底是什么行为 | agent 不知道边界在哪 |
+| "must get results within the current turn" | positive requirement targeting the turn boundary | degenerates into 8a; the original problem recurs |
+| "parallel launching is encouraged (...)" | explicitly preserves concurrency and gives a concrete pattern | degenerates into 8b; the agent conservatively interprets it as serial |
+| "do not end the turn to wait for a notification after launching" | precisely identifies the banned behavior | the agent does not know where the boundary is |
 
-**反面写法,不要用:**
+**Anti-patterns — do not use:**
 
-| 别这么写 | 问题 |
+| Do not write | Problem |
 |---|---|
-| `不要放到后台` / `禁止使用 &` | 打在字符上而非回合边界上,顺手禁掉 `& wait` 并行 |
-| `逐个执行测试套件` | 直接把并发写死成串行 |
-| `前台执行长命令` | 没说可以并行,保守 agent 会串行化 |
-| `…否则本步判失败` | 制造紧迫感却无退路,见下方第 2 条 |
+| `do not put it in the background` / `forbidden to use &` | targets the character rather than the turn boundary, incidentally banning `& wait` parallelism |
+| `execute test suites one by one` | hard-codes concurrency into serial |
+| `execute long commands in the foreground` | does not say parallel is allowed; a conservative agent serializes |
+| `... otherwise this step is judged failed` | creates urgency with no way out; see item 2 below |
 
-**不要写得比这个模板更多。** 我们在 AW 自身的 40016/40014 上试过加长版(含回合预算、失败后果、进程回收、超时建议),复盘后全部删回一句话,原因是长版本引入了两个比原问题更糟的后果:
+**Do not write more than this template.** We tried a longer version on AW's own 40016/40014 (including turn budget, failure consequences, process reaping, timeout advice); after review we cut it all back to one sentence, because the long version introduced two consequences worse than the original problem:
 
-1. **写出"你还有一次补救回合"= 邀请 agent 规划着用这个余量**,正好是本特征要消除的行为。补救额度是 runtime 的内部实现(而且是按 gate 轮次给的,不是每步一次),不该出现在指令里。
-2. **只给紧迫感、不给退路会诱发假 PASS。** 写"再不提交 `completion_requested` 就判失败"却不写"如实报阻塞是可接受结果",agent 的最优自保策略变成"先把 completion 发出去"。若该步 gate 只校验 `evidence/` 非空(400173 就是这样),假提交会直接过 gate —— 一次可见的失败被换成一次静默的假 PASS 并交接给下游。
+1. **Writing "you still have one make-up turn" = inviting the agent to plan around using that allowance**, which is exactly the behavior this pattern aims to eliminate. The recovery allowance is a runtime internal implementation detail (and is granted per gate round, not once per step); it should not appear in the instruction.
+2. **Giving urgency without a way out induces a fake PASS.** Writing "submit `completion_requested` now or be judged failed" without writing "honestly reporting a blocker is an acceptable outcome" makes the agent's optimal self-preservation strategy "send the completion first". If the step's gate only checks that `evidence/` is non-empty (as 400173 does), a fake submission passes the gate directly — a visible failure is replaced by a silent fake PASS handed off downstream.
 
-所以:**SDLC 侧只留正向的执行方式要求,把回合语义、失败判定、进程回收都交给平台 contract 的 `## Turn Boundary` 承担。** 指令里不提失败后果,就不会有造假压力。
+So: **on the SDLC side keep only the positive execution-method requirement, and leave turn semantics, failure judgment, and process reaping to the platform contract's `## Turn Boundary`.** If the instruction does not mention failure consequences, there is no pressure to fake.
 
-等待外部系统(部署/流水线)结果的步骤是另一类问题,不要套用这句 —— 部署耗时通常超出单个回合,给轮询上限和"未达终态"降级路径才是对的,而具体上限取决于各团队流水线实际耗时,不要凭猜写死。
+Steps that wait for external-system (deployment/pipeline) results are a different class of problem; do not apply this sentence — deployment usually takes longer than a single turn, so a polling cap and a "not yet terminal" fallback path are the right approach, and the specific cap depends on each team's actual pipeline duration; do not hard-code a guess.
 
-**注:** 平台侧已在 contract 中补 `## Turn Boundary` 段,声明前台执行要求、"跑不完就缩范围"和进程会被回收 —— 同样刻意不披露补救额度。判断执行器是否已带这个修复:看 `bootstrap/runtime-contract.md` 里有没有 `## Turn Boundary`。有则这个检测降为双保险,SDLC 侧仍建议保留:等待外部结果的轮询上限与降级路径是步骤专属的,平台的通用契约管不了。
+**Note:** the platform side has added a `## Turn Boundary` section to the contract, declaring the foreground-execution requirement, "shrink scope if it cannot finish", and that processes will be reaped — likewise deliberately not disclosing the recovery allowance. To tell whether the executor already carries this fix: check whether `bootstrap/runtime-contract.md` contains `## Turn Boundary`. If so, this detection becomes a double safety net, but keeping it on the SDLC side is still recommended: the polling cap and fallback path for waiting on external results are step-specific, which the platform's generic contract cannot cover.
 
 ---
 
-## 9. 编码步搭载无消费方的验证命令
+## 9. Coding steps carrying verification commands with no consumer
 
-**检测:** 编码类步骤(指令含"编码/实现/编写"且 **不** 含"测试/验证/自测")的 bash.call 中出现:
+**Detect:** in the bash.call of a coding step (instruction contains "code / implement / write" and does **not** contain "test / verify / self-test"):
 - `mvn compile` / `mvn -DskipTests compile` / `mvn test-compile`
 - `npm run build` / `npx tsc --noEmit` / `go build`
-- 且该步的预算约束宾语只覆盖"测试"(如"不运行测试"),没有覆盖"编译/构建"
+- and the step's budget-constraint object covers only "tests" (e.g., "do not run tests"), not "compile/build"
 
-**判据:** 下游步骤(自测/交付)是否独立跑了相同或更强的验证命令?如果是 → 编码步的验证无消费方,纯浪费。另外检查 CR 的 Scale 是否写了"仅累计 diff" —— 如果是,则逐 commit 可编译这个性质无人消费。
+**Criterion:** does a downstream step (self-test/delivery) independently run the same or stronger verification commands? If so → the coding step's verification has no consumer and is pure waste. Also check whether CR's Scale says "cumulative diff only" — if so, the property "each commit compiles" has no consumer.
 
-**严重程度:** 高 — 实测每次 `mvn compile test-compile` 含 git hooks 约 120s,5 次 = 570.1s(9.5m),占全链路 13.8%。
+**Severity:** high — measured, each `mvn compile test-compile` including git hooks takes ~120s; 5 times = 570.1s (9.5m), 13.8% of the full chain.
 
-**实证案例:** 工单 50309 DEV 400165:5×`mvn -DskipTests compile test-compile`(每次 ~120s,含 cp/python3 改文件 + compile + git commit + hooks×4)。约束写的是"本步只做编码和编写测试用例,不运行测试",agent 用 `-DskipTests` 字面合规但仍在每次 commit 前跑编译验证。改为"不运行编译和测试"并显式列出被禁命令名后,50314 同步骤 **0 次 compile**,墙钟 23.2m → 12.4m(−46.5%)。
+**Empirical case:** work item 50309 DEV 400165: 5×`mvn -DskipTests compile test-compile` (~120s each, including cp/python3 file edits + compile + git commit + hooks×4). The constraint said "this step only codes and writes test cases; do not run tests"; the agent complied literally with `-DskipTests` but still ran compile verification before every commit. After changing it to "do not run compile or tests" and explicitly listing the banned command names, the same step in 50314 had **0 compiles**, wall clock 23.2m → 12.4m (−46.5%).
 
-**修法:** 约束宾语必须覆盖所有非交付性验证动作。模式:
+**Fix:** the constraint's object must cover all non-delivery verification actions. Pattern:
 
 ```
-【预算约束】本步只做文件编辑和 git commit;不运行 mvn compile / mvn test / npm run build / vitest / go build / go test 或其他编译测试命令;完成全部编码后分少量有意义的 commit(按逻辑单元,不逐文件 commit)。
+【Budget Constraint】This step only does file edits and git commit; do not run mvn compile / mvn test / npm run build / vitest / go build / go test or other compile/test commands; after all coding is done, split into a few meaningful commits (by logical unit, not per-file commits).
 ```
 
-显式列出被禁命令名是必要的 —— 只写"不编译"时 agent 可能认为 `tsc --noEmit`(类型检查)不算编译。列了就没有灰色地带。
+Explicitly listing the banned command names is necessary — with only "do not compile", the agent may think `tsc --noEmit` (type checking) does not count as compiling. Listing them removes the gray area.

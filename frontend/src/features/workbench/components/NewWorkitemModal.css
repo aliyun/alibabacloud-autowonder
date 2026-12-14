@@ -1,5 +1,5 @@
-/* 新建工单弹窗（工作台 / 工单列表共用）：chrome 对齐原型 36。
-   样式随组件加载，不依赖入口页是否引入 workbench.css。 */
+/* New work item modal (shared by workbench / work item list): chrome aligned with prototype 36.
+   Styles load with the component and do not depend on whether the entry page imports workbench.css. */
 .aw-create-modal .ant-modal-content { padding: 0; }
 .aw-create-modal .ant-modal-header { padding: 14px 20px; margin-bottom: 0; border-bottom: 1px solid var(--aw-border); }
 .aw-create-modal .ant-modal-body { padding: 16px 20px; }

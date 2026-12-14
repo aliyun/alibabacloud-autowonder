@@ -133,7 +133,7 @@ public class DingTalkChannelSink implements ConversationChannelSink {
                 throw new ImDeliveryTargetChangedException(invalid);
             }
         } else if (isShared(binding)) {
-            throw new ImDeliveryTargetChangedException("共享群聊绑定缺少路由快照，未投递");
+            throw new ImDeliveryTargetChangedException("Shared group-chat binding is missing a route snapshot; not delivered");
         }
         boolean shared = snapshot != null && snapshot.shared();
         String mention = mentionFor(ctx);
@@ -258,7 +258,7 @@ public class DingTalkChannelSink implements ConversationChannelSink {
         ImRouteSnapshot snapshot = json == null ? null
                 : ImRouteSnapshot.parse(json, ctx.getRouteSnapshot());
         if (snapshot == null) {
-            throw new ImDeliveryTargetChangedException("钉钉路由快照无效，未投递");
+            throw new ImDeliveryTargetChangedException("Invalid DingTalk route snapshot; not delivered");
         }
         return snapshot;
     }
@@ -267,63 +267,63 @@ public class DingTalkChannelSink implements ConversationChannelSink {
             DingtalkRobotBindingDO binding, ImRouteSnapshot snapshot,
             PlatformImChannelConfigDO sharedConfig) {
         if (!Objects.equals(binding.getId(), snapshot.bindingId())) {
-            return "钉钉绑定已变更";
+            return "DingTalk binding has changed";
         }
         if (!Objects.equals(binding.getTenantId(), snapshot.tenantId())
                 || !Objects.equals(binding.getTenantId(), conv.getTenantId())) {
-            return "钉钉绑定空间已变更";
+            return "DingTalk binding workspace has changed";
         }
         if (!Objects.equals(binding.getAgentId(), snapshot.agentId())
                 || !Objects.equals(binding.getAgentId(), conv.getAgentId())) {
-            return "钉钉绑定数字人已变更";
+            return "DingTalk binding agent has changed";
         }
         if (!STATUS_ENABLED.equals(binding.getStatus())) {
-            return "钉钉绑定已停用";
+            return "DingTalk binding has been disabled";
         }
         if (routeVersion(binding) != snapshot.bindingRouteVersion()) {
-            return "钉钉绑定路由已变更";
+            return "DingTalk binding route has changed";
         }
         if (snapshot.shared()) {
             if (!MODE_SHARED.equals(binding.getBindingMode())) {
-                return "钉钉绑定模式已变更";
+                return "DingTalk binding mode has changed";
             }
             if (!Objects.equals(binding.getPlatformConfigId(), snapshot.platformConfigId())) {
-                return "共享群聊配置已变更";
+                return "Shared group-chat configuration has changed";
             }
             if (!Objects.equals(binding.getGroupId(), snapshot.groupId())) {
-                return "共享群聊目标群已变更";
+                return "Shared group-chat target group has changed";
             }
             return configInvalid(snapshot, sharedConfig);
         }
         if (MODE_SHARED.equals(binding.getBindingMode())) {
-            return "钉钉绑定模式已变更";
+            return "DingTalk binding mode has changed";
         }
         if (!MODE_LEGACY.equals(binding.getBindingMode())
                 && binding.getBindingMode() != null) {
-            return "钉钉绑定模式无效";
+            return "Invalid DingTalk binding mode";
         }
         if (ctx != null && !isBlank(ctx.getRobotCode())
                 && !ctx.getRobotCode().equals(binding.getRobotCode())) {
-            return "钉钉机器人已变更";
+            return "DingTalk bot has changed";
         }
         return null;
     }
 
     private String configInvalid(ImRouteSnapshot snapshot, PlatformImChannelConfigDO config) {
         if (config == null) {
-            return "共享群聊机器人配置已删除";
+            return "Shared group-chat bot configuration has been deleted";
         }
         if (!Objects.equals(config.getId(), snapshot.platformConfigId())) {
-            return "共享群聊配置已变更";
+            return "Shared group-chat configuration has changed";
         }
         if (!"DINGTALK".equals(config.getProvider())) {
-            return "共享群聊渠道已变更";
+            return "Shared group-chat channel has changed";
         }
         if (!Integer.valueOf(1).equals(config.getEnabled())) {
-            return "共享群聊机器人已停用";
+            return "Shared group-chat bot has been disabled";
         }
         if (routeVersion(config) != snapshot.configRouteVersion()) {
-            return "共享群聊机器人路由已变更";
+            return "Shared group-chat bot route has changed";
         }
         return null;
     }
@@ -349,10 +349,10 @@ public class DingTalkChannelSink implements ConversationChannelSink {
             return new ImDeliveryUnknownException(messageOf(failure), failure);
         }
         String message = messageOf(failure);
-        if (message.contains("共享群聊机器人配置已变更")) {
+        if (message.contains("Shared group-chat bot configuration has changed")) {
             return new ImDeliveryTargetChangedException(message, failure);
         }
-        if (message.contains("共享群聊机器人凭据不可用")
+        if (message.contains("Shared group-chat bot credentials are unavailable")
                 || message.contains("access token response is incomplete")) {
             return new ImDeliveryFailedException(message, failure);
         }

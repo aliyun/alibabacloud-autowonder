@@ -43,7 +43,7 @@ class ConversationCommandsServiceTest {
         return c;
     }
 
-    /** 抢到去重锁才下发探针。 */
+    /** Dispatch the probe only when the dedup lock is acquired. */
     @Test
     void refreshSendsProbeWhenLockAcquired() {
         when(convDao.findById(1L, 42L)).thenReturn(conv());
@@ -54,7 +54,7 @@ class ConversationCommandsServiceTest {
         verify(transport).sendCommandsProbe(argThat(c -> c.getId() == 42L));
     }
 
-    /** 已有探针在途（抢不到锁）时不重复下发，避免 spawn 风暴。 */
+    /** With a probe already in flight (lock not acquired), do not dispatch again, avoiding a spawn storm. */
     @Test
     void refreshSkipsWhenProbeInFlight() {
         when(convDao.findById(1L, 42L)).thenReturn(conv());
@@ -65,7 +65,7 @@ class ConversationCommandsServiceTest {
         verify(transport, never()).sendCommandsProbe(any());
     }
 
-    /** OK 结果写 Redis 快照并把命令原样推给浏览器。 */
+    /** An OK result writes the Redis snapshot and pushes the commands verbatim to the browser. */
     @Test
     void onResultOkWritesSnapshotAndPublishes() {
         String cmds = "{\"availableCommands\":[{\"name\":\"quest\"}]}";
@@ -79,7 +79,7 @@ class ConversationCommandsServiceTest {
                 eq("{\"type\":\"acp_commands\",\"data\":" + cmds + "}"));
     }
 
-    /** 非 OK 结果不写快照、不推浏览器（前端下次打开重试）。 */
+    /** A non-OK result writes no snapshot and pushes nothing to the browser (the frontend retries on the next open). */
     @Test
     void onResultFailureDoesNotWriteSnapshot() {
         when(convDao.findById(1L, 42L)).thenReturn(conv());
@@ -92,24 +92,25 @@ class ConversationCommandsServiceTest {
     }
 
     /**
-     * 回传帧的 conversationId 由执行器提供，必须校验归属（镜像 persistEvent）：
-     * 否则任一在线执行器可伪报他人会话的 conversationId，把任意命令注入别人的
-     * 快照与浏览器事件通道。未绑定会话与 executorId 不匹配都要静默丢弃。
+     * The conversationId in the returned frame is supplied by the executor and ownership must be
+     * validated (mirroring persistEvent): otherwise any online executor could spoof another user's
+     * conversationId and inject arbitrary commands into someone else's snapshot and browser event
+     * channel. Unbound conversations and executorId mismatches must both be dropped silently.
      */
     @Test
     void onResultIgnoresForeignExecutor() {
-        // 会话不存在
+        // Conversation does not exist
         when(convDao.findById(1L, 42L)).thenReturn(null);
         service.onResult(1L, 7L, 42L, "OK", "{\"availableCommands\":[{\"name\":\"quest\"}]}", "");
-        // 会话绑在别的执行器上
+        // Conversation bound to a different executor
         when(convDao.findById(1L, 43L)).thenReturn(conv());
         service.onResult(1L, 8L, 43L, "OK", "{\"availableCommands\":[{\"name\":\"quest\"}]}", "");
-        // 会话从未绑定执行器
+        // Conversation never bound to an executor
         AgentConversationDO unbound = conv();
         unbound.setExecutorId(null);
         when(convDao.findById(1L, 44L)).thenReturn(unbound);
         service.onResult(1L, 7L, 44L, "OK", "{\"availableCommands\":[{\"name\":\"quest\"}]}", "");
-        // conversationId 非法
+        // Malformed conversationId
         service.onResult(1L, 7L, 0L, "OK", "{\"availableCommands\":[{\"name\":\"quest\"}]}", "");
 
         verify(redis, never()).setWithExpire(anyString(), anyString(), anyLong());
@@ -118,7 +119,7 @@ class ConversationCommandsServiceTest {
         verify(convDao, never()).findById(1L, 0L);
     }
 
-    /** 会话详情种子：命中快照时解析成 VO 列表。 */
+    /** Conversation-detail seed: on a snapshot hit, parse it into a VO list. */
     @Test
     void snapshotReturnsParsedCommands() {
         when(redis.getString("autowonder:clarification:commands:v1:42"))
@@ -130,7 +131,7 @@ class ConversationCommandsServiceTest {
         assertEquals("quest", list.get(0).getName());
     }
 
-    /** 无缓存时返回空列表而非 null，前端据此判断需要触发探针。 */
+    /** With no cache, return an empty list rather than null; the frontend uses this to decide whether to trigger a probe. */
     @Test
     void snapshotEmptyWhenNoCache() {
         when(redis.getString(anyString())).thenReturn(null);
@@ -138,7 +139,7 @@ class ConversationCommandsServiceTest {
         assertTrue(service.snapshot(1L, 42L).isEmpty());
     }
 
-    /** Redis 读故障只损失秒显种子：降级为空列表，绝不把异常抛给会话详情（工单 55411 修复要求 3）。 */
+    /** A Redis read failure only loses the instant-display seed: degrade to an empty list and never throw into the conversation detail (work item 55411 fix requirement 3). */
     @Test
     void snapshotDegradesToEmptyListWhenRedisReadFails() {
         when(redis.getString(anyString())).thenThrow(new RuntimeException("redis down"));
@@ -146,7 +147,7 @@ class ConversationCommandsServiceTest {
         assertTrue(service.snapshot(1L, 42L).isEmpty());
     }
 
-    /** Redis 写失败连累不到浏览器：实时命令推送仍要发出，两者是独立的辅助动作。 */
+    /** A Redis write failure must not drag down the browser: the realtime command push still goes out; the two are independent helper actions. */
     @Test
     void onResultStillPublishesToBrowserWhenRedisWriteFails() {
         String cmds = "{\"availableCommands\":[{\"name\":\"quest\"}]}";
@@ -160,7 +161,7 @@ class ConversationCommandsServiceTest {
                 eq("{\"type\":\"acp_commands\",\"data\":" + cmds + "}"));
     }
 
-    /** 浏览器推送失败也只丢实时命令，快照已落库，不向执行器帧处理链路抛异常。 */
+    /** A browser push failure also drops only the realtime commands; the snapshot is persisted, and no exception escapes into the executor frame handling chain. */
     @Test
     void onResultDegradesWhenBrowserPublishFails() {
         when(convDao.findById(1L, 42L)).thenReturn(conv());
@@ -174,7 +175,7 @@ class ConversationCommandsServiceTest {
                 anyLong());
     }
 
-    /** 抢锁时 Redis 故障无法判断是否有探针在途：放弃本次探针并降级，不让接口失败。 */
+    /** A Redis failure while acquiring the lock makes it impossible to tell whether a probe is in flight: skip this probe and degrade, never fail the API. */
     @Test
     void refreshSkipsProbeWhenRedisLockFails() {
         when(convDao.findById(1L, 42L)).thenReturn(conv());

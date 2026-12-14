@@ -1,29 +1,29 @@
-# 平台事实 vs 业务指令
+# Platform Facts vs Business Instructions
 
-## 判据
-换一个完全不同行业的客户、换一套完全不同的 SDLC,这个改动是否仍有价值?
-- 是 → 平台
-- 否 → 业务(SDLC/Agent 定义)
+## Criterion
+Switch to a customer in a completely different industry and a completely different SDLC — does this change still have value?
+- Yes → platform
+- No → business (SDLC/Agent definition)
 
-## 平台该做的(声明事实)
-- output/ 被封存,workspace/ 不被封存
-- 哪些 MCP/skill 可用,哪些不可用
-- evidenceRefs 的路径基准是什么
-- 步骤边界发生了什么(artifact.sealed 事件)
-- 节点间的时间消耗数据透出（可观测性）
+## What the platform should do (declare facts)
+- output/ is sealed; workspace/ is not sealed
+- which MCP/skills are available and which are not
+- what the path basis for evidenceRefs is
+- what happens at step boundaries (the artifact.sealed event)
+- expose time-consumption data between nodes (observability)
 
-## 平台不该做的(业务指令)
-- 告诉 agent 把脚本放哪里
-- 假设业务有 harness/浏览器验收
-- 写死任何工具名/版本/路径
-- 规定交付物怎么组织
+## What the platform should not do (business instructions)
+- Tell the agent where to put scripts
+- Assume the business has a harness/browser acceptance
+- Hard-code any tool name/version/path
+- Dictate how deliverables are organized
 
-## SDLC 该做的(业务取值)
-- 用什么工具跑测试(如果需要约束)
-- 输出模板(如果需要固定格式)
-- 规模预算(如果需要约束)
-- 复用规则(前步产出是否可引用)
+## What the SDLC should do (business values)
+- Which tool to run tests with (if a constraint is needed)
+- Output template (if a fixed format is needed)
+- Scale budget (if a constraint is needed)
+- Reuse rules (whether previous-step output can be referenced)
 
-## SDLC 不该做的
-- 替平台声明环境(端口/路径/仓库地址 → 由平台 contract 动态注入)
-- 替平台兜能力缺口(写降级 URL → 由 Available Capabilities 清单驱动)
+## What the SDLC should not do
+- Declare the environment on the platform's behalf (ports/paths/repository addresses → dynamically injected by the platform contract)
+- Paper over capability gaps on the platform's behalf (writing fallback URLs → driven by the Available Capabilities list)

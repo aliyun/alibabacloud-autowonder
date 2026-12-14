@@ -8,7 +8,7 @@ const { Title } = Typography;
 
 interface WorkitemHeaderProps {
   title: string;
-  /** 传了才渲染右上角分享入口：分享链接要带工单 id */
+  /** The top-right share entry renders only when this is provided: the share link must carry the work item id */
   workitemId?: number;
   origin?: { type: string; id: number; scheduledTaskId?: number | null; scheduledTaskName?: string | null } | null;
   scheduledStartAt?: string | null;
@@ -26,7 +26,7 @@ export function WorkitemHeader({ title, workitemId, origin, scheduledStartAt, sc
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <Tooltip title={title}>
-              {/* 原型 05 page-head 标题 16px/600；level=5 保住 heading role 供测试定位 */}
+              {/* Prototype 05 page-head title 16px/600; level=5 keeps the heading role so tests can locate it */}
               <Title level={5} ellipsis style={{ margin: 0, fontSize: 16, lineHeight: '24px', minWidth: 0, maxWidth: '100%' }}>{title}</Title>
             </Tooltip>
             <ScheduledExecutionBadge

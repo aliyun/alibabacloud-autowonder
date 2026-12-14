@@ -10,9 +10,9 @@ import { useAuthStore } from '@/shared/auth/store';
 import { DEFAULT_BRANDING } from '@/features/platform/brandingApi';
 import { createAppRoutes } from '@/app/router';
 
-// 平台集成 Hub 入口隐藏的真实浏览器 fixture：挂载真实 IntegrationsHubPage 与
-// ChannelIntegrationPage，路由直接取自真实 createAppRoutes() 的 /integrations 三条声明，
-// 后端由 axios adapter 内存 stub 承接（无后端/DB/凭据）。fixture 数据只验证入口与路由契约。
+// Real-browser fixture for hiding the platform integration Hub entry: mounts the real IntegrationsHubPage and
+// ChannelIntegrationPage, with routes taken directly from the three /integrations declarations in the real createAppRoutes();
+// the backend is served by an in-memory axios adapter stub (no backend/DB/credentials). The fixture data only verifies the entry and route contracts.
 type StubRequest = { method: string; url: string };
 
 const requests: StubRequest[] = [];

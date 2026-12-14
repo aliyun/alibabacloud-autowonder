@@ -31,7 +31,7 @@ const agentData = {
 const versionData = {
   id: 10, agentId: 1, versionNo: 1, status: 'DRAFT',
   roleName: '前端开发', roleCode: 'FE_DEV',
-  businessBackground: '负责前端业务', responsibilities: '编写React代码',
+  businessBackground: 'Responsible for frontend business', responsibilities: 'Write React code',
   sdlcId: null, identityJson: null, reviewerId: null,
   reviewComment: null, reviewedAt: null, version: 1, gmtCreate: '2026-07-01',
 };
@@ -76,7 +76,7 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText(/编辑配置/)).toBeInTheDocument();
+    expect(await screen.findByText(/Edit configuration/)).toBeInTheDocument();
     expect(await screen.findByDisplayValue('前端开发')).toBeInTheDocument();
     expect(screen.getByDisplayValue('FE_DEV')).toBeInTheDocument();
   });
@@ -92,8 +92,8 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByRole('button', { name: /保存草稿/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /提交审核/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Save draft/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Submit for review/ })).toBeInTheDocument();
   });
 
   it('renders relation sections', async () => {
@@ -107,10 +107,10 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText('仓库权限')).toBeInTheDocument();
-    expect(screen.getByText('能力配置')).toBeInTheDocument();
-    expect(screen.getByText('平台 MCP 已内置')).toBeInTheDocument();
-    expect(screen.queryByText('记忆导入')).not.toBeInTheDocument();
+    expect(await screen.findByText('Repository permissions')).toBeInTheDocument();
+    expect(screen.getByText('Capability configuration')).toBeInTheDocument();
+    expect(screen.getByText('Platform MCP is built in')).toBeInTheDocument();
+    expect(screen.queryByText('Memory import')).not.toBeInTheDocument();
   });
 
   it('prefills repo and skill relations without version-bound memory relations', async () => {
@@ -134,7 +134,7 @@ describe('AgentEditPage', () => {
     renderPage();
     expect(await screen.findByText('web-repo')).toBeInTheDocument();
     expect(screen.getAllByText('web-repo')).toHaveLength(1);
-    expect(screen.getByText('读写')).toBeInTheDocument();
+    expect(screen.getByText('Read and write')).toBeInTheDocument();
     expect(screen.getByText('Code Review')).toBeInTheDocument();
     expect(screen.getAllByText('Code Review')).toHaveLength(1);
     expect(screen.queryByText('React rules')).not.toBeInTheDocument();
@@ -145,10 +145,10 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1', () => ok(agentData)),
       http.get('/api/agents/1/versions/1', () => HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { ...versionData, skills: [{ skillId: 77, skillName: '服务端能力名称' }] },
+        data: { ...versionData, skills: [{ skillId: 77, skillName: 'Server-resolved capability name' }] },
       })),
       http.get('/api/repos', () => okPage([])),
-      // 本地能力列表只取第一页，超出范围的已绑定能力不会出现在这里
+      // The local capability list only fetches the first page; bound capabilities beyond that range will not appear here
       http.get('/api/skills', () => okPage([])),
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
@@ -156,7 +156,7 @@ describe('AgentEditPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('服务端能力名称')).toBeInTheDocument();
+    expect(await screen.findByText('Server-resolved capability name')).toBeInTheDocument();
     expect(screen.queryByText('#77')).not.toBeInTheDocument();
   });
 
@@ -189,18 +189,18 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    await userEvent.click(screen.getByRole('button', { name: /添加仓库/ }));
-    const repoPlaceholder = await screen.findByText('选择仓库（可多选）');
+    await screen.findByText(/Edit configuration/);
+    await userEvent.click(screen.getByRole('button', { name: /Add repository/ }));
+    const repoPlaceholder = await screen.findByText('Select repositories');
     expect(repoPlaceholder.closest('.ant-select')).toHaveClass('ant-select-multiple');
     await userEvent.click(within(repoPlaceholder.closest('.ant-modal') as HTMLElement).getByRole('button', { name: /Cancel/ }));
 
-    await userEvent.click(screen.getByRole('button', { name: /添加能力/ }));
-    const skillPlaceholder = await screen.findByText('选择 Skill、MCP 或 Plugin（可多选）');
+    await userEvent.click(screen.getByRole('button', { name: /Add capability/ }));
+    const skillPlaceholder = await screen.findByText('Select skills, MCP servers or plugins');
     expect(skillPlaceholder.closest('.ant-select')).toHaveClass('ant-select-multiple');
     await userEvent.click(within(skillPlaceholder.closest('.ant-modal') as HTMLElement).getByRole('button', { name: /Cancel/ }));
 
-    expect(screen.queryByRole('button', { name: /导入记忆/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Import memory/ })).not.toBeInTheDocument();
   });
 
   it('shows persistent draft feedback after saving config', async () => {
@@ -215,12 +215,12 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
+    await screen.findByText(/Edit configuration/);
 
-    await userEvent.click(screen.getByRole('button', { name: /保存草稿/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save draft/ }));
 
-    expect(await screen.findByText(/草稿已保存/)).toBeInTheDocument();
-    expect(screen.getByText(/可继续编辑或提交审核/)).toBeInTheDocument();
+    expect(await screen.findByText(/Draft saved/)).toBeInTheDocument();
+    expect(screen.getByText(/Continue editing or submit them for review/)).toBeInTheDocument();
   });
 
   it('lets users choose manual evolution mode when saving config', async () => {
@@ -242,24 +242,24 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText(/自进化模式/)).toBeInTheDocument();
+    expect(await screen.findByText(/Evolution mode/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getAllByLabelText('自进化模式')[0]);
-    await userEvent.click(await screen.findByText('纯手动'));
-    await userEvent.click(screen.getByRole('button', { name: /保存草稿/ }));
+    await userEvent.click(screen.getAllByLabelText('Evolution mode')[0]);
+    await userEvent.click(await screen.findByText('Manual'));
+    await userEvent.click(screen.getByRole('button', { name: /Save draft/ }));
 
     expect(savedBody).toMatchObject({ evolutionMode: 'MANUAL' });
   });
 
   it('lists sdlc workflows past the first page and saves the selected binding', async () => {
-    const firstPage = Array.from({ length: 100 }, (_, index) => ({ id: index + 1, name: `流程 ${index + 1}`, status: 'ENABLED' }));
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({ id: index + 1, name: `Workflow ${index + 1}`, status: 'ENABLED' }));
     let savedBody: unknown = null;
     server.use(
       http.get('/api/agents/1', () => ok(agentData)),
       http.get('/api/agents/1/versions/1', () => ok(versionData)),
       http.get('/api/sdlcs', ({ request }) => {
         const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
-        return ok(page === 1 ? firstPage : [{ id: 101, name: '第二页流程', status: 'DRAFT' }]);
+        return ok(page === 1 ? firstPage : [{ id: 101, name: 'Second-page workflow', status: 'DRAFT' }]);
       }),
       http.put('/api/agents/1/config', async ({ request }) => {
         savedBody = await request.json();
@@ -270,10 +270,10 @@ describe('AgentEditPage', () => {
     renderPage();
     await screen.findByDisplayValue('前端开发');
 
-    await userEvent.click(screen.getAllByLabelText('SDLC流程')[0]);
-    await userEvent.type(screen.getAllByLabelText('SDLC流程')[0], '第二页流程');
-    await userEvent.click(await screen.findByText('第二页流程 (草稿)'));
-    await userEvent.click(screen.getByRole('button', { name: /保存草稿/ }));
+    await userEvent.click(screen.getAllByLabelText('SDLC workflow')[0]);
+    await userEvent.type(screen.getAllByLabelText('SDLC workflow')[0], 'Second-page workflow');
+    await userEvent.click(await screen.findByText('Second-page workflow (Draft)'));
+    await userEvent.click(screen.getByRole('button', { name: /Save draft/ }));
 
     expect(savedBody).toMatchObject({ sdlcId: 101 });
   });
@@ -288,7 +288,7 @@ describe('AgentEditPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('SDLC流程列表加载失败，可重试；已绑定流程不会因此被清除。')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load SDLC workflows. Retry; the existing binding is kept.')).toBeInTheDocument();
   });
 
   it('shows backend error when adding repo permission fails', async () => {
@@ -308,29 +308,29 @@ describe('AgentEditPage', () => {
       http.post('/api/agents/1/repos', () => HttpResponse.json({
         success: false,
         code: '14004',
-        message: '当前版本不是草稿,无法编辑',
+        message: 'The current version is not a draft and cannot be edited',
         data: null,
         traceId: 'trace-agent-repo',
       })),
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    await userEvent.click(screen.getByRole('button', { name: /添加仓库/ }));
-    const dialog = await screen.findByRole('dialog', { name: /添加仓库权限/ });
+    await screen.findByText(/Edit configuration/);
+    await userEvent.click(screen.getByRole('button', { name: /Add repository/ }));
+    const dialog = await screen.findByRole('dialog', { name: /Add repository permission/ });
     await userEvent.click(within(dialog).getAllByRole('combobox')[0]);
     await userEvent.click(await screen.findByText('web-repo'));
     await userEvent.click(within(dialog).getByRole('button', { name: /OK/ }));
 
-    expect(await screen.findByText('当前版本不是草稿,无法编辑')).toBeInTheDocument();
+    expect(await screen.findByText('The current version is not a draft and cannot be edited')).toBeInTheDocument();
   });
 
   it('prefills the agent name and avatar inputs from the agent row', async () => {
     renderPage();
-    expect(await screen.findByText(/编辑配置/)).toBeInTheDocument();
+    expect(await screen.findByText(/Edit configuration/)).toBeInTheDocument();
 
     expect(screen.getByDisplayValue('Alpha')).toBeInTheDocument();
-    const avatarInput = screen.getAllByLabelText('头像 URL')[0] as HTMLInputElement;
+    const avatarInput = screen.getAllByLabelText('Avatar URL')[0] as HTMLInputElement;
     expect(avatarInput.value).toBe('');
   });
 
@@ -349,18 +349,18 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    const nameInput = screen.getAllByLabelText('员工名称')[0];
+    await screen.findByText(/Edit configuration/);
+    const nameInput = screen.getAllByLabelText('Agent name')[0];
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, 'Beta');
-    await userEvent.click(screen.getByRole('button', { name: /保存草稿/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save draft/ }));
 
     await waitFor(() => expect(patched).toEqual({ name: 'Beta' }));
     // name/avatarUrl are agent-row fields and must never leak into the versioned config payload.
     expect(configBody).not.toHaveProperty('name');
     expect(configBody).not.toHaveProperty('avatarUrl');
     expect(configBody).toMatchObject({ roleName: '前端开发', roleCode: 'FE_DEV' });
-    expect(await screen.findByText(/名称与头像已立即生效/)).toBeInTheDocument();
+    expect(await screen.findByText(/The name and avatar are effective immediately/)).toBeInTheDocument();
   });
 
   it('does not patch the agent row when name and avatar are unchanged', async () => {
@@ -374,10 +374,10 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    await userEvent.click(screen.getByRole('button', { name: /保存草稿/ }));
+    await screen.findByText(/Edit configuration/);
+    await userEvent.click(screen.getByRole('button', { name: /Save draft/ }));
 
-    expect(await screen.findByText(/当前修改已写入草稿/)).toBeInTheDocument();
+    expect(await screen.findByText(/Changes are saved as a draft/)).toBeInTheDocument();
     expect(patched).toHaveLength(0);
   });
 
@@ -399,10 +399,10 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
+    await screen.findByText(/Edit configuration/);
     const avatarInput = screen.getByDisplayValue('https://cdn/a.png');
     await userEvent.clear(avatarInput);
-    await userEvent.click(screen.getByRole('button', { name: /保存草稿/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save draft/ }));
 
     await waitFor(() => expect(patched).toEqual({ avatarUrl: null }));
   });
@@ -423,12 +423,12 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    const nameInput = screen.getAllByLabelText('员工名称')[0];
+    await screen.findByText(/Edit configuration/);
+    const nameInput = screen.getAllByLabelText('Agent name')[0];
     await userEvent.clear(nameInput);
     await userEvent.type(nameInput, 'Beta');
-    await userEvent.click(screen.getByRole('button', { name: /提交审核/ }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认提交' }));
+    await userEvent.click(screen.getByRole('button', { name: /Submit for review/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Submit' }));
 
     await waitFor(() => expect(submitted).toBe(true));
     expect(patched).toEqual([{ name: 'Beta' }]);
@@ -445,13 +445,13 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    await userEvent.click(screen.getByRole('button', { name: /提交审核/ }));
-    const noteInput = await screen.findByLabelText('提交说明');
-    await userEvent.type(noteInput, '重构 SOUL 并收窄仓库权限');
-    await userEvent.click(screen.getByRole('button', { name: '确认提交' }));
+    await screen.findByText(/Edit configuration/);
+    await userEvent.click(screen.getByRole('button', { name: /Submit for review/ }));
+    const noteInput = await screen.findByLabelText('Submit note');
+    await userEvent.type(noteInput, 'Refactor SOUL and narrow repository permissions');
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
-    await waitFor(() => expect(bodies).toEqual([{ note: '重构 SOUL 并收窄仓库权限' }]));
+    await waitFor(() => expect(bodies).toEqual([{ note: 'Refactor SOUL and narrow repository permissions' }]));
   });
 
   it('omits the request body when the submit note is left empty', async () => {
@@ -466,10 +466,10 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    await userEvent.click(screen.getByRole('button', { name: /提交审核/ }));
-    await userEvent.type(await screen.findByLabelText('提交说明'), '   ');
-    await userEvent.click(screen.getByRole('button', { name: '确认提交' }));
+    await screen.findByText(/Edit configuration/);
+    await userEvent.click(screen.getByRole('button', { name: /Submit for review/ }));
+    await userEvent.type(await screen.findByLabelText('Submit note'), '   ');
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
     await waitFor(() => expect(bodies).toEqual([null]));
   });
@@ -485,11 +485,11 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    await userEvent.click(screen.getByRole('button', { name: /提交审核/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /取\s*消/ }));
+    await screen.findByText(/Edit configuration/);
+    await userEvent.click(screen.getByRole('button', { name: /Submit for review/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Cancel/ }));
 
-    await waitFor(() => expect(screen.queryByLabelText('提交说明')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByLabelText('Submit note')).not.toBeInTheDocument());
     expect(submitted).toBe(0);
   });
 
@@ -500,21 +500,21 @@ describe('AgentEditPage', () => {
     server.use(
       http.put('/api/agents/1/config', () => ok(versionData)),
       http.post('/api/agents/1/submit', () => HttpResponse.json(
-        { success: false, code: '14003', message: '当前版本已被修改，请刷新后重试', traceId: 'trace-1', data: null },
+        { success: false, code: '14003', message: 'Version has changed. Try again', traceId: 'trace-1', data: null },
         { status: 500 },
       )),
     );
 
     renderPage();
-    await screen.findByText(/编辑配置/);
-    await userEvent.click(screen.getByRole('button', { name: /提交审核/ }));
-    await userEvent.type(await screen.findByLabelText('提交说明'), '补充说明');
-    await userEvent.click(screen.getByRole('button', { name: '确认提交' }));
+    await screen.findByText(/Edit configuration/);
+    await userEvent.click(screen.getByRole('button', { name: /Submit for review/ }));
+    await userEvent.type(await screen.findByLabelText('Submit note'), 'Additional notes');
+    await userEvent.click(screen.getByRole('button', { name: 'Submit' }));
 
     await waitFor(() => expect(errorSpy).toHaveBeenCalled());
     const errors = errorSpy.mock.calls.map(([content]) => String(content));
-    expect(errors.some((text) => text.includes('当前版本已被修改'))).toBe(true);
-    expect(screen.getByLabelText('提交说明')).toBeInTheDocument();
+    expect(errors.some((text) => text.includes('Version has changed'))).toBe(true);
+    expect(screen.getByLabelText('Submit note')).toBeInTheDocument();
     errorSpy.mockRestore();
   });
 
@@ -538,8 +538,8 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText(/编辑配置/)).toBeInTheDocument();
-    expect(screen.queryByText('SDLC流程')).not.toBeInTheDocument();
+    expect(await screen.findByText(/Edit configuration/)).toBeInTheDocument();
+    expect(screen.queryByText('SDLC workflow')).not.toBeInTheDocument();
     expect(screen.getByText('SOUL.md')).toBeInTheDocument();
     expect(screen.getByText('AGENT.md')).toBeInTheDocument();
   });
@@ -555,8 +555,8 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText(/编辑配置/)).toBeInTheDocument();
-    expect(screen.getByText('SDLC流程')).toBeInTheDocument();
+    expect(await screen.findByText(/Edit configuration/)).toBeInTheDocument();
+    expect(screen.getByText('SDLC workflow')).toBeInTheDocument();
   });
 
   it('locks the name and avatar inputs for platform agents', async () => {
@@ -570,9 +570,9 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText(/编辑配置/)).toBeInTheDocument();
+    expect(await screen.findByText(/Edit configuration/)).toBeInTheDocument();
     expect(screen.getByDisplayValue('Chief of Staff')).toBeDisabled();
-    expect(screen.getAllByLabelText('头像 URL')[0]).toBeDisabled();
+    expect(screen.getAllByLabelText('Avatar URL')[0]).toBeDisabled();
   });
 
   it('locks repo configuration for platform agents and explains the built-in read access', async () => {
@@ -591,12 +591,12 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText(/编辑配置/)).toBeInTheDocument();
-    const repoCard = screen.getAllByText('仓库权限')[0].closest('.aw-agent-sec') as HTMLElement;
-    expect(within(repoCard).getByText('无需配置平台智能体的仓库配置')).toBeInTheDocument();
-    expect(within(repoCard).getByText('其默认拥有平台所有的仓库的读取权限，进行平台智能的管理。')).toBeInTheDocument();
-    expect(within(repoCard).queryByRole('button', { name: /添加仓库/ })).not.toBeInTheDocument();
-    expect(within(repoCard).queryByText('操作')).not.toBeInTheDocument();
+    expect(await screen.findByText(/Edit configuration/)).toBeInTheDocument();
+    const repoCard = screen.getAllByText('Repository permissions')[0].closest('.aw-agent-sec') as HTMLElement;
+    expect(within(repoCard).getByText('Platform agents need no repository configuration')).toBeInTheDocument();
+    expect(within(repoCard).getByText('They have read access to all platform repositories by default to manage platform intelligence.')).toBeInTheDocument();
+    expect(within(repoCard).queryByRole('button', { name: /Add repository/ })).not.toBeInTheDocument();
+    expect(within(repoCard).queryByText('Actions')).not.toBeInTheDocument();
     expect(await within(repoCard).findByText('auto-wonder')).toBeInTheDocument();
   });
 
@@ -616,11 +616,11 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    expect(await screen.findByText(/编辑配置/)).toBeInTheDocument();
-    const repoCard = screen.getAllByText('仓库权限')[0].closest('.aw-agent-sec') as HTMLElement;
-    expect(within(repoCard).getByRole('button', { name: /添加仓库/ })).toBeInTheDocument();
-    expect(within(repoCard).getByText('操作')).toBeInTheDocument();
-    expect(within(repoCard).queryByText('无需配置平台智能体的仓库配置')).not.toBeInTheDocument();
+    expect(await screen.findByText(/Edit configuration/)).toBeInTheDocument();
+    const repoCard = screen.getAllByText('Repository permissions')[0].closest('.aw-agent-sec') as HTMLElement;
+    expect(within(repoCard).getByRole('button', { name: /Add repository/ })).toBeInTheDocument();
+    expect(within(repoCard).getByText('Actions')).toBeInTheDocument();
+    expect(within(repoCard).queryByText('Platform agents need no repository configuration')).not.toBeInTheDocument();
   });
 
   it('shows mounted environment metadata from the editing version and never loads plaintext values', async () => {
@@ -633,7 +633,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
         environmentVariables: [
-          { id: 81, name: 'API_TOKEN', description: '服务调用凭证', value: '**' },
+          { id: 81, name: 'API_TOKEN', description: 'Service call credentials', value: '**' },
           { id: 82, name: 'NO_DESC', description: null, value: '**' },
         ],
       })),
@@ -642,7 +642,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 81, name: 'API_TOKEN', description: '服务调用凭证', value: '**' },
+        { id: 81, name: 'API_TOKEN', description: 'Service call credentials', value: '**' },
       ])),
       http.get('/api/environment-variables/:id/value', () => {
         valueRequests += 1;
@@ -651,14 +651,14 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    const card = (await screen.findByText('环境变量')).closest('.aw-agent-sec') as HTMLElement;
+    const card = (await screen.findByText('Environment variables')).closest('.aw-agent-sec') as HTMLElement;
 
     expect(within(card).getByText('API_TOKEN')).toBeInTheDocument();
-    expect(within(card).getByText('服务调用凭证')).toBeInTheDocument();
-    expect(within(card).getByText('暂无说明')).toBeInTheDocument();
+    expect(within(card).getByText('Service call credentials')).toBeInTheDocument();
+    expect(within(card).getByText('No description')).toBeInTheDocument();
     expect(within(card).queryByText('ONLINE_ONLY')).not.toBeInTheDocument();
-    expect(screen.getByText(/挂载或解绑会进入数字员工草稿，并遵循审核和发布流程/)).toBeInTheDocument();
-    expect(screen.getByText(/变量库中的值更新无需数字员工审核，将在下一次任务派发或对话轮次生效/)).toBeInTheDocument();
+    expect(screen.getByText(/Mounting or unbinding updates the agent’s draft and follows the review and publishing process/)).toBeInTheDocument();
+    expect(screen.getByText(/Value changes in the variable library need no agent review and take effect on the next task dispatch or conversation turn/)).toBeInTheDocument();
     expect(screen.queryByText('plaintext-must-not-load')).not.toBeInTheDocument();
     expect(valueRequests).toBe(0);
   });
@@ -668,31 +668,31 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1', () => ok(agentData)),
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
-        environmentVariables: [{ id: 81, name: 'API_TOKEN', description: '服务调用凭证', value: '**' }],
+        environmentVariables: [{ id: 81, name: 'API_TOKEN', description: 'Service call credentials', value: '**' }],
       })),
       http.get('/api/repos', () => okPage([])),
       http.get('/api/skills', () => okPage([])),
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 81, name: 'API_TOKEN', description: '服务调用凭证', value: '**' },
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
-        { id: 83, name: 'DATABASE_URL', description: '主数据库连接', value: '**' },
+        { id: 81, name: 'API_TOKEN', description: 'Service call credentials', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
+        { id: 83, name: 'DATABASE_URL', description: 'Primary database connection', value: '**' },
         { id: 84, name: 'NO_DESC', description: null, value: '**' },
       ])),
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const dialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    const selector = within(dialog).getByRole('combobox', { name: '选择环境变量' });
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    const selector = within(dialog).getByRole('combobox', { name: 'Select environment variable' });
     await userEvent.click(selector);
     await userEvent.type(selector, 'Redis');
 
     expect(await screen.findByText(/CACHE_HOST/)).toBeInTheDocument();
     expect(screen.queryByText(/DATABASE_URL/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/API_TOKEN.*服务调用凭证/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/API_TOKEN.*Service call credentials/)).not.toBeInTheDocument();
   });
 
   it('mounts an environment variable once and refetches the editing version', async () => {
@@ -704,7 +704,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
         environmentVariables: mounted
-          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]
+          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]
           : [],
       })),
       http.get('/api/repos', () => okPage([])),
@@ -714,7 +714,7 @@ describe('AgentEditPage', () => {
       http.get('/api/environment-variables', () => {
         libraryRequests += 1;
         return ok([
-          { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+          { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
         ]);
       }),
       http.post('/api/agents/1/environment-variables/82', () => {
@@ -725,12 +725,12 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const dialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    const mountButton = within(dialog).getByRole('button', { name: /挂.*载/ });
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    const mountButton = within(dialog).getByRole('button', { name: /Mount/ });
     await userEvent.dblClick(mountButton);
 
     expect(await screen.findByText('CACHE_HOST')).toBeInTheDocument();
@@ -747,7 +747,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
         environmentVariables: mounted
-          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]
+          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]
           : [],
       })),
       http.get('/api/repos', () => okPage([])),
@@ -756,7 +756,7 @@ describe('AgentEditPage', () => {
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => {
         libraryRequests += 1;
-        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]);
+        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]);
       }),
       http.delete('/api/agents/1/environment-variables/82', () => {
         unmountRequests += 1;
@@ -768,13 +768,13 @@ describe('AgentEditPage', () => {
     renderPage();
     const variableName = await screen.findByText('CACHE_HOST');
     const row = variableName.closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: '解绑 CACHE_HOST' }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unbind' }));
 
     await waitFor(() => expect(screen.queryByText('CACHE_HOST')).not.toBeInTheDocument());
     expect(unmountRequests).toBe(1);
     expect(libraryRequests).toBe(2);
-    expect(screen.getByText('暂无已挂载的环境变量')).toBeInTheDocument();
+    expect(screen.getByText('No environment variables mounted')).toBeInTheDocument();
   });
 
   it('renders environment bindings without selector or remove controls for read-only access', async () => {
@@ -784,7 +784,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1', () => ok(agentData)),
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
-        environmentVariables: [{ id: 81, name: 'API_TOKEN', description: '服务调用凭证', value: '**' }],
+        environmentVariables: [{ id: 81, name: 'API_TOKEN', description: 'Service call credentials', value: '**' }],
       })),
       http.get('/api/repos', () => okPage([])),
       http.get('/api/skills', () => okPage([])),
@@ -797,12 +797,12 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    const card = (await screen.findByText('环境变量')).closest('.aw-agent-sec') as HTMLElement;
+    const card = (await screen.findByText('Environment variables')).closest('.aw-agent-sec') as HTMLElement;
 
     expect(within(card).getByText('API_TOKEN')).toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: '挂载环境变量' })).not.toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: '解绑 API_TOKEN' })).not.toBeInTheDocument();
-    expect(within(card).queryByText('操作')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Mount environment variable' })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Unbind API_TOKEN' })).not.toBeInTheDocument();
+    expect(within(card).queryByText('Actions')).not.toBeInTheDocument();
     expect(libraryRequests).toBe(0);
   });
 
@@ -817,7 +817,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.post('/api/agents/1/environment-variables/82', async () => {
         mountRequests += 1;
@@ -825,7 +825,7 @@ describe('AgentEditPage', () => {
           return HttpResponse.json({
             success: false,
             code: '14004',
-            message: '当前版本不是草稿,无法编辑',
+            message: 'The current version is not a draft and cannot be edited',
             data: null,
             traceId: 'trace-env-mount',
           });
@@ -836,28 +836,28 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const dialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(dialog).getByRole('button', { name: /挂.*载/ }));
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Mount/ }));
 
-    expect(await within(dialog).findByText('当前版本不是草稿,无法编辑')).toBeInTheDocument();
-    const card = screen.getByText('环境变量').closest('.aw-agent-sec') as HTMLElement;
-    expect(within(card).queryByText('当前版本不是草稿,无法编辑')).not.toBeInTheDocument();
+    expect(await within(dialog).findByText('The current version is not a draft and cannot be edited')).toBeInTheDocument();
+    const card = screen.getByText('Environment variables').closest('.aw-agent-sec') as HTMLElement;
+    expect(within(card).queryByText('The current version is not a draft and cannot be edited')).not.toBeInTheDocument();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: /取.*消/ }));
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const retryDialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    expect(within(retryDialog).queryByText('当前版本不是草稿,无法编辑')).not.toBeInTheDocument();
-    await userEvent.click(within(retryDialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(retryDialog).getByRole('button', { name: /挂.*载/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Cancel/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const retryDialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    expect(within(retryDialog).queryByText('The current version is not a draft and cannot be edited')).not.toBeInTheDocument();
+    await userEvent.click(within(retryDialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(retryDialog).getByRole('button', { name: /Mount/ }));
     await waitFor(() => expect(mountRequests).toBe(2));
-    expect(within(retryDialog).queryByText('当前版本不是草稿,无法编辑')).not.toBeInTheDocument();
+    expect(within(retryDialog).queryByText('The current version is not a draft and cannot be edited')).not.toBeInTheDocument();
     act(() => finishRetry());
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '挂载环境变量' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mount environment variable' })).not.toBeInTheDocument());
   });
 
   it('lets admins mount and unmount environment variables', async () => {
@@ -870,7 +870,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
         environmentVariables: mounted
-          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]
+          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]
           : [],
       })),
       http.get('/api/repos', () => okPage([])),
@@ -878,7 +878,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.post('/api/agents/1/environment-variables/82', () => {
         mountRequests += 1;
@@ -893,15 +893,15 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const dialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(dialog).getByRole('button', { name: /挂.*载/ }));
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Mount/ }));
     const row = (await screen.findByText('CACHE_HOST')).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: '解绑 CACHE_HOST' }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unbind' }));
 
     await waitFor(() => expect(screen.queryByText('CACHE_HOST')).not.toBeInTheDocument());
     expect(mountRequests).toBe(1);
@@ -929,7 +929,7 @@ describe('AgentEditPage', () => {
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => {
         libraryRequests += 1;
-        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]);
+        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]);
       }),
       http.post('/api/agents/1/environment-variables/82', async () => {
         mountRequests += 1;
@@ -939,29 +939,29 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const firstDialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(firstDialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(firstDialog).getByRole('button', { name: /挂.*载/ }));
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const firstDialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(firstDialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(firstDialog).getByRole('button', { name: /Mount/ }));
     await waitFor(() => expect(mountRequests).toBe(1));
 
     act(() => {
       useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Other', description: '' }, 'ADMIN');
     });
-    await screen.findByText('环境变量');
-    const newContextButton = screen.getByRole('button', { name: /挂载环境变量/ });
+    await screen.findByText('Environment variables');
+    const newContextButton = screen.getByRole('button', { name: /Mount environment variable/ });
     await waitFor(() => expect(newContextButton).toBeEnabled());
     await userEvent.click(newContextButton);
-    expect(await screen.findByRole('dialog', { name: '挂载环境变量' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Mount environment variable' })).toBeInTheDocument();
     const countsBeforeLateSuccess = { agentRequests, versionRequests, libraryRequests };
 
     act(() => resolveMount());
     await waitFor(() => expect(mountRequests).toBe(1));
     await new Promise(resolve => setTimeout(resolve, 50));
 
-    expect(screen.getByRole('dialog', { name: '挂载环境变量' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Mount environment variable' })).toBeInTheDocument();
     expect({ agentRequests, versionRequests, libraryRequests }).toEqual(countsBeforeLateSuccess);
   });
 
@@ -976,7 +976,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.post('/api/agents/1/environment-variables/82', async () => {
         mountRequests += 1;
@@ -984,7 +984,7 @@ describe('AgentEditPage', () => {
         return HttpResponse.json({
           success: false,
           code: '14004',
-          message: '旧上下文挂载失败',
+          message: 'Old-context mount failed',
           data: null,
           traceId: 'trace-old-context',
         });
@@ -992,26 +992,26 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const firstDialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(firstDialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(firstDialog).getByRole('button', { name: /挂.*载/ }));
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const firstDialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(firstDialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(firstDialog).getByRole('button', { name: /Mount/ }));
     await waitFor(() => expect(mountRequests).toBe(1));
 
     act(() => useAuthStore.getState().setAccessLevel('ADMIN'));
-    const newContextButton = screen.getByRole('button', { name: /挂载环境变量/ });
+    const newContextButton = screen.getByRole('button', { name: /Mount environment variable/ });
     expect(newContextButton).toBeEnabled();
     await userEvent.click(newContextButton);
-    const newDialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    expect(screen.getByRole('button', { name: /保存草稿/ })).toBeDisabled();
+    const newDialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    expect(screen.getByRole('button', { name: /Save draft/ })).toBeDisabled();
 
     act(() => rejectMount());
-    await waitFor(() => expect(screen.getByRole('button', { name: /保存草稿/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Save draft/ })).toBeEnabled());
 
     expect(newDialog).toBeInTheDocument();
-    expect(within(newDialog).queryByText('旧上下文挂载失败')).not.toBeInTheDocument();
+    expect(within(newDialog).queryByText('Old-context mount failed')).not.toBeInTheDocument();
   });
 
   it('does not let a late unmount failure from an old workspace affect new-context controls', async () => {
@@ -1022,7 +1022,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
         environmentVariables: useAuthStore.getState().currentWorkspace?.id === 1
-          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]
+          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]
           : [],
       })),
       http.get('/api/repos', () => okPage([])),
@@ -1030,7 +1030,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.delete('/api/agents/1/environment-variables/82', async () => {
         unmountRequests += 1;
@@ -1038,7 +1038,7 @@ describe('AgentEditPage', () => {
         return HttpResponse.json({
           success: false,
           code: '14004',
-          message: '旧上下文解绑失败',
+          message: 'Old-context unbind failed',
           data: null,
           traceId: 'trace-old-unmount',
         });
@@ -1047,21 +1047,21 @@ describe('AgentEditPage', () => {
 
     renderPage();
     const row = (await screen.findByText('CACHE_HOST')).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: '解绑 CACHE_HOST' }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unbind' }));
     await waitFor(() => expect(unmountRequests).toBe(1));
 
     act(() => {
       useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Other', description: '' }, 'ADMIN');
     });
-    await screen.findByText('暂无已挂载的环境变量');
-    expect(screen.getByRole('button', { name: /挂载环境变量/ })).toBeEnabled();
+    await screen.findByText('No environment variables mounted');
+    expect(screen.getByRole('button', { name: /Mount environment variable/ })).toBeEnabled();
 
     act(() => finishUnmount());
     await new Promise(resolve => setTimeout(resolve, 50));
 
-    const card = screen.getByText('环境变量').closest('.aw-agent-sec') as HTMLElement;
-    expect(within(card).queryByText('旧上下文解绑失败')).not.toBeInTheDocument();
+    const card = screen.getByText('Environment variables').closest('.aw-agent-sec') as HTMLElement;
+    expect(within(card).queryByText('Old-context unbind failed')).not.toBeInTheDocument();
   });
 
   it('ignores an old mount success after an ABA transition while a new A mount remains pending', async () => {
@@ -1085,7 +1085,7 @@ describe('AgentEditPage', () => {
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => {
         libraryRequests += 1;
-        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]);
+        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]);
       }),
       http.post('/api/agents/1/environment-variables/82', async () => {
         mountRequests += 1;
@@ -1095,26 +1095,26 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const oldDialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(oldDialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(oldDialog).getByRole('button', { name: /挂.*载/ }));
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const oldDialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(oldDialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(oldDialog).getByRole('button', { name: /Mount/ }));
     await waitFor(() => expect(mountRequests).toBe(1));
 
     act(() => {
       useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Other', description: '' }, 'ADMIN');
       useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '挂载环境变量' })).not.toBeInTheDocument());
-    const newContextButton = screen.getByRole('button', { name: /挂载环境变量/ });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mount environment variable' })).not.toBeInTheDocument());
+    const newContextButton = screen.getByRole('button', { name: /Mount environment variable/ });
     expect(newContextButton).toBeEnabled();
     await userEvent.click(newContextButton);
-    const newDialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(newDialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(newDialog).getByRole('button', { name: /挂.*载/ }));
+    const newDialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(newDialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(newDialog).getByRole('button', { name: /Mount/ }));
     await waitFor(() => expect(mountRequests).toBe(2));
     const countsBeforeOldSuccess = { agentRequests, versionRequests, libraryRequests };
 
@@ -1125,11 +1125,11 @@ describe('AgentEditPage', () => {
       libraryRequests: countsBeforeOldSuccess.libraryRequests + 1,
     }));
 
-    expect(screen.getByRole('dialog', { name: '挂载环境变量' })).toBeInTheDocument();
-    expect(within(newDialog).getByRole('button', { name: /挂.*载/ })).toBeDisabled();
+    expect(screen.getByRole('dialog', { name: 'Mount environment variable' })).toBeInTheDocument();
+    expect(within(newDialog).getByRole('button', { name: /Mount/ })).toBeDisabled();
 
     act(() => mountResolvers[1]());
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '挂载环境变量' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mount environment variable' })).not.toBeInTheDocument());
   }, 15_000);
 
   it('ignores an old mount failure after an ABA transition', async () => {
@@ -1143,7 +1143,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.post('/api/agents/1/environment-variables/82', async () => {
         mountRequests += 1;
@@ -1151,7 +1151,7 @@ describe('AgentEditPage', () => {
         return HttpResponse.json({
           success: false,
           code: '14004',
-          message: 'ABA 旧挂载失败',
+          message: 'ABA old mount failed',
           data: null,
           traceId: 'trace-aba-mount',
         });
@@ -1159,30 +1159,30 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const oldDialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(oldDialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(oldDialog).getByRole('button', { name: /挂.*载/ }));
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const oldDialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(oldDialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(oldDialog).getByRole('button', { name: /Mount/ }));
     await waitFor(() => expect(mountRequests).toBe(1));
 
     act(() => {
       useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Other', description: '' }, 'ADMIN');
       useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '挂载环境变量' })).not.toBeInTheDocument());
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const newDialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    expect(screen.getByRole('button', { name: /保存草稿/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /提交审核/ })).toBeDisabled();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mount environment variable' })).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const newDialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    expect(screen.getByRole('button', { name: /Save draft/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Submit for review/ })).toBeDisabled();
 
     act(() => finishOldMount());
-    await waitFor(() => expect(screen.getByRole('button', { name: /保存草稿/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Save draft/ })).toBeEnabled());
 
     expect(newDialog).toBeInTheDocument();
-    expect(within(newDialog).queryByText('ABA 旧挂载失败')).not.toBeInTheDocument();
-    expect(within(newDialog).getByRole('button', { name: /挂.*载/ })).toBeDisabled();
+    expect(within(newDialog).queryByText('ABA old mount failed')).not.toBeInTheDocument();
+    expect(within(newDialog).getByRole('button', { name: /Mount/ })).toBeDisabled();
   }, 15_000);
 
   it('ignores an old unmount success after an ABA transition while a new A unmount remains pending', async () => {
@@ -1200,7 +1200,7 @@ describe('AgentEditPage', () => {
         versionRequests += 1;
         return ok({
           ...versionData,
-          environmentVariables: [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }],
+          environmentVariables: [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }],
         });
       }),
       http.get('/api/repos', () => okPage([])),
@@ -1209,7 +1209,7 @@ describe('AgentEditPage', () => {
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => {
         libraryRequests += 1;
-        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]);
+        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]);
       }),
       http.delete('/api/agents/1/environment-variables/82', async () => {
         unmountRequests += 1;
@@ -1220,8 +1220,8 @@ describe('AgentEditPage', () => {
 
     renderPage();
     let row = (await screen.findByText('CACHE_HOST')).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: '解绑 CACHE_HOST' }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unbind' }));
     await waitFor(() => expect(unmountRequests).toBe(1));
 
     act(() => {
@@ -1229,10 +1229,10 @@ describe('AgentEditPage', () => {
       useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     });
     row = (await screen.findByText('CACHE_HOST')).closest('tr') as HTMLElement;
-    const newRemoveButton = within(row).getByRole('button', { name: '解绑 CACHE_HOST' });
+    const newRemoveButton = within(row).getByRole('button', { name: 'Unbind CACHE_HOST' });
     await waitFor(() => expect(newRemoveButton).toBeEnabled());
     await userEvent.click(newRemoveButton);
-    await userEvent.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unbind' }));
     await waitFor(() => expect(unmountRequests).toBe(2));
     const countsBeforeOldSuccess = { agentRequests, versionRequests, libraryRequests };
 
@@ -1243,10 +1243,10 @@ describe('AgentEditPage', () => {
       libraryRequests: countsBeforeOldSuccess.libraryRequests + 1,
     }));
 
-    expect(within(row).getByRole('button', { name: '解绑 CACHE_HOST' })).toBeDisabled();
+    expect(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' })).toBeDisabled();
 
     act(() => unmountResolvers[1]());
-    await waitFor(() => expect(within(row).getByRole('button', { name: '解绑 CACHE_HOST' })).toBeEnabled());
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' })).toBeEnabled());
   }, 15_000);
 
   it('ignores an old unmount failure after an ABA transition', async () => {
@@ -1256,14 +1256,14 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1', () => ok(agentData)),
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
-        environmentVariables: [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }],
+        environmentVariables: [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }],
       })),
       http.get('/api/repos', () => okPage([])),
       http.get('/api/skills', () => okPage([])),
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.delete('/api/agents/1/environment-variables/82', async () => {
         unmountRequests += 1;
@@ -1271,7 +1271,7 @@ describe('AgentEditPage', () => {
         return HttpResponse.json({
           success: false,
           code: '14004',
-          message: 'ABA 旧解绑失败',
+          message: 'ABA old unbind failed',
           data: null,
           traceId: 'trace-aba-unmount',
         });
@@ -1280,24 +1280,24 @@ describe('AgentEditPage', () => {
 
     renderPage();
     const row = (await screen.findByText('CACHE_HOST')).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: '解绑 CACHE_HOST' }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unbind' }));
     await waitFor(() => expect(unmountRequests).toBe(1));
 
     act(() => {
       useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Other', description: '' }, 'ADMIN');
       useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     });
-    await waitFor(() => expect(within(row).getByRole('button', { name: '解绑 CACHE_HOST' })).toBeEnabled());
-    expect(screen.getByRole('button', { name: /保存草稿/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /提交审核/ })).toBeDisabled();
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' })).toBeEnabled());
+    expect(screen.getByRole('button', { name: /Save draft/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Submit for review/ })).toBeDisabled();
 
     act(() => finishOldUnmount());
-    await waitFor(() => expect(screen.getByRole('button', { name: /保存草稿/ })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: /Save draft/ })).toBeEnabled());
 
-    const card = screen.getByText('环境变量').closest('.aw-agent-sec') as HTMLElement;
-    expect(within(card).queryByText('ABA 旧解绑失败')).not.toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: '解绑 CACHE_HOST' })).toBeEnabled();
+    const card = screen.getByText('Environment variables').closest('.aw-agent-sec') as HTMLElement;
+    expect(within(card).queryByText('ABA old unbind failed')).not.toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' })).toBeEnabled();
   });
 
   it('reconciles a successful mount after READ_WRITE changes to ADMIN without stale modal effects', async () => {
@@ -1309,7 +1309,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
         environmentVariables: mounted
-          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]
+          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]
           : [],
       })),
       http.get('/api/repos', () => okPage([])),
@@ -1318,7 +1318,7 @@ describe('AgentEditPage', () => {
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => {
         libraryRequests += 1;
-        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]);
+        return ok([{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]);
       }),
       http.post('/api/agents/1/environment-variables/82', async () => {
         await new Promise<void>(resolve => { finishMount = resolve; });
@@ -1328,20 +1328,20 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const dialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    await userEvent.click(within(dialog).getByRole('combobox', { name: '选择环境变量' }));
-    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    await userEvent.click(within(dialog).getByRole('button', { name: /挂.*载/ }));
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Select environment variable' }));
+    await userEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    await userEvent.click(within(dialog).getByRole('button', { name: /Mount/ }));
 
     act(() => useAuthStore.getState().setAccessLevel('ADMIN'));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '挂载环境变量' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mount environment variable' })).not.toBeInTheDocument());
     act(() => finishMount());
 
     expect(await screen.findByText('CACHE_HOST')).toBeInTheDocument();
     expect(libraryRequests).toBe(2);
-    expect(screen.queryByRole('dialog', { name: '挂载环境变量' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Mount environment variable' })).not.toBeInTheDocument();
   });
 
   it('reconciles a successful unmount after ADMIN is downgraded to READ_ONLY', async () => {
@@ -1353,7 +1353,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
         environmentVariables: mounted
-          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }]
+          ? [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }]
           : [],
       })),
       http.get('/api/repos', () => okPage([])),
@@ -1361,7 +1361,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.delete('/api/agents/1/environment-variables/82', async () => {
         await new Promise<void>(resolve => { finishUnmount = resolve; });
@@ -1372,15 +1372,15 @@ describe('AgentEditPage', () => {
 
     renderPage();
     const row = (await screen.findByText('CACHE_HOST')).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: '解绑 CACHE_HOST' }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unbind' }));
 
     act(() => useAuthStore.getState().setAccessLevel('READ_ONLY'));
     act(() => finishUnmount());
 
     await waitFor(() => expect(screen.queryByText('CACHE_HOST')).not.toBeInTheDocument());
-    expect(screen.getByText('暂无已挂载的环境变量')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /挂载环境变量/ })).not.toBeInTheDocument();
+    expect(screen.getByText('No environment variables mounted')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Mount environment variable/ })).not.toBeInTheDocument();
   });
 
   it('blocks save and submit for pending mount scope across A to B to A, but not in workspace B', async () => {
@@ -1395,7 +1395,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.post('/api/agents/1/environment-variables/82', async () => {
         await new Promise<void>(resolve => { finishMount = resolve; });
@@ -1412,15 +1412,15 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    fireEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    const dialog = await screen.findByRole('dialog', { name: '挂载环境变量' });
-    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: '选择环境变量' }));
-    fireEvent.click(await screen.findByText(/CACHE_HOST.*Redis 集群地址/));
-    fireEvent.click(within(dialog).getByRole('button', { name: /挂.*载/ }));
+    await screen.findByText('Environment variables');
+    fireEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mount environment variable' });
+    fireEvent.mouseDown(within(dialog).getByRole('combobox', { name: 'Select environment variable' }));
+    fireEvent.click(await screen.findByText(/CACHE_HOST.*Redis cluster address/));
+    fireEvent.click(within(dialog).getByRole('button', { name: /Mount/ }));
 
-    const save = screen.getByRole('button', { name: /保存草稿/ });
-    const submit = screen.getByRole('button', { name: /提交审核/ });
+    const save = screen.getByRole('button', { name: /Save draft/ });
+    const submit = screen.getByRole('button', { name: /Submit for review/ });
     await waitFor(() => expect(save).toBeDisabled());
     expect(submit).toBeDisabled();
     save.removeAttribute('disabled');
@@ -1433,18 +1433,18 @@ describe('AgentEditPage', () => {
     act(() => {
       useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Other', description: '' }, 'READ_WRITE');
     });
-    await waitFor(() => expect(screen.getByRole('button', { name: /保存草稿/ })).toBeEnabled());
-    expect(screen.getByRole('button', { name: /提交审核/ })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Save draft/ })).toBeEnabled());
+    expect(screen.getByRole('button', { name: /Submit for review/ })).toBeEnabled();
 
     act(() => {
       useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     });
-    await waitFor(() => expect(screen.getByRole('button', { name: /保存草稿/ })).toBeDisabled());
-    expect(screen.getByRole('button', { name: /提交审核/ })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Save draft/ })).toBeDisabled());
+    expect(screen.getByRole('button', { name: /Submit for review/ })).toBeDisabled();
 
     await act(async () => finishMount());
-    await waitFor(() => expect(screen.getByRole('button', { name: /保存草稿/ })).toBeEnabled());
-    expect(screen.getByRole('button', { name: /提交审核/ })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Save draft/ })).toBeEnabled());
+    expect(screen.getByRole('button', { name: /Submit for review/ })).toBeEnabled();
   }, 15_000);
 
   it('blocks save and submit while an unmount request is pending', async () => {
@@ -1455,7 +1455,7 @@ describe('AgentEditPage', () => {
       http.get('/api/agents/1', () => ok(agentData)),
       http.get('/api/agents/1/versions/1', () => ok({
         ...versionData,
-        environmentVariables: [{ id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' }],
+        environmentVariables: [{ id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' }],
       })),
       http.get('/api/repos', () => okPage([])),
       http.get('/api/skills', () => okPage([])),
@@ -1477,11 +1477,11 @@ describe('AgentEditPage', () => {
 
     renderPage();
     const row = (await screen.findByText('CACHE_HOST')).closest('tr') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: '解绑 CACHE_HOST' }));
-    await userEvent.click(await screen.findByRole('button', { name: '确认解绑' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Unbind CACHE_HOST' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Unbind' }));
 
-    const save = screen.getByRole('button', { name: /保存草稿/ });
-    const submit = screen.getByRole('button', { name: /提交审核/ });
+    const save = screen.getByRole('button', { name: /Save draft/ });
+    const submit = screen.getByRole('button', { name: /Submit for review/ });
     await waitFor(() => expect(save).toBeDisabled());
     expect(submit).toBeDisabled();
     save.removeAttribute('disabled');
@@ -1492,8 +1492,8 @@ describe('AgentEditPage', () => {
     expect(submitRequests).toBe(0);
 
     act(() => finishUnmount());
-    await waitFor(() => expect(screen.getByRole('button', { name: /保存草稿/ })).toBeEnabled());
-    expect(screen.getByRole('button', { name: /提交审核/ })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: /Save draft/ })).toBeEnabled());
+    expect(screen.getByRole('button', { name: /Submit for review/ })).toBeEnabled();
   });
 
   it('shows environment binding loading state until the editing version is known', async () => {
@@ -1510,7 +1510,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.post('/api/agents/1/environment-variables/82', () => {
         mountRequests += 1;
@@ -1519,15 +1519,15 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    const card = (await screen.findByText('环境变量')).closest('.aw-agent-sec') as HTMLElement;
-    expect(within(card).getByText('正在加载环境变量挂载...')).toBeInTheDocument();
-    expect(within(card).queryByText('暂无已挂载的环境变量')).not.toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: /挂载环境变量/ })).toBeDisabled();
+    const card = (await screen.findByText('Environment variables')).closest('.aw-agent-sec') as HTMLElement;
+    expect(within(card).getByText('Loading environment variable bindings...')).toBeInTheDocument();
+    expect(within(card).queryByText('No environment variables mounted')).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /Mount environment variable/ })).toBeDisabled();
     expect(mountRequests).toBe(0);
 
     act(() => finishVersion());
-    expect(await within(card).findByText('暂无已挂载的环境变量')).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: /挂载环境变量/ })).toBeEnabled();
+    expect(await within(card).findByText('No environment variables mounted')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /Mount environment variable/ })).toBeEnabled();
   });
 
   it('shows version loading failure with retry and never exposes a false empty selector', async () => {
@@ -1541,7 +1541,7 @@ describe('AgentEditPage', () => {
           return HttpResponse.json({
             success: false,
             code: '15000',
-            message: '版本详情暂时不可用',
+            message: 'Version details are temporarily unavailable',
             data: null,
             traceId: 'trace-version-load',
           });
@@ -1553,7 +1553,7 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
       http.post('/api/agents/1/environment-variables/82', () => {
         mountRequests += 1;
@@ -1562,17 +1562,17 @@ describe('AgentEditPage', () => {
     );
 
     renderPage();
-    const card = (await screen.findByText('环境变量')).closest('.aw-agent-sec') as HTMLElement;
-    expect(await within(card).findByText('环境变量挂载加载失败')).toBeInTheDocument();
-    expect(within(card).getByText('版本详情暂时不可用')).toBeInTheDocument();
-    expect(within(card).queryByText('暂无已挂载的环境变量')).not.toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: /挂载环境变量/ })).toBeDisabled();
+    const card = (await screen.findByText('Environment variables')).closest('.aw-agent-sec') as HTMLElement;
+    expect(await within(card).findByText('Could not load environment variable bindings')).toBeInTheDocument();
+    expect(within(card).getByText('Version details are temporarily unavailable')).toBeInTheDocument();
+    expect(within(card).queryByText('No environment variables mounted')).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /Mount environment variable/ })).toBeDisabled();
     expect(mountRequests).toBe(0);
 
-    await userEvent.click(within(card).getByRole('button', { name: /重.*试/ }));
-    expect(await within(card).findByText('暂无已挂载的环境变量')).toBeInTheDocument();
-    expect(within(card).queryByText('环境变量挂载加载失败')).not.toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: /挂载环境变量/ })).toBeEnabled();
+    await userEvent.click(within(card).getByRole('button', { name: /Retry/ }));
+    expect(await within(card).findByText('No environment variables mounted')).toBeInTheDocument();
+    expect(within(card).queryByText('Could not load environment variable bindings')).not.toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /Mount environment variable/ })).toBeEnabled();
   });
 
   it('clears the environment selector when workspace or access changes', async () => {
@@ -1584,20 +1584,20 @@ describe('AgentEditPage', () => {
       http.get('/api/memories', () => okPage([])),
       http.get('/api/sdlcs', () => okPage([])),
       http.get('/api/environment-variables', () => ok([
-        { id: 82, name: 'CACHE_HOST', description: 'Redis 集群地址', value: '**' },
+        { id: 82, name: 'CACHE_HOST', description: 'Redis cluster address', value: '**' },
       ])),
     );
 
     renderPage();
-    await screen.findByText('环境变量');
-    await userEvent.click(screen.getByRole('button', { name: /挂载环境变量/ }));
-    expect(await screen.findByRole('dialog', { name: '挂载环境变量' })).toBeInTheDocument();
+    await screen.findByText('Environment variables');
+    await userEvent.click(screen.getByRole('button', { name: /Mount environment variable/ }));
+    expect(await screen.findByRole('dialog', { name: 'Mount environment variable' })).toBeInTheDocument();
 
     act(() => {
       useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Other', description: '' }, 'READ_ONLY');
     });
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: '挂载环境变量' })).not.toBeInTheDocument());
-    expect(screen.queryByRole('button', { name: '挂载环境变量' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mount environment variable' })).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Mount environment variable' })).not.toBeInTheDocument();
   });
 });

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 import java.util.List;
 
-/** 会话轮次用量的落库入口：写入失败不得影响会话 ACK 主流程。 */
+/** Persistence entry point for conversation turn usage: a write failure must not affect the main conversation ACK flow. */
 @Service
 public class AgentConversationUsageService {
 
@@ -53,7 +53,7 @@ public class AgentConversationUsageService {
         try {
             usageDao.upsert(row);
         } catch (RuntimeException ex) {
-            // 用量表缺失或写入失败都不能影响会话回复；下一轮 ACK 仍会继续尝试。
+            // A missing usage table or a write failure must not affect the conversation reply; the next turn's ACK will keep retrying.
             log.warn("conversation usage persist failed conversationId={} turnId={} channel={}",
                     conv.getId(), turnId, conv.getChannel(), ex);
         }

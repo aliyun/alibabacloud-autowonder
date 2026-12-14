@@ -37,7 +37,7 @@
   width: 1px;
   background: var(--aw-border);
 }
-/* 图标格高度与右侧「标题 18 + 间距 2 + 说明 16」对齐，上下齐平 */
+/* The icon cell height aligns with the right side's "title 18 + gap 2 + description 16", flush top and bottom */
 .workitem-design-entry__icon {
   display: inline-flex;
   align-items: center;

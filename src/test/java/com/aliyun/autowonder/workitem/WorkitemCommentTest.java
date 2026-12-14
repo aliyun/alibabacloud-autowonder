@@ -106,11 +106,11 @@ class WorkitemCommentTest {
         when(workspaceMemberDao.findByWorkspaceAndUser(100L, 9L)).thenReturn(member);
         UserDO user = new UserDO();
         user.setId(9L);
-        user.setNickname("李四");
+        user.setNickname("Li Si");
         user.setUsername("lisi");
         when(userDao.findById(9L)).thenReturn(user);
 
-        service.addComment(5L, "@李四 请确认", List.of(9L, 9L), 100L, 7L);
+        service.addComment(5L, "@Li Si please confirm", List.of(9L, 9L), 100L, 7L);
 
         verify(commentMentionDao).insert(argThat((WorkitemCommentMentionDO mention) ->
                 mention.getTenantId() == 100L
@@ -118,7 +118,7 @@ class WorkitemCommentTest {
                         && mention.getCommentId() == 88L
                         && "HUMAN".equals(mention.getTargetType())
                         && mention.getTargetRef() == 9L
-                        && "李四".equals(mention.getDisplayNameSnapshot())));
+                        && "Li Si".equals(mention.getDisplayNameSnapshot())));
     }
 
     @Test
@@ -126,7 +126,7 @@ class WorkitemCommentTest {
         WorkitemDO w = new WorkitemDO();
         w.setId(5L);
         w.setTenantId(100L);
-        w.setTitle("处理线上问题");
+        w.setTitle("Handle production issue");
         when(workitemDao.findById(5L)).thenReturn(w);
         doAnswer(invocation -> {
             invocation.<WorkitemCommentDO>getArgument(0).setId(88L);
@@ -136,13 +136,13 @@ class WorkitemCommentTest {
         WorkspaceMemberDO otherMember = member(100L, 9L);
         when(workspaceMemberDao.findByWorkspaceAndUser(100L, 7L)).thenReturn(selfMember);
         when(workspaceMemberDao.findByWorkspaceAndUser(100L, 9L)).thenReturn(otherMember);
-        UserDO self = user(7L, "张三", "zhangsan");
-        UserDO other = user(9L, "李四", "lisi");
+        UserDO self = user(7L, "Zhang San", "zhangsan");
+        UserDO other = user(9L, "Li Si", "lisi");
         when(userDao.findById(7L)).thenReturn(self);
         when(userDao.findByIdIncludingDeleted(7L)).thenReturn(self);
         when(userDao.findById(9L)).thenReturn(other);
 
-        service.addComment(5L, "@张三 @李四 请确认", List.of(7L, 9L), 100L, 7L);
+        service.addComment(5L, "@Zhang San @Li Si please confirm", List.of(7L, 9L), 100L, 7L);
 
         verify(eventPublisher).publishEvent((Object) argThat(event -> {
             if (!(event instanceof WorkitemCommentMentionedEvent mentioned)) {
@@ -150,13 +150,13 @@ class WorkitemCommentTest {
             }
             return mentioned.tenantId() == 100L
                     && mentioned.workitemId() == 5L
-                    && "处理线上问题".equals(mentioned.workitemTitle())
+                    && "Handle production issue".equals(mentioned.workitemTitle())
                     && mentioned.commentId() == 88L
                     && mentioned.recipientUserId() == 9L
                     && "HUMAN".equals(mentioned.actorType())
                     && mentioned.actorRef() == 7L
-                    && "张三(7)".equals(mentioned.actorDisplayName())
-                    && "@张三 @李四 请确认".equals(mentioned.commentContentMd());
+                    && "Zhang San(7)".equals(mentioned.actorDisplayName())
+                    && "@Zhang San @Li Si please confirm".equals(mentioned.commentContentMd());
         }));
         verify(eventPublisher, never()).publishEvent((Object) argThat(event ->
                 event instanceof WorkitemCommentMentionedEvent mentioned && mentioned.recipientUserId() == 7L));
@@ -171,7 +171,7 @@ class WorkitemCommentTest {
         when(workspaceMemberDao.findByWorkspaceAndUser(100L, 9L)).thenReturn(null);
 
         BizException ex = assertThrows(BizException.class,
-                () -> service.addComment(5L, "@李四 请确认", List.of(9L), 100L, 7L));
+                () -> service.addComment(5L, "@Li Si please confirm", List.of(9L), 100L, 7L));
 
         assertEquals("11001", ex.getCode());
         verify(commentDao, never()).insert(any());
@@ -198,7 +198,7 @@ class WorkitemCommentTest {
         WorkitemDO w = new WorkitemDO();
         w.setId(5L);
         w.setTenantId(100L);
-        w.setTitle("处理线上问题");
+        w.setTitle("Handle production issue");
         w.setCreatorId(7L);
         when(workitemDao.findById(5L)).thenReturn(w);
         doAnswer(invocation -> {
@@ -207,13 +207,13 @@ class WorkitemCommentTest {
         }).when(commentDao).insert(any(WorkitemCommentDO.class));
         WorkspaceMemberDO member = member(100L, 9L);
         when(workspaceMemberDao.listByTenant(100L)).thenReturn(List.of(member));
-        UserDO other = user(9L, "李四", "lisi");
+        UserDO other = user(9L, "Li Si", "lisi");
         when(userDao.findById(9L)).thenReturn(other);
         when(agentDao.listByTenant(100L)).thenReturn(List.of());
         when(commentDao.listByWorkitem(5L)).thenReturn(List.of());
         when(commentMentionDao.listByWorkitem(100L, 5L)).thenReturn(List.of());
 
-        service.addComment(5L, "@李四 请确认", 100L, 7L);
+        service.addComment(5L, "@Li Si please confirm", 100L, 7L);
 
         verify(commentMentionDao).insert(argThat((WorkitemCommentMentionDO mention) ->
                 mention.getCommentId() == 88L && mention.getTargetRef() == 9L));
@@ -250,7 +250,7 @@ class WorkitemCommentTest {
             return null;
         }).when(commentDao).insert(any(WorkitemCommentDO.class));
 
-        service.addAgentComment(500L, "关键结论：已完成", 10000L, 10001L);
+        service.addAgentComment(500L, "Key conclusion: done", 10000L, 10001L);
 
         verify(eventPublisher).publishEvent((Object) argThat(event -> {
             if (!(event instanceof WorkitemCommentCreatedEvent created)) {
@@ -261,7 +261,7 @@ class WorkitemCommentTest {
                     && created.commentId() == 88001L
                     && "AGENT".equals(created.actorType())
                     && created.actorRef() == 10001L
-                    && "关键结论：已完成".equals(created.contentMd());
+                    && "Key conclusion: done".equals(created.contentMd());
         }));
     }
 
@@ -270,26 +270,26 @@ class WorkitemCommentTest {
         WorkitemDO w = new WorkitemDO();
         w.setId(500L);
         w.setTenantId(10000L);
-        w.setTitle("修复线上缺陷");
+        w.setTitle("Fix production bug");
         w.setCreatorId(7L);
         when(workitemDao.findById(500L)).thenReturn(w);
         doAnswer(invocation -> {
             invocation.<WorkitemCommentDO>getArgument(0).setId(88001L);
             return null;
         }).when(commentDao).insert(any(WorkitemCommentDO.class));
-        UserDO user = user(9L, "李四", "lisi");
+        UserDO user = user(9L, "Li Si", "lisi");
         WorkspaceMemberDO member = member(10000L, 9L);
         when(workspaceMemberDao.listByTenant(10000L)).thenReturn(List.of(member));
         when(userDao.findById(9L)).thenReturn(user);
         AgentDO agent = new AgentDO();
         agent.setId(10001L);
-        agent.setName("AW项目管理员");
+        agent.setName("AW project admin");
         when(agentDao.findById(10001L)).thenReturn(agent);
         when(agentDao.listByTenant(10000L)).thenReturn(List.of());
         when(commentDao.listByWorkitem(500L)).thenReturn(List.of());
         when(commentMentionDao.listByWorkitem(10000L, 500L)).thenReturn(List.of());
 
-        service.addAgentComment(500L, "@李四 请确认修复结果", 10000L, 10001L);
+        service.addAgentComment(500L, "@Li Si please confirm the fix", 10000L, 10001L);
 
         verify(commentMentionDao).insert(argThat((WorkitemCommentMentionDO mention) ->
                 mention.getTenantId() == 10000L
@@ -304,7 +304,7 @@ class WorkitemCommentTest {
             return mentioned.recipientUserId() == 9L
                     && "AGENT".equals(mentioned.actorType())
                     && mentioned.actorRef() == 10001L
-                    && "AW项目管理员(10001)".equals(mentioned.actorDisplayName());
+                    && "AW project admin(10001)".equals(mentioned.actorDisplayName());
         }));
     }
 
@@ -313,16 +313,16 @@ class WorkitemCommentTest {
         WorkitemDO w = new WorkitemDO();
         w.setId(500L);
         w.setTenantId(10000L);
-        w.setTitle("修复线上缺陷");
+        w.setTitle("Fix production bug");
         when(workitemDao.findById(500L)).thenReturn(w);
         doAnswer(invocation -> {
             invocation.<WorkitemCommentDO>getArgument(0).setId(88001L);
             return null;
         }).when(commentDao).insert(any(WorkitemCommentDO.class));
         when(workspaceMemberDao.findByWorkspaceAndUser(10000L, 9L)).thenReturn(member(10000L, 9L));
-        when(userDao.findById(9L)).thenReturn(user(9L, "李四", "lisi"));
+        when(userDao.findById(9L)).thenReturn(user(9L, "Li Si", "lisi"));
 
-        service.addAgentComment(500L, "@李四 请确认", List.of(9L), 10000L, 10001L, 9L);
+        service.addAgentComment(500L, "@Li Si please confirm", List.of(9L), 10000L, 10001L, 9L);
 
         verify(commentMentionDao).insert(any(WorkitemCommentMentionDO.class));
         verify(eventPublisher, never()).publishEvent((Object) argThat(event ->
@@ -334,7 +334,7 @@ class WorkitemCommentTest {
         WorkitemDO w = new WorkitemDO();
         w.setId(500L);
         w.setTenantId(10000L);
-        w.setTitle("修复线上缺陷");
+        w.setTitle("Fix production bug");
         when(workitemDao.findById(500L)).thenReturn(w);
         doAnswer(invocation -> {
             invocation.<WorkitemCommentDO>getArgument(0).setId(88001L);
@@ -343,12 +343,12 @@ class WorkitemCommentTest {
         WorkspaceMemberDO inactive = member(10000L, 9L);
         inactive.setStatus(1);
         when(workspaceMemberDao.listByTenant(10000L)).thenReturn(List.of(inactive));
-        when(userDao.findById(9L)).thenReturn(user(9L, "李四", "lisi"));
+        when(userDao.findById(9L)).thenReturn(user(9L, "Li Si", "lisi"));
         when(agentDao.listByTenant(10000L)).thenReturn(List.of());
         when(commentDao.listByWorkitem(500L)).thenReturn(List.of());
         when(commentMentionDao.listByWorkitem(10000L, 500L)).thenReturn(List.of());
 
-        service.addAgentComment(500L, "@李四 请确认", 10000L, 10001L);
+        service.addAgentComment(500L, "@Li Si please confirm", 10000L, 10001L);
 
         verify(commentMentionDao, never()).insert(any(WorkitemCommentMentionDO.class));
         verify(eventPublisher, never()).publishEvent((Object) any(WorkitemCommentMentionedEvent.class));
@@ -366,12 +366,12 @@ class WorkitemCommentTest {
         }).when(commentDao).insert(any(WorkitemCommentDO.class));
         WorkspaceMemberDO member = member(10000L, 9L);
         when(workspaceMemberDao.listByTenant(10000L)).thenReturn(List.of(member));
-        when(userDao.findById(9L)).thenReturn(user(9L, "李四", "lisi"));
+        when(userDao.findById(9L)).thenReturn(user(9L, "Li Si", "lisi"));
         when(agentDao.listByTenant(10000L)).thenReturn(List.of());
         when(commentDao.listByWorkitem(500L)).thenReturn(List.of());
         when(commentMentionDao.listByWorkitem(10000L, 500L)).thenReturn(List.of());
 
-        service.addAgentComment(500L, "mail@李四 请确认", 10000L, 10001L);
+        service.addAgentComment(500L, "mail@Li Si please confirm", 10000L, 10001L);
 
         verify(commentMentionDao, never()).insert(any(WorkitemCommentMentionDO.class));
         verify(eventPublisher, never()).publishEvent((Object) any(WorkitemCommentMentionedEvent.class));
@@ -420,11 +420,11 @@ class WorkitemCommentTest {
         when(commentDao.listByWorkitem(5L)).thenReturn(List.of());
         UserDO creator = new UserDO();
         creator.setId(7L);
-        creator.setNickname("张三");
+        creator.setNickname("Zhang San");
         creator.setUsername("zhangsan");
         UserDO reviewer = new UserDO();
         reviewer.setId(9L);
-        reviewer.setNickname("李四");
+        reviewer.setNickname("Li Si");
         reviewer.setUsername("lisi");
         when(userDao.findByIdIncludingDeleted(7L)).thenReturn(creator);
         when(userDao.findById(9L)).thenReturn(reviewer);
@@ -442,7 +442,7 @@ class WorkitemCommentTest {
 
         List<ParticipantVO> candidates = service.getMentionCandidates(5L, 100L, null, 50);
 
-        assertEquals(List.of("张三", "Coder-01", "李四"),
+        assertEquals(List.of("Zhang San", "Coder-01", "Li Si"),
                 candidates.stream().map(ParticipantVO::getName).toList());
         assertEquals(List.of("HUMAN", "AGENT", "HUMAN"),
                 candidates.stream().map(ParticipantVO::getTargetType).toList());
@@ -498,7 +498,7 @@ class WorkitemCommentTest {
         olderComment.setId(1L);
         olderComment.setWorkitemId(5L);
         olderComment.setAuthorType("SYSTEM");
-        olderComment.setContentMd("较早评论");
+        olderComment.setContentMd("Earlier comment");
         olderComment.setGmtCreate(new Date(1_000L));
         WorkitemEventDO newerEvent = new WorkitemEventDO();
         newerEvent.setId(2L);
@@ -511,8 +511,8 @@ class WorkitemCommentTest {
         List<TimelineItemVO> items = service.getUnifiedTimeline(5L);
 
         assertEquals(List.of(2L, 1L), items.stream().map(TimelineItemVO::getId).toList());
-        assertEquals("已从 Aone 工单同步更新", items.get(0).getContent());
-        assertEquals("较早评论", items.get(1).getContent());
+        assertEquals("Synced from Aone work item", items.get(0).getContent());
+        assertEquals("Earlier comment", items.get(1).getContent());
     }
 
     @Test
@@ -532,19 +532,19 @@ class WorkitemCommentTest {
 
         AgentDO agent = new AgentDO();
         agent.setId(10001L);
-        agent.setName("数字人");
+        agent.setName("Agent");
         when(agentDao.findById(10001L)).thenReturn(agent);
         UserDO user = new UserDO();
         user.setId(10000L);
         user.setUsername("real-user");
-        user.setNickname("真人");
+        user.setNickname("Human");
         when(userDao.findByIdIncludingDeleted(10000L)).thenReturn(user);
 
         List<TimelineItemVO> items = service.getUnifiedTimeline(5L);
 
         assertEquals(1, items.size());
-        assertEquals("数字人(10001)", items.get(0).getAuthorName());
-        assertEquals("交付负责人已变更: 数字人(10001) → 真人(10000) （操作人：数字人(10001)）",
+        assertEquals("Agent(10001)", items.get(0).getAuthorName());
+        assertEquals("Delivery owner changed: Agent(10001) → Human(10000) (operator: Agent(10001))",
                 items.get(0).getContent());
     }
 
@@ -564,13 +564,13 @@ class WorkitemCommentTest {
         UserDO user = new UserDO();
         user.setId(10000L);
         user.setUsername("caihe");
-        user.setNickname("蔡何");
+        user.setNickname("Cai He");
         when(userDao.findByIdIncludingDeleted(10000L)).thenReturn(user);
 
         List<TimelineItemVO> items = service.getUnifiedTimeline(5L);
 
         assertEquals(1, items.size());
-        assertEquals("工单状态已变更: verifying → closed （操作人：蔡何(10000)）", items.get(0).getContent());
+        assertEquals("Work item status changed: verifying → closed (operator: Cai He(10000))", items.get(0).getContent());
     }
 
     @Test
@@ -591,7 +591,7 @@ class WorkitemCommentTest {
         List<TimelineItemVO> items = service.getUnifiedTimeline(5L);
 
         assertEquals(1, items.size());
-        assertEquals("交付负责人已变更: 40014 → 40013", items.get(0).getContent());
+        assertEquals("Delivery owner changed: 40014 → 40013", items.get(0).getContent());
     }
 
     @Test
@@ -609,6 +609,6 @@ class WorkitemCommentTest {
 
         List<TimelineItemVO> items = service.getUnifiedTimeline(5L);
 
-        assertEquals("外部评论作者身份已更新（评论 #126033914）", items.get(0).getContent());
+        assertEquals("External comment author identity updated (comment #126033914)", items.get(0).getContent());
     }
 }

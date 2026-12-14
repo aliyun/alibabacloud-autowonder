@@ -876,7 +876,7 @@ class AccessRequestServiceTest {
         assertThat(com.aliyun.autowonder.common.i18n.SystemMessages.render(
                 error.getMessageKey(), error.getMessageArgs(), error.getMessage(), java.util.Locale.US)).isEqualTo("Invalid access request status.");
         assertThat(com.aliyun.autowonder.common.i18n.SystemMessages.render(
-                error.getMessageKey(), error.getMessageArgs(), error.getMessage(), java.util.Locale.CHINA)).isEqualTo("访问申请状态无效");
+                error.getMessageKey(), error.getMessageArgs(), error.getMessage(), java.util.Locale.CHINA)).isEqualTo("Invalid access request status.");
     }
 
 }

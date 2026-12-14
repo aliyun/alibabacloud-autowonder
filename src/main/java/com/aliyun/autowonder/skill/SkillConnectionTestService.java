@@ -52,7 +52,7 @@ public class SkillConnectionTestService {
             throw new BizException(ErrorCode.SKILL_NOT_FOUND);
         }
         if (!"MCP".equalsIgnoreCase(skill.getType())) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.connection_mcp_required", new Object[]{}, "仅 MCP 类型能力支持连接测试");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.connection_mcp_required", new Object[]{}, "Only MCP skills support connection testing");
         }
         long startedAt = System.nanoTime();
         String transport = "unknown";
@@ -64,12 +64,12 @@ public class SkillConnectionTestService {
                 transport = "http";
             }
             if (executorId == null) {
-                var vo = failure(startedAt, "请选择在线 Runtime 测试 MCP");
+                var vo = failure(startedAt, "Select an online Runtime to test MCP");
                 vo.setOwnedFailureCode("SELECT_RUNTIME");
                 return vo;
             }
             if (runtimeTestService == null) {
-                var vo = failure(startedAt, "Runtime MCP 测试服务不可用");
+                var vo = failure(startedAt, "The Runtime MCP test service is unavailable");
                 vo.setOwnedFailureCode("RUNTIME_UNAVAILABLE");
                 return vo;
             }
@@ -131,7 +131,7 @@ public class SkillConnectionTestService {
 			if (value instanceof Map && "secretRef".equals(String.valueOf(((Map<?, ?>) value).get("kind")))) {
 				if (secretCrypto == null) {
                     origin.code = "SECRET_CRYPTO_UNAVAILABLE";
-                    throw new IllegalStateException("密文存储未配置，无法测试私密 MCP 配置");
+                    throw new IllegalStateException("Secret encryption not configured; private MCP configuration cannot be tested");
                 }
 				headers.put(entry.getKey(), secretCrypto.decrypt(String.valueOf(((Map<?, ?>) value).get("ref"))));
 			} else headers.put(entry.getKey(), String.valueOf(value));
@@ -147,20 +147,20 @@ public class SkillConnectionTestService {
     private JSONObject parseConfig(String installSpec, RuntimeMcpConnectionTestService.FailureOrigin origin) {
         if (installSpec == null || installSpec.isBlank()) {
             origin.code = "EMPTY_CONFIG";
-            throw new IllegalArgumentException("MCP 配置为空");
+            throw new IllegalArgumentException("MCP configuration is empty");
         }
         try {
             return JSON.parseObject(installSpec);
         } catch (RuntimeException e) {
             origin.code = "INVALID_CONFIG_JSON";
-            throw new IllegalArgumentException("MCP 配置不是有效 JSON");
+            throw new IllegalArgumentException("MCP configuration is not valid JSON");
         }
     }
 
     private SkillConnectionTestVO failure(long startedAt, String message) {
         SkillConnectionTestVO vo = new SkillConnectionTestVO();
         vo.setSuccess(false);
-        vo.setMessage(message == null || message.isBlank() ? "连接失败" : message);
+        vo.setMessage(message == null || message.isBlank() ? "Connection failed" : message);
         if (message == null || message.isBlank()) vo.setOwnedFailureCode("CONNECTION_FAILED");
         vo.setDurationMs(elapsedMillis(startedAt));
         return vo;
@@ -172,7 +172,7 @@ public class SkillConnectionTestService {
 
     private String normalizeError(Exception e) {
         if (e instanceof java.util.concurrent.TimeoutException) {
-            return "连接超时";
+            return "Connection timed out";
         }
         return e.getMessage() == null || e.getMessage().isBlank() ? e.getClass().getSimpleName() : e.getMessage();
     }

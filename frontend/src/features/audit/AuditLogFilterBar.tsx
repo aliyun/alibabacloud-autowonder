@@ -34,7 +34,7 @@ export function AuditLogFilterBar({ value, keywordInput, agents, total, onChange
   const rangePickerRef = useRef<HTMLSpanElement>(null);
   const [rangeOpen, setRangeOpen] = useState(false);
 
-  // antd RangePicker 不输出 dialog/aria-expanded，清除控件也无名称，按 demo 补齐无障碍属性。
+  // antd RangePicker does not emit dialog/aria-expanded and the clear control has no name; add the accessibility attributes per the demo.
   useEffect(() => {
     const picker = rangePickerRef.current?.querySelector('.ant-picker');
     if (!picker) {

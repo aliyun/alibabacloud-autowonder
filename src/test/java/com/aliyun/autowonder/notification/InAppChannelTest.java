@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-/** inApp 投递既要保留原有未读列表语义，也要触发实时事件；偏好关闭时 NotifyService 不会走进来。 */
+/** inApp delivery must keep the existing unread-list semantics and also fire the realtime event; with the preference off, NotifyService never gets here. */
 class InAppChannelTest {
 
     @Test

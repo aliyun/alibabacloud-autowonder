@@ -51,7 +51,7 @@ class PrdDeliveryFreezeServiceTest {
         target.setSource("USER_CONFIGURED");
         target.setRepoId(REPO);
         target.setAppRoot(".");
-        target.setProjectNotes("React / 用户配置");
+        target.setProjectNotes("React / user-configured");
         data.setProjectSnapshot(target);
         f.confirmVersion(DeliveryMode.PRD_DRIVEN, data, null);
         PrdDesignPackage first = f.service.resolve(WS, DISPATCH, WORKITEM, AGENT_VERSION, 7L);
@@ -324,18 +324,18 @@ class PrdDeliveryFreezeServiceTest {
 
     private static PrdDesignData mutated() {
         PrdDesignData data = design();
-        data.setTitle("事后被改动的标题");
+        data.setTitle("Title changed after the fact");
         return data;
     }
 
     private static PrdDesignData design() {
         PrdDesignData data = new PrdDesignData();
-        data.setTitle("工单批量导入");
-        data.setTargetProjectAdaptation("复用 frontend 应用的既有表格组件。");
+        data.setTitle("Bulk work item import");
+        data.setTargetProjectAdaptation("Reuse the frontend app's existing table components.");
         PrdDesignData.Requirement requirement = new PrdDesignData.Requirement();
         requirement.setKey("REQ-001");
-        requirement.setTitle("上传 CSV");
-        requirement.setAcceptanceCriteria(new ArrayList<>(List.of("超过 10MB 时拒绝并说明原因")));
+        requirement.setTitle("Upload CSV");
+        requirement.setAcceptanceCriteria(new ArrayList<>(List.of("Reject files over 10MB and explain why")));
         data.setRequirements(new ArrayList<>(List.of(requirement)));
         return data;
     }
@@ -439,7 +439,7 @@ class PrdDeliveryFreezeServiceTest {
         /** Confirm a second version derived from the first; returns its id. */
         long confirmNewerVersion() {
             PrdDesignData data = design();
-            data.setTitle("工单批量导入（第二版）");
+            data.setTitle("Bulk work item import (second version)");
             return confirmVersion(DeliveryMode.PRD_DRIVEN, data, designs.only().getConfirmedVersionId());
         }
 

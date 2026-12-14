@@ -10,7 +10,7 @@
 .aw-markdown th, .aw-markdown td { border: 1px solid var(--aw-border); padding: 6px 10px; }
 .aw-markdown th { background: var(--aw-raised); text-align: center; }
 .aw-markdown a { color: var(--aw-accent-text); }
-/* 相对链接在应用内跳转：外观与普通链接一致，但用按钮避免浏览器把相对路径当页面打开。 */
+/* Relative links navigate within the app: they look like normal links but use a button so the browser does not open the relative path as a page. */
 .aw-markdown-relative-link {
   border: 0;
   padding: 0;

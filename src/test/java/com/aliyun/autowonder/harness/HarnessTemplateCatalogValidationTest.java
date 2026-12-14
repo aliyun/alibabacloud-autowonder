@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 模板母版校验与解析的负向分支；通过反射验证，不改生产行为。 */
+/** Negative branches of template master validation and parsing; verified via reflection without changing production behavior. */
 class HarnessTemplateCatalogValidationTest {
 
     private final HarnessTemplateCatalog catalog = new HarnessTemplateCatalog();
@@ -35,7 +35,7 @@ class HarnessTemplateCatalogValidationTest {
                 "roleCode");
         assertRejected(templateWithUnknownSkillRef(), "unknown skill");
         assertRejected(templateWithDuplicateSteps(), "step code");
-        // 模板只含 FS_DEV 时，发布清单里的其他角色/权限引用无法解析
+        // When the template contains only FS_DEV, other role/permission references in the release manifest cannot be resolved
         assertRejected(template(2, "t", vars("{{a}}"), agents("AW_AUTO_FS_DEV"), skills("s", true), "squad"),
                 "unknown role");
     }
@@ -60,17 +60,17 @@ class HarnessTemplateCatalogValidationTest {
         assertNull(sdlcParser.invoke(catalog, new Object[]{null}));
 
         JSONObject raw = new JSONObject();
-        raw.put("name", "流程");
+        raw.put("name", "Flow");
         raw.put("workType", " ");
         JSONObject step = new JSONObject();
         step.put("order", 1);
         step.put("code", "s1");
-        step.put("name", "步骤");
+        step.put("name", "Step");
         step.put("kind", "analysis");
-        step.put("instruction", "指令");
+        step.put("instruction", "Instruction");
         raw.put("steps", List.of(step));
         HarnessSdlc parsed = (HarnessSdlc) sdlcParser.invoke(catalog, raw);
-        assertEquals("流程", parsed.name());
+        assertEquals("Flow", parsed.name());
         assertNull(parsed.workType());
         assertEquals("[]", parsed.steps().get(0).checklistJson());
         assertEquals("{}", parsed.steps().get(0).gatePolicyJson());
@@ -81,7 +81,7 @@ class HarnessTemplateCatalogValidationTest {
         JSONObject minimal = new JSONObject();
         minimal.put("schemaVersion", 2);
         JSONObject meta = new JSONObject();
-        meta.put("name", "模板");
+        meta.put("name", "Template");
         minimal.put("template", meta);
         HarnessTemplate template = (HarnessTemplate) templateParser.invoke(catalog, minimal, "digest");
         assertTrue(template.getVariables().isEmpty());
@@ -108,15 +108,15 @@ class HarnessTemplateCatalogValidationTest {
         Method sdlcParser = HarnessTemplateCatalog.class.getDeclaredMethod("parseSdlc", JSONObject.class);
         sdlcParser.setAccessible(true);
         JSONObject raw = new JSONObject();
-        raw.put("name", "完整流程");
+        raw.put("name", "Complete flow");
         raw.put("workType", "REQ");
         JSONObject step = new JSONObject();
         step.put("order", 2);
         step.put("code", "s1");
-        step.put("name", "步骤");
+        step.put("name", "Step");
         step.put("kind", "analysis");
-        step.put("instruction", "指令");
-        step.put("checklist", List.of("检查"));
+        step.put("instruction", "Instruction");
+        step.put("checklist", List.of("Check"));
         step.put("gatePolicy", java.util.Map.of("passCriteria", "ok"));
         step.put("required", false);
         step.put("timeoutSeconds", 5);
@@ -129,7 +129,7 @@ class HarnessTemplateCatalogValidationTest {
         raw.put("steps", List.of(step));
         HarnessSdlc parsed = (HarnessSdlc) sdlcParser.invoke(catalog, raw);
         assertEquals("REQ", parsed.workType());
-        assertEquals("[\"检查\"]", parsed.steps().get(0).checklistJson());
+        assertEquals("[\"Check\"]", parsed.steps().get(0).checklistJson());
         assertEquals(false, parsed.steps().get(0).required());
         assertEquals(5, parsed.steps().get(0).timeoutSeconds());
 
@@ -139,13 +139,13 @@ class HarnessTemplateCatalogValidationTest {
         JSONObject config = new JSONObject();
         config.put("schemaVersion", 2);
         JSONObject meta = new JSONObject();
-        meta.put("name", "模板");
-        meta.put("description", "描述");
+        meta.put("name", "Template");
+        meta.put("description", "Description");
         config.put("template", meta);
         JSONObject variable = new JSONObject();
         variable.put("token", "{{a}}");
-        variable.put("label", "变量");
-        variable.put("requiredWhen", "所有项目");
+        variable.put("label", "Variable");
+        variable.put("requiredWhen", "All projects");
         config.put("variables", List.of(variable));
         JSONObject skill = new JSONObject();
         skill.put("key", "s");
@@ -156,8 +156,8 @@ class HarnessTemplateCatalogValidationTest {
         config.put("skills", List.of(skill));
         JSONObject agent = new JSONObject();
         agent.put("roleCode", "ROLE_A");
-        agent.put("name", "数字人");
-        agent.put("roleName", "角色");
+        agent.put("name", "Agent");
+        agent.put("roleName", "Role");
         agent.put("businessBackground", "bg");
         agent.put("responsibilities", "resp");
         agent.put("evolutionMode", "ASSISTED");
@@ -187,12 +187,12 @@ class HarnessTemplateCatalogValidationTest {
 
     private List<HarnessVariable> vars(String... tokens) {
         return java.util.Arrays.stream(tokens)
-                .map(token -> new HarnessVariable(token, "变量", "所有项目")).toList();
+                .map(token -> new HarnessVariable(token, "Variable", "All projects")).toList();
     }
 
     private List<HarnessAgent> agents(String... roleCodes) {
         return java.util.Arrays.stream(roleCodes)
-                .map(role -> new HarnessAgent(role, "数字人", "角色", "bg", "resp", "ASSISTED",
+                .map(role -> new HarnessAgent(role, "Agent", "Role", "bg", "resp", "ASSISTED",
                         List.of("s"), null)).toList();
     }
 
@@ -207,16 +207,16 @@ class HarnessTemplateCatalogValidationTest {
     }
 
     private HarnessTemplate templateWithUnknownSkillRef() {
-        HarnessAgent agent = new HarnessAgent("ROLE_A", "数字人", "角色", "bg", "resp", "ASSISTED",
+        HarnessAgent agent = new HarnessAgent("ROLE_A", "Agent", "Role", "bg", "resp", "ASSISTED",
                 List.of("missing-skill"), null);
         return template(2, "t", vars("{{a}}"), List.of(agent), skills("s", true), "squad");
     }
 
     private HarnessTemplate templateWithDuplicateSteps() {
-        HarnessSdlcStep step = new HarnessSdlcStep(1, "s1", "步骤", "analysis", "i", "[]", "{}",
+        HarnessSdlcStep step = new HarnessSdlcStep(1, "s1", "Step", "analysis", "i", "[]", "{}",
                 true, null, null, "AGENT", "AW_AUTO_FS_DEV", null, null, null);
-        HarnessSdlc sdlc = new HarnessSdlc("流程", "d", "REQ", List.of(step, step));
-        HarnessAgent agent = new HarnessAgent("AW_AUTO_FS_DEV", "数字人", "角色", "bg", "resp",
+        HarnessSdlc sdlc = new HarnessSdlc("Flow", "d", "REQ", List.of(step, step));
+        HarnessAgent agent = new HarnessAgent("AW_AUTO_FS_DEV", "Agent", "Role", "bg", "resp",
                 "ASSISTED", List.of("s"), sdlc);
         return template(2, "t", vars("{{a}}"), List.of(agent), skills("s", true), "squad");
     }

@@ -1,7 +1,7 @@
 import { readViewPreference, writeViewPreference } from '@/shared/lib/viewPreference';
 
-// 「按分类展示」是按用户 + 项目（工作空间）维度记住的展示偏好，首次默认关闭；
-// 与工单澄清降噪等既有 UI 偏好同一套 localStorage 做法。
+// "Group by category" is a display preference remembered per user + project (workspace), off by default on first use;
+// it uses the same localStorage approach as existing UI preferences such as work-item clarification noise reduction.
 const KEY_PREFIX = 'autowonder.skills.groupByCategory';
 const OPTIONS = ['off', 'on'] as const;
 

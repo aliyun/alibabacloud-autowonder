@@ -84,7 +84,7 @@ export function useCancelAccessRequest() {
     mutationFn: cancelAccessRequest,
     onSuccess: () => {
       // Same prefix invalidation as submit: the card must flip from PENDING back to
-      // NOT_MEMBER (可申请) on whatever search/page key is currently on screen.
+      // NOT_MEMBER (can request access) on whatever search/page key is currently on screen.
       queryClient.invalidateQueries({ queryKey: ALL_WORKSPACES_QUERY_KEY_PREFIX });
     },
   });

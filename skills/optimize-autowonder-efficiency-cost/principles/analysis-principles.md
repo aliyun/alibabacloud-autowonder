@@ -1,87 +1,87 @@
-# 分析原则
+# Analysis Principles
 
-## 1. 不凭代码推断,必须有执行数据佐证
-每个结论必须指向:
-- 具体的 seq 编号或时间戳
-- 具体的命令内容或 agent 原话
-- 可复现的行为模式(不是一次偶然)
+## 1. Do not infer from code; execution data must corroborate
+Every conclusion must point to:
+- a specific seq number or timestamp
+- specific command content or the agent's exact words
+- a reproducible behavior pattern (not a one-off)
 
-## 2. 区分"模型行为波动"和"结构性问题"
-- 同一步骤在不同工单上表现一致 → 结构性问题(SDLC/Agent 配置)
-- 同一步骤在不同工单上波动大 → 模型行为,不可归因
+## 2. Distinguish "model behavior variance" from "structural problems"
+- The same step behaves consistently across different work items → structural problem (SDLC/Agent configuration)
+- The same step varies widely across different work items → model behavior, not attributable
 
-## 3. 区分"agent 选型差异"和"SDLC 引导错误"
-- agent 自选了一个贵的方案(如下载 chromium)但 SDLC 没说要 → agent 选型
-- SDLC 无条件触发了一个贵的动作且不给降级 → SDLC 引导错误
+## 3. Distinguish "agent choice differences" from "SDLC guidance errors"
+- The agent chose an expensive approach on its own (e.g., downloading chromium) but the SDLC did not ask for it → agent choice
+- The SDLC unconditionally triggered an expensive action with no fallback → SDLC guidance error
 
-## 4. 平台事实 vs 业务指令
-- 平台只声明事实(什么存在/什么不存在/什么会发生)
-- SDLC 给业务取值(用什么工具/跑什么命令/输出什么格式)
-- 两者不能混:平台不该指导业务行为,SDLC 不该替平台声明环境
+## 4. Platform facts vs business instructions
+- The platform only declares facts (what exists / what does not exist / what will happen)
+- The SDLC gives business values (which tool to use / which command to run / what output format)
+- The two must not be mixed: the platform should not direct business behavior, and the SDLC should not declare the environment on the platform's behalf
 
-## 5. 每条建议必须可验证
-不说"优化 SDLC 可以提升效率",说:
-- "改完后不应出现 `npx playwright install` 命令"
-- "400164 的 tool_use 应 ≤ 25 次"
-- "CR 400170 不应出现 vitest/mvn test 命令"
+## 5. Every recommendation must be verifiable
+Do not say "optimizing the SDLC can improve efficiency"; say:
+- "after the change, the `npx playwright install` command should not appear"
+- "400164's tool_use should be ≤ 25 calls"
+- "CR 400170 should not show vitest/mvn test commands"
 
-## 6. 不能用单次重跑的总墙钟验证优化效果
+## 6. You cannot verify an optimization's effect with a single rerun's total wall clock
 
-**这是三轮实战最重要的方法论结论之一。**
+**This is one of the most important methodological conclusions from three rounds of practice.**
 
-为什么:
-- WAIT + STREAM = ~75% 的时间是模型行为,受采样噪声影响
-- WAIT 层因底层 provider 不透出 token 用量而永久不可归因
-- 单次重跑的总时长会被一笔大的 agent 选型差异(如下载 chromium 5m29.6s)主宰
+Why:
+- WAIT + STREAM = ~75% of the time is model behavior, affected by sampling noise
+- The WAIT layer is permanently unattributable because the underlying provider does not expose token usage
+- A single rerun's total duration is dominated by one large agent-choice difference (e.g., downloading chromium 5m29.6s)
 
-正确的验证方法:
-1. **看二元事件信号** — "出现/不出现某命令"比"总时长降了 X%"更可信
-2. **看 TOOL 段的具体命令** — 不依赖 WAIT/STREAM 的变化
-3. **看行为模式是否消失** — "子代理不再派出" / "不再出现 playwright install" / "evidenceRefs 全部正确"
+The correct verification method:
+1. **Look at binary event signals** — "a command appears / does not appear" is more credible than "total duration dropped X%"
+2. **Look at the specific commands in the TOOL segments** — do not rely on WAIT/STREAM changes
+3. **Look at whether the behavior pattern disappears** — "subagents no longer spawned" / "playwright install no longer appears" / "evidenceRefs all correct"
 
-我们实际用的四个验收信号:
-- artifact.sealed 事件出现(步骤边界可观测)
-- 重做推理原文消失(grep 基线关键词)
-- evidenceRefs 格式正确(非 None / 非错误字段名)
-- 拼错字段被 400 拒绝或一次写对
+The four acceptance signals we actually used:
+- the artifact.sealed event appears (step boundaries observable)
+- the redo reasoning text disappears (grep the baseline keywords)
+- evidenceRefs format is correct (not None / not a wrong field name)
+- a misspelled field is rejected with 400 or written correctly the first time
 
-## 7. STREAM 可间接压缩——不是固定成本
+## 7. STREAM can be compressed indirectly — it is not a fixed cost
 
-归因文档原判断"平台单独动不了 STREAM(48.5%)"被第二轮数据部分推翻:
-- 全局 STREAM 降了 12m39.1s(48.5% → 36.8%),是全局最大的单项变化
-- 机制:STREAM 与"要叙述多少动作"强耦合;减少重复工作 → 减少叙述 → STREAM 下降
+The attribution document's original judgment "the platform alone cannot move STREAM (48.5%)" was partially overturned by round-two data:
+- global STREAM dropped 12m39.1s (48.5% → 36.8%), the largest single change globally
+- mechanism: STREAM is strongly coupled to "how many actions must be narrated"; reducing repeated work → less narration → STREAM drops
 
-在分析和优化中的含义:
-- 不要因为某步 STREAM 占 60% 就认为"改不了"
-- 检查那个 STREAM 是否在叙述不必要的工作(如重做/探测/枚举)
-- 消除那些工作后 STREAM 自然跟着降
+Implications for analysis and optimization:
+- Do not assume "it cannot be changed" just because a step's STREAM is 60%
+- Check whether that STREAM is narrating unnecessary work (e.g., redoing / probing / enumerating)
+- Once that work is eliminated, STREAM naturally drops with it
 
-## 8. 约束宾语必须覆盖 agent 会走的全部字面合规路径
+## 8. The constraint's object must cover every literally-compliant path the agent can take
 
-当约束被遵守但仍然浪费时,问题不在 agent 不听话,在宾语太窄。agent 是字面遵守者 —— "不运行测试"不能阻止"运行编译";"不结束回合去等"不能阻止"后台+轮询";"不再复跑基线"不能阻止"复跑当前分支上那几个失败用例"。
+When a constraint is obeyed yet waste remains, the problem is not agent disobedience but an object that is too narrow. The agent is a literal complier — "do not run tests" cannot stop "running compilation"; "do not end the turn to wait" cannot stop "background + polling"; "do not rerun the baseline" cannot stop "rerunning those few failing cases on the current branch".
 
-方法:
-1. 观测 agent 实际做了什么(从 bash.call 逐条看)
-2. 对每条非交付动作问:现有约束的哪个词挡住它了?
-3. 如果答案是"没有词挡住它"→ 约束欠定,需要扩宾语
-4. 扩宾语时**显式列出被禁的命令名或工具参数**,堵住"字面合规但语义违反"的路
+Method:
+1. Observe what the agent actually did (go through bash.call one by one)
+2. For each non-delivery action, ask: which word in the existing constraint blocks it?
+3. If the answer is "no word blocks it" → the constraint is under-specified; widen the object
+4. When widening the object, **explicitly list the banned command names or tool parameters** to close the "literally compliant but semantically violating" path
 
-实证:
-- "不运行测试" → 没挡住 `mvn -DskipTests compile` → 改为"不运行 mvn compile / mvn test / ..." → 0 次 compile(−570s)
-- "不结束回合去等通知" → 没挡住 `run_in_background` + 轮询 → 点名"不用后台任务模式(run_in_background)" → 0 次 bg(−107s)
-- "仅当结论缺失或存疑时才独立复跑基线" → 没挡住"复跑当前分支上那些用例" → 改为"存量失败用例不再复跑" → 定向复跑只剩改动路径
+Empirical:
+- "do not run tests" → did not block `mvn -DskipTests compile` → changed to "do not run mvn compile / mvn test / ..." → 0 compiles (−570s)
+- "do not end the turn to wait for a notification" → did not block `run_in_background` + polling → named "do not use background-task mode (run_in_background)" → 0 bg (−107s)
+- "independently rerun the baseline only when the conclusion is missing or doubtful" → did not block "rerunning those cases on the current branch" → changed to "do not rerun existing failing cases" → targeted reruns only on changed paths
 
-**与原则 5(可验证)的关系:** 宾语扩了之后,验证信号也要跟着扩。验收时不能只看"agent 没跑测试",还要看"agent 也没跑编译"。
+**Relationship to principle 5 (verifiable):** after widening the object, the verification signals must widen too. At acceptance, do not only check "the agent did not run tests"; also check "the agent did not run compilation either".
 
-## 9. 效率优化必须附带质量不降的实证
+## 9. Efficiency optimization must come with evidence that quality did not drop
 
-单看时间降了不够,速度和质量是一对需要同时度量的维度。优化报告完成后(Phase 5 应用之后),如果用户提供了重跑后的新日志,应进入 Phase 6(质量验证)做三维度前后对照,确认交付质量未被压缩。
+A time reduction alone is not enough; speed and quality are a pair of dimensions that must be measured together. After the optimization report is complete (after Phase 5 apply), if the user provides new rerun logs, enter Phase 6 (quality verification) for a three-dimensional before/after comparison to confirm delivery quality was not compressed.
 
-这一条的核心是:**省下来的时间,必须全部来自非交付性活动**(重复编译、环境搏斗、后台轮询、补救回合重定向、STREAM 叙述减少)。如果实测发现某个交付维度回退了(如测试用例数减少、评论信息缺失、验收标准未满足),该优化点必须回退。
+The core of this item: **all saved time must come from non-delivery activities** (repeated compilation, fighting the environment, background polling, make-up-turn redirection, reduced STREAM narration). If testing finds a delivery dimension regressed (e.g., fewer test cases, missing comment information, unmet acceptance criteria), that optimization must be rolled back.
 
-实证:
-- 50309→50314 时间 −52.6%(53.1m→25.1m)
-- 评论:持平或更好(50314 有独立自测评论,50309 没有)
-- Evidence:0 文件 → 7 文件(显著提升)
-- 代码:8 文件/108 条测试/12 条验收标准全一致
-- **结论:省的 28 分钟全部来自编译(9.5m)+esbuild(6.0m)+轮询(2.5m)+STREAM 间接压缩,零交付质量损失**
+Empirical:
+- 50309→50314 time −52.6% (53.1m→25.1m)
+- Comments: on par or better (50314 has an independent self-test comment; 50309 does not)
+- Evidence: 0 files → 7 files (significant improvement)
+- Code: 8 files / 108 tests / 12 acceptance criteria all identical
+- **Conclusion: the 28 minutes saved all came from compilation (9.5m) + esbuild (6.0m) + polling (2.5m) + indirect STREAM compression, with zero delivery-quality loss**

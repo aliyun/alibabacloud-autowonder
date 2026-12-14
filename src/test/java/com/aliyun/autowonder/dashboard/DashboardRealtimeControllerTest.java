@@ -84,7 +84,7 @@ class DashboardRealtimeControllerTest {
         AutoWonderContext.get().setCurrentWorkspaceId(9L);
         TodayCreatedWorkitemVO titled = new TodayCreatedWorkitemVO();
         titled.setWorkitemId(501L);
-        titled.setTitle("修复登录页");
+        titled.setTitle("Fix login page");
         TodayCreatedWorkitemVO untitled = new TodayCreatedWorkitemVO();
         untitled.setWorkitemId(502L);
         untitled.setTitle(null);
@@ -95,7 +95,7 @@ class DashboardRealtimeControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[0].workitemId").value(501))
-                .andExpect(jsonPath("$.data[0].title").value("修复登录页"))
+                .andExpect(jsonPath("$.data[0].title").value("Fix login page"))
                 .andExpect(jsonPath("$.data[1].workitemId").value(502));
 
         verify(service).getTodayCreatedWorkitems(9L);
@@ -117,7 +117,7 @@ class DashboardRealtimeControllerTest {
 
         CostCompositionVO.Source source = new CostCompositionVO.Source();
         source.setKey("WORKITEM_EXECUTION");
-        source.setName("工单执行");
+        source.setName("Task execution");
         source.setCredits(new BigDecimal(allTotal));
         source.setShare(new BigDecimal("1.0000"));
 

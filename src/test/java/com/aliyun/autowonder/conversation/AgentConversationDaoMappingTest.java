@@ -19,9 +19,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 「最近一次会话」的语义完全由 SQL 条件与排序决定：多一个 agent_id 条件就退化成
- * 单数字人视角，排序漏掉 last_turn_at 就退回创建时间。XML 文本无法证明这类语义，
- * 沿用仓库 *DaoMappingTest 约定，用 MyBatis 渲染真实 BoundSql 断言。
+ * The "latest conversation" semantics are determined entirely by SQL conditions and ordering: one extra
+ * agent_id condition degrades it to a single-agent view, and dropping last_turn_at from the ordering
+ * falls back to creation time. XML text cannot prove such semantics, so following the repository's
+ * *DaoMappingTest convention, assert on real BoundSql rendered by MyBatis.
  */
 class AgentConversationDaoMappingTest {
 
@@ -53,7 +54,7 @@ class AgentConversationDaoMappingTest {
                 parameterNames(NS + "findLatestByBizRefWithoutAgent", args));
     }
 
-    /** 默认打开的会话必须就是列表首项，两处排序只能是同一口径。 */
+    /** The conversation opened by default must be the first list item; the two orderings must use the same basis. */
     @Test
     void latestQueriesOrderByLastActiveTimeWithCreateTimeFallback() {
         Map<String, Object> args = params();
@@ -67,7 +68,7 @@ class AgentConversationDaoMappingTest {
         assertTrue(sqlFor(NS + "findLatestByBizRefWithoutAgent", args).contains("LIMIT 1"));
     }
 
-    /** 提交消息只刷新活跃时间，不能顺带改写会话状态或越租户更新。 */
+    /** Submitting a message only refreshes the activity time; it must not rewrite conversation status or update across tenants. */
     @Test
     void updateLastTurnAtOnlyTouchesOwnedConversationActivity() {
         Map<String, Object> args = params();

@@ -22,7 +22,7 @@ import {
 
 const { Text } = Typography;
 
-/** 发布与提交可见性之间可能有短暂窗口：404 按退避重试 3 次，全部失败才判定记录已删除。 */
+/** There can be a brief window between publish and commit visibility: retry 404s with backoff 3 times, and only treat the record as deleted if all attempts fail. */
 const NOT_FOUND_RETRY_DELAYS_MS = [150, 300];
 const NOT_FOUND_MAX_ATTEMPTS = NOT_FOUND_RETRY_DELAYS_MS.length + 1;
 
@@ -51,8 +51,9 @@ function summaryOf(content: string | null | undefined, fallback: string): string
 }
 
 /**
- * 已登录应用里唯一的右下角提醒宿主：订阅本人通知主题、按 ID 读取正文、
- * 展开/收起与到期计时都交给纯状态机，标签页不可见时额外发一次浏览器通知。
+ * The single bottom-right reminder host in the logged-in app: subscribes to the user's notification
+ * topic, reads the body by ID, delegates expand/collapse and expiry timing to the pure state machine,
+ * and additionally sends one browser notification when the tab is hidden.
  */
 export function NotificationReminderHost() {
   const { t } = useTranslation('notification');
@@ -74,7 +75,7 @@ export function NotificationReminderHost() {
   const identityRef = useRef({ workspaceId, userId });
   identityRef.current = { workspaceId, userId };
   const heldNotificationsRef = useRef<Array<{ close: () => void }>>([]);
-  // WS 重放、重连与 StrictMode 会把同一 ID 再送一次，只处理第一次。
+  // WS replays, reconnects, and StrictMode deliver the same ID again; only process the first one.
   const knownIdsRef = useRef<Set<number>>(new Set());
 
   const closeHeldNotifications = useCallback(() => {
@@ -114,7 +115,7 @@ export function NotificationReminderHost() {
     for (let attempt = 0; attempt < NOT_FOUND_MAX_ATTEMPTS; attempt += 1) {
       try {
         const notification = await getNotification(notificationId);
-        // 切换账号/空间后迟到的响应必须丢弃，不能串到新身份上。
+        // Late responses after switching account/workspace must be discarded; they must not leak into the new identity.
         if (!identityIsCurrent(capturedWorkspaceId, capturedUserId)) return;
         setContents((previous) => new Map(previous).set(notificationId, notification));
 
@@ -152,7 +153,7 @@ export function NotificationReminderHost() {
           continue;
         }
         if (notFound) {
-          // 仍 404：记录确实已删除或不属于本人，按规格移除无效提醒并提示，不保留无意义的重试入口。
+          // Still 404: the record really is deleted or does not belong to this user; per spec, remove the invalid reminder and show a message, without keeping a pointless retry entry.
           dispatchEvent({ type: 'dismiss', notificationId, now: Date.now() });
           setFailedIds((previous) => {
             const next = new Set(previous);
@@ -177,7 +178,7 @@ export function NotificationReminderHost() {
       || payload.recipientId !== current.userId) {
       return;
     }
-    // 铃铛角标与通知中心共用 ['notifications'] 前缀。
+    // The bell badge and the notification center share the ['notifications'] prefix.
     queryClient.invalidateQueries({ queryKey: ['notifications'] });
     if (knownIdsRef.current.has(payload.notificationId)) {
       return;
@@ -193,7 +194,7 @@ export function NotificationReminderHost() {
   });
 
   useEffect(() => {
-    // 身份变化：清空队列与内容，并关闭本页已弹的系统通知，不把旧身份的提醒带过来。
+    // Identity change: clear the queue and contents, and close system notifications already shown by this page, so reminders from the old identity are not carried over.
     setQueue(createReminderQueueState());
     setContents(new Map());
     setFailedIds(new Set());

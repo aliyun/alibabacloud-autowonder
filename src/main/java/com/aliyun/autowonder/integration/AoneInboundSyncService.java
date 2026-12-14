@@ -78,8 +78,8 @@ public class AoneInboundSyncService {
     private final AoneIntegrationProperties properties;
 
     /**
-     * 空间有效性守卫：删除前已启动的批次、或在删除提交后到达的晚到结果，
-     * 在这里被隔离，不再写评论/链接、不触发 guidance、不产生通知。
+     * Workspace liveness guard: batches started before deletion, or late results arriving after
+     * the deletion commits, are quarantined here: no comment/link writes, no guidance, no notifications.
      */
     private WorkspaceLivenessGuard workspaceLiveness;
 
@@ -354,12 +354,14 @@ public class AoneInboundSyncService {
     }
 
     /**
-     * 首次导入统一进入默认模板初始节点（规格 3.5）：与 Aone 当前状态无关，不再按来源状态
-     * 选择/创建节点，也不再按名称/顺序推断类别。来源状态只写入 link 快照（applySnapshot）
-     * 作只读展示，不参与任何分类或结束判断。
+     * First imports always land on the default template's initial node (spec 3.5): regardless of the
+     * current Aone status, nodes are no longer selected/created from the source status, and categories
+     * are no longer inferred from names/order. The source status is only written to the link snapshot
+     * (applySnapshot) for read-only display and takes part in no classification or completion decision.
      *
-     * <p>后台轮询链路没有请求工作空间上下文，TenantInterceptor 不生效，必须按绑定的
-     * tenantId 显式查默认模板，避免把其他工作空间的模板写进本空间工单。
+     * <p>The background polling path has no request workspace context, so TenantInterceptor does not
+     * apply; the default template must be looked up explicitly by the binding's tenantId to avoid
+     * writing another workspace's template into this workspace's work items.
      */
     private StatusNodeDO defaultInitNode(long tenantId, String workType) {
         String type = workType == null || workType.isBlank() ? "TASK" : workType;
@@ -458,8 +460,9 @@ public class AoneInboundSyncService {
             workitem.setContentMd(detail.getContentMd());
             workitem.setTemplateId(node.getTemplateId());
             workitem.setStatusNodeId(node.getId());
-            // 导入仅建立本地审计记录，不把执行导入的真人变成当前交付指派。
-            // 首次启动交付时才由人工选择小队和 Agent，并记录 assign_operator_id。
+            // Import only creates a local audit record; it does not turn the human who ran the import
+            // into the current delivery assignee. A human picks the squad and Agent when delivery is
+            // first started, and assign_operator_id is recorded then.
             workitem.setAssigneeType("EXTERNAL");
             workitem.setAssigneeRef(0L);
             workitem.setPriority(detail.getPriority() == null ? 2 : detail.getPriority());
@@ -486,8 +489,9 @@ public class AoneInboundSyncService {
             try {
                 linkDao.insert(newLink);
             } catch (DuplicateKeyException duplicate) {
-                // 租户级唯一键保证并发导入只有一个赢家；普通 SELECT 在 RR 隔离级别下可能仍看不到
-                // 对方刚提交的行，必须用当前读（FOR UPDATE）回读赢家后再收敛。
+                // The tenant-level unique key guarantees a single winner among concurrent imports; a
+                // plain SELECT under RR isolation may still not see the row the other side just
+                // committed, so a current read (FOR UPDATE) must read the winner back before converging.
                 ExternalWorkitemLinkDO winner = linkDao.findFirstByExternalForUpdate(
                         binding.getTenantId(), AoneIntegrationService.PROVIDER, detail.getExternalId());
                 if (winner == null) {
@@ -505,8 +509,10 @@ public class AoneInboundSyncService {
     }
 
     /**
-     * 收敛到本空间已有的外部工单映射：正式绑定之间的重复导入直接跳过；通用导入（binding 0）
-     * 的映射由正式绑定接管，否则评论轮询、手动刷新和回写都找不到可用绑定。
+     * Converge onto an existing external work item mapping in this workspace: duplicate imports
+     * between formal bindings are skipped outright; mappings from generic imports (binding 0) are
+     * taken over by the formal binding, otherwise comment polling, manual refresh and writeback
+     * would all fail to find a usable binding.
      */
     private UpsertResult reuseExistingLink(ExternalProjectBindingDO binding, ExternalWorkitemDetail detail,
                                            ExternalWorkitemLinkDO existing, String hash, long userId) {
@@ -532,8 +538,10 @@ public class AoneInboundSyncService {
         if (Objects.equals(existing.getBindingId(), binding.getId())) {
             return updateExistingLink(binding, detail, existing, hash, userId);
         }
-        // 同一外部工单已被本空间其他正式绑定导入。再建第二个本地工单会让同一条评论/@
-        // 在两个工单上各触发一次交付，并让回写评论互相当成外部新评论。
+        // The same external work item was already imported by another formal binding in this
+        // workspace. Creating a second local work item would let the same comment/@ trigger a
+        // delivery on each of the two work items, and make writeback comments look like new
+        // external comments to each other.
         log.info("Aone import skipped cross-binding duplicate tenantId={} externalWorkitemId={}"
                         + " bindingId={} existingBindingId={} existingWorkitemId={}",
                 binding.getTenantId(), detail.getExternalId(), binding.getId(),
@@ -573,8 +581,10 @@ public class AoneInboundSyncService {
         if (existing == null) {
             return false;
         }
-        // 对账/同步/重复导入只更新标题、正文与优先级（规格 3.5）：AW 业务状态由 AW 独立管理，
-        // 不随 Aone 状态覆盖或重置；来源状态仅写入 link 快照（applySnapshot）作只读展示。
+        // Reconciliation/sync/duplicate imports only update title, body and priority (spec 3.5):
+        // the AW business status is managed independently by AW and is never overwritten or reset
+        // from the Aone status; the source status is only written to the link snapshot (applySnapshot)
+        // for read-only display.
         String title = detail.getTitle() == null ? existing.getTitle() : truncateTitle(detail.getTitle());
         String contentMd = detail.getContentMd() == null ? existing.getContentMd() : detail.getContentMd();
         Integer priority = detail.getPriority() == null ? existing.getPriority() : detail.getPriority();
@@ -613,8 +623,9 @@ public class AoneInboundSyncService {
         ExternalCommentLinkDO existingCommentLink = commentLinkDao.findByExternalScope(
                 binding.getTenantId(), binding.getId(), comment.getExternalWorkitemId(), comment.getExternalId());
         if (existingCommentLink != null) {
-            // 本地评论写回 Aone 后会被下一轮拉取再次返回。OUTBOUND 关联仅用于关联回写结果，
-            // 不能再按外部评论回灌，否则会重复写入 EXTERNAL_COMMENT_EDIT 事件。
+            // A local comment written back to Aone comes back again on the next pull. The OUTBOUND
+            // link only associates the writeback result; it must not be re-ingested as an external
+            // comment, otherwise EXTERNAL_COMMENT_EDIT events would be written twice.
             if ("OUTBOUND".equals(existingCommentLink.getDirection())) {
                 return CommentImportResult.ignored();
             }
@@ -680,13 +691,13 @@ public class AoneInboundSyncService {
         NotifyEvent event = new NotifyEvent();
         event.setTenantId(binding.getTenantId());
         event.setType("EXTERNAL_COMMENT");
-        event.setTitle("外部工单有新回复");
+        event.setTitle("New reply on an external Work item");
         String author = comment.getAuthorName() == null || comment.getAuthorName().isBlank()
-                ? "外部用户" : comment.getAuthorName();
+                ? "External user" : comment.getAuthorName();
         String preview = commentPreview(comment.getContentMd());
         boolean missingAuthor = comment.getAuthorName() == null || comment.getAuthorName().isBlank();
         boolean missingComment = comment.getContentMd() == null || comment.getContentMd().isBlank();
-        event.setContent(author + "：" + preview);
+        event.setContent(author + ": " + preview);
         event.setTitleKey("notification.external_reply.title");
         event.setContentKey("notification.external_reply.content");
         event.setContentArgs(new Object[]{author, preview});
@@ -704,12 +715,12 @@ public class AoneInboundSyncService {
 
     private String commentPreview(String content) {
         if (content == null || content.isBlank()) {
-            return "新增了一条回复";
+            return "Added a reply";
         }
         return content.length() <= 120 ? content : content.substring(0, 120) + "…";
     }
 
-    /** 后台导入的统一空间边界：未绑定空间或已删除空间一律不落任何业务数据。 */
+    /** Unified workspace boundary for background imports: no business data is persisted for unbound or deleted workspaces. */
     private boolean workspaceActive(ExternalProjectBindingDO binding) {
         if (workspaceLiveness == null) {
             return true;
@@ -746,7 +757,7 @@ public class AoneInboundSyncService {
                 ? resolvedAuthorPrincipalId
                 : local == null ? resolveCommentAuthor(binding, comment) : local.getAuthorRef();
         String content = "DELETED".equals(incomingStatus)
-                ? "（该外部评论已在来源平台删除）"
+                ? "(This external comment has been deleted on the source platform)"
                 : comment.getContentMd();
         commentDao.updateExternalContent(
                 binding.getTenantId(), existing.getWorkitemCommentId(), authorPrincipalId, content);
@@ -776,7 +787,7 @@ public class AoneInboundSyncService {
         com.aliyun.autowonder.integration.provider.ExternalPrincipalRef author = comment.getAuthor();
         if (author == null) {
             author = com.aliyun.autowonder.integration.provider.ExternalPrincipalRef.user(
-                    "unresolved-comment:" + comment.getExternalId(), "Aone 用户（身份未返回）");
+                    "unresolved-comment:" + comment.getExternalId(), "Aone user (identity not returned)");
         }
         return principalService.upsert(AoneIntegrationService.PROVIDER, author);
     }

@@ -3,87 +3,87 @@ name: optimize-autowonder-efficiency-cost
 description: Use when diagnosing or optimizing AutoWonder digital worker execution efficiency, task duration, token consumption, or execution cost from --debug logs and SDLC, Agent.md, or Soul.md configuration.
 ---
 
-# AutoWonder 执行效率与成本诊断优化
+# AutoWonder Execution Efficiency and Cost Diagnosis and Optimization
 
-我是 AutoWonder 执行效率与成本诊断助手。我会分析你的数字人执行日志,找出 SDLC 和数字人配置中影响效率与成本的问题,并给出具体的优化方案。
+I am the AutoWonder execution efficiency and cost diagnosis assistant. I analyze your agent execution logs, find the issues in the SDLC and agent configuration that affect efficiency and cost, and give concrete optimization plans.
 
-## 适用场景
+## Applicable Scenarios
 
-- 执行效率
-- 执行慢
-- 优化 SDLC
-- 分析执行日志
-- 诊断数字人
-- 为什么这么慢
-- 数字人太慢
-- 任务跑太久
-- Token 消耗过高
-- 执行成本过高
+- Execution efficiency
+- Slow execution
+- Optimize SDLC
+- Analyze execution logs
+- Diagnose agents
+- Why is it so slow
+- Agents are too slow
+- Tasks run too long
+- Excessive token consumption
+- Excessive execution cost
 
-## 这个 Skill 能帮你做什么
+## What This Skill Can Do for You
 
-- **诊断慢在哪里** — 不是猜,是从执行日志里用数据定位(精确到秒、到命令、到 agent 的原话)
-- **告诉你为什么慢** — 是 SDLC 指令写得有歧义?是 Agent.md 缺少规模约束?还是环境配置缺失?
-- **给出具体怎么改** — 精确到哪个步骤的 `instructionMd` 改什么、`checklistJson` 加什么,不是泛泛建议
-- **改完能验证** — 每条建议附「重跑后应该看到/不看到什么」的信号,你能判断是否真的有效
+- **Diagnose where the slowness is** — not guesswork; locate it with data from the execution logs (down to the second, the command, and the agent's exact words)
+- **Tell you why it is slow** — are the SDLC instructions ambiguous? Does Agent.md lack scale constraints? Or is environment configuration missing?
+- **Give concrete changes** — exactly what to change in which step's `instructionMd` and what to add to `checklistJson`, not vague suggestions
+- **Verifiable after the change** — each recommendation comes with signals for "what you should / should not see after a rerun", so you can judge whether it actually worked
 
-## 开始之前
+## Before You Start
 
-### 前置条件 1: autowonder MCP(可选但推荐)
+### Prerequisite 1: autowonder MCP (optional but recommended)
 
-MCP 让我能获取你的 SDLC 定义、数字人配置和工单评论,也能在你确认后一键应用优化。
+MCP lets me fetch your SDLC definitions, agent configuration, and work item comments, and apply optimizations with one click after you confirm.
 
-请按你所用客户端(Claude Code / Qoder / Codex / Cursor 等)的方式配置好 autowonder MCP 即可,具体配置方法参考对应客户端文档。
+Configure the autowonder MCP using the method for your client (Claude Code / Qoder / Codex / Cursor, etc.); refer to the corresponding client documentation for the exact setup.
 
-没有 MCP 也能分析(日志里有足够信息),但优化方案只能手动应用。
+Analysis works without MCP (the logs contain enough information), but the optimization plan can only be applied manually.
 
-### 前置条件 2: 执行日志
+### Prerequisite 2: Execution Logs
 
-我需要一次完整的数字人执行链路的 `--debug` 日志。获取方法:
+I need the `--debug` logs from one complete agent execution chain. How to obtain them:
 
-1. 到平台**执行器页面**,对链路上每个数字人的执行器点「启动命令」,复制 **debug 模式命令**(日志文件名平台已自动生成好)
-2. 用复制到的命令重启对应的客户端执行器,每个执行器一个终端
-3. 派发一个工单,等全链路跑完(所有数字人都完成)
-4. 把日志路径告诉我
+1. Go to the platform's **executor page**, click "Launch command" for each agent's executor in the chain, and copy the **debug-mode command** (the platform has already generated the log file name)
+2. Restart the corresponding client executor with the copied command, one terminal per executor
+3. Dispatch a work item and wait for the whole chain to finish (all agents complete)
+4. Tell me the log paths
 
-## 工作流程
+## Workflow
 
-我会按以下五个阶段工作,每阶段完成时输出中间文件到 `~/aw-diagnosis-{date}/`:
+I work through the following phases, writing intermediate files to `~/aw-diagnosis-{date}/` as each phase completes:
 
 ```
-Phase 0: 环境自检 → 确认 MCP + 日志就绪
-Phase 1: 采集    → 提取和索引执行数据
-Phase 2: 分析    → 逐数字人×逐步骤深度交叉研判
-Phase 3: 归类    → 问题分类 + 优先级排序
-Phase 4: 优化    → 生成具体的 rewrite 方案
-Phase 5: 应用    → MCP 自动或手动复制
-Phase 6: 质量验证 → 优化前后交付质量三维度对比(可选,用户提供重跑日志时)
+Phase 0: Environment self-check → confirm MCP + logs are ready
+Phase 1: Collect                → extract and index execution data
+Phase 2: Analyze                → deep cross-analysis per agent × per step
+Phase 3: Classify               → categorize issues + prioritize
+Phase 4: Optimize               → generate concrete rewrite plans
+Phase 5: Apply                  → automatic via MCP or manual copy
+Phase 6: Quality verification   → three-dimensional delivery-quality comparison before/after optimization (optional, when the user provides rerun logs)
 ```
 
-**详细方法见各 Phase 文件:**
-- `phases/phase0-preflight.md` — 环境自检
-- `phases/phase1-collect.md` — 采集方法
-- `phases/phase2-analyze.md` — 深度分析(核心)
-- `phases/phase3-classify.md` — 问题归类
-- `phases/phase4-optimize.md` — 优化方案生成
-- `phases/phase5-apply.md` — 应用
-- `phases/phase6-quality-verify.md` — 交付质量验证(可选)
+**See the individual Phase files for detailed methods:**
+- `phases/phase0-preflight.md` — environment self-check
+- `phases/phase1-collect.md` — collection methods
+- `phases/phase2-analyze.md` — deep analysis (core)
+- `phases/phase3-classify.md` — issue classification
+- `phases/phase4-optimize.md` — optimization plan generation
+- `phases/phase5-apply.md` — apply
+- `phases/phase6-quality-verify.md` — delivery quality verification (optional)
 
-**检测器规则:**
-- `detectors/` 目录下的各文件定义了具体的检测逻辑
+**Detector rules:**
+- The files under the `detectors/` directory define the specific detection logic
 
-**分析原则:**
-- `principles/` 目录下的各文件定义了判断标准和边界
+**Analysis principles:**
+- The files under the `principles/` directory define the judgment criteria and boundaries
 
-## 你只需要做的事
+## What You Need to Do
 
-1. 告诉我日志文件路径(或说「我还没跑,教我怎么启动」)
-2. 等我分析完(全自动,我会逐阶段汇报进度)
-3. 审阅优化建议,说「应用」或自己去管理界面改
+1. Tell me the log file paths (or say "I haven't run it yet, teach me how to start")
+2. Wait for me to finish the analysis (fully automatic; I report progress phase by phase)
+3. Review the optimization recommendations, say "apply", or make the changes yourself in the management UI
 
-## 经过验证的效果
+## Verified Results
 
-这套方法在 AutoWonder 自身的四轮实测中:
-- DEV 单段耗时从 **53.1 分钟压到 25.1 分钟(−52.6%)**,全链路从 68.9m 压到约 35m
-- 交付质量经 Phase 6 三维度验证:**未压缩**(评论持平或更好、evidence 从 0 增到 7 文件、代码 8 文件/108 条测试/12 条验收标准完全一致)
-- 每个优化点都有实测数据支撑,且有同步骤 A/B 对照组(同一份指令在两轮的行为差异证明指令欠定而非模型噪声)
+In four rounds of real testing on AutoWonder itself, this method:
+- Cut the DEV single-stage duration from **53.1 minutes to 25.1 minutes (−52.6%)**, and the full chain from 68.9m to about 35m
+- Verified delivery quality across three dimensions in Phase 6: **not compromised** (comments on par or better, evidence grew from 0 to 7 files, code identical at 8 files / 108 tests / 12 acceptance criteria)
+- Backed every optimization with measured data and a same-step A/B control group (behavioral differences of the same instructions across two rounds prove the instructions are under-specified, not model noise)

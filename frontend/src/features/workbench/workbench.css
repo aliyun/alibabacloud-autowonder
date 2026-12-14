@@ -1,5 +1,5 @@
-/* 个人工作台（原型 43 · 概览 C 定稿）：页头 + 概览徽标 + 行动收件箱双栏。
-   只使用 crystal.css 真实存在的 --aw-* 令牌；几何契约见 translation-spec §5.29。 */
+/* Personal workbench (prototype 43 · overview C final): page header + overview badges + two-column action inbox.
+   Uses only --aw-* tokens that actually exist in crystal.css; see translation-spec §5.29 for the geometry contract. */
 
 .aw-workbench {
   display: flex;
@@ -8,7 +8,7 @@
   min-width: 0;
 }
 
-/* 页头 + 概览合为顶部白块（frameless 灰画布上分块，参考 05 工单详情）。 */
+/* Page header + overview merged into one top white block (blocks on the frameless gray canvas, cf. 05 work item detail). */
 .aw-wb-head {
   padding: 16px 20px;
 }
@@ -21,7 +21,7 @@
   padding: 12px 0 0;
 }
 
-/* ---------- 概览行：C · 轻量数量徽标 ---------- */
+/* ---------- Overview row: C · lightweight count badges ---------- */
 .aw-wb-overview {
   display: flex;
   align-items: center;
@@ -74,7 +74,7 @@
   flex-shrink: 0;
 }
 
-/* 原型 .btn.sm：26px 高紧凑按钮（刷新 ghost / 新建工单 primary）。 */
+/* Prototype .btn.sm: 26px-tall compact buttons (refresh ghost / new work item primary). */
 html .aw-workbench .aw-wb-btn-sm.ant-btn {
   height: 26px;
   padding: 0 10px;
@@ -90,7 +90,7 @@ html .aw-workbench .aw-wb-btn-sm.ant-btn .aw-stroke-icon {
   height: 13px;
 }
 
-/* ---------- 网格与卡壳 ---------- */
+/* ---------- Grid and card shells ---------- */
 .aw-wb-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
@@ -113,7 +113,7 @@ html .aw-workbench .aw-wb-btn-sm.ant-btn .aw-stroke-icon {
   min-width: 0;
 }
 
-/* 卡头无下边框；上下留白对称（标题到下方内容与到卡顶一致）；计数为 11px 灰底胶囊。 */
+/* Card header has no bottom border; vertical padding is symmetric (title-to-content equals title-to-card-top); counts are 11px gray capsules. */
 .aw-wb-card-h {
   display: flex;
   align-items: center;
@@ -168,7 +168,7 @@ html .aw-workbench .aw-wb-btn-sm.ant-btn .aw-stroke-icon {
   margin-left: auto;
 }
 
-/* 紧凑分页：24px，当前页弱底 + 主色字（覆盖全局实心主色样式）。 */
+/* Compact pagination: 24px, current page gets a faint background + primary-color text (overriding the global solid-primary style). */
 html .aw-wb-card-f .ant-pagination.ant-pagination .ant-pagination-item,
 html .aw-wb-card-f .ant-pagination.ant-pagination .ant-pagination-prev,
 html .aw-wb-card-f .ant-pagination.ant-pagination .ant-pagination-next {
@@ -197,7 +197,7 @@ html .aw-wb-card-f .ant-pagination.ant-pagination .ant-pagination-item-active:ho
   border-color: var(--aw-primary-hover);
 }
 
-/* ---------- 需要你处理：统一行动队列 ---------- */
+/* ---------- Needs your action: unified action queue ---------- */
 .aw-wb-qbar {
   display: flex;
   align-items: center;
@@ -206,14 +206,14 @@ html .aw-wb-card-f .ant-pagination.ant-pagination .ant-pagination-item-active:ho
   padding: 0 16px 10px;
 }
 
-/* ---------- 筛选：antd Segmented（队列与「我在跟进」同一控件形态） ---------- */
+/* ---------- Filters: antd Segmented (queue and "Following" share the same control shape) ---------- */
 .aw-wb-seg-label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-/* 筛选计数去盒化：纯数字副文本（tabular-nums），不套底色小盒；未选 text-3 / 选中 text-2，零值降色，三位数不截断。 */
+/* Filter counts are boxless: plain numeric secondary text (tabular-nums), no background box; unselected text-3 / selected text-2, zero values dimmed, three-digit counts never truncated. */
 .aw-wb-filter-count {
   display: inline-flex;
   align-items: center;
@@ -238,8 +238,8 @@ html .ant-segmented .ant-segmented-item-selected .aw-wb-filter-count {
   padding: 0 16px;
 }
 
-/* 单行行动行：类别标签 → 标题+meta → 行尾动作。两层内缩：容器 16px 使 hover 不贯通卡边，
-   行自身横向 10px 使内容与 hover 背景边缘有间隔（与表格单元格 padding 一致）。 */
+/* Single-line action row: category tag → title+meta → trailing action. Two-level inset: the container's 16px keeps hover from reaching the card edge,
+   and the row's own 10px horizontal padding leaves a gap between content and the hover background edge (matching table cell padding). */
 .aw-wb-act {
   position: relative;
   display: flex;
@@ -250,7 +250,7 @@ html .ant-segmented .ant-segmented-item-selected .aw-wb-filter-count {
   box-sizing: border-box;
 }
 
-/* 行分隔线相对内缩后的行铺满（距卡边 16px）；首可见行不画顶线。 */
+/* Row dividers span the inset rows (16px from the card edge); the first visible row draws no top line. */
 .aw-wb-act + .aw-wb-act::before {
   content: "";
   position: absolute;
@@ -342,7 +342,7 @@ html[data-appearance=light] .aw-wb-act + .aw-wb-act::before { background: #F0F0F
 
 .aw-wb-act-go:hover { color: var(--aw-primary-hover); }
 
-/* ---------- 我在跟进 ---------- */
+/* ---------- Following ---------- */
 .aw-wb-bar {
   display: flex;
   align-items: center;
@@ -374,7 +374,7 @@ html[data-appearance=light] .aw-wb-act + .aw-wb-act::before { background: #F0F0F
   line-height: 26px;
 }
 
-/* 表格容器左右留 16px，行线随容器内缩；min-width 700 横向滚动。 */
+/* Table container keeps 16px on both sides; row lines inset with the container; min-width 700 for horizontal scrolling. */
 .aw-wb-tbl {
   padding: 0 16px;
   overflow-x: auto;
@@ -426,7 +426,7 @@ html .aw-wb-tbl .ant-table-wrapper .ant-table.ant-table-small .ant-table-tbody >
   max-width: 100%;
 }
 
-/* 当前负责人：18px 首字头像 + 姓名单行（原型 43 .who） */
+/* Current assignee: 18px initial avatar + single-line name (prototype 43 .who) */
 .aw-workbench-assignee .aw-workbench-assignee-avatar {
   flex-shrink: 0;
   width: 18px;
@@ -445,7 +445,7 @@ html .aw-wb-tbl .ant-table-wrapper .ant-table.ant-table-small .ant-table-tbody >
   align-items: center;
 }
 
-/* 状态标签即按钮（原型 48 方案 B）：整颗标签可点，右侧箭头常驻提示可切换 */
+/* The status tag is the button (prototype 48 option B): the whole tag is clickable; the always-visible right arrow hints it can be switched */
 html .aw-workbench-status-btn.ant-btn {
   display: inline-flex;
   align-items: center;
@@ -471,7 +471,7 @@ html .aw-workbench-status-btn.ant-btn:focus-visible .aw-workbench-status-icon {
   color: var(--aw-accent-text);
 }
 
-/* 工作台改状态弹窗（原型 48 ②）：上下文 → 当前/目标 → 分组选项 → 备注 */
+/* Workbench change-status modal (prototype 48 ②): context → current/target → grouped options → note */
 .aw-wb-transition-context {
   margin-bottom: 10px;
 }
@@ -558,7 +558,7 @@ html .aw-workbench-status-btn.ant-btn:focus-visible .aw-workbench-status-icon {
   font-size: 11px;
 }
 
-/* ---------- 运行中的交付 ---------- */
+/* ---------- Running deliveries ---------- */
 .aw-wb-runs {
   list-style: none;
   margin: 0;
@@ -652,7 +652,7 @@ html[data-appearance=light] .aw-wb-run + .aw-wb-run::before { background: #F0F0F
   color: var(--aw-text-3);
 }
 
-/* 呼吸绿点：6px，1.8s 外扩阴影。 */
+/* Breathing green dot: 6px, expanding shadow over 1.8s. */
 .aw-wb-live {
   width: 6px;
   height: 6px;
@@ -671,7 +671,7 @@ html[data-appearance=light] .aw-wb-run + .aw-wb-run::before { background: #F0F0F
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 
-/* ---------- 最近动态 ---------- */
+/* ---------- Recent activity ---------- */
 .aw-wb-feed {
   list-style: none;
   margin: 0;
@@ -704,7 +704,7 @@ html[data-appearance=light] .aw-wb-feed-row + .aw-wb-feed-row::before { backgrou
 
 .aw-wb-feed-row:hover { background: var(--aw-gray-bg); }
 
-/* 未读点 6px 主色；已读透明占位保持对齐。点落在行左 padding 区（left:2px 居中于 10px），不贴 hover 边缘。 */
+/* Unread dot 6px in primary color; read rows keep a transparent placeholder for alignment. The dot sits in the row's left padding area (left:2px centers it within 10px), away from the hover edge. */
 .aw-wb-unread {
   position: absolute;
   left: 2px;
@@ -725,7 +725,7 @@ html[data-appearance=light] .aw-wb-feed-row + .aw-wb-feed-row::before { backgrou
   flex: 1;
 }
 
-/* 时间右对齐、与标题同一行；不与正文争宽，超长正文由 EllipsisText 截断。 */
+/* Time is right-aligned on the same line as the title; it does not compete with the body for width; overly long bodies are truncated by EllipsisText. */
 .aw-wb-feed-time {
   flex: 0 0 auto;
   font-size: 11px;
@@ -734,7 +734,7 @@ html[data-appearance=light] .aw-wb-feed-row + .aw-wb-feed-row::before { backgrou
   white-space: nowrap;
 }
 
-/* ---------- 空态 / 骨架 / 错误 ---------- */
+/* ---------- Empty / skeleton / error ---------- */
 .aw-wb-empty {
   padding: 26px 16px;
   text-align: center;
@@ -781,7 +781,7 @@ html[data-appearance=light] .aw-wb-feed-row + .aw-wb-feed-row::before { backgrou
 
 .aw-wb-errline-retry { margin-left: auto; }
 
-/* ---------- 响应式 ---------- */
+/* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .aw-wb-grid {
     grid-template-columns: minmax(0, 1fr);

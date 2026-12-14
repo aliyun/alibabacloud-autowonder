@@ -11,3 +11,4 @@ docs/community/.env
 docs/community/.env.local-s3*
 docs/community/backups
 docs/community/data
+docs/zh-CN-originals.tar.gz

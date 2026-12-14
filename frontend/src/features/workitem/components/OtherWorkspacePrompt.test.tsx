@@ -9,7 +9,7 @@ import { useAuthStore } from '@/shared/auth/store';
 import { OtherWorkspacePrompt } from './OtherWorkspacePrompt';
 import type { WorkitemOwningWorkspace } from '../otherWorkspace';
 
-const OWNING: WorkitemOwningWorkspace = { workspaceId: 2, workspaceName: 'AutoWonder自迭代' };
+const OWNING: WorkitemOwningWorkspace = { workspaceId: 2, workspaceName: 'AutoWonder Self-Iteration' };
 const SWITCH_URL = '/api/workspaces/2/switch';
 
 function ok<T>(data: T) {
@@ -29,7 +29,7 @@ function renderPrompt(owning: WorkitemOwningWorkspace = OWNING) {
         <LocationProbe />
         <Routes>
           <Route path="/workitems/9" element={<OtherWorkspacePrompt owning={owning} />} />
-          <Route path="/workitems" element={<div>工单列表页</div>} />
+          <Route path="/workitems" element={<div>Work item list page</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -40,7 +40,7 @@ beforeEach(() => {
   useAuthStore.setState({
     accessToken: 'old-token',
     accessLevel: 'READ_WRITE',
-    currentWorkspace: { id: 1, name: 'AI 研发效能', description: '' },
+    currentWorkspace: { id: 1, name: 'AI R&D Efficiency', description: '' },
   });
 });
 
@@ -52,26 +52,26 @@ describe('OtherWorkspacePrompt', () => {
   it('shows the current project → target project handoff', () => {
     renderPrompt();
 
-    expect(screen.getByRole('heading', { name: '打开其他项目的工单' })).toBeInTheDocument();
-    expect(screen.getByText('这张工单不在你当前的项目里，需要切换后打开。')).toBeInTheDocument();
-    expect(screen.getByText('当前项目')).toBeInTheDocument();
-    expect(screen.getByText('AI 研发效能')).toBeInTheDocument();
-    expect(screen.getByText('目标项目')).toBeInTheDocument();
-    expect(screen.getByText('AutoWonder自迭代')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '切换到「AutoWonder自迭代」并打开' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '返回工单列表' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Open a work item from another project' })).toBeInTheDocument();
+    expect(screen.getByText('This work item is not in your current project. Switch to open it.')).toBeInTheDocument();
+    expect(screen.getByText('Current project')).toBeInTheDocument();
+    expect(screen.getByText('AI R&D Efficiency')).toBeInTheDocument();
+    expect(screen.getByText('Target project')).toBeInTheDocument();
+    expect(screen.getByText('AutoWonder Self-Iteration')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Switch to "AutoWonder Self-Iteration" and open' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to work item list' })).toBeInTheDocument();
   });
 
   it('switches in place without navigating away', async () => {
     server.use(http.post(SWITCH_URL, () => ok({ accessToken: 'new-token', accessLevel: 'READ_WRITE' })));
     renderPrompt();
 
-    await userEvent.click(screen.getByRole('button', { name: '切换到「AutoWonder自迭代」并打开' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to "AutoWonder Self-Iteration" and open' }));
 
     await waitFor(() => expect(useAuthStore.getState().accessToken).toBe('new-token'));
-    expect(useAuthStore.getState().currentWorkspace).toMatchObject({ id: 2, name: 'AutoWonder自迭代' });
+    expect(useAuthStore.getState().currentWorkspace).toMatchObject({ id: 2, name: 'AutoWonder Self-Iteration' });
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/workitems/9');
-    expect(screen.getByRole('heading', { name: '打开其他项目的工单' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Open a work item from another project' })).toBeInTheDocument();
   });
 
   it('keeps the failure inline and retries without leaving the card', async () => {
@@ -80,19 +80,19 @@ describe('OtherWorkspacePrompt', () => {
       calls += 1;
       return calls === 1
         ? HttpResponse.json(
-          { success: false, code: '50000', message: '目标项目暂时不可用', traceId: null, data: null },
+          { success: false, code: '50000', message: 'The target project is temporarily unavailable', traceId: null, data: null },
           { status: 500 },
         )
         : ok({ accessToken: 'retried-token', accessLevel: 'READ_WRITE' });
     }));
     renderPrompt();
 
-    await userEvent.click(screen.getByRole('button', { name: '切换到「AutoWonder自迭代」并打开' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to "AutoWonder Self-Iteration" and open' }));
 
     const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('切换项目失败：目标项目暂时不可用');
+    expect(alert).toHaveTextContent('Switch failed: The target project is temporarily unavailable');
 
-    await userEvent.click(screen.getByRole('button', { name: '重试切换' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry switch' }));
 
     await waitFor(() => expect(useAuthStore.getState().accessToken).toBe('retried-token'));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -101,9 +101,9 @@ describe('OtherWorkspacePrompt', () => {
   it('returns to the work item list instead of an error page', async () => {
     renderPrompt();
 
-    await userEvent.click(screen.getByRole('button', { name: '返回工单列表' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Back to work item list' }));
 
-    expect(screen.getByText('工单列表页')).toBeInTheDocument();
+    expect(screen.getByText('Work item list page')).toBeInTheDocument();
     expect(screen.getByTestId('location-probe')).toHaveTextContent('/workitems');
   });
 
@@ -116,29 +116,29 @@ describe('OtherWorkspacePrompt', () => {
     }));
     renderPrompt();
 
-    await userEvent.click(screen.getByRole('button', { name: '切换到「AutoWonder自迭代」并打开' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to "AutoWonder Self-Iteration" and open' }));
 
-    const switching = await screen.findByRole('button', { name: /正在切换/ });
-    // antd loading 按钮靠类名拦截重复点击，不是原生 disabled
+    const switching = await screen.findByRole('button', { name: /Switching/ });
+    // The antd loading button blocks repeat clicks via a class name, not native disabled
     expect(switching).toHaveClass('ant-btn-loading');
-    expect(screen.getByRole('button', { name: '返回工单列表' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Back to work item list' })).toBeDisabled();
 
     await userEvent.click(switching);
     expect(calls).toBe(1);
   });
 
   it('truncates a long project name but keeps it reachable via title', () => {
-    const longName = '阿里巴巴集团-云智能-研发效能平台-2026';
+    const longName = 'Alibaba Group-Cloud Intelligence-R&D Efficiency Platform-2026';
     renderPrompt({ workspaceId: 3, workspaceName: longName });
 
     expect(screen.getByText(longName)).toHaveAttribute('title', longName);
   });
 
-  it('falls back to a plain 当前项目 label when the session has no project name', () => {
+  it('falls back to a plain Current project label when the session has no project name', () => {
     useAuthStore.setState({ currentWorkspace: null });
     renderPrompt();
 
-    // 标签与占位值共用同一文案，因此会有两处
-    expect(screen.getAllByText('当前项目')).toHaveLength(2);
+    // The label and the placeholder value share the same copy, so there are two occurrences
+    expect(screen.getAllByText('Current project')).toHaveLength(2);
   });
 });

@@ -1,10 +1,12 @@
 package com.aliyun.autowonder.auth.federation;
 
 /**
- * 协议适配器输出的统一外部身份：只包含已通过协议校验的稳定标识与展示信息，
- * 不携带任何 AutoWonder 用户、会话或工作空间语义。
- * username 仅在连接配置了用户名声明且认证结果携带该声明时有值；username 与 subject 相互独立。
- * feishuUserId 仅在连接配置了飞书属性名且认证结果携带该属性时有值。
+ * Unified external identity produced by protocol adapters: contains only stable identifiers and display
+ * information that passed protocol verification, with no AutoWonder user, session, or workspace semantics.
+ * username is present only when the connection configures a username claim and the authentication result
+ * carries that claim; username and subject are independent of each other.
+ * feishuUserId is present only when the connection configures a Feishu attribute name and the
+ * authentication result carries that attribute.
  */
 public record ExternalIdentity(Long providerId, String issuer, String subject,
                                String displayName, String email, String feishuUserId,

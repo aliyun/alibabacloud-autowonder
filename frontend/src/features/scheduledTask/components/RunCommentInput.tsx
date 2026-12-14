@@ -111,7 +111,7 @@ export function RunCommentInput({ runId, onSubmit, loading }: RunCommentInputPro
       });
   }, [candidates, mentionQuery, t]);
 
-  // 只有后端返回小队信息时才插入分组标题；旧数据与降级场景保持原来的平铺菜单。
+  // Only insert group headers when the backend returns squad info; legacy data and degraded scenarios keep the original flat menu.
   const showMentionSquadGroups = useMemo(
     () => mentionOptions.some((option) => option.currentSquad || option.squadName != null),
     [mentionOptions],

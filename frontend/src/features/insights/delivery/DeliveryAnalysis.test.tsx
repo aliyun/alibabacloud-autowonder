@@ -11,7 +11,7 @@ import { DeliveryAnalysis } from './DeliveryAnalysis';
 vi.mock('echarts/core', () => ({ use: vi.fn(), init: vi.fn() }));
 const chart = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
 
-// antd Tooltip 延迟出现，负向断言必须等过该延迟，否则回归会被漏过。
+// antd Tooltip appears after a delay; negative assertions must wait past that delay, otherwise regressions slip through.
 async function waitPastTooltipDelay() {
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
 }
@@ -35,7 +35,7 @@ const report = {
   unclosedSessions: 0, unclassifiedEvents: 0,
 };
 
-const CALIBER = /口径：统计所选周期内「开始交付」的需求轮次/;
+const CALIBER = /Caliber: counts delivery rounds that started within the selected period/;
 
 function ok(data: unknown) {
   return { success: true, code: '0', message: '', traceId: null, data };
@@ -53,7 +53,7 @@ function renderAnalysis() {
   return render(<QueryClientProvider client={queryClient}><DeliveryAnalysis /></QueryClientProvider>);
 }
 
-// 卡片把前缀/数值/单位拆成三段排版，整段文案不再落在单个文本节点里。
+// The card splits prefix/value/unit into three spans, so the full copy no longer lives in a single text node.
 function valueEls(text: string) {
   return screen.getAllByText((_, element) => (
     element instanceof HTMLElement
@@ -63,8 +63,8 @@ function valueEls(text: string) {
 }
 
 async function durationCard() {
-  await waitFor(() => expect(valueEls('35.4小时')).toHaveLength(1));
-  return valueEls('35.4小时')[0].closest('.delivery-card--duration') as HTMLElement;
+  await waitFor(() => expect(valueEls('35.4h')).toHaveLength(1));
+  return valueEls('35.4h')[0].closest('.delivery-card--duration') as HTMLElement;
 }
 
 beforeEach(async () => {
@@ -87,12 +87,12 @@ describe('DeliveryAnalysis duration caliber', () => {
     renderAnalysis();
 
     const card = await durationCard();
-    expect(within(card).getByText('需求交付平均耗时')).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: '查看需求交付平均耗时口径' })).toBeInTheDocument();
+    expect(within(card).getByText('Average delivery time')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: 'View delivery duration caliber' })).toBeInTheDocument();
     // Other indicators on the same page keep their values and wording.
-    expect(valueEls('总完成需求21个')).toHaveLength(1);
-    expect(valueEls('2.3次')).toHaveLength(1);
-    expect(valueEls('共计4次交付')).toHaveLength(1);
+    expect(valueEls('Totalcompletedrequirements:21')).toHaveLength(1);
+    expect(valueEls('2.3times')).toHaveLength(1);
+    expect(valueEls('4deliveriesintotal')).toHaveLength(1);
     expect(screen.getByText('12.5')).toBeInTheDocument();
   });
 
@@ -101,7 +101,7 @@ describe('DeliveryAnalysis duration caliber', () => {
     renderAnalysis();
 
     const card = await durationCard();
-    const badge = within(card).getByRole('button', { name: '查看需求交付平均耗时口径' });
+    const badge = within(card).getByRole('button', { name: 'View delivery duration caliber' });
     const user = userEvent.setup();
 
     await user.hover(badge);
@@ -120,7 +120,7 @@ describe('DeliveryAnalysis duration caliber', () => {
     renderAnalysis();
 
     const card = await durationCard();
-    const badge = within(card).getByRole('button', { name: '查看需求交付平均耗时口径' });
+    const badge = within(card).getByRole('button', { name: 'View delivery duration caliber' });
 
     act(() => { badge.focus(); });
     expect(await screen.findByRole('tooltip')).toHaveTextContent(CALIBER);
@@ -141,10 +141,10 @@ describe('DeliveryAnalysis duration caliber', () => {
     }));
     renderAnalysis();
 
-    const heading = await screen.findByText('需求交付平均耗时');
+    const heading = await screen.findByText('Average delivery time');
     const card = heading.closest('.delivery-card--duration') as HTMLElement;
-    expect(within(card).getByText('—小时')).toBeInTheDocument();
-    const badge = within(card).getByRole('button', { name: '查看需求交付平均耗时口径' });
+    expect(within(card).getByText('—h')).toBeInTheDocument();
+    const badge = within(card).getByRole('button', { name: 'View delivery duration caliber' });
 
     const user = userEvent.setup();
     await user.hover(badge);
@@ -198,7 +198,7 @@ describe('DeliveryAnalysis natural-week presentation', () => {
     server.use(deliveryHandler({ ...report, weeks: [fullWeek, currentWeek] }));
     renderAnalysis();
 
-    await waitFor(() => expect(valueEls('总完成需求21个')).toHaveLength(1));
+    await waitFor(() => expect(valueEls('Totalcompletedrequirements:21')).toHaveLength(1));
     await waitFor(() => expect(chart.setOption.mock.calls.length).toBeGreaterThanOrEqual(8));
     const options = capturedOptions();
     expect(new Set(options.map(option => option.series[0]?.name)).size).toBe(8);
@@ -207,47 +207,47 @@ describe('DeliveryAnalysis natural-week presentation', () => {
       expect(option.xAxis.axisLabel.rotate).toBe(0);
       expect(option.xAxis.axisLabel.formatter).toBeUndefined();
       expect(option.xAxis.data.join(' ')).not.toContain('*');
-      expect(option.xAxis.data.join(' ')).not.toContain('不足');
+      expect(option.xAxis.data.join(' ')).not.toContain('Partial');
     }
 
-    const delivered = chartOption(options, '需求周交付吞吐趋势');
+    const delivered = chartOption(options, 'Weekly delivery throughput');
     expect(delivered.series[0].data[0]).toBe(5);
     expect(delivered.series[0].data[1]).toEqual({ value: 7, itemStyle: { opacity: 0.55 } });
     expect(delivered.series[0].label.formatter({ value: 7 })).toBe('7');
 
-    const current = delivered.tooltip.formatter([{ seriesName: '需求周交付吞吐趋势', dataIndex: 1, value: 7, marker: '' }]);
+    const current = delivered.tooltip.formatter([{ seriesName: 'Weekly delivery throughput', dataIndex: 1, value: 7, marker: '' }]);
     expect(current).toContain('2026/11/09 – 2026/11/17');
-    expect(current).toContain('本周尚未结束');
-    const edge = delivered.tooltip.formatter([{ seriesName: '需求周交付吞吐趋势', dataIndex: 0, value: 5, marker: '' }]);
+    expect(current).toContain('The current week is incomplete');
+    const edge = delivered.tooltip.formatter([{ seriesName: 'Weekly delivery throughput', dataIndex: 0, value: 5, marker: '' }]);
     expect(edge).toContain('2026/09/01 – 2026/09/07');
-    expect(edge).not.toContain('不足自然周');
+    expect(edge).not.toContain('is not a full week');
 
-    const resolution = chartOption(options, '新需求7日解决率');
-    const observing = resolution.tooltip.formatter([{ seriesName: '新需求7日解决率', dataIndex: 1, value: null }]);
-    expect(observing).toContain('另有 4 个需求未满 7 天，未计入分母');
+    const resolution = chartOption(options, 'New requirements resolved in 7 days');
+    const observing = resolution.tooltip.formatter([{ seriesName: 'New requirements resolved in 7 days', dataIndex: 1, value: null }]);
+    expect(observing).toContain('4 more requirements are still within their 7-day window');
     expect(observing).toContain('—');
-    const resolved = resolution.tooltip.formatter([{ seriesName: '新需求7日解决率', dataIndex: 0, value: 60 }]);
+    const resolved = resolution.tooltip.formatter([{ seriesName: 'New requirements resolved in 7 days', dataIndex: 0, value: 60 }]);
     expect(resolved).toContain('60%');
-    expect(resolved).not.toContain('未计入分母');
+    expect(resolved).not.toContain('still within their 7-day window');
 
-    const hours = chartOption(options, '工作时间段');
+    const hours = chartOption(options, 'Working hours');
     const hoursTooltip = hours.tooltip.formatter([
-      { seriesName: '工作时间段', dataIndex: 1, value: 4 },
-      { seriesName: '非工作时间段（含夜间和周末节假日）', dataIndex: 1, value: 2 },
+      { seriesName: 'Working hours', dataIndex: 1, value: 4 },
+      { seriesName: 'Off hours (nights, weekends and holidays)', dataIndex: 1, value: 2 },
     ]);
-    expect(hoursTooltip).toContain('工作时间段');
-    expect(hoursTooltip).toContain('非工作时间段（含夜间和周末节假日）');
-    expect(hours.tooltip.formatter([{ seriesName: '工作时间段', dataIndex: 1, value: 4 }])).toContain('本周尚未结束');
-    expect(delivered.tooltip.formatter([{ seriesName: '趋势拟合', dataIndex: 0, value: 1 }])).toBe('');
-    expect(delivered.tooltip.formatter({ seriesName: '需求周交付吞吐趋势', value: 5 })).toContain('2026/09/01 – 2026/09/07');
+    expect(hoursTooltip).toContain('Working hours');
+    expect(hoursTooltip).toContain('Off hours (nights, weekends and holidays)');
+    expect(hours.tooltip.formatter([{ seriesName: 'Working hours', dataIndex: 1, value: 4 }])).toContain('The current week is incomplete');
+    expect(delivered.tooltip.formatter([{ seriesName: 'Smoothed trend', dataIndex: 0, value: 1 }])).toBe('');
+    expect(delivered.tooltip.formatter({ seriesName: 'Weekly delivery throughput', value: 5 })).toContain('2026/09/01 – 2026/09/07');
   });
 
   it('shows a single page-level note while any bucket is partial', async () => {
     server.use(deliveryHandler({ ...report, weeks: [fullWeek, currentWeek] }));
     renderAnalysis();
 
-    expect(await screen.findByText(/半透明柱\/点/)).toBeInTheDocument();
-    expect(screen.getAllByText(/半透明柱\/点/)).toHaveLength(1);
+    expect(await screen.findByText(/Dimmed bars\/points/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Dimmed bars\/points/)).toHaveLength(1);
   });
 
   it('hides the page-level note when every bucket is a full natural week', async () => {
@@ -257,8 +257,8 @@ describe('DeliveryAnalysis natural-week presentation', () => {
     ] }));
     renderAnalysis();
 
-    await waitFor(() => expect(valueEls('总完成需求21个')).toHaveLength(1));
-    expect(screen.queryByText(/半透明柱\/点/)).not.toBeInTheDocument();
+    await waitFor(() => expect(valueEls('Totalcompletedrequirements:21')).toHaveLength(1));
+    expect(screen.queryByText(/Dimmed bars\/points/)).not.toBeInTheDocument();
   });
 
   it('condenses labels from the chart container width, not the viewport', async () => {
@@ -268,9 +268,9 @@ describe('DeliveryAnalysis natural-week presentation', () => {
       server.use(deliveryHandler({ ...report, weeks: Array.from({ length: 14 }, () => fullWeek) }));
       renderAnalysis();
 
-      await waitFor(() => expect(valueEls('总完成需求21个')).toHaveLength(1));
+      await waitFor(() => expect(valueEls('Totalcompletedrequirements:21')).toHaveLength(1));
       await waitFor(() => expect(chart.setOption.mock.calls.length).toBeGreaterThanOrEqual(8));
-      const delivered = chartOption(capturedOptions(), '需求周交付吞吐趋势');
+      const delivered = chartOption(capturedOptions(), 'Weekly delivery throughput');
       expect(delivered.xAxis.axisLabel.interval).toBe(1);
       expect(delivered.series[0].label.show).toBe(false);
     } finally {
@@ -293,7 +293,7 @@ describe('DeliveryAnalysis natural-week presentation', () => {
       server.use(deliveryHandler({ ...report, weeks: Array.from({ length: 14 }, () => fullWeek) }));
       renderAnalysis();
 
-      await waitFor(() => expect(valueEls('总完成需求21个')).toHaveLength(1));
+      await waitFor(() => expect(valueEls('Totalcompletedrequirements:21')).toHaveLength(1));
       await waitFor(() => expect(callbacks.length).toBe(8));
       const initial = chart.setOption.mock.calls.length;
 

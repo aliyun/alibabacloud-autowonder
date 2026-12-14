@@ -15,22 +15,22 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * ACP 问答卡片的生命周期：受理执行器上行事件、承接用户回答、轮次取消联动、
- * 30 分钟兜底过期。
+ * Lifecycle of ACP question cards: accept executor uplink events, take user answers, link with turn
+ * cancellation, and apply the 30-minute fallback expiry.
  *
- * <p>回答、取消、过期三条路径会竞争同一次 PENDING → 终态的转移，全部经
- * {@link AgentConversationElicitationDao#settleIfPending} 收口，只有抢到转移
- * 的那个才产生后续副作用。系统过期只停止执行，不发送合成回答。
+ * <p>The answer, cancel and expiry paths race for the same PENDING → terminal transition, all funneled
+ * through {@link AgentConversationElicitationDao#settleIfPending}; only the winner of the transition
+ * produces follow-up side effects. System expiry only stops execution; it never sends a synthetic answer.
  *
- * <p>日志<b>严禁</b>打印 {@code answerJson} 与 {@code schemaJson}：两者承载
- * 用户填写的业务内容与 Agent 生成的问题正文，可能含敏感信息。
+ * <p>Logs are <b>strictly forbidden</b> from printing {@code answerJson} and {@code schemaJson}: both
+ * carry user-entered business content and agent-generated question text, which may be sensitive.
  */
 @Service
 public class ConversationElicitationService {
 
     private static final Logger log = LoggerFactory.getLogger(ConversationElicitationService.class);
 
-    /** 卡片类事件的类型前缀，与 ConversationTurnEventService 的分派条件对应。 */
+    /** Type prefix for card events, matching the dispatch condition in ConversationTurnEventService. */
     public static final String EVENT_TYPE_PREFIX = "acp_elicitation";
     private static final String EVENT_OPENED = "acp_elicitation";
     private static final String EVENT_RESOLVED = "acp_elicitation_resolved";
@@ -46,7 +46,7 @@ public class ConversationElicitationService {
     private static final String ACTION_CANCEL = "cancel";
 
     private static final String DEFAULT_MODE = "form";
-    /** 与 agent_conversation_elicitation.message 的 VARCHAR(1024) 对齐。 */
+    /** Aligned with VARCHAR(1024) of agent_conversation_elicitation.message. */
     private static final int MAX_MESSAGE_LENGTH = 1024;
 
     private static final String TURN_STATUS_PROCESSING = "PROCESSING";
@@ -56,7 +56,7 @@ public class ConversationElicitationService {
     private final ConversationTransport transport;
     private final ConversationRuntimePresence runtimePresence;
     private final AgentConversationTurnDao turnDao;
-    /** 用 setter 注入：ConversationTurnEventService 也持有本服务，构造器注入会成环。 */
+    /** Setter injection: ConversationTurnEventService also holds this service, so constructor injection would create a cycle. */
     private ConversationBrowserEventPublisher browserEventPublisher;
     private ConversationAnswerDeliveryService answerDeliveryService;
     private long expiryCursor;
@@ -80,10 +80,10 @@ public class ConversationElicitationService {
     }
 
     /**
-     * 受理执行器上行的 {@code acp_elicitation*} 事件。
+     * Accept {@code acp_elicitation*} events uplinked by the executor.
      *
-     * <p>这里跑在事件热路径上：一条畸形事件不该中断整条事件流，因此所有解析
-     * 与状态问题只记 warn 不抛。
+     * <p>This runs on the event hot path: one malformed event must not interrupt the whole event
+     * stream, so all parsing and state problems only log a warn and never throw.
      */
     @org.springframework.transaction.annotation.Transactional
     public String onEvent(long tenantId, long conversationId, long turnId, String eventType,
@@ -91,10 +91,11 @@ public class ConversationElicitationService {
         String requestId;
         JSONObject data;
         try {
-            // 一次提问的多个题目整体存在 schema_json.requestedSchema.properties 这个 JSON
-            // 对象里，表上没有 order/seq 列，题目顺序只存在于键序中。fastjson 默认用
-            // HashMap 承载 JSONObject，落库前的 toJSONString 会把键序重排成哈希桶序，
-            // 用户看到的题目就被打乱了，因此这里必须保序解析。
+            // All questions of one elicitation are stored together in the JSON object
+            // schema_json.requestedSchema.properties; the table has no order/seq column, so question
+            // order exists only in key order. fastjson backs JSONObject with a HashMap by default, and
+            // toJSONString before persisting would reorder keys into hash-bucket order, scrambling the
+            // questions the user sees — order-preserving parsing is mandatory here.
             JSONObject root = payload == null ? null
                     : JSON.parseObject(payload, Feature.OrderedField);
             data = root == null ? null : root.getJSONObject("data");
@@ -144,7 +145,7 @@ public class ConversationElicitationService {
                 record.setExecutorId(conv.getExecutorId());
             }
         }
-        // 幂等靠 uk_conv_request 的 INSERT IGNORE，不在热路径上多一次查询。
+        // Idempotency relies on INSERT IGNORE against uk_conv_request; no extra query on the hot path.
         int inserted = elicitationDao.insertIfAbsent(record);
         if (STATUS_CANCELED.equals(record.getStatus())) {
             boolean settled = inserted == 1 || elicitationDao.settleIfPending(tenantId, conversationId,
@@ -164,17 +165,19 @@ public class ConversationElicitationService {
                     conversationId, requestId, action);
             return;
         }
-        // answerJson 传 null：答案已由 reply() 落库，resolved 只是执行器的确认回声。
-        // 已终态的记录抢不到这次转移，因此不会覆盖掉库里的答案。
+        // answerJson passes null: the answer was already persisted by reply(); resolved is only the
+        // executor's confirmation echo. Records already terminal cannot win this transition, so the
+        // answer in the database is never overwritten.
         int settled = elicitationDao.settleIfPending(tenantId, conversationId, requestId, status, null);
         log.info("acp elicitation resolved conversationId={} requestId={} status={} settled={}",
                 conversationId, requestId, status, settled);
     }
 
     /**
-     * 用户提交回答。校验通过后先抢状态转移，抢到才下发帧。
+     * User submits an answer. After validation passes, first win the state transition; only the winner
+     * dispatches the frame.
      *
-     * @param action accept 或 decline；cancel 是服务端内部的取消联动动作，不接受外部提交
+     * @param action accept or decline; cancel is a server-internal cancellation linkage action and is not accepted from external submissions
      */
     public void reply(long tenantId, long conversationId, String requestId, String action,
             String answerJson) {
@@ -186,7 +189,7 @@ public class ConversationElicitationService {
         AgentConversationElicitationDO record =
                 elicitationDao.findByRequestId(tenantId, conversationId, requestId);
         if (record == null) {
-            // findByRequestId 按 conversationId 收口，跨会话猜 requestId 走到这里。
+            // findByRequestId is scoped by conversationId; cross-conversation requestId guesses land here.
             throw BizException.keyed(ErrorCode.NOT_FOUND, "conversation.elicitation_not_found",
                     new Object[]{requestId}, "elicitation not found in this conversation: " + requestId);
         }
@@ -214,7 +217,7 @@ public class ConversationElicitationService {
             return elicitationDao.settleIfPending(tenantId, conversationId, requestId, status, normalizedAnswer);
         });
         if (settled != 1) {
-            // 过期任务或取消联动刚好先抢到，答案已无处可去。
+            // The expiry task or cancellation linkage just won first; the answer has nowhere to go.
             throw BizException.keyed(ErrorCode.CONFLICT, "conversation.elicitation_concurrent",
                     new Object[]{requestId}, "elicitation was settled concurrently: " + requestId);
         }
@@ -222,8 +225,9 @@ public class ConversationElicitationService {
             transport.sendElicitationReply(conv, record.getTurnId(), requestId, action,
                     normalizedAnswer);
         } catch (RuntimeException e) {
-            // 卡片已是终态而答案没送出去，不补偿回 PENDING 用户就再也无法重答。
-            // 只回滚仍停在自己刚写下那个终态的记录，避免覆盖并发赢家。
+            // The card is already terminal but the answer was not delivered; without compensating back
+            // to PENDING the user could never answer again. Only roll back records still sitting in the
+            // terminal state this call just wrote, to avoid overwriting a concurrent winner.
             int restored = legacyAnswerTransaction(() -> {
                 var current = turnDao.findByConversationTurnForUpdate(tenantId, conversationId, record.getTurnId());
                 // The admitted human answer is history if a later stop won. Never reopen its request.
@@ -253,8 +257,9 @@ public class ConversationElicitationService {
     }
 
     /**
-     * 轮次已不在 PROCESSING 时执行器侧的挂起 JSON-RPC 请求早已消失，答案会进
-     * 黑洞。必须在落终态前拦住，否则卡片变成 ANSWERED 而 Agent 永远收不到。
+     * When the turn is no longer PROCESSING, the executor-side pending JSON-RPC request is long gone
+     * and the answer would fall into a black hole. Intercept before settling to a terminal state,
+     * otherwise the card becomes ANSWERED while the Agent never receives it.
      */
     private void requireProcessingTurn(long tenantId, long conversationId, long turnId) {
         AgentConversationTurnDO turn = turnDao.findByConversationTurnForUpdate(tenantId, conversationId,
@@ -267,11 +272,12 @@ public class ConversationElicitationService {
     }
 
     /**
-     * 校验并归一化回答载荷。decline 一律不带答案 —— 用户点的是「跳过」，
-     * 界面上残留的表单内容不该被当成答案交给 Agent。
+     * Validate and normalize the answer payload. decline never carries an answer — the user clicked
+     * "skip", and form content left over in the UI must not be handed to the Agent as an answer.
      *
-     * <p>accept 还要按卡片自身的 schema 兜底：只挡 required 的前端仍可能把部分
-     * 答案当完整答案发上来，落终态前必须以声明字段复核，否则数字人拿着残卷继续执行。
+     * <p>accept also needs a fallback check against the card's own schema: a frontend that only blocks
+     * required may still send partial answers as complete ones; re-check against the declared fields
+     * before settling, otherwise the agent continues executing with an incomplete answer sheet.
      */
     private String normalizeReply(String schemaJson, String action, String answerJson) {
         if (ACTION_DECLINE.equals(action)) {
@@ -284,8 +290,8 @@ public class ConversationElicitationService {
         if (answerJson == null || answerJson.isBlank()) {
             throw BizException.keyed(ErrorCode.PARAM_INVALID, "conversation.elicitation_answer_required", null, "elicitation answer is required");
         }
-        // content 必须是 JSON 对象：帧构造要把它放进 content 键，数组、裸标量、
-        // 字面量 null 都会在投递时炸掉，而那时卡片已经落成 ANSWERED 了。
+        // content must be a JSON object: frame construction puts it under the content key; arrays, bare
+        // scalars and literal null all blow up at delivery time, when the card has already settled to ANSWERED.
         Object parsed;
         try {
             parsed = JSON.parse(answerJson);
@@ -303,23 +309,25 @@ public class ConversationElicitationService {
         AgentConversationDO conv = convDao.findById(tenantId, conversationId);
         if (conv == null || conv.getExecutorId() == null
                 || !runtimePresence.isExecutorOnline(conv.getExecutorId())) {
-            // 先判在线再落终态：否则卡片变成 ANSWERED 而执行器永远收不到答案，
-            // 用户既看不到进展也无法重答。
+            // Check online before settling: otherwise the card becomes ANSWERED while the executor never
+            // receives the answer, and the user can neither see progress nor answer again.
             throw new IllegalStateException("RUNTIME_OFFLINE");
         }
         return conv;
     }
 
     /**
-     * 轮次取消前把该轮所有挂起卡片置 CANCELED，**只写库、不发副作用**。
+     * Before turn cancellation, set all pending cards of the turn to CANCELED, <b>writing to the
+     * database only, with no side effects</b>.
      *
-     * <p>拆成两步是因为调用方都在事务里：状态转移必须与轮次状态原子提交、可随
-     * 事务回滚，而下发给执行器的 cancel 帧不可回滚 —— 若回滚了卡片却已把帧发
-     * 出去，卡片回到 PENDING 而执行器侧 requestId 已取消，用户之后的回答会被
-     * 服务端接受却永远投不进去。
+     * <p>Split into two steps because callers are all inside transactions: the state transition must
+     * commit atomically with the turn status and be rollbackable with the transaction, while the cancel
+     * frame sent to the executor is not rollbackable — if the transaction rolls back after the frame
+     * went out, the card returns to PENDING while the executor-side requestId is already canceled, and
+     * a later user answer would be accepted by the server but never delivered.
      *
-     * <p>返回真正抢到状态转移的记录，调用方须在**提交之后**用它调
-     * {@link #notifyCanceled(List)}。
+     * <p>Returns the records that actually won the state transition; the caller must use them to call
+     * {@link #notifyCanceled(List)} <b>after commit</b>.
      */
     public List<AgentConversationElicitationDO> settlePendingForTurn(long tenantId,
             long conversationId, long turnId) {
@@ -331,12 +339,12 @@ public class ConversationElicitationService {
                     record.getRequestId(), STATUS_CANCELED, null) == 1) {
                 settled.add(record);
             }
-            // 抢不到说明用户刚好同时作答，答案已下发，不能再发一个矛盾的动作。
+            // Losing the race means the user answered at the same moment and the answer was already dispatched; do not send a contradictory action.
         }
         return settled;
     }
 
-    /** 发出 {@link #settlePendingForTurn} 攒下的副作用。必须在事务提交之后调用。 */
+    /** Emit the side effects accumulated by {@link #settlePendingForTurn}. Must be called after the transaction commits. */
     public void notifyCanceled(List<AgentConversationElicitationDO> settled) {
         for (AgentConversationElicitationDO record : settled) {
             notifyRuntimeBestEffort(record, ACTION_CANCEL, STATUS_CANCELED);
@@ -405,13 +413,14 @@ public class ConversationElicitationService {
     }
 
     /**
-     * 卡片进终态时向浏览器推一条 {@code acp_elicitation_resolved}。
+     * Push an {@code acp_elicitation_resolved} to the browser when a card reaches a terminal state.
      *
-     * <p>不推的话执行器离线或超时后前端卡片永远停在未解决态：用户既看不到卡片
-     * 已失效，也会继续对着一个没人接收答案的表单填内容。
+     * <p>Without the push, after the executor goes offline or times out the frontend card stays
+     * unresolved forever: the user cannot see that the card is invalid and keeps filling in a form
+     * whose answers nobody receives.
      *
-     * <p>与执行器帧一样是 best-effort：状态已落库，推送失败不该让剩下的卡片
-     * 和后续的取消 / 过期流程停摆。
+     * <p>Best-effort like the executor frame: the state is already persisted, and a push failure must
+     * not stall the remaining cards or the subsequent cancel / expiry flow.
      */
     private void notifyBrowserBestEffort(AgentConversationElicitationDO record, String action,
             String status) {
@@ -445,8 +454,9 @@ public class ConversationElicitationService {
     }
 
     /**
-     * 批量路径的投递是 best-effort：状态已落终态，一张卡片投递失败不该让
-     * 剩下的卡片和后续的取消 / 过期流程停摆。执行器侧另有 30 分钟超时兜底。
+     * Delivery on the batch path is best-effort: states are already terminal, and one card's delivery
+     * failure must not stall the remaining cards or the subsequent cancel / expiry flow. The executor
+     * side has its own 30-minute timeout fallback.
      */
     private void notifyRuntimeBestEffort(AgentConversationElicitationDO record, String action,
             String status) {
@@ -469,7 +479,7 @@ public class ConversationElicitationService {
         }
     }
 
-    /** 供会话详情回显未解决卡片，浏览器刷新后据此恢复卡片。 */
+    /** For conversation detail to echo unresolved cards; the browser restores cards from this after a refresh. */
     public List<AgentConversationElicitationDO> listPending(long tenantId, long conversationId) {
         return elicitationDao.listPendingByConversation(tenantId, conversationId);
     }

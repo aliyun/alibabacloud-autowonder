@@ -8,11 +8,11 @@ const candidates = [
     userId: 2,
     username: 'dev',
     email: 'dev@example.com',
-    nickname: '开发者',
+    nickname: 'Developer',
     joinedAt: '2026-07-01',
     owner: false,
     accessLevel: 'READ_WRITE' as const,
-    identityTags: ['开发'],
+    identityTags: ['Development'],
     readOnlyDomains: [],
     roleId: 12, roleCode: 'READ_WRITE', roleName: null,
   },
@@ -32,13 +32,13 @@ describe('OwnerTransferModal', () => {
       />,
     );
 
-    const dialog = screen.getByRole('dialog', { name: '移交工作空间 Owner' });
-    const submit = within(dialog).getByRole('button', { name: '确认移交' });
+    const dialog = screen.getByRole('dialog', { name: 'Transfer workspace Owner' });
+    const submit = within(dialog).getByRole('button', { name: 'Confirm transfer' });
     expect(submit).toBeDisabled();
     expect(onConfirm).not.toHaveBeenCalled();
 
-    await user.click(within(dialog).getByRole('combobox', { name: '目标成员' }));
-    await user.click(await screen.findByText('开发者 (dev@example.com)'));
+    await user.click(within(dialog).getByRole('combobox', { name: 'Target member' }));
+    await user.click(await screen.findByText('Developer (dev@example.com)'));
     expect(submit).toBeEnabled();
     await user.click(submit);
     expect(onConfirm).toHaveBeenCalledWith(2);

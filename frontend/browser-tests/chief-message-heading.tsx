@@ -8,9 +8,9 @@ import { i18n } from '../src/shared/i18n';
 import { apiClient } from '../src/shared/api/client';
 import { ChiefOfStaff } from '../src/features/chiefOfStaff/ChiefOfStaff';
 
-// 真实 ChiefOfStaff + 内存 stub 平台接口（真实 Chrome）。
-// 说话人标签显隐、标题行对齐与复制入口全部走产品实现与产品 CSS；
-// stub 只记录请求并返回确定性数据，不模拟 React 组件行为或布局。
+// Real ChiefOfStaff + in-memory stub platform API (real Chrome).
+// Speaker-label visibility, heading-row alignment and the copy entry all go through the product implementation and product CSS;
+// the stub only records requests and returns deterministic data; it does not simulate React component behavior or layout.
 const CONVERSATION_ID = 101;
 const MODES = ['messages', 'processing'] as const;
 type Mode = typeof MODES[number];
@@ -23,28 +23,28 @@ type E2eRequest = { method: string; url: string; body?: unknown };
 
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const LONG_ANSWER = [
-  '#### 排查步骤',
+  '#### Troubleshooting steps',
   '',
-  '1. 确认执行器在线；',
-  '2. 核对工作区权限；',
-  '3. 复跑一次交付并保留日志。',
+  '1. Confirm the executor is online;',
+  '2. Check the workspace permissions;',
+  '3. Re-run the delivery once and keep the logs.',
   '',
-  '#### 回滚方式',
+  '#### Rollback options',
   '',
-  '- 撤销本次发布；',
-  '- 重新部署上一个版本。',
+  '- Revert this release;',
+  '- Redeploy the previous version.',
 ].join('\n');
 
 const turn = (id: number, direction: 'IN' | 'OUT', content: string, extra: Partial<E2eTurn> = {}): E2eTurn =>
   ({ id, direction, content, status: 'SUCCESS', error: null, gmtCreate: '', ...extra });
 
 const turns = (): E2eTurn[] => mode === 'processing'
-  ? [turn(210, 'IN', '处理中问题')]
+  ? [turn(210, 'IN', 'Processing question')]
   : [
-      turn(200, 'IN', '第一轮问题'),
+      turn(200, 'IN', 'First-round question'),
       turn(201, 'OUT', LONG_ANSWER),
-      turn(202, 'IN', '带图片的问题', { images: [{ id: 1, name: 'screenshot.png', url: PIXEL }] }),
-      turn(203, 'OUT', '带错误的回答', { error: '模型调用超时' }),
+      turn(202, 'IN', 'Question with an image', { images: [{ id: 1, name: 'screenshot.png', url: PIXEL }] }),
+      turn(203, 'OUT', 'Answer with an error', { error: 'Model call timed out' }),
     ];
 
 const e2e = {
@@ -86,7 +86,7 @@ apiClient.defaults.adapter = async config => {
     return respond({ agentId: 42, executorId: 5, agentConfigured: true, skillsConfigured: true,
       executorConfigured: true, launchConfigured: true, ready: true, missingSkills: [] });
   }
-  // 顶栏入口与面板头部共用常驻执行器状态；真实后端按 OK/OFFLINE/NOT_CONFIGURED 返回。
+  // The top-bar entry and the panel header share the resident executor status; the real backend returns OK/OFFLINE/NOT_CONFIGURED.
   if (method === 'get' && url === '/api/platform-agent/status') {
     return respond({ state: 'OK', agentId: 42, executorCount: 1, onlineExecutorCount: 1 });
   }
@@ -112,9 +112,9 @@ apiClient.defaults.adapter = async config => {
 useAuthStore.getState().setUser({ id: 7, username: 'owner', nickname: 'Owner', email: '' });
 useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'Project', description: '' }, 'ADMIN');
 useAuthStore.setState({ accessLevel: 'ADMIN' });
-// 固定打开内置会话，避免依赖历史列表交互。
+// Pin the built-in conversation open so the test does not depend on history-list interaction.
 try { localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ conversationId: CONVERSATION_ID })); } catch { /* storage may be blocked */ }
-// 内存 WebSocket fixture 需要已认证身份，避免真实网络出口。
+// The in-memory WebSocket fixture needs an authenticated identity to avoid real network egress.
 const claims = btoa(JSON.stringify({ uid: 7, workspace: 1, exp: Math.floor(Date.now() / 1000) + 3600 }));
 useAuthStore.getState().setTokens(`fixture.${claims}.test-only`, 'fixture-refresh');
 

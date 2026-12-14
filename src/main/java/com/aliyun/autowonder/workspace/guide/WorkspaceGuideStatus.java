@@ -1,6 +1,6 @@
 package com.aliyun.autowonder.workspace.guide;
 
-/** 引导进度状态：首次进入为 PENDING，开始配置后为 IN_PROGRESS，结束只有 SKIPPED 和 COMPLETED 两种终态。 */
+/** Guide progress status: PENDING on first entry, IN_PROGRESS once configuration starts, and only two terminal states, SKIPPED and COMPLETED. */
 public enum WorkspaceGuideStatus {
     PENDING,
     IN_PROGRESS,

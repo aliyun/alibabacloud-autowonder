@@ -36,8 +36,8 @@ function useCommonSettingsHandlers(overrides: Parameters<typeof server.use>) {
       concurrencyLimit: 8,
     }))),
     http.get('/api/ai-usage', () => HttpResponse.json(apiOk([
-      { period: '2026-07', scene: '仓库扫描', callCount: 12, inputTokens: 1000, outputTokens: 500 },
-      { period: '2026-07', scene: 'SDLC生成', callCount: 3, inputTokens: 300, outputTokens: 120 },
+      { period: '2026-07', scene: 'Repository scan', callCount: 12, inputTokens: 1000, outputTokens: 500 },
+      { period: '2026-07', scene: 'SDLC generation', callCount: 3, inputTokens: 300, outputTokens: 120 },
     ]))),
     http.get('/api/settings/AI', () => HttpResponse.json(apiOk([
       { key: 'default_model', valueJson: 'qwen-max', secret: false },
@@ -70,13 +70,13 @@ describe('SettingsPage', () => {
     useCommonSettingsHandlers([]);
 
     renderPage();
-    const calls = await screen.findByLabelText('月调用次数');
+    const calls = await screen.findByLabelText('Monthly call limit');
     await waitFor(() => {
       expect(calls).toHaveValue('20000');
-      expect(screen.getByLabelText('月 Token 上限')).toHaveValue('10000000');
-      expect(screen.getByLabelText('默认模型')).toHaveValue('qwen-max');
+      expect(screen.getByLabelText('Monthly token limit')).toHaveValue('10000000');
+      expect(screen.getByLabelText('Default model')).toHaveValue('qwen-max');
     });
-    expect(screen.getByText('仓库扫描')).toBeInTheDocument();
+    expect(screen.getByText('Repository scan')).toBeInTheDocument();
     expect(screen.getByText('15')).toBeInTheDocument();
   });
 
@@ -94,7 +94,7 @@ describe('SettingsPage', () => {
       }),
       http.get('/api/ai-usage', async () => {
         await gates.usage.promise;
-        return HttpResponse.json(apiOk([{ period: '2026-07', scene: '仓库扫描', callCount: 15, inputTokens: 1000, outputTokens: 500 }]));
+        return HttpResponse.json(apiOk([{ period: '2026-07', scene: 'Repository scan', callCount: 15, inputTokens: 1000, outputTokens: 500 }]));
       }),
       http.get('/api/settings/AI', async () => {
         await gates.settings.promise;
@@ -105,15 +105,15 @@ describe('SettingsPage', () => {
     try {
       await act(async () => { gates[first].resolve(); });
       await waitFor(() => expect(queryClient.getQueryState(keys[first])?.status).toBe('success'));
-      expect(screen.queryByLabelText('月调用次数')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Monthly call limit')).not.toBeInTheDocument();
       await act(async () => { Object.values(gates).forEach(gate => gate.resolve()); });
       await waitFor(() => {
-        expect(screen.getByLabelText('月调用次数')).toHaveValue('20000');
-        expect(screen.getByLabelText('月 Token 上限')).toHaveValue('10000000');
-        expect(screen.getByLabelText('并发限制')).toHaveValue('8');
-        expect(screen.getByLabelText('默认模型')).toHaveValue('qwen-max');
+        expect(screen.getByLabelText('Monthly call limit')).toHaveValue('20000');
+        expect(screen.getByLabelText('Monthly token limit')).toHaveValue('10000000');
+        expect(screen.getByLabelText('Concurrency limit')).toHaveValue('8');
+        expect(screen.getByLabelText('Default model')).toHaveValue('qwen-max');
       });
-      expect(screen.getByText('仓库扫描')).toBeInTheDocument();
+      expect(screen.getByText('Repository scan')).toBeInTheDocument();
     } finally {
       await act(async () => { Object.values(gates).forEach(gate => gate.resolve()); });
       unmount();
@@ -139,7 +139,7 @@ describe('SettingsPage', () => {
     const callsInput = await screen.findByDisplayValue('20000');
     await userEvent.clear(callsInput);
     await userEvent.type(callsInput, '30000');
-    await userEvent.click(screen.getByRole('button', { name: /保存AI配置/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save AI settings/ }));
 
     await waitFor(() => {
       expect(saved.quota).toMatchObject({ maxCalls: 30000, maxTokens: 10000000, concurrencyLimit: 8 });
@@ -166,15 +166,15 @@ describe('SettingsPage', () => {
     ]);
 
     renderPage();
-    await userEvent.click(await screen.findByRole('tab', { name: '通知配置' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Notification settings' }));
 
-    expect(await screen.findByText('工单指派')).toBeInTheDocument();
-    expect(screen.getByText('交付阻塞')).toBeInTheDocument();
+    expect(await screen.findByText('Work item assigned')).toBeInTheDocument();
+    expect(screen.getByText('Delivery blocked')).toBeInTheDocument();
     const notifyPanel = screen.getByTestId('notify-settings-panel');
-    expect(within(notifyPanel).getByText(/复用平台协作通知的机器人凭据/)).toBeInTheDocument();
-    expect(within(notifyPanel).queryByLabelText('钉钉 Webhook')).not.toBeInTheDocument();
+    expect(within(notifyPanel).getByText(/Platform collaboration notification credentials are reused/)).toBeInTheDocument();
+    expect(within(notifyPanel).queryByLabelText('DingTalk Webhook')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /保存通知配置/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save notification settings/ }));
 
     await waitFor(() => {
       expect(saved.prefs).toMatchObject({
@@ -201,12 +201,12 @@ describe('SettingsPage', () => {
     ]);
 
     renderPage();
-    await userEvent.click(await screen.findByRole('tab', { name: '系统配置' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'System settings' }));
 
     expect(await screen.findByDisplayValue('334208147726012416')).toBeInTheDocument();
     expect(screen.getByDisplayValue('auto-wonder-artifacts')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /保存系统配置/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save system settings/ }));
 
     await waitFor(() => {
       expect(saved.systemSettings).toMatchObject({
@@ -230,12 +230,12 @@ describe('SettingsPage', () => {
 
     renderPage();
 
-    const saveButton = await screen.findByRole('button', { name: /保存AI配置/ });
+    const saveButton = await screen.findByRole('button', { name: /Save AI settings/ });
     expect(saveButton).toBeEnabled();
     await userEvent.click(saveButton);
 
     expect(quotaUpdates).toBe(0);
-    expect(await screen.findByText('当前为只读权限，保存AI配置需要管理员权限')).toBeInTheDocument();
+    expect(await screen.findByText('Current access: Read-only access. Save AI settings requires Administrator access.')).toBeInTheDocument();
   });
 });
 
@@ -250,10 +250,10 @@ it('only saves Feishu settings and preferences when the platform selects Feishu'
     http.put('/api/settings/NOTIFY', async ({ request }) => { saved.settings = await request.json() as { items: SettingItem[] }; return HttpResponse.json(apiOk(null)); }),
   ]);
   renderPage();
-  await userEvent.click(await screen.findByRole('tab', { name: '通知配置' }));
-  expect(await screen.findByLabelText('启用飞书通知')).toBeInTheDocument();
-  expect(screen.queryByLabelText('启用钉钉通知')).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: /保存通知配置/ }));
+  await userEvent.click(await screen.findByRole('tab', { name: 'Notification settings' }));
+  expect(await screen.findByLabelText('Enable Feishu notifications')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Enable DingTalk notifications')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /Save notification settings/ }));
   await waitFor(() => expect(saved.prefs?.items[0]).toEqual({ type: 'WORKITEM_ASSIGNED', inApp: true, feishu: true, dingtalk: false }));
   expect(saved.settings?.items).toEqual([{ key: 'feishu_enabled', valueJson: 'true', secret: false }]);
 });

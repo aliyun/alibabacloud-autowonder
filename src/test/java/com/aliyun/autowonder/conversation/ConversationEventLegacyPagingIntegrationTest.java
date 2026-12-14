@@ -29,9 +29,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 真实 DAO + 本地数据库的分页与大事件回归夹具（对应工单 70214 小事件 / 7MiB 边界 / ~16.9MB 跨页）。
+ * Real DAO + local database regression fixture for paging and large events (work item 70214: small
+ * events / the 7MiB boundary / ~16.9MB spanning pages).
  *
- * <p>只验证分页重复、字节预算、跨页显式错误与分段全文可重组；不承担 Tomcat 线程与业务 E2E。
+ * <p>Verifies only paging duplicates, byte budgets, explicit cross-page errors and reassemblable
+ * segmented full content; it does not cover Tomcat threads or business E2E.
  */
 class ConversationEventLegacyPagingIntegrationTest {
 

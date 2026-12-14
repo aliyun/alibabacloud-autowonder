@@ -39,7 +39,7 @@ export function initialStatusForCreate(requestedStatus: 'ACTIVE' | 'PAUSED', doc
 }
 
 // ApiError extends Error, so this also covers a plain Error; trimming keeps a blank reason
-// from rendering a truncated hint such as "上传失败：".
+// from rendering a truncated hint such as "upload failed:".
 export function backendErrorMessage(error: unknown) {
   return error instanceof Error ? error.message.trim() : '';
 }

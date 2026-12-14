@@ -53,8 +53,8 @@ class SystemNotificationImDispatcherTest {
         assertEquals(9L, task.getValue().recipientUserId());
         // Platform notifications carry no work item: the generic path must not borrow refId as one.
         assertEquals(0L, task.getValue().workitemId());
-        assertEquals("重复提醒", task.getValue().notificationTitle());
-        assertEquals("新旧标题", task.getValue().notificationContent());
+        assertEquals("Duplicate reminder", task.getValue().notificationTitle());
+        assertEquals("New and old titles", task.getValue().notificationContent());
         assertEquals("https://auto.example.com/workitems/55?workspaceId=7", task.getValue().notificationLink());
         assertEquals("en-US", task.getValue().recipientLocale());
         assertEquals(List.of(
@@ -186,7 +186,7 @@ class SystemNotificationImDispatcherTest {
         assertEquals(2, dispatcher.dispatchAll(List.of(notification("USER_REGISTRATION_REVIEW"), secondNotification)));
 
         verify(queue, times(2)).enqueue(any());
-        // 同一事件的渠道选择与就绪状态只读一次，不再逐收件人重复读配置。
+        // Channel selection and readiness for the same event are read only once, not re-read per recipient.
         verify(configs, times(1)).selectedProvider();
         verify(configs, times(1)).isReady("DINGTALK");
         verify(identities, times(1)).find(9L, "DINGTALK");
@@ -293,8 +293,8 @@ class SystemNotificationImDispatcherTest {
         notification.setTenantId(7L);
         notification.setRecipientId(9L);
         notification.setType(type);
-        notification.setTitle("重复提醒");
-        notification.setContent("新旧标题");
+        notification.setTitle("Duplicate reminder");
+        notification.setContent("New and old titles");
         return notification;
     }
 }

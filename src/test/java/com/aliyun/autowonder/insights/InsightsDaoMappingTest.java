@@ -75,7 +75,7 @@ class InsightsDaoMappingTest {
         assertTrue(count.contains("dispatch_ai_usage"));
         assertTrue(count.contains("agent_conversation_usage"));
         assertTrue(count.contains("workitem_id IS NOT NULL"));
-        // Token 指标仍使用原有分母。
+        // The token metric still uses the original denominator.
         String tokenCount = sectionOf(xml, "id=\"countUsageWorkitems\"");
         assertTrue(tokenCount.contains("COUNT(DISTINCT workitem_id)"));
         assertFalse(tokenCount.contains("agent_conversation_usage"));

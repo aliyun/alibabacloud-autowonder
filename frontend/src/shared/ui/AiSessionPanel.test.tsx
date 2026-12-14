@@ -50,15 +50,15 @@ describe('AiSessionPanel', () => {
 
   it('renders input area for starting conversation', () => {
     renderPanel();
-    expect(screen.getByPlaceholderText(/输入/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /发送/ })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Enter a message/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Send/ })).toBeInTheDocument();
   });
 
   it('creates session then loads full state via GET /{id}', async () => {
     renderPanel();
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '分析一下需求');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Analyze the requirement');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
     await waitFor(() => {
       expect(screen.getByText('hello')).toBeInTheDocument();
@@ -77,10 +77,10 @@ describe('AiSessionPanel', () => {
 
     renderPanel({}, 'READ_ONLY');
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '分析一下需求');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Analyze the requirement');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
-    expect(errorSpy).toHaveBeenCalledWith('当前为只读权限，发送 AI 会话消息需要读写权限');
+    expect(errorSpy).toHaveBeenCalledWith('Current access: Read-only access. Send an AI session message requires Read and write access.');
     expect(createRequests).toBe(0);
     errorSpy.mockRestore();
   });
@@ -101,10 +101,10 @@ describe('AiSessionPanel', () => {
 
     renderPanel();
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '分析一下需求');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Analyze the requirement');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
-    expect(await screen.findByText('正在准备上下文，更好的跟你探讨...')).toBeInTheDocument();
+    expect(await screen.findByText('Preparing context for your conversation...')).toBeInTheDocument();
   });
 
   it('shows renderer + confirm when session is WAIT_USER with resultJson', async () => {
@@ -115,7 +115,7 @@ describe('AiSessionPanel', () => {
           data: {
             id: 100, scene: 'REPO_SCAN', bizRefType: 'REPO', bizRefId: 1,
             status: 'WAIT_USER',
-            resultJson: JSON.stringify({ purpose: '订单', keyBusiness: [], upstreams: [], downstreams: [], summaryMd: '# x' }),
+            resultJson: JSON.stringify({ purpose: 'Orders', keyBusiness: [], upstreams: [], downstreams: [], summaryMd: '# x' }),
             error: null, gmtCreate: '', messages: [],
           },
         }),
@@ -123,21 +123,21 @@ describe('AiSessionPanel', () => {
     );
     renderPanel({ scene: 'REPO_SCAN', bizRefType: 'REPO', bizRefId: 1 });
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '扫描');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Scan');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('订单')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Orders')).toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: /确认落库/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Save results/ })).toBeInTheDocument();
   });
 
   it('does not render a raw structured result json as a long AI chat message', async () => {
     const resultJson = JSON.stringify({
-      name: '研发数字员工内部SDLC工作流',
-      description: '流程说明',
+      name: 'Internal SDLC workflow for development agents',
+      description: 'Workflow description',
       steps: [
-        { order: 1, name: '需求满足性分析', kind: 'analysis', instructionMd: '分析上下文是否足够。' },
+        { order: 1, name: 'Requirement sufficiency analysis', kind: 'analysis', instructionMd: 'Analyze whether the context is sufficient.' },
       ],
     });
     server.use(
@@ -159,11 +159,11 @@ describe('AiSessionPanel', () => {
 
     renderPanel({ scene: 'SDLC_GEN', bizRefType: 'ORG', bizRefId: 0 });
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '生成');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Generate');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
-    expect(await screen.findByText('已生成结构化结果，请在右侧预览和确认。')).toBeInTheDocument();
-    expect(screen.queryByText(/\{\s*"name":\s*"研发数字员工内部SDLC工作流"/)).not.toBeInTheDocument();
+    expect(await screen.findByText('Structured results are ready. Preview and confirm them in the results panel.')).toBeInTheDocument();
+    expect(screen.queryByText(/\{\s*"name":\s*"Internal SDLC workflow for development agents"/)).not.toBeInTheDocument();
   });
 
   it('does not retry auto-start after create session fails', async () => {
@@ -172,7 +172,7 @@ describe('AiSessionPanel', () => {
       http.post('/api/ai/sessions', () => {
         createAttempts += 1;
         return HttpResponse.json(
-          { success: false, code: '20010', message: '仓库正在扫描中', traceId: null, data: null },
+          { success: false, code: '20010', message: 'Repository scan is in progress', traceId: null, data: null },
           { status: 409 },
         );
       }),
@@ -182,13 +182,13 @@ describe('AiSessionPanel', () => {
       scene: 'REPO_SCAN',
       bizRefType: 'REPO',
       bizRefId: 10000,
-      autoStartInput: '请扫描仓库 auto-wonder',
+      autoStartInput: 'Please scan the auto-wonder repository',
     });
 
-    expect(await screen.findByText('仓库正在扫描中')).toBeInTheDocument();
+    expect(await screen.findByText('Repository scan is in progress')).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(createAttempts).toBe(1);
-    expect(screen.queryByText('正在创建 AI 扫描会话...')).not.toBeInTheDocument();
+    expect(screen.queryByText('Creating an AI scan session...')).not.toBeInTheDocument();
   });
 
   it('renders stream tokens and appends the final AI message when realtime streaming completes', async () => {
@@ -206,13 +206,13 @@ describe('AiSessionPanel', () => {
 
     renderPanel();
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '分析一下需求');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Analyze the requirement');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
     await act(async () => {
-      realtimeMock.onEvent?.({ payload: { type: 'delta', text: '正在分析' } });
+      realtimeMock.onEvent?.({ payload: { type: 'delta', text: 'Analyzing' } });
     });
-    expect(await screen.findByText('正在分析')).toBeInTheDocument();
+    expect(await screen.findByText('Analyzing')).toBeInTheDocument();
 
     await act(async () => {
       realtimeMock.onEvent?.({
@@ -222,15 +222,15 @@ describe('AiSessionPanel', () => {
             id: 2,
             sessionId: 100,
             role: 'AI',
-            content: '分析完成',
+            content: 'Analysis complete',
             gmtCreate: '2026-01-01',
           },
         },
       });
     });
 
-    expect(await screen.findByText('分析完成')).toBeInTheDocument();
-    expect(screen.queryByText('正在分析')).not.toBeInTheDocument();
+    expect(await screen.findByText('Analysis complete')).toBeInTheDocument();
+    expect(screen.queryByText('Analyzing')).not.toBeInTheDocument();
   });
 
   it('restores the latest persisted session instead of faking WAIT_USER when a follow-up message fails', async () => {
@@ -244,18 +244,18 @@ describe('AiSessionPanel', () => {
             ? {
                 id: 100, scene: 'CLARIFICATION', bizRefType: 'WORKITEM', bizRefId: 1,
                 status: 'WAIT_USER', resultJson: JSON.stringify({ summary: 'x' }), error: null, gmtCreate: '2026-01-01',
-                messages: [{ id: 1, sessionId: 100, role: 'AI', content: '请补充上下文', gmtCreate: '2026-01-01' }],
+                messages: [{ id: 1, sessionId: 100, role: 'AI', content: 'Please provide more context', gmtCreate: '2026-01-01' }],
               }
             : {
                 id: 100, scene: 'CLARIFICATION', bizRefType: 'WORKITEM', bizRefId: 1,
                 status: 'COMPLETED', resultJson: JSON.stringify({ summary: 'x' }), error: null, gmtCreate: '2026-01-01',
-                messages: [{ id: 1, sessionId: 100, role: 'AI', content: '请补充上下文', gmtCreate: '2026-01-01' }],
+                messages: [{ id: 1, sessionId: 100, role: 'AI', content: 'Please provide more context', gmtCreate: '2026-01-01' }],
               },
         });
       }),
       http.post('/api/ai/sessions/100/messages', () =>
         HttpResponse.json(
-          { success: false, code: '19003', message: 'AI会话非待确认状态', traceId: null, data: null },
+          { success: false, code: '19003', message: 'AI session is not awaiting confirmation', traceId: null, data: null },
           { status: 409 },
         ),
       ),
@@ -263,27 +263,27 @@ describe('AiSessionPanel', () => {
 
     renderPanel();
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '分析一下需求');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Analyze the requirement');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
-    expect(await screen.findByText('请补充上下文')).toBeInTheDocument();
+    expect(await screen.findByText('Please provide more context')).toBeInTheDocument();
 
-    await user.type(screen.getByPlaceholderText(/输入/), '补充一下接口约束');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Add the API constraints');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
     await waitFor(() => {
-      expect(screen.getByText('已完成')).toBeInTheDocument();
+      expect(screen.getByText('Completed')).toBeInTheDocument();
     });
-    expect(screen.queryByText('补充一下接口约束')).not.toBeInTheDocument();
+    expect(screen.queryByText('Add the API constraints')).not.toBeInTheDocument();
   });
 
   it('refreshes WAIT_USER structured result when a realtime result event arrives', async () => {
     const resultJson = JSON.stringify({
-      purpose: '订单',
-      keyBusiness: ['下单'],
+      purpose: 'Orders',
+      keyBusiness: ['Place order'],
       upstreams: [],
       downstreams: [],
-      summaryMd: '# 订单',
+      summaryMd: '# Orders',
     });
     let getCount = 0;
     server.use(
@@ -306,11 +306,11 @@ describe('AiSessionPanel', () => {
 
     renderPanel({ scene: 'REPO_SCAN', bizRefType: 'REPO', bizRefId: 1 });
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '扫描');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Scan');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
     await waitFor(() => {
-      expect(screen.getByText('AI 正在思考...')).toBeInTheDocument();
+      expect(screen.getByText('AI is thinking...')).toBeInTheDocument();
     });
 
     await act(async () => {
@@ -325,14 +325,14 @@ describe('AiSessionPanel', () => {
 
     await waitFor(() => {
       expect(getCount).toBe(2);
-      expect(screen.getByDisplayValue('订单')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Orders')).toBeInTheDocument();
     });
-    expect(screen.getByRole('button', { name: /确认落库/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Save results/ })).toBeInTheDocument();
   });
 
   it('shows completed feedback after confirming a WAIT_USER result', async () => {
     const resultJson = JSON.stringify({
-      purpose: '订单',
+      purpose: 'Orders',
       keyBusiness: [],
       upstreams: [],
       downstreams: [],
@@ -359,17 +359,17 @@ describe('AiSessionPanel', () => {
     const onConfirm = vi.fn();
     renderPanel({ scene: 'REPO_SCAN', bizRefType: 'REPO', bizRefId: 1, onConfirm });
     const user = userEvent.setup();
-    await user.type(screen.getByPlaceholderText(/输入/), '扫描');
-    await user.click(screen.getByRole('button', { name: /发送/ }));
+    await user.type(screen.getByPlaceholderText(/Enter a message/), 'Scan');
+    await user.click(screen.getByRole('button', { name: /Send/ }));
 
-    expect(await screen.findByRole('button', { name: /确认落库/ })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /确认落库/ }));
+    expect(await screen.findByRole('button', { name: /Save results/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Save results/ }));
 
     await waitFor(() => {
-      expect(screen.getByText(/已生效/)).toBeInTheDocument();
-      expect(onConfirm).toHaveBeenCalledWith(expect.stringContaining('订单'));
+      expect(screen.getByText(/Applied/)).toBeInTheDocument();
+      expect(onConfirm).toHaveBeenCalledWith(expect.stringContaining('Orders'));
     });
-    expect(screen.queryByRole('button', { name: /确认落库/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Save results/ })).not.toBeInTheDocument();
   });
 
   it('does not send when Enter is pressed during IME composition', async () => {
@@ -381,12 +381,12 @@ describe('AiSessionPanel', () => {
       }),
     );
     renderPanel();
-    const textarea = screen.getByPlaceholderText(/输入/);
-    fireEvent.change(textarea, { target: { value: '候选词' } });
+    const textarea = screen.getByPlaceholderText(/Enter a message/);
+    fireEvent.change(textarea, { target: { value: 'candidate word' } });
     fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter', isComposing: true });
     await new Promise((r) => setTimeout(r, 100));
     expect(createAttempts).toBe(0);
-    expect(textarea).toHaveValue('候选词');
+    expect(textarea).toHaveValue('candidate word');
   });
 
   it('does not send on Shift+Enter', async () => {
@@ -398,11 +398,11 @@ describe('AiSessionPanel', () => {
       }),
     );
     renderPanel();
-    const textarea = screen.getByPlaceholderText(/输入/);
-    fireEvent.change(textarea, { target: { value: '第一行' } });
+    const textarea = screen.getByPlaceholderText(/Enter a message/);
+    fireEvent.change(textarea, { target: { value: 'first line' } });
     fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter', shiftKey: true });
     await new Promise((r) => setTimeout(r, 100));
     expect(createAttempts).toBe(0);
-    expect(textarea).toHaveValue('第一行');
+    expect(textarea).toHaveValue('first line');
   });
 });

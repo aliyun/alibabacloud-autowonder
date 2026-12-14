@@ -24,8 +24,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * 直接驱动 SquadController 复制端点的薄层测试：工作空间与用户都取自 AutoWonderContext，
- * 请求参数原样透传给复制服务。
+ * Thin-layer test driving the SquadController copy endpoints directly: workspace and user both come from
+ * AutoWonderContext, and request parameters pass through to the copy service unchanged.
  */
 class SquadControllerTest {
 
@@ -65,12 +65,12 @@ class SquadControllerTest {
     @Test
     void copyTargetsDelegatesWorkspaceUserKeywordAndPaging() {
         PageResult<CopyTargetVO> page = new PageResult<>(List.of(), 0L, 2, 30);
-        when(squadCopyService.listCopyTargets(WORKSPACE_ID, USER_ID, "核心", 2, 30)).thenReturn(page);
+        when(squadCopyService.listCopyTargets(WORKSPACE_ID, USER_ID, "core", 2, 30)).thenReturn(page);
 
-        Result<PageResult<CopyTargetVO>> result = controller.copyTargets(SQUAD_ID, "核心", 2, 30);
+        Result<PageResult<CopyTargetVO>> result = controller.copyTargets(SQUAD_ID, "core", 2, 30);
 
         assertSame(page, result.getData());
-        verify(squadCopyService).listCopyTargets(WORKSPACE_ID, USER_ID, "核心", 2, 30);
+        verify(squadCopyService).listCopyTargets(WORKSPACE_ID, USER_ID, "core", 2, 30);
     }
 
     @Test

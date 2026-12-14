@@ -25,12 +25,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
 /**
- * 平台用户管理「空间创建权限」筛选的真实 SQL 行为。
+ * Real SQL behavior of the platform user-management "workspace creation permission" filter.
  *
- * <p>{@code password_hash} 可空（纯 SSO 账号），SQL 里的 {@code password_hash <> 'DEACTIVATED'} 对 NULL
- * 求值仍是 NULL；若两分支直接对可空谓词取反，status = 1 且无密码的停用账号会同时脱离「有权限」与
- * 「无权限」筛选。这里用 H2（MySQL 模式）执行真实语句，断言两个筛选严格互补，且每个返回行的
- * {@code canCreateWorkspace} 与筛选归属一致。
+ * <p>{@code password_hash} is nullable (pure SSO accounts), and {@code password_hash <> 'DEACTIVATED'} in SQL
+ * still evaluates to NULL for NULL; if the two branches simply negated the nullable predicate, deactivated
+ * accounts with status = 1 and no password would fall out of both the "has permission" and "no permission"
+ * filters. This test runs the real statements on H2 (MySQL mode) and asserts the two filters are strictly
+ * complementary, and that every returned row's {@code canCreateWorkspace} agrees with its filter membership.
  */
 class UserDaoAdminFilterH2Test {
 
@@ -83,7 +84,7 @@ class UserDaoAdminFilterH2Test {
                 Set.of(LEGACY_SSO_ACTIVE, ADMIN),
                 Set.of(NORMAL, DISABLED_NO_PASSWORD, DISABLED_SENTINEL, PENDING, DELETED));
 
-        // 关键回归：status = 1 + NULL hash 的停用账号必须落在「无权限」，不能两个筛选都查不到。
+        // Key regression: a deactivated account with status = 1 + NULL hash must land in "no permission"; it must not be missing from both filters.
         List<UserDO> denied = userDao.searchUsersForAdmin(
                 null, null, null, false, false, 0, 100);
         assertTrue(denied.stream().anyMatch(user -> DISABLED_NO_PASSWORD == user.getId()),

@@ -1,4 +1,4 @@
-/* 澄清面板保留紧凑正文尺度，色值与公共 MarkdownView 共用外观令牌。 */
+/* The clarification panel keeps a compact body scale; colors share appearance tokens with the common MarkdownView. */
 .aw-clarify-md pre {
   background-color: var(--aw-raised);
   border: 1px solid var(--aw-border);
@@ -18,7 +18,7 @@
   padding: 0 4px;
 }
 
-/* 代码块内的 code 不再叠一层底色，字重也退回常规——加粗只服务于正文里的内联 code */
+/* code inside code blocks gets no extra background layer and returns to normal weight — bold is only for inline code in body text */
 .aw-clarify-md pre code {
   background: none;
   padding: 0;
@@ -60,10 +60,11 @@
   margin-bottom: 0;
 }
 
-/* 每条消息的操作位：鼠标下 hover 才显形，保持面板克制。
-   line-height: 0 与下面的 18px 见方是一套：antd size="small" 按钮默认 24px，而
-   AI 侧的数字人名字行字号只有 11px、实测行高 15px，直接塞进去每条 AI 消息都会
-   +9px，而且 opacity:0 时照样占布局。约束成 18px 后行高只 +2px。 */
+/* Per-message action slot: revealed only on mouse hover, keeping the panel restrained.
+   line-height: 0 pairs with the 18px square below: antd size="small" buttons default to 24px, while
+   the agent name row on the AI side is only 11px font with a measured 15px line height — dropping one in
+   directly would add +9px to every AI message, and it still occupies layout at opacity:0. Constraining
+   it to 18px adds only +2px of line height. */
 .aw-clarify-msg-actions {
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -74,7 +75,7 @@
   opacity: 1;
 }
 
-/* opacity:0 的按钮仍可被 Tab 聚焦，聚焦却看不见就是 a11y bug。 */
+/* Buttons at opacity:0 can still receive Tab focus; focused but invisible is an a11y bug. */
 .aw-clarify-msg-actions:focus-within {
   opacity: 1;
 }
@@ -86,16 +87,17 @@
   font-size: 11px;
 }
 
-/* 触屏没有 hover，不兜底的话这个功能永久不可见。 */
+/* Touch screens have no hover; without a fallback this feature would be permanently invisible. */
 @media (hover: none) {
   .aw-clarify-msg-actions {
     opacity: 1;
   }
 
-  /* 18px 低于 WCAG 2.5.8 要求的 24×24 最小目标尺寸。触屏上按钮本来就常显、
-     且用手指点，这里放开到 24px 换取合规命中区；鼠标端仍留 18px，免得把
-     11px 的数字人名字行撑高。必须排在上面那条 18px 规则之后：两者选择器
-     特异性相同，媒体查询不加权，只有靠源码顺序才能覆盖。 */
+  /* 18px is below the 24×24 minimum target size required by WCAG 2.5.8. On touch screens the buttons
+     are always visible anyway and tapped with fingers, so relax to 24px for a compliant hit area;
+     mouse keeps 18px to avoid stretching the 11px agent name row. This must come after the 18px rule
+     above: both selectors have equal specificity and media queries add no weight, so only source
+     order can override. */
   .aw-clarify-msg-actions .ant-btn {
     height: 24px;
     width: 24px;
@@ -103,7 +105,7 @@
   }
 }
 
-/* ===== 05d 澄清面板（aw-cl-* 对应原型 cl-*） ===== */
+/* ===== 05d clarification panel (aw-cl-* maps to the prototype's cl-*) ===== */
 .aw-clarification-panel { min-width: 0; display: flex; flex-direction: column; height: 100%; color: var(--aw-text); background: var(--aw-panel); }
 .aw-clarification-panel .aw-clarify-md { font-size: 13px; line-height: 22px; overflow-wrap: anywhere; color: var(--aw-text); }
 .aw-clarification-panel .aw-clarify-md p { margin: 0 0 8px; }
@@ -145,7 +147,7 @@ html .aw-cl-session .ant-select-selector { border-radius: 4px; padding: 0 8px; }
 .ant-select-item-option-selected .aw-cl-menu-item .t { color: var(--aw-primary); font-weight: 600; }
 .aw-cl-menu-item .s { display: block; font-size: 11px; line-height: 16px; color: var(--aw-text-3); }
 
-/* 消息区 */
+/* Message area */
 .aw-cl-scroll-wrap { flex: 1; position: relative; min-height: 0; display: flex; flex-direction: column; }
 .aw-cl-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
 .aw-cl-column { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -196,7 +198,7 @@ html .aw-cl-session .ant-select-selector { border-radius: 4px; padding: 0 8px; }
 .aw-cl-detail-toggle:hover { color: var(--aw-primary); }
 .aw-cl-detail-toggle .chev { width: 12px; height: 12px; display: inline-flex; }
 
-/* 已回答的问题（历史 ElicitationCard） */
+/* Answered questions (historical ElicitationCard) */
 .aw-cl-qa { padding: 10px 12px; border: 1px solid var(--aw-border); border-radius: 8px; font-size: 12px; line-height: 20px; }
 .aw-cl-qa-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .aw-cl-qa-head .ic { width: 13px; height: 13px; color: var(--aw-ai); flex-shrink: 0; display: inline-flex; font-size: 13px; }
@@ -208,7 +210,7 @@ html .aw-cl-session .ant-select-selector { border-radius: 4px; padding: 0 8px; }
 .aw-cl-qa dd:last-child { margin-bottom: 0; }
 .aw-cl-qa-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 
-/* 回复中 */
+/* Replying */
 .aw-cl-replying { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--aw-text-3); }
 .aw-cl-replying .dots { display: inline-flex; gap: 3px; }
 .aw-cl-replying .dots span { width: 4px; height: 4px; border-radius: 50%; background: var(--aw-text-3); animation: aw-cl-dot 1.2s infinite ease-in-out; }
@@ -220,7 +222,7 @@ html .aw-cl-tobottom.ant-btn { position: absolute; bottom: 12px; left: 50%; tran
   border: 1px solid var(--aw-border); border-radius: 13px; background: var(--aw-panel); box-shadow: var(--aw-shadow-menu); font-size: 12px; color: var(--aw-text-2); gap: 4px; }
 html .aw-cl-tobottom.ant-btn:not(:disabled):hover { color: var(--aw-primary); border-color: var(--aw-border); background: var(--aw-panel); }
 
-/* 提示条 */
+/* Note bar */
 .aw-cl-note { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 6px; font-size: 12px; line-height: 20px; }
 .aw-cl-note > .ic { width: 14px; height: 14px; flex-shrink: 0; margin-top: 3px; display: inline-flex; font-size: 14px; }
 .aw-cl-note .grow { flex: 1; min-width: 0; }
@@ -235,7 +237,7 @@ html .aw-cl-tobottom.ant-btn:not(:disabled):hover { color: var(--aw-primary); bo
 .aw-cl-state > .ic { display: block; font-size: 28px; line-height: 1; color: var(--aw-text-disabled); margin-bottom: 8px; }
 .aw-cl-state strong { display: block; color: var(--aw-text-2); font-size: 13px; font-weight: 600; margin-bottom: 4px; }
 
-/* 底部输入框 */
+/* Bottom input box */
 .aw-cl-foot { flex-shrink: 0; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; position: relative; }
 .aw-cl-grip { position: absolute; top: -4px; left: 50%; width: 32px; height: 8px; margin-left: -16px; pointer-events: none; display: flex; align-items: center; justify-content: center; z-index: 1; }
 .aw-cl-grip::before { content: ""; width: 24px; height: 3px; border-radius: 2px; background: var(--aw-border); transition: background .12s; }
@@ -254,7 +256,7 @@ html .aw-cl-mode-select.ant-select:not(.ant-select-disabled):hover .ant-select-s
 html .aw-cl-mode-select.ant-select-single:not(.ant-select-disabled):hover .ant-select-selector .ant-select-selection-item { color: var(--aw-text-2); }
 html .aw-cl-mode-select.ant-select .ant-select-arrow { inset-inline-end: 4px; font-size: 10px; color: var(--aw-text-3); }
 
-/* 选择题向导（停靠的可折叠向导） */
+/* Question wizard (docked, collapsible wizard) */
 .aw-cl-wizard { flex-shrink: 0; border-top: 1px solid var(--aw-border); display: flex; flex-direction: column; max-height: min(60%, 420px); min-height: 0; }
 .aw-cl-wz-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; min-width: 0; }
 .aw-cl-wz-head > .ic { width: 14px; height: 14px; color: var(--aw-ai); flex-shrink: 0; display: inline-flex; font-size: 14px; }
@@ -292,10 +294,10 @@ html .aw-cl-wz-foot .ant-btn { height: 26px; padding: 0 8px; font-size: 12px; bo
 .aw-cl-wizard.collapsed .aw-cl-wz-head { padding-bottom: 12px; }
 .aw-cl-wz-toggle .chev { display: inline-flex; transition: transform .15s; }
 .aw-cl-wz-toggle[aria-expanded='false'] .chev { transform: rotate(180deg); }
-/* 答完/跳过：父级在 CLARIFICATION_CARD_DISMISS_MS 内保留卡片，期间不可交互。 */
+/* Answered/skipped: the parent keeps the card for CLARIFICATION_CARD_DISMISS_MS, non-interactive during that window. */
 .aw-cl-wizard.is-dismissing { pointer-events: none; opacity: .6; }
 
-/* 选择数字员工 */
+/* Pick an agent */
 .aw-cl-pick { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .aw-cl-pick-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .aw-cl-pick-intro { margin: 0; font-size: 12px; line-height: 20px; color: var(--aw-text-3); }
@@ -323,7 +325,7 @@ html .aw-cl-field .ant-select { width: 100%; }
 .aw-cl-skel { height: 44px; border-radius: 6px; background: var(--aw-gray-bg); }
 .aw-cl-skel + .aw-cl-skel { margin-top: 2px; }
 
-/* 全屏：身份行与会话行并成一行、表头灰底；头部/正文/向导/输入行共用居中 1080 列 */
+/* Fullscreen: identity row and session row merge into one, header gets a gray background; header/body/wizard/input row share a centered 1080 column */
 .aw-clarification-panel.is-fullscreen .aw-cl-head { background: var(--aw-header-bg); padding: 0 24px; }
 .aw-clarification-panel.is-fullscreen .aw-cl-head > .aw-cl-head-row { min-height: 52px; width: 100%; max-width: 1080px; margin: 0 auto; }
 .aw-clarification-panel.is-fullscreen .aw-cl-head-inner { display: flex; align-items: center; gap: 12px; min-height: 52px;

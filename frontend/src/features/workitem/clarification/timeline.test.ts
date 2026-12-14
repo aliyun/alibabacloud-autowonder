@@ -6,7 +6,7 @@ const ev = (eventSeq: number, eventType: string, payload: unknown): StreamedEven
   ({ turnId: 1, eventSeq, eventType, payload } as StreamedEvent);
 
 describe('buildTimeline', () => {
-  // F1：事件可能乱序到达（分片重组、重连补拉），时间线必须按 eventSeq 排。
+  // F1: events may arrive out of order (chunk reassembly, reconnect catch-up); the timeline must sort by eventSeq.
   it('orders nodes by eventSeq regardless of arrival order', () => {
     const nodes = buildTimeline([
       ev(3, 'text', { content: 'c' }),
@@ -24,7 +24,7 @@ describe('buildTimeline', () => {
     expect(events.map((e) => e.eventSeq)).toEqual([2, 1]);
   });
 
-  // F2：chunk 是 token 级的，不合并会产生成百上千个节点。
+  // F2: chunks are token-level; without merging there would be hundreds or thousands of nodes.
   it('merges adjacent same-kind text chunks into one node', () => {
     const nodes = buildTimeline([
       ev(1, 'text', { content: 'Hello' }),
@@ -41,8 +41,8 @@ describe('buildTimeline', () => {
     expect(nodes).toHaveLength(0);
   });
 
-  // F3：这是本次重构的核心 —— 思考与动作必须按真实时序穿插，
-  // 而不是「一坨思考 + 一堆工具」。
+  // F3: this is the core of the refactor — thinking and actions must interleave in real chronological order,
+  // not "one blob of thinking + a pile of tools".
   it('interleaves thinking and tool nodes in real order', () => {
     const nodes = buildTimeline([
       ev(1, 'thinking', { content: 'let me look' }),
@@ -53,8 +53,8 @@ describe('buildTimeline', () => {
     expect(nodes.map((n) => n.kind)).toEqual(['thinking', 'tool', 'thinking', 'tool']);
   });
 
-  // F4：tool_use 与 tool_result 是同一次调用的两个阶段，必须归并
-  // 成一个节点并原地更新状态，否则界面上会出现两条记录。
+  // F4: tool_use and tool_result are two phases of the same call; they must merge
+  // into one node with in-place status updates, otherwise the UI would show two records.
   it('merges tool_use and tool_result by callId', () => {
     const nodes = buildTimeline([
       ev(1, 'tool_use', { tool: 'Bash', callId: 'c1', input: { command: 'ls' } }),
@@ -73,7 +73,7 @@ describe('buildTimeline', () => {
     expect(nodes[0].tool?.input).toBeUndefined();
   });
 
-  // 重连时起始帧可能已经滚出窗口，只有结果帧到达也必须能建节点。
+  // On reconnect the start frame may have already scrolled out of the window; a node must still be created when only the result frame arrives.
   it('creates a tool node from a result that has no preceding tool_use', () => {
     const nodes = buildTimeline([
       ev(9, 'tool_result', { tool: 'Edit', callId: 'lost', output: 'done' }),
@@ -98,9 +98,9 @@ describe('buildTimeline', () => {
       ev(1, 'tool_use', {
         tool: 'Edit',
         callId: 'c1',
-        data: { kind: 'edit', title: '改写 README', locations: [{ path: 'README.md', line: 3 }] },
+        data: { kind: 'edit', title: 'Rewrite README', locations: [{ path: 'README.md', line: 3 }] },
       }),
-      ev(2, 'tool_use', { tool: 'Edit', callId: 'c1', data: { title: '改写 README.md' } }),
+      ev(2, 'tool_use', { tool: 'Edit', callId: 'c1', data: { title: 'Rewrite README.md' } }),
       ev(3, 'tool_result', {
         callId: 'c1',
         status: 'completed',
@@ -112,13 +112,13 @@ describe('buildTimeline', () => {
     ]);
     expect(nodes).toHaveLength(1);
     expect(nodes[0].tool?.toolKind).toBe('edit');
-    expect(nodes[0].tool?.title).toBe('改写 README.md');
+    expect(nodes[0].tool?.title).toBe('Rewrite README.md');
     expect(nodes[0].tool?.locations?.[0].path).toBe('README.md');
     expect(nodes[0].tool?.diffs?.[0].newText).toBe('b');
     expect(nodes[0].tool?.terminalOutput).toBe('$ npm test');
   });
 
-  // F7：plan 是全量替换语义，只保留末次快照。
+  // F7: plan has full-replacement semantics; keep only the latest snapshot.
   it('keeps only the latest plan snapshot', () => {
     const nodes = buildTimeline([
       ev(1, 'acp_plan', { data: { entries: [{ content: 'a', priority: 'medium', status: 'pending' }] } }),
@@ -129,7 +129,7 @@ describe('buildTimeline', () => {
     expect(plans[0].plan?.entries[0].status).toBe('completed');
   });
 
-  // 快照节点在时间线上原地更新，不因刷新而跳到末尾。
+  // The snapshot node updates in place on the timeline; a refresh must not make it jump to the end.
   it('updates the snapshot node in place', () => {
     const nodes = buildTimeline([
       ev(1, 'acp_plan', { data: { entries: [] } }),
@@ -158,7 +158,7 @@ describe('buildTimeline', () => {
     expect(nodes[1].commands?.availableCommands).toEqual([]);
   });
 
-  // F15：卡片的打开与解决按 requestId 归并成一个节点。
+  // F15: a card's open and resolved frames merge into one node by requestId.
   it('merges elicitation open and resolved by requestId', () => {
     const nodes = buildTimeline([
       ev(1, 'acp_elicitation', { data: { requestId: 'r1', mode: 'form', message: 'pick', requestedSchema: {} } }),
@@ -180,7 +180,7 @@ describe('buildTimeline', () => {
     expect(nodes[0].elicitation?.toolCallId).toBe('t1');
   });
 
-  // 重连补拉可能只拿到 resolved 帧；卡片仍要以已解决态出现在时间线上。
+  // A reconnect catch-up may only get the resolved frame; the card must still appear on the timeline as resolved.
   it('creates a resolved card even when the open frame is missing', () => {
     const nodes = buildTimeline([
       ev(5, 'acp_elicitation_resolved', { data: { requestId: 'r9', action: 'decline' } }),
@@ -217,8 +217,8 @@ describe('buildTimeline', () => {
     expect(nodes[4].text).toBe('');
   });
 
-  // F5：未知事件类型必须保留为兜底节点。静默丢弃会让新增的 Agent
-  // 能力在前端「消失」，且没人知道发生了什么。
+  // F5: unknown event types must be kept as fallback nodes. Silently dropping them would make new Agent
+  // capabilities "disappear" on the frontend, with nobody knowing what happened.
   it('keeps unknown event types as fallback nodes', () => {
     const nodes = buildTimeline([ev(1, 'acp_future_thing', { data: { x: 1 } })]);
     expect(nodes).toHaveLength(1);
@@ -245,56 +245,56 @@ describe('buildTimeline', () => {
   });
 });
 
-describe('buildTimeline 跨轮次归并', () => {
+describe('buildTimeline cross-turn merging', () => {
   const evt = (turnId: number, eventSeq: number, eventType: string, payload: unknown) =>
     ({ turnId, eventSeq, eventType, payload } as StreamedEvent);
 
-  // eventSeq 每轮从 1 重新递增，纯按 eventSeq 排会把不同轮次的事件交错。
+  // eventSeq restarts from 1 each turn; sorting purely by eventSeq would interleave events from different turns.
   it('orders by (turnId, eventSeq) so turns never interleave', () => {
     const nodes = buildTimeline([
-      evt(2, 1, 'text', { content: '第二轮先说' }),
-      evt(1, 2, 'text', { content: '第一轮后说' }),
-      evt(1, 1, 'thinking', { content: '第一轮先想' }),
+      evt(2, 1, 'text', { content: 'Second round speaks first' }),
+      evt(1, 2, 'text', { content: 'First round speaks later' }),
+      evt(1, 1, 'thinking', { content: 'First round thinks first' }),
     ]);
     expect(nodes.map((n) => [n.turnId, n.text])).toEqual([
-      [1, '第一轮先想'],
-      [1, '第一轮后说'],
-      [2, '第二轮先说'],
+      [1, 'First round thinks first'],
+      [1, 'First round speaks later'],
+      [2, 'Second round speaks first'],
     ]);
   });
 
   it('never merges text chunks that belong to different turns', () => {
     const nodes = buildTimeline([
-      evt(1, 1, 'text', { content: '第一轮回答' }),
-      evt(2, 1, 'text', { content: '第二轮回答' }),
+      evt(1, 1, 'text', { content: 'First-round answer' }),
+      evt(2, 1, 'text', { content: 'Second-round answer' }),
     ]);
     expect(nodes).toHaveLength(2);
-    expect(nodes[0].text).toBe('第一轮回答');
-    expect(nodes[1].text).toBe('第二轮回答');
+    expect(nodes[0].text).toBe('First-round answer');
+    expect(nodes[1].text).toBe('Second-round answer');
   });
 
-  // callId 由执行器每轮独立生成，跨轮次撞号会把两次工具调用叠成一个节点。
+  // callId is generated independently per turn by the executor; a cross-turn id collision would stack two tool calls into one node.
   it('keeps same-callId tool calls of different turns as separate nodes', () => {
     const nodes = buildTimeline([
       evt(1, 1, 'tool_use', { tool: 'Bash', callId: 'call_1' }),
-      evt(1, 2, 'tool_result', { tool: 'Bash', callId: 'call_1', status: 'completed', output: '第一轮产出' }),
+      evt(1, 2, 'tool_result', { tool: 'Bash', callId: 'call_1', status: 'completed', output: 'First-round output' }),
       evt(2, 1, 'tool_use', { tool: 'Read', callId: 'call_1' }),
     ]);
     expect(nodes).toHaveLength(2);
-    expect(nodes[0].tool?.output).toBe('第一轮产出');
+    expect(nodes[0].tool?.output).toBe('First-round output');
     expect(nodes[1].tool?.tool).toBe('Read');
     expect(nodes[1].tool?.output).toBeUndefined();
   });
 
   it('keeps same-requestId elicitations of different turns as separate cards', () => {
     const nodes = buildTimeline([
-      evt(1, 1, 'acp_elicitation', { data: { requestId: 'req-1', message: '第一轮提问' } }),
+      evt(1, 1, 'acp_elicitation', { data: { requestId: 'req-1', message: 'First-round question' } }),
       evt(1, 2, 'acp_elicitation_resolved', { data: { requestId: 'req-1', action: 'accept' } }),
-      evt(2, 1, 'acp_elicitation', { data: { requestId: 'req-1', message: '第二轮提问' } }),
+      evt(2, 1, 'acp_elicitation', { data: { requestId: 'req-1', message: 'Second-round question' } }),
     ]);
     expect(nodes).toHaveLength(2);
     expect(nodes[0].elicitation?.resolved).toBe(true);
-    expect(nodes[1].elicitation?.message).toBe('第二轮提问');
+    expect(nodes[1].elicitation?.message).toBe('Second-round question');
     expect(nodes[1].elicitation?.resolved).toBe(false);
   });
 
@@ -332,13 +332,13 @@ describe('bounded display summary nodes', () => {
   it('renders a deterministic summary node instead of dropping a large event', () => {
     const nodes = buildTimeline([
       { turnId: 1, eventSeq: 1, dispatchAttempt: 1, eventType: 'event_summary',
-        payload: { type: 'event_summary', eventId: 42, summary: '长输出摘要', detailAvailable: true,
+        payload: { type: 'event_summary', eventId: 42, summary: 'Long output summary', detailAvailable: true,
           truncated: true, failed: false } },
       { turnId: 1, eventSeq: 2, dispatchAttempt: 1, eventType: 'event_summary',
         payload: { type: 'event_summary', eventId: 43, summary: '', failed: true } },
     ]);
     expect(nodes.map(n => n.kind)).toEqual(['displaySummary', 'displaySummary']);
-    expect(nodes[0].display).toEqual({ eventId: 42, summary: '长输出摘要', failed: false, truncated: true, deferred: false });
+    expect(nodes[0].display).toEqual({ eventId: 42, summary: 'Long output summary', failed: false, truncated: true, deferred: false });
     expect(nodes[1].display?.failed).toBe(true);
   });
 });

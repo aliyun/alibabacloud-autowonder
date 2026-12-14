@@ -7,15 +7,15 @@ export interface ExecutorVO {
   agentName: string | null;
   name: string;
   status: string;
-  // 历史数据可能缺少客户端类型（null），创建入口已强制必填；页面需明确展示「类型缺失」。
+  // Legacy data may lack a client type (null); the create entry now requires it; the page must clearly show "Missing client type".
   clientKind: string | null;
   lastConnectIp: string | null;
-  // 执行器接入时客户端自报的主机名（落库），老客户端未上报时为 null。
+  // Hostname self-reported by the client when the executor connects (persisted); null when older clients did not report it.
   lastConnectHostname: string | null;
   lastHeartbeat: string | null;
-  // 执行器心跳上报的 client-runtime 版本号（存 Redis），老客户端未上报时为 null。
+  // client-runtime version reported by the executor heartbeat (stored in Redis); null when older clients did not report it.
   version?: string | null;
-  // 执行器心跳上报的当前底层模型 id（存 Redis），老客户端未上报时为 null；modelName 为服务端按模型目录解析出的显示名称。
+  // Current underlying model id reported by the executor heartbeat (stored in Redis); null when older clients did not report it; modelName is the display name the server resolves from the model catalog.
   model?: string | null;
   modelName?: string | null;
   gmtCreate: string;
@@ -25,22 +25,22 @@ export interface ExecutorVO {
   launchCommandSupported?: boolean;
   restartPolicySupported?: boolean;
   restart?: { requestId: string; status: string; message: string; messageOrigin?: string | null; restartMode?: ExecutorRestartMode | null; issuedAt: string; update: boolean } | null;
-  // 连接的客户端是否理解 EXECUTOR_UPGRADE 指令；老客户端为 false，按钮据此禁用。
+  // Whether the connected client understands the EXECUTOR_UPGRADE command; false for older clients, and the button is disabled accordingly.
   upgradeSupported?: boolean;
-  // version 是否为可解析的稳定版本且严格低于 targetVersion，服务端算好，前端不再自己比版本。
+  // Whether version is a parseable stable release strictly below targetVersion; computed server-side, the frontend no longer compares versions itself.
   upgradeAvailable?: boolean;
-  // version 与 targetVersion 是否能比较。upgradeAvailable 为 false 有两种成因：已是目标版本，或版本
-  // 无法解析（0.2.155-beta.1、dev、从未上报）；只有前者才是「无需升级」，后者服务端照样受理手动升级。
+  // Whether version and targetVersion can be compared. upgradeAvailable being false has two causes: already at the target version, or the version
+  // cannot be parsed (0.2.155-beta.1, dev, never reported); only the former means "no upgrade needed", while the server still accepts a manual upgrade for the latter.
   versionComparable?: boolean;
-  // 全平台统一的升级目标版本，没有按执行器的覆盖值。
+  // The platform-wide upgrade target version; there is no per-executor override.
   targetVersion?: string | null;
-  // 最近一次升级任务，从未被要求升级过时为 null。
+  // The most recent upgrade task; null when an upgrade has never been requested.
   update?: ExecutorUpdateVO | null;
   squadIds?: number[] | null;
   squadNames?: string[] | null;
 }
 
-// 一个执行器的升级任务，面板上渲染成 待更新/排空中/升级中/成功/失败。
+// An executor's upgrade task, rendered on the panel as Pending update / Draining / Updating / Update succeeded / Update failed.
 export interface ExecutorUpdateVO {
   taskId: number;
   requestId: string;
@@ -56,7 +56,7 @@ export interface ExecutorUpdateVO {
   completedAt: string | null;
 }
 
-// 批量升级时被有意跳过的一个执行器，连同跳过原因一起展示在结果弹窗里。
+// An executor intentionally skipped during a bulk upgrade, shown together with the skip reason in the result modal.
 export interface ExecutorUpdateSkipVO {
   reasonCode?: string | null;
   executorId: number;
@@ -77,12 +77,12 @@ export interface RuntimeAutoUpdateVO {
   targetVersion: string;
 }
 
-// 创建执行器时启动配置与执行器一并落库，响应回显的就是数据库里保存下来的值。
+// When creating an executor, the startup config is persisted together with the executor; the response echoes the values saved in the database.
 export interface IssuedExecutorVO {
   id: number;
   agentId: number;
   name: string;
-  /** 明文令牌仅管理员可见；读写成员创建时为空，需管理员经令牌接口获取。 */
+  /** The plaintext token is visible to administrators only; empty when created by a read-write member, who needs an administrator to retrieve it via the token endpoint. */
   token: string | null;
   clientKind: string;
   memoryMode: string | null;
@@ -116,8 +116,8 @@ export interface ExecutorModelCatalog {
   lastSuccessfulAt: string | null;
 }
 
-// 服务端持久化的启动配置，页面「启动命令」弹窗与 MCP build_executor_launch_command 共享同一份。
-// 从未配置过的执行器返回全 null、version=1，首次写入可携带 version=1。
+// The server-persisted startup config, shared by the page's "Startup command" modal and MCP build_executor_launch_command.
+// An executor that has never been configured returns all null with version=1; the first write may carry version=1.
 export interface ModelUpgradePolicy {
   enabled: boolean;
   levels: { entryCount: number; model: string }[];
@@ -140,8 +140,8 @@ export interface ExecutorLaunchConfig {
 
 export interface UpdateExecutorLaunchConfigRequest {
   modelUpgradePolicy?: ModelUpgradePolicy | null;
-  // 仅历史缺类型（clientKind 为 NULL/空白）执行器的恢复写入需要携带：与启动配置一并落库；
-  // 类型已存在的执行器后端只接受同名值（不同值拒绝），不会改写正常执行器的类型。
+  // Only needed for recovery writes of legacy executors missing a type (clientKind NULL/blank): persisted together with the startup config;
+  // for executors that already have a type, the backend only accepts the same value (a different value is rejected), so a normal executor's type is never overwritten.
   clientKind?: string;
   model?: string | null;
   reasoningEffort?: string | null;
@@ -204,7 +204,7 @@ export async function applyExecutorLaunchCommand(id: number, version: number, re
   return resp.data;
 }
 
-// 生成命令只接受输出格式选项：启动值一律来自数据库配置，前端不再自己拼命令。
+// Command generation only accepts output-format options: launch values always come from the database config; the frontend no longer assembles the command itself.
 export type StartupOs = 'posix' | 'windows';
 export type DebugShell = 'bash' | 'powershell';
 
@@ -256,14 +256,14 @@ export async function restartExecutor(id: number, update = false): Promise<Execu
   return resp.data;
 }
 
-// 一键更新单个执行器：目标版本由服务端的全平台配置决定，调用方不传版本。
+// One-click update of a single executor: the target version is determined by the server's platform-wide config; the caller passes no version.
 export async function updateExecutor(id: number): Promise<ExecutorUpdateVO> {
   const resp = await apiClient.post<ExecutorUpdateVO>(`/api/executors/${id}/update`);
   return resp.data;
 }
 
-// 一键全量更新：squadIds 与列表页当前筛选一致，所以「全量」指操作者眼下能看到的执行器。
-// 跳过的执行器不报错，而是连同原因一起回显在结果里。
+// One-click update-all: squadIds matches the list page's current filter, so "all" means the executors the operator can currently see.
+// Skipped executors are not errors; they are echoed in the result together with the reason.
 export async function updateAllExecutors(squadIds?: number[]): Promise<ExecutorUpdateAllResultVO> {
   const resp = await apiClient.post<ExecutorUpdateAllResultVO>('/api/executors/update-all', null, {
     params: { squadIds: csvParam(squadIds) },
@@ -271,8 +271,8 @@ export async function updateAllExecutors(squadIds?: number[]): Promise<ExecutorU
   return resp.data;
 }
 
-// 读取全平台自动升级开关。任何登录用户都能读，面板要向所有人展示当前状态。
-// 开关本身是服务端 application.yml 里的部署配置（默认开启），没有写接口。
+// Read the platform-wide automatic upgrade switch. Any logged-in user can read it; the panel shows the current status to everyone.
+// The switch itself is a deployment config in the server's application.yml (enabled by default); there is no write endpoint.
 export async function getRuntimeAutoUpdate(): Promise<RuntimeAutoUpdateVO> {
   const resp = await apiClient.get<RuntimeAutoUpdateVO>('/api/platform/runtime-auto-update');
   return resp.data;

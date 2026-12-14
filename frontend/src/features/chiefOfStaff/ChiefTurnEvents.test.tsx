@@ -50,10 +50,10 @@ describe('ChiefTurnEvents detail presentation', () => {
     expect(screen.queryByText('Bash')).not.toBeInTheDocument();
     expect(screen.queryByText('latest reply')).not.toBeInTheDocument();
     expect(calls).toBe(0);
-    await user.click(screen.getByRole('button', { name: '查看执行详情' }));
+    await user.click(screen.getByRole('button', { name: 'View execution details' }));
     expect(await screen.findByText('Bash')).toBeInTheDocument();
     expect(screen.getByText('latest reply')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '收起执行详情' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide execution details' })).toBeInTheDocument();
     expect(calls).toBeGreaterThan(0);
   });
 
@@ -76,17 +76,17 @@ describe('ChiefTurnEvents detail presentation', () => {
     }));
     const user = userEvent.setup();
     mount(false);
-    await user.click(screen.getByRole('button', { name: '查看执行详情' }));
+    await user.click(screen.getByRole('button', { name: 'View execution details' }));
     expect(await screen.findByText('first page')).toBeInTheDocument();
     expect(await screen.findByText('second page')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '收起执行详情' }));
+    await user.click(screen.getByRole('button', { name: 'Hide execution details' }));
     expect(screen.queryByText('first page')).not.toBeInTheDocument();
     const resumedFrom = cursors.length;
-    await user.click(screen.getByRole('button', { name: '查看执行详情' }));
+    await user.click(screen.getByRole('button', { name: 'View execution details' }));
     expect(await screen.findByText('first page')).toBeInTheDocument();
     expect(await screen.findByText('second page')).toBeInTheDocument();
     await waitFor(() => expect(cursors.length).toBeGreaterThan(resumedFrom));
-    // 再次展开只从已存游标补尾部，不从 0 重读整轮。
+    // Re-expanding only appends the tail from the stored cursor; it does not re-read the whole turn from 0.
     expect(cursors.slice(resumedFrom).every(cursor => cursor !== '')).toBe(true);
   });
 
@@ -107,13 +107,13 @@ describe('ChiefTurnEvents detail presentation', () => {
     }));
     const user = userEvent.setup();
     mount(false);
-    await user.click(screen.getByRole('button', { name: '查看执行详情' }));
+    await user.click(screen.getByRole('button', { name: 'View execution details' }));
     expect(await screen.findByText('event 1600')).toBeInTheDocument();
     await waitFor(() => expect(calls).toBe(2));
     expect(screen.queryByTestId('content-window-earlier')).not.toBeInTheDocument();
     expect(screen.queryByTestId('content-window-later')).not.toBeInTheDocument();
     await new Promise(resolve => setTimeout(resolve, 50));
-    // 追平终态后不再自动续读，也不会按 1000 事件窗口整批替换。
+    // Once caught up to the terminal state there are no automatic follow-up reads and no wholesale replacement in 1000-event windows.
     expect(calls).toBe(2);
   });
 
@@ -126,10 +126,10 @@ describe('ChiefTurnEvents detail presentation', () => {
     const view = mount(true);
     expect(await screen.findByText('Bash')).toBeInTheDocument();
     expect(screen.getByText('live output')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '收起执行详情' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hide execution details' })).toBeInTheDocument();
     view.setProcessing(false);
     expect(screen.queryByText('Bash')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '查看执行详情' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View execution details' })).toBeInTheDocument();
   });
 
   it('keeps answered question history outside the collapsed tool details', () => {
@@ -141,7 +141,7 @@ describe('ChiefTurnEvents detail presentation', () => {
     mount(false, { questionHistory: [answered], questionHistoryPaged: false });
     expect(screen.getByText('Pick one')).toBeInTheDocument();
     expect(screen.queryByText('Bash')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '查看执行详情' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View execution details' })).toBeInTheDocument();
   });
 
   it('reports paged question settlement without reading collapsed tool details', async () => {
@@ -164,10 +164,10 @@ describe('ChiefTurnEvents detail presentation', () => {
     mount(false, { questionHistoryPaged: true, onSettledQuestions });
     expect(await screen.findByText('Paged question')).toBeInTheDocument();
     await waitFor(() => expect(onSettledQuestions).toHaveBeenCalledWith(1, 2, ['q-page']));
-    // 结算判定来自独立的问题历史分页，不依赖工具详情是否展开。
+    // Settlement comes from the separate paged question history, independent of whether tool details are expanded.
     expect(reads).toBe(0);
     expect(screen.queryByText('Bash')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '查看执行详情' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View execution details' })).toBeInTheDocument();
   });
 
   it('automatically shows bounded large tool output without opening a drawer', async () => {
@@ -175,7 +175,7 @@ describe('ChiefTurnEvents detail presentation', () => {
       http.get(SUMMARIES, () => HttpResponse.json({
         success: true, code: '0', data: summaryPage([item({
           eventId: 42, eventType: 'tool_result', eventSeq: 3, detailAvailable: true,
-          truncated: true, summary: '很长的输出摘要', payload: null, totalSegments: 2,
+          truncated: true, summary: 'Very long output summary', payload: null, totalSegments: 2,
         })]),
       })),
       http.get(CONTENT, ({ request }) => {
@@ -186,16 +186,16 @@ describe('ChiefTurnEvents detail presentation', () => {
           data: { ...emptyContentSegment(), eventId: 42, segmentIndex: index,
             projectionVersion: 'v2-semantic',
             content: JSON.stringify({ type: 'display_content', eventType: 'tool_result', field: 'output',
-              text: `分段内容 ${index}`, metadata: { type: 'tool_result', tool: 'Bash', callId: 'large' } }),
+              text: `Segment content ${index}`, metadata: { type: 'tool_result', tool: 'Bash', callId: 'large' } }),
             hasMore: index === 0, nextCursor: index === 0 ? 1 : null, previousCursor: index === 0 ? null : 0 },
         });
       }),
     );
     const user = userEvent.setup();
     mount(false);
-    await user.click(screen.getByRole('button', { name: '查看执行详情' }));
-    expect(await screen.findByText('分段内容 0分段内容 1')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '查看完整内容' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'View execution details' }));
+    expect(await screen.findByText('Segment content 0Segment content 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View full content' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('event-content-more')).not.toBeInTheDocument();
   });
 });

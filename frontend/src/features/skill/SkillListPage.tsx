@@ -61,13 +61,13 @@ const typeColor: Record<string, string> = {
 const MAX_SKILL_PACKAGE_BYTES = 100 * 1024 * 1024;
 const AUTHORIZATION_MASK = '********';
 
-// antd Select 对 null/undefined 值会按空值处理，分类下拉用字符串哨兵表示「未分类」，
-// 提交时再换算回显式 null（取消打标）。
+// antd Select treats null/undefined values as empty, so the category dropdown uses a string sentinel for "Uncategorized"
+// and converts it back to an explicit null on submit (uncategorize).
 const UNCATEGORIZED = 'none';
 const UNCATEGORIZED_GROUP_KEY = 'uncategorized';
 
-// useQuery 未决/失败时的兜底必须是稳定引用：若每次渲染都新建 []，
-// 依赖 categories 的 useEffect 会每轮都触发 setState，形成无限重渲染。
+// The fallback for a pending/failed useQuery must be a stable reference: creating a new [] on every render
+// would make the useEffect that depends on categories call setState each round, causing infinite re-renders.
 const NO_CATEGORIES: Category[] = [];
 
 function accessLabel(record: Skill) {
@@ -81,7 +81,7 @@ function accessLabel(record: Skill) {
   return i18n.t('skill:access.command');
 }
 
-/** 与后端 packageRef 的前置校验保持一致：只有存在 packageOssRef 的 OSS_ZIP 才有包可看。 */
+/** Consistent with the backend's packageRef precondition: only an OSS_ZIP with a packageOssRef has a package to view. */
 function isPackageSkill(skill: Skill | null): skill is Skill {
   return !!skill && skill.sourceType === 'OSS_ZIP' && !!skill.packageOssRef;
 }
@@ -142,12 +142,12 @@ export function SkillListPage() {
   const [packageFileContent, setPackageFileContent] = useState<SkillPackageFileContent | null>(null);
   const [packageFileLoading, setPackageFileLoading] = useState(false);
   const [downloadingPackage, setDownloadingPackage] = useState(false);
-  // 单文件内容请求的自增序号：用于作废在途响应，避免跨技能同名文件（如 SKILL.md）乱序返回时渲染错内容
+  // Incrementing sequence for single-file content requests: invalidates in-flight responses so same-named files across skills (e.g. SKILL.md) returning out of order cannot render the wrong content
   const packageFileRequestSeq = useRef(0);
 
   const workspaceId = useAuthStore((s) => s.currentWorkspace?.id ?? null);
   const currentUserId = useAuthStore((s) => s.user?.id ?? null);
-  // 「按分类展示」按用户 + 项目维度持久化；默认关闭，保持原有平铺表格
+  // "Group by category" is persisted per user + project; off by default, keeping the original flat table
   const [groupByCategory, setGroupByCategory] = useState(
     () => isCategoryGroupingEnabled(workspaceId, currentUserId),
   );
@@ -168,7 +168,7 @@ export function SkillListPage() {
     setActiveCategorySkillId(null);
   }, [workspaceId, currentUserId, page, typeFilter, groupByCategory]);
 
-  // 切换项目 / 账号后重新读取各自的展示偏好
+  // Re-read each scope's display preference after switching project / account
   useEffect(() => {
     setGroupByCategory(isCategoryGroupingEnabled(workspaceId, currentUserId));
   }, [workspaceId, currentUserId]);
@@ -182,9 +182,9 @@ export function SkillListPage() {
   const total = data?.total ?? 0;
   const { data: executors = [] } = useQuery<ExecutorVO[]>({ queryKey: ['executors'], queryFn: () => listExecutors() });
 
-  // 分类数据供打标下拉、管理弹窗与分组视图共用；页面挂载即拉取（只读接口）
+  // Category data is shared by the categorization dropdown, the manage modal and the grouped view; fetched on page mount (read-only API)
   const { data: categories = NO_CATEGORIES } = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => listCategories() });
-  // 分组视图按完整筛选结果分组，单独翻页取全量；平铺视图仍走分页查询
+  // The grouped view groups over the full filtered result and pages through everything separately; the flat view still uses the paginated query
   const { data: groupedSkills = [], isLoading: groupedSkillsLoading } = useQuery({
     queryKey: ['skills', 'all', typeFilter],
     queryFn: () => listAllSkills(typeFilter || undefined),
@@ -244,7 +244,7 @@ export function SkillListPage() {
     });
   };
 
-  // 修改分类时上级选项要排除自身及其后代，防止移动到自己的子树下形成环
+  // When editing a category, parent options must exclude itself and its descendants to prevent moving it under its own subtree and forming a cycle
   const parentCategoryOptions = useMemo(() => {
     const blocked = editingCategoryId != null
       ? categoryMoveExclusions(categories, editingCategoryId)
@@ -261,12 +261,12 @@ export function SkillListPage() {
     ];
   }, [categories, categorySelectTree, editingCategoryId, t]);
 
-  // 分类树变更（新增/删除/移动）后默认全部展开，方便继续维护
+  // After the category tree changes (create/delete/move), expand everything by default to ease further maintenance
   useEffect(() => {
     setCategoryExpandedKeys(categories.map((category) => category.id));
   }, [categories]);
 
-  // 分类目录保留纯数据，选中行通过 titleRender 展示删除入口。
+  // The category directory stays pure data; the selected row shows its delete entry via titleRender.
   const manageTreeData = useMemo(() => {
     const toTreeData = (nodes: CategoryNode[]): DataNode[] => nodes.map((node) => ({
       key: node.id,
@@ -296,7 +296,7 @@ export function SkillListPage() {
     return next;
   });
 
-  // 分组卡沿用数字员工列表：一组一个外框，组头白底无分割线，组间 20px。
+  // Group cards follow the agent list: one outer border per group, white group head without divider, 20px between groups.
   const groupSection = (key: string, name: string, count: number, body: ReactNode, depth = 0): ReactNode => {
     const expanded = !collapsedGroupKeys.has(key);
     return (
@@ -346,7 +346,7 @@ export function SkillListPage() {
   );
 
   const renderGroupedView = (): ReactNode => {
-    // 首次加载时由外层 Spin 呈现加载态，避免闪现「暂无能力」空态
+    // On first load the outer Spin shows the loading state, avoiding a flash of the "No capabilities" empty state
     if (groupedSkillsLoading && groupedSkills.length === 0) return null;
     if (categoryGrouping.groups.length === 0 && categoryGrouping.uncategorized.length === 0) {
       return <EmptyState icon={<AwStrokeIcon name="bulb" size={20} />} title={t('empty')} />;
@@ -383,9 +383,9 @@ export function SkillListPage() {
     setPackageFileContent(null);
   };
 
-  // 打开详情时才拉目录树。cancelled 标志防止快速切换技能时旧响应覆盖新技能的包内容。
+  // Fetch the directory tree only when the detail opens. The cancelled flag prevents an old response from overwriting the new skill's package content when switching skills quickly.
   useEffect(() => {
-    // 同时作废上一个技能仍在途的单文件内容请求，否则它返回后会写进新技能的预览面板
+    // Also invalidate the previous skill's still-in-flight single-file content request, otherwise its return would write into the new skill's preview panel
     packageFileRequestSeq.current += 1;
     setPackageFiles([]);
     setPackageFilesError(null);
@@ -420,7 +420,7 @@ export function SkillListPage() {
 
   const handlePackageSelect = async (keys: Key[]) => {
     const path = keys.length > 0 ? String(keys[0]) : null;
-    // 取号即作废此前所有在途请求：先发出但后返回的响应不得覆盖当前选中项
+    // Taking a number invalidates all earlier in-flight requests: a response sent first but returning later must not overwrite the current selection
     const seq = ++packageFileRequestSeq.current;
     const stale = () => seq !== packageFileRequestSeq.current;
     setSelectedPackagePath(path);
@@ -428,7 +428,7 @@ export function SkillListPage() {
     setPackageFileLoading(false);
     if (!path || !detailSkill) return;
     const entry = packageEntryMap.get(path);
-    // 目录只展开层级；图片与二进制只展示元信息，不请求内容
+    // Directories only expand the hierarchy; images and binaries show metadata only, without requesting content
     if (!entry || entry.dir || entry.kind !== 'TEXT') return;
     setPackageFileLoading(true);
     try {
@@ -487,7 +487,7 @@ export function SkillListPage() {
     return isMarkdown(packageFileContent.path) ? (
       <MarkdownView content={packageFileContent.content} />
     ) : (
-      // pre 的 UA 默认 white-space:pre 会关闭折行，超长行会撑破弹窗，这里强制折行
+      // The UA default white-space:pre on pre disables wrapping and overlong lines would burst the modal; force wrapping here
       <pre style={{
         margin: 0,
         whiteSpace: 'pre-wrap',
@@ -500,9 +500,9 @@ export function SkillListPage() {
     );
   };
 
-  // 成功后的收尾（关表单、提示、刷新）统一放在 handleSubmit：保存能力后还要链式设置分类，
-  // 若在各 mutation 的 onSuccess 里各自处理，无法保证两条请求的先后与失败提示；
-  // 列表刷新必须无条件执行——分类未变时 applyCategoryTag 不会刷新，再次编辑会读到旧行。
+  // Post-success wrap-up (close form, notify, refresh) lives in handleSubmit: after saving a capability the category is set in a chained request;
+  // handling it in each mutation's onSuccess could not guarantee the order of the two requests or the failure notice;
+  // the list refresh must run unconditionally — applyCategoryTag does not refresh when the category is unchanged, and editing again would read a stale row.
   const createMut = useMutation({ mutationFn: createSkill });
 
   const updateMut = useMutation({
@@ -533,7 +533,7 @@ export function SkillListPage() {
   const deleteCategoryMut = useMutation({
     mutationFn: deleteCategory,
     onSuccess: () => {
-      // 分类增删改会改变能力列表里的分类路径回显，技能查询要一并失效
+      // Creating/deleting/editing categories changes the category path shown in the capability list, so skill queries must be invalidated too
       invalidateCategories();
       invalidate();
       message.success(i18n.t('skill:category.deleted'));
@@ -619,8 +619,8 @@ export function SkillListPage() {
     });
   };
 
-  // 保存能力后链式设置分类：值没变就不请求；新建且选「未分类」也跳过（默认即未分类）。
-  // 打标失败不影响已保存的能力内容，但要明确提示。
+  // Chain the category assignment after saving a capability: skip the request when the value is unchanged; also skip for a new skill with "Uncategorized" selected (the default is uncategorized).
+  // A categorization failure does not affect the saved capability content, but must be reported clearly.
   const applyCategoryTag = async (skillId: number, categoryValue: unknown) => {
     const target = categoryValue == null || categoryValue === UNCATEGORIZED ? null : Number(categoryValue);
     const before = editingSkill?.categoryId ?? null;
@@ -748,7 +748,7 @@ export function SkillListPage() {
 
   const handleCategorySubmit = async () => {
     await runWithAccess('ADMIN', editingCategoryId ? i18n.t('skill:category.update') : i18n.t('skill:category.create'), async () => {
-      // 校验失败由 antd 在字段上内联提示，静默返回即可，不能让拒绝逃逸成 unhandled rejection
+      // Validation failures are shown inline on the fields by antd; return silently and do not let the rejection escape as an unhandled rejection
       const values = await categoryForm.validateFields().catch(() => null);
       if (!values) return;
       const data = {
@@ -762,11 +762,11 @@ export function SkillListPage() {
         const saved = editingCategoryId
           ? await updateCategoryMut.mutateAsync({ id: editingCategoryId, data })
           : await createCategoryMut.mutateAsync(data);
-        // 分类变更会让能力列表的分类路径回显失效
+        // A category change invalidates the category path shown in the capability list
         invalidateCategories();
         invalidate();
         message.success(editingCategoryId ? i18n.t('skill:category.saved') : i18n.t('skill:category.created'));
-        // 保存后停在编辑态，直接用响应回填表单（列表刷新前 categories 里可能还没有新节点）
+        // Stay in edit mode after saving and refill the form from the response (categories may not contain the new node yet before the list refresh)
         setEditingCategoryId(saved.id);
         categoryForm.setFieldsValue({
           name: saved.name,
@@ -774,7 +774,7 @@ export function SkillListPage() {
           description: saved.description || '',
         });
       } catch {
-        // onError 已提示
+        // onError already notified
       }
     });
   };
@@ -786,7 +786,7 @@ export function SkillListPage() {
         startCreateCategory(null);
       }
     } catch {
-      // onError 已提示（非空删除等服务端拒绝场景）
+      // onError already notified (server-side rejections such as deleting a non-empty category)
     }
   };
 
@@ -852,7 +852,7 @@ export function SkillListPage() {
       },
     },
     {
-      // 描述内容普遍很长，悬停提示意义不大：纯省略，不加 tooltip
+      // Descriptions are generally long, so a hover tooltip adds little: plain ellipsis without tooltip
       title: t('description'), dataIndex: 'description', align: 'left', ellipsis: true,
       render: (v: string) => v ?? '—',
     },
@@ -973,7 +973,7 @@ export function SkillListPage() {
       <Toolbar
         left={(
           <div className="aw-skill-toolbar-filters">
-            {/* 与数字员工页一致：视图切换在最左，类型筛选紧随其后。 */}
+            {/* Same as the agent page: the view switch is leftmost, followed by the type filter. */}
             <Segmented
               value={groupByCategory ? 'group' : 'list'}
               onChange={(v) => handleToggleGroupByCategory(v === 'group')}
@@ -1165,7 +1165,7 @@ export function SkillListPage() {
                             defaultExpandAll
                           />
                         ) : packageFilesLoading || packageFilesError ? null : (
-                          // 清单拉取失败时上方已有错误 Alert，再显示空态会被误读为包本身没内容
+                          // When the file list fails to load there is already an error Alert above; showing the empty state too would be misread as the package having no content
                           <Typography.Text type="secondary">{t('package.empty')}</Typography.Text>
                         )}
                       </div>
@@ -1485,7 +1485,7 @@ export function SkillListPage() {
                   expandedKeys={categoryExpandedKeys}
                   onExpand={(keys) => setCategoryExpandedKeys(keys)}
                   onSelect={(keys) => {
-                    // 取消选中不重置表单，避免误触丢失正在编辑的内容
+                    // Deselecting does not reset the form, avoiding accidental loss of content being edited
                     if (keys.length === 0) return;
                     editCategory(Number(keys[0]));
                   }}
@@ -1658,7 +1658,7 @@ function detailAccessText(skill: Skill) {
   }
 }
 
-/** Tooltip 只透传子元素自身 props，Form.Item 注入的 checked/onChange 必须由组件显式接收再交给 Checkbox。 */
+/** Tooltip only passes through the child's own props; the checked/onChange injected by Form.Item must be received explicitly by the component and handed to the Checkbox. */
 function SecretCheckbox({ checked, onChange, label, hint }: {
   checked?: boolean;
   onChange?: CheckboxProps['onChange'];

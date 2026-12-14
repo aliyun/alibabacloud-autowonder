@@ -45,13 +45,13 @@ class WorkspaceAccessAnnotationCoverageTest {
             "com.aliyun.autowonder.artifact.WorkitemCliUploadController",
             "com.aliyun.autowonder.artifact.WorkitemCliDownloadController",
             "com.aliyun.autowonder.artifact.ScheduledTaskCliUploadController",
-            // 派发级分享声明端点：daemon executor token 鉴权（DaemonUploadAuthenticator），
-            // 与产物上传同一信任边界，无工作区上下文
-            // 对外只读分享：AuthFilter 按不可猜 awshare_ 令牌形态放行，无工作区上下文，
-            // 端点自身只返回已显式暴露的产物
+            // Dispatch-scoped share declaration endpoints: authenticated by the daemon executor
+            // token (DaemonUploadAuthenticator), same trust boundary as artifact uploads, no workspace context.
+            // Public read-only sharing: AuthFilter admits unguessable awshare_ token shapes, no workspace
+            // context; the endpoints themselves only return explicitly exposed artifacts.
             "com.aliyun.autowonder.artifact.ShareController",
-            // SSO 登录握手入口：/api/auth/sso/** 整体位于 AuthFilter 匿名白名单，
-            // 与 AuthController 一样发生在工作区上下文建立之前，无访问阶梯可挂。
+            // SSO login handshake entry: /api/auth/sso/** sits entirely in the AuthFilter anonymous
+            // allowlist; like AuthController it runs before any workspace context exists, so there is no access ladder to attach.
             "com.aliyun.autowonder.auth.federation.FederationAuthController",
             "com.aliyun.autowonder.controller.HealthCheckController",
             "com.aliyun.autowonder.controller.HelloWorldController",
@@ -103,13 +103,14 @@ class WorkspaceAccessAnnotationCoverageTest {
             "com.aliyun.autowonder.access.PlatformAdminController#add("
                     + "com.aliyun.autowonder.access.dto.AddPlatformAdminRequest)",
             "com.aliyun.autowonder.access.PlatformAdminController#remove(java.lang.Long)",
-            // 空间级看板是平台级/多空间只读聚合：授权由 SpaceDashboardService 按调用者可管理的空间集合
-            // 判定（平台管理员 / owner / ADMIN 角色），与 token 绑定的当前工作空间无关，
-            // 因此不进入工作区访问阶梯。
+            // The workspace dashboard is a platform-level/multi-workspace read-only aggregate: authorization
+            // is decided by SpaceDashboardService over the set of workspaces the caller can manage
+            // (platform admin / owner / ADMIN role), independent of the token-bound current workspace,
+            // so it stays outside the workspace access ladder.
             "com.aliyun.autowonder.spacedashboard.SpaceDashboardController#overview("
                     + "java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String)",
-            // SSO 配置面与 PlatformAdminController 同源：SystemAdminService.requireSystemAdmin
-            // 做全局平台管理员校验，不属于工作区访问阶梯。
+            // The SSO configuration surface shares its authority with PlatformAdminController:
+            // SystemAdminService.requireSystemAdmin performs the global platform-admin check, outside the workspace access ladder.
             "com.aliyun.autowonder.auth.federation.FederationAdminController#listIdps()",
             "com.aliyun.autowonder.auth.federation.FederationAdminController#createIdp("
                     + "com.aliyun.autowonder.auth.federation.dto.CreateIdpRequest)",
@@ -122,20 +123,21 @@ class WorkspaceAccessAnnotationCoverageTest {
             "com.aliyun.autowonder.auth.federation.FederationAdminController#updateConnection("
                     + "java.lang.Long, com.aliyun.autowonder.auth.federation.dto.UpdateConnectionRequest)",
             "com.aliyun.autowonder.auth.federation.FederationAdminController#deleteConnection(java.lang.Long)",
-            // 平台认证配置（注册开关与默认登录连接）与 SSO 配置面同源，由 requireSystemAdmin 把关。
+            // Platform authentication configuration (registration switch and default login connection) shares the SSO configuration surface's authority, guarded by requireSystemAdmin.
             "com.aliyun.autowonder.auth.federation.FederationAdminController#authConfig()",
             "com.aliyun.autowonder.auth.federation.FederationAdminController#updateAuthConfig("
                     + "com.aliyun.autowonder.auth.federation.dto.UpdatePlatformAuthConfigRequest)",
-            // SSO 只读概览：与 PlatformImChannelConfigController#list 同为平台级全局配置读取，
-            // 面向所有已登录用户且不进入工作区访问阶梯；管理端点仍由 requireSystemAdmin 把关。
+            // SSO read-only overview: like PlatformImChannelConfigController#list, a platform-level global
+            // configuration read open to every signed-in user, outside the workspace access ladder; management endpoints are still guarded by requireSystemAdmin.
             "com.aliyun.autowonder.auth.federation.FederationOverviewController#overview()",
             // The platform-wide executor auto-upgrade switch is a global deployment setting read from
             // application.yml, so the workspace ladder cannot express it; reading is open to any
             // signed-in user and there is no write endpoint.
             "com.aliyun.autowonder.executor.PlatformRuntimeAutoUpdateController#view()",
-            // 平台级功能开关是全局配置（platform_feature_switch 无 tenant_id），不随空间切换：
-            // 写端点由 SystemAdminService.requireSystemAdmin 鉴权，读端点对所有登录用户只读开放，
-            // 与 PlatformImChannelConfigController 同款，因此不进入工作区访问阶梯。
+            // Platform-level feature switches are global configuration (platform_feature_switch has no
+            // tenant_id) and do not change with the workspace: write endpoints are authorized by
+            // SystemAdminService.requireSystemAdmin, read endpoints are open read-only to every signed-in user,
+            // same as PlatformImChannelConfigController, so they stay outside the workspace access ladder.
             "com.aliyun.autowonder.feature.PlatformFeatureSwitchController#get()",
             "com.aliyun.autowonder.feature.PlatformFeatureSwitchController#update("
                     + "com.aliyun.autowonder.feature.dto.UpdateFeatureSwitchRequest)",
@@ -209,8 +211,8 @@ class WorkspaceAccessAnnotationCoverageTest {
                     + "com.aliyun.autowonder.user.dto.UpdateProfileRequest)",
             "com.aliyun.autowonder.user.UserAccountController#initiateDeactivation("
                     + "com.aliyun.autowonder.user.dto.DeactivationRequest)",
-            // 个人联邦身份（/api/users/me/federated-identities）：与 IM 身份绑定一样是
-            // 登录用户私有数据，userId 只取自登录上下文，不经工作区。
+            // Personal federated identities (/api/users/me/federated-identities): like IM identity bindings,
+            // private data of the signed-in user; userId comes only from the login context, never via a workspace.
             "com.aliyun.autowonder.auth.federation.FederatedIdentityController#list()",
             "com.aliyun.autowonder.auth.federation.FederatedIdentityController#claim("
                     + "com.aliyun.autowonder.auth.federation.dto.SsoTicketRequest)",
@@ -249,9 +251,10 @@ class WorkspaceAccessAnnotationCoverageTest {
                     + "java.lang.Long, java.lang.String, com.aliyun.autowonder.im.dto.UpdateUserImIdentityRequest)",
             "com.aliyun.autowonder.user.UserAdminController#sendTestIm("
                     + "java.lang.Long, java.lang.String)",
-            // 邮箱验证入口发生在工作区上下文建立之前：注册用途匿名、个人资料用途由普通 JWT
-            // 解析当前用户、受限用途只接受 15 分钟受限凭证；控制器自身按用途白名单授权，
-            // 与 AuthController 同一信任边界，不进入工作区访问阶梯。
+            // Email verification entries run before any workspace context exists: the registration purpose is
+            // anonymous, the profile purpose resolves the current user from a regular JWT, and the restricted
+            // purpose accepts only 15-minute restricted credentials; the controller authorizes by purpose
+            // allowlist, same trust boundary as AuthController, outside the workspace access ladder.
             "com.aliyun.autowonder.email.EmailVerificationController#policy()",
             "com.aliyun.autowonder.email.EmailVerificationController#sendCode("
                     + "com.aliyun.autowonder.email.dto.SendEmailCodeRequest, javax.servlet.http.HttpServletRequest)",
@@ -259,8 +262,9 @@ class WorkspaceAccessAnnotationCoverageTest {
                     + "com.aliyun.autowonder.email.dto.VerifyEmailCodeRequest, javax.servlet.http.HttpServletRequest)",
             "com.aliyun.autowonder.email.EmailVerificationController#signOut("
                     + "javax.servlet.http.HttpServletRequest)",
-            // 邮件发送配置与邮箱验证策略是平台级全局配置（单行表），所有端点均由
-            // SystemAdminService.requireSystemAdmin 全局鉴权，与 PlatformFeatureSwitchController 同源。
+            // Mail delivery settings and the email verification policy are platform-level global configuration
+            // (single-row tables); every endpoint is globally authorized by
+            // SystemAdminService.requireSystemAdmin, same authority as PlatformFeatureSwitchController.
             "com.aliyun.autowonder.email.MailSettingsController#get()",
             "com.aliyun.autowonder.email.MailSettingsController#save("
                     + "com.aliyun.autowonder.email.dto.UpdateMailSettingsRequest)",
@@ -269,7 +273,7 @@ class WorkspaceAccessAnnotationCoverageTest {
             "com.aliyun.autowonder.email.PlatformEmailPolicyController#get()",
             "com.aliyun.autowonder.email.PlatformEmailPolicyController#update("
                     + "com.aliyun.autowonder.email.dto.UpdateEmailVerificationPolicyRequest)",
-            // 强制验证通知重放同样是平台级运维入口，由 SystemAdminService 全局鉴权。
+            // Forced-verification notification replay is likewise a platform-level operations entry, globally authorized by SystemAdminService.
             "com.aliyun.autowonder.email.PlatformEmailPolicyController#replayNotifications(java.lang.Long)"
     );
 
@@ -364,8 +368,8 @@ class WorkspaceAccessAnnotationCoverageTest {
 
     @Test
     void specialAccessLevelMatrixIsExplicitlyClassified() {
-        // 执行器运维操作由 READ_WRITE 级 + 角色 EXECUTOR 只读域治理；
-        // 令牌与启动命令携带凭证语义，仍收在管理员边界内。
+        // Executor operational writes are governed by the READ_WRITE level plus the role's EXECUTOR
+        // read-only domain; tokens and launch commands carry credential semantics and stay inside the admin boundary.
         assertAccess(ExecutorController.class, "create", WorkspaceAccessLevel.READ_WRITE);
         assertAccess(ExecutorController.class, "restart", WorkspaceAccessLevel.READ_WRITE);
         assertAccess(ExecutorController.class, "update", WorkspaceAccessLevel.READ_WRITE);

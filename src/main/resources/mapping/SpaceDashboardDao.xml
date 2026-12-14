@@ -3,9 +3,9 @@
 <mapper namespace="com.aliyun.autowonder.spacedashboard.SpaceDashboardDao">
 
     <!--
-      可统计空间：未停用（status = 0）、未删除（is_deleted = 0），且为平台管理员 / 空间负责人 /
-      ADMIN 角色成员。等级只读 workspace_role.access_level：org_member.access_level 是迁移保留字段，
-      不参与鉴权（docs/autowonder-schema.sql）。
+      Measurable workspaces: not disabled (status = 0), not deleted (is_deleted = 0), and the caller is a platform admin / workspace owner /
+      member with the ADMIN role. Access level reads only workspace_role.access_level: org_member.access_level is a migration-retained field
+      and does not participate in authorization (docs/autowonder-schema.sql).
     -->
     <select id="listScopedWorkspaces" resultType="com.aliyun.autowonder.spacedashboard.ScopedWorkspace">
         SELECT DISTINCT o.id, o.name
@@ -27,7 +27,7 @@
         ORDER BY o.id DESC
     </select>
 
-    <!-- 普通数字员工：排除每个空间自动播种的 kind = 'PLATFORM' 平台数字人。 -->
+    <!-- Standard digital workers: excludes the kind = 'PLATFORM' platform workers auto-seeded in every workspace. -->
     <select id="countAgents" resultType="com.aliyun.autowonder.spacedashboard.WorkspaceCount">
         SELECT tenant_id AS workspaceId, COUNT(*) AS total
         FROM agent
@@ -38,7 +38,7 @@
         GROUP BY tenant_id
     </select>
 
-    <!-- 小队：排除已解散（status = 1）。 -->
+    <!-- Squads: excludes disbanded ones (status = 1). -->
     <select id="countSquads" resultType="com.aliyun.autowonder.spacedashboard.WorkspaceCount">
         SELECT tenant_id AS workspaceId, COUNT(*) AS total
         FROM squad
@@ -49,7 +49,7 @@
         GROUP BY tenant_id
     </select>
 
-    <!-- 真人：跨空间按 user_id 去重，排除已移除/待审批成员与已删除用户。 -->
+    <!-- People: deduplicated by user_id across workspaces; excludes removed/pending-approval members and deleted users. -->
     <select id="countDistinctHumans" resultType="long">
         SELECT COUNT(DISTINCT m.user_id)
         FROM org_member m
@@ -60,7 +60,7 @@
           AND m.is_deleted = 0
     </select>
 
-    <!-- 工单：窗口内创建，含已取消与已完成，全部类型或指定类型。 -->
+    <!-- Workitems: created within the window, including canceled and completed, all types or specified types. -->
     <select id="countCreatedWorkitems" resultType="com.aliyun.autowonder.spacedashboard.WorkspaceCount">
         SELECT w.tenant_id AS workspaceId, COUNT(*) AS total
         FROM workitem w
@@ -77,9 +77,9 @@
     </select>
 
     <!--
-      已完成：当前状态节点 category = 'DONE'，完成时间取最近一次进入 DONE 节点的 STATUS_CHANGE
-      事件时间（to_val 存节点 code，按模板对齐），窗口内计一次，取消不计，不从当前状态反推。
-      模板条件必须留在子查询 WHERE：MySQL 8 不允许 JOIN ... ON 引用外层查询列。
+      Completed: current status node category = 'DONE', completion time taken from the latest STATUS_CHANGE event
+      entering a DONE node (to_val stores the node code, aligned by template), counted once within the window, canceled excluded, never inferred from the current status.
+      The template condition must stay in the subquery WHERE: MySQL 8 does not allow JOIN ... ON to reference outer-query columns.
     -->
     <select id="countCompletedWorkitems" resultType="com.aliyun.autowonder.spacedashboard.WorkspaceCount">
         SELECT counted.tenant_id AS workspaceId, COUNT(*) AS total
@@ -111,7 +111,7 @@
         GROUP BY counted.tenant_id
     </select>
 
-    <!-- 进行中：窗口内创建且当前状态分类为 INIT / IN_PROGRESS（含待决策）。 -->
+    <!-- In progress: created within the window and current status category is INIT / IN_PROGRESS (including pending-decision). -->
     <select id="countInProgressWorkitems" resultType="com.aliyun.autowonder.spacedashboard.WorkspaceCount">
         SELECT w.tenant_id AS workspaceId, COUNT(*) AS total
         FROM workitem w
@@ -130,8 +130,8 @@
     </select>
 
     <!--
-      Credits：派发执行（dispatch_ai_usage）与会话（agent_conversation_usage，含平台助手闲聊）
-      两条来源按窗口汇总；credits 可空，NULL 按 0 计。
+      Credits: dispatch execution (dispatch_ai_usage) and conversations (agent_conversation_usage, including platform-assistant chats),
+      the two sources summed over the window; credits is nullable, NULL counts as 0.
     -->
     <select id="sumCredits" resultType="com.aliyun.autowonder.spacedashboard.WorkspaceCredits">
         SELECT combined.tenant_id AS workspaceId, SUM(combined.credits) AS credits

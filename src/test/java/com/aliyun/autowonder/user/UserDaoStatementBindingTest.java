@@ -278,9 +278,10 @@ class UserDaoStatementBindingTest {
                 "the permission filter must not drift between the page and its total, got list: "
                         + listFilter + " vs count: " + countFilter);
 
-        // 行内 canCreateWorkspace 与 AuthFilter 用 UserAccountStates.isActive 判“正常”：
-        // status=0，或 status=1 且仍有真实密码。password_hash 可空（纯 SSO），所以停用判定必须
-        // NULL 安全；否则 status=1 + NULL hash 会让权限分支与 NOT 分支同时求值为 NULL，两筛选都不包含该行。
+        // The row-level canCreateWorkspace and AuthFilter use UserAccountStates.isActive to decide "normal":
+        // status=0, or status=1 with a real password still present. password_hash is nullable (pure SSO), so the
+        // deactivation check must be NULL-safe; otherwise status=1 + NULL hash makes both the permission branch and
+        // the NOT branch evaluate to NULL, and neither filter contains the row.
         String normal = "is_deleted = 0 AND status &lt;&gt; 2 "
                 + "AND (status &lt;&gt; 1 OR (password_hash IS NOT NULL AND password_hash &lt;&gt; 'DEACTIVATED'))";
         assertTrue(listFilter.contains(normal),
@@ -303,8 +304,8 @@ class UserDaoStatementBindingTest {
         String normal = block(list, "<if test=\"status == 'NORMAL'\">");
         String deactivated = block(list, "<if test=\"status == 'DEACTIVATED'\">");
 
-        // status = 1 + NULL password_hash（纯 SSO 账号被停用）既不可登录也不可创建空间，
-        // 必须落在 DEACTIVATED 筛选内；NORMAL 不能把它算进来，两者对 live 行严格互补。
+        // status = 1 + NULL password_hash (a deactivated pure SSO account) can neither log in nor create workspaces;
+        // it must land in the DEACTIVATED filter. NORMAL must not count it; the two are strictly complementary for live rows.
         assertTrue(normal.contains("password_hash IS NOT NULL"),
                 "NORMAL must stop treating NULL hashes as comparable, got: " + normal);
         assertTrue(deactivated.contains("password_hash IS NULL"),

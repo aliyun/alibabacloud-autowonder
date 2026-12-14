@@ -27,7 +27,7 @@ class EvolutionAssetRouterLiteServiceTest {
 
         var error = assertThrows(com.aliyun.autowonder.common.error.BizException.class,
                 () -> router.run(memoryCommand(), 1L, 2L));
-        assertEvolutionBoundary(error, "记忆直接通过规范记忆存储进行管理");
+        assertEvolutionBoundary(error, "Memory is managed directly through the canonical memory store");
         verifyNoInteractions(proposalService);
     }
 

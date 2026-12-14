@@ -41,23 +41,24 @@ class WorkspaceCreationPermissionServiceTest {
     @Test
     void effectivePermissionMatrix() {
         when(switches.workspaceCreationDefaultAllowed()).thenReturn(false);
-        assertTrue(service.canCreate(user(1L, 0, true, false)), "平台管理员始终可创建");
-        assertTrue(service.canCreate(user(2L, 0, false, true)), "个人授权可创建");
-        assertFalse(service.canCreate(user(3L, 0, false, false)), "全局关闭且未授权不可创建");
-        assertFalse(service.canCreate(user(4L, 2, false, true)), "待审账号不可创建");
+        assertTrue(service.canCreate(user(1L, 0, true, false)), "platform administrators can always create");
+        assertTrue(service.canCreate(user(2L, 0, false, true)), "a personal grant allows creating");
+        assertFalse(service.canCreate(user(3L, 0, false, false)), "cannot create with the global switch off and no grant");
+        assertFalse(service.canCreate(user(4L, 2, false, true)), "pending-review accounts cannot create");
         UserDO deleted = user(5L, 0, false, true);
         deleted.setIsDeleted(1);
-        assertFalse(service.canCreate(deleted), "已删除账号不可创建");
+        assertFalse(service.canCreate(deleted), "deleted accounts cannot create");
 
         when(switches.workspaceCreationDefaultAllowed()).thenReturn(true);
-        assertTrue(service.canCreate(user(6L, 0, false, false)), "全局开启时正常账号可创建");
-        // status=1 且无密码哈希（纯 SSO/停用）与 AuthFilter 一样属于停用：即使全局开启或挂着
-        // 平台管理员标记也不可创建，保证行内标志与「无权限」筛选同源。
-        assertFalse(service.canCreate(user(7L, 1, false, false)), "停用且无凭据的账号不可创建");
-        assertFalse(service.canCreate(user(8L, 1, true, false)), "停用的平台管理员也不可创建");
+        assertTrue(service.canCreate(user(6L, 0, false, false)), "normal accounts can create when the global switch is on");
+        // status=1 with no password hash (pure SSO/deactivated) counts as deactivated, same as AuthFilter: even with
+        // the global switch on or the platform-admin flag, creation is not allowed, keeping the row-level flag and
+        // the "no permission" filter from the same source.
+        assertFalse(service.canCreate(user(7L, 1, false, false)), "deactivated accounts without credentials cannot create");
+        assertFalse(service.canCreate(user(8L, 1, true, false)), "even a deactivated platform administrator cannot create");
         UserDO legacyWithPassword = user(10L, 1, false, false);
         legacyWithPassword.setPasswordHash("$2a$10$realHash");
-        assertTrue(service.canCreate(legacyWithPassword), "仍可正常登录的 legacy 账号按正常处理");
+        assertTrue(service.canCreate(legacyWithPassword), "legacy accounts that can still log in normally are treated as normal");
         assertFalse(service.canCreate(null));
     }
 
@@ -112,7 +113,7 @@ class WorkspaceCreationPermissionServiceTest {
         assertEquals(50L, result.getRequestId());
         verify(events).publishEvent(any(WorkspaceCreationAccessRequestedEvent.class));
 
-        // 已有待处理申请：直接返回，不再通知。
+        // A pending request already exists: return it directly without notifying again.
         service.submitRequest(9L);
         verify(events, times(1)).publishEvent(any(WorkspaceCreationAccessRequestedEvent.class));
     }
@@ -138,7 +139,7 @@ class WorkspaceCreationPermissionServiceTest {
         when(userDao.findByIdIncludingDeleted(9L)).thenReturn(user(9L, 0, false, false));
         when(switches.workspaceCreationDefaultAllowed()).thenReturn(true);
         assertThrows(BizException.class, () -> service.updateGrant(9L, true),
-                "全局开启时拒绝修改个人授权");
+                "refuses to modify the personal grant while the global switch is on");
 
         when(switches.workspaceCreationDefaultAllowed()).thenReturn(false);
         when(userDao.updateWorkspaceCreationGranted(9L, 1)).thenReturn(1);
@@ -146,7 +147,7 @@ class WorkspaceCreationPermissionServiceTest {
         service.updateGrant(9L, true);
         verify(events).publishEvent(any(WorkspaceCreationPermissionGrantedEvent.class));
 
-        // 重复保存授权：没有待处理申请被结束，不再通知。
+        // Saving the grant again: no pending request was fulfilled, so no further notification.
         service.updateGrant(9L, true);
         verify(events, times(1)).publishEvent(any(WorkspaceCreationPermissionGrantedEvent.class));
     }

@@ -18,9 +18,9 @@ import java.util.Objects;
 @Service
 public class SystemAdminService {
 
-    private static final String SYSTEM_ADMIN_DENIED_PREFIX = "仅平台管理员可以";
-    private static final String SELF_REMOVAL_DENIED = "平台管理员不可移除自己";
-    private static final String LAST_ADMIN_DENIED = "平台管理员至少保留一名，无法移除最后一名";
+    private static final String SYSTEM_ADMIN_DENIED_PREFIX = "Only platform administrators may ";
+    private static final String SELF_REMOVAL_DENIED = "Platform administrators cannot remove themselves";
+    private static final String LAST_ADMIN_DENIED = "At least one platform administrator must remain; the last administrator cannot be removed";
     private static final int ADMIN_CANDIDATE_LIMIT = 20;
 
     private final UserDao userDao;
@@ -142,7 +142,7 @@ public class SystemAdminService {
      * guard and two concurrent promotions must not both report a change.
      */
     public void addPlatformAdmin(Long operatorId, Long targetUserId) {
-        requireSystemAdmin(operatorId, "添加平台管理员", "access.admin.add_denied");
+        requireSystemAdmin(operatorId, "add a platform administrator", "access.admin.add_denied");
         if (targetUserId == null) {
             throw new BizException(ErrorCode.SYSTEM_ADMIN_USER_REQUIRED);
         }
@@ -159,7 +159,7 @@ public class SystemAdminService {
      * The self-check runs first so a sole admin removing themselves is told the actionable reason.
      */
     public void removePlatformAdmin(Long operatorId, Long targetUserId) {
-        requireSystemAdmin(operatorId, "移除平台管理员", "access.admin.remove_denied");
+        requireSystemAdmin(operatorId, "remove a platform administrator", "access.admin.remove_denied");
         if (targetUserId == null) {
             throw new BizException(ErrorCode.SYSTEM_ADMIN_USER_REQUIRED);
         }

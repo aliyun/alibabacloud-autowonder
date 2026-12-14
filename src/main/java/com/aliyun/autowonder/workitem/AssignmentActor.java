@@ -14,7 +14,7 @@ public record AssignmentActor(String type, long ref, String displayName,
     }
 
     public static AssignmentActor systemFallback() {
-        return new AssignmentActor("SYSTEM", 0L, "系统", SYSTEM_NAME_FALLBACK);
+        return new AssignmentActor("SYSTEM", 0L, "System", SYSTEM_NAME_FALLBACK);
     }
 
     public static String recipientDisplayName(String raw, String kind, Locale locale) {

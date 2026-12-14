@@ -394,7 +394,7 @@ classification below, the same match over all 32 gives **`NAMED_IN_ENTRY=32`,
 - **`KeyCenterClient` → `SecretCrypto` (2).**
   `src/main/java/.../skill/SkillService.java` (+7/−7: import, field, constructor
   parameter, assignment, two exception messages reworded from "KeyCenter
-  未配置/未返回" to "密文存储未配置/未返回", and the `encrypt` call site);
+  not configured / returned nothing" to "Secret encryption not configured / returned nothing", and the `encrypt` call site);
   `src/test/java/.../skill/SkillServiceTest.java` (+5/−5, the matching mock).
   Master's assertions and the `kc:v1:` reference literals are unchanged.
 - **Internal test-fixture endpoint redacted (1).**
@@ -508,20 +508,20 @@ tree; the remaining items are **still open**:
    that role can view and restore every workspace's recycle-bin records. The
    migration is byte-identical to upstream and is not modified by community
    (Rule 3 — master owns schema evolution), so the remedy is an operator data
-   action, not a patch. Ruling, verbatim: 「接受 将系统第一个活跃用户升级为平台管理员」.
+   action, not a patch. Ruling, verbatim: 「Accepted: promote the system's first active user to platform administrator」.
    This is now a **recorded operator acceptance**, not an open risk. Upgrading
    deployments still need the operator to know the grant happens; it is restated
    in the release file's upgrade section.
 2. **R6 `V051` destructive index swap — RULED, keep upstream, closed.**
    `DROP INDEX uk_name` plus `ADD UNIQUE KEY uk_active_name` on a live table;
    rollback is **not** symmetric because re-adding `uk_name` fails if duplicate
-   names exist among soft-deleted rows. Ruling, verbatim: 「org 表 没事，保持以
-   origin/master 为主。org表不大。」 — `origin/master` stays authoritative and the
+   names exist among soft-deleted rows. Ruling, verbatim: 「The org table is fine; keep
+   origin/master authoritative. The org table is small.」 — `origin/master` stays authoritative and the
    migration ships unmodified. The asymmetric-rollback fact is retained below as a
    measured property of the migration, not as a blocker; a shadow-database dry run
    remains advisable for any deployment whose `org` table is not small.
 3. **R7 Aone @-mention wake (`a1b6228bc`) — RULED "strip", EXECUTED 2026-09-08.**
-   Ruling, verbatim: 「如果是aone的新功能的话，就剥离，如果是存量功能的话就保留。」
+   Ruling, verbatim: 「If it is a new Aone feature, strip it out; if it is an existing feature, keep it.」
    The condition was resolved by measurement, not by opinion, and it splits:
    - **New Aone functionality → stripped.** The capability "an Aone-imported
      comment wakes an AutoWonder agent" does not exist in pre-sync community
@@ -604,7 +604,7 @@ tree; the remaining items are **still open**:
    has no passing guard in this environment — the same failure mode as
    `f9ba26785`. Repairing it would multiply the diff without serving external
    deployability, which the minimal-adaptation requirement and AGENT.md's ban on
-   扩大无关重构 both forbid, so it is carried forward as open work.
+   expanding unrelated refactoring both forbid, so it is carried forward as open work.
 7. **Internal code-review link exposure (H-1) — HIGH, still awaiting a ruling.**
    The guide's Required Release File mandates MR/PR links, so
    `releases/release_v0.8.0_20260907.md` names the internal review host,
@@ -621,8 +621,8 @@ tree; the remaining items are **still open**:
      files that are blob-identical to community's. Counting the internal-host
      occurrences across the public tree: **28 of 30 are already published**, this
      sync adds **+2**, and **0** are removed. Step `400785` had independently
-     reached the same conclusion, calling them 「既有的三条手册要求的 code-review URL」
-     with 「零个新增内部 endpoint」. What this round adds is the public-readability
+     reached the same conclusion, calling them 「the three existing code-review URLs required by the manual」
+     with 「zero new internal endpoints」. What this round adds is the public-readability
      proof, not the finding itself.
    - **The authoritative gate is blind to it by construction.** Gate B's scope is
      `pom.xml frontend/package-lock.json frontend/.npmrc APP-META src/main
@@ -829,8 +829,8 @@ SET_A = upstream `25371cb1..b52cdeeea` = **335** paths. SET_B = community
   6 added / 6 removed lines, all `SecretCrypto` column widenings
   (`credential_ref VARCHAR(…)` → `TEXT`, the `token_ref` comment, one header
   line). `src/test/resources/conversation-elicitation-schema-h2.sql` differs by
-  exactly 1 comment line (`镜像 docs/migrations/V045 的列` →
-  `镜像 docs/migration/V049 的列`).
+  exactly 1 comment line (`Mirrors the columns of docs/migrations/V045` →
+  `Mirrors the columns of docs/migration/V049`).
 - **Deliberate boundary deletion:** `src/main/resources/rass-policy.xml` —
   master=1 (blob `450f4d3e255f0ebc71c9ac71f5f2d6c23533b320`, 23 lines),
   community HEAD=0, pre-merge=0, `--name-status` = `D`.
@@ -1157,7 +1157,7 @@ already-merged tree, plus what it could and could not prove at runtime.
     community defaults live — `communityEdition: true`,
     `recommendedRuntimeVersion: "0.2.152"`, `deploymentVersion: "0.8.0"`,
     `platformName: "AutoWonder"`, `themeKey: "aliyun-orange"`. An unauthenticated
-    `/api/workspaces/mine` returns `{"code":"10401","message":"未登录或登录已失效"}`,
+    `/api/workspaces/mine` returns `{"code":"10401","message":"Not signed in or session expired"}`,
     so the guard is real and not merely absent.
   - **The full auth chain was walked, not just probed:** register → login →
     create workspace → switch → then this cycle's new endpoints (V048 access
@@ -1219,7 +1219,7 @@ already-merged tree, plus what it could and could not prove at runtime.
   because this host has no `timeout(1)` or `gtimeout(1)`; that was my harness,
   java never ran, and it is recorded as void rather than as a result.
 - **Handed over rather than fixed unilaterally** (three items, none blocking):
-  (1) the schema footer still reads `-- 表清单（64 张）` while the file defines 65
+  (1) the schema footer still reads `-- Table list (64 tables)` while the file defines 65
   tables — equally wrong on master, no effect on executed DDL, and correcting it
   would create standing divergence in a file upstream edits every cycle; this stale
   footer is also where the previous "64 tables" figure in `verification.md` came
@@ -1396,8 +1396,8 @@ backend suite were already failing on `origin/master` and were reproduced there
 on a pristine checkout before being fixed here:
 
 - `Sidebar.test.tsx` still expected `/scheduled-tasks` under `workers-group`
-  labelled "7×24 任务" after master's `e0e5c0d77` moved it to the delivery group
-  as "定时任务".
+  labelled "7×24 tasks" after master's `e0e5c0d77` moved it to the delivery group
+  as "Scheduled tasks".
 - `ScheduledTaskCreatePage.test.tsx` asserted a raw ISO instant after master's
   `f8f7c667a` changed the cron preview to `toLocaleString('zh-CN')`.
 - `WorkitemCreatePage.test.tsx` typed the literal `2026-09-01 10:00:00`, which

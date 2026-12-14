@@ -382,7 +382,7 @@ public class InboundFrameRouter {
                                 es.getExecutorId(), durableBoundary.dispatchId(), workflowPlan) == null) {
                             guidanceService.acknowledge(es.getTenantId(), es.getExecutorId(),
                                     json.getLongValue("guidanceId"), "FAILED",
-                                    "正式工作流程创建失败：无法解析目标员工、SDLC 或入口步骤", null);
+                                    "Failed to create the formal workflow: unable to resolve the target agent, SDLC, or entry step", null);
                             break;
                         }
                     } catch (RuntimeException routingFailure) {
@@ -391,7 +391,7 @@ public class InboundFrameRouter {
                                 es.getExecutorId(), routingFailure);
                         guidanceService.acknowledge(es.getTenantId(), es.getExecutorId(),
                                 json.getLongValue("guidanceId"), "FAILED",
-                                "正式工作流程创建失败：" + routingFailure.getMessage(), null);
+                                "Failed to create the formal workflow: " + routingFailure.getMessage(), null);
                         break;
                     }
                 }
@@ -750,7 +750,7 @@ public class InboundFrameRouter {
         }
     }
 
-    /** debugLog 段收尾是纯辅助路径：任何解析/落库失败只记 warn，不影响 TASK_RESULT 语义。 */
+    /** Finalizing the debugLog section is a purely auxiliary path: any parse/persist failure only logs a warn and does not affect TASK_RESULT semantics. */
     private void recordDebugLogReport(ExecutorSession es, JSONObject json, ArtifactOwnerRef owner) {
         if (debugLogService == null || owner == null) {
             return;

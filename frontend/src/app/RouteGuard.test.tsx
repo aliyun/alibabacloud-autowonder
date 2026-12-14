@@ -27,7 +27,7 @@ describe('RouteGuard', () => {
     );
 
     expect(screen.getByText('workspace page')).toBeInTheDocument();
-    expect(screen.queryByText('无权限')).not.toBeInTheDocument();
+    expect(screen.queryByText('Access denied')).not.toBeInTheDocument();
   });
 
   it('carries the blocked in-site target to workspace selection', () => {

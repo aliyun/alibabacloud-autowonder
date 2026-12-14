@@ -12,7 +12,7 @@ public class EnvironmentVariableVO {
     private final String name;
     private final String value;
     private final String description;
-    /** 预置说明展示键；用户编辑说明或改名后为 null，前端按 description 原文展示。 */
+    /** Display key for a preset description; null after the user edits the description or renames the variable, so the frontend shows description as authored. */
     private final String descriptionLabelKey;
     private final Date gmtCreate;
     private final Date gmtModified;

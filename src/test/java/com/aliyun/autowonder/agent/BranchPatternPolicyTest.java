@@ -40,7 +40,7 @@ class BranchPatternPolicyTest {
         var cases = List.of(
             new Object[]{java.util.Collections.nCopies(33, "develop"), "At most 32 commit branch patterns are allowed"},
             new Object[]{java.util.Arrays.asList((String) null), "Commit branch patterns must not be empty"},
-            new Object[]{List.of(" <b>{0}'分支"), "Commit branch patterns must not contain leading or trailing whitespace or control characters:  <b>{0}'分支"},
+            new Object[]{List.of(" <b>{0}'branch"), "Commit branch patterns must not contain leading or trailing whitespace or control characters:  <b>{0}'branch"},
             new Object[]{List.of("a".repeat(256)), "Commit branch patterns must not exceed 255 UTF-8 bytes"},
             new Object[]{List.of("a**"), "Commit branch patterns allow only one trailing wildcard: a**"},
             new Object[]{List.of("bad..branch"), "Commit branch pattern is not a valid Git branch: bad..branch"});
@@ -55,7 +55,7 @@ class BranchPatternPolicyTest {
                 () -> BranchPatternPolicy.decode(com.aliyun.autowonder.json.JSON.toJSONString(patterns))), (String) item[1]);
         }
         BizException stored = assertThrows(BizException.class, () -> BranchPatternPolicy.decode("{broken"));
-        assertBilingual(stored, "仓库提交分支规则存储格式不合法");
+        assertBilingual(stored, "Invalid stored format for repository commit branch patterns");
     }
 
     private static void assertBilingual(com.aliyun.autowonder.common.error.BizException error, String english) {

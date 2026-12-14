@@ -1,4 +1,4 @@
-/** 工单分享文案：`<平台地址>/workitems/<id> 《<标题>》`，粘到 IM 里链接和标题都还在。 */
+/** Work item share text: `<platform URL>/workitems/<id> 《<title>》` — pasted into IM, both the link and the title survive. */
 export function buildWorkitemShareText(
   baseUrl: string,
   workitemId: number | string,

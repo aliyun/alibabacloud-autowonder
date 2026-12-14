@@ -47,8 +47,8 @@ import static org.mockito.Mockito.when;
 class HarnessInitializationServiceTest {
 
     private static final java.util.Map<Long, String> AGENT_NAMES = java.util.Map.of(
-            301L, "全栈开发", 302L, "代码评审工程师", 303L, "测试与部署工程师",
-            304L, "需求澄清", 305L, "项目经理");
+            301L, "Full-stack development", 302L, "Code review engineer", 303L, "Test and deployment engineer",
+            304L, "Requirement clarification", 305L, "Project manager");
 
     private final InMemoryWorkspaceOnboardingDao dao = new InMemoryWorkspaceOnboardingDao();
     private final HarnessTemplateCatalog catalog = new HarnessTemplateCatalog();
@@ -129,7 +129,7 @@ class HarnessInitializationServiceTest {
                 Map.of("onboardingId", onboarding.id(), "expectedVersion", onboarding.version(),
                         "clientKind", "QODER_CLI", "variableValues", values));
         snapshotId = Long.parseLong(String.valueOf(preview.get("snapshotId")));
-        // 既有场景使用历史快照，验证旧批次恢复/重试兼容性。
+        // Existing scenarios use historical snapshots to verify old-batch recovery/retry compatibility.
         HarnessSnapshotDO legacySnapshot = dao.findSnapshot(snapshotId, 9L);
         var legacyContent = previewService.content(legacySnapshot);
         legacyContent.remove("variableValues");
@@ -153,7 +153,7 @@ class HarnessInitializationServiceTest {
             step.setId(stepIds.incrementAndGet());
             return step;
         });
-        // 修改调用方 Map 不得改变已冻结内容。
+        // Modifying the caller's Map must not change the frozen content.
         String firstToken = template.variableTokens().get(0);
         String frozen = values.get(firstToken);
         values.put(firstToken, "changed after preview");
@@ -251,7 +251,7 @@ class HarnessInitializationServiceTest {
                 Map.of("snapshotId", String.valueOf(snapshotId), "snapshotHash", snapshotHash));
 
         assertEquals("SUCCEEDED", run.get("status"));
-        // CR 的流程签名与模板一致被复用，仅开发与测试两条流程新建。
+        // The CR flow signature matches the template and is reused; only the development and test flows are newly created.
         verify(sdlcService, times(2)).create(any(), anyLong(), anyLong());
         Map<?, ?> result = (Map<?, ?>) run.get("result");
         assertTrue(((List<?>) result.get("reusedSdcls")).contains("AW_AUTO_CR"));
@@ -297,7 +297,7 @@ class HarnessInitializationServiceTest {
                 Map.of("snapshotId", String.valueOf(snapshotId), "snapshotHash", snapshotHash));
 
         assertEquals("FAILED", run.get("status"));
-        assertTrue(String.valueOf(run.get("failure")).contains("归属"));
+        assertTrue(String.valueOf(run.get("failure")).contains("belongs to another member"));
         verify(squadService, never()).create(any(), anyLong(), anyLong());
     }
 
@@ -312,7 +312,7 @@ class HarnessInitializationServiceTest {
         only.setCode("only");
         only.setStepOrder(1);
         only.setKind("analysis");
-        only.setName("唯一");
+        only.setName("Only");
         only.setInstructionMd("i");
         existing.setSteps(List.of(only));
         when(sdlcService.list(anyLong(), isNull(), isNull(), isNull(), anyInt(), anyInt()))
@@ -337,7 +337,7 @@ class HarnessInitializationServiceTest {
             step.setStepOrder(expected.order());
             step.setName(expected.name());
             step.setKind(expected.kind());
-            step.setInstructionMd(differentInstruction ? "另一条共享流程的指令" : expected.instruction());
+            step.setInstructionMd(differentInstruction ? "Instruction of another shared flow" : expected.instruction());
             step.setHandlerType(expected.handlerType());
             step.setHandlerRoleRef(expected.handlerRoleRef());
             steps.add(step);
@@ -357,7 +357,7 @@ class HarnessInitializationServiceTest {
         existing.setSdlcId(401L);
         when(agentService.list(anyLong(), isNull(), isNull(), isNull(), anyInt(), anyInt()))
                 .thenReturn(List.of(existing));
-        // 已有 Agent 复用后不会再次创建
+        // An existing Agent is reused and not created again
         when(agentService.create(any(), anyLong(), anyLong())).thenAnswer(invocation -> {
             AgentVO agent = new AgentVO();
             agent.setId(310L);
@@ -386,7 +386,7 @@ class HarnessInitializationServiceTest {
                 Map.of("snapshotId", String.valueOf(snapshotId), "snapshotHash", snapshotHash));
 
         assertEquals("FAILED", run.get("status"));
-        assertTrue(String.valueOf(run.get("failure")).contains("SDLC 绑定不一致"));
+        assertTrue(String.valueOf(run.get("failure")).contains("different SDLC binding"));
     }
 
     @Test
@@ -396,7 +396,7 @@ class HarnessInitializationServiceTest {
             ExecutorVO executor = new ExecutorVO();
             executor.setId(agentId);
             executor.setAgentId(agentId);
-            executor.setName(AGENT_NAMES.get(agentId) + "默认执行器");
+            executor.setName(AGENT_NAMES.get(agentId) + " Default Executor");
             executor.setClientKind("QODER_CLI");
             return List.of(executor);
         });
@@ -425,7 +425,7 @@ class HarnessInitializationServiceTest {
             ExecutorVO executor = new ExecutorVO();
             executor.setId(600L);
             executor.setAgentId(agentId);
-            executor.setName(AGENT_NAMES.get(agentId) + "默认执行器");
+            executor.setName(AGENT_NAMES.get(agentId) + " Default Executor");
             executor.setClientKind("QODER_CLI");
             return List.of(executor);
         });

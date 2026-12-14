@@ -8,7 +8,7 @@ class HelloWorldControllerTest {
   try {
    LocaleContextHolder.setLocale(Locale.US); var en=new HelloWorldController().hello();
    assertTrue(en.isSuccess()); assertEquals("0",en.getCode()); assertEquals("",en.getMessage()); assertEquals("Hello from AutoWonder!",en.getData());
-   LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE); assertEquals("来自 AutoWonder 的问候！",new HelloWorldController().hello().getData());
+   LocaleContextHolder.setLocale(Locale.SIMPLIFIED_CHINESE); assertEquals("Hello from AutoWonder!",new HelloWorldController().hello().getData());
   } finally { LocaleContextHolder.resetLocaleContext(); }
  }
 }

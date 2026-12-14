@@ -59,7 +59,7 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
         assertEquals(failed.getGmtModified(), result.getExecutions().get(0).getEndedAt());
         assertEquals("original diagnostic", result.getExecutions().get(0).getError());
         assertNull(result.getExecutions().get(1).getEndedAt());
-        // 无 SDLC 步骤定义时没有阶段快照可投影
+        // Without SDLC step definitions there is no stage snapshot to project
         assertNull(result.getExecutions().get(0).getStepTimings());
     }
 
@@ -161,7 +161,7 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
 
         // Verify
         assertNotNull(result);
-        // 总耗时 = dispatch 执行时长(2000ms)，而不是 run wall-clock(4000ms)
+        // Total duration = dispatch execution time (2000ms), not the run wall-clock (4000ms)
         assertEquals(2000L, result.getTotalDurationMs());
         assertEquals(2, result.getSteps().size());
 
@@ -175,7 +175,7 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
         assertEquals("CodeBot", firstStep.getAttempts().get(0).getAgentName());
         assertEquals(60L, firstStep.getAttempts().get(0).getExecutorId());
         assertEquals("runner-daily-01", firstStep.getAttempts().get(0).getExecutorName());
-        // 顶层 executions 与步骤 attempts 复用同一请求内执行器缓存，不重复查询
+        // Top-level executions and step attempts reuse the same per-request executor cache; no duplicate queries
         assertEquals("runner-daily-01", result.getExecutions().get(0).getExecutorName());
         verify(executorDao, times(1)).findById(60L);
 
@@ -187,9 +187,9 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
         // Verify agents
         assertEquals(1, result.getAgents().size());
         assertEquals("CodeBot", result.getAgents().get(0).getAgentName());
-        // Agent 面板耗时与总耗时同口径
+        // The Agent panel duration uses the same basis as the total duration
         assertEquals(2000L, result.getAgents().get(0).getDurationMs());
-        // 已完成的数字人必须展示为「已完成」，而不是透传 run 状态回退成「未执行」
+        // A finished Agent must show as "finished", not fall back to "Not run" by passing the run status enum through
         assertEquals("finished", result.getAgents().get(0).getStatus());
     }
 
@@ -288,14 +288,14 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
         assertEquals(99L, result.getSteps().get(0).getStepId());
         assertEquals("deploy", result.getSteps().get(0).getStepKey());
         assertEquals("pending", result.getSteps().get(0).getStatus());
-        // 无 dispatch 时总耗时为 null，不得回退到 run wall-clock(3000ms)
+        // Without dispatches the total duration is null; it must not fall back to the run wall-clock (3000ms)
         assertNull(result.getTotalDurationMs());
     }
 
     @Test
     void totalDurationExcludesWallClockGapsBetweenDispatches() {
-        // run wall-clock 长达 99s，但两段 Agent 执行合计仅 12s，
-        // 步骤间排队/交接间隔不得计入总耗时。
+        // The run wall-clock spans 99s, but the two Agent executions total only 12s;
+        // queuing/handoff gaps between steps must not count toward the total duration.
         ScheduledTaskRunDO run = new ScheduledTaskRunDO();
         run.setId(400L);
         run.setWorkspaceId(1L);
@@ -336,7 +336,7 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
 
         DeliveryProgressVO result = service.getDeliveryProgress(1L, run);
 
-        // 2s + 10s = 12s，而不是 wall-clock 的 99s
+        // 2s + 10s = 12s, not the wall-clock's 99s
         assertEquals(12_000L, result.getTotalDurationMs());
         assertEquals(12_000L, result.getAgents().get(0).getDurationMs());
     }
@@ -352,8 +352,8 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
 
     @Test
     void executionStageSnapshotKeepsEveryStageTheDispatchRan() {
-        // Run 10910 / Dispatch 12238：同一 dispatch 连续跑完入口阶段与第二阶段，
-        // 第二阶段在 gate 失败；快照必须同时给出两个阶段，且重复 started 不双算。
+        // Run 10910 / Dispatch 12238: the same dispatch runs the entry stage and the second stage back to back;
+        // the second stage fails at the gate. The snapshot must show both stages, and a repeated started is not double-counted.
         ScheduledTaskRunDO run = new ScheduledTaskRunDO();
         run.setId(510L);
         run.setWorkspaceId(1L);
@@ -367,12 +367,12 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
         SdlcStepDO collect = new SdlcStepDO();
         collect.setId(10088L);
         collect.setCode("collect_log");
-        collect.setName("收集工单执行日志");
+        collect.setName("Collect work item execution logs");
         collect.setStepOrder(1);
         SdlcStepDO analyze = new SdlcStepDO();
         analyze.setId(10131L);
         analyze.setCode("analyze");
-        analyze.setName("分析日志、总结报告并提交 CR");
+        analyze.setName("Analyze logs, summarize the report and submit a CR");
         analyze.setStepOrder(2);
         when(stepDao.listBySdlc(10018L)).thenReturn(List.of(collect, analyze));
 
@@ -411,7 +411,7 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
 
         AgentDO agent = new AgentDO();
         agent.setId(10033L);
-        agent.setName("任务蒸馏数字员工");
+        agent.setName("Task distillation agent");
         when(agentDao.findById(10033L)).thenReturn(agent);
 
         DeliveryProgressVO result = service.getDeliveryProgress(1L, run);
@@ -420,18 +420,18 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
         assertNotNull(snapshot);
         assertEquals(2, snapshot.size());
         assertEquals(10088L, snapshot.get(0).getStepId());
-        assertEquals("收集工单执行日志", snapshot.get(0).getName());
+        assertEquals("Collect work item execution logs", snapshot.get(0).getName());
         assertEquals("done", snapshot.get(0).getStatus());
         assertEquals(3000L, snapshot.get(0).getDurationMs());
         assertEquals(10131L, snapshot.get(1).getStepId());
-        assertEquals("分析日志、总结报告并提交 CR", snapshot.get(1).getName());
+        assertEquals("Analyze logs, summarize the report and submit a CR", snapshot.get(1).getName());
         assertEquals("failed", snapshot.get(1).getStatus());
-        // 5000 → 9000；6000 的重复 step.started 不产生第二段区间
+        // 5000 → 9000; the repeated step.started at 6000 does not produce a second interval
         assertEquals(4000L, snapshot.get(1).getDurationMs());
-        // 真实业务失败信息仍透传在所选 execution 上
+        // The real business failure message still passes through on the selected execution
         assertEquals(failureReason, result.getExecutions().get(0).getError());
 
-        // 其他 dispatch（12255）的阶段快照只认自己的事件：耗时 1000ms，不串用 12238 的区间
+        // The other dispatch's (12255) stage snapshot only honors its own events: duration 1000ms, never borrowing 12238's interval
         List<StepTimingVO> retrySnapshot = result.getExecutions().get(1).getStepTimings();
         assertNotNull(retrySnapshot);
         assertEquals("pending", retrySnapshot.get(0).getStatus());
@@ -487,10 +487,10 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
         assertEquals(3, snapshot.size());
         assertEquals("done", snapshot.get(0).getStatus());
         assertEquals(2000L, snapshot.get(0).getDurationMs());
-        // 未执行阶段不得补造耗时
+        // Unexecuted stages must not get a fabricated duration
         assertEquals("pending", snapshot.get(1).getStatus());
         assertNull(snapshot.get(1).getDurationMs());
-        // dispatch 已终态但末阶段缺少完成事件：明确标成「已结束，完成记录缺失」，耗时截止到终态时刻
+        // The dispatch is terminal but the last stage lacks a completion event: explicitly mark it "ended, completion record missing", with duration cut off at the terminal time
         assertEquals("interrupted", snapshot.get(2).getStatus());
         assertEquals(2000L, snapshot.get(2).getDurationMs());
     }
@@ -583,7 +583,7 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
 
         DeliveryProgressVO result = service.getDeliveryProgress(1L, run);
 
-        // SIDE_/COMMENT_ 交互型 dispatch 与 CANONICAL_ 同口径：不承载 SDLC 阶段，不产出快照
+        // SIDE_/COMMENT_ interaction dispatches follow the same basis as CANONICAL_: they carry no SDLC stages and produce no snapshot
         assertEquals(2, result.getExecutions().size());
         assertNull(result.getExecutions().get(0).getStepTimings());
         assertNull(result.getExecutions().get(1).getStepTimings());
@@ -614,7 +614,7 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
         dispatch.setGmtCreate(new Date(1000L));
         when(dispatchDao.listBySource(1L, ExecutionSourceType.SCHEDULED_TASK_RUN.name(), 650L))
                 .thenReturn(List.of(dispatch));
-        // DAO 返回 null 视为无事件：按「未测量」呈现，不得抛错或补造耗时
+        // A null from the DAO is treated as no events: presented as "unmeasured"; it must not throw or fabricate a duration
         when(eventDao.listByDispatch(1L, 651L)).thenReturn(null);
 
         DeliveryProgressVO result = service.getDeliveryProgress(1L, run);
@@ -660,7 +660,7 @@ class ScheduledTaskRunDeliveryProgressServiceTest {
 
         DeliveryProgressVO result = service.getDeliveryProgress(1L, run);
 
-        // 无 id 的步骤定义不参与 dispatch 归位，也不进入进程图步骤名映射
+        // Step definitions without an id take no part in dispatch placement and never enter the process-graph step-name mapping
         assertEquals(2, result.getSteps().size());
         assertEquals("pending", result.getSteps().get(0).getStatus());
         assertTrue(result.getSteps().get(0).getAttempts().isEmpty());

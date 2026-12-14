@@ -38,9 +38,11 @@ public interface ArtifactDao {
                                         @Param("limit") int limit);
 
     /**
-     * 对外暴露标记只经 workitem 暴露入口写入（入口按 source_type='WORKITEM' 解析产物），
-     * 因此以下分享查询无需 source_type 过滤，scheduled-run 产物不可能带标记匹配工单。
-     * 快照 ref 只在首次暴露时写入（external_share_ref IS NULL 条件），重复暴露不覆盖。
+     * The external-exposure flag is written only through the workitem exposure entry point
+     * (which resolves artifacts by source_type='WORKITEM'), so the share queries below need no
+     * source_type filter: scheduled-run artifacts can never carry the flag and match a work item.
+     * The snapshot ref is written only on first exposure (external_share_ref IS NULL condition);
+     * repeated exposures do not overwrite it.
      */
     int markExternalExposed(@Param("tenantId") Long tenantId,
                             @Param("workitemId") Long workitemId,

@@ -29,7 +29,7 @@
   gap: 8px;
 }
 
-/* 原型 06 审核表 .op-link：文字链接 2px 4px，不换行。 */
+/* Prototype 06 review table .op-link: text link with 2px 4px padding, no wrapping. */
 .agent-review-ops {
   flex-wrap: nowrap;
 }
@@ -38,7 +38,7 @@
   padding-inline: 4px;
 }
 
-/* 原型 06 汇总条 = aw-badge：11px 浅底胶囊，执行器在线绿、待审核琥珀。 */
+/* Prototype 06 summary strip = aw-badge: 11px light-background pill; executor online is green, pending review is amber. */
 .agent-summary-strip {
   display: flex;
   flex-wrap: wrap;
@@ -79,7 +79,7 @@
   gap: 12px;
 }
 
-/* 原型 06 .agent-card：单层边框，hover 只变边框色，无位移动画。 */
+/* Prototype 06 .agent-card: single-layer border; hover only changes the border color, no displacement animation. */
 .agent-person-card {
   position: relative;
   overflow: hidden;
@@ -223,7 +223,7 @@ a.agent-card-sdlc-v {
   color: var(--aw-text-3);
 }
 
-/* 表格内可跳转的名称：常态正文色，hover 主色 + 下划线提示可点。 */
+/* Clickable name inside the table: body text color at rest; hover uses the primary color + underline to hint clickability. */
 .agent-text-link {
   color: var(--aw-text);
 }
@@ -339,7 +339,7 @@ a.agent-card-sdlc-v {
   color: var(--aw-primary);
 }
 
-/* 卡片视图分组：沿用执行器方案 F —— 每组一圈 1px 外框 + 圆角 8，组头白底 40px 无分割线。 */
+/* Card-view grouping: follows executor scheme F — each group gets a 1px outer border + 8px radius; group header is white-backed, 40px tall, with no divider. */
 .agent-squad-groups {
   display: flex;
   flex-direction: column;

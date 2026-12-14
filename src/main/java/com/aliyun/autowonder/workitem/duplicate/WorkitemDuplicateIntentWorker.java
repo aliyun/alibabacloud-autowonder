@@ -13,8 +13,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 重复工单检测的后台资源：固定 2 个线程，只注册推进与过期/清理两个周期任务。
- * 不为每张工单创建线程、Future 或内存定时器；所有异常都在服务内消化。
+ * Background resources for duplicate work item checks: a fixed 2 threads, registering only the
+ * advance and expire/cleanup periodic tasks. No thread, Future or in-memory timer is created per
+ * work item; all exceptions are absorbed inside the service.
  */
 @Component
 public class WorkitemDuplicateIntentWorker {
@@ -75,7 +76,7 @@ public class WorkitemDuplicateIntentWorker {
         return executor != null && !executor.isShutdown();
     }
 
-    /** 推进任务：领取并推进任务、修复取消待办；不等待模型。 */
+    /** Advance task: claim and advance tasks, repair cancel-pending items; does not wait for the model. */
     public void scan() {
         try {
             duplicateService.runOnce();
@@ -84,7 +85,7 @@ public class WorkitemDuplicateIntentWorker {
         }
     }
 
-    /** 过期任务：只做数据库终态收敛；清理按 cleanup-ms 节流，仍在同一固定线程上执行。 */
+    /** Expire task: only converges database terminal states; cleanup is throttled by cleanup-ms and still runs on the same fixed threads. */
     public void expire() {
         try {
             duplicateService.expireOnce();

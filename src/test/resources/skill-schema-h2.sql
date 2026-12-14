@@ -1,5 +1,5 @@
--- H2 版 skill 建表语句，镜像 docs/autowonder-schema.sql 的列与唯一键 uk_type_name，
--- 仅用于 DAO 层唯一键回归测试。
+-- H2 version of the skill CREATE TABLE statement, mirroring the columns and the uk_type_name unique key of docs/autowonder-schema.sql.
+-- used only for DAO-layer unique-key regression tests.
 CREATE TABLE IF NOT EXISTS skill (
     id                BIGINT       NOT NULL AUTO_INCREMENT,
     tenant_id         BIGINT       NOT NULL,
@@ -22,5 +22,5 @@ CREATE TABLE IF NOT EXISTS skill (
     CONSTRAINT uk_type_name UNIQUE (tenant_id, type, name)
 );
 
--- 与线上一致：自增从 10000 起步
+-- Same as production: auto-increment starts at 10000
 ALTER TABLE skill ALTER COLUMN id RESTART WITH 10000;

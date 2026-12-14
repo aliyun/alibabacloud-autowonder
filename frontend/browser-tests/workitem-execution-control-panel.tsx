@@ -13,10 +13,11 @@ import type { InteractionStopAction } from '../src/features/workitem/components/
 import type { Artifact, TimelineItem, DispatchAttempt, DispatchControlCapabilities, ExecutionControlDetail, DeliveryControlDetail, CommentInteraction } from '../src/shared/types/workitem';
 import type { ExecutionActionKind } from '../src/features/workitem/hooks';
 
-// 工单执行控制面板浏览器 fixture：真实 Chrome 验证统一执行操作栏按控制能力渲染
-// 主操作/溢出/禁用操作及原因、结束/继续超时/强制结束确认弹窗、控制时间线按派发
-// 过滤与加载更早、交付进度执行卡片长状态不挤压执行名称、产物行布局与交互、中英文文案。
-// 无后端/DB：mock 控制能力、时间线事件与产物，onAction 回调记录到页面日志。
+// Work item execution control panel browser fixture: real Chrome verifies that the unified execution action bar renders
+// primary/overflow/disabled actions and their reasons per control capabilities, the end/continue-timeout/force-end confirmation dialogs,
+// control-timeline filtering by dispatch and load-earlier, that long statuses on delivery-progress execution cards do not squeeze the execution name,
+// artifact-row layout and interactions, and zh-CN/en-US copy.
+// No backend/DB: mock control capabilities, timeline events and artifacts; onAction callbacks are recorded to the page log.
 // Run: node e2e-tests/workitem-execution-control-panel/run.cjs
 
 function caps(overrides: Partial<DispatchControlCapabilities>): DispatchControlCapabilities {
@@ -28,7 +29,7 @@ function attempt(id: number, status: string | null, overrides: Partial<DispatchA
   return {
     dispatchId: id,
     agentId: 20000,
-    agentName: '数字员工甲',
+    agentName: 'Agent A',
     executorId: null,
     executorName: null,
     status,
@@ -131,18 +132,18 @@ function deliverySysItem(id: number, deliveryControl: DeliveryControlDetail): Ti
   };
 }
 
-// 最新在前；dispatch 101 共 15 条（含重开记录但重开不归属任何派发），dispatch 103 仅 1 条恢复记录。
+// Newest first; dispatch 101 has 15 entries (including the reopen record, though reopen belongs to no dispatch), dispatch 103 has only 1 resume record.
 function makeControlItems(): TimelineItem[] {
   const items: TimelineItem[] = [
-    sysItem(9000, { action: 'START', phase: 'CONFIRMED', origin: 'ASSIGNMENT', dispatchId: 100, requestedByName: '首次指派人' }),
-    sysItem(9001, { action: 'PAUSE', phase: 'CONFIRMED', dispatchId: 101, requestedByName: '张三' }),
-    sysItem(9002, { action: 'PAUSE', phase: 'REQUESTED', dispatchId: 101, requestedByName: '张三' }),
-    sysItem(9003, { action: 'RESUME', phase: 'CONFIRMED', dispatchId: 101, sourceDispatchId: 101, targetDispatchId: 103, requestedByName: '张三' }),
-    deliverySysItem(9004, { action: 'CLOSE', requestedByName: '李四', reason: '需求已验收', affectedDispatches: [{ dispatchId: 101, fromStatus: 'RUNNING', toStatus: 'CANCELED' }] }),
-    deliverySysItem(9005, { action: 'REOPEN', requestedByName: '李四', affectedDispatches: [] }),
+    sysItem(9000, { action: 'START', phase: 'CONFIRMED', origin: 'ASSIGNMENT', dispatchId: 100, requestedByName: 'Initial assigner' }),
+    sysItem(9001, { action: 'PAUSE', phase: 'CONFIRMED', dispatchId: 101, requestedByName: 'Zhang San' }),
+    sysItem(9002, { action: 'PAUSE', phase: 'REQUESTED', dispatchId: 101, requestedByName: 'Zhang San' }),
+    sysItem(9003, { action: 'RESUME', phase: 'CONFIRMED', dispatchId: 101, sourceDispatchId: 101, targetDispatchId: 103, requestedByName: 'Zhang San' }),
+    deliverySysItem(9004, { action: 'CLOSE', requestedByName: 'Li Si', reason: 'Requirement accepted', affectedDispatches: [{ dispatchId: 101, fromStatus: 'RUNNING', toStatus: 'CANCELED' }] }),
+    deliverySysItem(9005, { action: 'REOPEN', requestedByName: 'Li Si', affectedDispatches: [] }),
   ];
   for (let seq = 1; seq <= 11; seq += 1) {
-    items.push(sysItem(9010 + seq, { action: 'CANCEL', phase: 'REQUESTED', dispatchId: 101, requestedByName: '王五' }));
+    items.push(sysItem(9010 + seq, { action: 'CANCEL', phase: 'REQUESTED', dispatchId: 101, requestedByName: 'Wang Wu' }));
   }
   return items;
 }
@@ -171,7 +172,7 @@ const LONG_STATUS = 'WAITING_FOR_EXECUTOR_RECONNECT_AND_PENDING_OPERATOR_CONFIRM
 
 const LONG_ARTIFACT_NAME = `artifacts/output/handoff/${'release-notes-and-a-very-long-artifact-file-name-for-layout-verification-'.repeat(2)}final.md`;
 
-// 产物行断言数据：覆盖 B/KB/MB、size=0、size 缺失、未知类型回退、验证证据分类与超长文件名。
+// Artifact-row assertion data: covers B/KB/MB, size=0, missing size, unknown-type fallback, evidence classification and an over-long file name.
 const ARTIFACTS: Artifact[] = [
   { id: 501, workitemId: 100, dispatchId: 101, name: 'artifacts/output/handoff/summary.md', type: 'HANDOFF', size: 12595, gmtCreate: '2026-10-20T08:00:00Z' },
   { id: 502, workitemId: 100, dispatchId: 101, name: 'artifacts/output/handoff/empty.txt', type: 'HANDOFF', size: 0, gmtCreate: '2026-10-20T08:00:01Z' },
@@ -188,7 +189,7 @@ function WorkbenchShowcase() {
   const activeAttempt = attempt(101, 'RUNNING', {
     control: caps({ pause: { allowed: true }, end: { allowed: true } }),
   });
-  const longStatusAttempt = attempt(102, LONG_STATUS, { agentId: 20002, agentName: '数字员工乙' });
+  const longStatusAttempt = attempt(102, LONG_STATUS, { agentId: 20002, agentName: 'Agent B' });
   return (
     <div data-testid="delivery-progress-fixture" style={{ maxWidth: 960, marginTop: 24 }}>
       <output data-testid="workbench-action-log">{log.join(',')}</output>
@@ -200,18 +201,18 @@ function WorkbenchShowcase() {
           agents: [
             {
               agentId: 20000,
-              agentName: '数字员工甲',
+              agentName: 'Agent A',
               status: 'active',
               durationMs: 60000,
               executionStatus: 'RUNNING',
               steps: [
                 {
                   stepId: 1,
-                  name: 'SDLC 步骤',
+                  name: 'SDLC step',
                   status: 'done',
                   planStatus: null,
                   sourceAttempt: null,
-                  agentName: '数字员工甲',
+                  agentName: 'Agent A',
                   executorId: null,
                   executorName: null,
                   error: null,
@@ -223,7 +224,7 @@ function WorkbenchShowcase() {
             },
             {
               agentId: 20002,
-              agentName: '数字员工乙',
+              agentName: 'Agent B',
               status: 'finished',
               durationMs: 30000,
               executionStatus: LONG_STATUS,
@@ -245,16 +246,16 @@ function WorkbenchShowcase() {
   );
 }
 
-// 评论交互卡片停止控件：真实 CommentInteractionCard + InteractionStopControl，控制能力/运行事件由
-// 本 fixture 传入。覆盖图标无障碍名称、精简确认框（无评论编号/数字人行）、取消零请求、按 dispatch
-// 隔离的 loading 与错误、取消中/停止未确认状态、只读不传渲染位。
+// Comment interaction card stop control: real CommentInteractionCard + InteractionStopControl; control capabilities/run events are
+// supplied by this fixture. Covers icon accessible names, the compact confirmation box (no comment number/agent row), zero-request cancel,
+// per-dispatch isolated loading and errors, cancelling/stop-unconfirmed states, and read-only with no actions render slot.
 function commentInteraction(dispatchId: number, overrides: Partial<CommentInteraction> = {}): CommentInteraction {
   return {
     guidanceId: dispatchId,
     dispatchId,
     executionStatus: 'RUNNING',
     targetAgentId: 20000,
-    targetAgentName: '数字员工甲',
+    targetAgentName: 'Agent A',
     status: 'DELIVERED',
     error: null,
     replyCommentId: null,
@@ -304,7 +305,7 @@ const COMMENT_CARDS: Array<{ testId: string; interaction: CommentInteraction; wi
       status: 'APPLIED',
       executionStatus: 'SUCCEEDED',
       replyCommentId: 300,
-      replyContent: '已完成分析。',
+      replyContent: 'Analysis completed.',
       repliedAt: '2026-10-20T08:05:00Z',
       control: {
         end: { allowed: false, reasonKey: 'delivery.controlReason.terminal' },
@@ -313,7 +314,7 @@ const COMMENT_CARDS: Array<{ testId: string; interaction: CommentInteraction; wi
     }),
     withActions: true,
   },
-  // 只读成员/无渲染位：同一交互但不传 actions，必须没有任何停止控件。
+  // Read-only member / no render slot: the same interaction but without actions; there must be no stop control at all.
   { testId: 'comment-card-205', interaction: commentInteraction(205), withActions: false },
   { testId: 'comment-card-206', interaction: commentInteraction(206), withActions: true, failOnConfirm: true },
 ];

@@ -58,16 +58,16 @@ class InAppWorkspaceAccessReviewedListenerTest {
         assertEquals(555L, sent.getRefId());
         assertEquals("/workspaces", sent.getLink());
         assertEquals(List.of(9L), sent.getRecipientIds());
-        assertEquals("权限申请已通过", sent.getTitle());
-        assertTrue(sent.getContent().contains("研发效能部"));
-        assertTrue(sent.getContent().contains("读写者"));
-        assertTrue(sent.getContent().contains("王五"));
+        assertEquals("Workspace access request approved", sent.getTitle());
+        assertTrue(sent.getContent().contains("R&D Efficiency Department"));
+        assertTrue(sent.getContent().contains("Collaborator"));
+        assertTrue(sent.getContent().contains("Wang Wu"));
     }
 
     @Test
     void rejectedNotifiesRequesterWithReason() {
         listener.onWorkspaceAccessReviewed(new WorkspaceAccessReviewedEvent(
-                100L, 555L, 9L, 7L, "王五", "研发效能部", "READ_WRITE", "REJECTED", "请先完成安全培训"));
+                100L, 555L, 9L, 7L, "Wang Wu", "R&D Efficiency Department", "READ_WRITE", "REJECTED", "Please complete the security training first"));
 
         ArgumentCaptor<NotifyEvent> captor = ArgumentCaptor.forClass(NotifyEvent.class);
         verify(notifyService).notify(captor.capture());
@@ -78,30 +78,30 @@ class InAppWorkspaceAccessReviewedListenerTest {
         assertEquals(555L, sent.getRefId());
         assertEquals("/workspaces", sent.getLink());
         assertEquals(List.of(9L), sent.getRecipientIds());
-        assertEquals("权限申请被拒绝", sent.getTitle());
-        assertTrue(sent.getContent().contains("请先完成安全培训"));
+        assertEquals("Workspace access request rejected", sent.getTitle());
+        assertTrue(sent.getContent().contains("Please complete the security training first"));
     }
 
     @Test
     void rejectedWithoutReasonOmitsReasonText() {
         listener.onWorkspaceAccessReviewed(new WorkspaceAccessReviewedEvent(
-                100L, 555L, 9L, 7L, "王五", "研发效能部", "READ_WRITE", "REJECTED", null));
+                100L, 555L, 9L, 7L, "Wang Wu", "R&D Efficiency Department", "READ_WRITE", "REJECTED", null));
 
         ArgumentCaptor<NotifyEvent> captor = ArgumentCaptor.forClass(NotifyEvent.class);
         verify(notifyService).notify(captor.capture());
 
-        assertEquals("权限申请被拒绝", captor.getValue().getTitle());
-        assertFalse(captor.getValue().getContent().contains("原因"));
+        assertEquals("Workspace access request rejected", captor.getValue().getTitle());
+        assertFalse(captor.getValue().getContent().contains("Reason"));
     }
 
     @Test
     void nullWorkspaceNameIsTolerated() {
         assertDoesNotThrow(() -> listener.onWorkspaceAccessReviewed(new WorkspaceAccessReviewedEvent(
-                100L, 555L, 9L, 7L, "王五", null, "READ_WRITE", "APPROVED", null)));
+                100L, 555L, 9L, 7L, "Wang Wu", null, "READ_WRITE", "APPROVED", null)));
 
         ArgumentCaptor<NotifyEvent> captor = ArgumentCaptor.forClass(NotifyEvent.class);
         verify(notifyService).notify(captor.capture());
-        assertEquals("你加入「未命名工作空间」的申请已通过，分配角色：读写者，审批人：王五",
+        assertEquals("Your request to join workspace “Unnamed workspace” was approved by Wang Wu, assigning you the Collaborator role.",
                 captor.getValue().getContent());
     }
 
@@ -147,6 +147,6 @@ class InAppWorkspaceAccessReviewedListenerTest {
 
     private static WorkspaceAccessReviewedEvent approved() {
         return new WorkspaceAccessReviewedEvent(
-                100L, 555L, 9L, 7L, "王五", "研发效能部", "READ_WRITE", "APPROVED", null);
+                100L, 555L, 9L, 7L, "Wang Wu", "R&D Efficiency Department", "READ_WRITE", "APPROVED", null);
     }
 }

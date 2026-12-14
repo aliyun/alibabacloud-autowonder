@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 已登录用户的 SSO 只读概览：不做平台管理员校验，仅返回白名单投影。
- * 配置的增删改与密钥相关字段仍只存在于 {@link FederationAdminController}。
+ * Read-only SSO overview for signed-in users: no platform-admin check, returns only a whitelisted projection.
+ * Configuration CRUD and secret-related fields still exist only in {@link FederationAdminController}.
  */
 @RestController
 @RequestMapping("/api/platform/federation")

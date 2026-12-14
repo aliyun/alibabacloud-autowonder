@@ -8,7 +8,7 @@ export function detectStartupOs(): StartupOs {
   try {
     const platform = (navigator.platform ?? '').toLowerCase();
     const hint = platform || (navigator.userAgent ?? '').toLowerCase();
-    // 只认 windows/win32/win64：macOS 的 UA 里带 "darwin"，按 'win' 子串匹配会把 mac 误判成 windows
+    // Only accept windows/win32/win64: macOS UAs contain "darwin", and matching the 'win' substring would misclassify mac as windows
     if (/win(dows|32|64)/.test(hint)) {
       return 'windows';
     }

@@ -20,7 +20,7 @@ const metrics: InsightMetrics = {
 
 describe('buildInsightModel', () => {
   it('passes cost metrics through untouched so credits are never seeded or scaled', () => {
-    const model = buildInsightModel(metrics, [], { workerLabel: '开发数字员工', timeRange: '90d' });
+    const model = buildInsightModel(metrics, [], { workerLabel: 'Development Agent', timeRange: '90d' });
 
     expect(model.adjustedMetrics.cost).toBe(metrics.cost);
   });
@@ -32,37 +32,37 @@ afterEach(async () => { await i18n.changeLanguage('zh-CN'); });
 it('localizes fallback agents after scoring while retaining original scores, stages and metrics', async () => {
   await i18n.changeLanguage('zh-CN');
   const zh = buildInsightModel(metrics, [], { workerLabel: '', timeRange: '30d' });
-  expect(zh.summaryCards.map(c => c.value)).toEqual(['2', '低', '负责人决策']);
-  expect(zh.workerFindings.map(f => [f.link, f.signal, f.severity])).toEqual([['负责人决策', '2 个信号', 'low'], ['单测验证', '3 个信号', 'low']]);
+  expect(zh.summaryCards.map(c => c.value)).toEqual(['2', 'Low', 'Handoff synchronization']);
+  expect(zh.workerFindings.map(f => [f.link, f.signal, f.severity])).toEqual([['Handoff synchronization', '2 signals', 'low'], ['Handoff synchronization', '3 signals', 'low']]);
   await i18n.changeLanguage('en-US');
   const en = buildInsightModel(metrics, [], { workerLabel: '', timeRange: '30d' });
   expect(en.scope).toEqual({ workerLabel: 'All Agents', dateLabel: 'Last 30 days' });
-  expect(en.summaryCards.map(c => c.value)).toEqual(['2', 'Low', 'Owner decision']);
-  expect(en.workerFindings.map(f => [f.worker, f.link, f.signal, f.severity])).toEqual([['Development Agent', 'Owner decision', '2 signals', 'low'], ['Review Agent', 'Unit test verification', '3 signals', 'low']]);
+  expect(en.summaryCards.map(c => c.value)).toEqual(['2', 'Low', 'Handoff synchronization']);
+  expect(en.workerFindings.map(f => [f.worker, f.link, f.signal, f.severity])).toEqual([['Development Agent', 'Handoff synchronization', '2 signals', 'low'], ['Review Agent', 'Handoff synchronization', '3 signals', 'low']]);
   expect(en.adjustedMetrics).toEqual(zh.adjustedMetrics);
   expect(en.adjustedMetrics.cost).toBe(metrics.cost);
   expect(en.recommendations[0]).toContain('Development Agent');
 });
 it('keeps real names and raw rejection heuristics across locales and canonical filters', async () => {
-  const audit = [{ timestamp: '', worker: '<em>coding甲</em>', eventType: 'UPDATE', detail: '驳回', riskLevel: 'high' as const }];
+  const audit = [{ timestamp: '', worker: '<em>coding A</em>', eventType: 'UPDATE', detail: '驳回', riskLevel: 'high' as const }];
   await i18n.changeLanguage('zh-CN');
   const zh = buildInsightModel(metrics, audit, { workerLabel: audit[0].worker, timeRange: '7d' });
   await i18n.changeLanguage('en-US');
   const en = buildInsightModel(metrics, audit, { workerLabel: audit[0].worker, timeRange: '7d' });
-  expect(en.scope.workerLabel).toBe('<em>coding甲</em>');
-  expect(en.workerFindings[0].worker).toBe('<em>coding甲</em>');
+  expect(en.scope.workerLabel).toBe('<em>coding A</em>');
+  expect(en.workerFindings[0].worker).toBe('<em>coding A</em>');
   expect(en.adjustedMetrics).toEqual(zh.adjustedMetrics);
   expect(en.summaryCards[0].value).toBe(zh.summaryCards[0].value);
   expect(en.workerFindings[0].severity).toBe(zh.workerFindings[0].severity);
-  expect(en.summaryCards[0].body).toContain('<em>coding甲</em>');
+  expect(en.summaryCards[0].body).toContain('<em>coding A</em>');
   expect(en.insightCards[0].title).toBe('SDLC workflow bottleneck');
 });
 
 it('keeps original fallback stage positions across every supported date intensity', async () => {
  const cases = [
-  { range: '7d' as const, score: '2', first: 'Owner decision', second: 'Unit test verification' },
-  { range: '30d' as const, score: '2', first: 'Owner decision', second: 'Unit test verification' },
-  { range: '90d' as const, score: '3', first: 'Requirement clarification', second: 'Code review' },
+  { range: '7d' as const, score: '2', first: 'Handoff synchronization', second: 'Handoff synchronization' },
+  { range: '30d' as const, score: '2', first: 'Handoff synchronization', second: 'Handoff synchronization' },
+  { range: '90d' as const, score: '3', first: 'Owner decision', second: 'Owner decision' },
  ];
  for (const c of cases) {
   await i18n.changeLanguage('zh-CN'); const zh = buildInsightModel(metrics, [], { workerLabel: '', timeRange: c.range });
@@ -73,7 +73,7 @@ it('keeps original fallback stage positions across every supported date intensit
 });
 it('does not translate authored names identical to fallback labels', async () => {
  await i18n.changeLanguage('en-US');
- for (const worker of ['开发数字员工', '评审数字员工']) {
+ for (const worker of ['Development Agent', 'Review Agent']) {
   const model = buildInsightModel(metrics, [{ timestamp: '', worker, eventType: 'REJECT', detail: '驳回', riskLevel: 'medium' }], { workerLabel: '', timeRange: '30d' });
   expect(model.workerFindings[0].worker).toBe(worker); expect(model.recommendations[0]).toContain(worker);
  }

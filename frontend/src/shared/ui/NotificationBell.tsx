@@ -19,8 +19,8 @@ export function NotificationBell({ fetchUnread = true }: { fetchUnread?: boolean
   });
 
   return (
-    // role=img 的图标 span 不可聚焦，包一层原生 button 才能让键盘用户进入通知中心
-    // 原型 02+ 顶栏铃铛：6px error 圆点表示有未读（不显示数字）
+    // The role=img icon span is not focusable; wrapping it in a native button lets keyboard users reach the notification center
+    // Prototype 02+ top-bar bell: a 6px error dot indicates unread items (no numeric badge)
     <button
       type="button"
       className="aw-bell-btn"

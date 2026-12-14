@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/platform-agent/setup")
-@RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_ONLY, action="查看平台智能体状态", actionKey="access.action.view_platform_agent_status")
+@RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_ONLY, action="view platform Agent status", actionKey="access.action.view_platform_agent_status")
 public class ChiefOfStaffSetupController {
     private final ChiefOfStaffSetupService service;
     public ChiefOfStaffSetupController(ChiefOfStaffSetupService service) { this.service=service; }
@@ -18,7 +18,7 @@ public class ChiefOfStaffSetupController {
         return Result.ok(service.inspect(AutoWonderContext.get().getCurrentWorkspaceId()));
     }
     @PostMapping
-    @RequireWorkspaceAccess(value=WorkspaceAccessLevel.ADMIN, action="配置 Chief of Staff", actionKey="access.action.configure_chief_of_staff")
+    @RequireWorkspaceAccess(value=WorkspaceAccessLevel.ADMIN, action="Configure Chief of Staff", actionKey="access.action.configure_chief_of_staff")
     public Result<ChiefOfStaffSetupService.Status> complete(@RequestBody CreateExecutorRequest request) {
         return Result.ok(service.complete(AutoWonderContext.get().getCurrentWorkspaceId(),
                 AutoWonderContext.get().getUserId(), request));

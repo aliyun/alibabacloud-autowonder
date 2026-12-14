@@ -60,12 +60,12 @@ public class DingTalkInboundService {
         this.json = json;
     }
 
-    /** 已验签的 LEGACY 回调:robotCode 直路由到 agent,提交一轮对话。 */
+    /** Signature-verified LEGACY callback: route robotCode directly to the agent and submit one conversation turn. */
     public void handle(InboundBotMessage msg) {
         handleLegacy(msg);
     }
 
-    /** 平台共享群聊连接:只按 config+群查找 SHARED 绑定,不做 robotCode 兜底。 */
+    /** Platform shared group-chat connection: look up the SHARED binding by config+group only; no robotCode fallback. */
     public void handle(InboundBotMessage msg, DingTalkStreamScope scope) {
         if (scope == null || !scope.shared()) {
             handleLegacy(msg);
@@ -257,16 +257,16 @@ public class DingTalkInboundService {
             return;
         }
         String bound = binding == null
-                ? SystemMessages.render("im.group_info_unbound", null, "未绑定", java.util.Locale.CHINA)
-                : SystemMessages.render("im.group_info_bound", null, "已绑定", java.util.Locale.CHINA);
+                ? SystemMessages.render("im.group_info_unbound", null, "Not bound", java.util.Locale.CHINA)
+                : SystemMessages.render("im.group_info_bound", null, "Bound", java.util.Locale.CHINA);
         boolean enabled = binding != null && STATUS_ENABLED.equals(binding.getStatus());
         String enabledText = SystemMessages.render(enabled
                 ? "im.group_info_enabled" : "im.group_info_disabled", null,
-                enabled ? "已启用" : "已停用", java.util.Locale.CHINA);
+                enabled ? "Enabled" : "Disabled", java.util.Locale.CHINA);
         String text = SystemMessages.render("im.group_info_reply",
                 new Object[]{trim(msg.conversationId()), bound, enabledText},
-                "群信息\n群 ID：" + trim(msg.conversationId()) + "\n绑定状态：" + bound
-                        + "\n启用状态：" + enabledText,
+                "Group info\nGroup ID: " + trim(msg.conversationId()) + "\nBinding status: " + bound
+                        + "\nEnabled: " + enabledText,
                 java.util.Locale.CHINA);
         reply(msg, config, text);
     }
@@ -279,7 +279,7 @@ public class DingTalkInboundService {
             return;
         }
         String guidance = SystemMessages.render("im.group_confirmation_removed", null,
-                "群确认已取消，请在空间消息渠道集成中管理群绑定", java.util.Locale.CHINA);
+                "Group confirmation has been removed. Manage group bindings in the workspace message-channel integration.", java.util.Locale.CHINA);
         reply(msg, config, guidance);
     }
 
@@ -338,7 +338,7 @@ public class DingTalkInboundService {
         return context.toJson();
     }
 
-    /** Commands may still carry a leading mention token, e.g. "@机器人 群信息". */
+    /** Commands may still carry a leading mention token, e.g. "@Bot groupinfo". */
     static String commandText(String text) {
         String value = trim(text);
         if (value == null || !value.startsWith("@")) {
@@ -393,7 +393,7 @@ public class DingTalkInboundService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
-    /** 供回调层解密 secret 做验签(按 robotCode 定位绑定)。 */
+    /** For the callback layer to decrypt the secret for signature verification (locates the binding by robotCode). */
     public DingtalkRobotBindingDO bindingForVerification(String robotCode) {
         return bindingDao.findByRobotCodeGlobal(robotCode);
     }

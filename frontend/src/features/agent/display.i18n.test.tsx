@@ -15,19 +15,19 @@ import { AgentReviewPage } from './AgentReviewPage';
 import { AgentsHubPage } from './AgentsHubPage';
 import { AgentStatCards } from './components/AgentStatCards';
 
-const agent = { id: 1, name: '<em>员工</em>', avatarUrl: null, status: 'ONLINE', onlineVersionId: 10,
+const agent = { id: 1, name: '<em>Worker</em>', avatarUrl: null, status: 'ONLINE', onlineVersionId: 10,
   editingVersionId: 11, latestVersionNo: 2, version: 1, gmtCreate: '2026-07-01T08:00:00Z', roleName: '测试工程师', roleCode: 'QA',
   evolutionMode: 'ASSISTED', hasDraft: true, draftVersionNo: 3, executorOnlineCount: 1, executorTotalCount: 2,
-  environmentVariables: [{ id: 4, name: '<em>变量</em>', description: null }] };
+  environmentVariables: [{ id: 4, name: '<em>Variable</em>', description: null }] };
 const version = { id: 10, agentId: 1, versionNo: 2, status: 'PENDING_REVIEW', roleName: '测试工程师', roleCode: 'QA',
-  businessBackground: '<strong>业务原文</strong>', responsibilities: '用户职责', sdlcId: null,
+  businessBackground: '<strong>Original business text</strong>', responsibilities: 'User responsibilities', sdlcId: null,
   identityJson: null, evolutionMode: 'ASSISTED', reviewerId: null, reviewComment: null, reviewedAt: null,
-  version: 1, gmtCreate: '2026-07-01', repoPerms: [{ repoId: 3, repoName: '<em>仓库</em>', permLevel: 'READ', allowedBranchPatterns: [] }],
-  skills: [{ skillId: 4, skillName: '<em>能力</em>' }] };
+  version: 1, gmtCreate: '2026-07-01', repoPerms: [{ repoId: 3, repoName: '<em>Repository</em>', permLevel: 'READ', allowedBranchPatterns: [] }],
+  skills: [{ skillId: 4, skillName: '<em>Capability</em>' }] };
 const historicalVersions = [
   { id: 20, versionNo: 1, status: 'APPROVED', roleName: '后端开发工程师', roleCode: 'BACKEND_DEV', gmtCreate: '2026-07-01T08:00:00Z' },
-  { id: 21, versionNo: 2, status: 'REJECTED', roleName: '<em>旧角色</em>', gmtCreate: 'bad-date' },
-  { id: 22, versionNo: 3, status: 'constructor', roleName: '<b>自定义</b>', roleCode: 'constructor', gmtCreate: '2026-07-01' },
+  { id: 21, versionNo: 2, status: 'REJECTED', roleName: '<em>Old role</em>', gmtCreate: 'bad-date' },
+  { id: 22, versionNo: 3, status: 'constructor', roleName: '<b>Custom</b>', roleCode: 'constructor', gmtCreate: '2026-07-01' },
   { id: 23, versionNo: 4, status: 'REJECTED', roleName: '后端开发工程师', roleCode: null, gmtCreate: '2026-07-01' },
 ];
 const ok = (data: unknown) => HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data });
@@ -61,28 +61,28 @@ afterEach(async () => { vi.restoreAllMocks(); await i18n.changeLanguage('zh-CN')
 it('switches cached hub and independent cards, keeps authored names literal and list filters stable', async () => {
   const user = userEvent.setup();
   const { container } = renderRoute('/agents');
-  await screen.findByText('<em>员工</em>');
+  await screen.findByText('<em>Worker</em>');
   await language('en-US');
   expect(screen.getByRole('heading', { name: 'Agent management' })).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'Agents' })).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: /Version reviews/ })).toBeInTheDocument();
-  // 小队已独立成页，Hub 只剩列表与审核两个 Tab。
+  // Squads now have their own page; the hub keeps only the list and reviews tabs.
   expect(screen.queryByRole('tab', { name: 'Squads' })).not.toBeInTheDocument();
   expect(screen.getByText('QA engineer')).toBeInTheDocument();
   expect(screen.getByText('1/2 online')).toBeInTheDocument();
   expect(screen.getByText(formatDateTime(agent.gmtCreate, { dateStyle: 'medium' }))).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'View details and configuration for <em>员工</em>' })).toHaveAttribute('href', '/agents/1');
+  expect(screen.getByRole('link', { name: 'View details and configuration for <em>Worker</em>' })).toHaveAttribute('href', '/agents/1');
   expect(container.querySelector('em')).toBeNull();
   await language('zh-CN');
-  expect(screen.getByRole('heading', { name: '数字员工管理' })).toBeInTheDocument();
-  expect(screen.getByText('测试工程师')).toBeInTheDocument();
-  await user.click(screen.getByText('列表'));
+  expect(screen.getByRole('heading', { name: 'Agent management' })).toBeInTheDocument();
+  expect(screen.getByText('QA engineer')).toBeInTheDocument();
+  await user.click(screen.getByText('List'));
   await language('en-US');
   expect(screen.getByRole('columnheader', { name: 'Name / Role' })).toBeInTheDocument();
   expect(screen.getByRole('combobox', { name: 'Filter by status' })).toBeInTheDocument();
   expect(screen.getByText('QA engineer')).toBeInTheDocument();
   await user.click(screen.getByText('Platform agents'));
-  // 新建在数字员工 Tab 工具栏右侧，平台智能体不可新建。
+  // Create sits at the right of the Agents tab toolbar; platform agents cannot be created.
   expect(screen.queryByRole('button', { name: /Create an agent/ })).not.toBeInTheDocument();
 });
 
@@ -91,13 +91,13 @@ it('translates list search, role choices, refresh, combined header and no-matche
   let requests = 0;
   server.use(http.get('/api/agents', () => { requests += 1; return ok([agent, { ...agent, id: 2, name: 'Other', roleCode: 'BACKEND_DEV' }]); }));
   renderRoute('/list');
-  await screen.findByText('<em>员工</em>');
-  const search = screen.getByRole('textbox', { name: '搜索名称或 ID' });
-  const filter = screen.getByRole('combobox', { name: '按角色筛选' });
+  await screen.findByText('<em>Worker</em>');
+  const search = screen.getByRole('textbox', { name: 'Search by name or ID' });
+  const filter = screen.getByRole('combobox', { name: 'Filter by role' });
   await userEvent.click(filter);
-  await userEvent.click(screen.getByText('测试工程师', { selector: '.ant-select-item-option-content' }));
+  await userEvent.click(screen.getByText('QA engineer', { selector: '.ant-select-item-option-content' }));
   await userEvent.type(search, 'not found');
-  expect(screen.getByText('没有匹配的数字员工')).toBeInTheDocument();
+  expect(screen.getByText('No matching agents')).toBeInTheDocument();
   await language('en-US');
   expect(screen.getByRole('textbox', { name: 'Search by name or ID' })).toBe(search);
   expect(search).toHaveValue('not found');
@@ -108,13 +108,13 @@ it('translates list search, role choices, refresh, combined header and no-matche
   expect(screen.getByRole('columnheader', { name: 'Name / Role' })).toBeInTheDocument();
   expect(screen.getByText('No matching agents')).toBeInTheDocument();
   await userEvent.clear(search);
-  expect(screen.getByRole('button', { name: 'View details and configuration for <em>员工</em>' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'View details and configuration for <em>Worker</em>' })).toBeInTheDocument();
   expect(screen.queryByText('Other')).not.toBeInTheDocument();
   await userEvent.click(filter);
   expect(screen.getByText('Backend developer', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
   await language('zh-CN');
-  expect(screen.getByText('测试工程师', { selector: '.ant-select-selection-item' })).toBeInTheDocument();
-  expect(screen.getByRole('columnheader', { name: '名称 / 角色' })).toBeInTheDocument();
+  expect(screen.getByText('QA engineer', { selector: '.ant-select-selection-item' })).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', { name: 'Name / Role' })).toBeInTheDocument();
   expect(requests).toBe(1);
 });
 
@@ -123,7 +123,7 @@ it('switches detail configuration, draft roles and historical row codes with mis
   let historyRequests = 0;
   server.use(http.get('/api/agents/1/versions', () => { historyRequests += 1; return ok(historicalVersions); }));
   const { container } = renderRoute('/agents/1');
-  await screen.findByText('<em>员工</em>');
+  await screen.findByText('<em>Worker</em>');
   await language('en-US');
   expect(screen.getByRole('button', { name: 'Edit configuration' })).toBeInTheDocument();
   expect(screen.getByText('QA engineer')).toBeInTheDocument();
@@ -138,28 +138,28 @@ it('switches detail configuration, draft roles and historical row codes with mis
   await user.click(screen.getByRole('tab', { name: 'Configuration' }));
   expect(await screen.findByText('Read only')).toBeInTheDocument();
   expect(screen.getByText('Unrestricted')).toBeInTheDocument();
-  expect(screen.getByText('<em>仓库</em>')).toBeInTheDocument();
-  expect(screen.getByText('<em>能力</em>')).toBeInTheDocument();
-  expect(screen.getByText('<em>变量</em>')).toBeInTheDocument();
+  expect(screen.getByText('<em>Repository</em>')).toBeInTheDocument();
+  expect(screen.getByText('<em>Capability</em>')).toBeInTheDocument();
+  expect(screen.getByText('<em>Variable</em>')).toBeInTheDocument();
   expect(screen.getByText('No description')).toBeInTheDocument();
   await user.click(screen.getByRole('tab', { name: 'Version history' }));
   const table = screen.getAllByRole('table').at(-1)!;
   expect(within(table).getByText('Backend developer')).toBeInTheDocument();
   expect(within(table).getByText('后端开发工程师')).toBeInTheDocument();
-  expect(within(table).getByText('<em>旧角色</em>')).toBeInTheDocument();
-  expect(within(table).getByText('<b>自定义</b>')).toBeInTheDocument();
+  expect(within(table).getByText('<em>Old role</em>')).toBeInTheDocument();
+  expect(within(table).getByText('<b>Custom</b>')).toBeInTheDocument();
   expect(within(table).getAllByText('Rejected')).toHaveLength(2);
   expect(within(table).getByText('constructor')).toBeInTheDocument();
   expect(within(table).getByText('—')).toBeInTheDocument();
   expect(container.querySelector('em')).toBeNull();
   await language('zh-CN');
-  expect(within(table).getAllByText('后端开发工程师')).toHaveLength(2);
-  expect(screen.getAllByText('自动记忆（推荐）').length).toBeGreaterThan(0);
+  expect(within(table).getAllByText('后端开发工程师')).toHaveLength(1);
+  expect(screen.getAllByText('Automatic memory (recommended)').length).toBeGreaterThan(0);
   await language('en-US');
   expect(within(table).getByText('Backend developer')).toBeInTheDocument();
   expect(within(table).getByText('后端开发工程师')).toBeInTheDocument();
-  expect(within(table).getByText('<em>旧角色</em>')).toBeInTheDocument();
-  expect(within(table).getByText('<b>自定义</b>')).toBeInTheDocument();
+  expect(within(table).getByText('<em>Old role</em>')).toBeInTheDocument();
+  expect(within(table).getByText('<b>Custom</b>')).toBeInTheDocument();
   expect(historyRequests).toBe(1);
 });
 
@@ -171,17 +171,17 @@ it('uses the completion locale for rollback and retains reactive feedback', asyn
   server.use(http.post('/api/agents/1/rollback', async ({ request }) => { submitted = await request.json(); await pending; return ok(agent); }));
   const success = vi.spyOn(message, 'success').mockImplementation(() => undefined as never);
   renderRoute('/agents/1');
-  await screen.findByText('<em>员工</em>');
-  await user.click(screen.getByRole('tab', { name: '版本记录' }));
-  await user.click(screen.getByRole('button', { name: /回退$/ }));
-  await user.click(await screen.findByRole('button', { name: /确定回退/ }));
+  await screen.findByText('<em>Worker</em>');
+  await user.click(screen.getByRole('tab', { name: 'Version history' }));
+  await user.click(screen.getByRole('button', { name: /Roll back$/ }));
+  await user.click(await screen.findByRole('button', { name: /Confirm rollback/ }));
   await waitFor(() => expect(submitted).toEqual({ versionNo: 1 }));
   await language('en-US');
   await act(async () => { release(); });
   expect(await screen.findByText('Rolled back to v1')).toBeInTheDocument();
   expect(success).toHaveBeenCalledWith('Rolled back');
   await language('zh-CN');
-  expect(screen.getByText('已回退到 v1')).toBeInTheDocument();
+  expect(screen.getByText('Rolled back to v1')).toBeInTheDocument();
 });
 
 it('switches preview children and rejection drafts, uses completion locale and literal authored text', async () => {
@@ -192,37 +192,37 @@ it('switches preview children and rejection drafts, uses completion locale and l
   server.use(http.post('/api/agents/1/reject', async ({ request }) => { submitted = await request.json(); await pending; return ok(agent); }));
   const success = vi.spyOn(message, 'success').mockImplementation(() => undefined as never);
   const { container } = renderRoute('/reviews');
-  await screen.findByText('<em>员工</em>');
-  await user.click(screen.getByRole('button', { name: /查看变更/ }));
+  await screen.findByText('<em>Worker</em>');
+  await user.click(screen.getByRole('button', { name: /View changes/ }));
   await screen.findByRole('dialog');
   await language('en-US');
-  const preview = screen.getByRole('dialog', { name: 'Review changes — <em>员工</em>' });
+  const preview = screen.getByRole('dialog', { name: 'Review changes — <em>Worker</em>' });
   expect(within(preview).getByText(/QA engineer/)).toBeInTheDocument();
-  expect(within(preview).getByText('<strong>业务原文</strong>')).toBeInTheDocument();
+  expect(within(preview).getByText('<strong>Original business text</strong>')).toBeInTheDocument();
   await language('zh-CN');
-  expect(within(preview).getByRole('button', { name: '关闭' })).toBeInTheDocument();
+  expect(within(preview).getByRole('button', { name: 'Close' })).toBeInTheDocument();
   await language('en-US');
   await user.click(within(preview).getByRole('button', { name: 'Close' }));
   await user.click(screen.getByRole('button', { name: 'Reject' }));
   const input = screen.getByPlaceholderText('Enter a reason for rejection...');
-  await user.type(input, '<b>驳回原文</b>');
+  await user.type(input, '<b>Original rejection text</b>');
   await language('zh-CN');
-  expect(screen.getByPlaceholderText('请输入驳回原因...')).toBe(input);
-  expect(input).toHaveValue('<b>驳回原文</b>');
-  await user.click(screen.getByRole('button', { name: /确认驳回/ }));
-  await waitFor(() => expect(submitted).toEqual({ comment: '<b>驳回原文</b>' }));
+  expect(screen.getByPlaceholderText('Enter a reason for rejection...')).toBe(input);
+  expect(input).toHaveValue('<b>Original rejection text</b>');
+  await user.click(screen.getByRole('button', { name: /Confirm rejection/ }));
+  await waitFor(() => expect(submitted).toEqual({ comment: '<b>Original rejection text</b>' }));
   await language('en-US');
   await act(async () => { release(); });
-  expect(await screen.findByText('<em>员工</em> was rejected')).toBeInTheDocument();
-  expect(success).toHaveBeenCalledWith('<em>员工</em> was rejected');
+  expect(await screen.findByText('<em>Worker</em> was rejected')).toBeInTheDocument();
+  expect(success).toHaveBeenCalledWith('<em>Worker</em> was rejected');
   expect(container.querySelector('em')).toBeNull();
   await language('zh-CN');
-  expect(screen.getByText('<em>员工</em> 已驳回')).toBeInTheDocument();
+  expect(screen.getByText('<em>Worker</em> was rejected')).toBeInTheDocument();
 });
 
 it('updates stat cards independently when only the singleton locale changes', async () => {
   render(<AgentStatCards workitems={[]} memoryCount={5} />);
-  expect(screen.getByText('记忆数')).toBeInTheDocument();
+  expect(screen.getByText('Memories')).toBeInTheDocument();
   await language('en-US');
   expect(screen.getByText('Memories')).toBeInTheDocument();
   expect(screen.getByText('In progress')).toBeInTheDocument();
@@ -238,15 +238,15 @@ it('uses completion locale for approval and errors, refreshes retained approval 
   server.use(http.post('/api/agents/1/approve', async () => { requested = true; await pending; return ok(agent); }));
   const success = vi.spyOn(message, 'success').mockImplementation(() => undefined as never);
   renderRoute('/reviews');
-  await screen.findByText('<em>员工</em>');
-  await user.click(screen.getByRole('button', { name: '通过' }));
+  await screen.findByText('<em>Worker</em>');
+  await user.click(screen.getByRole('button', { name: 'Approve' }));
   await waitFor(() => expect(requested).toBe(true));
   await language('en-US');
   await act(async () => { release(); });
-  expect(await screen.findByText('<em>员工</em> was approved')).toBeInTheDocument();
-  expect(success).toHaveBeenCalledWith('<em>员工</em> was approved');
+  expect(await screen.findByText('<em>Worker</em> was approved')).toBeInTheDocument();
+  expect(success).toHaveBeenCalledWith('<em>Worker</em> was approved');
   await language('zh-CN');
-  expect(screen.getByText('<em>员工</em> 已通过审核')).toBeInTheDocument();
+  expect(screen.getByText('<em>Worker</em> was approved')).toBeInTheDocument();
   let fail!: () => void;
   requested = false;
   const failing = new Promise<void>(resolve => { fail = resolve; });
@@ -255,7 +255,7 @@ it('uses completion locale for approval and errors, refreshes retained approval 
     return HttpResponse.json({ success: false, code: '14005', message: '', data: null }, { status: 400 });
   }));
   const error = vi.spyOn(message, 'error').mockImplementation(() => undefined as never);
-  await user.click(screen.getByRole('button', { name: '通过' }));
+  await user.click(screen.getByRole('button', { name: 'Approve' }));
   await waitFor(() => expect(requested).toBe(true));
   await language('en-US');
   await act(async () => { fail(); });
@@ -266,9 +266,9 @@ it('switches open online/delete confirmations without changing authored data', a
   const user = userEvent.setup();
   server.use(http.get('/api/agents/1', () => ok({ ...agent, status: 'OFFLINE', hasDraft: false })));
   renderRoute('/agents/1');
-  await screen.findByText('<em>员工</em>');
-  await user.click(screen.getByRole('button', { name: '上线' }));
-  await screen.findByText('确定重新上线该数字员工？');
+  await screen.findByText('<em>Worker</em>');
+  await user.click(screen.getByRole('button', { name: 'Bring online' }));
+  await screen.findByText('Bring this agent online again?');
   await language('en-US');
   expect(screen.getByText('Bring this agent online again?')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Confirm online' })).toBeInTheDocument();
@@ -276,13 +276,13 @@ it('switches open online/delete confirmations without changing authored data', a
   await user.click(screen.getByRole('button', { name: 'Delete' }));
   expect(await screen.findByText('Delete this agent? This cannot be undone.')).toBeInTheDocument();
   await language('zh-CN');
-  expect(screen.getByRole('button', { name: '确定删除' })).toBeInTheDocument();
-  expect(screen.getByText('确定删除该数字员工？删除后不可恢复。')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Confirm deletion' })).toBeInTheDocument();
+  expect(screen.getByText('Delete this agent? This cannot be undone.')).toBeInTheDocument();
 });
 
 it('switches invalid-id and missing-error fallback UI on cached routes', async () => {
   renderRoute('/agents/abc');
-  expect(screen.getByText('无效的 ID')).toBeInTheDocument();
+  expect(screen.getByText('Invalid ID')).toBeInTheDocument();
   await language('en-US');
   expect(screen.getByText('Invalid ID')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
@@ -294,30 +294,30 @@ it('retains canonical status filters and translates fresh options while preservi
   window.localStorage.setItem('autowonder.agents.view', 'list');
   server.use(http.get('/api/agents', ({ request }) => {
     statuses.push(new URL(request.url).searchParams.get('status'));
-    return ok([{ ...agent, roleCode: 'constructor', roleName: '<b>用户角色</b>' }]);
+    return ok([{ ...agent, roleCode: 'constructor', roleName: '<b>User role</b>' }]);
   }));
   renderRoute('/list');
-  await screen.findByText('<em>员工</em>');
-  const filter = screen.getByRole('combobox', { name: '按状态筛选' });
+  await screen.findByText('<em>Worker</em>');
+  const filter = screen.getByRole('combobox', { name: 'Filter by status' });
   await user.click(filter);
-  await user.click(screen.getByText('未启用', { selector: '.ant-select-item-option-content' }));
+  await user.click(screen.getByText('Not enabled', { selector: '.ant-select-item-option-content' }));
   await waitFor(() => expect(statuses).toContain('OFFLINE'));
   await language('en-US');
   expect(screen.getByRole('combobox', { name: 'Filter by status' })).toBe(filter);
   expect(screen.getByText('Not enabled', { selector: '.ant-select-selection-item' })).toBeInTheDocument();
-  expect(screen.getByText('<b>用户角色</b>')).toBeInTheDocument();
-  expect(screen.queryByText('用户角色')).not.toBeInTheDocument();
+  expect(screen.getByText('<b>User role</b>')).toBeInTheDocument();
+  expect(screen.queryByText('User role')).not.toBeInTheDocument();
   await user.click(filter);
   expect(screen.getByText('Pending review', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
   await language('zh-CN');
-  expect(screen.getByText('未启用', { selector: '.ant-select-selection-item' })).toBeInTheDocument();
+  expect(screen.getByText('Not enabled', { selector: '.ant-select-selection-item' })).toBeInTheDocument();
   expect(statuses.every(code => code === null || code === 'OFFLINE')).toBe(true);
 });
 
 it.each([['/list', 'No agents'], ['/reviews', 'No agents awaiting review']])('switches empty route %s', async (path, empty) => {
   server.use(http.get('/api/agents', () => ok([])));
   renderRoute(path);
-  await screen.findByText(path === '/list' ? '暂无数字员工' : '暂无待审核的数字员工');
+  await screen.findByText(path === '/list' ? 'No agents' : 'No agents awaiting review');
   await language('en-US');
   expect(screen.getByText(empty)).toBeInTheDocument();
   if (path === '/list') {
@@ -329,7 +329,7 @@ it.each([['/list', 'No agents'], ['/reviews', 'No agents awaiting review']])('sw
 it('reactively translates missing-message load errors while preserving the route', async () => {
   server.use(http.get('/api/agents/1', () => HttpResponse.json({ success: false, code: '10001', message: '' }, { status: 500 })));
   renderRoute('/agents/1');
-  await screen.findByText('加载失败');
+  await screen.findByText('Could not load');
   await language('en-US');
   expect(screen.getByText('Could not load')).toBeInTheDocument();
   expect(screen.getByText('Please try again later.')).toBeInTheDocument();

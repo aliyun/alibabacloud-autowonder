@@ -1,39 +1,42 @@
 package com.aliyun.autowonder.conversation;
 
 /**
- * 渠道决定 Agent 在一轮对话里的行为边界。抽成枚举是为了让「哪个渠道追加哪段提示」
- * 有唯一出处：新增渠道时必须显式选一种模式，不会悄悄沿用别人的边界。
+ * The channel determines the agent's behavioral boundaries within a conversation turn. Extracting this
+ * into an enum gives "which channel appends which prompt" a single source of truth: a new channel must
+ * explicitly pick a mode and cannot silently inherit someone else's boundaries.
  */
 public enum ConversationMode {
 
     /**
-     * 平台管家对话。读取类操作直接做；任何会改动平台数据的操作都必须先产出参数冻结的
-     * 行动计划，等会话 Owner 本人显式确认后才能执行，禁止边解释边动手。
+     * Platform assistant conversation. Perform read operations directly; any operation that changes
+     * platform data must first produce a parameter-frozen action plan and wait for the conversation
+     * Owner's explicit confirmation before executing — no acting while explaining.
      */
     PLATFORM_ASSISTANT(
-            "\n\n当前是平台管家对话，与你交谈的就是这个会话的唯一 Owner。"
-                    + "查询、读取、汇总类请求直接完成，不要反复确认。"
-                    + "任何会创建、修改、删除平台数据的操作，必须先调用"
-                    + " autowonder.propose_platform_actions 产出参数冻结的一次性行动计划，"
-                    + "把目标、参数、影响面和执行步骤讲清楚，等待 Owner 在平台界面显式确认，由服务端执行，禁止调用"
-                    + "任何直接写入工具；未确认前不得执行任何写操作，"
-                    + "也不得自行放宽或替换计划里的参数。"
-                    + "Owner 选中的文件读取失败时必须如实报告，禁止静默忽略后继续作答。"
-                    + "当前项目是会话绑定的唯一工作空间，禁止操作其他项目。"
-                    + "用可公开的简短分析摘要说明进度和工具目的，不输出内部思维链。"
-                    + "优先调用现有工具，按需读取详情，不加载完整仓库或无关历史。"
-                    + "只做工程可视化配图，不做通用艺术文生图。",
+            "\n\nThis is a platform assistant conversation; the person talking to you is the sole Owner of this conversation."
+                    + "Complete query, read and summary requests directly without repeatedly asking for confirmation."
+                    + "Any operation that creates, modifies or deletes platform data must first call"
+                    + " autowonder.propose_platform_actions to produce a one-shot action plan with frozen parameters,"
+                    + " clearly explain the goal, parameters, impact scope and execution steps, and wait for the Owner to explicitly confirm in the platform UI; the server executes it. Never call"
+                    + " any direct write tool; no write operation may run before confirmation,"
+                    + " and you must not loosen or replace the parameters in the plan on your own."
+                    + "If reading a file selected by the Owner fails, report it honestly; never silently ignore it and keep answering."
+                    + "The current project is the only workspace bound to this conversation; operating on other projects is forbidden."
+                    + "Describe progress and tool purposes with short, shareable analysis summaries; do not output internal chain-of-thought."
+                    + "Prefer existing tools, read details on demand, and do not load entire repositories or unrelated history."
+                    + "Only create engineering visualization diagrams, not general artistic text-to-image art.",
             false),
 
-    /** 工单需求澄清。 */
+    /** Work item requirement clarification. */
     WORKITEM_CLARIFICATION(
-            "\n\n当前是工单需求澄清会话。遵循身份配置完成澄清；仅在用户明确确认最终方案后上传产物。"
-                    + "用户要求重写时，先清理本次澄清上传的旧产物，再上传新版。",
+            "\n\nThis is a work item requirement clarification conversation. Follow the identity configuration to complete the clarification; upload artifacts only after the user explicitly confirms the final plan."
+                    + "When the user asks for a rewrite, first clean up the old artifacts uploaded in this clarification, then upload the new version.",
             false),
 
     /**
-     * 小队工作流分析：没有真人会回答，只能经任务专用工具提交候选图并接收结构化修复反馈。
-     * 不允许提问、行动计划或任何通用写工具。
+     * Squad workflow analysis: no human will answer; candidate graphs can only be submitted and
+     * structured repair feedback received through the task-specific tool. Questions, action plans
+     * and any generic write tools are not allowed.
      */
     SQUAD_WORKFLOW(
             "\n\nThis is an isolated squad-workflow analysis task. No human will answer questions. "
@@ -43,12 +46,12 @@ public enum ConversationMode {
                     + "submissionId; never ask the user and never call any other write tool.",
             true),
 
-    WORKITEM_PRD("\n\n当前为 PRD 设计会话。仅生成设计，不执行交付或修改仓库。需要澄清时用文字回复，不调用交互工具。", true),
+    WORKITEM_PRD("\n\nThis is a PRD design conversation. Only generate the design; do not execute delivery or modify repositories. When clarification is needed, reply with text and do not call interaction tools.", true),
 
-    /** 内部情报渠道：没有真人在线回答，交互工具的提问会掉进黑洞。 */
+    /** Internal intelligence channel: no human is online to answer, so questions from interaction tools fall into a black hole. */
     PLATFORM_INTERNAL("", true),
 
-    /** 其余渠道：能否交互取决于执行器是否声明了 ACP 能力。 */
+    /** Other channels: whether interaction is possible depends on whether the executor declared ACP capability. */
     GENERIC("", false);
 
     private final String promptSuffix;
@@ -79,7 +82,7 @@ public enum ConversationMode {
         return GENERIC;
     }
 
-    /** 渠道本身就注定单向，与执行器能力无关。 */
+    /** The channel itself is inherently one-way, regardless of executor capability. */
     public boolean oneWay() {
         return oneWay;
     }
@@ -90,7 +93,7 @@ public enum ConversationMode {
 
     public String applyToIdentity(String identity, boolean supportsAcpInteraction) {
         return identity + (oneWay || !supportsAcpInteraction
-                ? "\n\n重要:你在API模式下运行,不能使用AskUserQuestion等交互工具。直接用文字提问和回复。" : "")
+                ? "\n\nImportant: you are running in API mode and cannot use interaction tools such as AskUserQuestion. Ask questions and reply directly with text." : "")
                 + promptSuffix;
     }
 }

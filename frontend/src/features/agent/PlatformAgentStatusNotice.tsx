@@ -3,8 +3,8 @@ import { NoticeTip } from '@/shared/ui/NoticeTip';
 import { platformAgentIssue, usePlatformAgentStatus } from './usePlatformAgentStatus';
 
 /**
- * 执行器页的页内提示：只在能修复它的页面出现。
- * 其它入口用 Chief 角标承载同一状态，不再全站常驻横条。
+ * In-page notice on the executor page: it only appears on the page where the issue can be fixed.
+ * Other entry points carry the same status via the Chief badge; no more site-wide persistent banner.
  */
 export function PlatformAgentStatusNotice() {
   const { t } = useTranslation('shell');

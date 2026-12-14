@@ -5,22 +5,22 @@ import { ScheduledExecutionBadge } from './ScheduledExecutionBadge';
 describe('ScheduledExecutionBadge', () => {
   it('renders the scheduled icon with time tooltip when scheduledStartAt is set', () => {
     render(<ScheduledExecutionBadge scheduledStartAt="2026-09-01T02:00:00Z" />);
-    expect(screen.getByLabelText('定时执行')).toBeInTheDocument();
+    expect(screen.getByLabelText('Scheduled execution')).toBeInTheDocument();
   });
 
   it('keeps the badge after the scheduled start fired, showing the trigger time', () => {
     render(<ScheduledExecutionBadge scheduledStartTriggeredAt="2026-08-26T10:00:00Z" />);
-    expect(screen.getByLabelText('定时执行已触发')).toBeInTheDocument();
+    expect(screen.getByLabelText('Scheduled execution triggered')).toBeInTheDocument();
   });
 
   it('marks 7×24 scheduled-task derived workitems with the run trigger time', () => {
     render(
       <ScheduledExecutionBadge
-        origin={{ type: 'SCHEDULED_TASK_RUN', id: 9, scheduledTaskId: 77, scheduledTaskName: '每日巡检' }}
+        origin={{ type: 'SCHEDULED_TASK_RUN', id: 9, scheduledTaskId: 77, scheduledTaskName: 'Daily inspection' }}
         gmtCreate="2026-08-26T02:00:00Z"
       />,
     );
-    expect(screen.getByLabelText('定时任务执行')).toBeInTheDocument();
+    expect(screen.getByLabelText('Scheduled task execution')).toBeInTheDocument();
   });
 
   it('prefers the pending planned start over triggered/derived states', () => {
@@ -32,9 +32,9 @@ describe('ScheduledExecutionBadge', () => {
         gmtCreate="2026-08-26T02:00:00Z"
       />,
     );
-    expect(screen.getByLabelText('定时执行')).toBeInTheDocument();
-    expect(screen.queryByLabelText('定时执行已触发')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('定时任务执行')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Scheduled execution')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Scheduled execution triggered')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Scheduled task execution')).not.toBeInTheDocument();
   });
 
   it('renders nothing when scheduledStartAt is absent', () => {

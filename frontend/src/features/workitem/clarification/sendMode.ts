@@ -1,10 +1,10 @@
 import { i18n } from '@/shared/i18n';
 /**
- * 需求澄清面板的发送方式偏好。
+ * Send-mode preference for the requirement clarification panel.
  *
- * 默认 Shift+回车发送（与主流 IM 一致），选择持久化到用户级 `user_setting`，
- * 跨会话、跨设备生效，所以这里不做任何 localStorage 兜底：本地记忆会造成
- * 「这台机器按 A 发送、那台按 B 发送」的分叉。
+ * Default is Shift+Enter to send (consistent with mainstream IM); the choice persists to the user-level `user_setting`,
+ * effective across conversations and devices, so there is no localStorage fallback here: local memory would cause
+ * a "this machine sends with A, that machine sends with B" divergence.
  */
 import { userSettingQueryKey } from '@/features/profile/userSettingApi';
 
@@ -28,8 +28,8 @@ export const SEND_MODE_OPTIONS = [
 ];
 
 /**
- * value_json 是任意 JSON，可能是 null（从未设置）、可能是后续版本写的别的形状。
- * 任何无法识别的值都回落默认，而不是让 undefined 决定按下回车时到底发不发送。
+ * value_json is arbitrary JSON: it may be null (never set) or a different shape written by a later version.
+ * Any unrecognized value falls back to the default, rather than letting undefined decide whether pressing Enter actually sends.
  */
 export function parseSendMode(valueJson: string | null | undefined): SendMode {
   if (valueJson == null) return DEFAULT_SEND_MODE;

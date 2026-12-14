@@ -12,7 +12,7 @@ export interface TagDraft {
   error: TagDraftError;
 }
 
-/** 与后端一致的标签规范化：trim、去空、去重（保留首次出现的顺序），再校验单个长度与总数。 */
+/** Tag normalization consistent with the backend: trim, drop empties, dedupe (keeping first-occurrence order), then validate individual length and total count. */
 export function normalizeTagDraft(rawTags: string[]): TagDraft {
   const tags: string[] = [];
   const seen = new Set<string>();
@@ -33,7 +33,7 @@ export function normalizeTagDraft(rawTags: string[]): TagDraft {
 
 interface WorkitemTagsEditorProps {
   initialTags: string[];
-  /** 当前工作空间已使用过的标签，作为输入联想。 */
+  /** Tags already used in the current workspace, offered as input suggestions. */
   options?: string[];
   saving?: boolean;
   onSave: (tags: string[]) => Promise<unknown> | unknown;
@@ -77,7 +77,7 @@ export function WorkitemTagsEditor({
     try {
       await onSave(tags);
     } catch (failure) {
-      // 保存失败时保留草稿，用户修正后可以直接重试。
+      // On save failure keep the draft so the user can fix it and retry directly.
       message.error((failure as Error)?.message || t('tags.saveFailed'));
     } finally {
       setSubmitting(false);

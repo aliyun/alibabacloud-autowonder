@@ -66,9 +66,9 @@ class DispatchQueryServiceTest {
                 .thenReturn(List.of(row(1L, 10L, 20L, 30L, 40L)));
         when(dispatchDao.countByTenant(eq(TENANT), any(), any(), any(), any())).thenReturn(128L);
 
-        WorkitemDO w = new WorkitemDO(); w.setId(10L); w.setTitle("登录页重构");
+        WorkitemDO w = new WorkitemDO(); w.setId(10L); w.setTitle("Login page refactor");
         when(workitemDao.listByIds(eq(TENANT), anyCollection())).thenReturn(List.of(w));
-        AgentDO a = new AgentDO(); a.setId(20L); a.setName("前端开发");
+        AgentDO a = new AgentDO(); a.setId(20L); a.setName("Frontend development");
         when(agentDao.listByIds(eq(TENANT), anyCollection())).thenReturn(List.of(a));
         AgentVersionDO v = new AgentVersionDO(); v.setId(30L); v.setVersionNo(7);
         when(agentVersionDao.listByIds(eq(TENANT), anyCollection())).thenReturn(List.of(v));
@@ -83,8 +83,8 @@ class DispatchQueryServiceTest {
         assertEquals(1, page.getList().size());
         DispatchVO vo = page.getList().get(0);
         assertEquals(ExecutionSourceType.WORKITEM.name(), vo.getSourceType());
-        assertEquals("登录页重构", vo.getWorkitemTitle());
-        assertEquals("前端开发", vo.getAgentName());
+        assertEquals("Login page refactor", vo.getWorkitemTitle());
+        assertEquals("Frontend development", vo.getAgentName());
         assertEquals(7, vo.getAgentVersionNo());
         assertEquals("dev-01", vo.getExecutorName());
 

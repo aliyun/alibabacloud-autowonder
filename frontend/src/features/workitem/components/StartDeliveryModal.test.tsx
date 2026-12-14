@@ -40,8 +40,8 @@ describe('StartDeliveryModal', () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     const close = vi.fn();
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><StartDeliveryModal open workitemId={10000} onClose={close} /></QueryClientProvider>);
-    await userEvent.click(screen.getByRole('button', { name: /启\s*动\s*交\s*付/ }));
-    expect(await screen.findByText('请选择小队')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Start delivery' }));
+    expect(await screen.findByText('Choose a squad.')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(mutateAsync).not.toHaveBeenCalled(); expect(close).not.toHaveBeenCalled();
   });
@@ -58,7 +58,7 @@ describe('StartDeliveryModal', () => {
           code: '0',
           message: '',
           traceId: null,
-          data: { list: [{ id: 1, name: '交付小队', description: '', memberCount: 2, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
+          data: { list: [{ id: 1, name: 'Delivery squad', description: '', memberCount: 2, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
         });
       }),
       http.get('/api/agents', ({ request }) => {
@@ -69,9 +69,9 @@ describe('StartDeliveryModal', () => {
 
     renderModal();
 
-    expect(screen.queryByLabelText('SDLC 流程')).not.toBeInTheDocument();
-    expect(await screen.findByLabelText('小队')).toBeInTheDocument();
-    expect(screen.getByLabelText('首步执行 Agent')).toBeInTheDocument();
+    expect(screen.queryByLabelText('SDLC workflows')).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Squad')).toBeInTheDocument();
+    expect(screen.getByLabelText('Agent for the first step')).toBeInTheDocument();
     await waitFor(() => expect(squadsRequested).toBe(true));
     expect(requestedAgentUrls.some((url) => url.includes('status=ONLINE'))).toBe(false);
   });
@@ -85,7 +85,7 @@ describe('StartDeliveryModal', () => {
           code: '0',
           message: '',
           traceId: null,
-          data: { list: [{ id: 1, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
+          data: { list: [{ id: 1, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
         }),
       ),
       http.get('/api/squads/:squadId/members', () =>
@@ -100,7 +100,7 @@ describe('StartDeliveryModal', () => {
     );
 
     renderModal(false, '10000');
-    expect(await screen.findByText('交付小队')).toBeInTheDocument();
+    expect(await screen.findByText('Delivery squad')).toBeInTheDocument();
   });
 
   it('does not prefill when reassigning an existing delivery', async () => {
@@ -112,7 +112,7 @@ describe('StartDeliveryModal', () => {
           code: '0',
           message: '',
           traceId: null,
-          data: { list: [{ id: 1, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
+          data: { list: [{ id: 1, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
         }),
       ),
       http.get('/api/squads/:squadId/members', () =>
@@ -129,8 +129,8 @@ describe('StartDeliveryModal', () => {
     renderModal(true, '10000');
     // Wait for squads to finish loading; no squad label should appear because
     // the re-assign flow skips the clarification prefill.
-    await waitFor(() => expect(screen.getByLabelText('小队')).toBeInTheDocument());
-    expect(screen.queryByText('交付小队')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Squad')).toBeInTheDocument());
+    expect(screen.queryByText('Delivery squad')).not.toBeInTheDocument();
   });
 
   it('exposes an optional scheduled start time picker', async () => {
@@ -141,23 +141,23 @@ describe('StartDeliveryModal', () => {
           code: '0',
           message: '',
           traceId: null,
-          data: { list: [{ id: 1, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
+          data: { list: [{ id: 1, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
         }),
       ),
     );
 
     renderModal();
 
-    const field = await screen.findByLabelText('计划执行时间（可选）');
+    const field = await screen.findByLabelText('Scheduled start time (optional)');
     expect(field).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('留空则立即执行')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Leave empty to execute now')).toBeInTheDocument();
   });
 
   const squadHandlers = [
     http.get('/api/squads', () =>
       HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
-        data: { list: [{ id: 1, name: 'AW交付组', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
+        data: { list: [{ id: 1, name: 'AW delivery group', description: '', memberCount: 1, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
       }),
     ),
     http.get('/api/squads/:squadId/members', () =>
@@ -169,9 +169,9 @@ describe('StartDeliveryModal', () => {
   ];
 
   async function pickSquadAndAgent() {
-    await userEvent.click(screen.getByLabelText('小队'));
-    await userEvent.click(await screen.findByText('AW交付组'));
-    await userEvent.click(await screen.findByLabelText('首步执行 Agent'));
+    await userEvent.click(screen.getByLabelText('Squad'));
+    await userEvent.click(await screen.findByText('AW delivery group'));
+    await userEvent.click(await screen.findByLabelText('Agent for the first step'));
     await userEvent.click(await screen.findByText('Agent-77 (AW_FS_DEV)'));
   }
 
@@ -191,21 +191,21 @@ describe('StartDeliveryModal', () => {
     );
     await pickSquadAndAgent();
 
-    await userEvent.click(screen.getByRole('button', { name: /启\s*动\s*交\s*付/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start delivery' }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({ assigneeRef: 77, squadId: 1, scheduledStartAt: undefined }),
       );
     });
-    expect(success).toHaveBeenCalledWith('已启动交付');
+    expect(success).toHaveBeenCalledWith('Delivery started.');
     expect(onClose).toHaveBeenCalled();
     success.mockRestore();
   });
 
   it('surfaces the backend error message when assignment fails', async () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
-    mutateAsync.mockRejectedValue(new ApiError('10001', '参数不合法', 'trace'));
+    mutateAsync.mockRejectedValue(new ApiError('10001', 'Invalid parameter', 'trace'));
     const error = vi.spyOn(message, 'error').mockImplementation(
       () => undefined as unknown as ReturnType<typeof message.error>,
     );
@@ -219,9 +219,9 @@ describe('StartDeliveryModal', () => {
     );
     await pickSquadAndAgent();
 
-    await userEvent.click(screen.getByRole('button', { name: /启\s*动\s*交\s*付/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start delivery' }));
 
-    await waitFor(() => expect(error).toHaveBeenCalledWith('参数不合法'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Invalid parameter'));
     expect(onClose).not.toHaveBeenCalled();
     error.mockRestore();
   });
@@ -242,9 +242,9 @@ describe('StartDeliveryModal', () => {
     );
     await pickSquadAndAgent();
 
-    await userEvent.click(screen.getByRole('button', { name: /启\s*动\s*交\s*付/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start delivery' }));
 
-    await waitFor(() => expect(error).toHaveBeenCalledWith('启动交付失败，请稍后重试'));
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Could not start delivery. Please try again later.'));
     expect(onClose).not.toHaveBeenCalled();
     error.mockRestore();
   });
@@ -255,7 +255,7 @@ describe('StartDeliveryModal', () => {
       http.get('/api/squads', () =>
         HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { list: [{ id: 1, name: 'AW交付组', description: '', memberCount: 2, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
+          data: { list: [{ id: 1, name: 'AW delivery group', description: '', memberCount: 2, gmtCreate: '' }], total: 1, pageNum: 1, pageSize: 100 },
         }),
       ),
       http.get('/api/squads/:squadId/members', () =>
@@ -271,9 +271,9 @@ describe('StartDeliveryModal', () => {
 
     renderModal();
 
-    await userEvent.click(await screen.findByLabelText('小队'));
-    await userEvent.click(await screen.findByText('AW交付组'));
-    await userEvent.click(await screen.findByLabelText('首步执行 Agent'));
+    await userEvent.click(await screen.findByLabelText('Squad'));
+    await userEvent.click(await screen.findByText('AW delivery group'));
+    await userEvent.click(await screen.findByLabelText('Agent for the first step'));
     expect(await screen.findByText('Agent-77 (AW_FS_DEV)')).toBeInTheDocument();
     expect(screen.queryByText(/Chief of Staff/)).not.toBeInTheDocument();
   });
@@ -292,7 +292,7 @@ describe('StartDeliveryModal', () => {
     );
     await pickSquadAndAgent();
 
-    await userEvent.click(screen.getByRole('button', { name: /重\s*新\s*指\s*派/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reassign' }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith(
@@ -304,7 +304,7 @@ describe('StartDeliveryModal', () => {
         }),
       );
     });
-    expect(success).toHaveBeenCalledWith('已重新指派，正在重启交付');
+    expect(success).toHaveBeenCalledWith('Reassigned. Restarting delivery.');
     success.mockRestore();
   });
 
@@ -325,18 +325,18 @@ describe('StartDeliveryModal', () => {
     const tomorrow = new Date(Date.now() + 86_400_000);
     const pad = (n: number) => String(n).padStart(2, '0');
     const planned = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())} 23:59:00`;
-    const dateInput = screen.getByPlaceholderText('留空则立即执行');
+    const dateInput = screen.getByPlaceholderText('Leave empty to execute now');
     await userEvent.type(dateInput, planned);
     await userEvent.keyboard('{Enter}');
 
-    await userEvent.click(screen.getByRole('button', { name: /重\s*新\s*指\s*派/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reassign' }));
 
     await waitFor(() => {
       expect(mutateAsync).toHaveBeenCalledWith(
         expect.objectContaining({ scheduledStartAt: expect.any(String) }),
       );
     });
-    expect(success).toHaveBeenCalledWith('已重新指派，将在计划时间重启交付');
+    expect(success).toHaveBeenCalledWith('Reassigned. Delivery will restart at the scheduled time.');
     success.mockRestore();
   });
 
@@ -353,7 +353,7 @@ describe('StartDeliveryModal', () => {
         </QueryClientProvider>,
       );
       await pickSquadAndAgent();
-      await userEvent.click(screen.getByRole('button', { name: /重\s*新\s*指\s*派/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Reassign' }));
       await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(session + 1));
       tokens.push(mutateAsync.mock.calls[session][0].restartToken);
       view.unmount();

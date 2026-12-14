@@ -1,9 +1,9 @@
 /**
- * 工单列表视图（看板/表格）偏好的浏览器记忆。
+ * Browser memory of the work item list view (kanban/table) preference.
  *
- * 与归属筛选偏好（scope）一致：切换时立即写入 localStorage，
- * 无记录、记录无效或存储不可用时回退默认看板视图。
- * 偏好只在当前浏览器、当前站点内生效，不进入路由或服务端状态。
+ * Same as the ownership filter preference (scope): written to localStorage immediately on toggle;
+ * falls back to the default kanban view when there is no record, the record is invalid, or storage is unavailable.
+ * The preference only applies within the current browser and site; it never enters routing or server-side state.
  */
 
 export type WorkitemViewMode = 'kanban' | 'table';
@@ -18,7 +18,7 @@ export function readWorkitemViewPreference(): WorkitemViewMode {
       return stored;
     }
   } catch {
-    // localStorage 不可用（隐私模式/被禁用）时静默回退默认视图
+    // Silently fall back to the default view when localStorage is unavailable (private mode/disabled)
   }
   return DEFAULT_VIEW;
 }
@@ -27,6 +27,6 @@ export function writeWorkitemViewPreference(mode: WorkitemViewMode): void {
   try {
     window.localStorage.setItem(VIEW_STORAGE_KEY, mode);
   } catch {
-    // 存储不可用时不影响切换本身，仅放弃记忆
+    // When storage is unavailable the toggle itself still works; only the memory is dropped
   }
 }

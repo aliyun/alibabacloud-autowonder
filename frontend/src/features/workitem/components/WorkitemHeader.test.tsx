@@ -5,13 +5,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WorkitemHeader } from './WorkitemHeader';
 
 function renderHeader(props: Partial<React.ComponentProps<typeof WorkitemHeader>> = {}) {
-  // 分享按钮内部走 useQuery 取平台品牌，头部因此必须在 QueryClient 里渲染；
-  // 每次新建 client，避免多个用例共用缓存互相污染。
+  // The share button internally uses useQuery to fetch platform branding, so the header must be rendered inside a QueryClient;
+  // create a fresh client each time to keep test cases from polluting each other through a shared cache.
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <WorkitemHeader title="工单标题" {...props} />
+        <WorkitemHeader title="Work item title" {...props} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -19,7 +19,7 @@ function renderHeader(props: Partial<React.ComponentProps<typeof WorkitemHeader>
 
 describe('WorkitemHeader', () => {
   it('shows the full long title in a tooltip on hover', async () => {
-    const title = '这是一个需要自动省略的超长工单标题'.repeat(20);
+    const title = 'This is an extra-long work item title that needs automatic ellipsis'.repeat(20);
     renderHeader({ title });
 
     fireEvent.mouseEnter(screen.getByRole('heading', { name: title }));
@@ -30,11 +30,11 @@ describe('WorkitemHeader', () => {
   it('renders the title and back button', () => {
     renderHeader();
 
-    expect(screen.getByRole('heading', { name: '工单标题' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '返回工单列表' })).toBeInTheDocument();
-    expect(screen.queryByText('交付任务')).not.toBeInTheDocument();
-    expect(screen.queryByText('开发中')).not.toBeInTheDocument();
-    expect(screen.queryByText('需求')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Work item title' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to work items' })).toBeInTheDocument();
+    expect(screen.queryByText('Delivery task')).not.toBeInTheDocument();
+    expect(screen.queryByText('In Development')).not.toBeInTheDocument();
+    expect(screen.queryByText('Requirement')).not.toBeInTheDocument();
   });
 
   it('keeps credits out of the title tools', () => {
@@ -47,13 +47,13 @@ describe('WorkitemHeader', () => {
     renderHeader({ workitemId: 54843 });
 
     expect(screen.getByTestId('workitem-share-button')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '分享' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
   });
 
   it('renders no share entry without a workitem id to link to', () => {
     renderHeader();
 
     expect(screen.queryByTestId('workitem-share-button')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '分享' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Share' })).not.toBeInTheDocument();
   });
 });

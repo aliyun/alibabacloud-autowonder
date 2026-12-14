@@ -11,7 +11,7 @@ import WorkstationWall from './realtime/WorkstationWall';
 import { SlowTailTable } from './components/SlowTailTable';
 import type { RecentTask } from './realtime/api';
 
-const running = { dispatchId: 1, agentId: 2, agentName: '<b>数字员工</b>', workitemId: 3, workitemTitle: '<strong>工单</strong>', stepName: '<em>阶段</em>', runningMinutes: 1 };
+const running = { dispatchId: 1, agentId: 2, agentName: '<b>Agent</b>', workitemId: 3, workitemTitle: '<strong>Work item</strong>', stepName: '<em>Stage</em>', runningMinutes: 1 };
 const finishedAt = '2026-09-25T12:30:00Z';
 beforeEach(async () => { await i18n.changeLanguage('zh-CN'); });
 afterEach(async () => { cleanup(); await i18n.changeLanguage('zh-CN'); });
@@ -26,9 +26,9 @@ it('updates each cached routed long-duration consumer while retaining expanded t
   const recent: RecentTask[] = [{ dispatchId: 4, agentName: running.agentName, workitemTitle: running.workitemTitle, status: 'SUCCEEDED', durationMinutes: 2, finishedAt },
     { dispatchId: 5, agentName: null, workitemTitle: null, status: 'toString' as RecentTask['status'], durationMinutes: 1, finishedAt: 'invalid-date' }];
   const { container } = routed(<><ActivityFeed running={[running]} recent={recent} /><WorkstationWall workstations={[{ agentId: 2, name: running.agentName!, avatarUrl: null, runningTasks: 1, busy: true }]} /></>);
-  const station = screen.getByRole('button', { name: /数字员工/ });
+  const station = screen.getByRole('button', { name: /Agent/ });
   await userEvent.click(station);
-  expect(await screen.findByText(/<em>阶段<\/em>/)).toBeInTheDocument();
+  expect(await screen.findByText(/<em>Stage<\/em>/)).toBeInTheDocument();
   await act(async () => { await i18n.changeLanguage('en-US'); });
   expect(screen.getByText('Live activity')).toBeInTheDocument();
   expect(screen.getByText('Agent workstations')).toBeInTheDocument();
@@ -44,7 +44,7 @@ it('updates each cached routed long-duration consumer while retaining expanded t
   expect(container.querySelector('time[datetime="invalid-date"]')).toHaveTextContent('—');
   await act(async () => { await i18n.changeLanguage('zh-CN'); });
   expect(station).toHaveAttribute('aria-expanded', 'true');
-  expect(screen.getByText('实时活动流')).toBeInTheDocument();
+  expect(screen.getByText('Live activity')).toBeInTheDocument();
   expect(requests).toBe(1);
 });
 
@@ -54,10 +54,10 @@ it('switches a cached slow-tail table in place without rewriting data, paginatin
   server.use(http.get('/api/insights/human-agent-participation/slowest', ({ request }) => {
     requests++;
     lastUrl = request.url;
-    return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: { items: [{ workitemId: 9, title: '<b>报告</b>', completedAt: finishedAt, totalDurationSeconds: 3600, humanDurationSeconds: 1800, agentDurationSeconds: 1800 }] } });
+    return HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: { items: [{ workitemId: 9, title: '<b>Report</b>', completedAt: finishedAt, totalDurationSeconds: 3600, humanDurationSeconds: 1800, agentDurationSeconds: 1800 }] } });
   }));
   routed(<SlowTailTable startDate="2026-09-01" endDate="2026-09-25" workType="ALL" />);
-  expect(await screen.findByText('<b>报告</b>')).toBeInTheDocument();
+  expect(await screen.findByText('<b>Report</b>')).toBeInTheDocument();
   expect(lastUrl).toContain('start_date=2026-09-01');
   expect(lastUrl).not.toContain('work_type');
   expect(lastUrl).not.toContain('page');
@@ -67,6 +67,6 @@ it('switches a cached slow-tail table in place without rewriting data, paginatin
   expect(screen.getByRole('table')).toBe(table);
   expect(within(table).getByRole('columnheader', { name: 'Responsibility' })).toBeInTheDocument();
   expect(within(table).getByText('1h')).toBeInTheDocument();
-  expect(within(table).getByText('<b>报告</b>')).toBeInTheDocument();
+  expect(within(table).getByText('<b>Report</b>')).toBeInTheDocument();
   expect(requests).toBe(1);
 });

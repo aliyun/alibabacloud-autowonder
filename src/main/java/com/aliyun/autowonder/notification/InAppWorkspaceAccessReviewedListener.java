@@ -35,15 +35,14 @@ public class InAppWorkspaceAccessReviewedListener {
             notifyEvent.setTenantId(event.tenantId());
             notifyEvent.setType(TYPE);
             if (approved) {
-                notifyEvent.setTitle("权限申请已通过");
-                notifyEvent.setContent("你加入「" + workspace + "」的申请已通过，分配角色："
-                        + WorkspaceAccessNotifyText.accessLevelLabel(event.requestedLevel())
-                        + "，审批人：" + reviewer);
+                notifyEvent.setTitle("Workspace access request approved");
+                notifyEvent.setContent("Your request to join workspace “" + workspace + "” was approved by " + reviewer
+                        + ", assigning you the " + WorkspaceAccessNotifyText.accessLevelLabel(event.requestedLevel()) + " role.");
             } else {
                 String reason = WorkspaceAccessNotifyText.safe(event.rejectReason()).trim();
-                notifyEvent.setTitle("权限申请被拒绝");
-                notifyEvent.setContent("你加入「" + workspace + "」的申请被拒绝，审批人：" + reviewer
-                        + (reason.isEmpty() ? "" : "，原因：" + reason));
+                notifyEvent.setTitle("Workspace access request rejected");
+                notifyEvent.setContent("Your request to join workspace “" + workspace + "” was rejected by " + reviewer
+                        + (reason.isEmpty() ? "." : ". Reason: " + reason));
             }
             notifyEvent.setTitleKey(approved ? "notification.access.approved.title" : "notification.access.rejected.title");
             String reason = WorkspaceAccessNotifyText.safe(event.rejectReason()).trim();

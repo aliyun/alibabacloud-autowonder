@@ -340,15 +340,15 @@ public class ImNotificationWorker implements DisposableBean {
         if (ImNotificationTask.TYPE_APPROVAL_REQUIRED.equals(notificationType)
                 || ImNotificationTask.TYPE_INPUT_REQUIRED.equals(notificationType)) return task.workitemTitle();
         if (ImNotificationTask.TYPE_COMMENT_MENTION.equals(notificationType)) {
-            return SystemMessages.render("im.push.comment", null, "工单评论提醒", task.deliveryLocale());
+            return SystemMessages.render("im.push.comment", null, "Work item comment reminder", task.deliveryLocale());
         }
         if (ImNotificationTask.TYPE_WORKSPACE_ACCESS_REQUEST.equals(notificationType)) {
-            return SystemMessages.render("im.push.access_request", null, "权限申请通知", task.deliveryLocale());
+            return SystemMessages.render("im.push.access_request", null, "Access request notification", task.deliveryLocale());
         }
         if (ImNotificationTask.TYPE_WORKSPACE_ACCESS_REVIEWED.equals(notificationType)) {
-            return SystemMessages.render("im.push.access_review", null, "权限申请审批结果", task.deliveryLocale());
+            return SystemMessages.render("im.push.access_review", null, "Access request review result", task.deliveryLocale());
         }
-        return SystemMessages.render("im.push.assigned", null, "工单指派通知",
+        return SystemMessages.render("im.push.assigned", null, "Work item assignment notification",
                 task == null ? java.util.Locale.CHINA : task.deliveryLocale());
     }
 

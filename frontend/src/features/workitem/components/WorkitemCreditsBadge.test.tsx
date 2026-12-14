@@ -44,7 +44,7 @@ describe('WorkitemCreditsBadge', () => {
     expect(breakdown.textContent).toContain('DEV run-1: 20 credits');
     expect(breakdown.textContent).toContain('CR run-1: 20 credits');
     expect(breakdown.textContent).toContain('DEV run-2: 30 credits');
-    expect(breakdown.textContent).toContain('总计: 70.00 Credits');
+    expect(breakdown.textContent).toContain('Total: 70.00 Credits');
   });
 
   it('orders runs numerically across agents and keeps ties and unnumbered runs stable', async () => {
@@ -85,8 +85,8 @@ describe('WorkitemCreditsBadge', () => {
 
     const breakdown = await openBreakdown();
 
-    expect(breakdown.textContent).toContain('DEV 第 2 次执行: 12.5 credits');
-    expect(breakdown.textContent).toContain('总计: 12.50 Credits');
+    expect(breakdown.textContent).toContain('DEV run-2: 12.5 credits');
+    expect(breakdown.textContent).toContain('Total: 12.50 Credits');
   });
 
   it('falls back to the agent id, then to unknown, when no name is available', async () => {
@@ -104,8 +104,8 @@ describe('WorkitemCreditsBadge', () => {
 
     const breakdown = await openBreakdown();
 
-    expect(breakdown.textContent).toContain('agent-77 第 1 次执行: 3 credits');
-    expect(breakdown.textContent).toContain('未知 第 2 次执行: 2 credits');
+    expect(breakdown.textContent).toContain('agent-77 run-1: 3 credits');
+    expect(breakdown.textContent).toContain('Unknown run-2: 2 credits');
   });
 
   it('skips runs without positive credits but keeps the total', async () => {
@@ -127,7 +127,7 @@ describe('WorkitemCreditsBadge', () => {
     expect(breakdown.textContent).not.toContain('DEV run-1');
     expect(breakdown.textContent).not.toContain('DEV run-2');
     expect(breakdown.textContent).toContain('DEV run-3: 8 credits');
-    expect(breakdown.textContent).toContain('总计: 8.00 Credits');
+    expect(breakdown.textContent).toContain('Total: 8.00 Credits');
   });
 
   it('shows the total even when the run breakdown is missing', async () => {
@@ -135,7 +135,7 @@ describe('WorkitemCreditsBadge', () => {
 
     const breakdown = await openBreakdown();
 
-    expect(breakdown.textContent).toContain('总计: 3.14 Credits');
+    expect(breakdown.textContent).toContain('Total: 3.14 Credits');
   });
 
   it('renders nothing when usage is missing, empty or zero', () => {
@@ -163,9 +163,9 @@ describe('WorkitemCreditsBadge', () => {
     const breakdown = await openBreakdown();
     const rows = Array.from(breakdown.children).map(row => row.textContent);
 
-    expect(rows[0]).toBe('DEV 第 1 次执行: 10 credits');
-    expect(rows[1]).toBe('CR · 需求澄清: 20 credits');
-    expect(rows[2]).toBe('总计: 30.00 Credits');
+    expect(rows[0]).toBe('DEV run-1: 10 credits');
+    expect(rows[1]).toBe('CR · Requirement clarification: 20 credits');
+    expect(rows[2]).toBe('Total: 30.00 Credits');
   });
 
   it('shows a clarification-only workitem badge whose total equals the clarification credits', async () => {
@@ -177,8 +177,8 @@ describe('WorkitemCreditsBadge', () => {
 
     expect(screen.getByTestId('workitem-credits-badge')).toHaveTextContent('7.50 Credits');
     const breakdown = await openBreakdown();
-    expect(breakdown).toHaveTextContent('CR · 需求澄清: 7.5 credits');
-    expect(breakdown).toHaveTextContent('总计: 7.50 Credits');
+    expect(breakdown).toHaveTextContent('CR · Requirement clarification: 7.5 credits');
+    expect(breakdown).toHaveTextContent('Total: 7.50 Credits');
   });
 
   it('falls back to the agent id for clarification rows and translates the label', async () => {
@@ -189,7 +189,7 @@ describe('WorkitemCreditsBadge', () => {
     );
 
     const breakdown = await openBreakdown();
-    expect(breakdown).toHaveTextContent('agent-77 · 需求澄清: 3 credits');
+    expect(breakdown).toHaveTextContent('agent-77 · Requirement clarification: 3 credits');
 
     await act(async () => { await i18n.changeLanguage('en-US'); });
     expect(screen.getByTestId('workitem-credits-breakdown')).toBe(breakdown);
@@ -209,8 +209,8 @@ it('renders new owned run labels reactively while retaining raw and unknown labe
  ];
  const { container } = render(<WorkitemCreditsBadge usage={{ credits: 5, runs }} />);
  const badge = screen.getByTestId('workitem-credits-badge'); const popup = await openBreakdown();
- expect(popup).toHaveTextContent('<b>DEV</b> 第 2 次执行:');
- expect(popup).toHaveTextContent('agent-77 第 1 次执行:'); expect(popup).toHaveTextContent('未知 第 1 次执行:');
+ expect(popup).toHaveTextContent('<b>DEV</b> run-2:');
+ expect(popup).toHaveTextContent('agent-77 run-1:'); expect(popup).toHaveTextContent('Unknown run-1:');
  expect(popup).toHaveTextContent('<b>DEV</b> run-2:'); expect(popup).toHaveTextContent('unknown run-1:');
  expect(popup.querySelector('b')).toBeNull(); expect(screen.queryByRole('img', { name: 'thunderbolt' })).not.toBeInTheDocument();
  expect(container.querySelector('.aw-stroke-icon')).not.toBeNull();
@@ -218,7 +218,7 @@ it('renders new owned run labels reactively while retaining raw and unknown labe
  expect(screen.getByTestId('workitem-credits-breakdown')).toBe(popup); expect(screen.getByTestId('workitem-credits-badge')).toBe(badge);
  expect(popup).toHaveTextContent('<b>DEV</b> run-2:'); expect(popup).toHaveTextContent('Unknown run-1:');
  await act(async () => { await i18n.changeLanguage('zh-CN'); });
- expect(popup).toHaveTextContent('未知 第 1 次执行:'); expect(runs[0].label).toBe('<b>DEV</b> run-2');
+ expect(popup).toHaveTextContent('Unknown run-1:'); expect(runs[0].label).toBe('<b>DEV</b> run-2');
 });
 
 it.each(['zh-CN', 'en-US'])('keeps the installed bolt decorative in %s', async locale => {
@@ -241,12 +241,12 @@ it('uses the actual cached delivery hook through zh-en-zh with no query, popup o
  function CachedCredits() { const { data } = useDeliveryProgress('100'); return <WorkitemCreditsBadge usage={data?.totalUsage} />; }
  render(<QueryClientProvider client={client}><CachedCredits /></QueryClientProvider>);
  await screen.findByTestId('workitem-credits-badge'); const popup = await openBreakdown(); const row = popup.firstElementChild;
- expect(popup).toHaveTextContent('第 1 次执行:'); expect(popup).toHaveTextContent('unknown run-1:');
+ expect(popup).toHaveTextContent('run-1:'); expect(popup).toHaveTextContent('unknown run-1:');
  const keys = client.getQueryCache().getAll().map(q => q.queryKey);
  for (const locale of ['en-US', 'zh-CN']) {
   await act(async () => { await i18n.changeLanguage(locale); });
   expect(screen.getByTestId('workitem-credits-breakdown')).toBe(popup); expect(popup.firstElementChild).toBe(row);
-  expect(popup).toHaveTextContent(locale === 'en-US' ? 'run-1:' : '第 1 次执行:');
+  expect(popup).toHaveTextContent('run-1:');
   expect(popup).not.toHaveTextContent('agent-40'); expect(popup).toHaveTextContent('unknown run-1:');
  }
  expect(requests).toBe(1); expect(client.getQueryCache().getAll().map(q => q.queryKey)).toEqual(keys);

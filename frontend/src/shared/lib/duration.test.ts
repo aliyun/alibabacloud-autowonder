@@ -4,27 +4,27 @@ import { formatDurationCompact, formatDuration, formatMinutesCompact, formatMinu
 
 describe('formatDuration', () => {
   it('formats sub-minute values as seconds', () => {
-    expect(formatDuration(0)).toBe('0秒');
-    expect(formatDuration(59)).toBe('59秒');
+    expect(formatDuration(0)).toBe('0 seconds');
+    expect(formatDuration(59)).toBe('59 seconds');
   });
 
   it('formats sub-hour values as minutes', () => {
-    expect(formatDuration(60)).toBe('1分钟');
-    expect(formatDuration(90)).toBe('2分钟');
-    expect(formatDuration(3540)).toBe('59分钟');
+    expect(formatDuration(60)).toBe('1 minutes');
+    expect(formatDuration(90)).toBe('2 minutes');
+    expect(formatDuration(3540)).toBe('59 minutes');
   });
 
-  it('rounds minutes up into hours instead of emitting 60分', () => {
-    expect(formatDuration(3599)).toBe('1小时');
-    expect(formatDuration(3570)).toBe('1小时');
-    expect(formatDuration(7199)).toBe('2小时');
+  it('rounds minutes up into hours instead of emitting 60 minutes', () => {
+    expect(formatDuration(3599)).toBe('1 hours');
+    expect(formatDuration(3570)).toBe('1 hours');
+    expect(formatDuration(7199)).toBe('2 hours');
   });
 
   it('formats multi-hour values with remainder minutes', () => {
-    expect(formatDuration(3600)).toBe('1小时');
-    expect(formatDuration(3660)).toBe('1小时1分');
-    expect(formatDuration(7260)).toBe('2小时1分');
-    expect(formatDuration(27240)).toBe('7小时34分');
+    expect(formatDuration(3600)).toBe('1 hours');
+    expect(formatDuration(3660)).toBe('1 hours 1 minutes');
+    expect(formatDuration(7260)).toBe('2 hours 1 minutes');
+    expect(formatDuration(27240)).toBe('7 hours 34 minutes');
   });
 });
 
@@ -39,7 +39,7 @@ it('uses current English singular/plural units while preserving rounding and com
   expect(formatDurationCompact(3599)).toBe('1h');
   expect(formatMinutesCompact(90)).toBe('1h 30m');
   await i18n.changeLanguage('zh-CN');
-  expect(formatDuration(3660)).toBe('1小时1分');
+  expect(formatDuration(3660)).toBe('1 hours 1 minutes');
 });
 
 describe('formatDurationCompact', () => {
@@ -67,9 +67,9 @@ describe('formatDurationCompact', () => {
 
 describe('minutes-based wrappers', () => {
   it('formatMinutes converts hours when >= 60 minutes', () => {
-    expect(formatMinutes(34)).toBe('34分钟');
-    expect(formatMinutes(60)).toBe('1小时');
-    expect(formatMinutes(90)).toBe('1小时30分');
+    expect(formatMinutes(34)).toBe('34 minutes');
+    expect(formatMinutes(60)).toBe('1 hours');
+    expect(formatMinutes(90)).toBe('1 hours 30 minutes');
   });
 
   it('formatMinutesCompact converts hours when >= 60 minutes', () => {

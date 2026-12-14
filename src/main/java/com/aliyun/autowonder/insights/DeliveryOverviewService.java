@@ -19,24 +19,28 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 交付总览：区间内新增工单（含按日趋势与分页明细）与交付吞吐（含环比），以及当前登录人的待处理工单。
+ * Delivery overview: new work items within the range (with daily trend and paged details) and delivery throughput
+ * (with period-over-period change), plus the current user's pending work items.
  * <p>
- * 新增口径与趋势、明细列表共用同一 SQL 片段：区间 [start, end) 内创建的工单，含取消工单的新建，
- * 故明细列表条数恒等于「新增工单」统计卡数值。
+ * The created scope shares the same SQL fragment with the trend and the detail list: work items created within
+ * [start, end), including newly created canceled work items, so the detail list row count always equals the
+ * "New work items" stat card value.
  * <p>
- * 完成口径与 {@code RequirementDeliveryService} 一致：当前处于 DONE 类状态节点的工单，
- * 完成时间 = 最近一次进入 DONE 类节点的状态事件时间（重开后再完成取最近一次，按 workitem 去重），
- * 不从当前状态反推历史完成时间，取消不计。上一周期为紧邻的等长区间，上期为 0 时无可比基数。
- * 按日分桶与日期边界均在 Asia/Shanghai 自然日下计算。
+ * The completion scope matches {@code RequirementDeliveryService}: work items currently at a DONE-category status node,
+ * completion time = the timestamp of the latest status event entering a DONE-category node (after reopen and
+ * re-completion, take the latest; deduplicated by workitem). Historical completion times are never inferred from the
+ * current status; cancellations do not count. The previous period is the immediately adjacent equal-length range;
+ * when the previous period is 0 there is no comparable base.
+ * Daily buckets and date boundaries are computed in Asia/Shanghai calendar days.
  */
 @Service
 public class DeliveryOverviewService {
 
-    /** 待办原因：待决策（工单处于待决策分类）。 */
+    /** Pending reason: awaiting decision (the work item is in the pending-decision category). */
     public static final String REASON_AWAITING_DECISION = "AWAITING_DECISION";
-    /** 待办原因：待处理（尚未开始处理）。 */
+    /** Pending reason: awaiting action (handling has not started yet). */
     public static final String REASON_AWAITING_HANDLING = "AWAITING_HANDLING";
-    /** 待办原因：处理中。 */
+    /** Pending reason: in progress. */
     public static final String REASON_IN_PROGRESS = "IN_PROGRESS";
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
@@ -50,7 +54,7 @@ public class DeliveryOverviewService {
         this.dao = dao;
     }
 
-    /** 区间内创建的工单取数行；名称与 mapping 的 resultType 对齐。 */
+    /** Fetch rows for work items created within the range; names align with the mapping's resultType. */
     @Getter
     @Setter
     public static class CreatedWorkitem {
@@ -58,7 +62,7 @@ public class DeliveryOverviewService {
         private Date createdAt;
     }
 
-    /** 区间内完成工单取数行，每工单一行，时间来自最近一次进入 DONE 的事件。 */
+    /** Fetch rows for work items completed within the range, one row per work item; the time comes from the latest event entering DONE. */
     @Getter
     @Setter
     public static class DeliveredWorkitem {
@@ -66,7 +70,7 @@ public class DeliveryOverviewService {
         private Date deliveredAt;
     }
 
-    /** 区间内新建工单明细取数行；名称与 mapping 的 resultType 对齐。 */
+    /** Fetch rows for the new-work-item details within the range; names align with the mapping's resultType. */
     @Getter
     @Setter
     public static class CreatedWorkitemRow {
@@ -79,7 +83,7 @@ public class DeliveryOverviewService {
         private Date createdAt;
     }
 
-    /** 当前用户待处理工单取数行；名称与 mapping 的 resultType 对齐。 */
+    /** Fetch rows for the current user's pending work items; names align with the mapping's resultType. */
     @Getter
     @Setter
     public static class PendingWorkitemRow {
@@ -117,7 +121,7 @@ public class DeliveryOverviewService {
         return vo;
     }
 
-    /** 区间内新建工单分页明细；与新增趋势同区间口径（含区间校验），创建时间降序。 */
+    /** Paged details of work items created within the range; same range scope as the created trend (including range validation), ordered by creation time descending. */
     public PageResult<CreatedWorkitemVO> created(long tenantId, LocalDate start, LocalDate end,
                                                  Integer page, Integer size) {
         validateRange(start, end, LocalDate.now(ZONE));
@@ -148,7 +152,7 @@ public class DeliveryOverviewService {
         return new PageResult<>(items, total, pageNum, pageSize);
     }
 
-    /** 区间校验：null、逆序、晚于今天、跨度超上限均拒绝；返回含首尾的区间天数。 */
+    /** Range validation: rejects null, reversed order, dates after today, and spans over the limit; returns the number of days in the range, inclusive of both ends. */
     private static int validateRange(LocalDate start, LocalDate end, LocalDate today) {
         if (start == null || end == null || start.isAfter(end) || end.isAfter(today)
                 || ChronoUnit.DAYS.between(start, end) > MAX_RANGE_DAYS) {
@@ -166,12 +170,12 @@ public class DeliveryOverviewService {
         return size == null || size < 1 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
     }
 
-    /** 超大 page 下 offset 超出 int 范围，必须以 long 计算，避免溢出为负导致 SQL 报错。 */
+    /** With very large page numbers the offset exceeds the int range; compute with long to avoid overflowing to a negative value and causing SQL errors. */
     private static long pageOffset(int pageNum, int pageSize) {
         return (long) (pageNum - 1) * pageSize;
     }
 
-    /** 区间内逐日骨架 + 零填充，趋势口径固定为 Asia/Shanghai 自然日。 */
+    /** Day-by-day skeleton within the range plus zero filling; the trend scope is fixed to Asia/Shanghai calendar days. */
     private static DeliveryOverviewVO.Created buildCreated(LocalDate start, int daysInRange,
                                                            List<CreatedWorkitem> rows) {
         Map<LocalDate, Long> counts = new HashMap<>();
@@ -246,7 +250,7 @@ public class DeliveryOverviewService {
         return vo;
     }
 
-    /** 需处理原因由看板统一分类派生，与待办筛选保持同一口径。 */
+    /** The pending reason is derived from the unified dashboard categories, keeping the same scope as the pending filter. */
     private static String reason(String statusCategory) {
         if ("PENDING_DECISION".equals(statusCategory)) {
             return REASON_AWAITING_DECISION;
@@ -257,7 +261,7 @@ public class DeliveryOverviewService {
         return REASON_IN_PROGRESS;
     }
 
-    /** 上期为 0 时没有可比基数，返回 null 由界面表达「暂无可比基数」，不伪造增长率。 */
+    /** When the previous period is 0 there is no comparable base; return null and let the UI show "No comparable base" instead of fabricating a growth rate. */
     private static Double changePercent(long currentCount, long previousCount) {
         if (previousCount <= 0) {
             return null;

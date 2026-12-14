@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * The one server-side launch-command generator: the page's 启动命令 dialog and the MCP tool both call
+ * The one server-side launch-command generator: the page's Startup command dialog and the MCP tool both call
  * {@code buildForExecutor}, so an operator gets byte-identical commands whichever entry they use, and every launch
  * value comes from executor.launch_config rather than from a request argument or a browser preference.
  */
@@ -44,7 +44,7 @@ class ExecutorLaunchCommandServiceTest {
         brandingService = mock(PlatformBrandingService.class);
         when(brandingService.effectivePublicBaseUrl()).thenReturn(BASE_URL);
         when(brandingService.recommendedRuntimeVersion()).thenReturn(RUNTIME_VERSION);
-        // argv 组装与 quoting 不读执行器，这里显式传 null；同一个实例也用于覆盖依赖缺失时的 fail-closed 分支
+        // argv assembly and quoting do not read the executor, so null is passed explicitly here; the same instance also covers the fail-closed branch when dependencies are missing
         service = new ExecutorLaunchCommandService(brandingService, null, null);
         executorService = mock(ExecutorService.class);
         launchConfigService = mock(ExecutorLaunchConfigService.class);
@@ -191,7 +191,7 @@ class ExecutorLaunchCommandServiceTest {
 
     @Test
     void missingClientKindRefusesToBuildInsteadOfGuessingTheClaudeProvider() {
-        // clientKind=null 是历史存量数据；放行会被 resolveProvider 静默解释成 claude，必须显式拒绝。
+        // clientKind=null is legacy data; letting it through would be silently interpreted as claude by resolveProvider, so it must be explicitly rejected.
         BizException nullKind = assertThrows(BizException.class,
                 () -> build("awexec_plain", null, "platform", "auto", "medium", "260000", "posix", false, null));
         assertEquals(ErrorCode.EXECUTOR_CLIENT_KIND_MISSING.getCode(), nullKind.getCode());
@@ -233,7 +233,7 @@ class ExecutorLaunchCommandServiceTest {
         BizException ex = assertThrows(BizException.class, () -> build("awexec_plain", "QODER_CLI",
                 "platform", "auto", "medium", "260000", "macos", false, null));
         assertEquals("27003", ex.getCode());
-        assertTrue(ex.getMessage().contains("os 仅支持 posix/windows"));
+        assertTrue(ex.getMessage().contains("os only supports posix/windows"));
     }
 
     @Test
@@ -241,7 +241,7 @@ class ExecutorLaunchCommandServiceTest {
         BizException ex = assertThrows(BizException.class, () -> build("awexec_plain", "QODER_CLI",
                 "platform", "auto", "medium", "260000", "posix", true, "zsh"));
         assertEquals("27003", ex.getCode());
-        assertTrue(ex.getMessage().contains("shell 仅支持 bash/powershell"));
+        assertTrue(ex.getMessage().contains("shell only supports bash/powershell"));
     }
 
     @Test
@@ -334,11 +334,11 @@ class ExecutorLaunchCommandServiceTest {
         stubStoredExecutor("QODER_CLI", "platform", "auto", "medium", "260000");
         var config = launchConfigService.requireCompleteConfig(9L, TENANT);
         config.runtimeVersion = "0.3.9";
-        config.workspaceRoot = "/data/任务 owner's";
+        config.workspaceRoot = "/data/task owner's";
         config.daemonName = "custom daemon";
         config.debug = true;
         var posix = wiredService.buildForExecutor(9L, TENANT, "posix", false, null);
-        // 历史固定的 0.3.9 不再进入命令，命令版本恒为平台推荐版本
+        // The historically pinned 0.3.9 no longer enters the command; the command version is always the platform-recommended version
         assertEquals(RUNTIME_VERSION, posix.getRuntimeVersion());
         assertTrue(posix.getCommand().contains("autowonder@" + RUNTIME_VERSION), posix.getCommand());
         assertFalse(posix.getCommand().contains("autowonder@0.3.9"), posix.getCommand());
@@ -351,7 +351,7 @@ class ExecutorLaunchCommandServiceTest {
         String windows = decode(wiredService.buildForExecutor(9L, TENANT, "windows", false, null).getCommand());
         assertTrue(windows.contains("npx -y @alicloud/autowonder@" + RUNTIME_VERSION + " connect"), windows);
         assertFalse(windows.contains("autowonder@0.3.9"), windows);
-        assertTrue(windows.contains("--workspace-root '/data/任务 owner''s'"));
+        assertTrue(windows.contains("--workspace-root '/data/task owner''s'"));
     }
 
     @Test void editedCommandWritesParsedValuesThroughTheSharedConfigValidation() {
@@ -430,11 +430,11 @@ class ExecutorLaunchCommandServiceTest {
         assertEquals("0.3.31", refreshed.getRuntimeVersion());
         assertTrue(refreshed.getCommand().contains("autowonder@0.3.31"));
         assertFalse(refreshed.getCommand().contains("autowonder@" + RUNTIME_VERSION));
-        // 重新生成命令是只读路径：推荐版本变化不能触发任何配置写回
+        // Regenerating the command is a read-only path: a recommended-version change must not trigger any config write-back
         verify(launchConfigService, never()).updateConfig(anyLong(), anyLong(), any(), anyLong());
     }
 
-    // ---------- buildForExecutor：页面与 MCP 共用的唯一生成入口 ----------
+    // ---------- buildForExecutor: the single generation entry shared by the page and MCP ----------
 
     private void stubStoredExecutor(String clientKind, String memoryMode, String model, String reasoningEffort,
             String contextWindow) {
@@ -469,7 +469,7 @@ class ExecutorLaunchCommandServiceTest {
         when(launchConfigService.previewConfig(9L, TENANT, draft)).thenReturn(config);
 
         String posix = wiredService.previewForExecutor(9L, TENANT, request).getCommand();
-        // 草稿里即便带着固定版本，预览命令也只用平台推荐版本
+        // Even if the draft carries a pinned version, the preview command uses only the platform-recommended version
         assertTrue(posix.contains("npx -y @alicloud/autowonder@" + RUNTIME_VERSION + " connect"), posix);
         assertFalse(posix.contains("autowonder@0.3.9"), posix);
         assertTrue(posix.contains("--model ultimate --reasoning-effort low --context-window 1000000"));
@@ -544,7 +544,7 @@ class ExecutorLaunchCommandServiceTest {
         BizException ex = assertThrows(BizException.class,
                 () -> wiredService.buildForExecutor(9L, TENANT, "posix", false, null));
 
-        // 未配置就是未配置：不生成一条看起来能用、实则用了系统默认值的命令
+        // Unconfigured means unconfigured: do not generate a command that looks usable but actually relies on system defaults
         assertEquals("17007", ex.getCode());
     }
 
@@ -553,7 +553,7 @@ class ExecutorLaunchCommandServiceTest {
         stubStoredExecutor("QODER_CLI", "platform", "removed-model", "medium", "260000");
         when(launchConfigService.requireCompleteConfig(9L, TENANT))
                 .thenThrow(new BizException(ErrorCode.EXECUTOR_LAUNCH_CONFIG_MODEL_INVALID,
-                        "已保存的模型 removed-model 已不可用，请重新选择并保存启动配置"));
+                        "The saved model removed-model is no longer available. Select another model and save startup configuration."));
 
         BizException ex = assertThrows(BizException.class,
                 () -> wiredService.buildForExecutor(9L, TENANT, "posix", false, null));
@@ -580,7 +580,7 @@ class ExecutorLaunchCommandServiceTest {
                 () -> service.buildForExecutor(9L, TENANT, "posix", false, null));
 
         assertEquals("10000", ex.getCode());
-        assertTrue(ex.getMessage().contains("执行器能力不可用"));
+        assertTrue(ex.getMessage().contains("Executor capabilities are unavailable"));
     }
 
     private ExecutorLaunchCommandVO build(String token, String clientKind, String memoryMode, String model,

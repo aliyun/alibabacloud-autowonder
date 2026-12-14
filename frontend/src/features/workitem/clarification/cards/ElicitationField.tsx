@@ -7,14 +7,14 @@ import type { ElicitationField as ElicitationFieldType, ElicitationOption } from
 
 export interface ElicitationFieldProps {
   field: ElicitationFieldType;
-  /** select: string|OTHER；multiselect: string[]（可含 OTHER）；其余为原值 */
+  /** select: string|OTHER; multiselect: string[] (may contain OTHER); everything else is the raw value */
   value: unknown;
   otherText: string;
   error?: string;
   disabled?: boolean;
   onValueChange: (value: unknown) => void;
   onOtherTextChange: (text: string) => void;
-  /** 单选点中真实选项时触发，供向导自动切下一题；选「有其他想法」不触发。 */
+  /** Fired when a real option is picked in single-select, so the wizard can auto-advance to the next question; picking "Other ideas" does not fire it. */
   onPickOption?: (optionValue: string) => void;
 }
 
@@ -39,8 +39,8 @@ export function ElicitationField({
       ? ((value as string[] | undefined) ?? []).includes(OTHER_SENTINEL)
       : false;
 
-  // 只在「同一题内 OTHER 从未选变为选中」（用户刚点了「有其他想法」）时聚焦，浏览器随之把输入框滚到可见；
-  // 换题回看已选 OTHER 的题目是「挂载即已选」，不抢焦点，免得夺走刚点的步骤点按钮焦点（对齐 mockup 的 inp.focus()）。
+  // Focus only when OTHER goes from unselected to selected within the same question (the user just clicked "Other ideas"); the browser then scrolls the input into view.
+  // Revisiting a question whose OTHER is already selected is "selected on mount" — don't steal focus, so the just-clicked step-dot button keeps it (matches the mockup's inp.focus()).
   const prevOther = useRef({ name: field.name, other: isOtherSelected });
   useEffect(() => {
     if (prevOther.current.name === field.name && !prevOther.current.other && isOtherSelected) {

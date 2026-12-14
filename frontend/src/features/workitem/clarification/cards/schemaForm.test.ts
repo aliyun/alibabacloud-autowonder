@@ -1,24 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import { parseElicitationSchema } from './schemaForm';
 
-// 实测 qodercli 1.1.25 的真实载荷，不要替换成合成夹具：
-// description 里逐行塞选项解释是 Qoder 的实际做法。
+// Real payload captured from qodercli 1.1.25; do not replace with synthetic fixtures:
+// stuffing option explanations line by line into description is Qoder's actual practice.
 const qoderSchema = {
   type: 'object',
   title: 'Answer Questions',
   properties: {
     q0: {
       type: 'string',
-      title: '技术栈',
+      title: 'Tech stack',
       description:
-        '项目采用什么技术栈?(仓库目前是空的,需要先定基础)\nNext.js 全栈 (推荐): 前后端一体,自带 API 路由。\nExpress + React 分离: 经典分离架构。\n其他: 请在补充说明中写明。',
+        'What tech stack does the project use? (The repo is currently empty; the basics must be decided first)\nNext.js full-stack (recommended): Frontend and backend in one, with built-in API routes.\nExpress + React separated: Classic separated architecture.\nOther: Please specify in Additional notes.',
       oneOf: [
-        { const: 'Next.js 全栈 (推荐)', title: 'Next.js 全栈 (推荐)' },
-        { const: 'Express + React 分离', title: 'Express + React 分离' },
-        { const: '其他', title: '其他' },
+        { const: 'Next.js full-stack (recommended)', title: 'Next.js full-stack (recommended)' },
+        { const: 'Express + React separated', title: 'Express + React separated' },
+        { const: 'Other', title: 'Other' },
       ],
     },
-    q1: { type: 'string', title: '补充说明' },
+    q1: { type: 'string', title: 'Additional notes' },
   },
   required: ['q0'],
 };
@@ -29,27 +29,27 @@ describe('parseElicitationSchema', () => {
     const form = parseElicitationSchema(qoderSchema);
     const q0 = form.fields.find((f) => f.name === 'q0')!;
     expect(q0.control).toBe('select');
-    expect(q0.label).toBe('技术栈');
+    expect(q0.label).toBe('Tech stack');
     expect(q0.required).toBe(true);
     expect(q0.options?.map((o) => o.value)).toEqual([
-      'Next.js 全栈 (推荐)',
-      'Express + React 分离',
-      '其他',
+      'Next.js full-stack (recommended)',
+      'Express + React separated',
+      'Other',
     ]);
     expect(form.fallback).toBe(false);
     expect(form.title).toBe('Answer Questions');
   });
 
-  // F12：选项解释必须拆出来挂到对应选项上，否则用户看到的是一大坨
-  // 混在问题里的文本。
+  // F12: option explanations must be split out and attached to their options, otherwise the user sees one big blob
+  // of text mixed into the question.
   it('splits option explanations out of description onto each option', () => {
     const form = parseElicitationSchema(qoderSchema);
     const q0 = form.fields.find((f) => f.name === 'q0')!;
-    expect(q0.description).toBe('项目采用什么技术栈?(仓库目前是空的,需要先定基础)');
-    const next = q0.options!.find((o) => o.value === 'Next.js 全栈 (推荐)')!;
-    expect(next.hint).toBe('前后端一体,自带 API 路由。');
-    const other = q0.options!.find((o) => o.value === '其他')!;
-    expect(other.hint).toBe('请在补充说明中写明。');
+    expect(q0.description).toBe('What tech stack does the project use? (The repo is currently empty; the basics must be decided first)');
+    const next = q0.options!.find((o) => o.value === 'Next.js full-stack (recommended)')!;
+    expect(next.hint).toBe('Frontend and backend in one, with built-in API routes.');
+    const other = q0.options!.find((o) => o.value === 'Other')!;
+    expect(other.hint).toBe('Please specify in Additional notes.');
   });
 
   it('keeps unmatched description lines in the question body', () => {
@@ -58,7 +58,7 @@ describe('parseElicitationSchema', () => {
       properties: {
         q0: {
           type: 'string',
-          description: '选一个\n注意:这不是选项行\nA: 甲说明\nB:\n随手补一句',
+          description: 'Pick one\nNote: this is not an option line\nA: Explanation of A\nB:\nA casual extra line',
           oneOf: [
             { const: 'a', title: 'A' },
             { const: 'b', title: 'B' },
@@ -67,8 +67,8 @@ describe('parseElicitationSchema', () => {
       },
     });
     const q0 = form.fields[0];
-    expect(q0.description).toBe('选一个\n注意:这不是选项行\nB:\n随手补一句');
-    expect(q0.options![0].hint).toBe('甲说明');
+    expect(q0.description).toBe('Pick one\nNote: this is not an option line\nB:\nA casual extra line');
+    expect(q0.options![0].hint).toBe('Explanation of A');
     expect(q0.options![1].hint).toBeUndefined();
   });
 
@@ -101,9 +101,9 @@ describe('parseElicitationSchema', () => {
   it('keeps the description as-is for fields without options', () => {
     const form = parseElicitationSchema({
       type: 'object',
-      properties: { q0: { type: 'string', description: '第一行\n第二行' } },
+      properties: { q0: { type: 'string', description: 'First line\nSecond line' } },
     });
-    expect(form.fields[0].description).toBe('第一行\n第二行');
+    expect(form.fields[0].description).toBe('First line\nSecond line');
     expect(form.fields[0].label).toBe('q0');
   });
 
@@ -111,9 +111,9 @@ describe('parseElicitationSchema', () => {
     const form = parseElicitationSchema({
       type: 'object',
       properties: {
-        a: { type: 'boolean', title: '开关' },
-        b: { type: 'integer', title: '数量' },
-        c: { type: 'number', title: '比例' },
+        a: { type: 'boolean', title: 'Switch' },
+        b: { type: 'integer', title: 'Count' },
+        c: { type: 'number', title: 'Ratio' },
       },
     });
     expect(form.fields.find((f) => f.name === 'a')!.control).toBe('boolean');
@@ -127,7 +127,7 @@ describe('parseElicitationSchema', () => {
       properties: {
         tags: {
           type: 'array',
-          title: '标签',
+          title: 'Tags',
           items: { oneOf: [{ const: 'x', title: 'X' }, { const: 'y', title: 'Y' }] },
         },
       },
@@ -137,23 +137,23 @@ describe('parseElicitationSchema', () => {
     expect(tags.options?.map((o) => o.label)).toEqual(['X', 'Y']);
   });
 
-  // 实测 qodercli 1.1.31：多选题用 items.anyOf（不是 oneOf），并带 minItems/maxItems。
-  // 旧解析只认 items.oneOf，真实多选载荷因此降级成 JSON 文本域——用户看到一个大输入框、没有 checkbox。
+  // Captured from qodercli 1.1.31: multiselect uses items.anyOf (not oneOf), with minItems/maxItems.
+  // The old parser only recognized items.oneOf, so real multiselect payloads degraded to a JSON textarea — the user saw one big input box and no checkboxes.
   it('maps array of anyOf (real qodercli multiselect shape) to multi-select', () => {
     const form = parseElicitationSchema({
       type: 'object',
       properties: {
         q0: {
           type: 'array',
-          title: '交付物',
-          description: '需要哪些交付物?\n代码: 实现代码。\n文档: 设计文档。\n测试: 单元测试。',
+          title: 'Deliverables',
+          description: 'Which deliverables are needed?\nCode: Implementation code.\nDocuments: Design documents.\nTests: Unit tests.',
           minItems: 1,
           maxItems: 3,
           items: {
             anyOf: [
-              { const: '代码', title: '代码' },
-              { const: '文档', title: '文档' },
-              { const: '测试', title: '测试' },
+              { const: 'Code', title: 'Code' },
+              { const: 'Documents', title: 'Documents' },
+              { const: 'Tests', title: 'Tests' },
             ],
           },
         },
@@ -162,22 +162,22 @@ describe('parseElicitationSchema', () => {
     });
     const q0 = form.fields.find((f) => f.name === 'q0')!;
     expect(q0.control).toBe('multiselect');
-    expect(q0.options?.map((o) => o.value)).toEqual(['代码', '文档', '测试']);
+    expect(q0.options?.map((o) => o.value)).toEqual(['Code', 'Documents', 'Tests']);
   });
 
-  // 多选题的 description 同样逐行塞选项解释，必须和单选一样拆到各选项 hint 上。
+  // A multiselect description also stuffs option explanations line by line; they must be split onto each option's hint just like single-select.
   it('splits option explanations onto multiselect options like single-select', () => {
     const form = parseElicitationSchema({
       type: 'object',
       properties: {
         q0: {
           type: 'array',
-          title: '交付物',
-          description: '需要哪些交付物?\n代码: 实现代码。\n文档: 设计文档。',
+          title: 'Deliverables',
+          description: 'Which deliverables are needed?\nCode: Implementation code.\nDocuments: Design documents.',
           items: {
             anyOf: [
-              { const: '代码', title: '代码' },
-              { const: '文档', title: '文档' },
+              { const: 'Code', title: 'Code' },
+              { const: 'Documents', title: 'Documents' },
             ],
           },
         },
@@ -185,12 +185,12 @@ describe('parseElicitationSchema', () => {
     });
     const q0 = form.fields.find((f) => f.name === 'q0')!;
     expect(q0.control).toBe('multiselect');
-    expect(q0.description).toBe('需要哪些交付物?');
-    expect(q0.options!.find((o) => o.value === '代码')!.hint).toBe('实现代码。');
-    expect(q0.options!.find((o) => o.value === '文档')!.hint).toBe('设计文档。');
+    expect(q0.description).toBe('Which deliverables are needed?');
+    expect(q0.options!.find((o) => o.value === 'Code')!.hint).toBe('Implementation code.');
+    expect(q0.options!.find((o) => o.value === 'Documents')!.hint).toBe('Design documents.');
   });
 
-  // 单个字段认不出时只降级该字段，其余问题仍然可答。
+  // When a single field is unrecognizable, degrade only that field; the other questions remain answerable.
   it('degrades only the unrecognised property to a json field', () => {
     const form = parseElicitationSchema({
       type: 'object',
@@ -217,7 +217,7 @@ describe('parseElicitationSchema', () => {
     const form = parseElicitationSchema({
       type: 'object',
       properties: {
-        q0: { type: 'string', oneOf: [{ title: '没有 const' }, { const: 'a', title: 'A' }] },
+        q0: { type: 'string', oneOf: [{ title: 'No const' }, { const: 'a', title: 'A' }] },
         q1: { type: 'string', oneOf: [{ const: null }, 'junk'] },
       },
     });
@@ -235,7 +235,7 @@ describe('parseElicitationSchema', () => {
     expect(form.fields[0].description).toBeUndefined();
   });
 
-  // F11：认不出的 schema 不能白屏，降级成 JSON 文本域让用户仍能作答。
+  // F11: an unrecognizable schema must not blank the screen; degrade to a JSON textarea so the user can still answer.
   it('falls back to a raw JSON field for unrecognised schemas', () => {
     const form = parseElicitationSchema({ type: 'array', items: { type: 'string' } });
     expect(form.fallback).toBe(true);
@@ -261,7 +261,7 @@ describe('parseElicitationSchema', () => {
     expect(form.fields[0].required).toBe(false);
   });
 
-  // 属性顺序必须稳定：q0/q1/q2 的提问顺序有语义。
+  // Property order must be stable: the question order of q0/q1/q2 carries meaning.
   it('preserves property order', () => {
     const form = parseElicitationSchema({
       type: 'object',

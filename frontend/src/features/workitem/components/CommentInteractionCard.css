@@ -1,4 +1,4 @@
-/* AI 回复（原型 05c .feed-reply）：安静的内嵌块，仅一条左边线，失败态也不换底色 */
+/* AI reply (prototype 05c .feed-reply): a quiet embedded block with only a single left border; the failure state does not change the background either */
 .aw-comment-reply { min-width: 0; margin-top: 12px; padding: 12px 14px; border-left: 2px solid var(--aw-border); border-radius: 0 6px 6px 0; background: var(--aw-header-bg); color: var(--aw-text); font-size: 12px; }
 .aw-comment-reply-header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; font-size: 12px; line-height: 18px; }
 .aw-comment-reply-header strong { min-width: 0; font-size: 12px; font-weight: 600; color: var(--aw-text); overflow-wrap: anywhere; }
@@ -8,7 +8,7 @@
 .aw-comment-state.success { color: var(--aw-success-deep); }
 .aw-comment-state.failed { color: var(--aw-error-deep); }
 .aw-comment-state.active { color: var(--aw-primary); }
-/* 长回复整卡折叠：头部一行 + 收起/展开钮，chev 展开态旋转指上 */
+/* Long replies collapse the whole card: one header row + collapse/expand button; the chev rotates to point up when expanded */
 .aw-comment-fold { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; padding: 0; border: 0; background: transparent; color: var(--aw-link); font-family: inherit; font-size: 11px; line-height: 18px; cursor: pointer; }
 .aw-comment-fold:hover { color: var(--aw-primary-hover); text-decoration: underline; }
 .aw-comment-fold:focus-visible { outline: 2px solid var(--aw-primary); outline-offset: 2px; }

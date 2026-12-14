@@ -196,15 +196,15 @@ class WorkitemServiceTest {
         when(nodeDao.findInitNode(200L)).thenReturn(node(300L, "new"));
         UserDO user = new UserDO();
         user.setId(7L);
-        user.setNickname("张三");
+        user.setNickname("Zhang San");
         user.setUsername("zhangsan");
         when(userDao.findByIdIncludingDeleted(7L)).thenReturn(user);
         doAnswer(inv -> { inv.<WorkitemDO>getArgument(0).setId(10001L); return null; })
                 .when(workitemDao).insert(any());
         CreateWorkitemRequest req = new CreateWorkitemRequest();
         req.setWorkType("REQ");
-        req.setTitle("登录需求");
-        req.setContentMd("正文");
+        req.setTitle("Login requirement");
+        req.setContentMd("Body");
 
         WorkitemVO vo = service.create(req, 100L, 7L);
 
@@ -212,9 +212,9 @@ class WorkitemServiceTest {
         assertEquals(200L, vo.getTemplateId());
         assertEquals(300L, vo.getStatusNodeId());
         assertEquals("HUMAN", vo.getAssigneeType());
-        assertEquals("张三", vo.getCreatorName());
-        assertEquals("张三(7)", vo.getCreatorDisplayName());
-        assertEquals("张三(7)", vo.getAssigneeDisplayName());
+        assertEquals("Zhang San", vo.getCreatorName());
+        assertEquals("Zhang San(7)", vo.getCreatorDisplayName());
+        assertEquals("Zhang San(7)", vo.getAssigneeDisplayName());
         assertEquals(Integer.valueOf(0), vo.getVersion());
         verify(workitemDao).insert(argThat((WorkitemDO w) ->
                 w.getTenantId() == 100L && "REQ".equals(w.getWorkType())
@@ -246,8 +246,8 @@ class WorkitemServiceTest {
     void create_with_explicit_human_assignee_delegates_to_assign() {
         when(templateDao.findDefaultByType("REQ")).thenReturn(template(200L));
         when(nodeDao.findInitNode(200L)).thenReturn(node(300L, "new"));
-        when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human(7L, "张三", "zhangsan"));
-        when(userDao.findByIdIncludingDeleted(99L)).thenReturn(human(99L, "李四", "lisi"));
+        when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human(7L, "Zhang San", "zhangsan"));
+        when(userDao.findByIdIncludingDeleted(99L)).thenReturn(human(99L, "Li Si", "lisi"));
         doAnswer(inv -> { inv.<WorkitemDO>getArgument(0).setId(10001L); return null; })
                 .when(workitemDao).insert(any());
         WorkitemDO inserted = new WorkitemDO();
@@ -272,7 +272,7 @@ class WorkitemServiceTest {
 
         CreateWorkitemRequest req = new CreateWorkitemRequest();
         req.setWorkType("REQ");
-        req.setTitle("指派给李四");
+        req.setTitle("Assign to Li Si");
         req.setAssigneeType("HUMAN");
         req.setAssigneeRef(99L);
 
@@ -293,16 +293,16 @@ class WorkitemServiceTest {
     void create_with_explicit_agent_assignee_binds_sdlc_and_writes_assign() {
         when(templateDao.findDefaultByType("REQ")).thenReturn(template(200L));
         when(nodeDao.findInitNode(200L)).thenReturn(node(300L, "new"));
-        when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human(7L, "张三", "zhangsan"));
+        when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human(7L, "Zhang San", "zhangsan"));
         AgentDO dba = new AgentDO();
         dba.setId(12L);
         dba.setTenantId(100L);
-        dba.setName("DB运维数字人");
+        dba.setName("DB operations agent");
         when(agentDao.findById(12L)).thenReturn(dba);
         SdlcDO sdlc = new SdlcDO();
         sdlc.setId(8L);
         sdlc.setTenantId(100L);
-        sdlc.setName("DB运维流程");
+        sdlc.setName("DB operations workflow");
         when(sdlcDao.findById(8L)).thenReturn(sdlc);
         SdlcStepDO firstStep = new SdlcStepDO();
         firstStep.setId(901L);
@@ -335,7 +335,7 @@ class WorkitemServiceTest {
 
         CreateWorkitemRequest req = new CreateWorkitemRequest();
         req.setWorkType("REQ");
-        req.setTitle("DB运维");
+        req.setTitle("DB operations");
         req.setAssigneeType("AGENT");
         req.setAssigneeRef(12L);
         req.setSdlcId(8L);
@@ -592,7 +592,7 @@ class WorkitemServiceTest {
 
         assertEquals("EXTERNAL", vo.getSourceType());
         assertFalse(vo.getDeletable());
-        assertEquals("外部平台集成工单不可删除", vo.getDeletableReason());
+        assertEquals("Work items integrated from external platforms cannot be deleted", vo.getDeletableReason());
     }
 
     @Test
@@ -612,7 +612,7 @@ class WorkitemServiceTest {
 
         assertEquals("NATIVE", vo.getSourceType());
         assertFalse(vo.getDeletable());
-        assertEquals("工单正在执行中，请等待完成或结束后再删除", vo.getDeletableReason());
+        assertEquals("Work item is running. Wait for completion or stop it before deleting", vo.getDeletableReason());
     }
 
     @Test
@@ -940,7 +940,7 @@ class WorkitemServiceTest {
         w.setStatusNodeId(30L);
         StatusNodeDO node = new StatusNodeDO();
         node.setId(30L);
-        node.setName("开发中");
+        node.setName("In Development");
         node.setCategory("IN_PROGRESS");
         when(nodeDao.listByIds(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(node));
         DispatchDO latest = new DispatchDO();
@@ -950,7 +950,7 @@ class WorkitemServiceTest {
         when(dispatchDao.listLatestByWorkitemIds(100L, List.of(1L))).thenReturn(List.of(latest));
         var page = service.list(null, null, null, null, null, false, null, 100L, 7L, null, null, null, null, null, null, null, null, false, 1, 20);
         assertEquals("PENDING", page.getList().get(0).getExecutionStatus());
-        assertEquals("开发中", page.getList().get(0).getStatusName());
+        assertEquals("In Development", page.getList().get(0).getStatusName());
         assertEquals(30L, page.getList().get(0).getStatusNodeId());
     }
 
@@ -966,12 +966,12 @@ class WorkitemServiceTest {
         custom.setStatusNodeId(31L);
         StatusNodeDO seededNode = new StatusNodeDO();
         seededNode.setId(30L);
-        seededNode.setName("开发中");
+        seededNode.setName("In Development");
         seededNode.setCategory("IN_PROGRESS");
         seededNode.setSystemLabelKey(com.aliyun.autowonder.common.i18n.SystemLabelKeys.STATUS_NODE_REQ_DEVELOPING);
         StatusNodeDO customNode = new StatusNodeDO();
         customNode.setId(31L);
-        customNode.setName("自定义中");
+        customNode.setName("Custom in progress");
         customNode.setCategory("IN_PROGRESS");
         when(nodeDao.listByIds(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(seededNode, customNode));
         when(workitemDao.list(100L, null, null, null, null, null, false, null, 7L, null, null, null, null, null, null, null, null, null, false, 0, 20))
@@ -980,10 +980,10 @@ class WorkitemServiceTest {
 
         var page = service.list(null, null, null, null, null, false, null, 100L, 7L, null, null, null, null, null, null, null, null, false, 1, 20);
 
-        assertEquals("开发中", page.getList().get(0).getStatusName());
+        assertEquals("In Development", page.getList().get(0).getStatusName());
         assertEquals(com.aliyun.autowonder.common.i18n.SystemLabelKeys.STATUS_NODE_REQ_DEVELOPING,
                 page.getList().get(0).getStatusLabelKey());
-        assertEquals("自定义中", page.getList().get(1).getStatusName());
+        assertEquals("Custom in progress", page.getList().get(1).getStatusName());
         assertNull(page.getList().get(1).getStatusLabelKey());
     }
 
@@ -997,7 +997,7 @@ class WorkitemServiceTest {
         w.setStatusNodeId(20L);
         StatusNodeDO developing = new StatusNodeDO();
         developing.setId(20L);
-        developing.setName("开发中");
+        developing.setName("In Development");
         developing.setCategory("IN_PROGRESS");
         DispatchDO succeeded = new DispatchDO();
         succeeded.setWorkitemId(1L);
@@ -1040,7 +1040,7 @@ class WorkitemServiceTest {
 
     @Test
     void list_marks_human_assigned_item_pending_decision_even_after_failed_dispatch() {
-        // 历史上成功启动过派发即可（交付流程已启动），不要求最新一次派发成功。
+        // A dispatch successfully started in the past is enough (the delivery flow has started); the latest dispatch need not have succeeded.
         WorkitemDO w = new WorkitemDO();
         w.setId(1L);
         w.setTenantId(100L);
@@ -1049,7 +1049,7 @@ class WorkitemServiceTest {
         w.setStatusNodeId(20L);
         StatusNodeDO init = new StatusNodeDO();
         init.setId(20L);
-        init.setName("新建");
+        init.setName("New");
         init.setCategory("INIT");
         DispatchDO failed = new DispatchDO();
         failed.setWorkitemId(1L);
@@ -1074,7 +1074,7 @@ class WorkitemServiceTest {
         w.setStatusNodeId(20L);
         StatusNodeDO init = new StatusNodeDO();
         init.setId(20L);
-        init.setName("新建");
+        init.setName("New");
         init.setCategory("INIT");
         DispatchDO running = new DispatchDO();
         running.setWorkitemId(1L);
@@ -1101,7 +1101,7 @@ class WorkitemServiceTest {
         w.setAssigneeRef(7L);
         StatusNodeDO released = new StatusNodeDO();
         released.setId(10L);
-        released.setName("已发布");
+        released.setName("Released");
         released.setCategory("DONE");
         DispatchDO latest = new DispatchDO();
         latest.setWorkitemId(1L);
@@ -1114,15 +1114,15 @@ class WorkitemServiceTest {
         PageResult<WorkitemVO> page = service.list(null, null, null, null, null, false, null, 100L, 7L, null, null, null, null, null, null, null, null, false, 1, 20);
 
         assertEquals(1, page.getList().size());
-        assertEquals("已发布", page.getList().get(0).getStatusName());
+        assertEquals("Released", page.getList().get(0).getStatusName());
         assertFalse(page.getList().get(0).getPendingDecision());
         assertEquals("DONE", page.getList().get(0).getStatusCategory());
     }
 
     @Test
     void list_ignores_status_name_keywords_when_classifying() {
-        // 规格 5.1：状态名称只承担展示职责。名称「Fixed」不再命中任何结束关键词，
-        // 分类只看节点类别：IN_PROGRESS + 真人 + 已启动派发 → 待决策。
+        // Spec 5.1: status names are display-only. The name "Fixed" no longer hits any finished keyword;
+        // classification looks only at the node category: IN_PROGRESS + human + started dispatch -> pending decision.
         WorkitemDO w = new WorkitemDO();
         w.setId(1L);
         w.setTenantId(100L);
@@ -1163,7 +1163,7 @@ class WorkitemServiceTest {
         agent.setStatusNodeId(20L);
         StatusNodeDO init = new StatusNodeDO();
         init.setId(20L);
-        init.setName("新建");
+        init.setName("New");
         init.setCategory("INIT");
         DispatchDO queued = new DispatchDO();
         queued.setWorkitemId(1L);
@@ -1181,10 +1181,10 @@ class WorkitemServiceTest {
 
         PageResult<WorkitemVO> page = service.list(null, null, null, null, null, false, null, 100L, 7L, null, null, null, null, null, null, null, null, false, 1, 20);
 
-        // 派发仅在排队中：未成功启动过 → 待处理。
+        // Dispatch only queueing: never successfully started -> new.
         assertFalse(page.getList().get(0).getPendingDecision());
         assertEquals("NEW", page.getList().get(0).getStatusCategory());
-        // 数字人负责：即使派发成功也不是待决策。
+        // Agent-owned: even a successful dispatch does not make it pending decision.
         assertFalse(page.getList().get(1).getPendingDecision());
         assertEquals("NEW", page.getList().get(1).getStatusCategory());
     }
@@ -1197,7 +1197,7 @@ class WorkitemServiceTest {
         w.setStatusNodeId(30L);
         StatusNodeDO canceled = new StatusNodeDO();
         canceled.setId(30L);
-        canceled.setName("已取消");
+        canceled.setName("Canceled");
         canceled.setCategory("CANCELED");
         when(workitemDao.list(100L, null, null, null, null, null, false, null, 7L, null, null, null, null, null, null, null, null, null, false, 0, 20)).thenReturn(List.of(w));
         when(nodeDao.listByIds(any())).thenReturn(List.of(canceled));
@@ -1219,7 +1219,7 @@ class WorkitemServiceTest {
         w.setStatusNodeId(20L);
         StatusNodeDO init = new StatusNodeDO();
         init.setId(20L);
-        init.setName("新建");
+        init.setName("New");
         init.setCategory("INIT");
         DispatchDO running = new DispatchDO();
         running.setWorkitemId(1L);
@@ -1263,7 +1263,7 @@ class WorkitemServiceTest {
 
     @Test
     void list_passes_canceled_status_category_to_dao_for_explicit_filter() {
-        // 已取消默认隐藏，仅在显式筛选时传递给 DAO。
+        // Canceled is hidden by default and passed to the DAO only when explicitly filtered.
         service.list(null, null, "canceled", null, null, false, null, 100L, 7L, null, null, null, null, null, null, null, null, false, 1, 20);
 
         verify(workitemDao).count(100L, null, null, "CANCELED", null, null, false, null, 7L, null, null, null, null, null, null, null, null, null, false);
@@ -1309,10 +1309,10 @@ class WorkitemServiceTest {
 
     @Test
     void list_parses_tag_conditions_and_forwards_identical_conditions_to_count_and_list() {
-        String raw = "[{\"op\":\" and \",\"tags\":[\" 前端 \",\"P1\",\"前端\",\"  \"]},"
-                + "{\"op\":\"or\",\"tags\":[\"废弃\"]},"
-                + "{\"op\":\"in\",\"tags\":[\"紧急\"]},"
-                + "{\"op\":\"NOT\",\"tags\":[\"历史\"]}]";
+        String raw = "[{\"op\":\" and \",\"tags\":[\" frontend \",\"P1\",\"frontend\",\"  \"]},"
+                + "{\"op\":\"or\",\"tags\":[\"deprecated\"]},"
+                + "{\"op\":\"in\",\"tags\":[\"urgent\"]},"
+                + "{\"op\":\"NOT\",\"tags\":[\"legacy\"]}]";
         when(workitemDao.list(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any(), any(),
                 any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean(), anyInt(), anyInt())).thenReturn(List.of());
 
@@ -1330,13 +1330,13 @@ class WorkitemServiceTest {
         for (List<WorkitemTagCondition> conditions : List.of(countCaptor.getValue(), listCaptor.getValue())) {
             assertEquals(4, conditions.size());
             assertEquals("AND", conditions.get(0).getOp());
-            assertEquals(List.of("前端", "P1"), conditions.get(0).getTags());
+            assertEquals(List.of("frontend", "P1"), conditions.get(0).getTags());
             assertEquals("OR", conditions.get(1).getOp());
-            assertEquals(List.of("废弃"), conditions.get(1).getTags());
+            assertEquals(List.of("deprecated"), conditions.get(1).getTags());
             assertEquals("IN", conditions.get(2).getOp());
-            assertEquals(List.of("紧急"), conditions.get(2).getTags());
+            assertEquals(List.of("urgent"), conditions.get(2).getTags());
             assertEquals("NOT", conditions.get(3).getOp());
-            assertEquals(List.of("历史"), conditions.get(3).getTags());
+            assertEquals(List.of("legacy"), conditions.get(3).getTags());
         }
     }
 
@@ -1452,7 +1452,7 @@ class WorkitemServiceTest {
         w.setScheduledStartTriggeredAt(new Date(System.currentTimeMillis() - 60_000L));
         StatusNodeDO released = node(10L, "released");
         released.setCategory("DONE");
-        released.setName("已发布");
+        released.setName("Released");
         when(nodeDao.listByIds(any())).thenReturn(List.of(released));
         when(workitemDao.list(100L, null, null, null, null, null, false, null, 7L, null, null, null, null, null, null, null, null, null, false, 0, 20))
                 .thenReturn(List.of(w));
@@ -1494,7 +1494,7 @@ class WorkitemServiceTest {
 
         SdlcStepDO step = new SdlcStepDO();
         step.setId(20L);
-        step.setName("编码实现");
+        step.setName("Coding implementation");
         step.setStepOrder(1);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(step)));
 
@@ -1514,9 +1514,9 @@ class WorkitemServiceTest {
 
         assertEquals("active", progress.getSteps().get(0).getStatus());
         assertEquals("worker", progress.getSteps().get(0).getAgentName());
-        assertEquals("启动交付", progress.getSteps().get(0).getSubSteps().get(0).getName());
+        assertEquals("Start delivery", progress.getSteps().get(0).getSubSteps().get(0).getName());
         assertEquals("done", progress.getSteps().get(0).getSubSteps().get(0).getStatus());
-        assertEquals("等待调度执行", progress.getSteps().get(0).getSubSteps().get(1).getName());
+        assertEquals("Wait for dispatch", progress.getSteps().get(0).getSubSteps().get(1).getName());
         assertEquals("active", progress.getSteps().get(0).getSubSteps().get(1).getStatus());
     }
 
@@ -1526,19 +1526,19 @@ class WorkitemServiceTest {
         w.setId(100L); w.setTenantId(7L); w.setSdlcId(10L); w.setCurrentStepId(20L);
         when(workitemDao.findById(100L)).thenReturn(w);
         SdlcStepDO step = new SdlcStepDO();
-        step.setId(20L); step.setName("需求分析"); step.setStepOrder(1);
+        step.setId(20L); step.setName("Requirement analysis"); step.setStepOrder(1);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(step)));
         DispatchDO dispatch = new DispatchDO();
         dispatch.setId(30L); dispatch.setSdlcStepId(20L); dispatch.setAgentId(40L);
-        dispatch.setStatus(DispatchStatus.FAILED); dispatch.setError("AGENT_NOT_PUBLISHED: 未发布");
+        dispatch.setStatus(DispatchStatus.FAILED); dispatch.setError("AGENT_NOT_PUBLISHED: not published");
         dispatch.setExecutorId(null);
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(dispatch));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
         var names = progress.getSteps().get(0).getSubSteps().stream().map(item -> item.getName()).toList();
-        assertTrue(names.contains("未派发到客户端"));
-        assertFalse(names.contains("客户端已接单"));
+        assertTrue(names.contains("Not dispatched to a client"));
+        assertFalse(names.contains("Client accepted"));
     }
 
     @Test
@@ -1547,7 +1547,7 @@ class WorkitemServiceTest {
         w.setId(100L); w.setTenantId(7L); w.setSdlcId(10L); w.setCurrentStepId(20L);
         when(workitemDao.findById(100L)).thenReturn(w);
         SdlcStepDO step = new SdlcStepDO();
-        step.setId(20L); step.setName("需求分析"); step.setStepOrder(1);
+        step.setId(20L); step.setName("Requirement analysis"); step.setStepOrder(1);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(step)));
         DispatchDO dispatch = new DispatchDO();
         dispatch.setId(30L); dispatch.setSdlcStepId(20L); dispatch.setAgentId(40L);
@@ -1559,8 +1559,8 @@ class WorkitemServiceTest {
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
         var names = progress.getSteps().get(0).getSubSteps().stream().map(item -> item.getName()).toList();
-        assertTrue(names.contains("已分配执行器"));
-        assertFalse(names.contains("客户端已接单"));
+        assertTrue(names.contains("Executor assigned"));
+        assertFalse(names.contains("Client accepted"));
     }
 
     @Test
@@ -1574,7 +1574,7 @@ class WorkitemServiceTest {
 
         SdlcStepDO step = new SdlcStepDO();
         step.setId(20L);
-        step.setName("编码实现");
+        step.setName("Coding implementation");
         step.setStepOrder(1);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(step)));
 
@@ -1621,9 +1621,9 @@ class WorkitemServiceTest {
 
     @Test
     void assignsEachStepItsOwnDurationWithinASingleDispatch() {
-        // 一个 dispatch 覆盖 3 个步骤，runtime 事件给出各自的起止时间。
-        // 修复前：只有入口步骤有耗时且等于整个 dispatch 的 wall time，其余为 null。
-        // 修复后：三个步骤各自独立且互不相同。
+        // One dispatch covers 3 steps; runtime events give each one's start/end times.
+        // Before the fix: only the entry step had a duration, equal to the whole dispatch wall time, the rest null.
+        // After the fix: the three steps are independent and distinct.
         List<DeliveryStepVO> steps = deliveryStepsForSingleDispatchFixture();
 
         assertEquals(60_000L, steps.get(0).getDurationMs());
@@ -1711,8 +1711,8 @@ class WorkitemServiceTest {
 
     @Test
     void leavesStepDurationNullWhenThereAreNoRuntimeEvents() {
-        // 老工单：有 dispatch 但没有 runtime 事件。
-        // 不得回退到 dispatch 耗时——错的数比没有数更糟。
+        // Legacy work item: has dispatches but no runtime events.
+        // Must not fall back to dispatch duration — a wrong number is worse than no number.
         List<DeliveryStepVO> steps = deliveryStepsWithoutRuntimeEventsFixture();
 
         for (DeliveryStepVO step : steps) {
@@ -1732,23 +1732,23 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与评论"),
-                step(102L, 10L, 2, "编码实现"),
-                step(103L, 10L, 3, "自测与交付")
+                step(101L, 10L, 1, "Requirement analysis and comments"),
+                step(102L, 10L, 2, "Coding implementation"),
+                step(103L, 10L, 3, "Self-test and delivery")
         )));
-        // 一条 dispatch 横跨整个工作流，wall time 5 分钟
+        // One dispatch spans the whole workflow, wall time 5 minutes
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED, 0L, 300_000L, null)
         ));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 301L, 41L, "step.started", 1, "需求分析与评论", 1_000L, null),
-                runtimeEvent(2L, 301L, 41L, "step.completed", 1, "需求分析与评论", 61_000L, null),
-                runtimeEvent(3L, 301L, 41L, "step.started", 2, "编码实现", 62_000L, null),
-                runtimeEvent(4L, 301L, 41L, "step.completed", 2, "编码实现", 182_000L, null),
-                runtimeEvent(5L, 301L, 41L, "step.started", 3, "自测与交付", 183_000L, null),
-                runtimeEvent(6L, 301L, 41L, "step.completed", 3, "自测与交付", 213_000L, null)
+                runtimeEvent(1L, 301L, 41L, "step.started", 1, "Requirement analysis and comments", 1_000L, null),
+                runtimeEvent(2L, 301L, 41L, "step.completed", 1, "Requirement analysis and comments", 61_000L, null),
+                runtimeEvent(3L, 301L, 41L, "step.started", 2, "Coding implementation", 62_000L, null),
+                runtimeEvent(4L, 301L, 41L, "step.completed", 2, "Coding implementation", 182_000L, null),
+                runtimeEvent(5L, 301L, 41L, "step.started", 3, "Self-test and delivery", 183_000L, null),
+                runtimeEvent(6L, 301L, 41L, "step.completed", 3, "Self-test and delivery", 213_000L, null)
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
         return progress.getAgents().get(0).getSteps();
@@ -1756,7 +1756,7 @@ class WorkitemServiceTest {
 
     @Test
     void totalDurationIsTheSumOfAgentDispatchDurations() {
-        // 两条 dispatch：#1 [0, 60s]=60s，#2 [90s, 200s]=110s → 纯 Agent 执行之和 170s
+        // Two dispatches: #1 [0, 60s]=60s, #2 [90s, 200s]=110s -> pure agent execution sums to 170s
         DeliveryProgressVO progress = deliveryProgressForTwoTerminalDispatchesFixture();
 
         assertEquals(170_000L, progress.getTotalDurationMs());
@@ -1764,7 +1764,7 @@ class WorkitemServiceTest {
 
     @Test
     void totalDurationExcludesHumanInteractionDispatches() {
-        // Agent dispatch 之间夹着一条人工交互 dispatch，其时长不应计入总耗时。
+        // A human-interaction dispatch sits between the agent dispatches; its duration must not count toward the total.
         WorkitemDO w = new WorkitemDO();
         w.setId(100L);
         w.setTenantId(7L);
@@ -1776,7 +1776,7 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
 
         DispatchDO interaction = dispatch(302L, 101L, 41L, DispatchStatus.SUCCEEDED, 60_000L, 120_000L, null);
@@ -1786,18 +1786,18 @@ class WorkitemServiceTest {
                 interaction,
                 dispatch(303L, 101L, 41L, DispatchStatus.SUCCEEDED, 120_000L, 180_000L, null)
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
-        // 60s + 60s = 120s，人工交互 dispatch 的 60s 被剔除
+        // 60s + 60s = 120s; the human-interaction dispatch's 60s is excluded
         assertEquals(120_000L, progress.getTotalDurationMs());
     }
 
     @Test
     void totalDurationMatchesDisplayedAgentDurationsWhenDispatchStillRunning() {
-        // 在途 dispatch 的总耗时必须与各 Agent 展示耗时同口径（gmtModified-gmtCreate），
-        // 不能用 now 收口——否则排队/交接间隔被计入，总耗时超过各 Agent 展示耗时之和。
+        // The in-flight dispatch's duration must use the same basis as each agent's displayed duration (gmtModified-gmtCreate);
+        // it must not be closed with now — otherwise queueing/handoff gaps are counted and the total exceeds the sum of displayed agent durations.
         WorkitemDO w = new WorkitemDO();
         w.setId(100L);
         w.setTenantId(7L);
@@ -1809,17 +1809,17 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED, 0L, 60_000L, null),
                 dispatch(302L, 101L, 41L, DispatchStatus.RUNNING, 120_000L, 200_000L, null)
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
-        // 60s + 80s = 140s（旧实现会用 now 收口在途 dispatch，得到一个远大于展示值之和的数）
+        // 60s + 80s = 140s (the old implementation closed in-flight dispatches with now, yielding a number far larger than the sum of displayed values)
         assertEquals(140_000L, progress.getTotalDurationMs());
 
         long displayedSum = 0L;
@@ -1866,8 +1866,8 @@ class WorkitemServiceTest {
     @Test
     void progressReusesNamesAndGraphStepsButRefreshesThemOnNextRequest() {
         DeliveryProgressVO first = deliveryProgressForTwoTerminalDispatchesFixture();
-        assertEquals("AW全栈开发", first.getExecutions().get(0).getAgentName());
-        assertEquals("AW全栈开发", first.getProcessGraph().getNodes().get(0).getAgentName());
+        assertEquals("AW full-stack developer", first.getExecutions().get(0).getAgentName());
+        assertEquals("AW full-stack developer", first.getProcessGraph().getNodes().get(0).getAgentName());
         verify(agentDao, times(1)).findById(41L);
         verify(sdlcStepDao, times(1)).findById(101L);
         when(agentDao.findById(41L)).thenReturn(agent(41L, "renamed"));
@@ -1904,13 +1904,13 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED, 0L, 60_000L, null),
                 dispatch(302L, 101L, 41L, DispatchStatus.SUCCEEDED, 90_000L, 200_000L, null)
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         return service.getDeliveryProgress(100L, 7L);
     }
@@ -1937,14 +1937,14 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与评论"),
-                step(102L, 10L, 2, "编码实现"),
-                step(103L, 10L, 3, "自测与交付")
+                step(101L, 10L, 1, "Requirement analysis and comments"),
+                step(102L, 10L, 2, "Coding implementation"),
+                step(103L, 10L, 3, "Self-test and delivery")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED, 0L, 300_000L, null)
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
         return progress.getAgents().get(0).getSteps();
@@ -2012,12 +2012,12 @@ class WorkitemServiceTest {
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcResolver.resolveSdlcId(7L, 42L)).thenReturn(20L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与建分支"),
-                step(102L, 10L, 2, "编码实现")
+                step(101L, 10L, 1, "Requirement analysis and branch creation"),
+                step(102L, 10L, 2, "Coding implementation")
         )));
         when(sdlcStepDao.listBySdlc(20L)).thenReturn(new ArrayList<>(List.of(
                 step(201L, 20L, 1, "Code Review"),
-                step(202L, 20L, 2, "修复意见")
+                step(202L, 20L, 2, "Fix feedback")
         )));
 
         DispatchDO devDone = dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED,
@@ -2066,10 +2066,10 @@ class WorkitemServiceTest {
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcResolver.resolveSdlcId(7L, 42L)).thenReturn(20L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         when(sdlcStepDao.listBySdlc(20L)).thenReturn(new ArrayList<>(List.of(
-                step(201L, 20L, 1, "代码评审")
+                step(201L, 20L, 1, "Code review")
         )));
 
         DispatchDO dev = dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED,
@@ -2078,8 +2078,8 @@ class WorkitemServiceTest {
                 130_000L, 160_000L, null);
         review.setIdempotencyKey("handoff:301");
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(dev, review));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "开发"));
-        when(agentDao.findById(42L)).thenReturn(agent(42L, "评审"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "Developer"));
+        when(agentDao.findById(42L)).thenReturn(agent(42L, "Reviewer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
@@ -2088,7 +2088,7 @@ class WorkitemServiceTest {
         assertEquals("HANDOFF", progress.getProcessGraph().getEdges().get(0).getType());
         assertEquals(301L, progress.getProcessGraph().getEdges().get(0).getSourceDispatchId());
         assertEquals(302L, progress.getProcessGraph().getEdges().get(0).getTargetDispatchId());
-        assertEquals("交接", progress.getProcessGraph().getEdges().get(0).getLabel());
+        assertEquals("Handoff", progress.getProcessGraph().getEdges().get(0).getLabel());
     }
 
     @Test
@@ -2103,7 +2103,7 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
 
         DispatchDO original = dispatch(301L, 101L, 41L, DispatchStatus.PAUSED,
@@ -2119,7 +2119,7 @@ class WorkitemServiceTest {
         rework.setResumeFromDispatchId(301L);
         rework.setResultSummary("waitForDispatchId=301");
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(original, side, rework));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "Developer"));
         GuidanceDO guidance = new GuidanceDO();
         guidance.setId(900L);
         guidance.setDispatchId(302L);
@@ -2145,7 +2145,7 @@ class WorkitemServiceTest {
         assertEquals("dispatch:301", edge.getSourceKey());
         assertEquals("dispatch:303", edge.getTargetKey());
         assertEquals(11599L, edge.getCommentId());
-        assertEquals("用户返工（评论 #11599）", edge.getLabel());
+        assertEquals("User rework (comment #11599)", edge.getLabel());
     }
 
     @Test
@@ -2160,7 +2160,7 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
 
         DispatchDO isolated = dispatch(300L, 101L, 41L, DispatchStatus.SUCCEEDED,
@@ -2171,7 +2171,7 @@ class WorkitemServiceTest {
                 70_000L, 90_000L, null);
         resumed.setResumeFromDispatchId(301L);
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(isolated, paused, resumed));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "Developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
@@ -2195,15 +2195,15 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与建分支"),
-                step(102L, 10L, 2, "编码实现"),
-                step(103L, 10L, 3, "自测"),
-                step(104L, 10L, 4, "推送分支并交接")
+                step(101L, 10L, 1, "Requirement analysis and branch creation"),
+                step(102L, 10L, 2, "Coding implementation"),
+                step(103L, 10L, 3, "Self-test"),
+                step(104L, 10L, 4, "Push branch and hand off")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED, 1_000L, 121_000L, null)
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AutoWonder前后端1号开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AutoWonder frontend-backend developer no. 1"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
@@ -2226,23 +2226,23 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与评论"),
-                step(102L, 10L, 2, "编码实现"),
-                step(103L, 10L, 3, "自测")
+                step(101L, 10L, 1, "Requirement analysis and comments"),
+                step(102L, 10L, 2, "Coding implementation"),
+                step(103L, 10L, 3, "Self-test")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED, 1_000L, 301_000L, null)
         ));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 301L, 41L, "step.started", 1, "需求分析与评论", 1_000L, "读取工单"),
-                runtimeEvent(2L, 301L, 41L, "step.completed", 1, "需求分析与评论", 61_000L, "发布分析评论"),
-                runtimeEvent(3L, 301L, 41L, "step.started", 2, "编码实现", 62_000L, "开始编码"),
-                runtimeEvent(4L, 301L, 41L, "agent.progress", 2, "编码实现", 120_000L, "提交修复代码"),
-                runtimeEvent(5L, 301L, 41L, "step.completed", 2, "编码实现", 181_000L, "编码完成"),
-                runtimeEvent(6L, 301L, 41L, "step.started", 3, "自测", 182_000L, "运行测试"),
-                runtimeEvent(7L, 301L, 41L, "step.completed", 3, "自测", 240_000L, "测试通过")
+                runtimeEvent(1L, 301L, 41L, "step.started", 1, "Requirement analysis and comments", 1_000L, "Read work item"),
+                runtimeEvent(2L, 301L, 41L, "step.completed", 1, "Requirement analysis and comments", 61_000L, "Post analysis comment"),
+                runtimeEvent(3L, 301L, 41L, "step.started", 2, "Coding implementation", 62_000L, "Start coding"),
+                runtimeEvent(4L, 301L, 41L, "agent.progress", 2, "Coding implementation", 120_000L, "Submit fix code"),
+                runtimeEvent(5L, 301L, 41L, "step.completed", 2, "Coding implementation", 181_000L, "Coding completed"),
+                runtimeEvent(6L, 301L, 41L, "step.started", 3, "Self-test", 182_000L, "Run tests"),
+                runtimeEvent(7L, 301L, 41L, "step.completed", 3, "Self-test", 240_000L, "Tests passed")
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
@@ -2251,9 +2251,9 @@ class WorkitemServiceTest {
         assertEquals(List.of("done", "done", "done"),
                 agent.getSteps().stream().map(DeliveryStepVO::getStatus).toList());
         DeliveryStepVO coding = agent.getSteps().get(1);
-        assertEquals("AW全栈开发", coding.getAgentName());
+        assertEquals("AW full-stack developer", coding.getAgentName());
         assertNotNull(coding.getSubSteps());
-        assertTrue(coding.getSubSteps().stream().anyMatch(sub -> "提交修复代码".equals(sub.getName())));
+        assertTrue(coding.getSubSteps().stream().anyMatch(sub -> "Submit fix code".equals(sub.getName())));
         assertTrue(coding.getSubSteps().stream().allMatch(sub -> "done".equals(sub.getStatus())));
     }
 
@@ -2270,10 +2270,10 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与建分支"),
-                step(102L, 10L, 2, "编码实现"),
-                step(103L, 10L, 3, "自测"),
-                step(104L, 10L, 4, "推送分支并交接")
+                step(101L, 10L, 1, "Requirement analysis and branch creation"),
+                step(102L, 10L, 2, "Coding implementation"),
+                step(103L, 10L, 3, "Self-test"),
+                step(104L, 10L, 4, "Push branch and hand off")
         )));
         DispatchDO historical = dispatch(300L, 102L, 41L, DispatchStatus.SUCCEEDED, 500L, 900L, null);
         historical.setExecutorId(59L);
@@ -2281,14 +2281,14 @@ class WorkitemServiceTest {
         current.setExecutorId(60L);
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(historical, current));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 301L, 41L, "step.started", 1, "需求分析与建分支", 1_000L, null),
-                runtimeEvent(2L, 301L, 41L, "step.completed", 1, "需求分析与建分支", 61_000L, null),
-                runtimeEvent(3L, 301L, 41L, "step.started", 2, "编码实现", 62_000L, null),
-                runtimeEvent(4L, 301L, 41L, "step.completed", 2, "编码实现", 181_000L, null),
-                runtimeEvent(5L, 301L, 41L, "step.started", 3, "自测", 182_000L, null),
-                runtimeEvent(6L, 301L, 41L, "agent.progress", 3, "自测", 240_000L, "运行测试")
+                runtimeEvent(1L, 301L, 41L, "step.started", 1, "Requirement analysis and branch creation", 1_000L, null),
+                runtimeEvent(2L, 301L, 41L, "step.completed", 1, "Requirement analysis and branch creation", 61_000L, null),
+                runtimeEvent(3L, 301L, 41L, "step.started", 2, "Coding implementation", 62_000L, null),
+                runtimeEvent(4L, 301L, 41L, "step.completed", 2, "Coding implementation", 181_000L, null),
+                runtimeEvent(5L, 301L, 41L, "step.started", 3, "Self-test", 182_000L, null),
+                runtimeEvent(6L, 301L, 41L, "agent.progress", 3, "Self-test", 240_000L, "Run tests")
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AutoWonder前后端1号开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AutoWonder frontend-backend developer no. 1"));
         ExecutorDO previousRunner = new ExecutorDO();
         previousRunner.setId(59L);
         previousRunner.setName("runner-previous");
@@ -2302,20 +2302,20 @@ class WorkitemServiceTest {
 
         AgentDeliveryProgressVO agent = progress.getAgents().get(0);
         assertEquals("active", agent.getStatus());
-        assertEquals("运行测试", agent.getCurrentActivity());
+        assertEquals("Run tests", agent.getCurrentActivity());
         assertEquals(List.of("done", "done", "active", "pending"),
                 agent.getSteps().stream().map(DeliveryStepVO::getStatus).toList());
         assertTrue(agent.getSteps().get(2).getSubSteps().stream()
-                .anyMatch(sub -> "运行测试".equals(sub.getName())));
+                .anyMatch(sub -> "Run tests".equals(sub.getName())));
         assertEquals("active", agent.getSteps().get(2).getSubSteps().get(
                 agent.getSteps().get(2).getSubSteps().size() - 1).getStatus());
-        // 步骤 102 有历史入口 dispatch 300，但运行状态来自 dispatch 301：展示当前执行器
+        // Step 102 has historical entry dispatch 300, but the runtime state comes from dispatch 301: show the current executor
         DeliveryStepVO coding = agent.getSteps().get(1);
         assertEquals(60L, coding.getExecutorId());
         assertEquals("runner-current", coding.getExecutorName());
-        // 历史 attempts 保留各自的执行器
+        // Historical attempts keep their own executors
         assertEquals("runner-previous", coding.getAttempts().get(0).getExecutorName());
-        // 步骤 103 没有入口 dispatch：执行器同样来自 dispatch 301
+        // Step 103 has no entry dispatch: the executor also comes from dispatch 301
         DeliveryStepVO selfTest = agent.getSteps().get(2);
         assertEquals(60L, selfTest.getExecutorId());
         assertEquals("runner-current", selfTest.getExecutorName());
@@ -2334,31 +2334,31 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "分析与分支准备")
+                step(101L, 10L, 1, "Analysis and branch preparation")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.RUNNING, 1_000L, 301_000L, null)
         ));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 301L, 41L, "step.started", 1, "分析与分支准备",
+                runtimeEvent(1L, 301L, 41L, "step.started", 1, "Analysis and branch preparation",
                         1_000L, "�Ķ�������ǰ��������׼�������ͷ�֧��"),
-                runtimeEvent(2L, 301L, 41L, "step.completion_requested", 1, "分析与分支准备",
+                runtimeEvent(2L, 301L, 41L, "step.completion_requested", 1, "Analysis and branch preparation",
                         2_000L, null),
-                runtimeEvent(3L, 301L, 41L, "step.gate_started", 1, "分析与分支准备",
+                runtimeEvent(3L, 301L, 41L, "step.gate_started", 1, "Analysis and branch preparation",
                         3_000L, null),
-                runtimeEvent(4L, 301L, 41L, "step.gate_finished", 1, "分析与分支准备",
+                runtimeEvent(4L, 301L, 41L, "step.gate_finished", 1, "Analysis and branch preparation",
                         4_000L, null),
-                runtimeEvent(5L, 301L, 41L, "agent.progress", 1, "分析与分支准备",
-                        5_000L, "正常进度")
+                runtimeEvent(5L, 301L, 41L, "agent.progress", 1, "Analysis and branch preparation",
+                        5_000L, "Normal progress")
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
         var subStepNames = progress.getAgents().get(0).getSteps().get(0).getSubSteps().stream()
                 .map(com.aliyun.autowonder.workitem.dto.SubStepVO::getName)
                 .toList();
-        assertEquals(List.of("开始执行", "请求完成", "开始校验", "校验完成", "正常进度"), subStepNames);
+        assertEquals(List.of("Start execution", "Request completion", "Start validation", "Validation completed", "Normal progress"), subStepNames);
         assertTrue(subStepNames.stream().noneMatch(name -> name.contains("�") || name.startsWith("step.")));
     }
 
@@ -2375,23 +2375,23 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.RUNNING, 1_000L, 301_000L, null)
         ));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 301L, 41L, "agent.progress", 1, "编码实现",
-                        5_000L, "正在运行测试"),
-                runtimeEvent(2L, 301L, 41L, "agent.progress", 1, "编码实现",
-                        6_000L, "运行测试\uFFFD\uFFFD\uFFFD\uFFFD")
+                runtimeEvent(1L, 301L, 41L, "agent.progress", 1, "Coding implementation",
+                        5_000L, "Running tests"),
+                runtimeEvent(2L, 301L, 41L, "agent.progress", 1, "Coding implementation",
+                        6_000L, "Run tests\uFFFD\uFFFD\uFFFD\uFFFD")
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
         AgentDeliveryProgressVO agent = progress.getAgents().get(0);
-        assertEquals("正在运行测试", agent.getCurrentActivity());
+        assertEquals("Running tests", agent.getCurrentActivity());
     }
 
     @Test
@@ -2407,18 +2407,18 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.RUNNING, 1_000L, 301_000L, null)
         ));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 301L, 41L, "agent.progress", 1, "编码实现",
+                runtimeEvent(1L, 301L, 41L, "agent.progress", 1, "Coding implementation",
                         5_000L, "\uFFFD\uFFFD\uFFFD\uFFFD\u0432\uFFFD\uFFFD\uFFFD"),
-                runtimeEvent(2L, 301L, 41L, "agent.progress", 1, "编码实现",
+                runtimeEvent(2L, 301L, 41L, "agent.progress", 1, "Coding implementation",
                         6_000L, "\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD")
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
@@ -2439,18 +2439,18 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与评论"),
-                step(102L, 10L, 2, "编码实现")
+                step(101L, 10L, 1, "Requirement analysis and comments"),
+                step(102L, 10L, 2, "Coding implementation")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 102L, 41L, DispatchStatus.RUNNING, 1_000L, 61_000L, null)
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
         AgentDeliveryProgressVO agent = progress.getAgents().get(0);
-        assertEquals("AW全栈开发", agent.getAgentName());
+        assertEquals("AW full-stack developer", agent.getAgentName());
         assertEquals("active", agent.getStatus());
         assertEquals("active", agent.getSteps().get(1).getStatus());
     }
@@ -2466,9 +2466,9 @@ class WorkitemServiceTest {
         w.setAssigneeRef(41L);
         when(workitemDao.findById(100L)).thenReturn(w);
 
-        SdlcStepDO analysis = step(101L, 10L, 1, "需求分析");
+        SdlcStepDO analysis = step(101L, 10L, 1, "Requirement analysis");
         analysis.setCode("analysis");
-        SdlcStepDO coding = step(102L, 10L, 2, "编码实现");
+        SdlcStepDO coding = step(102L, 10L, 2, "Coding implementation");
         coding.setCode("coding");
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(analysis, coding)));
@@ -2478,22 +2478,22 @@ class WorkitemServiceTest {
         DispatchRuntimeEventDO oldPlan = runtimeEvent(1L, 301L, 41L,
                 "workflow.plan_applied", null, null, 1_000L, null);
         oldPlan.setDetailJson("{\"revision\":1,\"targetStepId\":\"analysis\"," +
-                "\"steps\":[{\"stepKey\":\"analysis\",\"name\":\"需求分析\",\"planStatus\":\"RUN\"}]}");
+                "\"steps\":[{\"stepKey\":\"analysis\",\"name\":\"Requirement analysis\",\"planStatus\":\"RUN\"}]}");
         DispatchRuntimeEventDO latestPlan = runtimeEvent(2L, 301L, 41L,
                 "workflow.plan_applied", null, null, 2_000L, null);
-        latestPlan.setDetailJson("{\"revision\":2,\"targetStepId\":\"coding\",\"reason\":\"实现方式变化\"," +
+        latestPlan.setDetailJson("{\"revision\":2,\"targetStepId\":\"coding\",\"reason\":\"Implementation approach changed\"," +
                 "\"sourceGuidanceIds\":[184],\"steps\":[" +
-                "{\"stepKey\":\"analysis\",\"name\":\"需求分析\",\"planStatus\":\"REUSED\",\"sourceAttempt\":1}," +
-                "{\"stepKey\":\"coding\",\"name\":\"编码实现\",\"planStatus\":\"RUN\"}]}");
+                "{\"stepKey\":\"analysis\",\"name\":\"Requirement analysis\",\"planStatus\":\"REUSED\",\"sourceAttempt\":1}," +
+                "{\"stepKey\":\"coding\",\"name\":\"Coding implementation\",\"planStatus\":\"RUN\"}]}");
         stubProgressEvents(List.of(oldPlan, latestPlan,
-                runtimeEvent(3L, 301L, 41L, "step.started", 2, "编码实现", 3_000L, null)));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "开发 Dev"));
+                runtimeEvent(3L, 301L, 41L, "step.started", 2, "Coding implementation", 3_000L, null)));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "Developer Dev"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
         assertNotNull(progress.getWorkflowPlan());
         assertEquals(2, progress.getWorkflowPlan().getRevision());
-        assertEquals("实现方式变化", progress.getWorkflowPlan().getReason());
+        assertEquals("Implementation approach changed", progress.getWorkflowPlan().getReason());
         assertEquals(List.of(184L), progress.getWorkflowPlan().getSourceGuidanceIds());
         assertEquals(List.of("REUSED", "RUN"), progress.getWorkflowPlan().getSteps().stream()
                 .map(com.aliyun.autowonder.workitem.dto.WorkflowPlanStepVO::getPlanStatus).toList());
@@ -2517,22 +2517,22 @@ class WorkitemServiceTest {
 
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与建分支"),
-                step(102L, 10L, 2, "编码实现")
+                step(101L, 10L, 1, "Requirement analysis and branch creation"),
+                step(102L, 10L, 2, "Coding implementation")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.FAILED, 1_000L, 61_000L, "transient"),
                 dispatch(302L, 101L, 41L, DispatchStatus.SUCCEEDED, 70_000L, 121_000L, null)
         ));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 301L, 41L, "step.started", 1, "需求分析与建分支", 1_000L, "旧 attempt 开始"),
-                runtimeEvent(2L, 301L, 41L, "step.failed", 1, "需求分析与建分支", 61_000L, "旧 attempt 失败"),
-                runtimeEvent(3L, 302L, 41L, "step.started", 1, "需求分析与建分支", 70_000L, "重试开始"),
-                runtimeEvent(4L, 302L, 41L, "step.completed", 1, "需求分析与建分支", 91_000L, "重试分析完成"),
-                runtimeEvent(5L, 302L, 41L, "step.started", 2, "编码实现", 92_000L, "重试编码开始"),
-                runtimeEvent(6L, 302L, 41L, "step.completed", 2, "编码实现", 121_000L, "重试编码完成")
+                runtimeEvent(1L, 301L, 41L, "step.started", 1, "Requirement analysis and branch creation", 1_000L, "Old attempt started"),
+                runtimeEvent(2L, 301L, 41L, "step.failed", 1, "Requirement analysis and branch creation", 61_000L, "Old attempt failed"),
+                runtimeEvent(3L, 302L, 41L, "step.started", 1, "Requirement analysis and branch creation", 70_000L, "Retry started"),
+                runtimeEvent(4L, 302L, 41L, "step.completed", 1, "Requirement analysis and branch creation", 91_000L, "Retry analysis completed"),
+                runtimeEvent(5L, 302L, 41L, "step.started", 2, "Coding implementation", 92_000L, "Retry coding started"),
+                runtimeEvent(6L, 302L, 41L, "step.completed", 2, "Coding implementation", 121_000L, "Retry coding completed")
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AutoWonder前后端1号开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AutoWonder frontend-backend developer no. 1"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
@@ -2542,9 +2542,9 @@ class WorkitemServiceTest {
                 agent.getSteps().stream().map(DeliveryStepVO::getStatus).toList());
         assertEquals(2, agent.getSteps().get(0).getAttempts().size());
         assertTrue(agent.getSteps().get(0).getSubSteps().stream()
-                .noneMatch(sub -> "旧 attempt 失败".equals(sub.getName()) || "failed".equals(sub.getStatus())));
+                .noneMatch(sub -> "Old attempt failed".equals(sub.getName()) || "failed".equals(sub.getStatus())));
         assertTrue(agent.getSteps().get(1).getSubSteps().stream()
-                .anyMatch(sub -> "重试编码完成".equals(sub.getName())));
+                .anyMatch(sub -> "Retry coding completed".equals(sub.getName())));
         assertTrue(agent.getSteps().get(1).getSubSteps().stream()
                 .allMatch(sub -> "done".equals(sub.getStatus())));
     }
@@ -2561,8 +2561,8 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与评论"),
-                step(102L, 10L, 2, "编码实现")
+                step(101L, 10L, 1, "Requirement analysis and comments"),
+                step(102L, 10L, 2, "Coding implementation")
         )));
         DispatchDO latest = dispatch(302L, 101L, 41L, DispatchStatus.RUNNING,
                 70_000L, 90_000L, null);
@@ -2572,19 +2572,19 @@ class WorkitemServiceTest {
                 latest
         ));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 301L, 41L, "step.started", 1, "需求分析与评论", 1_000L, "旧 attempt 开始"),
-                runtimeEvent(2L, 301L, 41L, "step.failed", 1, "需求分析与评论", 61_000L, "旧 attempt 失败"),
-                runtimeEvent(3L, 302L, 41L, "step.started", 1, "需求分析与评论", 70_000L, "本轮重跑")
+                runtimeEvent(1L, 301L, 41L, "step.started", 1, "Requirement analysis and comments", 1_000L, "Old attempt started"),
+                runtimeEvent(2L, 301L, 41L, "step.failed", 1, "Requirement analysis and comments", 61_000L, "Old attempt failed"),
+                runtimeEvent(3L, 302L, 41L, "step.started", 1, "Requirement analysis and comments", 70_000L, "Rerun this round")
         ));
         when(presenceManager.isExecutorOnline(51L)).thenReturn(true);
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         AgentDeliveryProgressVO agent = service.getDeliveryProgress(100L, 7L).getAgents().get(0);
 
         assertEquals("active", agent.getStatus());
         assertEquals("active", agent.getSteps().get(0).getStatus());
         assertTrue(agent.getSteps().get(0).getSubSteps().stream()
-                .noneMatch(sub -> "旧 attempt 失败".equals(sub.getName()) || "failed".equals(sub.getStatus())));
+                .noneMatch(sub -> "Old attempt failed".equals(sub.getName()) || "failed".equals(sub.getStatus())));
         var attempts = agent.getSteps().get(0).getAttempts();
         assertFalse(attempts.get(0).getCanPause());
         assertTrue(attempts.get(1).getCanPause());
@@ -2603,24 +2603,24 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与评论"),
-                step(102L, 10L, 2, "编码实现")
+                step(101L, 10L, 1, "Requirement analysis and comments"),
+                step(102L, 10L, 2, "Coding implementation")
         )));
         DispatchDO pending = dispatch(302L, 101L, 41L, DispatchStatus.PENDING,
                 70_000L, 90_000L, null);
         pending.setExecutorId(51L);
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(pending));
         DispatchRuntimeEventDO failover = runtimeEvent(3L, 302L, 41L,
-                "dispatch.executor_failover", 1, "需求分析与评论", 90_000L,
-                "Runtime 51 失败，正在切换其他 Runtime");
+                "dispatch.executor_failover", 1, "Requirement analysis and comments", 90_000L,
+                "Runtime 51 failed; switching to another Runtime");
         failover.setError("Runtime 51 · agent_error.provider_quota_limit · quota exhausted");
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 302L, 41L, "step.started", 1, "需求分析与评论", 70_000L, "开始"),
-                runtimeEvent(2L, 302L, 41L, "agent.message", 1, "需求分析与评论", 80_000L, "准备上下文"),
+                runtimeEvent(1L, 302L, 41L, "step.started", 1, "Requirement analysis and comments", 70_000L, "Started"),
+                runtimeEvent(2L, 302L, 41L, "agent.message", 1, "Requirement analysis and comments", 80_000L, "Prepare context"),
                 failover
         ));
         when(presenceManager.isExecutorOnline(51L)).thenReturn(true);
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         AgentDeliveryProgressVO agent = service.getDeliveryProgress(100L, 7L).getAgents().get(0);
 
@@ -2645,20 +2645,20 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与评论")
+                step(101L, 10L, 1, "Requirement analysis and comments")
         )));
         DispatchDO running = dispatch(302L, 101L, 41L, DispatchStatus.RUNNING,
                 70_000L, 90_000L, null);
         running.setExecutorId(51L);
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(running));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 302L, 41L, "step.started", 1, "需求分析与评论", 70_000L, "开始"),
-                runtimeEvent(2L, 302L, 41L, "step.failed", 1, "需求分析与评论", 90_000L, "missing completion request"),
-                runtimeEvent(3L, 302L, 41L, "step.timing", 1, "需求分析与评论", 91_000L, null),
-                runtimeEvent(4L, 302L, 41L, "operation.timing", 1, "需求分析与评论", 92_000L, null)
+                runtimeEvent(1L, 302L, 41L, "step.started", 1, "Requirement analysis and comments", 70_000L, "Started"),
+                runtimeEvent(2L, 302L, 41L, "step.failed", 1, "Requirement analysis and comments", 90_000L, "missing completion request"),
+                runtimeEvent(3L, 302L, 41L, "step.timing", 1, "Requirement analysis and comments", 91_000L, null),
+                runtimeEvent(4L, 302L, 41L, "operation.timing", 1, "Requirement analysis and comments", 92_000L, null)
         ));
         when(presenceManager.isExecutorOnline(51L)).thenReturn(true);
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         AgentDeliveryProgressVO agent = service.getDeliveryProgress(100L, 7L).getAgents().get(0);
 
@@ -2723,27 +2723,27 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "获取上下文与评论"),
-                step(102L, 10L, 2, "测试验证")
+                step(101L, 10L, 1, "Fetch context and comments"),
+                step(102L, 10L, 2, "Test verification")
         )));
         DispatchDO running = dispatch(302L, 101L, 41L, DispatchStatus.RUNNING,
                 70_000L, 90_000L, null);
         running.setExecutorId(51L);
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(running));
         stubProgressEvents(List.of(
-                runtimeEvent(1L, 302L, 41L, "step.started", 1, "获取上下文与评论", 70_000L, "第一次启动"),
-                runtimeEvent(2L, 302L, 41L, "step.failed", 1, "获取上下文与评论", 75_000L, "旧执行失败"),
-                runtimeEvent(3L, 302L, 41L, "step.started", 1, "获取上下文与评论", 80_000L, "恢复后重新启动")
+                runtimeEvent(1L, 302L, 41L, "step.started", 1, "Fetch context and comments", 70_000L, "First start"),
+                runtimeEvent(2L, 302L, 41L, "step.failed", 1, "Fetch context and comments", 75_000L, "Old execution failed"),
+                runtimeEvent(3L, 302L, 41L, "step.started", 1, "Fetch context and comments", 80_000L, "Restarted after recovery")
         ));
         when(presenceManager.isExecutorOnline(51L)).thenReturn(true);
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW测试工程师"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW QA engineer"));
 
         AgentDeliveryProgressVO agent = service.getDeliveryProgress(100L, 7L).getAgents().get(0);
 
         assertEquals("active", agent.getStatus());
         assertEquals("active", agent.getSteps().get(0).getStatus());
         var subSteps = agent.getSteps().get(0).getSubSteps();
-        assertEquals("恢复后重新启动", subSteps.get(subSteps.size() - 1).getName());
+        assertEquals("Restarted after recovery", subSteps.get(subSteps.size() - 1).getName());
         assertEquals("active", subSteps.get(subSteps.size() - 1).getStatus());
     }
 
@@ -2759,17 +2759,17 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "需求分析与评论"),
-                step(102L, 10L, 2, "编码实现")
+                step(101L, 10L, 1, "Requirement analysis and comments"),
+                step(102L, 10L, 2, "Coding implementation")
         )));
         DispatchDO paused = dispatch(302L, 101L, 41L, DispatchStatus.PAUSED,
                 70_000L, 90_000L, null);
         paused.setExecutorId(51L);
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(paused));
         stubProgressEvents(List.of(
-                runtimeEvent(3L, 302L, 41L, "step.started", 2, "编码实现", 70_000L, "正在编码")
+                runtimeEvent(3L, 302L, 41L, "step.started", 2, "Coding implementation", 70_000L, "Coding in progress")
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW全栈开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AW full-stack developer"));
 
         AgentDeliveryProgressVO agent = service.getDeliveryProgress(100L, 7L).getAgents().get(0);
 
@@ -2802,13 +2802,13 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.FAILED, 1_000L, 61_000L, "quota"),
                 dispatch(302L, 101L, 41L, DispatchStatus.FAILED, 70_000L, 121_000L, "quota")
         ));
-        when(agentDao.findById(41L)).thenReturn(agent(41L, "AutoWonder前后端1号开发"));
+        when(agentDao.findById(41L)).thenReturn(agent(41L, "AutoWonder frontend-backend developer no. 1"));
 
         DeliveryProgressVO progress = service.getDeliveryProgress(100L, 7L);
 
@@ -2829,7 +2829,7 @@ class WorkitemServiceTest {
         w.setCurrentStepId(101L);
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         DispatchDO interaction = dispatch(303L, 101L, 41L, DispatchStatus.RUNNING,
                 1_000L, 61_000L, null);
@@ -2870,7 +2870,7 @@ class WorkitemServiceTest {
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcResolver.resolveSdlcId(7L, 42L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         DispatchDO interaction = dispatch(303L, 101L, 42L, DispatchStatus.RUNNING,
                 70_000L, 121_000L, null);
@@ -2900,7 +2900,7 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         DispatchDO pausing = dispatch(301L, 101L, 41L, DispatchStatus.PAUSING,
                 1_000L, 61_000L, null);
@@ -2936,7 +2936,7 @@ class WorkitemServiceTest {
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L, 41L)).thenReturn(10L);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(
-                step(101L, 10L, 1, "编码实现")
+                step(101L, 10L, 1, "Coding implementation")
         )));
         DispatchDO pausing = dispatch(301L, 101L, 41L, DispatchStatus.PAUSING,
                 1_000L, 61_000L, null);
@@ -2969,7 +2969,7 @@ class WorkitemServiceTest {
         w.setAssigneeType("AGENT");
         w.setAssigneeRef(42L);
         when(workitemDao.findById(100L)).thenReturn(w);
-        when(sdlcStepDao.listBySdlc(20L)).thenReturn(new ArrayList<>(List.of(step(202L, 20L, 1, "修复意见"))));
+        when(sdlcStepDao.listBySdlc(20L)).thenReturn(new ArrayList<>(List.of(step(202L, 20L, 1, "Fix feedback"))));
         when(dispatchDao.listByWorkitem(7L, 100L)).thenReturn(List.of(
                 dispatch(301L, 101L, 41L, DispatchStatus.SUCCEEDED, 1_000L, 121_000L, null),
                 dispatch(302L, 202L, 42L, DispatchStatus.RUNNING, 200_000L, 240_000L, null)
@@ -3040,20 +3040,20 @@ class WorkitemServiceTest {
         ));
         AgentDO agentCr = agent(42L, "Agent CR");
         agentCr.setOnlineVersionId(401L);
-        AgentDO conflictResolver = agent(44L, "AW代码冲突解决工程师");
+        AgentDO conflictResolver = agent(44L, "AW code conflict resolution engineer");
         conflictResolver.setOnlineVersionId(404L);
         AgentDO unnamedAgent = agent(46L, null);
         unnamedAgent.setOnlineVersionId(406L);
-        AgentDO draftAgent = agent(45L, "AW未发布员工");
+        AgentDO draftAgent = agent(45L, "AW unpublished agent");
         when(agentDao.listByTenant(7L)).thenReturn(List.of(agentCr, conflictResolver, unnamedAgent, draftAgent));
         when(agentDao.findById(42L)).thenReturn(agent(42L, "Agent CR"));
         when(agentDao.findById(43L)).thenReturn(agent(43L, "Agent Testing"));
-        when(agentDao.findById(44L)).thenReturn(agent(44L, "AW代码冲突解决工程师"));
+        when(agentDao.findById(44L)).thenReturn(agent(44L, "AW code conflict resolution engineer"));
         when(agentDao.findById(46L)).thenReturn(agent(46L, null));
 
         List<ParticipantVO> candidates = service.getMentionCandidates(100L, 7L);
 
-        assertEquals(List.of("Agent CR", "Agent Testing", "AW代码冲突解决工程师"),
+        assertEquals(List.of("Agent CR", "Agent Testing", "AW code conflict resolution engineer"),
                 candidates.stream().map(ParticipantVO::getName).toList());
     }
 
@@ -3073,18 +3073,18 @@ class WorkitemServiceTest {
         when(squadMemberDao.listBySquad(900L)).thenReturn(List.of(
                 squadMember(502L, 900L, 42L),
                 squadMember(503L, 900L, 43L)));
-        // 42 同时属于更早创建的小队 850，标注必须优先当前交付小队 900。
+        // 42 also belongs to the earlier-created squad 850; the label must prefer the current delivery squad 900.
         when(squadMemberDao.listByAgentIds(eq(7L), any())).thenReturn(List.of(
                 squadMember(504L, 850L, 42L),
                 squadMember(501L, 900L, 42L),
                 squadMember(503L, 900L, 43L),
                 squadMember(505L, 901L, 44L)));
         when(squadDao.listByIds(any())).thenReturn(List.of(
-                squad(850L, "旧小队"), squad(900L, "交付一队"), squad(901L, "其他小队")));
+                squad(850L, "Old squad"), squad(900L, "Delivery squad 1"), squad(901L, "Other squad")));
 
         UserDO creator = new UserDO();
         creator.setId(9L);
-        creator.setNickname("张三");
+        creator.setNickname("Zhang San");
         creator.setUsername("zhangsan");
         when(userDao.findByIdIncludingDeleted(9L)).thenReturn(creator);
 
@@ -3092,27 +3092,27 @@ class WorkitemServiceTest {
         agentCr.setOnlineVersionId(401L);
         AgentDO agentTesting = agent(43L, "Agent Testing");
         agentTesting.setOnlineVersionId(403L);
-        AgentDO otherSquad = agent(44L, "其他小队员工");
+        AgentDO otherSquad = agent(44L, "Other squad agent");
         otherSquad.setOnlineVersionId(404L);
-        AgentDO noSquad = agent(45L, "无小队员工");
+        AgentDO noSquad = agent(45L, "Squadless agent");
         noSquad.setOnlineVersionId(405L);
         when(agentDao.listByTenant(7L)).thenReturn(List.of(agentCr, agentTesting, otherSquad, noSquad));
         when(agentDao.findById(42L)).thenReturn(agent(42L, "Agent CR"));
         when(agentDao.findById(43L)).thenReturn(agent(43L, "Agent Testing"));
-        when(agentDao.findById(44L)).thenReturn(agent(44L, "其他小队员工"));
-        when(agentDao.findById(45L)).thenReturn(agent(45L, "无小队员工"));
+        when(agentDao.findById(44L)).thenReturn(agent(44L, "Other squad agent"));
+        when(agentDao.findById(45L)).thenReturn(agent(45L, "Squadless agent"));
 
         List<ParticipantVO> candidates = service.getMentionCandidates(100L, 7L);
 
         assertEquals(List.of(42L, 43L, 9L, 44L, 45L),
                 candidates.stream().map(ParticipantVO::getUserId).toList());
-        assertEquals("交付一队", candidates.get(0).getSquadName());
+        assertEquals("Delivery squad 1", candidates.get(0).getSquadName());
         assertTrue(candidates.get(0).isCurrentSquad());
-        assertEquals("交付一队", candidates.get(1).getSquadName());
+        assertEquals("Delivery squad 1", candidates.get(1).getSquadName());
         assertTrue(candidates.get(1).isCurrentSquad());
         assertNull(candidates.get(2).getSquadName());
         assertFalse(candidates.get(2).isCurrentSquad());
-        assertEquals("其他小队", candidates.get(3).getSquadName());
+        assertEquals("Other squad", candidates.get(3).getSquadName());
         assertFalse(candidates.get(3).isCurrentSquad());
         assertNull(candidates.get(4).getSquadName());
 
@@ -3121,7 +3121,7 @@ class WorkitemServiceTest {
 
         List<ParticipantVO> participants = service.getParticipants(100L, 7L);
         assertEquals(3, participants.size());
-        assertEquals("交付一队", participants.get(1).getSquadName());
+        assertEquals("Delivery squad 1", participants.get(1).getSquadName());
         assertTrue(participants.get(1).isCurrentSquad());
     }
 
@@ -3262,11 +3262,11 @@ class WorkitemServiceTest {
         org.slf4j.MDC.put("requestId", "rid-mdc");
         com.aliyun.autowonder.context.AutoWonderContext.get().setRequestId("rid-context");
         WorkitemDO before = assignableWorkitem();
-        before.setTitle("修复线上缺陷");
+        before.setTitle("Fix production bug");
         before.setAssigneeType("AGENT");
         before.setAssigneeRef(40014L);
         WorkitemDO after = assignableWorkitem();
-        after.setTitle("修复线上缺陷");
+        after.setTitle("Fix production bug");
         after.setVersion(4);
         after.setAssigneeType("HUMAN");
         after.setAssigneeRef(99L);
@@ -3279,7 +3279,7 @@ class WorkitemServiceTest {
         }).when(eventDao).insert(any());
 
         service.assignAs(500L, "HUMAN", 99L, null, null, 100L, 7L,
-                AssignmentActor.agent(40014L, "AW开发数字人"));
+                AssignmentActor.agent(40014L, "AW development agent"));
 
         assertEquals("rid-mdc", MDC.get("requestId"));
         ArgumentCaptor<WorkitemEventDO> assignEvent = ArgumentCaptor.forClass(WorkitemEventDO.class);
@@ -3293,12 +3293,12 @@ class WorkitemServiceTest {
         WorkitemHumanAssignedEvent event = published.getValue();
         assertEquals(100L, event.tenantId());
         assertEquals(500L, event.workitemId());
-        assertEquals("修复线上缺陷", event.workitemTitle());
+        assertEquals("Fix production bug", event.workitemTitle());
         assertEquals(9001L, event.workitemEventId());
         assertEquals(99L, event.recipientUserId());
         assertEquals("AGENT", event.actorType());
         assertEquals(40014L, event.actorRef());
-        assertEquals("AW开发数字人", event.actorDisplayName());
+        assertEquals("AW development agent", event.actorDisplayName());
         assertEquals("rid-mdc", event.requestId());
         com.aliyun.autowonder.context.AutoWonderContext.destroy();
         MDC.clear();
@@ -3312,7 +3312,7 @@ class WorkitemServiceTest {
         when(workitemDao.findById(500L)).thenReturn(before);
 
         service.assignAs(500L, "HUMAN", 99L, null, null, 100L, 7L,
-                AssignmentActor.human(7L, "张三"));
+                AssignmentActor.human(7L, "Zhang San"));
 
         verify(workitemDao, never()).updateAssignee(anyLong(), anyLong(), anyString(), any(), anyInt(), anyLong());
         verify(eventDao, never()).insert(any());
@@ -3329,7 +3329,7 @@ class WorkitemServiceTest {
 
         BizException ex = assertThrows(BizException.class, () ->
                 service.assignAs(500L, "HUMAN", 99L, null, null, 100L, 7L,
-                        AssignmentActor.human(7L, "张三")));
+                        AssignmentActor.human(7L, "Zhang San")));
 
         assertEquals(ErrorCode.WORKITEM_NOT_FOUND.getCode(), ex.getCode());
         verify(workitemDao, never()).updateAssignee(anyLong(), anyLong(), anyString(), any(), anyInt(), anyLong());
@@ -3350,7 +3350,7 @@ class WorkitemServiceTest {
         when(workitemDao.updateAssignee(500L, 100L, "HUMAN", 7L, 3, 7L)).thenReturn(1);
 
         service.assignAs(500L, "HUMAN", 7L, null, null, 100L, 7L,
-                AssignmentActor.human(7L, "张三"));
+                AssignmentActor.human(7L, "Zhang San"));
 
         verify(eventPublisher, never()).publishEvent(isA(WorkitemHumanAssignedEvent.class));
         reset(workitemDao, eventDao, eventPublisher);
@@ -3366,7 +3366,7 @@ class WorkitemServiceTest {
         when(workitemDao.updateAssignee(500L, 100L, "AGENT", 40014L, 3, 7L)).thenReturn(1);
 
         service.assignAs(500L, "AGENT", 40014L, null, null, 100L, 7L,
-                AssignmentActor.human(7L, "张三"));
+                AssignmentActor.human(7L, "Zhang San"));
 
         verify(eventPublisher, never()).publishEvent(isA(WorkitemHumanAssignedEvent.class));
     }
@@ -3422,12 +3422,12 @@ class WorkitemServiceTest {
 
         StatusNodeDO statusNode = node(100L, "open");
         statusNode.setCategory("INIT");
-        statusNode.setName("待修复");
+        statusNode.setName("Open");
         when(nodeDao.listByIds(any())).thenReturn(List.of(statusNode));
 
         SdlcDO sdlc = new SdlcDO();
         sdlc.setId(200L);
-        sdlc.setName("研发SDLC");
+        sdlc.setName("R&D SDLC");
         when(sdlcDao.listByIds(any())).thenReturn(List.of(sdlc));
 
         when(externalWorkitemLinkDao.listByWorkitemIds(eq(tenantId), any())).thenReturn(List.of());
@@ -3443,8 +3443,8 @@ class WorkitemServiceTest {
         assertEquals("Alice(10)", vo1.getCreatorDisplayName());
         assertEquals("Bob", vo1.getAssigneeName());
         assertEquals("Bob(20)", vo1.getAssigneeDisplayName());
-        assertEquals("待修复", vo1.getStatusName());
-        assertEquals("研发SDLC", vo1.getSdlcName());
+        assertEquals("Open", vo1.getStatusName());
+        assertEquals("R&D SDLC", vo1.getSdlcName());
         assertTrue(vo1.getDeletable());
 
         WorkitemVO vo2 = result.getList().get(1);
@@ -3473,7 +3473,7 @@ class WorkitemServiceTest {
         w.setId(10L);
         w.setTenantId(tenantId);
         w.setWorkType("REQ");
-        w.setTitle("需求X");
+        w.setTitle("Requirement X");
         w.setCreatorId(50L);
         w.setAssigneeType("AGENT");
         w.setAssigneeRef(400L);
@@ -3499,7 +3499,7 @@ class WorkitemServiceTest {
 
         StatusNodeDO statusNode = node(100L, "in_progress");
         statusNode.setCategory("IN_PROGRESS");
-        statusNode.setName("进行中");
+        statusNode.setName("In Progress");
         when(nodeDao.listByIds(any())).thenReturn(List.of(statusNode));
 
         SdlcDO sdlc = new SdlcDO();
@@ -3516,12 +3516,12 @@ class WorkitemServiceTest {
         WorkitemVO vo = result.getList().get(0);
         assertEquals(10L, vo.getId());
         assertEquals("REQ", vo.getWorkType());
-        assertEquals("需求X", vo.getTitle());
+        assertEquals("Requirement X", vo.getTitle());
         assertEquals("Creator", vo.getCreatorName());
         assertEquals("Creator(50)", vo.getCreatorDisplayName());
         assertEquals("DevAgent", vo.getAssigneeName());
         assertEquals("DevAgent(400)", vo.getAssigneeDisplayName());
-        assertEquals("进行中", vo.getStatusName());
+        assertEquals("In Progress", vo.getStatusName());
         assertEquals("SDLC-A", vo.getSdlcName());
         assertEquals(Integer.valueOf(94), vo.getPriority());
         assertEquals(Integer.valueOf(2), vo.getVersion());
@@ -3567,7 +3567,7 @@ class WorkitemServiceTest {
         when(userDao.listByIdsIncludingDeleted(any())).thenReturn(List.of(creator));
         StatusNodeDO statusNode = node(100L, "open");
         statusNode.setCategory("INIT");
-        statusNode.setName("待修复");
+        statusNode.setName("Open");
         when(nodeDao.listByIds(any())).thenReturn(List.of(statusNode));
         SdlcDO sdlc = new SdlcDO();
         sdlc.setId(200L);
@@ -3896,14 +3896,14 @@ class WorkitemServiceTest {
         WorkitemDO w = assignableWorkitem();
         WorkitemDO updated = assignableWorkitem();
         updated.setVersion(4);
-        updated.setTags("[\"发布\",\"线上\"]");
+        updated.setTags("[\"release\",\"production\"]");
         when(workitemDao.findById(500L)).thenReturn(w, updated);
         when(workitemDao.updateTags(eq(500L), eq(100L), anyString(), eq(3), eq(7L))).thenReturn(1);
 
-        WorkitemVO vo = service.updateTags(500L, Arrays.asList(" 发布 ", "发布", "", null, "线上"), 100L, 7L);
+        WorkitemVO vo = service.updateTags(500L, Arrays.asList(" release ", "release", "", null, "production"), 100L, 7L);
 
-        assertEquals(List.of("发布", "线上"), vo.getTags());
-        verify(workitemDao).updateTags(500L, 100L, "[\"发布\",\"线上\"]", 3, 7L);
+        assertEquals(List.of("release", "production"), vo.getTags());
+        verify(workitemDao).updateTags(500L, 100L, "[\"release\",\"production\"]", 3, 7L);
     }
 
     @Test
@@ -3958,22 +3958,22 @@ class WorkitemServiceTest {
     @Test
     void addActionAppendsNewTagsAndKeepsExistingOrder() {
         WorkitemDO w = assignableWorkitem();
-        w.setTags("[\"发布\",\"线上\"]");
+        w.setTags("[\"release\",\"production\"]");
         WorkitemDO updated = assignableWorkitem();
         updated.setVersion(4);
-        updated.setTags("[\"发布\",\"线上\",\"回归\"]");
+        updated.setTags("[\"release\",\"production\",\"regression\"]");
         when(workitemDao.findById(500L)).thenReturn(w, updated);
-        when(workitemDao.updateTags(eq(500L), eq(100L), eq("[\"发布\",\"线上\",\"回归\"]"), eq(3), eq(7L)))
+        when(workitemDao.updateTags(eq(500L), eq(100L), eq("[\"release\",\"production\",\"regression\"]"), eq(3), eq(7L)))
                 .thenReturn(1);
 
-        WorkitemVO vo = service.updateTags(500L, "add", List.of(" 回归 ", "发布"), 100L, 7L,
+        WorkitemVO vo = service.updateTags(500L, "add", List.of(" regression ", "release"), 100L, 7L,
                 AssignmentActor.agent(40013L, "DEV"));
 
-        assertEquals(List.of("发布", "线上", "回归"), vo.getTags());
+        assertEquals(List.of("release", "production", "regression"), vo.getTags());
         ArgumentCaptor<WorkitemEventDO> event = ArgumentCaptor.forClass(WorkitemEventDO.class);
         verify(eventDao).insert(event.capture());
         assertEquals("TAG_CHANGE", event.getValue().getEventType());
-        assertEquals("回归", event.getValue().getToVal());
+        assertEquals("regression", event.getValue().getToVal());
         assertNull(event.getValue().getFromVal());
         assertEquals("AGENT", event.getValue().getActorType());
         assertEquals(40013L, event.getValue().getActorRef());
@@ -3982,20 +3982,20 @@ class WorkitemServiceTest {
     @Test
     void removeActionDropsTrimmedMatchesAndIgnoresUnknownTags() {
         WorkitemDO w = assignableWorkitem();
-        w.setTags("[\"发布\",\"线上\"]");
+        w.setTags("[\"release\",\"production\"]");
         WorkitemDO updated = assignableWorkitem();
         updated.setVersion(4);
-        updated.setTags("[\"发布\"]");
+        updated.setTags("[\"release\"]");
         when(workitemDao.findById(500L)).thenReturn(w, updated);
-        when(workitemDao.updateTags(eq(500L), eq(100L), eq("[\"发布\"]"), eq(3), eq(7L))).thenReturn(1);
+        when(workitemDao.updateTags(eq(500L), eq(100L), eq("[\"release\"]"), eq(3), eq(7L))).thenReturn(1);
 
-        WorkitemVO vo = service.updateTags(500L, "remove", Arrays.asList(" 线上 ", "不存在", null), 100L, 7L,
+        WorkitemVO vo = service.updateTags(500L, "remove", Arrays.asList(" production ", "nonexistent", null), 100L, 7L,
                 AssignmentActor.human(7L, null));
 
-        assertEquals(List.of("发布"), vo.getTags());
+        assertEquals(List.of("release"), vo.getTags());
         ArgumentCaptor<WorkitemEventDO> event = ArgumentCaptor.forClass(WorkitemEventDO.class);
         verify(eventDao).insert(event.capture());
-        assertEquals("线上", event.getValue().getFromVal());
+        assertEquals("production", event.getValue().getFromVal());
         assertNull(event.getValue().getToVal());
         assertEquals("HUMAN", event.getValue().getActorType());
         assertEquals(7L, event.getValue().getActorRef());
@@ -4004,13 +4004,13 @@ class WorkitemServiceTest {
     @Test
     void removeActionWithoutMatchesIsNoOp() {
         WorkitemDO w = assignableWorkitem();
-        w.setTags("[\"发布\",\"线上\"]");
+        w.setTags("[\"release\",\"production\"]");
         when(workitemDao.findById(500L)).thenReturn(w);
 
-        WorkitemVO vo = service.updateTags(500L, "remove", List.of("不存在"), 100L, 7L,
+        WorkitemVO vo = service.updateTags(500L, "remove", List.of("nonexistent"), 100L, 7L,
                 AssignmentActor.human(7L, null));
 
-        assertEquals(List.of("发布", "线上"), vo.getTags());
+        assertEquals(List.of("release", "production"), vo.getTags());
         verify(workitemDao, never()).updateTags(anyLong(), anyLong(), any(), anyInt(), anyLong());
         verify(eventDao, never()).insert(any());
     }
@@ -4034,13 +4034,13 @@ class WorkitemServiceTest {
     @Test
     void tagOrderOnlyChangeSkipsWriteAndEvent() {
         WorkitemDO w = assignableWorkitem();
-        w.setTags("[\"发布\",\"线上\"]");
+        w.setTags("[\"release\",\"production\"]");
         when(workitemDao.findById(500L)).thenReturn(w);
 
-        WorkitemVO vo = service.updateTags(500L, "replace", List.of("线上", "发布"), 100L, 7L,
+        WorkitemVO vo = service.updateTags(500L, "replace", List.of("production", "release"), 100L, 7L,
                 AssignmentActor.human(7L, null));
 
-        assertEquals(List.of("发布", "线上"), vo.getTags());
+        assertEquals(List.of("release", "production"), vo.getTags());
         verify(workitemDao, never()).updateTags(anyLong(), anyLong(), any(), anyInt(), anyLong());
         verify(eventDao, never()).insert(any());
     }
@@ -4073,7 +4073,7 @@ class WorkitemServiceTest {
         when(workitemDao.findById(500L)).thenReturn(w);
         when(workitemDao.updateTags(eq(500L), eq(100L), anyString(), eq(3), eq(7L))).thenReturn(0);
 
-        assertThrows(BizException.class, () -> service.updateTags(500L, List.of("发布"), 100L, 7L));
+        assertThrows(BizException.class, () -> service.updateTags(500L, List.of("release"), 100L, 7L));
 
         verify(eventDao, never()).insert(any());
     }
@@ -4092,7 +4092,7 @@ class WorkitemServiceTest {
 
         ArgumentCaptor<WorkitemEventDO> event = ArgumentCaptor.forClass(WorkitemEventDO.class);
         verify(eventDao).insert(event.capture());
-        assertEquals("tag-0、tag-1、tag-2、tag-3、tag-4", event.getValue().getToVal());
+        assertEquals("tag-0, tag-1, tag-2, tag-3, tag-4", event.getValue().getToVal());
         assertTrue(event.getValue().getDetailJson().contains("\"tag-6\""));
         assertTrue(event.getValue().getDetailJson().contains("\"removed\":[]"));
     }
@@ -4116,9 +4116,9 @@ class WorkitemServiceTest {
 
     @Test
     void listTagOptionsDelegatesWithFixedLimit() {
-        when(workitemDao.listTagOptions(100L, 200)).thenReturn(List.of("发布"));
+        when(workitemDao.listTagOptions(100L, 200)).thenReturn(List.of("release"));
 
-        assertEquals(List.of("发布"), service.listTagOptions(100L));
+        assertEquals(List.of("release"), service.listTagOptions(100L));
     }
 
     @Test
@@ -4194,7 +4194,7 @@ class WorkitemServiceTest {
         assertEquals(List.of("AGENT_RUN", "CLARIFICATION", "CLARIFICATION"),
                 progress.getTotalUsage().getRuns().stream()
                         .map(com.aliyun.autowonder.aiusage.dto.WorkitemUsageRunVO::getLabelKind).toList());
-        // 数字人级 usage 仍只统计派发，需求澄清只进入工单总计。
+        // Agent-level usage still counts dispatches only; requirement clarification enters only the work item total.
         AgentDeliveryProgressVO dev = progress.getAgents().stream()
                 .filter(agent -> Long.valueOf(40L).equals(agent.getAgentId())).findFirst().orElseThrow();
         assertEquals(0, new BigDecimal("20").compareTo(dev.getUsage().getCredits()));
@@ -4254,7 +4254,7 @@ class WorkitemServiceTest {
 
         SdlcStepDO step = new SdlcStepDO();
         step.setId(20L);
-        step.setName("编码实现");
+        step.setName("Coding implementation");
         step.setStepOrder(1);
         when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(step)));
     }
@@ -4313,26 +4313,26 @@ class WorkitemServiceTest {
     void currentDeleteAndHealthProjectionIsBilingualWithoutChangingDiagnosticSources() {
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
         try {
-            WorkitemDO w = new WorkitemDO(); w.setId(9L); w.setTenantId(100L); w.setTitle("工单已创建 <b>raw</b>");
+            WorkitemDO w = new WorkitemDO(); w.setId(9L); w.setTenantId(100L); w.setTitle("Work item created <b>raw</b>");
             when(workitemDao.findById(9L)).thenReturn(w);
             when(externalWorkitemLinkDao.listByWorkitem(100L, 9L)).thenReturn(List.of(new ExternalWorkitemLinkDO()));
             for (var locale : List.of(java.util.Locale.SIMPLIFIED_CHINESE, java.util.Locale.US)) {
                 org.springframework.context.i18n.LocaleContextHolder.setLocale(locale);
                 var vo = service.get(9L);
-                assertEquals(locale.equals(java.util.Locale.US) ? "Work items integrated from external platforms cannot be deleted" : "外部平台集成工单不可删除", vo.getDeletableReason());
+                assertEquals("Work items integrated from external platforms cannot be deleted", vo.getDeletableReason());
                 assertEquals(w.getTitle(), vo.getTitle()); assertFalse(vo.getDeletable());
                 when(externalWorkitemLinkDao.listByWorkitem(100L, 9L)).thenReturn(List.of());
                 DispatchDO active = new DispatchDO(); active.setStatus(DispatchStatus.RUNNING);
                 when(dispatchDao.listByWorkitem(100L, 9L)).thenReturn(List.of(active));
                 vo = service.get(9L);
-                assertEquals(locale.equals(java.util.Locale.US) ? "Work item is running. Wait for completion or stop it before deleting" : "工单正在执行中，请等待完成或结束后再删除", vo.getDeletableReason());
+                assertEquals("Work item is running. Wait for completion or stop it before deleting", vo.getDeletableReason());
                 w.setStatusNodeId(1L); StatusNodeDO node = node(1L, "raw-status"); node.setCategory("IN_PROGRESS");
                 DispatchDO failed = new DispatchDO(); failed.setStatus(DispatchStatus.TIMEOUT);
                 org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "applyHealth", vo, w, failed, 1_000L, java.util.Map.of(1L, node));
-                assertEquals(locale.equals(java.util.Locale.US) ? "The latest execution timed out. The workflow has stopped without automatic recovery; intervene manually." : "最近一次执行超时，流程已停止且无自动恢复，请人工介入", vo.getHealthReason());
+                assertEquals("The latest execution timed out. The workflow has stopped without automatic recovery; intervene manually.", vo.getHealthReason());
                 when(externalWorkitemLinkDao.listByWorkitem(100L, 9L)).thenReturn(List.of(new ExternalWorkitemLinkDO()));
             }
-            assertEquals("外部平台集成工单不可删除", ErrorCode.WORKITEM_EXTERNAL_NO_DELETE.getMessage());
+            assertEquals("Work items integrated from external platforms cannot be deleted", ErrorCode.WORKITEM_EXTERNAL_NO_DELETE.getMessage());
         } finally { org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous); }
     }
 
@@ -4374,9 +4374,9 @@ class WorkitemServiceTest {
             List<com.aliyun.autowonder.workitem.dto.ProcessGraphEdgeVO> edges = new ArrayList<>();
             org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "appendHumanHandoff", w, List.of(d), nodes, edges);
             assertEquals("Human", nodes.get(0).getAgentName());
-            nodes.clear(); when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human(7L, "真人", "raw"));
+            nodes.clear(); when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human(7L, "Human", "raw"));
             org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "appendHumanHandoff", w, List.of(d), nodes, edges);
-            assertEquals("真人", nodes.get(0).getAgentName());
+            assertEquals("Human", nodes.get(0).getAgentName());
         } finally { org.springframework.context.i18n.LocaleContextHolder.setLocaleContext(previous); }
     }
     @Test
@@ -4384,7 +4384,7 @@ class WorkitemServiceTest {
         WorkitemDO w = new WorkitemDO(); w.setId(9L); w.setTenantId(100L);
         when(workitemDao.findById(9L)).thenReturn(w);
         var ex = assertThrows(BizException.class, () -> service.assignAs(9L, "HUMAN", 7L, null, null, null, "x".repeat(65), 100L, 7L, null));
-        assertEquals("restartToken 长度不能超过 64 个字符", ex.getMessage());
+        assertEquals("restartToken must not exceed 64 characters.", ex.getMessage());
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);
@@ -4429,7 +4429,7 @@ class WorkitemServiceTest {
             ReflectionTestUtils.invokeMethod(service,"applyHealth",vo,w,d,4_000_000L,java.util.Map.of(1L,node));
             assertEquals(66L,vo.getHealthStalledMinutes());
             assertEquals("Execution has stalled for over 66 minutes without progress; intervene manually.",vo.getHealthReason());
-            assertEquals("执行已卡住超过 66 分钟无进展，请人工介入", WorkitemHealthEvaluator.evaluate("IN_PROGRESS",d,4_000_000L,3_600_000L).reason());
+            assertEquals("Execution has stalled for over 66 minutes without progress; intervene manually.", WorkitemHealthEvaluator.evaluate("IN_PROGRESS",d,4_000_000L,3_600_000L).reason());
             node.setCategory("DONE"); d.setStatus(DispatchStatus.FAILED);
             ReflectionTestUtils.invokeMethod(service,"applyHealth",vo,w,d,4_000_000L,java.util.Map.of(1L,node));
             assertEquals("OK",vo.getHealth()); assertNull(vo.getHealthReason()); assertNull(vo.getHealthStalledMinutes());
@@ -4449,14 +4449,14 @@ class WorkitemServiceTest {
         service.assign(500L, "HUMAN", 99L, null, null, 100L, 7L);
         var published = ArgumentCaptor.forClass(WorkitemHumanAssignedEvent.class);
         verify(eventPublisher).publishEvent(published.capture());
-        assertEquals("用户", published.getValue().actorDisplayName());
+        assertEquals("User", published.getValue().actorDisplayName());
         var history = ArgumentCaptor.forClass(WorkitemEventDO.class); verify(eventDao).insert(history.capture());
         assertEquals("HUMAN", history.getValue().getActorType()); assertEquals(7L, history.getValue().getActorRef());
         assertFalse(history.getValue().getDetailJson().contains("actorNameKind"));
         assertEquals("HUMAN_NAME_FALLBACK", new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(published.getValue()).path("actorNameKind").asText());
         assertEquals("User assigned work item “raw title” to raw recipient.",
                 com.aliyun.autowonder.notification.RecipientNotificationTestSupport.watchedAssignment(published.getValue(), "\"en-US\"").getContent());
-        assertEquals("用户 将「raw title」指派给了 raw recipient",
+        assertEquals("User assigned work item “raw title” to raw recipient.",
                 com.aliyun.autowonder.notification.RecipientNotificationTestSupport.watchedAssignment(published.getValue(), "\"zh-CN\"").getContent());
     }
 
@@ -4468,12 +4468,12 @@ class WorkitemServiceTest {
         when(workitemDao.updateAssignee(500L,100L,"HUMAN",99L,3,7L)).thenReturn(1);
         doAnswer(i->{i.<WorkitemEventDO>getArgument(0).setId(9001L);return null;}).when(eventDao).insert(any());
         service.assignAs(500L,"HUMAN",99L,null,null,100L,7L,
-                new AssignmentActor("AGENT",40014L,"数字人",AssignmentActor.AGENT_NAME_FALLBACK));
+                new AssignmentActor("AGENT",40014L,"Agent",AssignmentActor.AGENT_NAME_FALLBACK));
         var published=ArgumentCaptor.forClass(WorkitemHumanAssignedEvent.class);verify(eventPublisher).publishEvent(published.capture());
-        assertEquals("数字人",published.getValue().actorDisplayName());
+        assertEquals("Agent",published.getValue().actorDisplayName());
         assertEquals("Agent assigned work item “raw” to raw recipient.",
                 com.aliyun.autowonder.notification.RecipientNotificationTestSupport.watchedAssignment(published.getValue(),"\"en-US\"").getContent());
-        for(var actor:java.util.List.of(AssignmentActor.agent(40014L,"数字人"),AssignmentActor.human(7L,"用户"),AssignmentActor.system("系统"))){
+        for(var actor:java.util.List.of(AssignmentActor.agent(40014L,"Agent"),AssignmentActor.human(7L,"User"),AssignmentActor.system("System"))){
             var legacy=new WorkitemHumanAssignedEvent(100,500,"raw",9001,99,actor.type(),actor.ref(),actor.displayName(),null);
             assertEquals(actor.displayName()+" assigned work item “raw” to raw recipient.",
                     com.aliyun.autowonder.notification.RecipientNotificationTestSupport.watchedAssignment(legacy,"\"en-US\"").getContent());
@@ -4485,12 +4485,12 @@ class WorkitemServiceTest {
         var after=assignableWorkitem();after.setTitle("raw");after.setAssigneeType("HUMAN");after.setAssigneeRef(99L);
         when(workitemDao.findById(500L)).thenReturn(before,after);
         when(workitemDao.updateAssignee(500L,100L,"HUMAN",99L,3,7L)).thenReturn(1);
-        when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human(7L,"用户",null));
+        when(userDao.findByIdIncludingDeleted(7L)).thenReturn(human(7L,"User",null));
         doAnswer(i->{i.<WorkitemEventDO>getArgument(0).setId(9001L);return null;}).when(eventDao).insert(any());
         service.assign(500L,"HUMAN",99L,null,null,100L,7L);
         var published=ArgumentCaptor.forClass(WorkitemHumanAssignedEvent.class);verify(eventPublisher).publishEvent(published.capture());
-        assertNull(published.getValue().actorNameKind());assertEquals("用户",published.getValue().actorDisplayName());
-        assertEquals("用户 assigned work item “raw” to raw recipient.",
+        assertNull(published.getValue().actorNameKind());assertEquals("User",published.getValue().actorDisplayName());
+        assertEquals("User assigned work item “raw” to raw recipient.",
                 com.aliyun.autowonder.notification.RecipientNotificationTestSupport.watchedAssignment(published.getValue(),"\"en-US\"").getContent());
     }
 
@@ -4501,12 +4501,12 @@ class WorkitemServiceTest {
         w.setCurrentStepId(101L); w.setAssigneeType("AGENT"); w.setAssigneeRef(41L);
         when(workitemDao.findById(100L)).thenReturn(w);
         when(sdlcResolver.resolveSdlcId(7L,41L)).thenReturn(10L);
-        when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(step(101L,10L,1,"分析"),step(102L,10L,2,"实施"))));
+        when(sdlcStepDao.listBySdlc(10L)).thenReturn(new ArrayList<>(List.of(step(101L,10L,1,"Analysis"),step(102L,10L,2,"Implementation"))));
         String failure = "step gate: checklist not fully checked: cl_2 remains pending";
         DispatchDO old = dispatch(11664L,102L,41L,DispatchStatus.FAILED,70000L,80000L,failure);
         DispatchDO queued = dispatch(11761L,101L,41L,DispatchStatus.PENDING,90000L,90000L,null);
         when(dispatchDao.listByWorkitem(7L,100L)).thenReturn(List.of(old,queued));
-        stubProgressEvents(List.of(runtimeEvent(1L,11664L,41L,"step.failed",2,"实施",80000L,failure)));
+        stubProgressEvents(List.of(runtimeEvent(1L,11664L,41L,"step.failed",2,"Implementation",80000L,failure)));
         when(agentDao.findById(41L)).thenReturn(agent(41L,"RD"));
         var recovery = mock(com.aliyun.autowonder.dispatch.DispatchRecoveryService.class);
         when(recovery.waitingReasons(7L,List.of(11761L))).thenReturn(Map.of(11761L,"NO_EXECUTOR_CAPACITY"));

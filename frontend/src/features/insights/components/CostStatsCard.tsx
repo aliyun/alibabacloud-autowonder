@@ -8,7 +8,7 @@ export interface CostStatsValues {
   perDay: number;
 }
 
-/** 成本分析面板的统计块：按原型 .stat-grid 三格白卡呈现，标签在上、数值在下。 */
+/** Stat block of the cost analysis panel: three white cells per the prototype .stat-grid, label on top, value below. */
 export function CostStatsCard({ values }: { values: CostStatsValues }) {
   const { t } = useTranslation('insights');
   const kpis = [

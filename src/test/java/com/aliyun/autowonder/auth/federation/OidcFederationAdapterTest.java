@@ -59,7 +59,7 @@ class OidcFederationAdapterTest {
         connection = new FederationConnectionDO();
         connection.setId(9L);
         connection.setIdpId(3L);
-        connection.setName("Entra 生产");
+        connection.setName("Entra production");
         connection.setProtocol("OIDC");
         connection.setIssuer(ISSUER);
         connection.setOidcAuthorizeUrl(AUTHORIZE_URL);
@@ -198,7 +198,7 @@ class OidcFederationAdapterTest {
     @Test
     void usernameClaimIsMappedIndependentlyFromSubjectAndDisplayName() throws Exception {
         String token = claims("login_name", "zhangsan_test")
-                .claim("display_name", "测试张三")
+                .claim("display_name", "Test Zhang San")
                 .claim("feishu_user_id", "f_test_002")
                 .compact();
         assertNull(identify(token).username());
@@ -210,7 +210,7 @@ class OidcFederationAdapterTest {
 
         assertEquals("zhangsan_test", identity.username());
         assertEquals("subject-1", identity.subject());
-        assertEquals("测试张三", identity.displayName());
+        assertEquals("Test Zhang San", identity.displayName());
         assertEquals("f_test_002", identity.feishuUserId());
     }
 
@@ -252,7 +252,7 @@ class OidcFederationAdapterTest {
                 .claim("feishu_user_id", List.of("f-1", "f-2"))
                 .compact());
 
-        // 可选声明类型不受支持时只跳过属性同步，其余已通过的登录校验不受影响。
+        // When an optional claim has an unsupported type, only attribute sync is skipped; the login checks that already passed are unaffected.
         assertNull(identity.feishuUserId());
         assertEquals("subject-1", identity.subject());
     }

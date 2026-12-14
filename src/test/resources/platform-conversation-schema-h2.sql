@@ -1,5 +1,5 @@
--- H2 版平台管家会话建表语句，镜像 docs/migration/V062 的列、唯一键与 Owner 索引，
--- 仅用于 DAO 层回归测试。生产 DDL 以 docs/migration/V062__platform_chief_conversation.sql 为准。
+-- H2 version of the CREATE TABLE statements for platform assistant conversations, mirroring the columns,
+-- unique keys and Owner index from docs/migration/V062, for DAO-layer regression tests only. Production DDL is authoritative in docs/migration/V062__platform_chief_conversation.sql.
 CREATE TABLE IF NOT EXISTS agent_conversation (
     id                      BIGINT       NOT NULL AUTO_INCREMENT,
     tenant_id               BIGINT       NOT NULL,

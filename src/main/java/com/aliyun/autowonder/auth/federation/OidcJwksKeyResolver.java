@@ -19,8 +19,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * IdP 公钥解析：按 kid 从 JWKS 文档取签名公钥，带内存缓存；
- * 文档里单个损坏的 key 不影响其余 key，全部不可用时拒绝校验（fail closed）。
+ * IdP public key resolution: fetches the signing public key from the JWKS document by kid, with an
+ * in-memory cache; a single broken key in the document does not affect the others, and verification is
+ * rejected when none are usable (fail closed).
  */
 @Service
 public class OidcJwksKeyResolver {

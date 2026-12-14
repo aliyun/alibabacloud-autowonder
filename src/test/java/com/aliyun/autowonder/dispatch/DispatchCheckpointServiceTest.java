@@ -454,7 +454,7 @@ class DispatchCheckpointServiceTest {
                     "name":"auto-wonder",
                     "baseCommit":"1111111111111111111111111111111111111111",
                     "headCommit":"2222222222222222222222222222222222222222",
-                    "branch":"aw/可靠恢复"
+                    "branch":"aw/reliable-recovery"
                   }]
                 }
                 """);
@@ -468,7 +468,7 @@ class DispatchCheckpointServiceTest {
         assertNotNull(revision);
         assertTrue(revision.getName().endsWith("deliverables/runtime-source-revision.json"));
         String normalized = new String(storage.get(revision.getOssRef()), StandardCharsets.UTF_8);
-        assertTrue(normalized.contains("\"branch\":\"aw/可靠恢复\""));
+        assertTrue(normalized.contains("\"branch\":\"aw/reliable-recovery\""));
         assertTrue(normalized.contains("1111111111111111111111111111111111111111"));
         assertFalse(normalized.contains("\"baseCommit\""),
                 "checkpoint checkout base must not be exposed as authoritative delivery lineage");

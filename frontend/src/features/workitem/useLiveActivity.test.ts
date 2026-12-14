@@ -29,10 +29,10 @@ function buildResponse(overrides: Partial<DispatchLiveActivity> = {}): DispatchL
     changed: true,
     lastSeq: 2,
     lastUpdatedAt: '2026-09-02T10:00:00Z',
-    currentAction: { eventId: 'e2', seq: 2, eventTime: '2026-09-02T10:00:00Z', eventType: 'bash.started', actionType: 'COMMAND', summary: 'running tests', status: 'RUNNING', stepId: null, stepKey: null, stepName: '编码', agentId: 5, dispatchId: 10, attempt: 1 },
+    currentAction: { eventId: 'e2', seq: 2, eventTime: '2026-09-02T10:00:00Z', eventType: 'bash.started', actionType: 'COMMAND', summary: 'running tests', status: 'RUNNING', stepId: null, stepKey: null, stepName: 'Coding', agentId: 5, dispatchId: 10, attempt: 1 },
     actions: [
-      { eventId: 'e2', seq: 2, eventTime: '2026-09-02T10:00:00Z', eventType: 'bash.started', actionType: 'COMMAND', summary: 'running tests', status: 'RUNNING', stepId: null, stepKey: null, stepName: '编码', agentId: 5, dispatchId: 10, attempt: 1 },
-      { eventId: 'e1', seq: 1, eventTime: '2026-09-02T09:59:00Z', eventType: 'step.started', actionType: 'SDLC_STEP', summary: '开始编码', status: 'RUNNING', stepId: null, stepKey: null, stepName: '编码', agentId: 5, dispatchId: 10, attempt: 1 },
+      { eventId: 'e2', seq: 2, eventTime: '2026-09-02T10:00:00Z', eventType: 'bash.started', actionType: 'COMMAND', summary: 'running tests', status: 'RUNNING', stepId: null, stepKey: null, stepName: 'Coding', agentId: 5, dispatchId: 10, attempt: 1 },
+      { eventId: 'e1', seq: 1, eventTime: '2026-09-02T09:59:00Z', eventType: 'step.started', actionType: 'SDLC_STEP', summary: 'Start coding', status: 'RUNNING', stepId: null, stepKey: null, stepName: 'Coding', agentId: 5, dispatchId: 10, attempt: 1 },
     ],
     totalActions: 2,
     truncated: false,
@@ -116,7 +116,7 @@ describe('useLiveActivity', () => {
         type: 'live-activity',
         payload: {
           lastSeq: 3,
-          action: { eventId: 'e3', seq: 3, eventTime: '2026-09-02T10:01:00Z', eventType: 'step.completed', actionType: 'SDLC_STEP', summary: '步骤完成', status: 'COMPLETED', stepId: null, stepKey: null, stepName: null, agentId: 5, dispatchId: 10, attempt: 1 },
+          action: { eventId: 'e3', seq: 3, eventTime: '2026-09-02T10:01:00Z', eventType: 'step.completed', actionType: 'SDLC_STEP', summary: 'Step completed', status: 'COMPLETED', stepId: null, stepKey: null, stepName: null, agentId: 5, dispatchId: 10, attempt: 1 },
         },
       });
     });
@@ -209,7 +209,7 @@ describe('useLiveActivity', () => {
     await act(async () => { reconnect?.(); });
     expect(result.current.runtimeState).toBe('RECOVERING');
     expect(result.current.actions).toHaveLength(2);
-    // 自动重连的补偿拉取是后台流量，不得顺延会话。
+    // The compensating fetch on auto-reconnect is background traffic and must not roll the session.
     expect(mockGetActivity).toHaveBeenLastCalledWith(10, 2, 100, { background: true });
   });
 
@@ -221,7 +221,7 @@ describe('useLiveActivity', () => {
       await act(async () => {});
       mockGetActivity.mockResolvedValue(buildResponse({ changed: false, actions: [], runtimeState: 'UNKNOWN' }));
       await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
-      // 30s 心跳是定时轮询：显式标记后台，避免闲置页面顺延会话。
+      // The 30s heartbeat is scheduled polling: explicitly marked background so an idle page does not roll the session.
       expect(mockGetActivity).toHaveBeenLastCalledWith(10, 2, 100, { background: true });
       expect(result.current.runtimeState).toBe('UNKNOWN');
       unmount();

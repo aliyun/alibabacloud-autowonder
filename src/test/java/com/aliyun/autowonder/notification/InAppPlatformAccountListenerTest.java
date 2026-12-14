@@ -29,7 +29,7 @@ class InAppPlatformAccountListenerTest {
     void registrationReviewNotifiesEveryAvailableAdministratorWithPlatformScope() {
         when(userDao.listAvailablePlatformAdmins()).thenReturn(List.of(admin(1L), admin(2L)));
 
-        listener.onRegistrationReviewRequested(new UserRegistrationReviewRequestedEvent(9L, "小林", "lin"));
+        listener.onRegistrationReviewRequested(new UserRegistrationReviewRequestedEvent(9L, "Xiaolin", "lin"));
 
         verify(notifyService, times(2)).notify(any(NotifyEvent.class));
     }
@@ -37,7 +37,7 @@ class InAppPlatformAccountListenerTest {
     @Test
     void registrationReviewWithoutAdminsStaysQueuedWithoutNotification() {
         when(userDao.listAvailablePlatformAdmins()).thenReturn(List.of());
-        listener.onRegistrationReviewRequested(new UserRegistrationReviewRequestedEvent(9L, "小林", "lin"));
+        listener.onRegistrationReviewRequested(new UserRegistrationReviewRequestedEvent(9L, "Xiaolin", "lin"));
         verify(notifyService, never()).notify(any());
     }
 
@@ -46,7 +46,7 @@ class InAppPlatformAccountListenerTest {
         when(userDao.listAvailablePlatformAdmins()).thenReturn(List.of(admin(1L), admin(2L)));
         doThrow(new IllegalStateException("db down")).doNothing().when(notifyService).notify(any());
 
-        listener.onRegistrationReviewRequested(new UserRegistrationReviewRequestedEvent(9L, "小林", "lin"));
+        listener.onRegistrationReviewRequested(new UserRegistrationReviewRequestedEvent(9L, "Xiaolin", "lin"));
 
         verify(notifyService, times(2)).notify(any(NotifyEvent.class));
     }
@@ -54,7 +54,7 @@ class InAppPlatformAccountListenerTest {
     @Test
     void workspaceCreationRequestUsesApplicantDetailDeepLink() {
         listener.onWorkspaceCreationRequested(
-                new WorkspaceCreationAccessRequestedEvent(50L, 9L, "阿杰", "jie", List.of(1L)));
+                new WorkspaceCreationAccessRequestedEvent(50L, 9L, "Ajie", "jie", List.of(1L)));
         verify(notifyService).notify(argThat(event -> event != null
                 && NotificationScope.PLATFORM.equals(event.getScope())
                 && event.getTenantId() == 0L

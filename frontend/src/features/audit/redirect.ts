@@ -8,7 +8,7 @@ export interface ExecutionAuditLink {
 
 const SHANGHAI_SUFFIX = '+08:00';
 
-/** 把执行审计的筛选映射成审计日志深链：workerId→actorId、timeRange→startTime/endTime、riskLevel 直传。 */
+/** Maps execution-audit filters to an audit-log deep link: workerId→actorId, timeRange→startTime/endTime, riskLevel passed through. */
 export function buildAuditLogRedirect({ workerId, timeRange, riskLevel }: ExecutionAuditLink): string {
   const params = new URLSearchParams();
   if (workerId != null) {

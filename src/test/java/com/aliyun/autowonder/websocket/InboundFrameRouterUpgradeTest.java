@@ -23,7 +23,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Routing of the executor-upgrade frames added for 一键更新/自动升级. */
+/** Routing of the executor-upgrade frames added for one-click update/auto upgrade. */
 class InboundFrameRouterUpgradeTest {
 
     private static String heartbeat() {

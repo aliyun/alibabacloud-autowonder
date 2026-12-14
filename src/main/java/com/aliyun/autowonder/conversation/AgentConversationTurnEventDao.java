@@ -22,8 +22,8 @@ public interface AgentConversationTurnEventDao {
             @Param("limit") int limit);
 
     /**
-     * 取某一轮次的全部事件，按 event_seq / chunk_index 保序，供前端按需回放。
-     * 必须带 limit：执行器无合并节流，一个 token 级 chunk 就是一行记录。
+     * Fetch all events of a turn, ordered by event_seq / chunk_index, for on-demand frontend replay.
+     * A limit is mandatory: the executor does no merge throttling, so one token-level chunk is one row.
      */
     List<AgentConversationTurnEventDO> listByTurn(
             @Param("tenantId") Long tenantId,
@@ -45,8 +45,9 @@ public interface AgentConversationTurnEventDao {
             @Param("limit") int limit);
 
     /**
-     * 后台历史发现的有界扫描：按原始主键升序取逻辑键元数据，不读 payload。
-     * 调用方负责批大小与时间预算，扫描范围只由主键索引决定。
+     * Bounded scan for background history discovery: read logical-key metadata in raw primary-key
+     * ascending order without reading payloads. The caller owns batch size and time budget; the scan
+     * range is determined solely by the primary-key index.
      */
     List<AgentConversationTurnEventDO> listRawKeysAfter(@Param("afterId") long afterId,
             @Param("limit") int limit);

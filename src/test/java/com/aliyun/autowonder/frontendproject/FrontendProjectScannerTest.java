@@ -66,8 +66,8 @@ class FrontendProjectScannerTest {
         assertTrue(app.evidence().stream().anyMatch(e -> e.filePath().endsWith("package.json")));
 
         // Routing and UI kit are genuinely absent, and that is reported as unknown, not guessed.
-        assertTrue(app.unknowns().stream().anyMatch(u -> u.contains("路由")));
-        assertTrue(app.unknowns().stream().anyMatch(u -> u.contains("UI 组件库")));
+        assertTrue(app.unknowns().stream().anyMatch(u -> u.contains("routing")));
+        assertTrue(app.unknowns().stream().anyMatch(u -> u.contains("UI component library")));
 
         // No lock file anywhere: the manager is unknown rather than invented.
         assertNull(app.packageManager());
@@ -145,7 +145,7 @@ class FrontendProjectScannerTest {
         assertEquals("frontend", app.appRoot());
         assertEquals(List.of("Webpack"), app.buildTools());
         assertEquals("yarn", app.packageManager());
-        assertTrue(app.inferences().stream().anyMatch(i -> i.contains("独立部署")));
+        assertTrue(app.inferences().stream().anyMatch(i -> i.contains("independently deployable")));
     }
 
     @Test
@@ -155,7 +155,7 @@ class FrontendProjectScannerTest {
         FrontendProjectScanner.ScanResult result = FrontendProjectScanner.scan(repo);
 
         assertTrue(result.candidates().isEmpty());
-        assertTrue(result.unknowns().stream().anyMatch(u -> u.contains("未找到 package.json")));
+        assertTrue(result.unknowns().stream().anyMatch(u -> u.contains("No package.json found")));
     }
 
     @Test

@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.List;
 
-/** 注册成功的响应：保留原用户字段，待审时附带审核标记与可用平台管理员联系方式。 */
+/** Successful-registration response: keeps the original user fields; when pending review, adds the review flag and available platform-administrator contacts. */
 @Getter
 @Setter
 public class RegisterResponse {
@@ -13,9 +13,9 @@ public class RegisterResponse {
     private String username;
     private String nickname;
     private String email;
-    /** true 表示账号进入待审核，前端应提示联系管理员。 */
+    /** true means the account entered pending review; the frontend should prompt the user to contact an administrator. */
     private boolean reviewRequired;
-    /** 仅待审成功响应提供；其余情况为 null。 */
+    /** Provided only in successful pending-review responses; null otherwise. */
     private List<AdministratorContactVO> administratorContacts;
 
     public static RegisterResponse from(UserVO user) {

@@ -17,8 +17,8 @@ class AoneWorkitemMapperTest {
         issue.put("id", 84189105L);
         issue.put("akProjectId", "2161074");
         issue.put("stamp", "Req");
-        issue.put("subject", "需求标题");
-        issue.put("description", "需求正文");
+        issue.put("subject", "Requirement title");
+        issue.put("description", "Requirement body");
         issue.put("statusId", 100005);
         issue.put("status", "Open");
         issue.put("priorityId", "95");
@@ -31,8 +31,8 @@ class AoneWorkitemMapperTest {
         assertEquals("84189105", detail.getExternalId());
         assertEquals("2161074", detail.getExternalProjectId());
         assertEquals("REQ", detail.getWorkType());
-        assertEquals("需求标题", detail.getTitle());
-        assertEquals("需求正文", detail.getContentMd());
+        assertEquals("Requirement title", detail.getTitle());
+        assertEquals("Requirement body", detail.getContentMd());
         assertEquals("Open", detail.getStatusName());
         assertEquals("100005", detail.getStatusId());
         assertEquals(1, detail.getPriority());
@@ -74,18 +74,18 @@ class AoneWorkitemMapperTest {
         issue.put("id", 84189105L);
         issue.put("stamp", "Req");
         issue.put("userStaffId", "10001");
-        issue.put("userName", "需求提出人");
+        issue.put("userName", "Requirement reporter");
         issue.put("assignedToStaffId", "10002");
-        issue.put("assignedToName", "业务负责人");
+        issue.put("assignedToName", "Business owner");
         issue.put("webUrl", "https://project.aone.alibaba-inc.com/issue/84189105");
 
         JSONArray participants = new JSONArray();
         JSONObject collaborator = new JSONObject();
         collaborator.put("staffId", "10003");
-        collaborator.put("name", "协作者");
+        collaborator.put("name", "Collaborator");
         JSONObject duplicateCollaborator = new JSONObject();
         duplicateCollaborator.put("staffId", "10003");
-        duplicateCollaborator.put("name", "重复协作者");
+        duplicateCollaborator.put("name", "Duplicate collaborator");
         participants.add(collaborator);
         participants.add(duplicateCollaborator);
         issue.put("participantList", participants);
@@ -94,13 +94,13 @@ class AoneWorkitemMapperTest {
 
         assertNotNull(detail.getReporter());
         assertEquals("10001", detail.getReporter().getSubjectId());
-        assertEquals("需求提出人", detail.getReporter().getDisplayName());
+        assertEquals("Requirement reporter", detail.getReporter().getDisplayName());
         assertEquals("10002", detail.getBusinessOwner().getSubjectId());
         assertEquals("https://project.aone.alibaba-inc.com/issue/84189105", detail.getExternalUrl());
         assertEquals("ACTIVE", detail.getSourceLifecycle());
         assertEquals(1, detail.getPrincipalRelations().size());
         assertEquals("participants", detail.getPrincipalRelations().get(0).getSourceKey());
-        assertEquals("参与者", detail.getPrincipalRelations().get(0).getDisplayName());
+        assertEquals("Participants", detail.getPrincipalRelations().get(0).getDisplayName());
         assertEquals(1, detail.getPrincipalRelations().get(0).getPrincipals().size());
         assertEquals("10003", detail.getPrincipalRelations().get(0).getPrincipals().get(0).getSubjectId());
     }
@@ -111,7 +111,7 @@ class AoneWorkitemMapperTest {
         issue.put("id", 85051569L);
         issue.put("stamp", "Req");
         issue.put("userStaffId", "440501");
-        issue.put("user", "煊童");
+        issue.put("user", "Xuantong");
         issue.put("updatedAt", 1785828214000L);
 
         JSONArray participants = new JSONArray();
@@ -123,7 +123,7 @@ class AoneWorkitemMapperTest {
 
         ExternalWorkitemDetail detail = new AoneWorkitemMapper().toDetail(issue);
 
-        assertEquals("煊童", detail.getReporter().getDisplayName());
+        assertEquals("Xuantong", detail.getReporter().getDisplayName());
         assertEquals(1785828214000L, detail.getUpdatedAt().getTime());
         assertEquals(2, detail.getPrincipalRelations().size());
         assertEquals("WB711544", detail.getPrincipalRelations().get(0).getPrincipals().get(0).getSubjectId());

@@ -8,7 +8,7 @@ interface Props {
   squads: SquadLine[];
 }
 
-/** 小队产线卡：原型 .squad-card 结构 —— 头像 + 名称、四项计数、忙碌占比条与摘要。 */
+/** Squad production line card: prototype .squad-card structure — avatar + name, four counters, busy-share bar and summary. */
 export default function SquadLines({ squads }: Props) {
   const { t } = useTranslation('insights');
   return (

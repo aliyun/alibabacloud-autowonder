@@ -58,7 +58,7 @@ describe('reminderQueue', () => {
       { type: 'expand', now: T0 + 2000 },
     );
 
-    // 展开期间暂停移除：闲置未满 60 秒时，即使原本的到期时间已过也保留。
+    // Removal is paused while expanded: with less than 60 idle seconds, items are kept even if their original expiry has passed.
     const stillExpanded = apply(stacked, { type: 'tick', now: T0 + 2000 + REMINDER_TTL_MS - 1 });
     expect(stillExpanded.expanded).toBe(true);
     expect(stillExpanded.items).toHaveLength(2);

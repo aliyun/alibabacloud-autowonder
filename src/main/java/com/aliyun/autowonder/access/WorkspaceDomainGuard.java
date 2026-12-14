@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Set;
 
-/** 在跨功能写入前检查角色权限；读取来源数据不需要写权限。 */
+/** Checks role permissions before cross-feature writes; reading source data does not require write permission. */
 @Component
 public class WorkspaceDomainGuard {
 

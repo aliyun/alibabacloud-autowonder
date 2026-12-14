@@ -74,7 +74,7 @@ class SdlcServiceTest {
         return s;
     }
 
-    // stepDao.update 现在整行写回 SdlcStepDO，先固定目标行与审计字段，业务字段由各用例自行断言
+    // stepDao.update now writes back the whole SdlcStepDO row; pin the target row and audit fields here, and let each case assert its own business fields
     private static boolean stepWrite(SdlcStepDO st) {
         return Long.valueOf(1L).equals(st.getId())
                 && Long.valueOf(100L).equals(st.getTenantId())
@@ -128,7 +128,7 @@ class SdlcServiceTest {
         assertEquals(9L, vo.getId());
         assertEquals(1, vo.getSteps().size());
         assertEquals("coding", vo.getSteps().get(0).getName());
-        // 详情接口带 steps 明细，stepCount 必须与之等长，两个页面口径一致
+        // The detail endpoint returns steps details; stepCount must match its length so both pages use the same basis
         assertEquals(1, vo.getStepCount());
     }
 
@@ -232,8 +232,8 @@ class SdlcServiceTest {
         when(workitemDao.listIdsBySdlcId(9L, 5)).thenReturn(List.of(77L, 78L, 79L));
         BizException ex = assertThrows(BizException.class, () -> service.delete(9L, 100L, 7L));
         assertEquals("16010", ex.getCode());
-        assertTrue(ex.getMessage().contains("工单 3 个(#77, #78, #79)"));
-        assertTrue(ex.getMessage().contains("请先解除上述引用后再删除"));
+        assertTrue(ex.getMessage().contains("Work item references: 3 (#77, #78, #79)"));
+        assertTrue(ex.getMessage().contains("Remove these references before deleting"));
         verify(sdlcDao, never()).softDelete(anyLong(), anyLong(), anyInt(), anyLong());
     }
 
@@ -245,7 +245,7 @@ class SdlcServiceTest {
         when(workitemDao.listIdsBySdlcId(9L, 5)).thenReturn(List.of(1L, 2L, 3L, 4L, 5L));
         BizException ex = assertThrows(BizException.class, () -> service.delete(9L, 100L, 7L));
         assertEquals("16010", ex.getCode());
-        assertTrue(ex.getMessage().contains("工单 8 个(#1, #2, #3, #4, #5 等)"));
+        assertTrue(ex.getMessage().contains("Work item references: 8 (#1, #2, #3, #4, #5 and more)"));
     }
 
     @Test
@@ -255,12 +255,12 @@ class SdlcServiceTest {
         when(agentVersionDao.listAgentIdsBySdlcId(9L)).thenReturn(List.of(5L, 6L));
         AgentDO a1 = new AgentDO();
         a1.setId(5L);
-        a1.setName("小码");
+        a1.setName("Xiaoma");
         when(agentDao.findById(5L)).thenReturn(a1);
         when(agentDao.findById(6L)).thenReturn(null);
         BizException ex = assertThrows(BizException.class, () -> service.delete(9L, 100L, 7L));
         assertEquals("16010", ex.getCode());
-        assertTrue(ex.getMessage().contains("数字员工 2 个(小码(ID:5), ID:6)"));
+        assertTrue(ex.getMessage().contains("Agent references: 2 (Xiaoma(ID:5), ID:6)"));
         verify(sdlcDao, never()).softDelete(anyLong(), anyLong(), anyInt(), anyLong());
     }
 
@@ -316,11 +316,11 @@ class SdlcServiceTest {
         List<SdlcVO> vos = service.list(100L, null, null, null, 1, 20);
 
         assertEquals(3, vos.get(0).getStepCount());
-        // 聚合结果里缺席的 SDLC（无步骤）必须落 0，留 null 会让前端再兜底一次而掩盖问题
+        // SDLCs absent from the aggregate result (no steps) must get 0; leaving null would make the frontend fall back again and mask the problem
         assertEquals(0, vos.get(1).getStepCount());
-        // 性能取舍不变：列表仍不返回 steps 明细
+        // Performance trade-off unchanged: the list still does not return steps details
         assertNull(vos.get(0).getSteps());
-        // 整页一次 IN 聚合，不退化成逐个 SDLC 查询
+        // One IN aggregate for the whole page, never degrading into per-SDLC queries
         verify(stepDao, times(1)).countBySdlcIds(List.of(1L, 2L));
         verify(stepDao, never()).listBySdlc(anyLong());
     }
@@ -363,10 +363,10 @@ class SdlcServiceTest {
         when(sdlcDao.findById(9L)).thenReturn(s);
         CreateStepRequest req = new CreateStepRequest();
         req.setStepOrder(1);
-        req.setName("需求理解和满足性分析");
+        req.setName("Requirement understanding and satisfiability analysis");
         req.setKind("analysis");
-        req.setInstructionMd("确认需求是否完整、是否可以基于当前上下文完成，并输出风险和缺口。");
-        req.setChecklistJson("[{\"id\":\"scope\",\"text\":\"确认范围\"}]");
+        req.setInstructionMd("Confirm whether the requirement is complete and can be fulfilled with the current context, and output risks and gaps.");
+        req.setChecklistJson("[{\"id\":\"scope\",\"text\":\"Confirm scope\"}]");
         req.setGatePolicyJson("{\"evidenceRequired\":true}");
         req.setRequired(true);
         req.setTimeoutSeconds(1800);
@@ -375,12 +375,12 @@ class SdlcServiceTest {
         StepVO vo = service.addStep(9L, req, 100L, 7L);
 
         assertEquals("analysis", vo.getKind());
-        assertEquals("确认需求是否完整、是否可以基于当前上下文完成，并输出风险和缺口。", vo.getInstructionMd());
+        assertEquals("Confirm whether the requirement is complete and can be fulfilled with the current context, and output risks and gaps.", vo.getInstructionMd());
         assertEquals(Boolean.TRUE, vo.getRequired());
         verify(stepDao).insert(argThat(step ->
                 step.getHandlerType() == null
                         && "analysis".equals(step.getKind())
-                        && step.getInstructionMd().contains("确认需求是否完整")
+                        && step.getInstructionMd().contains("Confirm whether the requirement is complete")
                         && Boolean.TRUE.equals(step.getRequired())));
     }
 
@@ -473,8 +473,8 @@ class SdlcServiceTest {
                 && Integer.valueOf(2).equals(st.getRetryBudget())));
     }
 
-    // handler_role_ref/status_on_enter_code 是 VARCHAR，on_success/on_fail 是 MySQL JSON 列，
-    // 因此流转字段的可空值必须是合法 JSON 文本
+    // handler_role_ref/status_on_enter_code are VARCHAR, on_success/on_fail are MySQL JSON columns,
+    // so nullable values of transition fields must be valid JSON text
     private SdlcStepDO stepWithNullableFields() {
         SdlcStepDO step = new SdlcStepDO();
         step.setId(1L);
@@ -677,24 +677,24 @@ class SdlcServiceTest {
         updated.setSdlcId(9L);
         updated.setName("old");
         updated.setInstructionMd("new instruction");
-        updated.setChecklistJson("[\"编译通过\"]");
-        updated.setGatePolicyJson("{\"passCriteria\":\"证据目录非空\"}");
+        updated.setChecklistJson("[\"Compilation passes\"]");
+        updated.setGatePolicyJson("{\"passCriteria\":\"Evidence directory is nonempty\"}");
         when(stepDao.findById(1L)).thenReturn(step).thenReturn(updated);
 
         UpdateStepRequest req = new UpdateStepRequest();
         req.setInstructionMd("new instruction");
-        req.setChecklistJson("[\"编译通过\"]");
-        req.setGatePolicyJson("{\"passCriteria\":\"证据目录非空\"}");
+        req.setChecklistJson("[\"Compilation passes\"]");
+        req.setGatePolicyJson("{\"passCriteria\":\"Evidence directory is nonempty\"}");
         StepVO vo = service.updateStep(9L, 1L, req, 100L, 7L);
 
         assertEquals("new instruction", vo.getInstructionMd());
-        assertEquals("[\"编译通过\"]", vo.getChecklistJson());
-        assertEquals("{\"passCriteria\":\"证据目录非空\"}", vo.getGatePolicyJson());
+        assertEquals("[\"Compilation passes\"]", vo.getChecklistJson());
+        assertEquals("{\"passCriteria\":\"Evidence directory is nonempty\"}", vo.getGatePolicyJson());
         verify(stepDao).update(argThat((SdlcStepDO st) -> stepWrite(st)
                 && "old".equals(st.getName())
                 && "new instruction".equals(st.getInstructionMd())
-                && "[\"编译通过\"]".equals(st.getChecklistJson())
-                && "{\"passCriteria\":\"证据目录非空\"}".equals(st.getGatePolicyJson())));
+                && "[\"Compilation passes\"]".equals(st.getChecklistJson())
+                && "{\"passCriteria\":\"Evidence directory is nonempty\"}".equals(st.getGatePolicyJson())));
     }
 
     @Test
@@ -1104,7 +1104,7 @@ class SdlcServiceTest {
     void updateStep_rejects_invalid_question_policy_before_writing() {
         when(sdlcDao.findById(9L)).thenReturn(sdlc(9L, "DRAFT"));
         SdlcStepDO step = new SdlcStepDO();
-        step.setId(1L); step.setSdlcId(9L); step.setStepOrder(1); step.setName("分析");
+        step.setId(1L); step.setSdlcId(9L); step.setStepOrder(1); step.setName("Analysis");
         when(stepDao.findById(1L)).thenReturn(step);
         for (String[] sample : List.of(
                 new String[]{"{\"askWhenUnclear\":\"true\"}", "gatePolicyJson must be an object, and humanApprovalRequired and askWhenUnclear must be booleans."},
@@ -1164,7 +1164,7 @@ class SdlcServiceTest {
         when(sdlcDao.findById(9L)).thenReturn(s);
         CreateStepRequest req = new CreateStepRequest();
         req.setName("new step");
-        req.setChecklistJson("确认需求边界");
+        req.setChecklistJson("Confirm requirement boundaries");
 
         BizException ex = assertThrows(BizException.class,
                 () -> service.addStep(9L, req, 100L, 7L));
@@ -1254,7 +1254,7 @@ class SdlcServiceTest {
     }
     @Test void deleteInUseRendersCompleteSentencesForEveryReferenceShape() {
         when(sdlcDao.findById(9L)).thenReturn(sdlc(9L, "DRAFT"));
-        String rawName = "<b>{0}'员工";
+        String rawName = "<b>{0}'agent";
         AgentDO named = new AgentDO(); named.setName(rawName); when(agentDao.findById(5L)).thenReturn(named);
         for (boolean hasAgents : new boolean[]{false, true}) {
             when(agentVersionDao.listAgentIdsBySdlcId(9L)).thenReturn(hasAgents ? List.of(5L, 6L) : List.of());
@@ -1309,9 +1309,9 @@ class SdlcServiceTest {
         assertEquals("16015", error.getCode());
         assertEquals("No available step order remains.", com.aliyun.autowonder.common.i18n.SystemMessages.render(
                 error.getMessageKey(), error.getMessageArgs(), error.getMessage(), java.util.Locale.US));
-        assertEquals("没有可用的步骤序号。", com.aliyun.autowonder.common.i18n.SystemMessages.render(
+        assertEquals("No available step order remains.", com.aliyun.autowonder.common.i18n.SystemMessages.render(
                 error.getMessageKey(), error.getMessageArgs(), error.getMessage(), java.util.Locale.SIMPLIFIED_CHINESE));
-        assertEquals("没有可用的步骤序号。", error.getLocalizedMessage());
+        assertEquals("No available step order remains.", error.getLocalizedMessage());
     }
 
 }

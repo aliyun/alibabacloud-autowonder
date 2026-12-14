@@ -15,7 +15,7 @@ function makeSession(overrides: Partial<AiSession> = {}): AiSession {
     bizRefType: 'REPO',
     bizRefId: 1,
     status: 'WAIT_USER',
-    resultJson: JSON.stringify({ purpose: '订单', keyBusiness: [], upstreams: [], downstreams: [], summaryMd: '# x' }),
+    resultJson: JSON.stringify({ purpose: 'Orders', keyBusiness: [], upstreams: [], downstreams: [], summaryMd: '# x' }),
     error: null,
     gmtCreate: '',
     messages: [],
@@ -29,13 +29,13 @@ describe('ResultPane', () => {
   });
   it('shows empty state without resultJson', () => {
     render(<ResultPane session={makeSession({ resultJson: null, status: 'QUEUED' })} />);
-    expect(screen.getByText(/发起对话后这里出现结构化结果/)).toBeInTheDocument();
+    expect(screen.getByText(/Start a conversation to see structured results here/)).toBeInTheDocument();
   });
 
   it('renders the scene renderer and a confirm button when WAIT_USER', () => {
     render(<ResultPane session={makeSession()} />);
-    expect(screen.getByDisplayValue('订单')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /确认落库/ })).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Orders')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Save results/ })).toBeInTheDocument();
   });
 
   it('POSTs edited struct to confirm with resultJson field', async () => {
@@ -48,34 +48,34 @@ describe('ResultPane', () => {
     );
     const onConfirmed = vi.fn();
     render(<ResultPane session={makeSession()} onConfirmed={onConfirmed} />);
-    const input = screen.getByDisplayValue('订单');
-    await userEvent.type(input, '服务');
-    await userEvent.click(screen.getByRole('button', { name: /确认落库/ }));
+    const input = screen.getByDisplayValue('Orders');
+    await userEvent.type(input, ' service');
+    await userEvent.click(screen.getByRole('button', { name: /Save results/ }));
     await waitFor(() => expect(onConfirmed).toHaveBeenCalled());
-    expect(body).toMatchObject({ resultJson: expect.stringContaining('订单服务') });
+    expect(body).toMatchObject({ resultJson: expect.stringContaining('Orders service') });
   });
 
   it('renders read-only when COMPLETED', () => {
     render(<ResultPane session={makeSession({ status: 'COMPLETED' })} />);
-    expect(screen.getByDisplayValue('订单')).toBeDisabled();
-    expect(screen.queryByRole('button', { name: /确认落库/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/已生效/)).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Orders')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Save results/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Applied/)).toBeInTheDocument();
   });
 
   it('uses draft wording for agent config confirmation', () => {
     render(<ResultPane session={makeSession({
       scene: 'AGENT_CONFIG_GEN',
       resultJson: JSON.stringify({
-        name: 'Terraform 工单分诊助手',
-        roleName: '工单分诊专员',
+        name: 'Terraform work item triage assistant',
+        roleName: 'Work item triage specialist',
         roleCode: 'TERRAFORM_TRIAGE',
-        businessBackground: '负责 Terraform 相关工单分诊。',
-        responsibilities: '分析需求、识别负责人并输出处理建议。',
+        businessBackground: 'Responsible for triaging Terraform-related work items.',
+        responsibilities: 'Analyze requirements, identify owners, and output handling suggestions.',
       }),
     })} />);
 
-    expect(screen.getByRole('button', { name: /确认使用草稿/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /确认落库/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Use this draft/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Save results/ })).not.toBeInTheDocument();
   });
 
   it('applies agent config drafts without completing the AI session', async () => {
@@ -91,15 +91,15 @@ describe('ResultPane', () => {
     render(<ResultPane session={makeSession({
       scene: 'AGENT_CONFIG_GEN',
       resultJson: JSON.stringify({
-        name: '客服助手',
-        roleName: '客服专员',
+        name: 'Customer support assistant',
+        roleName: 'Customer support specialist',
         roleCode: 'CUSTOMER_SUPPORT',
-        businessBackground: '负责客户咨询。',
-        responsibilities: '识别问题并输出回复建议。',
+        businessBackground: 'Responsible for customer inquiries.',
+        responsibilities: 'Identify issues and output reply suggestions.',
       }),
     })} onConfirmed={onConfirmed} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /确认使用草稿/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Use this draft/ }));
 
     expect(onConfirmed).toHaveBeenCalledWith(expect.stringContaining('CUSTOMER_SUPPORT'));
     expect(confirmCalls).toBe(0);
@@ -110,16 +110,16 @@ describe('ResultPane', () => {
     server.use(
       http.post('/api/ai/sessions/7/confirm', () =>
         HttpResponse.json(
-          { success: false, code: '19005', message: '角色码非法', traceId: null, data: null },
+          { success: false, code: '19005', message: 'Unsupported AI scene', traceId: null, data: null },
           { status: 400 },
         ),
       ),
     );
 
     render(<ResultPane session={makeSession()} />);
-    await userEvent.click(screen.getByRole('button', { name: /确认落库/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save results/ }));
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('角色码非法'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Unsupported AI scene'));
     errorSpy.mockRestore();
   });
 
@@ -135,9 +135,9 @@ describe('ResultPane', () => {
     );
 
     render(<ResultPane session={makeSession()} />);
-    await userEvent.click(screen.getByRole('button', { name: /确认落库/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save results/ }));
 
-    expect(errorSpy).toHaveBeenCalledWith('当前为只读权限，确认 AI 结果落库需要读写权限');
+    expect(errorSpy).toHaveBeenCalledWith('Current access: Read-only access. Save AI results requires Read and write access.');
     expect(confirmRequests).toBe(0);
     errorSpy.mockRestore();
   });

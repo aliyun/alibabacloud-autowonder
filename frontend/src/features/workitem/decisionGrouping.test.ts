@@ -13,7 +13,7 @@ function mk(partial: Partial<Workitem>): Workitem {
     contentMd: '',
     templateId: null,
     statusNodeId: null,
-    statusName: '开发中',
+    statusName: 'In Development',
     statusCategory: 'NEW',
     sdlcId: null,
     sdlcName: null,
@@ -34,12 +34,12 @@ function mk(partial: Partial<Workitem>): Workitem {
 
 describe('isPendingDecision', () => {
   it('true when the server category is PENDING_DECISION', () => {
-    expect(isPendingDecision(mk({ statusCategory: 'PENDING_DECISION', statusName: '开发中' }))).toBe(true);
+    expect(isPendingDecision(mk({ statusCategory: 'PENDING_DECISION', statusName: 'In Development' }))).toBe(true);
   });
-  it('false for other server categories regardless of status names（名称仅展示）', () => {
-    expect(isPendingDecision(mk({ statusCategory: 'NEW', statusName: '待决策复核' }))).toBe(false);
-    expect(isPendingDecision(mk({ statusCategory: 'IN_PROGRESS', statusName: '审核中' }))).toBe(false);
-    expect(isPendingDecision(mk({ statusCategory: 'DONE', statusName: '已发布' }))).toBe(false);
+  it('false for other server categories regardless of status names (names are display-only)', () => {
+    expect(isPendingDecision(mk({ statusCategory: 'NEW', statusName: 'Pending decision review' }))).toBe(false);
+    expect(isPendingDecision(mk({ statusCategory: 'IN_PROGRESS', statusName: 'Under review' }))).toBe(false);
+    expect(isPendingDecision(mk({ statusCategory: 'DONE', statusName: 'Released' }))).toBe(false);
     expect(isPendingDecision(mk({ statusCategory: null }))).toBe(false);
   });
 });

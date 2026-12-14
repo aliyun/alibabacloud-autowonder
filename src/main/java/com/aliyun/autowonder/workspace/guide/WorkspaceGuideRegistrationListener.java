@@ -8,8 +8,9 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * 空间创建提交后为创建者登记引导资格。登记只是引导入口的前置数据，
- * 失败记日志即可，不能让已经提交的空间创建对外报错。
+ * Registers guide eligibility for the creator after the workspace creation commits. Registration
+ * is only prerequisite data for the guide entry; a failure is logged and must never surface as an
+ * error for the already-committed workspace creation.
  */
 @Component
 public class WorkspaceGuideRegistrationListener {

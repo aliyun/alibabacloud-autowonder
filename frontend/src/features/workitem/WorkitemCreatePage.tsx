@@ -24,7 +24,7 @@ export function WorkitemCreatePage() {
   const duplicateCheck = useWorkitemDuplicateCheck({ title: titleValue });
   const [attachments, setAttachments] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  // 上传附件发生在创建成功之后，期间按钮已不再处于创建中，需单独阻止重复提交。
+  // Attachment upload happens after creation succeeds; by then the button is no longer in the creating state, so duplicate submits must be blocked separately.
   const submitLock = useRef(false);
 
   const handleSubmit = (values: {
@@ -33,7 +33,7 @@ export function WorkitemCreatePage() {
     contentMd: string;
     priority: number;
   }) => {
-    // 提交后立即作废本次预检：迟到的结果只走系统通知，不再打断创建流程。
+    // Invalidate this pre-check immediately after submit: late results only go through system notifications and no longer interrupt the creation flow.
     duplicateCheck.markSubmitted();
     accessCommand('READ_WRITE', t('actions.create'), async () => {
       if (submitLock.current) return;
@@ -50,7 +50,7 @@ export function WorkitemCreatePage() {
           try {
             await uploadRequirementDocuments(wi.id, attachments);
           } catch {
-            // 工单已创建，不能留在创建页重复提交；附件可在详情页重新上传。
+            // The work item is already created; do not stay on the create page and submit again. Attachments can be re-uploaded on the detail page.
             message.error(i18n.t('workitem:create.attachmentsUploadFailed'));
             navigate(`/workitems/${wi.id}`);
             return;
@@ -80,7 +80,7 @@ export function WorkitemCreatePage() {
           onAttachmentsChange={setAttachments}
         />
       </Form>
-      {/* 表单列收窄 600px，footer 移出 Form 让分割线通到内容区右缘；按钮仍与字段列左对齐 */}
+      {/* Narrow the form column to 600px and move the footer out of the Form so the divider reaches the right edge of the content area; buttons stay left-aligned with the field column */}
       <div className="aw-form-foot">
         <Button
           type="primary"

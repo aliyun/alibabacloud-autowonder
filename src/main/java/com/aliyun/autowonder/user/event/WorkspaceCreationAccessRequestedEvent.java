@@ -2,7 +2,7 @@ package com.aliyun.autowonder.user.event;
 
 import java.util.List;
 
-/** 空间创建权限申请成功（事务提交后通知可用平台管理员）。 */
+/** Workspace-creation permission request succeeded (available platform administrators are notified after commit). */
 public record WorkspaceCreationAccessRequestedEvent(long requestId, long userId, String nickname,
                                                     String username, List<Long> recipientIds) {
 

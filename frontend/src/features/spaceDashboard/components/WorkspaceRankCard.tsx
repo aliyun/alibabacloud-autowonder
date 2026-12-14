@@ -2,32 +2,32 @@ import { Card, Tooltip } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 
-/** 排行卡最多展示的空间条数；完整并列清单放在「等 N 个空间」的 tooltip 里。 */
+/** Maximum number of workspace rows shown on a rank card; the full tied list goes into the "and N more workspaces" tooltip. */
 export const RANK_DISPLAY_LIMIT = 10;
 
 export interface RankEntry {
   id: number;
   name: string;
-  /** 已按指标口径格式化好的数值文本。 */
+  /** Value text already formatted per the metric basis. */
   value: string;
-  /** 未格式化数值，驱动条形长度；缺省按 0 处理。 */
+  /** Unformatted value driving the bar length; defaults to 0 when absent. */
   num?: number;
 }
 
 /**
- * 最多/最少空间排行卡：条形长度按本卡最大值等比缩放，数值并列的空间全部由后端返回，
- * 前端只截断展示；点击行触发下钻（切换空间并跳到该空间的洞察页）。
+ * Top/bottom workspace rank card: bar lengths scale proportionally to this card's maximum; all tied workspaces are returned by the backend,
+ * the frontend only truncates the display; clicking a row drills down (switches workspace and jumps to that workspace's insights page).
  */
 export function WorkspaceRankCard({ testId, title, entries, total, emptyText, hint, tooltip, tone = 'high', onSelect }: {
   testId: string;
   title: string;
   entries: RankEntry[];
-  /** 并列总数，可能大于 entries.length。 */
+  /** Total number of tied entries, possibly larger than entries.length. */
   total: number;
   emptyText: string;
   hint?: string;
   tooltip?: string;
-  /** high=榜首卡（主色条），low=垫底卡（中性条）。 */
+  /** high=top card (primary-color bars), low=bottom card (neutral bars). */
   tone?: 'high' | 'low';
   onSelect: (workspaceId: number) => void;
 }) {

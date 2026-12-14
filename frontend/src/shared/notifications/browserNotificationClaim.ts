@@ -1,9 +1,9 @@
 /**
- * 跨标签页浏览器通知去重：同一 origin 的多个标签页会同时收到相同实时事件，
- * 只允许一个标签页真正弹出系统通知。认领必须原子（IndexedDB 唯一键 add），
- * 否则「先读后写」在并发下会两个标签页都成功。
+ * Cross-tab browser notification deduplication: multiple tabs on the same origin receive the
+ * same realtime event simultaneously, and only one tab may actually show the system notification.
+ * Claiming must be atomic (IndexedDB unique-key add); otherwise read-then-write lets both tabs succeed under concurrency.
  *
- * 只持久化去重 ID 与创建时间，不存通知正文或凭证；记录 7 天后清理。
+ * Only the dedup ID and creation time are persisted — no notification body or credentials; records are pruned after 7 days.
  */
 
 const DB_NAME = 'autowonder-browser-notifications';
@@ -17,9 +17,9 @@ export interface ClaimRecord {
 }
 
 export interface ClaimStore {
-  /** 原子写入；键已存在或存储不可用时返回 false。 */
+  /** Atomic write; returns false when the key already exists or storage is unavailable. */
   add(record: ClaimRecord): Promise<boolean>;
-  /** 清理过期记录，尽力而为。 */
+  /** Prunes expired records, best-effort. */
   prune(cutoff: number): Promise<void>;
 }
 
@@ -49,8 +49,8 @@ function getDefaultClaimStore(): ClaimStore | null {
 }
 
 /**
- * 认领一个去重键。存储不可用、键已存在或任何异常都返回 false，
- * 调用方据此跳过浏览器通知但保留正常站内行为。
+ * Claims a dedup key. Returns false when storage is unavailable, the key already exists, or on
+ * any error; the caller then skips the browser notification but keeps normal in-app behavior.
  */
 export async function claimBrowserNotification(
   key: string,
@@ -68,7 +68,7 @@ export async function claimBrowserNotification(
   try {
     await store.prune(now - CLAIM_RETENTION_MS);
   } catch {
-    /* 清理失败不影响已经成功的认领 */
+    /* A prune failure does not affect an already successful claim */
   }
   return true;
 }
@@ -80,7 +80,7 @@ export function createIndexedDbClaimStore(factory: IDBFactory | undefined): Clai
       return runTransaction(factory, (store, setResult) => {
         const request = store.add(record);
         request.onsuccess = () => setResult(true);
-        // 键冲突时事务会中止，最终由 transaction 的 abort 收敛为 false。
+        // On a key conflict the transaction aborts, converging to false via the transaction's abort.
         request.onerror = () => setResult(false);
       });
     },
@@ -106,8 +106,9 @@ export function createIndexedDbClaimStore(factory: IDBFactory | undefined): Clai
 }
 
 /**
- * 同一 origin 的并发认领共享一次 open/upgrade：各自 open 会在首次升级时相互竞争，
- * 导致后到的认领失败、少发一条浏览器通知（AC07）。连接常驻复用，不按事务关闭。
+ * Concurrent claims on the same origin share a single open/upgrade: separate opens would race
+ * during the first upgrade, making the later claim fail and dropping one browser notification (AC07).
+ * The connection is kept alive and reused, not closed per transaction.
  */
 const sharedDatabases = new WeakMap<IDBFactory, Promise<IDBDatabase>>();
 
@@ -122,7 +123,7 @@ function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
     };
     request.onsuccess = () => {
       const database = request.result;
-      // 版本升级时让出连接，并丢弃缓存以便下次重新打开。
+      // Yield the connection on a version upgrade and drop the cache so the next claim reopens it.
       database.onversionchange = () => {
         try {
           database.close();
@@ -142,7 +143,7 @@ function openSharedDatabase(factory: IDBFactory): Promise<IDBDatabase> {
   const cached = sharedDatabases.get(factory);
   if (cached) return cached;
   const opening = openDatabase(factory).catch((error: unknown) => {
-    // 打开失败不缓存，后续认领可以重新尝试。
+    // Do not cache a failed open; later claims can retry.
     sharedDatabases.delete(factory);
     throw error;
   });

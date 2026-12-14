@@ -3,7 +3,7 @@ package com.aliyun.autowonder.workspace.guide.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 普通跳过：只结束当前工作空间的引导，未来新建空间仍会展示。 */
+/** A plain skip: ends the guide for the current workspace only; newly created workspaces will still show it. */
 @Getter
 @Setter
 public class SkipWorkspaceGuideRequest {

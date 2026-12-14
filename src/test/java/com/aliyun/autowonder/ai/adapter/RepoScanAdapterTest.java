@@ -87,8 +87,8 @@ class RepoScanAdapterTest {
         String prompt = adapter.buildUserPrompt(session, "/tmp/aiw/10003/repo");
 
         assertTrue(prompt.contains("/tmp/aiw/10003/repo"));
-        assertTrue(prompt.contains("本地仓库"));
-        assertTrue(prompt.contains("等待用户确认"));
+        assertTrue(prompt.contains("local repository"));
+        assertTrue(prompt.contains("wait for the user to confirm"));
     }
 
     @Test

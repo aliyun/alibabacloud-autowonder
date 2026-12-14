@@ -211,11 +211,11 @@ class DeliveryRestartStoreTest {
     @Test
     void listRoundsResolvesAgentNameForRoundsWithoutDispatch() {
         allocate(null, null);
-        jdbc.update("INSERT INTO agent (id, tenant_id, name) VALUES (40013, 100, 'AW测试工程师')");
+        jdbc.update("INSERT INTO agent (id, tenant_id, name) VALUES (40013, 100, 'AW QA engineer')");
 
         Map<String, Object> round = store.listRounds(100L, 500L, 10).get(0);
 
-        assertEquals("AW测试工程师", round.get("agent_name"));
+        assertEquals("AW QA engineer", round.get("agent_name"));
     }
 
     @Test

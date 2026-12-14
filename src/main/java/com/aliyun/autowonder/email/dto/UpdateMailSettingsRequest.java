@@ -3,7 +3,7 @@ package com.aliyun.autowonder.email.dto;
 import lombok.Getter;
 import lombok.Setter;
 
-/** 保存草稿；password 留空表示保留已保存密钥。 */
+/** Saves the draft; an empty password means keeping the saved secret. */
 @Getter
 @Setter
 public class UpdateMailSettingsRequest {

@@ -158,7 +158,7 @@ public class DispatchRecoveryService {
 
     public void requireOpen(DispatchDO d) {
         if (d.executionSourceType() == ExecutionSourceType.WORKITEM && closed(d.getTenantId(), d.getWorkitemId()))
-            throw BizException.keyed(ErrorCode.CONFLICT, DELIVERY_CLOSED_MESSAGE_KEY, new Object[0], "工单已关闭，请先重新打开交付");
+            throw BizException.keyed(ErrorCode.CONFLICT, DELIVERY_CLOSED_MESSAGE_KEY, new Object[0], "This work item is closed. Reopen delivery first.");
     }
 
     public void insert(DispatchDO d) {
@@ -325,9 +325,9 @@ public class DispatchRecoveryService {
         }
         boolean pendingStop = d.getExecutorId() != null && !Set.of("PENDING", "PACKAGING", "WAITING_FOR_PAUSE", "PAUSED").contains(d.getStatus());
         String target = pendingStop && !force ? DispatchStatus.PAUSING : DispatchStatus.CANCELED;
-        String reason = pendingStop ? (force ? "CANCELED_STOP_UNCONFIRMED: 平台已结束，执行器停止未确认" : "CANCEL_REQUESTED: 正在取消") : "USER_CANCELED";
+        String reason = pendingStop ? (force ? "CANCELED_STOP_UNCONFIRMED: Platform ended this execution; the executor stop is unconfirmed" : "CANCEL_REQUESTED: Cancelling") : "USER_CANCELED";
         if (dispatches.updateStatus(d.getId(), d.getTenantId(), target, null, null, null, null, reason, d.getVersion(), userId) != 1)
-            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.cancel_changed", new Object[0], "执行状态已变化，请重试取消");
+            throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.cancel_changed", new Object[0], "The execution state changed. Retry cancellation.");
         jdbc.update("INSERT INTO dispatch_recovery (tenant_id,dispatch_id,cancel_requested,stop_pending,forced,requested_at,modifier_id,reason) "
                 + "VALUES (?,?,1,?,?,NOW(),?,?) ON DUPLICATE KEY UPDATE cancel_requested=1,stop_pending=VALUES(stop_pending),"
                 + "forced=GREATEST(forced,VALUES(forced)),requested_at=COALESCE(requested_at,NOW()),modifier_id=VALUES(modifier_id),reason=VALUES(reason),gmt_modified=NOW()",
@@ -621,7 +621,7 @@ public class DispatchRecoveryService {
         tx.executeWithoutResult(s -> {
             DispatchDO subject = new DispatchDO(); subject.setTenantId(tenantId); subject.setWorkitemId(workitemId); subject.setSourceType("WORKITEM"); lockSubject(subject);
             if (dispatches.listByWorkitem(tenantId, workitemId).stream().anyMatch(d -> !DispatchStatus.isTerminal(d.getStatus())))
-                throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.cancel_pending", new Object[0], "请先结束未完成的取消操作");
+                throw BizException.keyed(ErrorCode.CONFLICT, "dispatch.recovery.cancel_pending", new Object[0], "Finish the pending cancellation first.");
             int rows = jdbc.update("UPDATE workitem_execution_control SET closed=0,modifier_id=?,gmt_modified=NOW() "
                     + "WHERE tenant_id=? AND workitem_id=? AND closed=1", userId, tenantId, workitemId);
             if (rows == 1 && controlEvents != null) {
@@ -760,12 +760,12 @@ public class DispatchRecoveryService {
                 + "WHERE g.status IN ('QUEUED','DELIVERED') AND d.status='SUCCEEDED' AND d.gmt_modified<? ORDER BY g.id LIMIT 200",
                 new Timestamp(System.currentTimeMillis() - 120_000L));
         for (var row : success) jdbc.update("UPDATE workitem_comment_delivery SET status=CASE WHEN reply_comment_id IS NULL THEN 'FAILED' ELSE 'APPLIED' END,"
-                + "error=CASE WHEN reply_comment_id IS NULL THEN 'REPLY_ACK_MISSING: 执行已结束，回复确认缺失' ELSE NULL END,gmt_modified=NOW() "
+                + "error=CASE WHEN reply_comment_id IS NULL THEN 'REPLY_ACK_MISSING: The execution has ended; the reply acknowledgment is missing' ELSE NULL END,gmt_modified=NOW() "
                 + "WHERE id=? AND dispatch_id=? AND status IN ('QUEUED','DELIVERED')", row.get("id"), row.get("dispatch_id"));
         var orphan = jdbc.queryForList("SELECT g.id FROM workitem_comment_delivery g LEFT JOIN dispatch d ON d.id=g.dispatch_id AND d.tenant_id=g.tenant_id "
                 + "WHERE g.status IN ('QUEUED','DELIVERED') AND d.id IS NULL AND g.gmt_modified<? ORDER BY g.id LIMIT 200",
                 new Timestamp(System.currentTimeMillis() - 30 * 60_000L));
-        for (var row : orphan) jdbc.update("UPDATE workitem_comment_delivery SET status='FAILED',error='INTERACTION_DISPATCH_MISSING: 交互未关联有效执行，请重新发起',gmt_modified=NOW() "
+        for (var row : orphan) jdbc.update("UPDATE workitem_comment_delivery SET status='FAILED',error='INTERACTION_DISPATCH_MISSING: The interaction is not linked to a valid execution. Start it again',gmt_modified=NOW() "
                 + "WHERE id=? AND status IN ('QUEUED','DELIVERED') AND gmt_modified<? AND NOT EXISTS (SELECT 1 FROM dispatch d WHERE d.id=workitem_comment_delivery.dispatch_id AND d.tenant_id=workitem_comment_delivery.tenant_id)", row.get("id"), new Timestamp(System.currentTimeMillis() - 30 * 60_000L));
 
         reconcileStops(null);

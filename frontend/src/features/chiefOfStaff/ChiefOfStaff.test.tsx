@@ -39,7 +39,7 @@ function stubMatchMedia(matches: boolean) {
     addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
   }) });
 }
-function wideButton(name: '宽屏模式' | '退出宽屏') { return screen.getByRole('button', { name }); }
+function wideButton(name: 'Wide view' | 'Exit wide view') { return screen.getByRole('button', { name }); }
 class TestPointerEvent extends MouseEvent {
   readonly pointerId: number;
   constructor(type: string, init: PointerEventInit = {}) {
@@ -96,11 +96,11 @@ describe('Chief of Staff', () => {
       subscribed(String(params.turnId)); return HttpResponse.json({ success: true, code: '0', data: summaryPage([]) });
     }));
     mount();
-    await userEvent.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     await waitFor(() => expect(subscribed).toHaveBeenCalledWith('1'));
   });
   it.each([
-    ['zh-CN', '初始化工作空间', '打开 Chief of Staff'],
+    ['zh-CN', 'Initialize workspace', 'Open Chief of Staff'],
     ['en-US', 'Initialize workspace', 'Open Chief of Staff'],
   ])('sends the shared initialization prompt once in %s', async (locale, title, openLabel) => {
     await i18n.changeLanguage(locale);
@@ -116,35 +116,35 @@ describe('Chief of Staff', () => {
 
   it('sends the optimization scenario once on rapid clicks without composing a message', async () => {
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    const shortcut = await screen.findByRole('button', { name: '优化小队效率与成本' });
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    const shortcut = await screen.findByRole('button', { name: 'Optimize squad efficiency and cost' });
     act(() => { fireEvent.click(shortcut); fireEvent.click(shortcut); });
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledTimes(1));
     expect(api.createConversation).toHaveBeenCalledTimes(1);
-    expect(api.sendMessage).toHaveBeenCalledWith(100, expect.stringContaining('最近 3 天'), expect.any(String), '/workitems/128');
+    expect(api.sendMessage).toHaveBeenCalledWith(100, expect.stringContaining('last 3 days'), expect.any(String), '/workitems/128');
   });
 
   it('preserves an existing draft instead of sending a scenario over it', async () => {
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await user.type(screen.getByRole('textbox', { name: '输入消息' }), 'my draft');
-    const shortcut = await screen.findByRole('button', { name: '优化小队效率与成本' });
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'my draft');
+    const shortcut = await screen.findByRole('button', { name: 'Optimize squad efficiency and cost' });
     expect(shortcut).toBeDisabled();
-    expect(screen.getByRole('button', { name: '初始化工作空间' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Initialize workspace' })).toBeDisabled();
     expect(api.sendMessage).not.toHaveBeenCalled();
-    expect(screen.getByRole('textbox', { name: '输入消息' })).toHaveValue('my draft');
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('my draft');
   });
 
   it('retains a failed scenario as a draft and retries with the same message id', async () => {
     vi.mocked(api.sendMessage).mockRejectedValueOnce(new Error('send failed'));
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await user.click(await screen.findByRole('button', { name: '优化小队效率与成本' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await user.click(await screen.findByRole('button', { name: 'Optimize squad efficiency and cost' }));
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledTimes(1));
     const first = vi.mocked(api.sendMessage).mock.calls[0];
-    await waitFor(() => expect(screen.getByRole('textbox', { name: '输入消息' })).toHaveValue(first[1]));
-    await waitFor(() => expect(screen.getByRole('button', { name: '发送' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue(first[1]));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledTimes(2));
     expect(vi.mocked(api.sendMessage).mock.calls[1]).toEqual(first);
     expect(api.createConversation).toHaveBeenCalledTimes(1);
@@ -153,9 +153,9 @@ describe('Chief of Staff', () => {
   it('does not send the scenario for a read-only workspace member', async () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'Project', description: '' }, 'READ_ONLY');
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    expect(await screen.findByRole('button', { name: '优化小队效率与成本' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '初始化工作空间' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    expect(await screen.findByRole('button', { name: 'Optimize squad efficiency and cost' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Initialize workspace' })).toBeDisabled();
     expect(api.sendMessage).not.toHaveBeenCalled();
   });
 
@@ -172,12 +172,12 @@ describe('Chief of Staff', () => {
     });
     if (turnStatus) vi.mocked(api.getConversation).mockResolvedValue({ ...conversation, turns: [{ id: 201, direction: 'IN', content, status: turnStatus, error: null, gmtCreate: '' }] });
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     return { user, content };
   }
   it('automatically sends one workspace continuation after confirmation', async () => {
     const { user, content } = await mountInitialization('PENDING');
-    await user.click(await screen.findByRole('button', { name: '确认执行' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm execution' }));
     await waitFor(() => expect(api.continueInitialization).toHaveBeenCalledWith(100, 'workspace-plan', content));
     expect(api.continueInitialization).toHaveBeenCalledTimes(1);
     expect(api.resolvePlan).toHaveBeenCalledWith(100, 'workspace-plan', 'hash', true);
@@ -185,20 +185,20 @@ describe('Chief of Staff', () => {
   });
   it('offers manual continuation for a completed historical initialization', async () => {
     const { user, content } = await mountInitialization();
-    await user.click(await screen.findByRole('button', { name: '继续初始化后续步骤' }));
+    await user.click(await screen.findByRole('button', { name: 'Continue initialization follow-up' }));
     await waitFor(() => expect(api.continueInitialization).toHaveBeenCalledWith(100, 'workspace-plan', content, undefined));
     expect(api.continueInitialization).toHaveBeenCalledTimes(1);
     expect(api.resolvePlan).not.toHaveBeenCalled();
   });
   it('does not resend a completed initialization continuation', async () => {
     await mountInitialization('COMPLETED', 'SUCCESS');
-    await screen.findByText('已完成');
-    expect(screen.queryByRole('button', { name: '继续初始化后续步骤' })).not.toBeInTheDocument();
+    await screen.findByText('Completed');
+    expect(screen.queryByRole('button', { name: 'Continue initialization follow-up' })).not.toBeInTheDocument();
     expect(api.continueInitialization).not.toHaveBeenCalled();
   });
   it('retries a failed continuation with its failed turn identity', async () => {
     const { user, content } = await mountInitialization('COMPLETED', 'FAILED');
-    await user.click(await screen.findByRole('button', { name: '继续初始化后续步骤' }));
+    await user.click(await screen.findByRole('button', { name: 'Continue initialization follow-up' }));
     await waitFor(() => expect(api.continueInitialization).toHaveBeenCalledWith(100, 'workspace-plan', content, 201));
     expect(api.continueInitialization).toHaveBeenCalledTimes(1);
     expect(api.resolvePlan).not.toHaveBeenCalled();
@@ -208,25 +208,25 @@ describe('Chief of Staff', () => {
     const user = userEvent.setup(); mount();
     const root = chief();
     expect(root).not.toHaveClass('aw-chief-open');
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     expect(root).toHaveClass('aw-chief-open');
-    await user.type(await screen.findByRole('textbox', { name: '输入消息' }), 'Retained draft');
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'Retained draft');
     const prefs = localStorage.getItem('chief-of-staff:7:1');
-    await user.click(screen.getByRole('button', { name: '收起对话' }));
+    await user.click(screen.getByRole('button', { name: 'Collapse conversation' }));
     expect(chief()).toBe(root);
     expect(root).not.toHaveClass('aw-chief-open');
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     expect(chief()).toBe(root);
-    expect(await screen.findByRole('textbox', { name: '输入消息' })).toHaveValue('Retained draft');
+    expect(await screen.findByRole('textbox', { name: 'Message' })).toHaveValue('Retained draft');
     expect(localStorage.getItem('chief-of-staff:7:1')).toBe(prefs);
     expect(api.createConversation).not.toHaveBeenCalled();
   });
 
   it('sends with Enter while Shift+Enter keeps a newline', async () => {
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    const input = await screen.findByRole('textbox', { name: '输入消息' });
-    await screen.findByText('有什么可以帮你？');
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    const input = await screen.findByRole('textbox', { name: 'Message' });
+    await screen.findByText('How can I help?');
     await user.type(input, 'First{Shift>}{Enter}{/Shift}Second');
     expect(api.sendMessage).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 229, isComposing: true });
@@ -242,9 +242,9 @@ describe('Chief of Staff', () => {
     });
     try {
       const user = userEvent.setup(); mount();
-      await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-      const input = await screen.findByRole('textbox', { name: '输入消息' });
-      await screen.findByText('有什么可以帮你？');
+      await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+      const input = await screen.findByRole('textbox', { name: 'Message' });
+      await screen.findByText('How can I help?');
       await user.type(input, 'HTTP context');
       await user.keyboard('{Enter}');
       await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith(
@@ -262,7 +262,7 @@ describe('Chief of Staff', () => {
     const active = { ...conversation, processingStatus: 'PROCESSING', processingTurnId: 200, turns: [{ id: 200, direction: 'IN', content: 'Question', status: 'PROCESSING', gmtCreate: '' }] } as api.Conversation;
     vi.mocked(api.getConversation).mockResolvedValue(active);
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     await screen.findByText('Question');
     const body = screen.getByRole('dialog').querySelector('.aw-chief-body') as HTMLElement;
     Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 1000 });
@@ -275,7 +275,7 @@ describe('Chief of Staff', () => {
     await screen.findByText('More updates');
     expect(body.scrollTop).toBe(100);
     expect(body.querySelectorAll('.ant-spin')).toHaveLength(0);
-    expect(screen.getByRole('textbox', { name: '输入消息' })).not.toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Message' })).not.toBeDisabled();
   });
   it.each(['puck', 'header'])('reopens cached chat at the latest message via %s after reading older messages', async entry => {
     const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
@@ -290,17 +290,17 @@ describe('Chief of Staff', () => {
         { id: 200, direction: 'OUT', content: 'Latest reply', status: 'COMPLETED', gmtCreate: '' },
       ] } as api.Conversation);
       const user = userEvent.setup(); mount();
-      await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+      await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
       await screen.findByText('Latest reply');
       const body = screen.getByRole('dialog').querySelector('.aw-chief-body') as HTMLElement;
       await waitFor(() => expect(body.scrollTop).toBe(1600));
       body.scrollTop = 100;
       fireEvent.scroll(body);
-      await user.click(screen.getByRole('button', { name: '收起对话' }));
-      // 重新打开先显示缓存，定位不能依赖下一次网络请求完成。
+      await user.click(screen.getByRole('button', { name: 'Collapse conversation' }));
+      // Reopening shows the cache first; positioning must not depend on the next network request completing.
       vi.mocked(api.getConversation).mockReturnValue(new Promise(() => {}));
       if (entry === 'header') act(() => openChiefPanel({ expanded: false }));
-      else await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+      else await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
       const reopened = screen.getByRole('dialog').querySelector('.aw-chief-body') as HTMLElement;
       expect(reopened).not.toBe(body);
       expect(screen.getByText('Latest reply')).toBeInTheDocument();
@@ -323,7 +323,6 @@ describe('Chief of Staff', () => {
     const sections = Array.from(document.querySelectorAll('.aw-chief-message')) as HTMLElement[];
     expect(sections).toHaveLength(2);
     const [userSection, assistantSection] = sections;
-    expect(within(userSection).queryByText('你')).not.toBeInTheDocument();
     expect(within(userSection).queryByText('You')).not.toBeInTheDocument();
     expect(userSection.querySelector('.aw-chief-message-heading .aw-chief-secondary')).toBeNull();
     expect(within(assistantSection).getByText('Chief of Staff')).toBeInTheDocument();
@@ -338,16 +337,16 @@ describe('Chief of Staff', () => {
   });
   it.each(['zh-CN', 'en-US'])('offers copy before a rich Markdown template and preserves its full content (%s)', async locale => {
     await i18n.changeLanguage(locale);
-    const template = '请复制下面的模板，将示例替换为实际项目信息。\n\n#### 1. 代码仓库\n\n- `console`：`git@example.test:team/console.git`；默认分支 `main`。\n\n#### 2. 构建与测试\n\n构建：`npm run build`\n\n#### 3. 数据库脚本\n\n不适用。\n\n#### 4. 数据库配置\n\n通过环境变量读取。\n\n#### 5. 部署\n\n部署目标分支：`dev`。';
+    const template = 'Copy the template below and replace the examples with your actual project information.\n\n#### 1. Code repositories\n\n- `console`: `git@example.test:team/console.git`; default branch `main`.\n\n#### 2. Build and test\n\nBuild: `npm run build`\n\n#### 3. Database scripts\n\nNot applicable.\n\n#### 4. Database configuration\n\nRead from environment variables.\n\n#### 5. Deployment\n\nDeployment target branch: `dev`.';
     localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ conversationId: 100, x: 24, y: 24, width: 440, height: 620 }));
     vi.mocked(api.getConversation).mockResolvedValue({ ...conversation, turns: [{ id: 200, direction: 'OUT', content: template, status: 'COMPLETED', gmtCreate: '' }] } as api.Conversation);
     const user = userEvent.setup(); mount();
     await user.click(screen.getByRole('button', { name: i18n.t('chiefOfStaff:open') }));
     const copyButtons = await screen.findAllByRole('button', { name: i18n.t('chiefOfStaff:copyMessage') });
-    const firstSection = await screen.findByRole('heading', { name: '1. 代码仓库' });
+    const firstSection = await screen.findByRole('heading', { name: '1. Code repositories' });
     expect(copyButtons).toHaveLength(2);
     expect(copyButtons[0].compareDocumentPosition(firstSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const lastSection = screen.getByRole('heading', { name: '5. 部署' });
+    const lastSection = screen.getByRole('heading', { name: '5. Deployment' });
     expect(lastSection.compareDocumentPosition(copyButtons[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // jsdom FileReader cannot read the Node Blob used by HTTP fixtures.
     // Assert the browser clipboard boundary instead of user-event's readback shim.
@@ -358,7 +357,7 @@ describe('Chief of Staff', () => {
       await user.click(copyButton);
       expect(writeText).toHaveBeenCalledWith(template);
     }
-    expect(screen.queryByRole('button', { name: '回复这条消息' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reply to this message' })).not.toBeInTheDocument();
     await i18n.changeLanguage('zh-CN');
   });
   it('uses the paged copy button when a turn content is truncated', async () => {
@@ -371,7 +370,7 @@ describe('Chief of Staff', () => {
       { id: 200, direction: 'OUT', content: 'Long answer', contentHasMore: true, status: 'COMPLETED', error: null, gmtCreate: '' },
     ] } as api.Conversation);
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     await screen.findByText('Long answer');
     const copies = screen.getAllByRole('button', { name: i18n.t('chiefOfStaff:copyMessage') });
     expect(copies).toHaveLength(2);
@@ -381,13 +380,13 @@ describe('Chief of Staff', () => {
     const image = { id: 'image-1', name: 'screenshot.png', url: 'https://example.test/image.png', contentType: 'image/png', size: 8 };
     vi.mocked(api.uploadImage).mockResolvedValue(image);
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
-    fireEvent.paste(screen.getByRole('textbox', { name: '输入消息' }), { clipboardData: { items: [], files: [new File(['png'], 'screenshot.png', { type: 'image/png' })] } });
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
+    fireEvent.paste(screen.getByRole('textbox', { name: 'Message' }), { clipboardData: { items: [], files: [new File(['png'], 'screenshot.png', { type: 'image/png' })] } });
     expect(await screen.findByAltText('screenshot.png')).toBeInTheDocument();
     expect(api.uploadImage).toHaveBeenCalledWith(100, expect.any(File));
-    await user.click(screen.getByRole('button', { name: '发送' }));
-    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith(100, '请查看并分析附上的图片。', expect.any(String), '/workitems/128', ['image-1']));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith(100, 'Please inspect and analyze the attached images.', expect.any(String), '/workitems/128', ['image-1']));
   });
   function draftImages() { return Array.from(document.querySelectorAll('.aw-chief-image-draft')); }
   it('uploads consecutive screenshots that share the same file name', async () => {
@@ -395,28 +394,28 @@ describe('Chief of Staff', () => {
       .mockResolvedValueOnce({ id: 'image-1', name: 'image.png', url: 'https://example.test/1.png', contentType: 'image/png', size: 8 })
       .mockResolvedValueOnce({ id: 'image-2', name: 'image.png', url: 'https://example.test/2.png', contentType: 'image/png', size: 9 });
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    const input = await screen.findByRole('textbox', { name: '输入消息' });
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    const input = await screen.findByRole('textbox', { name: 'Message' });
     fireEvent.paste(input, { clipboardData: { items: [], files: [new File(['first'], 'image.png', { type: 'image/png' })] } });
     await waitFor(() => expect(draftImages()).toHaveLength(1));
     await act(async () => {});
     fireEvent.paste(input, { clipboardData: { items: [], files: [new File(['second'], 'image.png', { type: 'image/png' })] } });
     await waitFor(() => expect(draftImages()).toHaveLength(2));
     expect(api.uploadImage).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText(/附件已存在/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '发送' }));
-    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith(100, '请查看并分析附上的图片。', expect.any(String), '/workitems/128', ['image-1', 'image-2']));
+    expect(screen.queryByText(/already exists/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith(100, 'Please inspect and analyze the attached images.', expect.any(String), '/workitems/128', ['image-1', 'image-2']));
   });
   it('uploads every same-named file in a single paste and removes one independently', async () => {
     let sequence = 0;
     vi.mocked(api.uploadImage).mockImplementation(async (_id, file) => ({ id: `image-${++sequence}`, name: file.name, url: `https://example.test/${sequence}.png`, contentType: file.type, size: file.size }));
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    const input = await screen.findByRole('textbox', { name: '输入消息' });
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    const input = await screen.findByRole('textbox', { name: 'Message' });
     fireEvent.paste(input, { clipboardData: { items: [], files: [new File(['first'], 'image.png', { type: 'image/png' }), new File(['second'], 'image.png', { type: 'image/png' })] } });
     await waitFor(() => expect(draftImages()).toHaveLength(2));
     expect(api.uploadImage).toHaveBeenCalledTimes(2);
-    await user.click(screen.getAllByRole('button', { name: '移除图片 image.png' })[0]);
+    await user.click(screen.getAllByRole('button', { name: 'Remove image image.png' })[0]);
     expect(draftImages()).toHaveLength(1);
   });
   it('uploads several same-named files chosen together from the picker', async () => {
@@ -424,43 +423,43 @@ describe('Chief of Staff', () => {
     vi.mocked(api.uploadImage).mockImplementation(async (_id, file) => ({ id: `image-${++sequence}`, name: file.name, url: `https://example.test/${sequence}.png`, contentType: file.type, size: file.size }));
     const view = mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
     const picker = view.container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(picker, { target: { files: [new File(['first'], 'image.png', { type: 'image/png' }), new File(['second'], 'image.png', { type: 'image/png' })] } });
     await waitFor(() => expect(draftImages()).toHaveLength(2));
     expect(api.uploadImage).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText(/附件已存在/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/already exists/)).not.toBeInTheDocument();
   });
   it('rejects the eleventh image with image-specific copy', async () => {
     let sequence = 0;
     vi.mocked(api.uploadImage).mockImplementation(async (_id, file) => ({ id: `image-${++sequence}`, name: file.name, url: `https://example.test/${sequence}.png`, contentType: file.type, size: file.size }));
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    const input = await screen.findByRole('textbox', { name: '输入消息' });
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    const input = await screen.findByRole('textbox', { name: 'Message' });
     const ten = Array.from({ length: 10 }, () => new File(['png'], 'image.png', { type: 'image/png' }));
     fireEvent.paste(input, { clipboardData: { items: [], files: ten } });
     await waitFor(() => expect(draftImages()).toHaveLength(10));
     await act(async () => {});
     fireEvent.paste(input, { clipboardData: { items: [], files: [new File(['png'], 'image.png', { type: 'image/png' })] } });
-    expect(await screen.findByText('最多添加 10 张图片')).toBeInTheDocument();
+    expect(await screen.findByText('Add up to 10 images.')).toBeInTheDocument();
     expect(api.uploadImage).toHaveBeenCalledTimes(10);
   });
   it('rejects a non-image file picked for upload with image-specific copy', async () => {
     const view = mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
     const picker = view.container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(picker, { target: { files: [new File(['gif'], 'anim.gif', { type: 'image/gif' })] } });
-    expect(await screen.findByText('支持 PNG、JPEG 和 WebP 图片。')).toBeInTheDocument();
+    expect(await screen.findByText('PNG, JPEG, and WebP images are supported.')).toBeInTheDocument();
     expect(api.uploadImage).not.toHaveBeenCalled();
   });
   it('ignores a picker change without any file', async () => {
     const view = mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
     const picker = view.container.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(picker, { target: { files: [] } });
     fireEvent.change(picker, { target: {} });
@@ -471,27 +470,27 @@ describe('Chief of Staff', () => {
     vi.mocked(api.setupStatus).mockResolvedValue({ ...ready, ready: false, skillsConfigured: false });
     vi.mocked(api.completeSetup).mockRejectedValue(new Error('Draft requires review'));
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await user.click(await screen.findByRole('button', { name: '一键补全配置' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await user.click(await screen.findByRole('button', { name: 'Complete setup' }));
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Draft requires review');
-    expect(screen.getByRole('button', { name: '查看数字人配置与草稿' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Review agent configuration and draft' })).toBeInTheDocument();
   });
   it('can always reopen a collapsed assistant and saves messages with the current route', async () => {
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
-    await user.type(screen.getByRole('textbox', { name: '输入消息' }), 'Inspect this workitem');
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Inspect this workitem');
     await user.click(screen.getByRole('button', { name: 'Next workitem' }));
-    await user.click(screen.getByRole('button', { name: '发送' }));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith(100, 'Inspect this workitem', expect.any(String), '/workitems/129'));
-    await user.click(screen.getByRole('button', { name: '收起对话' }));
+    await user.click(screen.getByRole('button', { name: 'Collapse conversation' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
   it('renders a compact icon-only launcher without the title text', () => {
     mount();
-    const launcher = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const launcher = screen.getByRole('button', { name: 'Open Chief of Staff' });
     expect(launcher).toHaveClass('aw-chief-puck');
     expect(launcher.textContent).toBe('');
     expect(launcher.querySelector('.aw-chief-icon')).not.toBeNull();
@@ -503,25 +502,25 @@ describe('Chief of Staff', () => {
     const row = document.querySelector('.aw-chief-launch') as HTMLElement;
     expect(row).not.toHaveClass('aw-chief-tucked');
     expect(document.querySelector('.aw-chief-grip')).not.toBeNull();
-    await user.click(screen.getByRole('button', { name: '贴边收起' }));
+    await user.click(screen.getByRole('button', { name: 'Collapse to edge' }));
     expect(row).toHaveClass('aw-chief-tucked');
     expect(document.querySelector('.aw-chief')).toHaveStyle({ right: '0px' });
-    expect(screen.getByRole('button', { name: '展开' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Expand' })).toHaveAttribute('aria-expanded', 'false');
     expect(JSON.parse(localStorage.getItem('chief-of-staff:7:1') || '{}')).toMatchObject({ docked: true, x: 0 });
-    await user.click(screen.getByRole('button', { name: '展开' }));
+    await user.click(screen.getByRole('button', { name: 'Expand' }));
     expect(row).not.toHaveClass('aw-chief-tucked');
-    expect(screen.getByRole('button', { name: '贴边收起' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Collapse to edge' })).toHaveAttribute('aria-expanded', 'true');
     expect(document.querySelector('.aw-chief-grip')).not.toBeNull();
     expect(JSON.parse(localStorage.getItem('chief-of-staff:7:1') || '{}')).toMatchObject({ docked: false });
   });
   it('releases the dock button focus when tucking and keeps it when expanding', async () => {
     const user = userEvent.setup(); mount();
-    const dock = screen.getByRole('button', { name: '贴边收起' });
+    const dock = screen.getByRole('button', { name: 'Collapse to edge' });
     dock.focus();
     expect(document.activeElement).toBe(dock);
     await user.click(dock);
     expect(document.activeElement).not.toBe(dock);
-    const undock = screen.getByRole('button', { name: '展开' });
+    const undock = screen.getByRole('button', { name: 'Expand' });
     undock.focus();
     expect(document.activeElement).toBe(undock);
     await user.click(undock);
@@ -533,19 +532,19 @@ describe('Chief of Staff', () => {
     const row = document.querySelector('.aw-chief-launch') as HTMLElement;
     expect(row).toHaveClass('aw-chief-tucked');
     expect(document.querySelector('.aw-chief-grip')).toBeNull();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(row).not.toHaveClass('aw-chief-tucked');
   });
   it('allows disabling page context and starting a separate conversation', async () => {
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
-    await user.click(screen.getByRole('switch', { name: '关联当前页面' }));
-    await user.type(screen.getByRole('textbox', { name: '输入消息' }), 'Hello');
-    await user.click(screen.getByRole('button', { name: '发送' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
+    await user.click(screen.getByRole('switch', { name: 'Current page context' }));
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Hello');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith(100, 'Hello', expect.any(String), null));
-    await user.click(screen.getByRole('button', { name: '新会话' }));
+    await user.click(screen.getByRole('button', { name: 'New conversation' }));
     expect(screen.queryByText('My conversation')).not.toBeInTheDocument();
   });
   it('shows historical tool input, output and status, with private confirmation controls', async () => {
@@ -560,35 +559,35 @@ describe('Chief of Staff', () => {
       }]),
     })));
     vi.mocked(api.getPlans).mockResolvedValue([{ id: 'plan-1', turnId: 200, actionsJson: '[]', payloadHash: 'hash', status: 'PENDING', resultJson: null, expiresAt: '2099-01-01T00:00:00Z' }]);
-    const user = userEvent.setup(); mount(); await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    const user = userEvent.setup(); mount(); await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     expect(screen.queryByText('autowonder.get_workitem')).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: '查看执行详情' }));
+    await user.click(await screen.findByRole('button', { name: 'View execution details' }));
     await screen.findByText('autowonder.get_workitem');
     expect(screen.getByText('Workitem details')).toBeInTheDocument();
-    expect(screen.queryByText(/分享/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '确认执行' }));
+    expect(screen.queryByText(/Share/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirm execution' }));
     await waitFor(() => expect(api.resolvePlan).toHaveBeenCalledWith(100, 'plan-1', 'hash', true));
   });
   it('gates setup to administrators and never starts an AI call during bootstrap', async () => {
     vi.mocked(api.setupStatus).mockResolvedValue({ ...ready, executorConfigured: false, launchConfigured: false, ready: false, executorId: null });
     useAuthStore.getState().setAccessLevel('READ_ONLY');
-    const user = userEvent.setup(); mount(); await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('请联系项目管理员完成配置或启动执行器。');
-    expect(screen.queryByRole('button', { name: '一键补全配置' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '发送' })).toBeDisabled();
+    const user = userEvent.setup(); mount(); await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('Ask your project administrator to complete setup or start the executor.');
+    expect(screen.queryByRole('button', { name: 'Complete setup' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     expect(api.sendMessage).not.toHaveBeenCalled();
   });
   it('does not restore another account conversation preference', async () => {
     localStorage.setItem('chief-of-staff:99:1', JSON.stringify({ conversationId: 999 }));
-    const user = userEvent.setup(); mount(); await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
+    const user = userEvent.setup(); mount(); await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
     expect(api.getConversation).not.toHaveBeenCalled();
   });
 });
 describe('Chief of Staff dragging', () => {
   it('drags the collapsed puck in both axes, persists, and does not open the panel', () => {
     mount();
-    const puck = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const puck = screen.getByRole('button', { name: 'Open Chief of Staff' });
     drag(puck, -60, -120);
     expect(chief()).toHaveStyle({ right: '80px', bottom: '140px' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -596,7 +595,7 @@ describe('Chief of Staff dragging', () => {
   });
   it('treats a sub-threshold move as a click', async () => {
     mount();
-    const puck = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const puck = screen.getByRole('button', { name: 'Open Chief of Staff' });
     drag(puck, 2, 2);
     fireEvent.click(puck);
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -604,7 +603,7 @@ describe('Chief of Staff dragging', () => {
   });
   it('suppresses the click after a drag and accepts the next click', async () => {
     mount();
-    const puck = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const puck = screen.getByRole('button', { name: 'Open Chief of Staff' });
     drag(puck, 0, -80);
     fireEvent.click(puck);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -613,7 +612,7 @@ describe('Chief of Staff dragging', () => {
   });
   it('ignores secondary buttons, extra pointers and unmatched pointer events', () => {
     mount();
-    const puck = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const puck = screen.getByRole('button', { name: 'Open Chief of Staff' });
     drag(puck, 0, -100, { button: 2 });
     expect(chief()).toHaveStyle({ bottom: '20px' });
     fireEvent(puck, pointerEvent('pointerdown', 1, 100, 100));
@@ -629,7 +628,7 @@ describe('Chief of Staff dragging', () => {
   it('locks the docked puck to vertical movement and keeps the launcher tucked', () => {
     localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ x: 0, y: 120, docked: true }));
     mount();
-    const puck = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const puck = screen.getByRole('button', { name: 'Open Chief of Staff' });
     drag(puck, 80, -40);
     expect(chief()).toHaveStyle({ right: '0px', bottom: '160px' });
     expect(document.querySelector('.aw-chief-launch')).toHaveClass('aw-chief-tucked');
@@ -638,22 +637,22 @@ describe('Chief of Staff dragging', () => {
   it('drag the exposed edge button vertically without undocking, then still toggles it on a later click', async () => {
     localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ x: 0, y: 120, docked: true }));
     mount();
-    const dock = screen.getByRole('button', { name: '展开' });
+    const dock = screen.getByRole('button', { name: 'Expand' });
     drag(dock, 0, -60);
     expect(chief()).toHaveStyle({ right: '0px', bottom: '180px' });
     fireEvent.click(dock);
-    expect(screen.getByRole('button', { name: '展开' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expand' })).toBeInTheDocument();
     expect(storedPrefs()).toMatchObject({ docked: true, x: 0 });
     await new Promise(resolve => setTimeout(resolve, 0));
     fireEvent.click(dock);
-    expect(screen.getByRole('button', { name: '贴边收起' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse to edge' })).toBeInTheDocument();
     expect(storedPrefs()).toMatchObject({ docked: false });
   });
   it('moves the expanded panel with the puck and keeps the header draggable', async () => {
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     await screen.findByRole('dialog');
-    const puck = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const puck = screen.getByRole('button', { name: 'Open Chief of Staff' });
     drag(puck, 0, 60);
     expect(chief()).toHaveStyle({ right: '20px', bottom: '0px' });
     drag(document.querySelector('.aw-chief-header') as HTMLElement, 0, -100);
@@ -663,19 +662,19 @@ describe('Chief of Staff dragging', () => {
   it('keeps the docked launcher at the right edge when the header is dragged', async () => {
     localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ conversationId: 100, x: 0, y: 80, width: 440, height: 620, docked: true }));
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     await screen.findByRole('dialog');
     drag(document.querySelector('.aw-chief-header') as HTMLElement, -200, -40);
     expect(chief()).toHaveStyle({ right: '0px', bottom: '116px' });
     expect(storedPrefs()).toMatchObject({ x: 0, docked: true });
-    await user.click(screen.getByRole('button', { name: '收起对话' }));
+    await user.click(screen.getByRole('button', { name: 'Collapse conversation' }));
     expect(document.querySelector('.aw-chief-launch')).toHaveClass('aw-chief-tucked');
   });
   it('does not start a drag from header buttons', async () => {
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     await screen.findByRole('dialog');
-    drag(screen.getByRole('button', { name: '历史会话' }), -120, -80);
+    drag(screen.getByRole('button', { name: 'Conversation history' }), -120, -80);
     expect(chief()).toHaveStyle({ right: '20px', bottom: '20px' });
   });
   it('drags the grip in both axes', () => {
@@ -704,7 +703,7 @@ describe('Chief of Staff dragging', () => {
   });
   it('stops on pointercancel and accepts a click once suppression clears', async () => {
     mount();
-    const puck = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const puck = screen.getByRole('button', { name: 'Open Chief of Staff' });
     drag(puck, 0, -80, { cancel: true });
     fireEvent(puck, pointerEvent('pointermove', 1, 0, 300));
     expect(chief()).toHaveStyle({ bottom: '100px' });
@@ -714,7 +713,7 @@ describe('Chief of Staff dragging', () => {
   });
   it('opens and closes the panel from the keyboard', async () => {
     const user = userEvent.setup(); mount();
-    const puck = screen.getByRole('button', { name: '打开 Chief of Staff' });
+    const puck = screen.getByRole('button', { name: 'Open Chief of Staff' });
     puck.focus();
     await user.keyboard('{Enter}');
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -725,7 +724,7 @@ describe('Chief of Staff dragging', () => {
 describe('Chief of Staff wide view', () => {
   async function openPanel() {
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     return { user, panel: await screen.findByRole('dialog') };
   }
   function fullRect(rect: { width: number; height: number; right?: number; bottom?: number }) {
@@ -741,31 +740,31 @@ describe('Chief of Staff wide view', () => {
   it('expands to the wide overlay and exits from the header button', async () => {
     const { user, panel } = await openPanel();
     expect(panel).toHaveStyle({ width: '440px', height: '620px' });
-    await user.click(wideButton('宽屏模式'));
+    await user.click(wideButton('Wide view'));
     expect(panel).toHaveClass('aw-chief-expanded');
     expect(panel.style.width).toBe('');
     expect(panel.style.height).toBe('');
-    const exit = wideButton('退出宽屏');
+    const exit = wideButton('Exit wide view');
     expect(exit).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('button', { name: '打开 Chief of Staff' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Chief of Staff' })).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('chief-of-staff:7:1') || '{}')).toMatchObject({ expanded: true });
     await user.click(exit);
     expect(panel).not.toHaveClass('aw-chief-expanded');
     expect(panel).toHaveStyle({ width: '440px', height: '620px' });
-    expect(screen.getByRole('button', { name: '打开 Chief of Staff' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Chief of Staff' })).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('chief-of-staff:7:1') || '{}')).toMatchObject({ expanded: false });
   });
   it('exits wide view on Escape while keeping the panel open and the draft intact', async () => {
     const { user, panel } = await openPanel();
-    await user.type(screen.getByRole('textbox', { name: '输入消息' }), 'keep me');
-    await user.click(wideButton('宽屏模式'));
+    await user.type(screen.getByRole('textbox', { name: 'Message' }), 'keep me');
+    await user.click(wideButton('Wide view'));
     await user.keyboard('{Escape}');
     expect(panel).not.toHaveClass('aw-chief-expanded');
-    expect(screen.getByRole('textbox', { name: '输入消息' })).toHaveValue('keep me');
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('keep me');
   });
   it('ignores Escape during composition or when another handler consumed it', async () => {
     const { user, panel } = await openPanel();
-    await user.click(wideButton('宽屏模式'));
+    await user.click(wideButton('Wide view'));
     fireEvent.keyDown(panel, { key: 'Escape', keyCode: 229, isComposing: true });
     expect(panel).toHaveClass('aw-chief-expanded');
     const consumed = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
@@ -779,15 +778,15 @@ describe('Chief of Staff wide view', () => {
     localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ conversationId: 100, expanded: true }));
     const { user, panel } = await openPanel();
     expect(panel).toHaveClass('aw-chief-expanded');
-    expect(screen.queryByRole('button', { name: '打开 Chief of Staff' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '收起对话' }));
+    expect(screen.queryByRole('button', { name: 'Open Chief of Staff' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Collapse conversation' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     expect(screen.getByRole('dialog')).toHaveClass('aw-chief-expanded');
   });
   it('does not drag the panel from its header in wide view', async () => {
     const { user } = await openPanel();
-    await user.click(wideButton('宽屏模式'));
+    await user.click(wideButton('Wide view'));
     drag(document.querySelector('.aw-chief-header') as HTMLElement, -120, -80);
     expect(chief()).toHaveStyle({ right: '20px', bottom: '20px' });
   });
@@ -795,8 +794,8 @@ describe('Chief of Staff wide view', () => {
     stubMatchMedia(true);
     const { panel } = await openPanel();
     expect(panel).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '宽屏模式' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '历史会话' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Wide view' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Conversation history' })).toBeInTheDocument();
   });
   it('clamps stored sizes to ninety percent of the viewport', async () => {
     localStorage.setItem('chief-of-staff:7:1', JSON.stringify({ width: 2000, height: 2000 }));
@@ -813,11 +812,11 @@ describe('Chief of Staff wide view', () => {
   it('exits wide view with the size dragged out once the pointer is released', async () => {
     const { user, panel } = await openPanel();
     const rect = mockPanelRect(panel, { width: 1229, height: 736, right: 1260, bottom: 760 });
-    await user.click(wideButton('宽屏模式'));
+    await user.click(wideButton('Wide view'));
     const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000);
     rect.mockReturnValue(fullRect({ width: 1180, height: 700, right: 1220, bottom: 720 }));
     emitResize(panel);
-    // 拖拽中间帧不能立刻退出，否则会丢掉用户最终拖出的尺寸
+    // Intermediate drag frames must not exit immediately, or the user's final dragged size would be lost
     expect(panel).toHaveClass('aw-chief-expanded');
     rect.mockReturnValue(fullRect({ width: 1000, height: 700, right: 1200, bottom: 720 }));
     emitResize(panel);
@@ -832,14 +831,14 @@ describe('Chief of Staff wide view', () => {
   it('stays wide when the pointer is released without a manual resize', async () => {
     const { user, panel } = await openPanel();
     mockPanelRect(panel, { width: 1229, height: 736, right: 1260, bottom: 760 });
-    await user.click(wideButton('宽屏模式'));
+    await user.click(wideButton('Wide view'));
     fireEvent(window, new Event('pointerup'));
     expect(panel).toHaveClass('aw-chief-expanded');
   });
   it('keeps wide view when the viewport rather than the panel changes size', async () => {
     const { user, panel } = await openPanel();
     const rect = mockPanelRect(panel, { width: 1229, height: 736, right: 1260, bottom: 760 });
-    await user.click(wideButton('宽屏模式'));
+    await user.click(wideButton('Wide view'));
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 900 });
     fireEvent(window, new Event('resize'));
@@ -876,14 +875,14 @@ it('renders seven and two answers under their IN turns after reload and never re
       { id: 201, direction: 'OUT', content: 'First result', status: 'SUCCESS', error: null, gmtCreate: '' },
       { id: 202, direction: 'IN', content: 'Second request', status: 'SUCCESS', error: null, gmtCreate: '' }] });
   const user = userEvent.setup(); const view = mount();
-  await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+  await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
   for (const card of cards) expect(await screen.findAllByText(JSON.parse(card.answerJson).value)).toHaveLength(1);
-  expect(screen.queryByText('回答已写入执行器，等待后续进展')).not.toBeInTheDocument();
+  expect(screen.queryByText('Answer written to the executor, waiting for further progress')).not.toBeInTheDocument();
   expect(screen.queryByTestId('elicitation-wizard-q-200-0')).not.toBeInTheDocument();
   expect(screen.getByText('exact answer 200/0').closest('section')).toHaveTextContent('First request');
   expect(screen.getByText('exact answer 202/0').closest('section')).toHaveTextContent('Second request');
   view.unmount(); mount();
-  await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+  await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
   for (const card of cards) expect(await screen.findAllByText(JSON.parse(card.answerJson).value)).toHaveLength(1);
 });
 
@@ -895,10 +894,10 @@ it('restores expired original context without sending and respects Chief edit pe
       { id: 201, direction: 'OUT', content: 'persisted fallback', status: 'CANCELED', error: null, gmtCreate: '', display: { content: { code: 'QUESTION_EXPIRED' as const, args: {} } } }] };
   vi.mocked(api.getConversation).mockResolvedValue(data);
   const user = userEvent.setup(); mount();
-  await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-  const input = await screen.findByRole('textbox', { name: '输入消息' });
-  const restore = await screen.findByRole('button', { name: '继续回答' });
-  expect(screen.getByText('因长时间未回答而结束')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+  const input = await screen.findByRole('textbox', { name: 'Message' });
+  const restore = await screen.findByRole('button', { name: 'Continue answering' });
+  expect(screen.getByText('Closed after waiting for an answer')).toBeInTheDocument();
   expect(screen.queryByTestId('elicitation-wizard-expired')).not.toBeInTheDocument();
   expect(screen.queryByText('persisted fallback')).not.toBeInTheDocument();
   await user.type(input, 'Keep this draft');
@@ -916,7 +915,7 @@ it('restores expired original context without sending and respects Chief edit pe
   await waitFor(() => expect(restore).toBeDisabled());
   act(() => clients[0].setQueryData(query.queryKey, data));
   await waitFor(() => expect(restore).toBeEnabled());
-  await user.click(screen.getByRole('button', { name: '发送' }));
+  await user.click(screen.getByRole('button', { name: 'Send' }));
   await waitFor(() => expect(api.sendMessage).toHaveBeenCalledOnce());
   expect(api.replyElicitation).not.toHaveBeenCalled();
 });
@@ -939,10 +938,10 @@ it('suppresses a stale Chief wizard after live-only resolution and resets identi
     ]),
   })));
   const user = userEvent.setup(); mount();
-  await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+  await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
   expect(await screen.findByText('live answer')).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByTestId('elicitation-wizard-reused-request')).not.toBeInTheDocument());
-  await user.click(screen.getByRole('button', { name: '历史会话' }));
+  await user.click(screen.getByRole('button', { name: 'Conversation history' }));
   await user.click(await screen.findByRole('button', { name: 'Second conversation' }));
   expect(await screen.findByTestId('elicitation-wizard-reused-request')).toHaveTextContent('Second pending question');
   expect(screen.queryByText('live answer')).not.toBeInTheDocument();
@@ -962,7 +961,7 @@ describe('Chief of Staff guided setup', () => {
     publishGuideRuntime({ active: true, workspaceId: 1, stage: 1, substep: 0, capabilityReady: true });
     mount();
     act(() => openChiefPanel({ expanded: false }));
-    await screen.findByRole('button', { name: '生成并复制命令' });
+    await screen.findByRole('button', { name: 'Generate and copy command' });
     let resolveOlderPoll: ((value: api.SetupStatus) => void) | undefined;
     if (olderPoll) {
       const pendingPoll = new Promise<api.SetupStatus>(resolve => { resolveOlderPoll = resolve; });
@@ -971,13 +970,13 @@ describe('Chief of Staff guided setup', () => {
       await waitFor(() => expect(resolveOlderPoll).toBeDefined());
     }
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '生成并复制命令' }));
+    await user.click(screen.getByRole('button', { name: 'Generate and copy command' }));
     await waitFor(() => expect(completed).toHaveBeenCalledTimes(1));
     // An older setup GET must not erase the executor returned by the completed POST.
     await act(async () => { resolveOlderPoll?.(initial); });
     expect(buildExecutorLaunchCommand).toHaveBeenCalledWith(20, { os: 'posix' });
     expect(await screen.findByText('cmd-x')).toBeInTheDocument();
-    expect(screen.queryByText('操作未成功，请重试；仍停留在当前步骤。')).not.toBeInTheDocument();
+    expect(screen.queryByText('The action did not succeed. Retry; you stay on this step.')).not.toBeInTheDocument();
     unsubscribe();
   });
 
@@ -990,26 +989,26 @@ describe('Chief of Staff guided setup', () => {
     publishGuideRuntime({ active: true, workspaceId: 1, stage: 1, substep: 0, capabilityReady: true });
     mount();
     openChiefPanel({ expanded: false });
-    expect(await screen.findByText('准备启动命令')).toBeInTheDocument();
+    expect(await screen.findByText('Prepare the launch command')).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Qoder' })).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: '输入消息' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '历史会话' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Conversation history' })).not.toBeInTheDocument();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '生成并复制命令' }));
+    await user.click(screen.getByRole('button', { name: 'Generate and copy command' }));
     await waitFor(() => expect(events).toContainEqual({ type: 'substep-completed' }));
     unsubscribe();
   });
 
   it('keeps the composer visible in the initialization phase while the conversation is processing', async () => {
     vi.mocked(api.getConversation).mockResolvedValue({ ...conversation, processingStatus: 'PROCESSING', processingTurnId: 201,
-      turns: [{ id: 201, direction: 'IN', content: '请初始化当前工作空间', status: 'PROCESSING', gmtCreate: '' }] } as api.Conversation);
+      turns: [{ id: 201, direction: 'IN', content: 'Please initialize the current workspace', status: 'PROCESSING', gmtCreate: '' }] } as api.Conversation);
     publishGuideRuntime({ active: true, workspaceId: 1, stage: 3, substep: 0, capabilityReady: true });
     mount();
     openChiefPanel({ expanded: false, conversationId: 100 });
-    expect(await screen.findByText(/初始化请求已预填到输入框/)).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: '输入消息' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '停止回复' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '发送' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/The initialization request is prefilled/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop reply' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument();
   });
 
   it('prefills the initialization prompt and sends it with the reserved identity', async () => {
@@ -1021,15 +1020,15 @@ describe('Chief of Staff guided setup', () => {
       expanded: true,
       conversationId: 100,
       clientMessageId: 'reserved-1',
-      prefill: '请初始化当前工作空间，并引导我完成软件研发交付所需的配置',
+      prefill: 'Please initialize the current workspace and guide me through the configuration required for software delivery.',
     });
-    const input = await screen.findByRole('textbox', { name: '输入消息' });
-    expect(input).toHaveValue('请初始化当前工作空间，并引导我完成软件研发交付所需的配置');
+    const input = await screen.findByRole('textbox', { name: 'Message' });
+    expect(input).toHaveValue('Please initialize the current workspace and guide me through the configuration required for software delivery.');
     const user = userEvent.setup();
-    await waitFor(() => expect(screen.getByRole('button', { name: '发送' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: '发送' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith(100,
-      '请初始化当前工作空间，并引导我完成软件研发交付所需的配置', 'reserved-1', '/workitems/128'));
+      'Please initialize the current workspace and guide me through the configuration required for software delivery.', 'reserved-1', '/workitems/128'));
     await waitFor(() => expect(events).toContainEqual({
       type: 'send-succeeded', conversationId: 100, clientMessageId: 'reserved-1',
     }));
@@ -1039,13 +1038,13 @@ describe('Chief of Staff guided setup', () => {
   it('never overwrites an existing draft when the guide asks to prefill', async () => {
     mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    const input = await screen.findByRole('textbox', { name: '输入消息' });
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    const input = await screen.findByRole('textbox', { name: 'Message' });
     await user.type(input, 'my own draft');
     const results: boolean[] = [];
-    openChiefPanel({ expanded: true, conversationId: 100, prefill: '请初始化当前工作空间，并引导我完成软件研发交付所需的配置', onPrefillResult: accepted => results.push(accepted) });
+    openChiefPanel({ expanded: true, conversationId: 100, prefill: 'Please initialize the current workspace and guide me through the configuration required for software delivery.', onPrefillResult: accepted => results.push(accepted) });
     await waitFor(() => expect(results).toEqual([false]));
-    expect(screen.getByRole('textbox', { name: '输入消息' })).toHaveValue('my own draft');
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('my own draft');
   });
 
   it('does not leave expanded mode on Escape while the guide is active', async () => {
@@ -1061,8 +1060,8 @@ describe('Chief of Staff guided setup', () => {
   it('reuses one conversation and one client message id while preparing the guided send', async () => {
     mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
     const first = await prepareGuideSend(null);
     const second = await prepareGuideSend(null);
     expect(api.createConversation).toHaveBeenCalledTimes(1);
@@ -1095,9 +1094,9 @@ describe('Chief of Staff guided setup', () => {
     act(() => openChiefPanel({ source: 'guide', conversationId: 100, clientMessageId: 'message-1' }));
     const panel = await screen.findByRole('dialog');
     expect(panel).not.toHaveClass('aw-chief-expanded');
-    fireEvent.click(screen.getByRole('button', { name: '宽屏模式' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Wide view' }));
     expect(panel).toHaveClass('aw-chief-expanded');
-    fireEvent.click(screen.getByRole('button', { name: '退出宽屏' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Exit wide view' }));
     expect(panel).not.toHaveClass('aw-chief-expanded');
     expect(panel).toHaveStyle({ width: '440px', height: '620px' });
   });
@@ -1128,7 +1127,7 @@ describe('Chief of Staff guided setup', () => {
   });
 });
 
-const PROMPT_ZH = '请初始化当前工作空间，并引导我完成软件研发交付所需的配置。';
+const PROMPT_ZH = 'Please initialize the current workspace and guide me through the configuration required for software delivery.';
 const PROMPT_EN = 'Please initialize the current workspace and guide me through the configuration required for software delivery.';
 const launchCommand: ExecutorLaunchCommandVO = {
   executorId: 20,
@@ -1169,18 +1168,18 @@ describe('Chief of Staff guided prompt and setup states', () => {
     publishGuideRuntime({ active: true, workspaceId: 1, stage: 1, substep: 0, capabilityReady: true });
     mount();
     openChiefPanel({ expanded: false });
-    await screen.findByRole('button', { name: '生成并复制命令' });
+    await screen.findByRole('button', { name: 'Generate and copy command' });
     vi.useFakeTimers();
     act(() => {
       publishGuideRuntime({ active: true, workspaceId: 1, stage: 1, substep: 1, capabilityReady: true });
     });
-    expect(screen.getByRole('status')).toHaveTextContent('正在探测执行器');
+    expect(screen.getByRole('status')).toHaveTextContent('Checking for the executor');
 
     act(() => { vi.advanceTimersByTime(125000); });
-    expect(screen.getByText(/暂未检测到执行器在线/)).toBeInTheDocument();
+    expect(screen.getByText(/The executor is not online yet/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /重\s*试/ }));
-    expect(screen.queryByText(/暂未检测到执行器在线/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
+    expect(screen.queryByText(/The executor is not online yet/)).not.toBeInTheDocument();
   });
 
   it('closes the panel when the guide requests it', async () => {
@@ -1199,8 +1198,8 @@ describe('Chief of Staff guided prompt and setup states', () => {
     vi.mocked(api.createConversation).mockReturnValue(new Promise<api.Conversation>(resolve => { resolveCreate = resolve; }));
     mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
 
     const pending = prepareGuideSend(null);
     act(() => useAuthStore.getState().setCurrentWorkspace({ id: 2, name: 'Other', description: '' }, 'ADMIN'));
@@ -1213,8 +1212,8 @@ describe('Chief of Staff guided prompt and setup states', () => {
     vi.mocked(api.setupStatus).mockResolvedValue({ ...ready, agentId: null });
     mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
-    await screen.findByText('有什么可以帮你？');
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
+    await screen.findByText('How can I help?');
 
     await expect(prepareGuideSend(null)).rejects.toThrow('Chief is not configured');
   });
@@ -1226,7 +1225,7 @@ describe('Chief of Staff guided prompt and setup states', () => {
     mount();
     openChiefPanel({ expanded: false });
 
-    await screen.findByRole('button', { name: '生成并复制命令' });
+    await screen.findByRole('button', { name: 'Generate and copy command' });
     await waitFor(() => expect(events.some(event => event.type === 'setup-ready')).toBe(true));
     unsubscribe();
   });
@@ -1238,10 +1237,10 @@ describe('Chief of Staff guided prompt and setup states', () => {
     publishGuideRuntime({ active: true, workspaceId: 1, stage: 3, substep: 0, capabilityReady: true });
     mount();
     openChiefPanel({ expanded: true, conversationId: 100, clientMessageId: 'message-1', prefill: PROMPT_ZH });
-    await waitFor(() => expect(screen.getByRole('button', { name: '发送' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled());
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '发送' }));
+    await user.click(screen.getByRole('button', { name: 'Send' }));
 
     await waitFor(() => expect(events).toContainEqual({ type: 'send-failed' }));
     expect((document.querySelector('.aw-chief-input-shell textarea') as HTMLTextAreaElement).value).toBe(PROMPT_ZH);
@@ -1252,11 +1251,11 @@ describe('Chief of Staff guided prompt and setup states', () => {
     vi.mocked(api.setupStatus).mockResolvedValue({ ...ready, executorConfigured: false, launchConfigured: false, ready: false });
     mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
 
-    expect(await screen.findByRole('combobox', { name: '执行器类型' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: '运行系统' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '一键补全配置' }));
+    expect(await screen.findByRole('combobox', { name: 'Executor type' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Operating system' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Complete setup' }));
     await waitFor(() => expect(api.completeSetup).toHaveBeenCalledWith('QODER_CLI'));
   });
 
@@ -1265,10 +1264,10 @@ describe('Chief of Staff guided prompt and setup states', () => {
     vi.mocked(buildExecutorLaunchCommand).mockResolvedValue(launchCommand);
     mount();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
 
-    expect(screen.queryByRole('button', { name: '一键补全配置' })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: '获取启动命令' }));
+    expect(screen.queryByRole('button', { name: 'Complete setup' })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Get startup command' }));
     await waitFor(() => expect(buildExecutorLaunchCommand).toHaveBeenCalledWith(20, { os: 'posix' }));
     expect(await screen.findByText('cmd-x')).toBeInTheDocument();
   });
@@ -1290,7 +1289,7 @@ describe('Chief of Staff action plan timeline', () => {
     vi.mocked(api.getConversation).mockResolvedValue({ ...conversation, turns, ...data } as api.Conversation);
     vi.mocked(api.getPlans).mockResolvedValue(plans);
     const user = userEvent.setup(); mount();
-    await user.click(screen.getByRole('button', { name: '打开 Chief of Staff' }));
+    await user.click(screen.getByRole('button', { name: 'Open Chief of Staff' }));
     await screen.findByText('First answer');
     return user;
   }
@@ -1300,7 +1299,7 @@ describe('Chief of Staff action plan timeline', () => {
     await open({}, [plan('20', 202), plan('10', 200)]);
     const firstQuestion = screen.getByText('First question').closest('section')!;
     const secondQuestion = screen.getByText('Second question').closest('section')!;
-    expect(firstQuestion.textContent).not.toContain('操作计划');
+    expect(firstQuestion.textContent).not.toContain('Action plan');
     expect(card('10').closest('section')).toBe(screen.getByText('First answer').closest('section'));
     expect(card('20').closest('section')).toBe(screen.getByText('Second answer').closest('section'));
     expect(card('10').compareDocumentPosition(secondQuestion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1321,7 +1320,7 @@ describe('Chief of Staff action plan timeline', () => {
     await open({}, [plan('7', 999)]);
     const orphans = screen.getByTestId('chief-orphan-plans');
     expect(orphans.querySelector('[data-plan-id="7"]')).not.toBeNull();
-    expect(orphans.textContent).toContain('操作计划');
+    expect(orphans.textContent).toContain('Action plan');
     expect(screen.getByText('Second answer').compareDocumentPosition(orphans) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -1329,30 +1328,30 @@ describe('Chief of Staff action plan timeline', () => {
     const latest = plan('9', 200, 'PENDING');
     const earliest = plan('5', 202, 'PENDING');
     const user = await open({}, [latest, earliest]);
-    const notice = (await screen.findByText('2 条操作计划等待确认')).closest('.aw-chief-pending-notice') as HTMLElement;
+    const notice = (await screen.findByText('2 plans awaiting confirmation')).closest('.aw-chief-pending-notice') as HTMLElement;
     expect(notice).toHaveAttribute('role', 'status');
     const scrollSpy = vi.mocked(Element.prototype.scrollIntoView);
     scrollSpy.mockClear();
-    await user.click(within(notice).getByRole('button', { name: '查看' }));
+    await user.click(within(notice).getByRole('button', { name: 'View' }));
     expect(scrollSpy).toHaveBeenCalledTimes(1);
     expect(card('5').contains(document.activeElement)).toBe(true);
-    expect(document.activeElement).toHaveAttribute('aria-label', '收起操作计划');
+    expect(document.activeElement).toHaveAttribute('aria-label', 'Collapse action plan details');
     const completed = { ...earliest, status: 'COMPLETED', resultJson: '[]' };
     vi.mocked(api.resolvePlan).mockResolvedValue(completed);
     vi.mocked(api.getPlans).mockResolvedValue([{ ...latest, status: 'COMPLETED' }, completed]);
-    await user.click(within(card('5')).getByRole('button', { name: '确认执行' }));
-    await waitFor(() => expect(screen.queryByText(/条操作计划等待确认/)).not.toBeInTheDocument());
+    await user.click(within(card('5')).getByRole('button', { name: 'Confirm execution' }));
+    await waitFor(() => expect(screen.queryByText(/plans? awaiting confirmation/)).not.toBeInTheDocument());
   });
 
   it('hides the pending notice in history mode', async () => {
     const user = await open({}, [plan('5', 200, 'PENDING')]);
-    await screen.findByText('1 条操作计划等待确认');
-    await user.click(screen.getByRole('button', { name: '历史会话' }));
-    expect(screen.queryByText(/条操作计划等待确认/)).not.toBeInTheDocument();
+    await screen.findByText('1 plans awaiting confirmation');
+    await user.click(screen.getByRole('button', { name: 'Conversation history' }));
+    expect(screen.queryByText(/plans? awaiting confirmation/)).not.toBeInTheDocument();
   });
 
   it('hides the pending notice for an archived conversation', async () => {
     await open({ archivedAt: '2026-01-01T00:00:00Z' }, [plan('5', 200, 'PENDING')]);
-    expect(screen.queryByText(/条操作计划等待确认/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/plans? awaiting confirmation/)).not.toBeInTheDocument();
   });
 });

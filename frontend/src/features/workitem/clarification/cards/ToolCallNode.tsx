@@ -36,7 +36,7 @@ export function ToolCallNode({ tool, foldKey }: ToolCallNodeProps) {
   const icon = KIND_ICON[tool.toolKind ?? 'other'] ?? KIND_ICON.other;
   const diffs = tool.diffs ?? [];
   const hasLocations = !!tool.locations && tool.locations.length > 0;
-  // 位置、diff、终端输出原本平铺可见，折叠后仍默认展开；入参/出参保持各自折叠。
+  // Locations, diffs and terminal output were originally laid out visible; after folding they still default to expanded. Input/output keep their own folds.
   const visibleByDefault = hasLocations || diffs.length > 0 || !!tool.terminalOutput;
   const hasBody = visibleByDefault || !!tool.input || !!tool.output;
 

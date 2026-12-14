@@ -24,9 +24,13 @@ describe('FeatureSwitchesPanel', () => {
   it('gives each switch its own named settings section', async () => {
     renderPanel();
 
-    for (const name of ['重复工单意图检测', '用户注册审核', '默认允许用户创建空间']) {
+    for (const [name, toggle] of [
+      ['Duplicate work item intent detection', 'Toggle duplicate work item intent detection'],
+      ['User registration review', 'Toggle user registration review'],
+      ['Allow workspace creation by default', 'Toggle workspace creation by default'],
+    ]) {
       const section = await screen.findByRole('region', { name });
-      expect(within(section).getByRole('switch', { name: `切换${name}` })).toBeInTheDocument();
+      expect(within(section).getByRole('switch', { name: toggle })).toBeInTheDocument();
       expect(within(section).getAllByRole('switch')).toHaveLength(1);
     }
   });
@@ -56,11 +60,11 @@ describe('FeatureSwitchesPanel', () => {
 
     renderPanel();
 
-    await userEvent.click(await screen.findByRole('switch', { name: '切换用户注册审核' }));
+    await userEvent.click(await screen.findByRole('switch', { name: 'Toggle user registration review' }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({ userRegistrationReviewEnabled: true, userRegistrationReviewVersion: 0 });
 
-    await userEvent.click(await screen.findByRole('switch', { name: '切换默认允许用户创建空间' }));
+    await userEvent.click(await screen.findByRole('switch', { name: 'Toggle workspace creation by default' }));
     await waitFor(() => expect(bodies).toHaveLength(2));
     expect(bodies[1]).toEqual({ workspaceCreationDefaultAllowed: false, workspaceCreationDefaultAllowedVersion: 1 });
   });
@@ -70,7 +74,7 @@ describe('FeatureSwitchesPanel', () => {
       http.put('/api/platform/feature-switches', () => HttpResponse.json({
         success: false,
         code: '39001',
-        message: '开关配置已被他人修改，请刷新后重试',
+        message: 'The feature switch was changed by someone else. Refresh and try again.',
         data: null,
         traceId: 'trace-feature-switches-conflict-new',
       })),
@@ -78,11 +82,11 @@ describe('FeatureSwitchesPanel', () => {
 
     renderPanel();
 
-    const review = await screen.findByRole('switch', { name: '切换用户注册审核' });
+    const review = await screen.findByRole('switch', { name: 'Toggle user registration review' });
     await userEvent.click(review);
     await waitFor(() => expect(review).toHaveAttribute('aria-checked', 'false'));
 
-    const creation = await screen.findByRole('switch', { name: '切换默认允许用户创建空间' });
+    const creation = await screen.findByRole('switch', { name: 'Toggle workspace creation by default' });
     await userEvent.click(creation);
     await waitFor(() => expect(creation).toHaveAttribute('aria-checked', 'true'));
   });
@@ -104,7 +108,7 @@ describe('FeatureSwitchesPanel', () => {
 
     renderPanel();
 
-    const toggle = await screen.findByRole('switch', { name: '切换重复工单意图检测' });
+    const toggle = await screen.findByRole('switch', { name: 'Toggle duplicate work item intent detection' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
 
     await userEvent.click(toggle);
@@ -112,7 +116,7 @@ describe('FeatureSwitchesPanel', () => {
     await waitFor(() => expect(savedBody).not.toBeNull());
     expect(savedBody).toMatchObject({ duplicateWorkitemIntentEnabled: true, expectedVersion: 0 });
     await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'));
-    expect(screen.getByText('已开启')).toBeInTheDocument();
+    expect(screen.getByText('Enabled')).toBeInTheDocument();
   });
 
   it('reverts the toggle when saving fails', async () => {
@@ -120,7 +124,7 @@ describe('FeatureSwitchesPanel', () => {
       http.put('/api/platform/feature-switches', () => HttpResponse.json({
         success: false,
         code: '39001',
-        message: '开关配置已被他人修改，请刷新后重试',
+        message: 'The feature switch was changed by someone else. Refresh and try again.',
         data: null,
         traceId: 'trace-feature-switches-conflict',
       })),
@@ -128,19 +132,19 @@ describe('FeatureSwitchesPanel', () => {
 
     renderPanel();
 
-    const toggle = await screen.findByRole('switch', { name: '切换重复工单意图检测' });
+    const toggle = await screen.findByRole('switch', { name: 'Toggle duplicate work item intent detection' });
     await userEvent.click(toggle);
 
-    await waitFor(() => expect(screen.getByText('开关配置已被他人修改，请刷新后重试')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('The feature switch was changed by someone else. Refresh and try again.')).toBeInTheDocument());
     expect(toggle).toHaveAttribute('aria-checked', 'false');
   });
 
   it('disables editing for non administrators', async () => {
     renderPanel(false);
 
-    const toggle = await screen.findByRole('switch', { name: '切换重复工单意图检测' });
+    const toggle = await screen.findByRole('switch', { name: 'Toggle duplicate work item intent detection' });
     expect(toggle).toBeDisabled();
-    expect(screen.getByText('仅平台管理员可以修改功能开关。')).toBeInTheDocument();
+    expect(screen.getByText('Only platform administrators may change feature switches.')).toBeInTheDocument();
   });
 
   it('keeps a failed read unknown and performs no writes until an explicit retry succeeds', async () => {
@@ -159,13 +163,13 @@ describe('FeatureSwitchesPanel', () => {
       }),
     );
     renderPanel();
-    expect(await screen.findByText('开关配置加载失败')).toBeInTheDocument();
-    expect(screen.getByText('状态未知')).toBeInTheDocument();
-    expect(screen.queryByText('已关闭')).not.toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: '切换重复工单意图检测' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: /^重\s*试$/ }));
-    expect(await screen.findByText('已开启')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('switch', { name: '切换重复工单意图检测' }));
+    expect(await screen.findByText('Failed to load feature switches')).toBeInTheDocument();
+    expect(screen.getByText('Status unknown')).toBeInTheDocument();
+    expect(screen.queryByText('Disabled')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Toggle duplicate work item intent detection' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Retry$/ }));
+    expect(await screen.findByText('Enabled')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Toggle duplicate work item intent detection' }));
     await waitFor(() => expect(writes).toBe(1));
     expect(reads).toBe(2);
   });
@@ -186,13 +190,13 @@ describe('FeatureSwitchesPanel', () => {
     );
     renderPanel();
     try {
-      expect(screen.queryByText('已关闭')).not.toBeInTheDocument();
-      const toggle = screen.queryByRole('switch', { name: '切换重复工单意图检测' });
+      expect(screen.queryByText('Disabled')).not.toBeInTheDocument();
+      const toggle = screen.queryByRole('switch', { name: 'Toggle duplicate work item intent detection' });
       if (toggle) expect(toggle).toBeDisabled();
       expect(writes).toBe(0);
     } finally {
       release();
-      await screen.findByText('已开启');
+      await screen.findByText('Enabled');
     }
     expect(writes).toBe(0);
   });
@@ -210,8 +214,8 @@ describe('FeatureSwitchesPanel', () => {
       }),
     );
     renderPanel();
-    await screen.findByText('已开启');
-    const toggle = screen.getByRole('switch', { name: '切换重复工单意图检测' });
+    await screen.findByText('Enabled');
+    const toggle = screen.getByRole('switch', { name: 'Toggle duplicate work item intent detection' });
     try {
       act(() => { fireEvent.click(toggle); fireEvent.click(toggle); });
       await waitFor(() => expect(payloads).toEqual([{ duplicateWorkitemIntentEnabled: false, expectedVersion: 7 }]));
@@ -223,7 +227,7 @@ describe('FeatureSwitchesPanel', () => {
       await waitFor(() => expect(toggle).toBeEnabled());
     }
     expect(toggle).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('已开启')).toBeInTheDocument();
+    expect(screen.getByText('Enabled')).toBeInTheDocument();
     expect(payloads).toHaveLength(1);
   });
 });

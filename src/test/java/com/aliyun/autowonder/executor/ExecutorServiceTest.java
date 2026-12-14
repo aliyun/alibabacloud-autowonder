@@ -40,10 +40,10 @@ class ExecutorServiceTest {
         redisManager = mock(RedisManager.class);
         presenceManager = mock(PresenceManager.class);
         sessionRegistry = mock(SessionRegistry.class);
-        // 列表路径默认「无在线状态、无上报版本/模型」，用例按需覆盖批量结果
+        // The list path defaults to "no online status, no reported version/model"; tests override the batch results as needed
         when(presenceManager.presenceState(anyLong())).thenReturn(PresenceManager.ExecutorPresence.ABSENT);
         when(presenceManager.presenceStates(anyCollection())).thenReturn(Map.of());
-        // read() 未打桩 → 返回 null → options.models() 回退到 FALLBACK_MODELS（含 auto / qmodel_38max）
+        // read() is not stubbed → returns null → options.models() falls back to FALLBACK_MODELS (includes auto / qmodel_38max)
         launchConfigService = new ExecutorLaunchConfigService(executorDao,
                 new ExecutorLaunchOptionsService(mock(ProviderModelCatalogService.class)));
         service = new ExecutorService(executorDao, tokenService,
@@ -113,7 +113,7 @@ class ExecutorServiceTest {
 
         IssuedExecutorVO vo = service.create(5L, req, 100L, 7L);
 
-        // 与 MCP 入口一致：落库与回显的都是规范化后的类型
+        // Consistent with the MCP entry: both the persisted and the echoed value are the canonical client kind
         verify(executorDao).insert(argThat((ExecutorDO e) ->
                 "QODER_CN_CLI".equals(e.getClientKind())));
         assertEquals("QODER_CN_CLI", vo.getClientKind());
@@ -215,8 +215,8 @@ class ExecutorServiceTest {
 
     @Test
     void create_non_creatable_client_kind_is_rejected_like_the_mcp_entry() {
-        // 工单要求 REST 与 MCP 创建入口校验一致：非 Qoder 系类型不再允许经 REST 落库。
-        // 旧行为是创建成功且启动配置只存记忆模式，与 MCP 入口不一致，本次修复消除。
+        // The work item requires REST and MCP creation entries to validate consistently: non-Qoder-family kinds are no longer allowed to be persisted through REST.
+        // The old behavior created successfully and stored only the memory mode in the startup config, inconsistent with the MCP entry; this fix removes that.
         CreateExecutorRequest req = new CreateExecutorRequest();
         req.setName("legacy-cli");
         req.setClientKind("CLAUDE_CODE");
@@ -481,7 +481,7 @@ class ExecutorServiceTest {
 
     @Test
     void recordLastConnectInfo_legacyReconnectClearsPreviousHostname() {
-        // 新版 host-A 接入后旧客户端从 host-B 重连：本次未上报就必须清空，不能留下 host-A 的标识
+        // After the new version connects from host-A, the old client reconnects from host-B: without a fresh report the identity must be cleared, never leaving host-A's identity behind
         service.recordLastConnectInfo(1L, 100L, "203.0.113.50", "host-a");
         service.recordLastConnectInfo(1L, 100L, "203.0.113.60", null);
         verify(executorDao).updateLastConnectInfo(1L, 100L, "203.0.113.50", "host-a", null);
@@ -658,7 +658,7 @@ class ExecutorServiceTest {
     /**
      * {@code upgradeAvailable} is false both when the executor already runs the target and when its version
      * cannot be read at all ({@code 0.2.155-beta.1}, {@code dev}, never reported). Only the first means
-     * 无需升级: {@code ExecutorUpdateService.updateOne} rejects an upgrade solely when the comparison
+     * No update needed: {@code ExecutorUpdateService.updateOne} rejects an upgrade solely when the comparison
      * succeeded and came out >= 0, so the panel needs {@code versionComparable} to tell the two apart
      * instead of guessing from {@code version != null}.
      */
@@ -890,7 +890,7 @@ class ExecutorServiceTest {
 
         List<ExecutorVO> vos = service.listByAgent(5L, 100L);
 
-        // 整页各一次批量读取，而不是每行一次
+        // One batch read per page, not one per row
         verify(presenceManager, times(1)).presenceStates(List.of(1L, 2L));
         verify(restartService, times(1)).statuses(List.of(1L, 2L));
 

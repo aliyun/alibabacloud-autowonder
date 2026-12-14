@@ -1,7 +1,7 @@
-/* 钉钉文档式 Markdown 即输即渲染编辑器（需求澄清输入框）。
-   样式对齐 .aw-clarify-md 的渲染观感，编辑态与发送后的气泡保持一致。 */
+/* DingTalk-doc-style Markdown live-render editor (requirement clarification input).
+   Styles match the rendered look of .aw-clarify-md so the editing state stays consistent with the bubble after sending. */
 
-/* 边框与聚焦环由外层 .aw-cl-input 承担，编辑区本身无框。 */
+/* The border and focus ring are handled by the outer .aw-cl-input; the editing area itself has no frame. */
 .aw-markdown-composer {
   background: transparent;
   padding: 8px 12px 0;
@@ -126,7 +126,7 @@
   color: var(--aw-accent-text);
 }
 
-/* Placeholder（tiptap Placeholder 扩展在空段落上打 data-placeholder） */
+/* Placeholder (the tiptap Placeholder extension sets data-placeholder on empty paragraphs) */
 .aw-markdown-composer .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--aw-text-disabled);

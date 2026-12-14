@@ -9,11 +9,12 @@ import org.springframework.stereotype.Component;
 import java.util.Date;
 
 /**
- * 问答卡片的兜底过期任务。
+ * Fallback expiry task for question cards.
  *
- * <p>挂起期间 Qoder 的语义空闲超时被 pendingTools 无限续租，进程不会被回收 ——
- * 这让挂起等待是安全的，但也意味着永不回答的会话会永久占用执行器槽位与
- * Qoder 进程。所以必须有服务端兜底上限。
+ * <p>While pending, Qoder's semantic idle timeout is renewed indefinitely by pendingTools and the
+ * process is not reclaimed — this makes pending waits safe, but it also means a conversation that is
+ * never answered permanently occupies an executor slot and a Qoder process. A server-side fallback
+ * cap is therefore required.
  */
 @Component
 public class ConversationElicitationExpiryTask {
@@ -38,7 +39,7 @@ public class ConversationElicitationExpiryTask {
         try {
             elicitationService.expirePending(cutoff, batchSize);
         } catch (RuntimeException e) {
-            // 抛出去会被调度器记为失败，必须自己吞掉，否则后续触发可能停摆。
+            // Letting it escape would be recorded as a failure by the scheduler; swallow it here, otherwise subsequent triggers may stall.
             log.warn("conversation elicitation expiry sweep failed cutoff={}: {}",
                     cutoff, e.getMessage());
         }

@@ -17,8 +17,8 @@
     <select id="findByIdForUpdate" resultType="com.aliyun.autowonder.skill.SkillDO">
         SELECT * FROM skill WHERE id = #{id} AND is_deleted = 0 LIMIT 1 FOR UPDATE
     </select>
-    <!-- 分类筛选与未分类筛选互斥（服务层校验），此处只负责拼接过滤条件；
-         categoryIds 由服务层按“是否包含子分类”展开为分类 id 列表 -->
+    <!-- Category and uncategorized filters are mutually exclusive (validated in the service layer); this fragment only assembles the filter conditions;
+         categoryIds is expanded by the service layer into a list of category ids depending on "whether child categories are included" -->
     <sql id="categoryFilter">
         <if test="categoryIds != null">
             AND EXISTS (
@@ -71,7 +71,7 @@
             version = version + 1, modifier_id = #{modifierId}
         WHERE id = #{id} AND tenant_id = #{tenantId} AND version = #{version} AND is_deleted = 0
     </update>
-    <!-- 软删除时把 name 置为墓碑值 '#deleted-<id>'，释放 uk_type_name 占用的名称，避免重新上传/创建同名 skill 唯一键冲突 -->
+    <!-- On soft delete, set name to the tombstone value '#deleted-<id>' to release the name occupied in uk_type_name, avoiding unique-key conflicts when re-uploading/creating a skill with the same name -->
     <update id="softDelete">
         UPDATE skill SET is_deleted = 1, name = CONCAT('#deleted-', id), version = version + 1, modifier_id = #{modifierId}
         WHERE id = #{id} AND tenant_id = #{tenantId} AND version = #{version} AND is_deleted = 0
@@ -79,8 +79,8 @@
     <select id="findByTypeAndName" resultType="com.aliyun.autowonder.skill.SkillDO">
         SELECT * FROM skill WHERE tenant_id = #{tenantId} AND type = #{type} AND name = #{name} AND is_deleted = 0 LIMIT 1
     </select>
-    <!-- 软删除行可能仍占用 uk_type_name 名称槽位（历史数据未墓碑化、迁移未执行、旧实例写入），
-         写入同名前释放该槽位，避免 INSERT 撞唯一键被兜底成 409 数据冲突 -->
+    <!-- Soft-deleted rows may still occupy a uk_type_name name slot (legacy data not tombstoned, migration not run, writes from old instances);
+         release the slot before writing the same name so the INSERT does not hit the unique key and get backstopped into a 409 data conflict -->
     <update id="releaseSoftDeletedName">
         UPDATE skill SET name = CONCAT('#deleted-', id)
         WHERE tenant_id = #{tenantId} AND type = #{type} AND name = #{name} AND is_deleted = 1

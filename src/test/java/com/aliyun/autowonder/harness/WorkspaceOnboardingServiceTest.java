@@ -89,7 +89,7 @@ class WorkspaceOnboardingServiceTest {
         WorkspaceOnboardingService.OnboardingView applicable = service.prepare(1L, 10L,
                 Map.of("onboardingId", created.id(), "expectedVersion", noReason.version(),
                         "draft", Map.of("variables",
-                                Map.of(token, Map.of("notApplicable", true, "reason", "本项目无覆盖率要求")))))
+                                Map.of(token, Map.of("notApplicable", true, "reason", "This project has no coverage requirement")))))
                 .onboarding();
         WorkspaceOnboardingService.StepView step = step(applicable, stepKey);
         assertEquals(WorkspaceOnboardingService.STATUS_NOT_APPLICABLE, step.status());
@@ -208,11 +208,11 @@ class WorkspaceOnboardingServiceTest {
         List<String> tokens = catalog.list().get(0).variableTokens();
         var created = service.prepare(1L, 10L, Map.of("draft", Map.of(
                 "templateKey", "software-delivery", "variables", Map.of(
-                        tokens.get(0), "npm test\n执行目录：frontend",
-                        tokens.get(1), Map.of("notApplicable", true, "reason", "不涉及数据库")))))
+                        tokens.get(0), "npm test\nWorking directory: frontend",
+                        tokens.get(1), Map.of("notApplicable", true, "reason", "No database involved")))))
                 .onboarding();
         var stored = service.draft(service.require(1L, 10L, created.id())).getJSONObject("variables");
-        assertEquals("npm test\n执行目录：frontend", stored.getJSONObject(tokens.get(0)).getString("value"));
+        assertEquals("npm test\nWorking directory: frontend", stored.getJSONObject(tokens.get(0)).getString("value"));
         assertTrue(stored.getJSONObject(tokens.get(1)).getBooleanValue("notApplicable"));
         var updated = service.prepare(1L, 10L, Map.of("onboardingId", created.id(),
                 "expectedVersion", created.version(), "draft", Map.of("variables",

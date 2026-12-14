@@ -88,7 +88,7 @@
         WHERE user_id = #{userId} AND is_deleted = 0
     </update>
 
-    <!-- 平台级事件（审计/通知）的空间归属：最早加入的活跃空间；空间被删除/禁用时不作为归属。 -->
+    <!-- Workspace attribution for platform-level events (audit/notifications): the earliest-joined active workspace; a deleted/disabled workspace never serves as the attribution. -->
     <select id="findEarliestActiveWorkspaceId" resultType="java.lang.Long">
         SELECT m.tenant_id
         FROM org_member m

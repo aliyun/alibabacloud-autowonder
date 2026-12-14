@@ -40,7 +40,7 @@ public interface EnvironmentVariableDao {
                         @Param("modifierId") Long modifierId,
                         @Param("version") Integer version);
 
-    /** 与元数据更新同一事务内维护预置说明来源键。 */
+    /** Maintains the preset description source key in the same transaction as the metadata update. */
     int updateDescriptionLabelKey(@Param("tenantId") Long tenantId,
                                   @Param("id") Long id,
                                   @Param("descriptionLabelKey") String descriptionLabelKey);

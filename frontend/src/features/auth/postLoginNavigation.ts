@@ -4,8 +4,8 @@ import { resolvePostLoginPath } from '@/shared/auth/returnPath';
 import type { SwitchWorkspaceResponse } from '@/shared/types/common';
 
 /**
- * 会话失效时保留了空间上下文，重新登录后先切回该空间，才能拿到带空间声明的访问令牌并
- * 恢复原页面。空间已不可用（删除/停用/非成员）时清掉绑定并退回空间选择页。
+ * The workspace context is preserved when the session expires; after re-login, switch back to that workspace first to obtain an access token with the workspace claim and
+ * restore the original page. When the workspace is unavailable (deleted/disabled/not a member), clear the binding and fall back to the workspace selection page.
  */
 export async function resolvePostLoginNavigation(from: unknown): Promise<string> {
   const target = resolvePostLoginPath(from);

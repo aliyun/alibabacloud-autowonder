@@ -147,9 +147,9 @@ class AgentServiceTagFillTest {
 
     @Test
     void tagOptionsDelegateToTagService() {
-        when(tagService.listTagOptions(TENANT)).thenReturn(List.of("报表"));
+        when(tagService.listTagOptions(TENANT)).thenReturn(List.of("Reports"));
 
-        assertEquals(List.of("报表"), service.listAgentTagOptions(TENANT));
+        assertEquals(List.of("Reports"), service.listAgentTagOptions(TENANT));
         verify(tagService).listTagOptions(TENANT);
     }
 

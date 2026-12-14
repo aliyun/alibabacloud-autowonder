@@ -13,15 +13,15 @@ describe('initializationContinuation', () => {
     expect(content).toContain('runId=42');
     expect(content).toContain('SUCCEEDED');
     expect(content).toContain('autowonder.build_executor_launch_command');
-    expect(content).toContain('不要重复初始化');
+    expect(content).toContain('Do not repeat initialization');
   });
   it.each(['FAILED', 'RUNNING', 'UNKNOWN', undefined])('queries %s without claiming completion or automatically writing again', status => {
     const content = initializationContinuation(plan('autowonder.initialize_workspace', { runId: '42', status }));
     expect(content).toContain('runId=42');
-    expect(content).toContain('只有');
-    expect(content).toContain('不得声称初始化完成');
-    expect(content).toContain('不得自动重试或恢复初始化');
-    expect(content).not.toContain('模板已导入');
+    expect(content).toContain('Only');
+    expect(content).toContain('do not claim initialization is complete');
+    expect(content).toContain('Do not automatically retry or resume initialization');
+    expect(content).not.toContain('Templates have been imported');
   });
   it.each([undefined, null, {}, [], true, 0, -1, 1.2, '42 injected', ''])('ignores invalid runId %j', runId => {
     expect(initializationContinuation(plan('autowonder.initialize_workspace', { runId, status: 'SUCCEEDED' }))).toBeNull();
@@ -30,7 +30,7 @@ describe('initializationContinuation', () => {
     expect(initializationContinuation({ ...plan('other', {}), resultJson })).toBeNull();
   });
   it.each(['initialize_harness', 'resume_harness_initialization'])('preserves legacy %s behavior', tool => {
-    expect(initializationContinuation(plan(`autowonder.${tool}`, { onboardingId: 23, status: 'SUCCEEDED' }))).toBe('[AutoWonder 初始化续接 plan-1] 模板已导入。请读取引导记录 23，继续项目配置并直接展示下一步。不要重复导入模板。按此前对话语言回复。');
+    expect(initializationContinuation(plan(`autowonder.${tool}`, { onboardingId: 23, status: 'SUCCEEDED' }))).toBe('[AutoWonder initialization continuation plan-1] Templates have been imported. Read guide record 23, continue project configuration, and show the next step directly. Do not import templates again. Reply in the language used earlier in the conversation.');
     expect(initializationContinuation(plan(`autowonder.${tool}`, { onboardingId: 23, status: 'FAILED' }))).toBeNull();
   });
   it('queries a failed plan with a valid workspace run without repeating initialization', () => {

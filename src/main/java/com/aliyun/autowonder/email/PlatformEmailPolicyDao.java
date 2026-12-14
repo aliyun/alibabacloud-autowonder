@@ -9,6 +9,6 @@ public interface PlatformEmailPolicyDao {
 
     int insert(PlatformEmailPolicyDO row);
 
-    /** 版本条件更新：策略版本不一致时返回 0，调用方据此报冲突。 */
+    /** Version-conditional update: returns 0 when the policy version does not match; the caller reports a conflict based on this. */
     int update(@Param("row") PlatformEmailPolicyDO row, @Param("expectedVersion") long expectedVersion);
 }

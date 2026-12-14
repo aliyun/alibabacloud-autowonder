@@ -13,37 +13,37 @@ class EvolutionLeanControllerPermissionTest {
     @Test
     void leanEvolutionEndpointsUseWorkspaceAccessLevels() throws Exception {
         assertAccess(BayesianEvidenceController.class.getMethod("record", BayesianEvidenceCommand.class),
-                WorkspaceAccessLevel.READ_WRITE, "记录贝叶斯证据");
+                WorkspaceAccessLevel.READ_WRITE, "record Bayesian evidence");
         assertAccess(BayesianEvidenceController.class.getMethod("recordEvent", EvidenceLedgerEventCommand.class),
-                WorkspaceAccessLevel.READ_WRITE, "记录演进证据事件");
+                WorkspaceAccessLevel.READ_WRITE, "record an evolution evidence event");
         assertAccess(BayesianEvidenceController.class.getMethod("triggerCheck", BayesianTriggerCheckRequest.class),
-                WorkspaceAccessLevel.READ_WRITE, "检查演进触发条件");
+                WorkspaceAccessLevel.READ_WRITE, "check evolution trigger conditions");
         assertAccess(EvolutionGateRunController.class.getMethod("record", EvolutionGateRunCommand.class),
-                WorkspaceAccessLevel.READ_WRITE, "记录演进门禁运行");
+                WorkspaceAccessLevel.READ_WRITE, "record an evolution gate run");
         assertAccess(EvolutionRunController.class.getMethod("run", EvolutionRunCommand.class),
-                WorkspaceAccessLevel.READ_WRITE, "执行演进运行");
+                WorkspaceAccessLevel.READ_WRITE, "execute an evolution run");
         assertAccess(EvolutionAutomationController.class.getMethod("orchestrate", EvolutionOrchestrateCommand.class),
-                WorkspaceAccessLevel.READ_WRITE, "编排演进自动化");
+                WorkspaceAccessLevel.READ_WRITE, "orchestrate evolution automation");
         assertAccess(EvolutionAutomationController.class.getMethod("executeReplay", EvolutionReplayExecuteCommand.class),
-                WorkspaceAccessLevel.READ_WRITE, "执行演进回放");
+                WorkspaceAccessLevel.READ_WRITE, "run an evolution replay");
         assertAccess(EvolutionAutomationController.class.getMethod(
                         "postprocessCanary", EvolutionCanaryPostprocessCommand.class),
-                WorkspaceAccessLevel.READ_WRITE, "处理演进灰度结果");
+                WorkspaceAccessLevel.READ_WRITE, "process evolution canary results");
         assertAccess(EvolutionTrialController.class.getMethod(
                         "start", Long.class, EvolutionTrialStartRequest.class),
-                WorkspaceAccessLevel.READ_WRITE, "启动演进试验");
+                WorkspaceAccessLevel.READ_WRITE, "start an evolution trial");
         assertAccess(EvolutionTrialController.class.getMethod(
                         "recordOutcome", Long.class, EvolutionTrialEvidenceCommand.class),
-                WorkspaceAccessLevel.READ_WRITE, "记录演进试验结果");
+                WorkspaceAccessLevel.READ_WRITE, "record evolution trial results");
         assertAccess(EvolutionTrialController.class.getMethod("decide", Long.class),
-                WorkspaceAccessLevel.READ_WRITE, "决策演进试验");
+                WorkspaceAccessLevel.READ_WRITE, "decide an evolution trial");
         assertAccess(EvolutionRollbackController.class.getMethod("rollback", Long.class),
-                WorkspaceAccessLevel.READ_WRITE, "回滚演进变更");
+                WorkspaceAccessLevel.READ_WRITE, "roll back evolution changes");
         assertAccess(EvolutionAdminController.class.getMethod("overview", Integer.class),
-                WorkspaceAccessLevel.READ_ONLY, "查看演进管理信息");
+                WorkspaceAccessLevel.READ_ONLY, "view evolution administration information");
         assertAccess(EvolutionAdminController.class.getMethod(
                         "assetManifest", String.class, String.class, Integer.class),
-                WorkspaceAccessLevel.READ_ONLY, "查看演进管理信息");
+                WorkspaceAccessLevel.READ_ONLY, "view evolution administration information");
     }
 
     private void assertAccess(

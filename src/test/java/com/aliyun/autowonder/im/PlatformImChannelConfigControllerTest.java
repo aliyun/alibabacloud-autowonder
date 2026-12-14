@@ -55,7 +55,7 @@ class PlatformImChannelConfigControllerTest {
 
         assertEquals(channel, controller.updateDingTalk(request).getData());
 
-        verify(systemAdminService).requireSystemAdmin(10000L, "配置协作通知", "access.admin.im_denied");
+        verify(systemAdminService).requireSystemAdmin(10000L, "configure collaboration notifications", "access.admin.im_denied");
         verify(configService).updateDingTalk(10000L, request);
     }
 
@@ -72,7 +72,7 @@ class PlatformImChannelConfigControllerTest {
 
         assertEquals(channel, controller.updateFeishu(request).getData());
 
-        verify(systemAdminService).requireSystemAdmin(10000L, "配置协作通知", "access.admin.im_denied");
+        verify(systemAdminService).requireSystemAdmin(10000L, "configure collaboration notifications", "access.admin.im_denied");
         verify(configService).update(10000L, "FEISHU", request);
     }
 
@@ -109,7 +109,7 @@ class PlatformImChannelConfigControllerTest {
 
         assertEquals(selection, controller.selectProvider(request).getData());
 
-        verify(systemAdminService).requireSystemAdmin(10000L, "配置协作渠道",
+        verify(systemAdminService).requireSystemAdmin(10000L, "configure the collaboration channel",
                 "access.admin.im_selection_denied");
         verify(configService).selectProvider(10000L, "DINGTALK", 4L);
     }
@@ -128,7 +128,7 @@ class PlatformImChannelConfigControllerTest {
         GroupChatConfigVO result = controller.groupChat("DINGTALK").getData();
 
         assertEquals("DISABLED", result.getStatus());
-        verify(systemAdminService).requireSystemAdmin(10000L, "配置共享群聊机器人",
+        verify(systemAdminService).requireSystemAdmin(10000L, "configure the shared group-chat bot",
                 "access.admin.im_group_chat_denied");
         verify(configService).groupChat("DINGTALK");
     }
@@ -177,7 +177,7 @@ class PlatformImChannelConfigControllerTest {
         assertEquals("ACTIVE", controller.updateGroupChat("DINGTALK", request).getData()
                 .getStatus());
 
-        verify(systemAdminService).requireSystemAdmin(10000L, "配置共享群聊机器人",
+        verify(systemAdminService).requireSystemAdmin(10000L, "configure the shared group-chat bot",
                 "access.admin.im_group_chat_denied");
         verify(configService).updateGroupChat(10000L, "DINGTALK", request);
     }

@@ -76,7 +76,7 @@ class AgentServiceTest {
         SdlcDO row = new SdlcDO();
         row.setId(id);
         row.setTenantId(tenantId);
-        row.setName("流程-" + id);
+        row.setName("Flow-" + id);
         row.setStatus(status);
         return row;
     }
@@ -88,13 +88,13 @@ class AgentServiceTest {
                 .when(versionDao).insert(any());
     }
 
-    /** 生产装配含能力目录依赖；默认 service 走旧构造器，用于验证依赖缺失时的兜底。 */
+    /** Production wiring includes the capability catalog dependency; the default service uses the old constructor to verify the fallback when the dependency is missing. */
     private AgentService serviceWithCapabilities() {
         return new AgentService(agentDao, versionDao, repoPermDao, skillDao, memoryRefDao, workspaceDao,
                 executorDao, executorRegistry, capabilityDao);
     }
 
-    /** 生产装配含仓库目录依赖；默认 service 不注入该依赖，用于验证依赖缺失时的兜底。 */
+    /** Production wiring includes the repository catalog dependency; the default service does not inject it, to verify the fallback when the dependency is missing. */
     private AgentService serviceWithRepositories() {
         AgentService withRepos = new AgentService(agentDao, versionDao, repoPermDao, skillDao,
                 memoryRefDao, workspaceDao, executorDao, executorRegistry);
@@ -102,7 +102,7 @@ class AgentServiceTest {
         return withRepos;
     }
 
-    /** 生产装配含小队成员依赖；默认 service 不注入该依赖，用于验证依赖缺失时的兜底。 */
+    /** Production wiring includes the squad member dependency; the default service does not inject it, to verify the fallback when the dependency is missing. */
     private AgentService serviceWithSquadMembers() {
         AgentService withMembers = new AgentService(agentDao, versionDao, repoPermDao, skillDao,
                 memoryRefDao, workspaceDao, executorDao, executorRegistry);
@@ -137,13 +137,13 @@ class AgentServiceTest {
                 .when(versionDao).insert(any());
 
         CreateAgentRequest req = new CreateAgentRequest();
-        req.setName("架构师");
+        req.setName("Architect");
         req.setRoleName("architect");
 
         AgentVO vo = service.create(req, 100L, 7L);
 
         assertNotNull(vo.getId());
-        assertEquals("架构师", vo.getName());
+        assertEquals("Architect", vo.getName());
         assertEquals("DRAFT", vo.getStatus());
         assertEquals(Integer.valueOf(1), vo.getLatestVersionNo());
         verify(agentDao).insert(argThat((AgentDO a) ->
@@ -162,14 +162,14 @@ class AgentServiceTest {
         assertEquals("14008", ex.getCode());
     }
 
-    /** 创建时绑定：校验通过后写入初始 v1 草稿，草稿内保留同一 SDLC ID 且不自动提交。 */
+    /** Binding at creation: after validation passes, write the initial v1 draft; the draft keeps the same SDLC ID and is not auto-submitted. */
     @Test
     void create_binds_sdlc_to_initial_draft_version() {
         stubInserts();
         when(sdlcDao.findByIdForUpdate(7L, 100L)).thenReturn(sdlc(7L, 100L, "ENABLED"));
 
         CreateAgentRequest req = new CreateAgentRequest();
-        req.setName("绑定流程的员工");
+        req.setName("Agent bound to a flow");
         req.setSdlcId(7L);
 
         AgentVO vo = serviceWithSdlc().create(req, 100L, 7L);
@@ -182,7 +182,7 @@ class AgentServiceTest {
                         && "DRAFT".equals(v.getStatus())));
     }
 
-    /** 草稿、启用、停用的流程都允许绑定；绑定不会改动流程本身的状态。 */
+    /** Draft, enabled, and disabled flows can all be bound; binding does not change the flow's own status. */
     @Test
     void create_accepts_draft_enabled_and_disabled_sdlc_statuses() {
         for (String status : List.of("DRAFT", "ENABLED", "DISABLED")) {
@@ -191,7 +191,7 @@ class AgentServiceTest {
             when(sdlcDao.findByIdForUpdate(7L, 100L)).thenReturn(sdlc(7L, 100L, status));
 
             CreateAgentRequest req = new CreateAgentRequest();
-            req.setName("员工-" + status);
+            req.setName("Agent-" + status);
             req.setSdlcId(7L);
 
             serviceWithSdlc().create(req, 100L, 7L);
@@ -201,13 +201,13 @@ class AgentServiceTest {
         }
     }
 
-    /** 省略新字段时保持旧客户端行为：不查流程、初始版本不带绑定。 */
+    /** Omitting the new field keeps legacy client behavior: no flow lookup, and the initial version has no binding. */
     @Test
     void create_without_sdlc_keeps_unbound_and_skips_lookup() {
         stubInserts();
 
         CreateAgentRequest req = new CreateAgentRequest();
-        req.setName("未绑定流程的员工");
+        req.setName("Agent without a flow binding");
 
         serviceWithSdlc().create(req, 100L, 7L);
 
@@ -215,13 +215,13 @@ class AgentServiceTest {
         verify(versionDao).insert(argThat((AgentVersionDO v) -> v.getSdlcId() == null));
     }
 
-    /** 显式 null 与省略等价。 */
+    /** Explicit null is equivalent to omission. */
     @Test
     void create_with_null_sdlc_keeps_unbound_and_skips_lookup() {
         stubInserts();
 
         CreateAgentRequest req = new CreateAgentRequest();
-        req.setName("显式清空流程");
+        req.setName("Explicitly cleared flow");
         req.setSdlcId(null);
 
         serviceWithSdlc().create(req, 100L, 7L);
@@ -230,13 +230,13 @@ class AgentServiceTest {
         verify(versionDao).insert(argThat((AgentVersionDO v) -> v.getSdlcId() == null));
     }
 
-    /** 不存在、跨空间或已删除的流程被拒绝，且校验先于首次写入，不残留 Agent / AgentVersion。 */
+    /** Nonexistent, cross-workspace, or deleted flows are rejected, and validation happens before the first write, leaving no Agent / AgentVersion residue. */
     @Test
     void create_rejects_unresolvable_sdlc_reference_without_residue() {
         when(sdlcDao.findByIdForUpdate(7L, 100L)).thenReturn(null);
 
         CreateAgentRequest req = new CreateAgentRequest();
-        req.setName("非法流程引用");
+        req.setName("Invalid flow reference");
         req.setSdlcId(7L);
 
         BizException ex = assertThrows(BizException.class, () -> serviceWithSdlc().create(req, 100L, 7L));
@@ -246,11 +246,11 @@ class AgentServiceTest {
         verifyNoInteractions(agentDao, versionDao);
     }
 
-    /** 未装配流程校验依赖时直接拒绝绑定，而不是写入未经校验的引用。 */
+    /** When the flow validation dependency is not wired, reject the binding outright instead of writing an unvalidated reference. */
     @Test
     void create_rejects_sdlc_binding_when_resolver_is_missing() {
         CreateAgentRequest req = new CreateAgentRequest();
-        req.setName("缺少校验依赖");
+        req.setName("Missing validation dependency");
         req.setSdlcId(7L);
 
         BizException ex = assertThrows(BizException.class, () -> service.create(req, 100L, 7L));
@@ -271,7 +271,7 @@ class AgentServiceTest {
         AgentDO agent = new AgentDO();
         agent.setId(1L);
         agent.setTenantId(100L);
-        agent.setName("项目管理员");
+        agent.setName("Project administrator");
         agent.setStatus("ONLINE");
         agent.setOnlineVersionId(10L);
         agent.setLatestVersionNo(3);
@@ -279,18 +279,18 @@ class AgentServiceTest {
 
         AgentVersionDO version = new AgentVersionDO();
         version.setId(10L);
-        version.setRoleName("项目负责人");
+        version.setRoleName("Project lead");
         version.setRoleCode("PROJECT_MANAGER");
-        version.setBusinessBackground("作为钉钉群里的项目接口人参与沟通。");
-        version.setResponsibilities("推动工单流转、任务指派和进度汇报。");
+        version.setBusinessBackground("Act as the project point of contact in the DingTalk group.");
+        version.setResponsibilities("Drive work item transitions, task assignment, and progress reporting.");
         when(versionDao.findById(10L)).thenReturn(version);
 
         AgentVO vo = service.get(1L, 100L);
 
-        assertEquals("项目负责人", vo.getRoleName());
+        assertEquals("Project lead", vo.getRoleName());
         assertEquals("PROJECT_MANAGER", vo.getRoleCode());
-        assertEquals("作为钉钉群里的项目接口人参与沟通。", vo.getBusinessBackground());
-        assertEquals("推动工单流转、任务指派和进度汇报。", vo.getResponsibilities());
+        assertEquals("Act as the project point of contact in the DingTalk group.", vo.getBusinessBackground());
+        assertEquals("Drive work item transitions, task assignment, and progress reporting.", vo.getResponsibilities());
     }
 
     @Test
@@ -314,7 +314,7 @@ class AgentServiceTest {
                 .when(versionDao).insert(any());
 
         CreateAgentRequest req = new CreateAgentRequest();
-        req.setName("普通员工");
+        req.setName("Regular agent");
 
         service.create(req, 100L, 7L);
 
@@ -374,7 +374,7 @@ class AgentServiceTest {
         AgentDO agent = new AgentDO();
         agent.setId(1L);
         agent.setTenantId(100L);
-        agent.setName("前端Alpha");
+        agent.setName("Frontend Alpha");
         agent.setStatus("ONLINE");
         agent.setOnlineVersionId(10L);
         agent.setLatestVersionNo(3);
@@ -382,7 +382,7 @@ class AgentServiceTest {
 
         AgentVersionDO version = new AgentVersionDO();
         version.setId(10L);
-        version.setRoleName("前端开发工程师");
+        version.setRoleName("frontend developer");
         version.setRoleCode("FRONTEND_DEV");
         when(versionDao.findById(10L)).thenReturn(version);
 
@@ -410,7 +410,7 @@ class AgentServiceTest {
 
         assertEquals(1, vos.size());
         AgentVO vo = vos.get(0);
-        assertEquals("前端开发工程师", vo.getRoleName());
+        assertEquals("frontend developer", vo.getRoleName());
         assertEquals("FRONTEND_DEV", vo.getRoleCode());
         assertEquals(1, vo.getRepoPermCount());
         assertEquals(1, vo.getSkillCount());
@@ -450,7 +450,7 @@ class AgentServiceTest {
         assertEquals(11L, vo.getRepoPerms().get(0).getRepoId());
         assertEquals("WRITE", vo.getRepoPerms().get(0).getPermLevel());
         assertEquals(List.of("develop", "release/*"), vo.getRepoPerms().get(0).getAllowedBranchPatterns());
-        // 展示名依赖缺失时保持 null，前端回退为 id
+        // Display names stay null when the dependency is missing; the frontend falls back to the id
         assertNull(vo.getRepoPerms().get(0).getRepoName());
         assertEquals(22L, vo.getSkills().get(0).getSkillId());
         assertEquals(33L, vo.getMemoryRefs().get(0).getMemoryId());
@@ -469,13 +469,13 @@ class AgentServiceTest {
         SkillDO capability = new SkillDO();
         capability.setId(22L);
         capability.setTenantId(100L);
-        capability.setName("代码评审");
+        capability.setName("Code review");
         when(capabilityDao.findById(22L)).thenReturn(capability);
 
         AgentVersionVO vo = serviceWithCapabilities().getVersion(1L, 1, 100L);
 
         assertEquals(22L, vo.getSkills().get(0).getSkillId());
-        assertEquals("代码评审", vo.getSkills().get(0).getSkillName());
+        assertEquals("Code review", vo.getSkills().get(0).getSkillName());
     }
 
     @Test
@@ -493,17 +493,17 @@ class AgentServiceTest {
 
         SkillDO withoutTenant = new SkillDO();
         withoutTenant.setId(23L);
-        withoutTenant.setName("无租户能力");
+        withoutTenant.setName("Capability without tenant");
         when(capabilityDao.findById(23L)).thenReturn(withoutTenant);
         SkillDO otherTenant = new SkillDO();
         otherTenant.setId(24L);
         otherTenant.setTenantId(200L);
-        otherTenant.setName("其他租户能力");
+        otherTenant.setName("Capability of another tenant");
         when(capabilityDao.findById(24L)).thenReturn(otherTenant);
 
         AgentVersionVO vo = serviceWithCapabilities().getVersion(1L, 1, 100L);
 
-        // 能力行已删除(findById 返回 null)、无租户、跨租户时都只保留 id，由前端回退展示
+        // When the capability row is deleted (findById returns null), has no tenant, or belongs to another tenant, only the id is kept and the frontend falls back for display
         assertEquals(22L, vo.getSkills().get(0).getSkillId());
         assertNull(vo.getSkills().get(0).getSkillName());
         assertNull(vo.getSkills().get(1).getSkillName());
@@ -563,17 +563,17 @@ class AgentServiceTest {
 
         RepoDO withoutTenant = new RepoDO();
         withoutTenant.setId(31L);
-        withoutTenant.setName("无租户仓库");
+        withoutTenant.setName("Repository without tenant");
         when(repoDao.findById(31L)).thenReturn(withoutTenant);
         RepoDO otherTenant = new RepoDO();
         otherTenant.setId(32L);
         otherTenant.setTenantId(200L);
-        otherTenant.setName("其他租户仓库");
+        otherTenant.setName("Repository of another tenant");
         when(repoDao.findById(32L)).thenReturn(otherTenant);
 
         AgentVersionVO vo = serviceWithRepositories().getVersion(1L, 1, 100L);
 
-        // 仓库行已删除(findById 返回 null)、无租户、跨租户时都只保留 id，由前端回退展示
+        // When the repository row is deleted (findById returns null), has no tenant, or belongs to another tenant, only the id is kept and the frontend falls back for display
         assertEquals(30L, vo.getRepoPerms().get(0).getRepoId());
         assertNull(vo.getRepoPerms().get(0).getRepoName());
         assertNull(vo.getRepoPerms().get(1).getRepoName());
@@ -773,7 +773,7 @@ class AgentServiceTest {
 
         InOrder order = inOrder(agentDao, squadMemberDao);
         order.verify(agentDao).softDelete(1L, 100L, 2, 7L);
-        // 清理范围限定在调用方租户内，其他工作空间的同名关联不受影响。
+        // Cleanup is scoped to the caller's tenant; same-name associations in other workspaces are unaffected.
         order.verify(squadMemberDao).deleteByAgent(1L, 100L);
     }
 
@@ -807,7 +807,7 @@ class AgentServiceTest {
         AgentDO agent = new AgentDO();
         agent.setId(1L);
         agent.setTenantId(100L);
-        agent.setName("旧名称");
+        agent.setName("Old name");
         agent.setStatus("DRAFT");
         agent.setEditingVersionId(10L);
         agent.setVersion(2);
@@ -816,21 +816,21 @@ class AgentServiceTest {
         AgentDO updated = new AgentDO();
         updated.setId(1L);
         updated.setTenantId(100L);
-        updated.setName("新名称");
+        updated.setName("New name");
         updated.setStatus("DRAFT");
         updated.setEditingVersionId(10L);
         updated.setVersion(3);
         when(agentDao.findById(1L)).thenReturn(agent).thenReturn(updated).thenReturn(updated);
-        when(agentDao.updateName(1L, 100L, "新名称", 2, 7L)).thenReturn(1);
+        when(agentDao.updateName(1L, 100L, "New name", 2, 7L)).thenReturn(1);
 
         UpdateAgentRequest req = new UpdateAgentRequest();
         req.setId(1L);
-        req.setName("新名称");
+        req.setName("New name");
 
         AgentVO vo = service.updateAgent(req, 100L, 7L);
 
-        assertEquals("新名称", vo.getName());
-        verify(agentDao).updateName(1L, 100L, "新名称", 2, 7L);
+        assertEquals("New name", vo.getName());
+        verify(agentDao).updateName(1L, 100L, "New name", 2, 7L);
         verify(versionDao, never()).updateConfig(anyLong(), anyLong(), any(), any(), any(), any(), any(), any(), any(), anyLong());
     }
 
@@ -1169,14 +1169,14 @@ class AgentServiceTest {
         when(versionDao.findById(10L)).thenReturn(draft);
         when(versionDao.updateStatus(eq(10L), eq(100L), eq("PENDING_REVIEW"),
                 isNull(), isNull(), isNull(), eq(0), eq(7L))).thenReturn(1);
-        when(versionDao.updateSubmitNote(eq(10L), eq(100L), eq("补充性能预算"), eq(1), eq(7L)))
+        when(versionDao.updateSubmitNote(eq(10L), eq(100L), eq("Add performance budget"), eq(1), eq(7L)))
                 .thenReturn(1);
         when(agentDao.updateStatus(eq(1L), eq(100L), eq("PENDING_REVIEW"),
                 isNull(), eq(10L), eq(1), eq(0), eq(7L))).thenReturn(1);
 
-        service.submit(1L, 100L, 7L, "  补充性能预算  ");
+        service.submit(1L, 100L, 7L, "  Add performance budget  ");
 
-        verify(versionDao).updateSubmitNote(10L, 100L, "补充性能预算", 1, 7L);
+        verify(versionDao).updateSubmitNote(10L, 100L, "Add performance budget", 1, 7L);
     }
 
     @Test
@@ -1217,10 +1217,10 @@ class AgentServiceTest {
         when(versionDao.findById(10L)).thenReturn(draft);
         when(versionDao.updateStatus(eq(10L), eq(100L), eq("PENDING_REVIEW"),
                 isNull(), isNull(), isNull(), eq(0), eq(7L))).thenReturn(1);
-        when(versionDao.updateSubmitNote(eq(10L), eq(100L), eq("说明"), eq(1), eq(7L))).thenReturn(0);
+        when(versionDao.updateSubmitNote(eq(10L), eq(100L), eq("Description"), eq(1), eq(7L))).thenReturn(0);
 
         BizException ex = assertThrows(BizException.class,
-                () -> service.submit(1L, 100L, 7L, "说明"));
+                () -> service.submit(1L, 100L, 7L, "Description"));
 
         assertEquals("14003", ex.getCode());
     }
@@ -1239,12 +1239,12 @@ class AgentServiceTest {
         MemoryDO memory = new MemoryDO();
         memory.setId(3L);
         memory.setTenantId(100L);
-        memory.setTitle("发布规范");
+        memory.setTitle("Release guidelines");
         when(memoryDao.findById(3L)).thenReturn(memory);
         UserDao userDao = mock(UserDao.class);
         UserDO user = new UserDO();
         user.setId(7L);
-        user.setNickname("蔡何");
+        user.setNickname("Cai He");
         user.setUsername("caihe");
         when(userDao.findById(7L)).thenReturn(user);
         service.setMemoryDao(memoryDao);
@@ -1252,9 +1252,9 @@ class AgentServiceTest {
 
         AgentVersionVO vo = service.getVersion(1L, 2, 100L);
 
-        assertEquals("发布规范", vo.getMemoryRefs().get(0).getTitle());
+        assertEquals("Release guidelines", vo.getMemoryRefs().get(0).getTitle());
         assertEquals(Long.valueOf(7L), vo.getCreatorId());
-        assertEquals("蔡何", vo.getCreatorName());
+        assertEquals("Cai He", vo.getCreatorName());
     }
 
     @Test
@@ -1271,7 +1271,7 @@ class AgentServiceTest {
         MemoryDO memory = new MemoryDO();
         memory.setId(3L);
         memory.setTenantId(999L);
-        memory.setTitle("别的空间");
+        memory.setTitle("Another workspace");
         when(memoryDao.findById(3L)).thenReturn(memory);
         UserDao userDao = mock(UserDao.class);
         UserDO user = new UserDO();
@@ -1384,7 +1384,7 @@ class AgentServiceTest {
         MemoryDO memory = new MemoryDO();
         memory.setId(3L);
         memory.setTenantId(null);
-        memory.setTitle("无空间记忆");
+        memory.setTitle("Memory without workspace");
         when(memoryDao.findById(3L)).thenReturn(memory);
         service.setMemoryDao(memoryDao);
 
@@ -1490,16 +1490,16 @@ class AgentServiceTest {
     @Test
     void updateAgent_presence_mode_leaves_omitted_avatar_untouched() {
         when(agentDao.findById(1L)).thenReturn(agentRow(1L, "DRAFT", null, 10L));
-        when(agentDao.updateName(1L, 100L, "新名称", 0, 7L)).thenReturn(1);
+        when(agentDao.updateName(1L, 100L, "New name", 0, 7L)).thenReturn(1);
 
         UpdateAgentRequest req = new UpdateAgentRequest();
         req.setId(1L);
-        req.setName("新名称");
+        req.setName("New name");
         req.setProvidedFields(java.util.Set.of("name"));
 
         service.updateAgent(req, 100L, 7L);
 
-        verify(agentDao).updateName(1L, 100L, "新名称", 0, 7L);
+        verify(agentDao).updateName(1L, 100L, "New name", 0, 7L);
         verify(agentDao, never()).updateAvatarUrl(anyLong(), anyLong(), any(), any(), anyLong());
     }
 
@@ -1563,7 +1563,7 @@ class AgentServiceTest {
         when(agentDao.findById(9L)).thenReturn(platformAgent(9L, 100L, "ONLINE"));
         UpdateAgentRequest req = new UpdateAgentRequest();
         req.setId(9L);
-        req.setName("改名");
+        req.setName("Rename");
         BizException ex = assertThrows(BizException.class, () -> service.updateAgent(req, 100L, 7L));
         assertEquals("14014", ex.getCode());
         verify(agentDao, never()).updateName(anyLong(), anyLong(), any(), any(), anyLong());
@@ -1608,7 +1608,7 @@ class AgentServiceTest {
                 .thenReturn(1);
 
         UpdateConfigRequest req = new UpdateConfigRequest();
-        req.setResponsibilities("# 新 AGENT.md");
+        req.setResponsibilities("# New AGENT.md");
         req.setSdlcId(null);
 
         BizException error = assertThrows(BizException.class, () -> service.editConfig(9L, req, 100L, 7L));

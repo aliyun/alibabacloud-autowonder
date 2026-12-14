@@ -25,8 +25,8 @@ const kindColors: Record<string, string> = {
   GATE: 'red',
 };
 
-// apiClient 对网络层失败统一抛 code='10000' 且无 traceId（英文 message），需要转成用户可读文案；
-// 其余 ApiError 透出服务端 message，并附 traceId 便于排查。
+// apiClient throws code='10000' without a traceId for network-layer failures (English message); turn it into user-readable copy.
+// Other ApiErrors surface the server message with the traceId appended for troubleshooting.
 function applyErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === '10000' && !error.traceId) {

@@ -40,18 +40,18 @@ const page: PageResult<RecycleBinItem> = {
   list: [
     {
       id: 31,
-      name: '星云工坊',
-      description: '多 Agent 研发协作空间',
+      name: 'Nebula Workshop',
+      description: 'Multi-agent R&D collaboration workspace',
       ownerId: 42,
-      ownerName: '爱丽丝',
+      ownerName: 'Alice',
       deletedAt: '2026-09-01T08:30:00.000Z',
       deletedBy: 43,
-      deletedByName: '鲍勃',
+      deletedByName: 'Bob',
       restorable: true,
     },
     {
       id: 32,
-      name: '重名空间',
+      name: 'Duplicate-name workspace',
       description: null,
       ownerId: null,
       ownerName: null,
@@ -91,7 +91,7 @@ describe('query keys', () => {
     // with that prefix a delete or restore would leave a stale row on screen.
     expect(WORKSPACES_QUERY_KEY_PREFIX).toEqual(['workspaces']);
     expect(RECYCLE_BIN_QUERY_KEY_PREFIX).toEqual(['workspaces', 'recycle-bin']);
-    expect(recycleBinQueryKey('星云', 2, 20)).toEqual(['workspaces', 'recycle-bin', '星云', 2, 20]);
+    expect(recycleBinQueryKey('Nebula', 2, 20)).toEqual(['workspaces', 'recycle-bin', 'Nebula', 2, 20]);
     expect(recycleBinQueryKey('', 1, 20)).toEqual(['workspaces', 'recycle-bin', '', 1, 20]);
   });
 });
@@ -125,10 +125,10 @@ describe('listRecycleBin', () => {
   it('trims the keyword before sending it', async () => {
     mockRecycleBin();
 
-    await listRecycleBin('  星云  ', 1, 20);
+    await listRecycleBin('  Nebula  ', 1, 20);
 
     // The server matches with LIKE '%keyword%', so padding would silently narrow the result set.
-    expect(capturedUrl!.searchParams.get('keyword')).toBe('星云');
+    expect(capturedUrl!.searchParams.get('keyword')).toBe('Nebula');
   });
 });
 
@@ -139,13 +139,13 @@ describe('useRecycleBin', () => {
 
     const { result, rerender } = renderHook(
       ({ keyword }) => useRecycleBin(keyword, 1, 20),
-      { wrapper: wrapperFor(client), initialProps: { keyword: '星云' } },
+      { wrapper: wrapperFor(client), initialProps: { keyword: 'Nebula' } },
     );
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(requestCount).toBe(1);
 
-    rerender({ keyword: ' 星云 ' });
+    rerender({ keyword: ' Nebula ' });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     // A cache split would show up here as a second fetch for the padded spelling.
@@ -162,7 +162,7 @@ describe('useRecycleBin', () => {
     server.use(
       http.get('/api/workspaces/recycle-bin', async ({ request }) => {
         const keyword = new URL(request.url).searchParams.get('keyword');
-        if (keyword === '重名') {
+        if (keyword === 'Duplicate') {
           await secondInFlight;
         }
         return HttpResponse.json({
@@ -178,20 +178,20 @@ describe('useRecycleBin', () => {
 
     const { result, rerender } = renderHook(
       ({ keyword }) => useRecycleBin(keyword, 1, 20),
-      { wrapper: wrapperFor(client), initialProps: { keyword: '星云' } },
+      { wrapper: wrapperFor(client), initialProps: { keyword: 'Nebula' } },
     );
 
-    await waitFor(() => expect(result.current.data?.list[0].name).toBe('hit-星云'));
+    await waitFor(() => expect(result.current.data?.list[0].name).toBe('hit-Nebula'));
 
-    rerender({ keyword: '重名' });
+    rerender({ keyword: 'Duplicate' });
 
     await waitFor(() => expect(result.current.isPlaceholderData).toBe(true));
-    expect(result.current.data?.list[0].name).toBe('hit-星云');
+    expect(result.current.data?.list[0].name).toBe('hit-Nebula');
     expect(result.current.isLoading).toBe(false);
 
     releaseSecond!();
 
-    await waitFor(() => expect(result.current.data?.list[0].name).toBe('hit-重名'));
+    await waitFor(() => expect(result.current.data?.list[0].name).toBe('hit-Duplicate'));
     expect(result.current.isPlaceholderData).toBe(false);
   });
 });
@@ -206,15 +206,15 @@ describe('updateWorkspace', () => {
         capturedBody = await request.json();
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: Number(params.id), name: '星云工坊 2' },
+          data: { id: Number(params.id), name: 'Nebula Workshop 2' },
         });
       }),
     );
 
     const result = await updateWorkspace({
       id: 31,
-      name: '星云工坊 2',
-      description: '新的描述',
+      name: 'Nebula Workshop 2',
+      description: 'New description',
       background: null,
       version: 7,
     });
@@ -223,12 +223,12 @@ describe('updateWorkspace', () => {
     // F1.5: version is part of the body, not a header, so it survives proxies and is what the
     // server compares against org.version.
     expect(capturedBody).toEqual({
-      name: '星云工坊 2',
-      description: '新的描述',
+      name: 'Nebula Workshop 2',
+      description: 'New description',
       background: null,
       version: 7,
     });
-    expect(result).toEqual({ id: 31, name: '星云工坊 2' });
+    expect(result).toEqual({ id: 31, name: 'Nebula Workshop 2' });
   });
 
   it('surfaces a version conflict as an ApiError carrying the stable code', async () => {
@@ -236,7 +236,7 @@ describe('updateWorkspace', () => {
       http.put('/api/workspaces/:id', () => HttpResponse.json({
         success: false,
         code: '11004',
-        message: '工作空间已被其他人修改',
+        message: 'Workspace has changed. Try again',
         data: null,
         traceId: 'trace-conflict',
       })),
@@ -257,7 +257,7 @@ describe('deleteWorkspace', () => {
         capturedPath = new URL(request.url).pathname;
         return HttpResponse.json({
           success: true, code: '0', message: '', traceId: null,
-          data: { id: Number(params.id), name: '星云工坊' },
+          data: { id: Number(params.id), name: 'Nebula Workshop' },
         });
       }),
     );
@@ -267,7 +267,7 @@ describe('deleteWorkspace', () => {
     // F2.2: a logical delete behind DELETE, never a POST that could be mistaken for a create.
     expect(methods).toEqual(['DELETE']);
     expect(capturedPath).toBe('/api/workspaces/31');
-    expect(result).toEqual({ id: 31, name: '星云工坊' });
+    expect(result).toEqual({ id: 31, name: 'Nebula Workshop' });
   });
 });
 
@@ -285,11 +285,11 @@ describe('restoreWorkspace', () => {
       }),
     );
 
-    await restoreWorkspace({ id: 32, newName: '  重名空间 2  ' });
+    await restoreWorkspace({ id: 32, newName: '  Duplicate-name workspace 2  ' });
 
     expect(capturedPath).toBe('/api/workspaces/32/restore');
     // D4: the trimmed name is sent as-is so the server can rebind active_name_key in one step.
-    expect(capturedBody).toEqual({ newName: '重名空间 2' });
+    expect(capturedBody).toEqual({ newName: 'Duplicate-name workspace 2' });
   });
 
   it('POSTs an empty body when no rename was requested', async () => {
@@ -317,7 +317,7 @@ describe('restoreWorkspace', () => {
       http.post('/api/workspaces/:id/restore', () => HttpResponse.json({
         success: false,
         code: '11007',
-        message: '已存在同名的在用工作空间',
+        message: 'An active workspace with this name already exists. Rename it before restoring',
         data: null,
         traceId: 'trace-name-conflict',
       })),
@@ -326,13 +326,13 @@ describe('restoreWorkspace', () => {
     await expect(restoreWorkspace({ id: 32 })).rejects.toBeInstanceOf(ApiError);
     await expect(restoreWorkspace({ id: 32 })).rejects.toMatchObject({
       code: '11007',
-      message: '已存在同名的在用工作空间',
+      message: 'An active workspace with this name already exists. Rename it before restoring',
     });
   });
 });
 
 describe('lifecycle mutations invalidate the shared prefix', () => {
-  // Each of these moves a row between 我的工作空间, 所有工作空间 and the recycle bin, so all three
+  // Each of these moves a row between My workspaces, All workspaces and the recycle bin, so all three
   // lists have to be re-read from the ['workspaces'] prefix rather than from one exact key.
   function mockAllLifecycleEndpoints() {
     const ok = () => HttpResponse.json({
@@ -356,7 +356,7 @@ describe('lifecycle mutations invalidate the shared prefix', () => {
     mockAllLifecycleEndpoints();
     const { result, invalidate } = renderWithSharedClient(() => useUpdateWorkspace());
 
-    await result.current.mutateAsync({ id: 31, name: '星云工坊 2', version: 7 });
+    await result.current.mutateAsync({ id: 31, name: 'Nebula Workshop 2', version: 7 });
 
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['workspaces'] }));
     invalidate.mockRestore();
@@ -378,7 +378,7 @@ describe('lifecycle mutations invalidate the shared prefix', () => {
     mockAllLifecycleEndpoints();
     const { result, invalidate } = renderWithSharedClient(() => useRestoreWorkspace());
 
-    await result.current.mutateAsync({ id: 31, newName: '星云工坊 2' });
+    await result.current.mutateAsync({ id: 31, newName: 'Nebula Workshop 2' });
 
     // F5: the restored row must leave the recycle bin page immediately, otherwise the operator
     // can restore it a second time.
@@ -389,7 +389,7 @@ describe('lifecycle mutations invalidate the shared prefix', () => {
   it('does not invalidate when the mutation fails', async () => {
     server.use(
       http.delete('/api/workspaces/:id', () => HttpResponse.json({
-        success: false, code: '11006', message: '工作空间不存在或无权操作',
+        success: false, code: '11006', message: 'Workspace not found or access denied',
         data: null, traceId: 'trace-denied',
       })),
     );

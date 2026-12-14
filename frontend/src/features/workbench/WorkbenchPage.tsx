@@ -40,12 +40,12 @@ const FOLLOWING_ACTIVE_CATEGORIES = 'NEW,IN_PROGRESS,PENDING_DECISION';
 const DECISION_CATEGORIES = 'PENDING_DECISION';
 const ASSIGNED_CATEGORIES = 'NEW,IN_PROGRESS';
 const NOTIFICATION_UNREAD = 'UNREAD';
-/** 行动队列每页条数与单来源取数上限（客户端归并，不新增后端接口）。 */
+/** Action queue page size and per-source fetch cap (client-side merge; no new backend endpoints). */
 const QUEUE_PAGE_SIZE = 8;
 const QUEUE_FETCH_SIZE = 50;
-/** 与后端 summarizeRuns 的 attention 判定同字段：运行 FAILED / PAUSED 需要关注。 */
+/** Same fields as the backend summarizeRuns attention check: FAILED / PAUSED runs need attention. */
 const ATTENTION_RUN_STATUSES = new Set(['FAILED', 'PAUSED']);
-/** 概览右栏只展示少量条目，完整列表走「执行记录」「全部通知」。 */
+/** The overview right column shows only a few items; full lists live in "Execution history" and "All notifications". */
 const RUNNING_PREVIEW_LIMIT = 5;
 const ACTIVITY_PREVIEW_LIMIT = 6;
 
@@ -72,7 +72,7 @@ interface QueueCounts {
   alert: number;
 }
 
-/** 页面筛选统一用 antd Segmented（队列与「我在跟进」同一控件形态），计数为无盒副文本。 */
+/** Page filters all use antd Segmented (the queue and "Following" share the same control shape); counts are boxless secondary text. */
 function FilterSegmented<T extends string>({ ariaLabel, value, options, onChange }: {
   ariaLabel: string;
   value: T;
@@ -99,7 +99,7 @@ function FilterSegmented<T extends string>({ ariaLabel, value, options, onChange
   );
 }
 
-/** 统一节奏刷新计时展示，不逐行发起请求。 */
+/** Refresh duration displays on a unified tick instead of issuing per-row requests. */
 function useNowTick(intervalMs = 60_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -110,8 +110,8 @@ function useNowTick(intervalMs = 60_000): number {
 }
 
 /**
- * 列表条件与页码按空间保存在当前标签会话内：进入详情再返回时仍保留上下文，
- * 不新增后端偏好，也不会跨空间串用。
+ * List filters and page numbers are stored per workspace within the current tab session: context survives
+ * navigating into a detail page and back, without new backend preferences or cross-workspace leakage.
  */
 function useWorkbenchState<T>(key: string, initial: T): [T, (next: T) => void] {
   const [value, setValue] = useState<T>(() => {
@@ -127,7 +127,7 @@ function useWorkbenchState<T>(key: string, initial: T): [T, (next: T) => void] {
     try {
       window.sessionStorage.setItem(key, JSON.stringify(value));
     } catch {
-      // 存储不可用时只保留内存状态。
+      // When storage is unavailable, keep in-memory state only.
     }
   }, [key, value]);
   return [value, setValue];
@@ -140,7 +140,7 @@ function formatUpdated(value: string | null | undefined): string {
   return formatDateTime(date, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-/** 相对时间优先（12 分钟前 / 昨天），无效时间回退绝对时间。 */
+/** Prefer relative time (12 minutes ago / yesterday); fall back to absolute time for invalid values. */
 function updatedText(value: string | null | undefined): string {
   if (!value) return '-';
   return relativeTime(value) || formatUpdated(value);
@@ -152,7 +152,7 @@ function timeValue(value: string | null | undefined): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-/** 骨架占位：结构与真实行一致，不使用 spinner。 */
+/** Skeleton placeholder: same structure as real rows, no spinner. */
 function SkeletonRows() {
   return (
     <div className="aw-wb-skeleton" aria-hidden="true">
@@ -164,7 +164,7 @@ function SkeletonRows() {
   );
 }
 
-/** 单卡错误行：失败只影响本卡，重试不波及其他区域。 */
+/** Per-card error line: a failure affects only this card; retrying does not disturb other areas. */
 function ErrLine({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation('workbench');
   return (
@@ -252,7 +252,7 @@ function ActionQueueSection({ rows, counts, reviewVisible, alertVisible, loading
     return counts[kind];
   };
 
-  // 来源失效（如审核 403）时回到「全部」，避免停留在已隐藏的筛选项。
+  // When a source becomes invalid (e.g. review 403), fall back to "All" to avoid staying on a hidden filter.
   useEffect(() => {
     if ((filter === 'review' && !reviewVisible) || (filter === 'alert' && !alertVisible)) {
       setFilter('all');
@@ -433,7 +433,7 @@ function FollowingSection({ now }: { now: number }) {
     [agentsQuery.data],
   );
 
-  // 负责人选项来自成员与数字员工目录，不依赖当前页数据，避免只覆盖本页。
+  // Assignee options come from the member and agent directories, not the current page's data, so they are not limited to this page.
   const assigneeOptions = useMemo(() => {
     const options = [{ value: '', label: t('following.assignee.all') }];
     for (const member of membersQuery.data ?? []) {
@@ -627,7 +627,7 @@ function FollowingSection({ now }: { now: number }) {
   );
 }
 
-/** 已运行时长：分钟 / 小时 / 小时+分，i18n 复数键按语言类别覆盖。 */
+/** Running duration: minutes / hours / hours+minutes; i18n plural keys cover each language's categories. */
 function runningFor(minutes: number, t: (key: string, options?: Record<string, unknown>) => string): string {
   const total = Math.max(0, Math.floor(minutes));
   if (total < 60) return t('running.minutes', { count: total });
@@ -764,7 +764,7 @@ export function WorkbenchPage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const workspaceId = useAuthStore((state) => state.currentWorkspace?.id ?? null);
-  // 与侧栏审核角标（useAgentPendingReviewCount）同一权限门槛；无权限不渲染审核桶。
+  // Same permission gate as the sidebar review badge (useAgentPendingReviewCount); without permission the review bucket is not rendered.
   const canReview = useAuthStore((state) => state.hasAccess('READ_WRITE'));
   const now = useNowTick();
   const [createOpen, setCreateOpen] = useState(false);
@@ -795,7 +795,7 @@ export function WorkbenchPage() {
     enabled: !!workspaceId && !!user?.id,
   });
 
-  // 审核计数与列表复用审核页缓存键；403/失败时整桶隐藏，不阻塞其他来源。
+  // Review counts and the list reuse the review page's cache key; on 403/failure the whole bucket is hidden without blocking other sources.
   const reviewCountQuery = useQuery({
     queryKey: PENDING_REVIEW_COUNT_QUERY_KEY,
     queryFn: getPendingReviewCount,
@@ -825,7 +825,7 @@ export function WorkbenchPage() {
     retry: false,
   });
   const alertTasks = alertTasksQuery.data?.list ?? [];
-  // 与定时任务列表页共用「最近一次运行」缓存键；attention>0 才取任务与运行。
+  // Shares the "Latest run" cache key with the scheduled task list page; tasks and runs are fetched only when attention>0.
   const alertRunQueries = useQueries({
     queries: alertTasks.map((task) => ({
       queryKey: ['scheduled-task-runs', task.id, 'latest'],

@@ -20,7 +20,7 @@ import java.util.*;
 /** PRD conversations use the existing client executor protocol, never the platform CLI. */
 @RestController
 @RequestMapping("/api/workitems/{workitemId}/prd/conversation")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "设计 PRD", actionKey = "access.action.design_prd")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "design a PRD", actionKey = "access.action.design_prd")
 public class PrdConversationController {
     static final String CHANNEL = "WORKITEM_PRD";
     private final PrdDesignService designs;
@@ -242,7 +242,7 @@ public class PrdConversationController {
                 events.listEventsAfterBounded(workspace(), conversationId, afterId, 200)));
     }
 
-    /** 当前轮次的有界摘要：PRD 只展示当前轮次，不新建历史浏览器。 */
+    /** Bounded summaries for the current turn: PRD shows only the current turn and does not create a history browser. */
     @GetMapping("/{conversationId}/turns/{turnId}/event-summaries")
     public void eventSummaries(@PathVariable long workitemId, @PathVariable long conversationId,
             @PathVariable long turnId,
@@ -255,7 +255,7 @@ public class PrdConversationController {
         boundedResponse.write(request, response, Result.ok(page));
     }
 
-    /** 分段全文：PRD 业务正文与日志详情走同一有界接口，但各自维护游标。 */
+    /** Segmented full text: PRD business bodies and log details share the same bounded interface but keep separate cursors. */
     @GetMapping("/{conversationId}/turns/{turnId}/event-summaries/{eventId}/content")
     public void eventContent(@PathVariable long workitemId, @PathVariable long conversationId,
             @PathVariable long turnId, @PathVariable long eventId,

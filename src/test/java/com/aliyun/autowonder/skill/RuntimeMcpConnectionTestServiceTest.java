@@ -36,7 +36,7 @@ class RuntimeMcpConnectionTestServiceTest {
         doAnswer(invocation -> {
             String payload = invocation.getArgument(1);
             String testId = JSON.parseObject(payload).getString("testId");
-            service.complete(100L, 7L, testId, true, "连接成功", 9L, List.of(Map.of("name", "search")));
+            service.complete(100L, 7L, testId, true, "Connected", 9L, List.of(Map.of("name", "search")));
             return null;
         }).when(redisManager).publish(eq(WsDispatchTransport.BROADCAST_CHANNEL), anyString());
 
@@ -44,7 +44,7 @@ class RuntimeMcpConnectionTestServiceTest {
                 service.test(100L, 7L, "uvx", List.of("alibabacloud.mcp-proxy@latest"));
 
         assertTrue(result.success);
-        assertEquals("连接成功", result.message);
+        assertEquals("Connected", result.message);
         assertEquals(9L, result.durationMs);
         assertEquals("search", result.tools.get(0).get("name"));
         verify(redisManager).publish(eq(WsDispatchTransport.BROADCAST_CHANNEL), contains("MCP_CONNECTION_TEST"));
@@ -67,7 +67,7 @@ class RuntimeMcpConnectionTestServiceTest {
         when(sessionRegistry.findByExecutorId(7L)).thenReturn(new ExecutorSession(7L, 1L, 100L, websocket));
         doAnswer(invocation -> {
             String testId = JSON.parseObject(invocation.getArgument(0)).getString("testId");
-            service.complete(100L, 7L, testId, false, "命令不可用", 4L, List.of());
+            service.complete(100L, 7L, testId, false, "Command unavailable", 4L, List.of());
             return null;
         }).when(remote).sendText(anyString());
 
@@ -75,7 +75,7 @@ class RuntimeMcpConnectionTestServiceTest {
                 service.test(100L, 7L, "missing", List.of());
 
         assertFalse(result.success);
-        assertEquals("命令不可用", result.message);
+        assertEquals("Command unavailable", result.message);
         verify(remote).sendText(contains("MCP_CONNECTION_TEST"));
         verify(redisManager, never()).publish(anyString(), anyString());
     }
@@ -91,7 +91,7 @@ class RuntimeMcpConnectionTestServiceTest {
         assertThrows(RuntimeException.class, () -> service.test(100L, 7L, "uvx", List.of()));
 
         redisStore(redisManager);
-        service.complete(100L, 7L, "unknown", true, "不应接收", 1L, List.of());
+        service.complete(100L, 7L, "unknown", true, "Should not be accepted", 1L, List.of());
         verify(redisManager, never()).set(startsWith("mcp:connection:test:result:"), any(), anyInt());
     }
 
@@ -117,7 +117,7 @@ class RuntimeMcpConnectionTestServiceTest {
                 service.test(100L, 7L, "uvx", List.of("alibabacloud.mcp-proxy@latest"));
 
         assertFalse(result.success);
-        assertEquals("测试结果与灰度版本不兼容，请稍后重新测试", result.message);
+        assertEquals("The test result is incompatible with the rolling release; try again later", result.message);
     }
 
     private static ExecutorDO executor(long id, long tenantId) {
@@ -152,7 +152,7 @@ class RuntimeMcpConnectionTestServiceTest {
             Object rawKey=inv.getArgument(0); String key=String.valueOf(rawKey);
             if(key.startsWith("mcp:connection:test:result:v2:")) {
                 if(branch.equals("invalid")) return "not-json";
-                if(branch.equals("untrusted")) return "{\"success\":false,\"message\":\"连接测试被中断<b>raw</b>\",\"ownedFailureCode\":\"TEST_INTERRUPTED\",\"ownedFailureArgs\":{\"seconds\":90},\"tools\":[]}";
+                if(branch.equals("untrusted")) return "{\"success\":false,\"message\":\"Connection test interrupted<b>raw</b>\",\"ownedFailureCode\":\"TEST_INTERRUPTED\",\"ownedFailureArgs\":{\"seconds\":90},\"tools\":[]}";
             }
             if(key.startsWith("mcp:connection:test:result:")&&!key.startsWith("mcp:connection:test:result:v2:")&&branch.equals("legacy")) throw new IllegalStateException("raw deserialize");
             return values.get(key);
@@ -164,9 +164,9 @@ class RuntimeMcpConnectionTestServiceTest {
             assertFalse(result.success);
             String code=switch(branch) {case "legacy" -> "LEGACY_RESULT_INCOMPATIBLE";case "invalid" -> "INVALID_RESULT";case "interrupted" -> "TEST_INTERRUPTED";case "timeout" -> "RUNTIME_WAIT_TIMEOUT";default -> null;};
             assertEquals(code,json.getString("ownedFailureCode"));
-            if(branch.equals("timeout")) {assertEquals(90,json.getJSONObject("ownedFailureArgs").getInteger("seconds"));assertEquals("Runtime 未在 90 秒内返回；请确认该 Runtime 在线且已更新",result.message);}
+            if(branch.equals("timeout")) {assertEquals(90,json.getJSONObject("ownedFailureArgs").getInteger("seconds"));assertEquals("Runtime did not respond within 90 seconds; confirm it is online and updated",result.message);}
             else assertFalse(json.containsKey("ownedFailureArgs"));
-            if(branch.equals("untrusted")) assertEquals("连接测试被中断<b>raw</b>",result.message);
+            if(branch.equals("untrusted")) assertEquals("Connection test interrupted<b>raw</b>",result.message);
         } finally {Thread.interrupted();}
     }
 
@@ -181,7 +181,7 @@ class RuntimeMcpConnectionTestServiceTest {
         else doThrow(cause).when(redis).publish(anyString(),anyString());
         var ex=assertThrows(IllegalStateException.class,()->runtime.test(100L,7L,"raw",List.of()));
         assertEquals(IllegalStateException.class,ex.getClass());assertSame(branch.equals("request") ? null : cause,ex.getCause());
-        String raw=branch.equals("request") ? "无法创建 Runtime 测试请求" : "Runtime MCP 测试下发失败";assertEquals(raw,ex.getMessage());
+        String raw=branch.equals("request") ? "Failed to create the Runtime test request" : "Failed to dispatch the Runtime MCP test";assertEquals(raw,ex.getMessage());
         SkillDO skill=new SkillDO();skill.setId(1L);skill.setTenantId(100L);skill.setType("MCP");skill.setInstallSpec("{}");when(skills.findById(1L)).thenReturn(skill);
         var vo=new SkillConnectionTestService(skills,runtime).test(1L,100L,7L);
         var json=JSON.parseObject(JSON.toJSONString(vo));assertEquals(raw,vo.getMessage());
@@ -192,15 +192,15 @@ class RuntimeMcpConnectionTestServiceTest {
     void completionKeepsExactRuntimeFrameV2KeysAndLegacySerializationWhileBlankAndHtmlErrorsStayRaw() throws Exception {
         var dao=mock(ExecutorDao.class);var redis=mock(RedisManager.class);var registry=mock(SessionRegistry.class);
         var runtime=new RuntimeMcpConnectionTestService(dao,registry,redis);when(dao.findById(7L)).thenReturn(executor(7L,100L));
-        var values=redisStore(redis);var tools=List.of(Map.<String,Object>of("name","<b>raw</b>","description","用户 #7","inputSchema",Map.of("raw","<html>")));
+        var values=redisStore(redis);var tools=List.of(Map.<String,Object>of("name","<b>raw</b>","description","User #7","inputSchema",Map.of("raw","<html>")));
         doAnswer(inv -> {
             var frame=JSON.parseObject(inv.getArgument(1));
             assertEquals(java.util.Set.of("type","testId","executorId","transport","command","args","headers","env","timeoutSeconds"),frame.keySet());
             assertEquals("MCP_CONNECTION_TEST",frame.getString("type"));assertEquals("raw-command",frame.getString("command"));
-            String id=frame.getString("testId");runtime.complete(100L,7L,id,false,"连接测试被中断<b>raw</b>",4L,tools);
+            String id=frame.getString("testId");runtime.complete(100L,7L,id,false,"Connection test interrupted<b>raw</b>",4L,tools);
             var v2=JSON.parseObject((String)values.get("mcp:connection:test:result:v2:"+id));
             assertEquals(java.util.Set.of("success","message","durationMs","tools"),v2.keySet());
-            assertEquals("连接测试被中断<b>raw</b>",v2.getString("message"));
+            assertEquals("Connection test interrupted<b>raw</b>",v2.getString("message"));
             var legacy=values.get("mcp:connection:test:result:"+id);
             var bytes=new java.io.ByteArrayOutputStream();try(var out=new java.io.ObjectOutputStream(bytes)){out.writeObject(legacy);}
             Object restored;try(var in=new java.io.ObjectInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray()))){restored=in.readObject();}
@@ -211,7 +211,7 @@ class RuntimeMcpConnectionTestServiceTest {
         }).when(redis).publish(anyString(),anyString());
         var result=runtime.test(100L,7L,"raw-command",List.of("<raw>"));
         assertFalse(result.success);assertNull(result.ownedFailureCode);assertNull(result.ownedFailureArgs);
-        assertEquals("连接测试被中断<b>raw</b>",result.message);assertEquals(tools,result.tools);assertEquals(4L,result.durationMs);
+        assertEquals("Connection test interrupted<b>raw</b>",result.message);assertEquals(tools,result.tools);assertEquals(4L,result.durationMs);
     }
 
 }

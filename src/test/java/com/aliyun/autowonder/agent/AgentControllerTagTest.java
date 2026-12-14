@@ -47,7 +47,7 @@ class AgentControllerTagTest {
 
         assertNotNull(access);
         assertEquals(WorkspaceAccessLevel.READ_WRITE, access.value());
-        assertEquals("更新数字人标签", access.action());
+        assertEquals("update Agent tags", access.action());
         assertEquals("access.action.update_agent_tags", access.actionKey());
     }
 
@@ -56,9 +56,9 @@ class AgentControllerTagTest {
         AgentService agentService = mock(AgentService.class);
         AgentController controller = new AgentController(agentService, mock(SquadService.class));
         AutoWonderContext.get().setCurrentWorkspaceId(100L);
-        when(agentService.listAgentTagOptions(100L)).thenReturn(List.of("报表"));
+        when(agentService.listAgentTagOptions(100L)).thenReturn(List.of("Reports"));
 
-        assertEquals(List.of("报表"), controller.tagOptions().getData());
+        assertEquals(List.of("Reports"), controller.tagOptions().getData());
         assertNull(AgentController.class.getMethod("tagOptions").getAnnotation(RequireWorkspaceAccess.class));
         RequireWorkspaceAccess classLevel = AgentController.class.getAnnotation(RequireWorkspaceAccess.class);
         assertNotNull(classLevel);

@@ -35,7 +35,7 @@ interface SubmitError {
   conflict: boolean;
 }
 
-/** 列表分类到圆点颜色；与推荐目标使用的 transitionDotColor 保持同一组色。 */
+/** List category to dot color; keeps the same palette as transitionDotColor used for recommended targets. */
 function statusCategoryDot(category?: string | null): TransitionDotColor {
   switch ((category ?? '').toUpperCase()) {
     case 'DONE': return 'green';
@@ -47,9 +47,9 @@ function statusCategoryDot(category?: string | null): TransitionDotColor {
 }
 
 /**
- * 工作台「我在跟进」直接改状态：入口是状态标签本身（右侧箭头常驻）；
- * 弹窗先给工单上下文与「当前 → 目标」，推荐流转与其他状态分组，
- * 提交携带 fromNodeId/expectedVersion/reason，版本冲突留在弹窗内重新加载。
+ * Workbench "Following" changes status directly: the entry point is the status tag itself (arrow always visible on the right);
+ * the modal first shows the work item context and "Current → Target", with recommended transitions grouped separately from other statuses;
+ * submission carries fromNodeId/expectedVersion/reason; version conflicts stay in the modal and reload.
  */
 export function useFollowingStatusTransition() {
   const { t } = useTranslation('workbench');
@@ -79,7 +79,7 @@ export function useFollowingStatusTransition() {
     void accessCommand('READ_WRITE', i18n.t('workitem:actions.transition'), async () => {
       setPendingId(record.id);
       try {
-        // 列表行可能已被他人更新：先取最新状态与模板，避免按陈旧候选提交。
+        // The list row may have been updated by someone else: fetch the latest status and template first to avoid submitting against stale candidates.
         const item = await getWorkitem(record.id);
         if (item.version !== record.version || String(item.statusNodeId) !== String(record.statusNodeId)) {
           throw new Error(t('following.changeStatus.stale'));
@@ -141,7 +141,7 @@ export function useFollowingStatusTransition() {
         message.success(i18n.t('workitem:transition.updated', {
           name: node ? systemLabel(node.systemLabelKey, node.name) : '',
         }));
-        // 越界流转放行但提示（规格 3.3）：警告由服务端在响应中下发。
+        // Out-of-template transitions are allowed but warned about (spec 3.3): the warning is delivered by the server in the response.
         if (updated.transitionWarning) {
           message.warning(transitionWarningText(updated));
         }

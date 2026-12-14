@@ -1,26 +1,26 @@
-# 平台智能能力内部调用
+# Internal invocation of platform intelligence
 
-`PlatformIntelligenceService` 将当前工作空间的系统平台智能体（`kind=PLATFORM`，出厂为 Chief of Staff）封装为 Spring 内部服务。业务模块无需知道数字员工 ID、执行器 ID 或 WebSocket 协议，即可查询可用状态、提交智能请求、读取结果。
+`PlatformIntelligenceService` wraps the current workspace's system platform agent (`kind=PLATFORM`, Chief of Staff out of the box) as a Spring internal service. Business modules can query availability, submit intelligence requests, and read results without knowing agent IDs, executor IDs, or the WebSocket protocol.
 
-调用使用员工当前在线版本的身份与已配置能力，沿用现有会话打包、运行时调度、持久化及失败恢复机制。没有新增模型配置，也没有直接绕过数字员工调用大模型。
+Calls use the identity and configured capabilities of the agent's current online version, reusing the existing conversation packaging, runtime dispatch, persistence, and failure-recovery mechanisms. No new model configuration is added, and no large model is called directly bypassing the agent.
 
-## 接口
+## Interface
 
-包名：`com.aliyun.autowonder.agent.PlatformIntelligenceService`。
+Package: `com.aliyun.autowonder.agent.PlatformIntelligenceService`.
 
-| 方法 | 用途 |
+| Method | Purpose |
 | --- | --- |
-| `getStatus(Long workspaceId)` | 只读查询当前能力是否可调度 |
-| `invoke(Long workspaceId, UUID requestId, String prompt)` | 异步提交一次独立请求，返回调用记录 |
-| `getResult(Long workspaceId, UUID requestId)` | 查询持久化状态、回复及错误；不存在时返回 `null` |
+| `getStatus(Long workspaceId)` | Read-only query of whether the capability is currently dispatchable |
+| `invoke(Long workspaceId, UUID requestId, String prompt)` | Asynchronously submits a single independent request; returns the invocation record |
+| `getResult(Long workspaceId, UUID requestId)` | Queries persisted status, reply, and error; returns `null` when absent |
 
-`workspaceId` 是工作空间 ID，对应现有数据表的 `tenant_id`。所有入口要求正数 ID；调用和结果查询还要求非空 UUID，调用要求非空白 prompt。
+`workspaceId` is the workspace ID, corresponding to `tenant_id` in existing tables. All entry points require a positive ID; invocation and result queries also require a non-null UUID, and invocation requires a non-blank prompt.
 
-这是可信后端模块使用的内部服务。调用方必须先完成业务权限校验，从可信的登录上下文或后台任务记录取得工作空间 ID。不要把用户任意传入的 ID 直接交给此服务。智能执行继承现有员工的能力与权限配置，提示词中只应包含该工作空间允许处理的数据。
+This is an internal service for trusted backend modules. Callers must complete business permission checks first and obtain the workspace ID from a trusted login context or background task record. Never pass arbitrary user-supplied IDs directly to this service. Intelligence execution inherits the agent's existing capability and permission configuration; prompts should contain only data the workspace is allowed to process.
 
-## 调用示例
+## Invocation example
 
-通过构造器注入服务，例如：
+Inject the service via constructor, for example:
 
 ```java
 @Service
@@ -34,59 +34,59 @@ public class SummaryService {
     public PlatformIntelligenceService.InvocationResult submit(
             Long workspaceId, UUID requestId, String text) {
         return intelligence.invoke(workspaceId, requestId,
-                "请归纳以下材料的主要结论和待办事项：\n" + text);
+                "Summarize the main conclusions and action items of the following material:\n" + text);
     }
 }
 ```
 
-业务侧为一次逻辑请求生成 `UUID.randomUUID()` 并保存。提交后，在**提交事务结束后**使用后台任务或后续请求查询：
+The business side generates and stores a `UUID.randomUUID()` for one logical request. After submission, query via a background task or a follow-up request **after the submitting transaction ends**:
 
 ```java
 var result = intelligence.getResult(workspaceId, requestId);
 if (result == null) {
-    // 当前工作空间没有该调用记录。
+    // No such invocation record in the current workspace.
 } else if (!result.isTerminal()) {
-    // 尚未结束，稍后再次查询；不要在请求线程中无限等待。
+    // Not finished yet; query again later. Never wait indefinitely in the request thread.
 } else if ("SUCCESS".equals(result.status())) {
     String markdown = result.content();
-    // 消费回复。模型输出需要结构化使用时，应由业务侧解析和校验。
+    // Consume the reply. When model output is used structurally, the business side should parse and validate it.
 } else {
     String reason = result.error();
-    // FAILED 或 CANCELED，交给业务侧处理。
+    // FAILED or CANCELED; hand off to the business side.
 }
 ```
 
-返回字段：`requestId`、`conversationId`、`turnId`、`status`、`content`、`error`。运行中通常为 `PROCESSING`（底层也支持 `QUEUED`），终态为 `SUCCESS`、`FAILED`、`CANCELED`。回复为文本/Markdown；失败或取消时可能带部分内容，应以状态判断是否成功。
+Returned fields: `requestId`, `conversationId`, `turnId`, `status`, `content`, `error`. While running it is usually `PROCESSING` (the underlying layer also supports `QUEUED`); terminal states are `SUCCESS`, `FAILED`, `CANCELED`. Replies are text/Markdown; failures or cancellations may carry partial content, so judge success by status.
 
-同一工作空间内，同一请求 ID 和相同 prompt 的顺序重试会读取已有结果，不再提交新任务，即使员工随后离线仍可读取。已存在的请求 ID 换用不同 prompt 会报参数错误。不同业务请求使用不同 UUID；并发调用也应各用独立 UUID，不应并发提交同一 ID。需要对失败请求重新执行时，生成新 UUID。
+Within the same workspace, sequential retries with the same request ID and identical prompt read the existing result instead of submitting a new task, and remain readable even if the agent later goes offline. An existing request ID with a different prompt reports a parameter error. Different business requests use different UUIDs; concurrent calls should each use their own UUID and never submit the same ID concurrently. To re-execute a failed request, generate a new UUID.
 
-每次逻辑请求独占一个 `PLATFORM_INTERNAL` 会话，不共享 IM、工单澄清或其他请求的聊天历史。内部调用的身份提示词会附加 API 模式约束，要求直接文字回复，不使用需要用户回答的交互工具。
+Each logical request owns a dedicated `PLATFORM_INTERNAL` conversation and shares no chat history with IM, work item clarification, or other requests. The internal invocation's identity prompt appends API-mode constraints requiring direct text replies without interactive tools that need user answers.
 
-## 可用状态与离线处理
+## Availability and offline handling
 
-`CapabilityStatus` 包含 `agentId`、`status`，`isAvailable()` 仅在 `AVAILABLE` 时为 `true`。
+`CapabilityStatus` contains `agentId` and `status`; `isAvailable()` is `true` only for `AVAILABLE`.
 
-| status | 含义 |
+| status | Meaning |
 | --- | --- |
-| `AVAILABLE` | 员工配置在线，存在有效在线版本和可调度执行器 |
-| `NOT_CONFIGURED` | 当前工作空间没有有效的平台员工 |
-| `AGENT_OFFLINE` | 员工业务状态不是 ONLINE |
-| `VERSION_UNAVAILABLE` | 在线版本缺失、归属不匹配或缺少身份提示词 |
-| `RUNTIME_UNAVAILABLE` | 没有可调度执行器，可能离线、容量已满或处于恢复隔离/冷却期 |
+| `AVAILABLE` | The agent is configured online, with a valid online version and a dispatchable executor |
+| `NOT_CONFIGURED` | The current workspace has no valid platform agent |
+| `AGENT_OFFLINE` | The agent's business status is not ONLINE |
+| `VERSION_UNAVAILABLE` | The online version is missing, ownership mismatches, or the identity prompt is absent |
+| `RUNTIME_UNAVAILABLE` | No dispatchable executor — possibly offline, at capacity, or in recovery isolation/cooldown |
 
-状态查询不创建员工、会话或任务，也不推进执行器轮询游标。`RUNTIME_UNAVAILABLE` 不等价于员工配置下线。
+Status queries create no agent, conversation, or task, and do not advance the executor polling cursor. `RUNTIME_UNAVAILABLE` is not equivalent to the agent being configured offline.
 
-新请求不可用时，`invoke` 抛出 `PlatformIntelligenceService.UnavailableException`，通过 `getCapabilityStatus()` 读取原因，不创建待执行会话。调用方可以展示暂不可用、稍后重试或选择自己的降级逻辑。
+When unavailable for a new request, `invoke` throws `PlatformIntelligenceService.UnavailableException`; read the reason via `getCapabilityStatus()`. No pending conversation is created. Callers may show temporarily-unavailable, retry later, or choose their own fallback logic.
 
-状态是瞬时快照，不预留容量，也不能保证模型供应商健康。状态检查后运行时仍可能掉线；实际提交或后续执行可能失败。底层调度/存储异常继续向调用方传播，不伪装成成功；提交结果不确定时使用原请求 ID 查询或顺序重试。已提交轮次沿用现有恢复机制，业务方应设置自己的等待截止时间；停止轮询不代表取消执行。不要在包裹 `invoke` 的未提交事务中等待回复，实际下发发生在事务提交后。
+Status is an instant snapshot; it reserves no capacity and cannot guarantee model-provider health. The runtime may still drop after a status check; actual submission or subsequent execution may fail. Underlying dispatch/storage exceptions continue to propagate to the caller and are never disguised as success; when the submission outcome is uncertain, query with the original request ID or retry sequentially. Submitted turns reuse the existing recovery mechanism; the business side should set its own wait deadline — stopping polling does not cancel execution. Do not wait for the reply inside an uncommitted transaction wrapping `invoke`; actual delivery happens after the transaction commits.
 
-## HTTP 状态接口
+## HTTP status endpoint
 
 ```http
 GET /api/platform-intelligence/status
 ```
 
-复用项目登录态、当前工作空间上下文和 `READ_ONLY` 工作空间访问权限，返回标准 `Result<CapabilityStatus>` 包装。例如其 `data` 部分为：
+Reuses the project login state, current workspace context, and `READ_ONLY` workspace access permission, returning the standard `Result<CapabilityStatus>` wrapper. For example, its `data` part:
 
 ```json
 {
@@ -96,20 +96,20 @@ GET /api/platform-intelligence/status
 }
 ```
 
-客户端不传 workspaceId。本次仅公开只读状态 HTTP 接口；智能调用与结果查询通过上述 Spring 内部服务供业务模块集成。
+Clients do not pass workspaceId. This round exposes only the read-only status HTTP endpoint; intelligence invocation and result queries are integrated by business modules through the Spring internal service above.
 
-## 实现与验证
+## Implementation and verification
 
-- 服务：`src/main/java/com/aliyun/autowonder/agent/PlatformIntelligenceService.java`
-- 状态接口：`src/main/java/com/aliyun/autowonder/agent/PlatformIntelligenceController.java`
-- 内部会话渠道：`src/main/java/com/aliyun/autowonder/conversation/PlatformIntelligenceChannelSink.java`
-- 复用现有会话表，无新增数据库迁移；结果已由会话服务持久化，内部渠道无需向 IM 发送消息。
+- Service: `src/main/java/com/aliyun/autowonder/agent/PlatformIntelligenceService.java`
+- Status endpoint: `src/main/java/com/aliyun/autowonder/agent/PlatformIntelligenceController.java`
+- Internal conversation channel: `src/main/java/com/aliyun/autowonder/conversation/PlatformIntelligenceChannelSink.java`
+- Reuses existing conversation tables with no new database migration; results are already persisted by the conversation service, and the internal channel needs no IM message delivery.
 
-相关回归测试：
+Related regression tests:
 
 ```bash
 mvn -q -DskipFrontend=true -DskipGitCommitId=true \
   -Dtest=PlatformIntelligenceServiceTest,PlatformIntelligenceControllerTest,AgentConversationServiceTest,ExecutorSelectorTest test
 ```
 
-测试覆盖状态分类、离线拒绝、顺序重试、工作空间和渠道隔离、终态结果读取、内部会话 API 模式和只读调度探测。
+Tests cover status classification, offline rejection, sequential retries, workspace and channel isolation, terminal-state result reads, internal conversation API mode, and read-only dispatch probing.

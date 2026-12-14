@@ -21,7 +21,7 @@ import type { Workitem, WorkitemScheduledPhase } from '@/shared/types/workitem';
 
 type Scope = 'ALL' | 'CREATED';
 
-/** 已触发的工单定时字段已被清空，三个操作都失去意义，因此按钮常驻但置灰并说明原因。 */
+/** Triggered work items have had their scheduled fields cleared, so all three actions are meaningless; the buttons stay visible but are disabled with an explanation. */
 function disabledReason(phase?: WorkitemScheduledPhase | null): string {
   return phase === 'DONE' ? i18n.t('scheduledTask:workitems.doneReason') : i18n.t('scheduledTask:workitems.triggeredReason');
 }
@@ -105,7 +105,7 @@ function ScheduledWorkitemActions({ workitem }: { workitem: Workitem }) {
   );
 }
 
-/** 定时任务页 Tab2：聚合展示设置了定时启动的工单，操作全部复用 /api/workitems/{id}/scheduled-start。 */
+/** Scheduled task page Tab2: aggregates work items configured for scheduled start; all actions reuse /api/workitems/{id}/scheduled-start. */
 export function ScheduledWorkitemsPanel() {
   const { t } = useTranslation('scheduledTask');
   const systemLabel = useSystemLabel();

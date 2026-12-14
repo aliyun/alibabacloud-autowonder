@@ -54,7 +54,7 @@ public class ScheduledTaskNotificationService {
                 .filter(member -> Integer.valueOf(1).equals(member.getStatus()) && "ADMIN".equals(member.getAccessLevel()))
                 .map(member -> member.getUserId()).filter(id -> id != null).forEach(recipients::add);
         NotifyEvent event=new NotifyEvent(); event.setTenantId(run.getWorkspaceId()); event.setType("SCHEDULED_TASK_RUN_"+run.getStatus());
-        event.setTitle("定时任务运行状态更新"); event.setContent(reason == null ? run.getStatus() : reason);
+        event.setTitle("Scheduled task run status updated"); event.setContent(reason == null ? run.getStatus() : reason);
         event.setTitleKey("notification.scheduled_run.updated.title");
         event.setContentKey(reason == null ? statusKey(run.getStatus()) : reasonKey);
         event.setRefType("SCHEDULED_TASK_RUN"); event.setRefId(run.getId()); event.setRecipientIds(List.copyOf(recipients)); notifyService.notify(event);

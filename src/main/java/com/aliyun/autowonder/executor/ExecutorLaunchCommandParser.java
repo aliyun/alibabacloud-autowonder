@@ -27,7 +27,7 @@ final class ExecutorLaunchCommandParser {
         for (String key : List.of("ws-url", "token", "executor-id", "provider", "token-aware-enable")) {
             if (!Objects.equals(flags.get(key), expected.get(key))) {
                 throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.command.identity_changed", null,
-                        "连接地址、Token、执行器 ID、客户端类型和 Token 代理参数不允许通过在线命令修改");
+                        "The connection URL, token, executor ID, client type, and token proxy argument cannot be changed through an online command.");
             }
         }
         for (String key : List.of("memory-mode", "max-tasks", "model", "reasoning-effort", "context-window")) {
@@ -39,7 +39,7 @@ final class ExecutorLaunchCommandParser {
                 || RuntimeVersion.compare(runtimeVersion, runtimeVersion).isEmpty()) throw invalid();
         var result = new UpdateExecutorLaunchConfigRequest();
         result.setVersion(version);
-        // 只在版本被明确修改时固定版本，保存其他参数时保留已有的版本选择方式。
+        // Pin the version only when it was explicitly changed; saving other arguments keeps the existing version selection.
         result.setRuntimeVersion(baselineArgv.get(2).endsWith("@" + runtimeVersion) ? null : runtimeVersion);
         result.setWorkspaceRoot(flags.getOrDefault("workspace-root", ""));
         result.setDaemonName(flags.getOrDefault("name", ""));
@@ -123,6 +123,6 @@ final class ExecutorLaunchCommandParser {
 
     private static BizException invalid() {
         return BizException.keyed(ErrorCode.PARAM_INVALID, "executor.command.invalid", null,
-                "启动命令格式无效，请使用固定版本的 npx connect 命令和受支持的启动参数，不使用其他 Shell 命令");
+                "Invalid startup command. Use npx connect with an exact release version and supported startup arguments, without pipes, redirects, or other shell commands.");
     }
 }

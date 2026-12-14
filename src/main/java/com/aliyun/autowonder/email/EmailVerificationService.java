@@ -13,8 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Date;
 
 /**
- * 注册、个人中心与受限页共用的邮箱验证编排：验证码校验、proof 签发/消费、
- * 受限页的原子完成动作与重新签发会话。
+ * Email verification orchestration shared by registration, the profile page and the restricted page:
+ * code verification, proof issuance/consumption, and the restricted page's atomic completion with session re-issuance.
  */
 @Service
 public class EmailVerificationService {
@@ -49,7 +49,7 @@ public class EmailVerificationService {
         return codeService.send(purpose, target, userId, ip);
     }
 
-    /** 校验验证码并签发绑定用途/用户/目标邮箱的一次性 proof；注册流程不创建账号。 */
+    /** Verifies the code and issues a one-time proof bound to the purpose/user/target email; the registration flow does not create an account. */
     public String verifyForProof(EmailVerificationPurpose purpose, String email, Long userId,
                                  String challengeId, String code) {
         String target = normalizeEmail(email);
@@ -60,18 +60,19 @@ public class EmailVerificationService {
         return tokenService.issueProof(purpose, userId, target);
     }
 
-    /** 注册成功前消费注册 proof；proof 与目标邮箱绑定，不能挪用给其他邮箱。 */
+    /** Consumes the registration proof before registration succeeds; the proof is bound to the target email and cannot be reused for another email. */
     public void consumeRegisterProof(String proof, String email) {
         tokenService.consumeProof(proof, EmailVerificationPurpose.REGISTER, null, email);
     }
 
-    /** 个人资料保存时消费改邮箱 proof。 */
+    /** Consumes the email-change proof when the profile is saved. */
     public void consumeProfileProof(Long userId, String email, String proof) {
         tokenService.consumeProof(proof, EmailVerificationPurpose.PROFILE_EMAIL, userId, email);
     }
 
     /**
-     * 受限页“验证并继续”：原子消费验证码、更新邮箱与验证状态，随后重新核验账号状态并签发正常会话。
+     * Restricted-page "verify and continue": atomically consumes the code, updates the email and verification state,
+     * then re-checks the account state and issues a normal session.
      */
     @Transactional
     public LoginResponse completeRestricted(Long userId, String email, String challengeId, String code) {
@@ -92,13 +93,13 @@ public class EmailVerificationService {
                 throw new BizException(ErrorCode.UNAUTHORIZED);
             }
         } catch (DuplicateKeyException e) {
-            throw BizException.keyed(ErrorCode.CONFLICT, "user.email_in_use", null, "邮箱已被使用");
+            throw BizException.keyed(ErrorCode.CONFLICT, "user.email_in_use", null, "Email is already in use.");
         }
         UserDO updated = userDao.findById(userId);
         if (updated == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
-        // 重新核验停用/待审状态；通过后签发正常会话。
+        // Re-check the disabled/pending-review state; issue a normal session once it passes.
         return sessionIssuanceService.issue(updated);
     }
 

@@ -211,11 +211,12 @@ public class SkillPackageService {
     }
 
     /**
-     * 只读列出技能包内条目清单（隐式目录自动补齐）。实时从对象存储取回整包并流式解析，
-     * 不落盘、不写库、不加缓存，因此本能力上线前上传的存量技能同样可查。
+     * Read-only listing of the entries inside a skill package (implicit directories are filled in automatically).
+     * The whole package is fetched from object storage and parsed as a stream in real time: no disk writes, no database
+     * writes, no caching, so legacy skills uploaded before this capability existed are equally queryable.
      *
-     * 不复用 parse()/parseByType()：那条路径强制要求根 SKILL.md，PLUGIN 与 HOOK 包并不满足。
-     * 这里只复用底层的 zip / tar.gz 迭代与上传侧同一套资源防护。
+     * Does not reuse parse()/parseByType(): that path mandates a root SKILL.md, which PLUGIN and HOOK packages do not satisfy.
+     * Only the low-level zip / tar.gz iteration and the same resource guards as the upload side are reused here.
      */
     public SkillPackageFilesVO listPackageFiles(SkillVO skill) {
         PackageRef ref = packageRef(skill);
@@ -225,24 +226,24 @@ public class SkillPackageService {
         return new SkillPackageFilesVO(files, format(ref.suffix()));
     }
 
-    /** 只读读取包内单个文本文件的完整内容；单次只展开被命中的那个条目，其余条目跳过不解压。 */
+    /** Read-only access to the full content of a single text file in the package; only the matched entry is expanded, all others are skipped without inflating. */
     public SkillPackageFileContentVO readPackageFile(SkillVO skill, String path) {
-        // 先校验路径再回源：非法路径不应触发任何 OSS 读取
+        // Validate the path before fetching from the source: an invalid path must not trigger any OSS read
         String target = normalizeRequestedPath(path);
         PackageRef ref = packageRef(skill);
         byte[] content = ".tar.gz".equals(ref.suffix())
                 ? readTarGzEntry(ref.bytes(), target)
                 : readZipEntry(ref.bytes(), target);
         if (content == null) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_file_missing", new Object[]{target}, "包内不存在该文件: " + target);
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_file_missing", new Object[]{target}, "The package does not contain this file: " + target);
         }
         if (!KIND_TEXT.equals(resolveKind(target, sniffWindow(content)))) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_preview_unsupported", new Object[]{}, "该文件不支持在线预览");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_preview_unsupported", new Object[]{}, "This file does not support online preview");
         }
         return new SkillPackageFileContentVO(target, entryName(target), decodeUtf8(content));
     }
 
-    /** 取回原始技能包字节，供下载端点按原格式（zip / tar.gz）下发。 */
+    /** Fetch the raw skill package bytes so the download endpoint can serve them in the original format (zip / tar.gz). */
     public PackageDownload loadPackage(SkillVO skill) {
         PackageRef ref = packageRef(skill);
         return new PackageDownload(ref.fileName(), format(ref.suffix()), ref.bytes());
@@ -251,7 +252,7 @@ public class SkillPackageService {
     private PackageRef packageRef(SkillVO skill) {
         if (skill == null || !SOURCE_TYPE_OSS_ZIP.equals(skill.getSourceType())
                 || skill.getPackageOssRef() == null || skill.getPackageOssRef().isBlank()) {
-            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_missing", new Object[]{}, "该技能无上传包");
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_missing", new Object[]{}, "This skill has no uploaded package");
         }
         String ossRef = skill.getPackageOssRef().trim();
         byte[] bytes = storage.get(ossRef);
@@ -324,10 +325,10 @@ public class SkillPackageService {
                         head = java.util.Arrays.copyOf(content, (int) Math.min(content.length, SNIFF_LIMIT));
                     }
                 } else if (entry.getSize() > 0) {
-                    // 畸形目录条目声明了 payload：消费掉，否则后续头会错位
+                    // A malformed directory entry declares a payload: consume it, otherwise subsequent headers would be misaligned
                     scan.payload(entry.getSize());
                 }
-                // 名字规范化后为空的条目已消费完 payload，直接丢弃
+                // Entries whose name normalizes to empty have already consumed their payload; drop them
                 if (path.isEmpty()) {
                     continue;
                 }
@@ -365,7 +366,7 @@ public class SkillPackageService {
                     }
                     return content;
                 }
-                // 跳过的条目也要累加解压量：单条目上限之外还需与清单路径同款的全局防线
+                // Skipped entries also count toward the inflated total: besides the per-entry limit, the same global guard as the listing path is needed
                 int read;
                 while ((read = zis.read(buffer)) >= 0) {
                     inflatedSize += read;
@@ -437,7 +438,7 @@ public class SkillPackageService {
         return path;
     }
 
-    /** 路径双闸门第一道：先过与上传校验同款的条目名规则，拒绝 ..、绝对路径与反斜杠。 */
+    /** First of the two path gates: apply the same entry-name rules as upload validation, rejecting .., absolute paths and backslashes. */
     private static String normalizeRequestedPath(String path) {
         validateEntryName(path);
         String normalized = normalizeEntryPath(path);
@@ -469,11 +470,11 @@ public class SkillPackageService {
         if (index < 0) {
             return "";
         }
-        // 点文件（如 .gitignore）没有"主名.扩展名"结构，去掉前导点后整体即标识
+        // Dot files (e.g. .gitignore) have no "base.extension" structure; strip the leading dot and the remainder is the identifier
         return index == 0 ? name.substring(1) : name.substring(index + 1);
     }
 
-    /** 嗅探窗口封顶：分类只读前 SNIFF_LIMIT 字节，避免大文件被整段扫描或分配等长 CharBuffer。 */
+    /** Sniff window cap: classification reads only the first SNIFF_LIMIT bytes, avoiding full scans of large files or equally sized CharBuffer allocations. */
     private static byte[] sniffWindow(byte[] content) {
         if (content.length <= SNIFF_LIMIT) {
             return content;
@@ -501,12 +502,12 @@ public class SkillPackageService {
         CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT);
-        // endOfInput=false：嗅探窗口可能截断多字节字符，末尾不完整序列返回 UNDERFLOW 而非错误。
-        // REPORT 动作下非法序列通过返回值上报，不会抛异常，必须检查 CoderResult。
+        // endOfInput=false: the sniff window may cut a multi-byte character, so a trailing incomplete sequence returns UNDERFLOW instead of an error.
+        // With the REPORT action, malformed sequences are reported via the return value rather than thrown; CoderResult must be checked.
         return !decoder.decode(ByteBuffer.wrap(head), CharBuffer.allocate(head.length + 1), false).isError();
     }
 
-    /** 非法字节由 String 构造器替换为 U+FFFD，满足"不导致接口失败"。 */
+    /** Invalid bytes are replaced with U+FFFD by the String constructor, satisfying "must not fail the API". */
     private static String decodeUtf8(byte[] content) {
         return new String(content, StandardCharsets.UTF_8);
     }
@@ -525,7 +526,7 @@ public class SkillPackageService {
                 return ".zip";
             }
         }
-        // 存量行的 packageFileName 可能缺失或后缀异常，退回魔数探测
+        // Legacy rows may have a missing packageFileName or an unusual suffix; fall back to magic-number detection
         return isGzip(bytes) ? ".tar.gz" : ".zip";
     }
 
@@ -542,11 +543,11 @@ public class SkillPackageService {
     }
 
     private static BizException tooManyEntries() {
-        return BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_entries_limit", new Object[]{MAX_ENTRIES}, "技能包条目数超过上限 " + MAX_ENTRIES);
+        return BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_entries_limit", new Object[]{MAX_ENTRIES}, "The skill package exceeds the limit of " + MAX_ENTRIES);
     }
 
     private static BizException tooLarge() {
-        return BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_size_limit", new Object[]{}, "技能包解压后大小超过上限 100MB");
+        return BizException.keyed(ErrorCode.PARAM_INVALID, "skill.package_size_limit", new Object[]{}, "The unpacked skill package exceeds the 100MB limit");
     }
 
     private SkillVO createFromPackageBytes(String fileName, byte[] bytes, String type, String name, String description,
@@ -637,8 +638,8 @@ public class SkillPackageService {
                 || name == null || name.isBlank()) {
             throw invalid();
         }
-        // PLUGIN 不做包裹目录剥壳：清单位置（如 .claude-plugin/plugin.json）有语义，
-        // 且没有根文件锚点可判定真实外壳，剥壳只会破坏合法布局。
+        // PLUGIN packages are not unwrapped: the manifest location (e.g. .claude-plugin/plugin.json) is semantic,
+        // and there is no root-file anchor to identify a true wrapper, so unwrapping would only break valid layouts.
         String suffix = packageSuffix(fileName);
         int files = ".tar.gz".equals(suffix) ? validateTarGz(bytes) : validateZip(bytes);
         if (files == 0) {
@@ -800,9 +801,10 @@ public class SkillPackageService {
     }
 
     /**
-     * macOS 右键压缩 / zip -r pkg.zip dir/ 会把全部条目包进单一首层目录。
-     * 上传时剥掉该目录重打为规范包再存储：下发校验（TaskPackager）、包内容预览等
-     * 全部下游消费同一形态，无需各自兼容；非包裹形态原样返回。
+     * macOS right-click compress / zip -r pkg.zip dir/ wraps every entry in a single top-level directory.
+     * On upload, strip that directory and repack into a canonical package before storing: dispatch validation
+     * (TaskPackager), package-content preview and all other downstream consumers then see one shape without
+     * individual compatibility handling; non-wrapped archives are returned unchanged.
      */
     private static byte[] normalizeWrappedArchive(String fileName, byte[] bytes) {
         String suffix = packageSuffix(fileName);
@@ -815,8 +817,8 @@ public class SkillPackageService {
         int entries = 0;
         long inflatedSize = 0;
         byte[] buffer = new byte[8192];
-        // Unix 文件权限（external attrs）只存在于中央目录，本地头流式读取拿不到，
-        // 须用 ZipFile 定位读取；非包裹形态在首个条目处原样返回。
+        // Unix file permissions (external attrs) exist only in the central directory and are unavailable when
+        // streaming local headers, so ZipFile must be used for positioned reads; non-wrapped archives are returned unchanged at the first entry.
         try (ZipFile zip = new ZipFile(new SeekableInMemoryByteChannel(bytes))) {
             java.util.Enumeration<ZipArchiveEntry> cursor = zip.getEntries();
             while (cursor.hasMoreElements()) {
@@ -834,7 +836,7 @@ public class SkillPackageService {
                 String stripped = name.substring(segment.length() + 1);
                 boolean unix = entry.getPlatform() == ZipArchiveEntry.PLATFORM_UNIX && entry.getUnixMode() != 0;
                 if (entry.isDirectory()) {
-                    // 显式目录条目（含空目录）保留；wrapper 自身条目（"demo/"）剥壳后为空，跳过。
+                    // Explicit directory entries (including empty directories) are kept; the wrapper's own entry ("demo/") becomes empty after unwrapping and is skipped.
                     if (!stripped.isEmpty()
                             && files.put(stripped, RepackEntry.dir(unix ? entry.getUnixMode() : 0755, unix)) != null) {
                         throw invalid();
@@ -842,9 +844,9 @@ public class SkillPackageService {
                     continue;
                 }
                 ByteArrayOutputStreamWithLimit out = new ByteArrayOutputStreamWithLimit(MAX_PACKAGE_SIZE);
-                // commons-compress ZipFile.getInputStream 读完不校验 CRC（java.util.zip 的
-                // ZipInputStream 会），须自行计算并与中央目录声明值核对，否则损坏内容
-                // 会被重打包并生成新的"正确"校验值。
+                // commons-compress ZipFile.getInputStream does not verify the CRC after reading (java.util.zip's
+                // ZipInputStream does); compute it ourselves and compare against the central-directory value,
+                // otherwise corrupted content would be repacked with a new "correct" checksum.
                 java.util.zip.CRC32 crc = new java.util.zip.CRC32();
                 try (java.io.InputStream in = zip.getInputStream(entry)) {
                     int read;
@@ -857,7 +859,7 @@ public class SkillPackageService {
                         crc.update(buffer, 0, read);
                     }
                 }
-                // 声明 CRC 一律比较：0 也是合法校验值（空文件，或内容恰使 CRC32 为 0 的非空文件）
+                // Always compare the declared CRC: 0 is also a valid checksum (empty files, or non-empty files whose content happens to yield CRC32 = 0)
                 if (entry.getCrc() != crc.getValue()) {
                     throw invalid();
                 }
@@ -919,7 +921,7 @@ public class SkillPackageService {
                     continue;
                 }
                 if (entry.isDirectory()) {
-                    // 显式目录条目（含空目录）保留，目录权限原样传递；仅去掉 wrapper 自身
+                    // Explicit directory entries (including empty directories) are kept with their permissions passed through; only the wrapper itself is removed
                     if (files.put(stripped, RepackEntry.dir(entry.getMode(), true)) != null) {
                         throw invalid();
                     }
@@ -937,8 +939,8 @@ public class SkillPackageService {
         return repackTarGz(files);
     }
     /**
-     * 重打包条目：文件携带内容与原 mode，目录（含空目录）无内容；
-     * unixMode 标记 mode 是否来自 ZIP 的 Unix external attrs，非 Unix ZIP 不写权限位。
+     * Repacked entry: files carry content and the original mode, directories (including empty ones) carry no content;
+     * unixMode marks whether the mode came from the ZIP's Unix external attrs — non-Unix ZIPs get no permission bits written.
      */
     private record RepackEntry(byte[] content, int mode, boolean directory, boolean unixMode) {
         static RepackEntry file(byte[] content, int mode, boolean unixMode) {
@@ -977,7 +979,7 @@ public class SkillPackageService {
         return output.toByteArray();
     }
 
-    /** TarArchiveOutputStream 的 close 会关底层流，这里由方法返回时统一关闭。 */
+    /** TarArchiveOutputStream.close would close the underlying stream; here it is closed uniformly when the method returns. */
     private static final class NonClosingStream extends java.io.FilterOutputStream {
         private NonClosingStream(java.io.OutputStream out) {
             super(out);
@@ -1036,24 +1038,26 @@ public class SkillPackageService {
     }
 
     /**
-     * tar 读取流：三个安全边界都在这里，因为只有这一层能看到物理记录边界。
-     * 1) GZIP 解压总量上限含库内部消费的 PAX/GNU 扩展元数据（防"压缩输入小、
-     *    声明超 100MB"的膨胀）；
-     * 2) 头记录计数（readRecord 只在头读取路径被调用，payload 走 read()）：
-     *    每个物理头记录——含 PAX/GNU 扩展头——都算一个条目，防小体积元数据链
-     *    触发库的深递归 StackOverflow；
-     * 3) PAX x 头的 path/linkpath 记录按原始值校验：库应用 PAX path 时 setName
-     *    会去掉前导斜杠，校验 getName() 看不到原始绝对路径，须截获 payload 检查。
+     * tar read stream: all three safety boundaries live here, because only this layer sees the physical record boundaries.
+     * 1) The GZIP inflated-total limit includes PAX/GNU extension metadata consumed internally by the library
+     *    (guards against "small compressed input, declared over 100MB" expansion);
+     * 2) Header-record counting (readRecord is only called on the header-read path; payloads go through read()):
+     *    every physical header record — including PAX/GNU extension headers — counts as one entry, preventing small
+     *    metadata chains from triggering the library's deep-recursion StackOverflow;
+     * 3) PAX x header path/linkpath records are validated on their raw values: when the library applies a PAX path,
+     *    setName strips leading slashes, so validating getName() cannot see the original absolute path — the payload must be intercepted and checked.
      */
     /**
-     * tar 读取流：三个安全边界都在这层，因为只有它看得到物理记录边界。
-     * 1) GZIP 解压总量上限含库内部消费的扩展元数据（防"压缩输入小、声明超 100MB"的膨胀）；
-     * 2) 头记录计数：readRecord 只在头读取路径被调用（payload 走 read()），每个物理
-     *    头记录——含 PAX/GNU 扩展头——都算一个条目，防小体积元数据链触发库的深递归
-     *    StackOverflow（commons-compress 对连续 PAX 头逐层递归 getNextEntry）；
-     * 3) PAX x 头的 path/linkpath 按原始值校验：库应用 PAX path 时 setName 会去掉
-     *    前导斜杠，校验 getName() 看不到原始绝对路径。这里截获 payload 校验后缓存，
-     *    库再来 read() 时先吐缓存，字节流保持一致。
+     * tar read stream: all three safety boundaries live in this layer, because only it sees the physical record boundaries.
+     * 1) The GZIP inflated-total limit includes extension metadata consumed internally by the library
+     *    (guards against "small compressed input, declared over 100MB" expansion);
+     * 2) Header-record counting: readRecord is only called on the header-read path (payloads go through read());
+     *    every physical header record — including PAX/GNU extension headers — counts as one entry, preventing small
+     *    metadata chains from triggering the library's deep-recursion StackOverflow (commons-compress recurses
+     *    through consecutive PAX headers layer by layer in getNextEntry);
+     * 3) PAX x header path/linkpath are validated on their raw values: when the library applies a PAX path, setName
+     *    strips leading slashes, so validating getName() cannot see the original absolute path. Here the payload is
+     *    intercepted, validated and cached; when the library calls read() again the cache is emitted first, keeping the byte stream consistent.
      */
     private static TarArchiveInputStream tarInputStream(byte[] bytes) throws IOException {
         return new TarArchiveInputStream(new GZIPInputStream(new ByteArrayInputStream(bytes)) {
@@ -1077,18 +1081,18 @@ public class SkillPackageService {
             @Override
             protected byte[] readRecord() throws IOException {
                 byte[] record = super.readRecord();
-                // readRecord 只在头读取路径被调用（payload 走 read()）。两个防护分开：
-                // 1) 全零结束块不是条目，不计——否则 500 上限实际只剩 498；
-                // 2) 扩展元数据头（PAX x/X/g、GNU L/K）计入独立预算，不与逻辑条目
-                //    共享——正常重打包含为长路径生成大量 PAX 头（251 个逻辑文件
-                //    可配 250 个 PAX 头），共享配额会让包"能否读回"取决于布局；
-                //    独立上限防的是小体积元数据链触发库对连续 PAX 头的逐层递归
-                //    （getNextEntry 内部递归消费）造成 StackOverflow。
+                // readRecord is only called on the header-read path (payloads go through read()). Two guards are kept separate:
+                // 1) All-zero end blocks are not entries and are not counted — otherwise the 500 limit would effectively be only 498;
+                // 2) Extension metadata headers (PAX x/X/g, GNU L/K) count against an independent budget, not shared with
+                //    logical entries — a normal repack generates many PAX headers for long paths (251 logical files can
+                //    come with 250 PAX headers); a shared quota would make "can the package be read back" depend on layout;
+                //    the independent limit guards against small metadata chains triggering the library's layer-by-layer
+                //    recursion over consecutive PAX headers (consumed recursively inside getNextEntry) causing StackOverflow.
                 if (isEOFRecord(record)) {
                     return record;
                 }
-                // X（SunOS tar -E 的 LF_PAX_EXTENDED_HEADER_UC）与 x 同被库的
-                // isPaxHeader() 识别并递归消费，漏掉即重新开放深递归路径
+                // X (LF_PAX_EXTENDED_HEADER_UC from SunOS tar -E) is recognized and recursively consumed by the
+                // library's isPaxHeader() just like x; missing it would reopen the deep-recursion path
                 if (record[156] == 'x' || record[156] == 'X' || record[156] == 'g'
                         || record[156] == 'L' || record[156] == 'K') {
                     if (++headerRecords > MAX_ENTRIES) {
@@ -1102,9 +1106,9 @@ public class SkillPackageService {
             public int read(byte[] buffer, int offset, int length) throws IOException {
                 TarArchiveEntry current = getCurrentEntry();
                 if (current != null && (current.isPaxHeader() || current.isGNULongNameEntry())) {
-                    // 库正在读扩展元数据 payload：旁路记录原始字节按原始值校验——
-                    // 库应用 PAX path / GNU LongName 时 setName 会去掉前导斜杠，
-                    // 校验 getName() 看不到原始绝对路径
+                    // The library is reading extension metadata payload: record the raw bytes on the side and validate
+                    // the raw values — when the library applies PAX path / GNU LongName, setName strips leading slashes,
+                    // so validating getName() cannot see the original absolute path
                     if (paxSeen == null) {
                         paxSeen = new java.io.ByteArrayOutputStream();
                     }
@@ -1114,7 +1118,7 @@ public class SkillPackageService {
                         if (paxSeen.size() >= current.getSize()) {
                             byte[] payload = paxSeen.toByteArray();
                             if (current.isGNULongNameEntry()) {
-                                // GNU LongName payload 即名字文本（  结尾）
+                                // GNU LongName payload is the name text ( -terminated)
                                 String longName = new String(payload, StandardCharsets.UTF_8)
                                         .replaceFirst("\0+$", "").replaceFirst("\n+$", "");
                                 validateEntryName(longName);
@@ -1135,7 +1139,7 @@ public class SkillPackageService {
             }
         };
     }
-    /** PAX 扩展头内容为 "%d key=value\n" 记录序列；畸形头按参数不合法拒绝。 */
+    /** PAX extension header content is a sequence of "%d key=value\n" records; malformed headers are rejected as invalid parameters. */
     private static Map<String, String> parsePaxRecords(byte[] content) {
         Map<String, String> records = new HashMap<>();
         int offset = 0;
@@ -1176,18 +1180,19 @@ public class SkillPackageService {
         return records;
     }
     /**
-     * 每个逻辑条目的无条件安全校验：路径还原（PAX path / GNU LongLink / USTAR prefix
-     * 由 commons-compress 处理）+ 路径规则 + 类型白名单。
-     * 只接受普通文件与目录；符号链接、硬链接、FIFO、字符/块设备、sparse 等
-     * "数据不在自身"或不可移植的类型一律拒绝，静默当普通文件重打包会丢失语义。
-     * 必须在目录跳过、根文件匹配或 payload 读取之前对全部条目执行。
+     * Unconditional safety validation for every logical entry: path restoration (PAX path / GNU LongLink / USTAR prefix
+     * handled by commons-compress) + path rules + type whitelist.
+     * Only regular files and directories are accepted; symbolic links, hard links, FIFOs, character/block devices, sparse
+     * files and other "data not contained in itself" or non-portable types are all rejected — silently repacking them as
+     * regular files would lose semantics.
+     * Must run for every entry before directory skipping, root-file matching or payload reading.
      */
     private static String safeTarName(TarArchiveEntry entry) {
-        // TarArchiveEntry.isFile() 是"非目录即文件"的宽容定义（链接/FIFO/设备也算），
-        // 且 getLinkFlag 无公开 getter，白名单须显式排除全部特殊类型
-        // isDirectory()/isFile() 均为宽容判定（尾斜杠即目录、非目录即文件），
-        // 必须先无条件排除特殊类型，再落入文件/目录白名单——
-        // 否则"名称带尾斜杠的符号/硬链接"会借 isDirectory() 绕过全部排除条件
+        // TarArchiveEntry.isFile() uses the lenient "not a directory means file" definition (links/FIFOs/devices also qualify),
+        // and getLinkFlag has no public getter, so the whitelist must explicitly exclude every special type.
+        // isDirectory()/isFile() are both lenient (trailing slash means directory, non-directory means file);
+        // special types must be excluded unconditionally first, then the file/directory whitelist applies —
+        // otherwise "symbolic/hard links whose names end with a slash" would bypass every exclusion via isDirectory()
         boolean unsupported = entry.isSymbolicLink() || entry.isLink() || entry.isFIFO()
                 || entry.isCharacterDevice() || entry.isBlockDevice() || entry.isSparse()
                 || entry.isPaxHeader() || entry.isGlobalPaxHeader();
@@ -1227,7 +1232,7 @@ public class SkillPackageService {
         }
     }
 
-    /** 单次 tar 遍历的计数与解压总量上限上下文。 */
+    /** Counting and inflated-total limit context for a single tar traversal. */
     private static final class TarScan {
         private final TarArchiveInputStream in;
         private int entries;
@@ -1244,8 +1249,8 @@ public class SkillPackageService {
         }
 
         /**
-         * 读 payload 并计解压总量；跳过时同样消费字节以保持流位置。
-         * 声明 size 一律计入总量（跳过的条目同样受 100MB 约束），实际读取到流尾或声明值为止。
+         * Read the payload and count it toward the inflated total; when skipping, bytes are still consumed to keep the stream position.
+         * The declared size always counts toward the total (skipped entries are also bound by the 100MB limit); reading proceeds to end-of-stream or the declared value.
          */
         private byte[] payload(long size) throws IOException {
             if (size < 0 || size > MAX_PACKAGE_SIZE) {
@@ -1396,7 +1401,7 @@ public class SkillPackageService {
     private record HookMetadata(String name, String trigger) {
     }
 
-    /** 读路径的入参解析结果：一次 OSS 拉取，列目录/读文件/下载三处共用，避免重复回源。 */
+    /** Parsed input for the read paths: one OSS fetch shared by listing, file reading and download to avoid repeated source fetches. */
     private record PackageRef(String ossRef, String fileName, String suffix, byte[] bytes) {
     }
 

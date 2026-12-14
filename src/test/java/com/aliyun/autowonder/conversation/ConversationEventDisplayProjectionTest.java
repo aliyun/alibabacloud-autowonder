@@ -90,7 +90,7 @@ class ConversationEventDisplayProjectionTest {
 
     @Test
     void clarificationKeepsItsAuthorisedOriginalContent() {
-        String raw = "{\"content\":\"用户可见原文\"}";
+        String raw = "{\"content\":\"user-visible original text\"}";
         assertEquals(raw, ConversationEventDisplayProjection.project("WORKITEM_CLARIFICATION", "text", raw));
     }
 
@@ -189,7 +189,7 @@ class ConversationEventDisplayProjectionTest {
                 com.aliyun.autowonder.util.RuntimeActionSanitizer.sanitizeFull(null));
     }
 
-    /** QA-B3：投影结果 UTF-8 超过 32MiB → TOO_LARGE，不静默截断。 */
+    /** QA-B3: projected result exceeds 32MiB in UTF-8 → TOO_LARGE, never silently truncated. */
     @Test
     void projectionOverThirtyTwoMebibytesIsRejectedAsTooLarge() {
         String oversized = "x".repeat((int) ConversationEventDisplayBudget.MAX_EVENT_BYTES + 1);

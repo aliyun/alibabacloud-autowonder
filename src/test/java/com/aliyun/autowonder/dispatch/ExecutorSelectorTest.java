@@ -138,7 +138,7 @@ class ExecutorSelectorTest {
     @Test
     void selectorInternalErrorIsPermanentAndTruthful() {
         assertEquals(false, DispatchWaitingReason.SELECTION_INTERNAL_ERROR.retryable());
-        assertEquals("SELECTION_INTERNAL_ERROR: 调度器内部错误，任务未派发",
+        assertEquals("SELECTION_INTERNAL_ERROR: Internal scheduler error; the task was not dispatched",
                 DispatchWaitingReason.SELECTION_INTERNAL_ERROR.error());
     }
 

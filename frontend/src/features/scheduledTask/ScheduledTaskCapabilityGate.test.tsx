@@ -70,7 +70,7 @@ describe('ScheduledTaskCapabilityGate', () => {
     renderGate();
 
     expect(screen.queryByText('scheduled child')).not.toBeInTheDocument();
-    expect(screen.getByText('正在检查功能可用性…')).toBeInTheDocument();
+    expect(screen.getByText('Checking feature availability…')).toBeInTheDocument();
     await waitFor(() => expect(resolveCapability).toBeTypeOf('function'));
     act(() => resolveCapability?.());
     expect(await screen.findByText('scheduled child')).toBeInTheDocument();
@@ -83,11 +83,11 @@ describe('ScheduledTaskCapabilityGate', () => {
   });
 
   it.each([
-    ['LEGACY', 'DATABASE_UPGRADE_REQUIRED', '系统升级准备中'],
-    ['V037_PARTIAL', 'DATABASE_UPGRADE_REQUIRED', '系统升级准备中'],
-    ['V037_READY', 'FEATURE_DISABLED', '功能暂未启用'],
-    ['V037_READY', 'CLUSTER_NOT_READY', '集群升级准备中'],
-    ['INCONSISTENT', 'DATABASE_UPGRADE_REQUIRED', '系统升级准备中'],
+    ['LEGACY', 'DATABASE_UPGRADE_REQUIRED', 'System upgrade in progress'],
+    ['V037_PARTIAL', 'DATABASE_UPGRADE_REQUIRED', 'System upgrade in progress'],
+    ['V037_READY', 'FEATURE_DISABLED', 'Feature is not enabled'],
+    ['V037_READY', 'CLUSTER_NOT_READY', 'Cluster upgrade in progress'],
+    ['INCONSISTENT', 'DATABASE_UPGRADE_REQUIRED', 'System upgrade in progress'],
   ] as const)('blocks %s / %s without exposing database details', async (mode, reason, message) => {
     let scheduledApiCalls = 0;
     server.use(
@@ -103,7 +103,7 @@ describe('ScheduledTaskCapabilityGate', () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.queryByText('scheduled API probe')).not.toBeInTheDocument();
     expect(scheduledApiCalls).toBe(0);
-    expect(screen.queryByText(/schema|column|table|数据库/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/schema|column|table|database/i)).not.toBeInTheDocument();
   });
 
   it('fails closed for a contradictory capability payload', async () => {
@@ -113,7 +113,7 @@ describe('ScheduledTaskCapabilityGate', () => {
 
     renderGate();
 
-    expect(await screen.findByText('功能暂未启用')).toBeInTheDocument();
+    expect(await screen.findByText('Feature is not enabled')).toBeInTheDocument();
     expect(screen.queryByText('scheduled child')).not.toBeInTheDocument();
   });
 
@@ -129,7 +129,7 @@ describe('ScheduledTaskCapabilityGate', () => {
 
     renderGate(<ScheduledApiProbe />);
 
-    expect(await screen.findByText('暂时无法确认功能状态')).toBeInTheDocument();
+    expect(await screen.findByText('Unable to confirm feature availability')).toBeInTheDocument();
     expect(screen.queryByText('scheduled API probe')).not.toBeInTheDocument();
     expect(scheduledApiCalls).toBe(0);
   });
@@ -155,7 +155,7 @@ describe('ScheduledTaskCapabilityGate', () => {
     renderGate(<ScheduledApiProbe />, queryClient);
 
     await waitFor(() => expect(queryClient.getQueryState(scheduledTaskCapabilityQueryKey)?.fetchStatus).toBe('fetching'));
-    expect(screen.getByText('正在检查功能可用性…')).toBeInTheDocument();
+    expect(screen.getByText('Checking feature availability…')).toBeInTheDocument();
     expect(screen.queryByText('scheduled API probe')).not.toBeInTheDocument();
     expect(scheduledApiCalls).toBe(0);
     act(() => resolveCapability?.());
@@ -179,7 +179,7 @@ describe('ScheduledTaskCapabilityGate', () => {
     renderGate(<ScheduledApiProbe />, queryClient);
 
     expect(screen.queryByText('scheduled API probe')).not.toBeInTheDocument();
-    expect(await screen.findByText('暂时无法确认功能状态')).toBeInTheDocument();
+    expect(await screen.findByText('Unable to confirm feature availability')).toBeInTheDocument();
     expect(screen.queryByText('scheduled API probe')).not.toBeInTheDocument();
     expect(scheduledApiCalls).toBe(0);
   });
@@ -193,7 +193,7 @@ it('switches pending, unavailable and request-error displays while keeping child
     return HttpResponse.json({ success: true, code: '0', data: { available: false, mode: 'V037_READY', clusterReady: true, reason: 'FEATURE_DISABLED' } });
   }));
   const { queryClient } = renderGate();
-  expect(screen.getByText('正在检查功能可用性…')).toBeInTheDocument();
+  expect(screen.getByText('Checking feature availability…')).toBeInTheDocument();
   await act(() => i18n.changeLanguage('en-US'));
   expect(screen.getByText('Checking feature availability…')).toBeInTheDocument();
   act(() => release());
@@ -203,7 +203,7 @@ it('switches pending, unavailable and request-error displays while keeping child
   await act(() => queryClient.invalidateQueries({ queryKey: scheduledTaskCapabilityQueryKey }));
   expect(await screen.findByText('Unable to confirm feature availability')).toBeInTheDocument();
   await act(() => i18n.changeLanguage('zh-CN'));
-  expect(screen.getByText('暂时无法确认功能状态')).toBeInTheDocument();
+  expect(screen.getByText('Unable to confirm feature availability')).toBeInTheDocument();
 });
 
 resetAfterEach(async () => { await act(() => i18n.changeLanguage('zh-CN')); });

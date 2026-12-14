@@ -28,8 +28,8 @@ afterEach(async () => { cleanup(); vi.restoreAllMocks(); await i18n.changeLangua
 it('updates the cached hub/list, open confirmation and create validation without changing authored data or pristine fields', async () => {
   renderRoute();
   expect(await screen.findByRole('link', { name: repo.name })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: `删除仓库 ${repo.name}` }));
-  expect(await screen.findByText(`确认删除仓库 ${repo.name}？`)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: `Delete repository ${repo.name}` }));
+  expect(await screen.findByText(`Delete repository ${repo.name}?`)).toBeInTheDocument();
   await act(() => i18n.changeLanguage('en-US'));
   expect(screen.getByRole('heading', { name: 'Repositories' })).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'Relationship graph' })).toBeInTheDocument();
@@ -46,12 +46,12 @@ it('updates the cached hub/list, open confirmation and create validation without
   fireEvent.blur(name);
   expect(await screen.findByText(/Repository name must be a single directory segment/)).toBeInTheDocument();
   await act(() => i18n.changeLanguage('zh-CN'));
-  expect(await screen.findByText(/仓库名称必须为单级目录名/)).toBeInTheDocument();
-  expect(screen.getByLabelText('仓库名称')).toBe(name);
-  expect(screen.getByLabelText('仓库地址')).toBe(url);
+  expect(await screen.findByText(/Repository name must be a single directory segment/)).toBeInTheDocument();
+  expect(screen.getByLabelText('Repository name')).toBe(name);
+  expect(screen.getByLabelText('Repository URL')).toBe(url);
   expect(name).toHaveValue('bad/name');
   expect(url).toHaveValue('');
-  expect(screen.queryByText('请输入仓库地址')).not.toBeInTheDocument();
+  expect(screen.queryByText('Enter a repository URL')).not.toBeInTheDocument();
 });
 
 it('preserves an open routed edit draft and updates displayed errors and delayed save feedback at completion', async () => {
@@ -60,12 +60,12 @@ it('preserves an open routed edit draft and updates displayed errors and delayed
   const success = vi.spyOn(message, 'success').mockImplementation(() => undefined as never);
   server.use(http.put('/api/repos/1', async ({ request }) => { body = await request.json(); await new Promise<void>(resolve => { finish = resolve; }); return response(repo); }));
   renderRoute('/repos/1');
-  fireEvent.click(await screen.findByRole('button', { name: /编辑/ }));
-  const name = screen.getByLabelText('仓库名称');
-  const description = screen.getByLabelText('描述');
+  fireEvent.click(await screen.findByRole('button', { name: /Edit/ }));
+  const name = screen.getByLabelText('Repository name');
+  const description = screen.getByLabelText('Description');
   fireEvent.change(name, { target: { value: '' } });
   fireEvent.blur(name);
-  expect(await screen.findByText('请输入仓库名称')).toBeInTheDocument();
+  expect(await screen.findByText('Enter a repository name')).toBeInTheDocument();
   fireEvent.change(description, { target: { value: '<em>未保存中文</em>' } });
   await act(() => i18n.changeLanguage('en-US'));
   expect(await screen.findByText('Enter a repository name')).toBeInTheDocument();
@@ -78,16 +78,16 @@ it('preserves an open routed edit draft and updates displayed errors and delayed
   await waitFor(() => expect(finish).toBeTypeOf('function'));
   await act(() => i18n.changeLanguage('zh-CN'));
   await act(async () => finish());
-  await waitFor(() => expect(success).toHaveBeenCalledWith('仓库信息已保存'));
+  await waitFor(() => expect(success).toHaveBeenCalledWith('Repository information saved'));
   expect(body).toEqual({ name: '中文仓库', url: repo.url, defaultBranch: repo.defaultBranch, description: '<em>未保存中文</em>' });
 });
 
 it('updates relation option labels and retains unknown codes and authored descriptions as literal text', async () => {
   server.use(http.get('/api/repos/relations', () => response([{ id: 8, fromRepoId: 1, toRepoId: 2, relationType: 'constructor', description: '<img>中文关系', aiSessionId: null, gmtCreate: repo.gmtCreate }, { id: 9, fromRepoId: 1, toRepoId: 2, relationType: 'CLIENT_SERVER', description: null, aiSessionId: null, gmtCreate: repo.gmtCreate }])));
   renderRoute('/repos/1');
-  fireEvent.click(await screen.findByRole('tab', { name: '关系' }));
-  expect(await screen.findByText('客户端-服务端')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /新增关系/ }));
+  fireEvent.click(await screen.findByRole('tab', { name: 'Relationships' }));
+  expect(await screen.findByText('Client–server')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /New relationship/ }));
   await act(() => i18n.changeLanguage('en-US'));
   expect(screen.getByText('constructor')).toBeInTheDocument();
   expect(screen.getByText('<img>中文关系')).toBeInTheDocument();
@@ -112,10 +112,10 @@ it.each([
     return rawError === null ? response(repo) : HttpResponse.json({ success: false, code: '10000', message: rawError, traceId: null, data: null });
   }));
   renderRoute();
-  fireEvent.click(await screen.findByRole('button', { name: '新建仓库' }));
-  fireEvent.change(screen.getByLabelText('仓库名称'), { target: { value: '中文仓库' } });
-  fireEvent.change(screen.getByLabelText('仓库地址'), { target: { value: 'git@example.com:group/repo.git' } });
-  fireEvent.click(screen.getByRole('button', { name: '创 建' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'New repository' }));
+  fireEvent.change(screen.getByLabelText('Repository name'), { target: { value: '中文仓库' } });
+  fireEvent.change(screen.getByLabelText('Repository URL'), { target: { value: 'git@example.com:group/repo.git' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Create' }));
   await waitFor(() => expect(finish).toBeTypeOf('function'));
   await act(() => i18n.changeLanguage('en-US'));
   await act(async () => finish());
@@ -133,8 +133,8 @@ it('uses completion locale for a confirmed delayed deletion and preserves the re
     return response(null);
   }));
   renderRoute();
-  fireEvent.click(await screen.findByRole('button', { name: `删除仓库 ${repo.name}` }));
-  fireEvent.click(screen.getByRole('button', { name: '删 除' }));
+  fireEvent.click(await screen.findByRole('button', { name: `Delete repository ${repo.name}` }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(finish).toBeTypeOf('function'));
   await act(() => i18n.changeLanguage('en-US'));
   await act(async () => finish());
@@ -146,11 +146,11 @@ it('localizes the public clear controls while preserving draft identity and expl
   let body: unknown;
   server.use(http.put('/api/repos/1', async ({ request }) => { body = await request.json(); return response(repo); }));
   renderRoute('/repos/1');
-  fireEvent.click(await screen.findByRole('button', { name: '编辑' }));
-  const branch = screen.getByLabelText('默认分支');
-  const description = screen.getByLabelText('描述');
-  expect(screen.getByRole('button', { name: '清除默认分支' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: '清除描述' })).toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+  const branch = screen.getByLabelText('Default branch');
+  const description = screen.getByLabelText('Description');
+  expect(screen.getByRole('button', { name: 'Clear default branch' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Clear description' })).toBeInTheDocument();
   await act(() => i18n.changeLanguage('en-US'));
   expect(screen.getByLabelText('Default branch')).toBe(branch);
   expect(screen.getByLabelText('Description')).toBe(description);

@@ -1,87 +1,87 @@
-# 报告示例(基于实测)
+# Example Report (based on measured data)
 
-以下是一个完整的诊断报告示例,基于 AutoWonder 自身的三轮实测数据。
+Below is a complete diagnosis report example, based on three rounds of measured data from AutoWonder itself.
 
 ---
 
-## 概览
-- 全链路耗时: 66m31s
-- 三分法: WAIT 27.1% / STREAM 48.5% / TOOL 24.4%
-- 发现问题: 12 个(平台 5 / SDLC 4 / Agent 3 / 环境 0)
-- 预期可回收: ~20 分钟(保守)
+## Overview
+- Full-chain duration: 66m31s
+- Three-way partition: WAIT 27.1% / STREAM 48.5% / TOOL 24.4%
+- Issues found: 12 (platform 5 / SDLC 4 / Agent 3 / environment 0)
+- Expected recoverable: ~20 minutes (conservative)
 
-## 逐步骤分区
+## Per-Step Partition
 
-| step | 墙钟 | WAIT | STREAM | TOOL | 往返 | 问题 |
+| step | Wall clock | WAIT | STREAM | TOOL | Round trips | Issues |
 |---|---|---|---|---|---|---|
-| 400164 需求分析 | 10m12.8s | 64.7% | 18.0% | 17.3% | 31 | B1-3 子代理白派 |
-| 400165 编码实现 | 17m18.3s | 18.3% | 61.2% | 20.5% | 55 | B1-1 浏览器验收无预算 |
-| 400166 自测交付 | 6m35.4s | 15.3% | 46.1% | 38.7% | 20 | P1 重做证据(平台已修) |
-| 400170 CR评审 | 2m53.0s | 15.6% | 81.0% | 3.4% | 8 | N8 重跑测试 |
-| 400175 条件部署 | 1m26.5s | 14.4% | 83.0% | 2.6% | 5 | B2-1 反事实禁令 |
+| 400164 requirement analysis | 10m12.8s | 64.7% | 18.0% | 17.3% | 31 | B1-3 wasted subagent dispatch |
+| 400165 coding implementation | 17m18.3s | 18.3% | 61.2% | 20.5% | 55 | B1-1 browser acceptance without budget |
+| 400166 self-test delivery | 6m35.4s | 15.3% | 46.1% | 38.7% | 20 | P1 redoing evidence (platform fixed) |
+| 400170 CR review | 2m53.0s | 15.6% | 81.0% | 3.4% | 8 | N8 rerunning tests |
+| 400175 conditional deployment | 1m26.5s | 14.4% | 83.0% | 2.6% | 5 | B2-1 counterfactual prohibition |
 
-## 问题详情(示例 3 条)
+## Issue Details (3 examples)
 
-### [SDLC] B1-3: 子代理白派 + 并发争抢
-- **步骤:** 400164「需求分析与评论」
-- **证据:** 18:27:25 派出 Explore 子代理(6m00.1s);主线立刻做同样的 Read/Grep 25 次;
-  子代理返回后主线只说"Great report"然后建分支。WAIT 中位从 3.43s 抬到 9.72s(同步骤内)。
-- **影响:** 子代理耗时 + 并发争抢 ≈ 4m50s 纯浪费
-- **建议:**
-  - Agent.md Scale 加: "不派子代理做调研;若需搜索用 Grep/Glob 即可,禁止 Agent 工具"
-  - SDLC instructionMd 末尾加: "【预算约束】不派子代理;只读与本次改动直接相关的文件"
-- **预期信号:** 重跑后 400164 不出现 `tool=Agent` 事件
+### [SDLC] B1-3: Wasted subagent dispatch + concurrency contention
+- **Step:** 400164 "Requirement analysis and comment"
+- **Evidence:** at 18:27:25 dispatched an Explore subagent (6m00.1s); the main line immediately did the same Read/Grep 25 times;
+  after the subagent returned, the main line only said "Great report" and then created the branch. WAIT median rose from 3.43s to 9.72s (within the same step).
+- **Impact:** subagent duration + concurrency contention ≈ 4m50s of pure waste
+- **Recommendation:**
+  - Add to Agent.md Scale: "do not spawn subagents for research; if search is needed, Grep/Glob suffices; the Agent tool is forbidden"
+  - Add at the end of SDLC instructionMd: "【Budget Constraint】do not spawn subagents; only read files directly related to this change"
+- **Expected signal:** after the rerun, 400164 shows no `tool=Agent` event
 
-### [SDLC] B2-1: 反事实禁令
-- **步骤:** 400175「条件部署」
-- **证据:** 指令含「不能直接判断缺少部署能力」;agent 做了 24 个探测动作(which/npm view/
-  npm search × 8 条路径),最终自己写了一份能力缺失记忆。基线 6 动作 → 验证轮 24 动作。
-- **影响:** +1m59.1s
-- **建议:**
-  - 删除「未查询到已有变更时应继续创建,不能直接判断缺少部署能力」
-  - 改为: "查看平台 Available Capabilities 清单:若 aone-mix 可用则使用;不在清单中则直接
-    记录'部署能力暂不可用',不要探测不要安装"
-- **预期信号:** 400175 动作数 ≤ 3
+### [SDLC] B2-1: Counterfactual prohibition
+- **Step:** 400175 "Conditional deployment"
+- **Evidence:** the instruction contains "cannot directly conclude that deployment capability is missing"; the agent performed 24 probing actions (which/npm view/
+  npm search × 8 paths) and finally wrote a capability-missing memory itself. Baseline 6 actions → verification round 24 actions.
+- **Impact:** +1m59.1s
+- **Recommendation:**
+  - Remove "when no existing change is found, continue creating; cannot directly conclude that deployment capability is missing"
+  - Change to: "check the platform's Available Capabilities list: use aone-mix if available; if not in the list, directly
+    record 'deployment capability temporarily unavailable'; do not probe and do not install"
+- **Expected signal:** 400175 action count ≤ 3
 
-## 优化后预期
+## Post-Optimization Expectations
 
-| 步骤 | 当前 | 预期 | 回收 |
+| Step | Current | Expected | Recovered |
 |---|---|---|---|
 | 400164 | 10m12.8s | ~2-3m | −7m |
 | 400165 | 17m18.3s | ~6-8m | −10m |
 | 400175 | 1m26.5s→3m25.6s | <1m | −2m |
-| 全链路 | 66m31s | ~29m | −37m(−56%) |
+| Full chain | 66m31s | ~29m | −37m (−56%) |
 
 ---
 
-## 验证方案模板
+## Verification Plan Template
 
 ```markdown
-# 验证方案
+# Verification Plan
 
-## 重跑条件
-- 同一 SDLC / 同一数字人小队 / 同类型工单
-- 执行器版本 ≥ X
-- 三个 SDLC 均已 enable
+## Rerun conditions
+- Same SDLC / same agent squad / same type of work item
+- Executor version ≥ X
+- All three SDLCs enabled
 
-## 必须观测到的信号(有一个不过就不算成功)
+## Signals that must be observed (if any one fails, it is not a success)
 
-1. □ 400164 无 `tool=Agent` 事件(不派子代理)
-2. □ 400165/400166 无 `npx playwright install` / `npm install playwright`
-3. □ CR 400170 无 `vitest`/`mvn test`/`go test` 命令
-4. □ QA 400175 动作数 ≤ 5(读清单→判断→记录→写证据→完成)
-5. □ 所有 `artifact.sealed` 事件出现(10/10)
-6. □ 所有 `evidenceRefs` 格式正确(无 None / 无错误字段名)
-7. □ 硬模板步骤的评论字段完整(10/10)
+1. □ 400164 has no `tool=Agent` event (no subagent spawned)
+2. □ 400165/400166 has no `npx playwright install` / `npm install playwright`
+3. □ CR 400170 has no `vitest`/`mvn test`/`go test` commands
+4. □ QA 400175 action count ≤ 5 (read list → judge → record → write evidence → complete)
+5. □ All `artifact.sealed` events appear (10/10)
+6. □ All `evidenceRefs` formats correct (no None / no wrong field names)
+7. □ Hard-template steps' comment fields complete (10/10)
 
-## 不必关注的(噪声)
-- 总墙钟的绝对值(受模型行为波动影响)
-- WAIT 段的变化(token 不可归因)
-- 个别步骤 ±30s 的波动
+## What not to focus on (noise)
+- The absolute value of total wall clock (affected by model behavior variance)
+- Changes in WAIT segments (tokens unattributable)
+- ±30s fluctuations in individual steps
 
-## 对比方法
-如果有基线数据:
-- 逐步骤三分法对比
-- 行为信号的出现/消失对比
-- tool_use 数量对比(但不作为唯一判据)
+## Comparison method
+If baseline data exists:
+- Per-step three-way partition comparison
+- Comparison of behavior signals appearing/disappearing
+- tool_use count comparison (but not as the sole criterion)
 ```

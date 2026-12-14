@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 外部身份到 AutoWonder 账号的绑定：唯一键为 (provider_id, issuer, subject)。 */
+/** Binding from an external identity to an AutoWonder account: the unique key is (provider_id, issuer, subject). */
 @Getter
 @Setter
 public class FederatedIdentityDO {

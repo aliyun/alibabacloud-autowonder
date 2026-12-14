@@ -11,14 +11,14 @@ beforeEach(() => { vi.restoreAllMocks(); });
 afterEach(async () => { await i18n.changeLanguage('zh-CN'); });
 
 it.each([
-  ['template create', 'post', '', hooks.useCreateTemplate, { workType: 'REQ', name: '<b>模板</b>' }, { workType: 'REQ', name: '<b>模板</b>' }, 'Template created', ['status-templates', 'REQ']],
+  ['template create', 'post', '', hooks.useCreateTemplate, { workType: 'REQ', name: '<b>Template</b>' }, { workType: 'REQ', name: '<b>Template</b>' }, 'Template created', ['status-templates', 'REQ']],
   ['template update', 'put', '/9', hooks.useUpdateTemplate, { id: 9, data: { isDefault: true } }, { isDefault: true }, 'Saved', ['status-templates', 'REQ']],
   ['template delete', 'delete', '/9', hooks.useDeleteTemplate, 9, undefined, 'Deleted', ['status-templates', 'REQ']],
-  ['node create', 'post', '/9/nodes', hooks.useCreateNode, { code: 'constructor', name: '<i>节点</i>', category: 'IN_PROGRESS', sort: 3 }, { code: 'constructor', name: '<i>节点</i>', category: 'IN_PROGRESS', sort: 3 }, 'Node added', ['status-template-detail', 9]],
-  ['node update', 'put', '/9/nodes/11', hooks.useUpdateNode, { nodeId: 11, data: { name: '自定义' } }, { name: '自定义' }, 'Saved', ['status-template-detail', 9]],
+  ['node create', 'post', '/9/nodes', hooks.useCreateNode, { code: 'constructor', name: '<i>Node</i>', category: 'IN_PROGRESS', sort: 3 }, { code: 'constructor', name: '<i>Node</i>', category: 'IN_PROGRESS', sort: 3 }, 'Node added', ['status-template-detail', 9]],
+  ['node update', 'put', '/9/nodes/11', hooks.useUpdateNode, { nodeId: 11, data: { name: 'Custom' } }, { name: 'Custom' }, 'Saved', ['status-template-detail', 9]],
   ['node delete', 'delete', '/9/nodes/11', hooks.useDeleteNode, 11, undefined, 'Node deleted', ['status-template-detail', 9]],
-  ['transition create', 'post', '/9/transitions', hooks.useCreateTransition, { fromNodeId: 11, toNodeId: 12, name: '流转' }, { fromNodeId: 11, toNodeId: 12, name: '流转' }, 'Transition added', ['status-template-detail', 9]],
-  ['transition update', 'put', '/9/transitions/8', hooks.useUpdateTransition, { tid: 8, data: { fromNodeId: 11, toNodeId: 12, name: '流转' } }, { fromNodeId: 11, toNodeId: 12, name: '流转' }, 'Saved', ['status-template-detail', 9]],
+  ['transition create', 'post', '/9/transitions', hooks.useCreateTransition, { fromNodeId: 11, toNodeId: 12, name: 'Transition' }, { fromNodeId: 11, toNodeId: 12, name: 'Transition' }, 'Transition added', ['status-template-detail', 9]],
+  ['transition update', 'put', '/9/transitions/8', hooks.useUpdateTransition, { tid: 8, data: { fromNodeId: 11, toNodeId: 12, name: 'Transition' } }, { fromNodeId: 11, toNodeId: 12, name: 'Transition' }, 'Saved', ['status-template-detail', 9]],
   ['transition delete', 'delete', '/9/transitions/8', hooks.useDeleteTransition, 8, undefined, 'Transition deleted', ['status-template-detail', 9]],
 ] as const)('%s resolves completion copy in the new locale with unchanged payload/cache keys', async (_name, method, path, useMutation, input, expectedBody, completion, queryKey) => {
   let release!: () => void;

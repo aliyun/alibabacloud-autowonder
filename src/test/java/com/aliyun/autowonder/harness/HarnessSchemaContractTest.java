@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 新表必须满足仓库 canonical schema 契约：自增内存表从 10000 起，且登记租户表清单。 */
+/** New tables must satisfy the repository's canonical schema contract: auto-increment in-memory tables start at 10000, and tenant tables are registered in the table list. */
 class HarnessSchemaContractTest {
 
     private static final List<String> TABLES = List.of("workspace_onboarding",

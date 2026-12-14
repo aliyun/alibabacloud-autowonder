@@ -81,10 +81,10 @@ public class ExecutorService {
         if (req.getName() == null || req.getName().isBlank()) {
             throw new BizException(ErrorCode.EXECUTOR_NAME_REQUIRED);
         }
-        // REST 与 MCP 入口共用同一类型闸门并统一大小写：落库前拒绝空/非法类型，历史空值只存在于存量数据。
+        // REST and MCP entries share the same client-kind gate and case normalization: reject blank/invalid kinds before persisting; legacy blank values exist only in existing data.
         req.setClientKind(ExecutorLaunchOptionsService.requireCreatableClientKind(
                 req.getClientKind(), ErrorCode.EXECUTOR_CLIENT_KIND_INVALID));
-        // 先校验启动配置再落库：非法取值不能留下一个已创建的执行器和一个已签发的 Token。
+        // Validate the startup config before persisting: invalid values must not leave behind a created executor and an issued token.
         ExecutorLaunchConfigService.LaunchConfig launchConfig = launchConfigService.resolveForCreate(tenantId, req);
 
         ExecutorDO e = new ExecutorDO();
@@ -132,14 +132,15 @@ public class ExecutorService {
 
     public void recordLastConnectInfo(long executorId, long tenantId, String ip, String hostname) {
         String cleanIp = ip == null || ip.isBlank() ? null : ip.trim();
-        // 每次成功接入都以本次值整体覆盖（含 null）：不早退——两个字段都缺失时也必须清掉
-        // 上一次连接留下的机器标识，否则列表会把旧 hostname 拼到新连接的机器上。
+        // Every successful connect overwrites wholesale with this connection's values (including null): no early return —
+        // even when both fields are missing we must clear the machine identity left by the previous connection,
+        // otherwise the list would pair the old hostname with the newly connected machine.
         executorDao.updateLastConnectInfo(executorId, tenantId, cleanIp, sanitizeHostname(hostname), null);
     }
 
     private static final int MAX_HOSTNAME_LENGTH = 128;
 
-    /** 主机名是客户端自报值：去空白与控制字符（防日志伪造），截断到列宽，空结果按未上报处理。 */
+    /** The hostname is a client self-reported value: strip whitespace and control characters (prevent log forgery), truncate to the column width, and treat an empty result as not reported. */
     public static String sanitizeHostname(String hostname) {
         if (hostname == null) {
             return null;
@@ -317,7 +318,7 @@ public class ExecutorService {
             vo.setTargetVersion(target);
             vo.setUpgradeSupported(updateService.supportsUpgrade(features));
             // One comparison feeds both flags: an empty result means the versions could not be read, which
-            // is not 无需升级 — updateOne only rejects when the comparison succeeded and came out >= 0.
+            // is not "no update needed" — updateOne only rejects when the comparison succeeded and came out >= 0.
             OptionalInt comparison = RuntimeVersion.compare(vo.getVersion(), target);
             vo.setVersionComparable(comparison.isPresent());
             vo.setUpgradeAvailable(comparison.isPresent() && comparison.getAsInt() < 0);

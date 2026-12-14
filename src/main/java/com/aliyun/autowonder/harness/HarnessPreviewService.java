@@ -22,8 +22,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 模板初始化预检：校验模板、客户端与角色引用，按实时模型目录冻结执行器配置，
- * 然后写入 30 分钟有效的快照。目录缺失或模型族无法解析时不生成快照，也不猜测版本。
+ * Template initialization preview: validates the template, client and role references, freezes executor
+ * configurations against the live model catalog, then writes a snapshot valid for 30 minutes.
+ * No snapshot is generated and no version is guessed when the catalog is missing or a model family cannot be resolved.
  */
 @Service
 public class HarnessPreviewService {
@@ -75,13 +76,13 @@ public class HarnessPreviewService {
             HarnessModelFamily family = catalog.modelFamily(familyName);
             if (family == null) {
                 conflicts.add(conflict("MODEL_FAMILY_UNKNOWN", agent.roleCode(), familyName,
-                        "发布清单未声明模型族 " + familyName));
+                        "The release manifest does not declare model family " + familyName));
                 continue;
             }
             Map<String, Object> override = overrideFor(overrides, agent.roleCode());
             if (liveCatalog == null) {
                 conflicts.add(conflict("MODEL_CATALOG_UNAVAILABLE", agent.roleCode(), familyName,
-                        "当前空间尚无实时模型目录"));
+                        "This workspace has no live model catalog yet"));
                 continue;
             }
             ProviderModelCatalogItemVO selected = null;
@@ -92,14 +93,14 @@ public class HarnessPreviewService {
                 source = "MODEL_OVERRIDE";
                 if (selected == null) {
                     conflicts.add(conflict("MODEL_OVERRIDE_UNAVAILABLE", agent.roleCode(), familyName,
-                            "覆盖模型 " + modelId + " 不在实时目录中"));
+                            "Override model " + modelId + " is not in the live catalog"));
                     continue;
                 }
             } else {
                 selected = newestMatch(liveCatalog, family);
                 if (selected == null) {
                     conflicts.add(conflict("MODEL_UNAVAILABLE", agent.roleCode(), familyName,
-                            "实时目录中没有 " + familyName + " 的可用版本"));
+                            "The live catalog has no available version of " + familyName));
                     continue;
                 }
             }
@@ -174,7 +175,7 @@ public class HarnessPreviewService {
         return result;
     }
 
-    /** 完整实例化值进入冻结快照；旧快照不带该字段时保留原兼容路径。 */
+    /** Fully instantiated values go into the frozen snapshot; old snapshots without this field keep the original compatibility path. */
     static Map<String, String> variableValues(HarnessTemplate template, Object raw) {
         if (raw == null) {
             return null;
@@ -194,7 +195,7 @@ public class HarnessPreviewService {
     }
 
     /**
-     * 校验快照归属、摘要与有效期。已消费的快照不能重放；恢复使用原批次而不是再次消费。
+     * Validates snapshot ownership, digest and validity. A consumed snapshot cannot be replayed; recovery uses the original batch instead of consuming again.
      */
     public HarnessSnapshotDO requireSnapshot(long workspaceId, long snapshotId, String contentHash, String type) {
         HarnessSnapshotDO snapshot = dao.findSnapshot(snapshotId, workspaceId);
@@ -204,11 +205,11 @@ public class HarnessPreviewService {
         if (contentHash != null && !contentHash.isBlank()
                 && !sha256Equals(contentHash, snapshot.getContentSha256())) {
             throw BizException.keyed(ErrorCode.HARNESS_SNAPSHOT_EXPIRED, "harness.snapshot.hash_mismatch",
-                    null, "快照摘要不匹配");
+                    null, "The snapshot digest does not match");
         }
         if (snapshot.getConsumedAt() != null || snapshot.getExpiresAt().before(new Date())) {
             throw BizException.keyed(ErrorCode.HARNESS_SNAPSHOT_EXPIRED, "harness.snapshot.consumed",
-                    null, "快照已过期或已使用");
+                    null, "The snapshot expired or was already used");
         }
         return snapshot;
     }
@@ -217,7 +218,7 @@ public class HarnessPreviewService {
         int rows = dao.consumeSnapshot(snapshot.getId(), snapshot.getTenantId(), snapshot.getContentSha256());
         if (rows == 0) {
             throw BizException.keyed(ErrorCode.HARNESS_SNAPSHOT_EXPIRED, "harness.snapshot.consumed",
-                    null, "快照已过期或已使用");
+                    null, "The snapshot expired or was already used");
         }
         snapshot.setConsumedAt(new Date());
         return snapshot;
@@ -248,7 +249,7 @@ public class HarnessPreviewService {
     }
 
     /**
-     * 「最新」由模型标签/ID 中的版本号决定，而不是实时目录返回顺序；版本相同再按 ID 稳定排序。
+     * "Newest" is determined by the version number in the model label/ID, not by the live catalog's return order; equal versions are then stably sorted by ID.
      */
     private ProviderModelCatalogItemVO newestMatch(ProviderModelCatalogVO liveCatalog, HarnessModelFamily family) {
         if (liveCatalog.getModels() == null) {
@@ -268,7 +269,7 @@ public class HarnessPreviewService {
         return label == null || label.isBlank() ? String.valueOf(model.getId()) : label;
     }
 
-    /** 逐段比较文本中的数字段，缺失段按 0 处理；非数字部分按字典序兜底。 */
+    /** Compares numeric segments of the text one by one, treating missing segments as 0; non-numeric parts fall back to lexicographic order. */
     static int compareVersions(String left, String right) {
         String[] leftParts = segments(left);
         String[] rightParts = segments(right);

@@ -15,7 +15,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/insights/stage-duration")
-@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "查看阶段耗时", actionKey = "access.action.view_stage_duration")
+@RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_ONLY, action = "View stage durations.", actionKey = "access.action.view_stage_duration")
 public class StageDurationController {
     private final StageDurationService service;
 
@@ -105,7 +105,7 @@ public class StageDurationController {
     }
 
     @PostMapping("/recover-snapshots")
-    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "恢复历史流程快照", actionKey = "access.action.recover_sdlc_snapshots")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "recover historical workflow snapshots", actionKey = "access.action.recover_sdlc_snapshots")
     public Result<StageDurationVO.Recovery> recover(@RequestParam("start_date") String startDate,
             @RequestParam("end_date") String endDate,
             @RequestParam(value = "squad_id", required = false) Long squadId,

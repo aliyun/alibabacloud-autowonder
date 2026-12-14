@@ -46,9 +46,9 @@ class StatusTemplateSeederTest {
     @Test
     void seeds_nodes_and_transitions() {
         seeder.seed(100L, 7L);
-        // REQ 5 + TASK 3 + BUG 4 = 12 个节点
+        // REQ 5 + TASK 3 + BUG 4 = 12 nodes
         verify(nodeDao, times(12)).insert(any(StatusNodeDO.class));
-        // REQ 6(线性3+取消3) + TASK 2 + BUG 3 = 11 条流转
+        // REQ 6 (3 linear + 3 cancel) + TASK 2 + BUG 3 = 11 transitions
         verify(transitionDao, times(11)).insert(any(StatusTransitionDO.class));
     }
 

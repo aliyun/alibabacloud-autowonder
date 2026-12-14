@@ -21,7 +21,7 @@ describe('useAddComment cache invalidation', () => {
     const { result } = renderHook(() => useAddComment(), { wrapper });
     await result.current.mutateAsync({
       workitemId: '42',
-      contentMd: '@测试工程师 从第二步开始',
+      contentMd: '@QA engineer start from the second step',
       targetAgentIds: [7],
     });
 

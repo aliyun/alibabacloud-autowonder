@@ -32,11 +32,11 @@ function renderPanel() {
   );
 }
 
-/** 会话自动选中且详情加载完毕前，输入框禁用、上传会静默丢弃，先等面板就绪。 */
+/** Until a conversation is auto-selected and its details finish loading, the input is disabled and uploads are silently dropped; wait for the panel to be ready first. */
 async function waitForPanelReady() {
   const composer = await screen.findByTestId('clarification-composer-input');
   await waitFor(() => {
-    expect(screen.getByTestId('clarification-conversation-select')).toHaveTextContent('会话 #1');
+    expect(screen.getByTestId('clarification-conversation-select')).toHaveTextContent('Conversation #1');
     expect(composer).toHaveAttribute('data-disabled', 'false');
   });
 }
@@ -47,7 +47,7 @@ function mockSquads() {
       HttpResponse.json({
         success: true, code: '0', message: '', traceId: null,
         data: {
-          list: [{ id: 9, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }],
+          list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }],
           total: 1, pageNum: 1, pageSize: 100,
         },
       }),
@@ -59,7 +59,7 @@ function mockSquads() {
       }),
     ),
   );
-  // 只 mock 了小队、没有会话列表的用例同样要能解析「最近一次会话」。
+  // Cases that only mock squads without a conversation list must still resolve the "most recent conversation".
   mockLatestClarificationConversation();
 }
 function conversation(overrides: Record<string, unknown> = {}) {
@@ -86,7 +86,7 @@ function mockConversation(conversationData: ReturnType<typeof conversation>,
       HttpResponse.json({ success: true, code: '0', message: '', traceId: null, data: [] }),
     ),
   );
-  // 进入面板会先解析「最近一次会话」：默认无记录，既有用例走本地预填链路。
+  // Entering the panel first resolves the "most recent conversation": with no record by default, existing cases go through the local prefill path.
   mockLatestClarificationConversation();
 }
 
@@ -145,7 +145,7 @@ describe('WorkitemClarificationPanel attachments', () => {
   });
 
   afterEach(() => {
-    // 先卸载：卸载会释放 object URL，必须赶在还原/删除 URL 方法之前执行。
+    // Unmount first: unmounting releases the object URL, which must happen before the URL methods are restored/deleted.
     cleanup();
     vi.restoreAllMocks();
     globalThis.fetch = originalFetch;
@@ -185,7 +185,7 @@ describe('WorkitemClarificationPanel attachments', () => {
     );
     const view = renderPanel();
     await waitForPanelReady();
-    // 预填草稿会随消息一起提交，本用例要验证「仅附件」消息先清空输入。
+    // The prefilled draft is submitted with the message; this case verifies that an "attachments-only" message clears the input first.
     await typeComposer('');
 
     selectFiles(view.container, [new File(['png'], 'shot.png', { type: 'image/png' })]);
@@ -193,7 +193,7 @@ describe('WorkitemClarificationPanel attachments', () => {
     expect(await screen.findByTestId('clarification-pending-attachments')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'shot.png' })).toHaveAttribute('src', 'blob:shot.png');
     await waitFor(() => expect(uploadCalls).toBe(1));
-    const sendButton = await screen.findByRole('button', { name: '发送消息' });
+    const sendButton = await screen.findByRole('button', { name: 'Send message' });
     await waitFor(() => expect(sendButton).toBeEnabled());
 
     fireEvent.click(sendButton);
@@ -218,7 +218,7 @@ describe('WorkitemClarificationPanel attachments', () => {
           keys.push(body.clientMessageId ?? '');
           if (attempts === 1) {
             return HttpResponse.json(
-              { success: false, code: 'SEND_FAILED', message: '发送失败', traceId: null, data: null },
+              { success: false, code: 'SEND_FAILED', message: 'Send failed', traceId: null, data: null },
               { status: 500 },
             );
           }
@@ -228,14 +228,14 @@ describe('WorkitemClarificationPanel attachments', () => {
     const view = renderPanel();
     await waitForPanelReady();
     selectFiles(view.container, [new File(['png'], 'shot.png', { type: 'image/png' })]);
-    await waitFor(() => expect(screen.getByRole('button', { name: '发送消息' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled());
 
-    fireEvent.click(screen.getByRole('button', { name: '发送消息' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
     await waitFor(() => expect(attempts).toBe(1));
-    // 失败后附件草稿仍在，直接重试必须复用同一个幂等键。
+    // After a failure the attachment draft remains; a direct retry must reuse the same idempotency key.
     expect(screen.getByTestId('clarification-pending-attachments')).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: '发送消息' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: '发送消息' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
     await waitFor(() => expect(attempts).toBe(2));
     expect(keys[0]).toBeTruthy();
@@ -264,19 +264,19 @@ describe('WorkitemClarificationPanel attachments', () => {
     const view = renderPanel();
     await waitForPanelReady();
     selectFiles(view.container, [new File(['pdf'], 'report.pdf', { type: 'application/pdf' })]);
-    await screen.findByText('上传中');
-    await typeComposer('附件还在上传');
+    await screen.findByText('Uploading');
+    await typeComposer('The attachment is still uploading');
 
-    fireEvent.keyDown(screen.getByPlaceholderText('输入消息...'), {
+    fireEvent.keyDown(screen.getByPlaceholderText('Enter a message...'), {
       key: 'Enter', code: 'Enter', shiftKey: true,
     });
     expect(await screen.findByText(i18n.t('workitem:clarification.attachmentSendBlocked'))).toBeInTheDocument();
     expect(turnCalls).toBe(0);
-    expect(screen.getByRole('button', { name: '发送消息' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
 
     await act(async () => { resolveUpload?.(); });
-    await waitFor(() => expect(screen.queryByText('上传中')).toBeNull());
-    expect(screen.getByRole('button', { name: '发送消息' })).toBeEnabled();
+    await waitFor(() => expect(screen.queryByText('Uploading')).toBeNull());
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
   });
 
   it('removes an in-flight upload cleanly and releases previews on unmount', async () => {
@@ -296,15 +296,15 @@ describe('WorkitemClarificationPanel attachments', () => {
     const view = renderPanel();
     await waitForPanelReady();
     selectFiles(view.container, [new File(['png'], 'shot.png', { type: 'image/png' })]);
-    await screen.findByText('上传中');
+    await screen.findByText('Uploading');
 
-    fireEvent.click(screen.getByRole('button', { name: '移除附件 shot.png' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove attachment shot.png' }));
     await waitFor(() => expect(screen.queryByTestId('clarification-pending-attachments')).toBeNull());
     await act(async () => { release?.(); });
     expect(screen.queryByText(i18n.t('workitem:clarification.attachmentUploadFailed'))).toBeNull();
 
     selectFiles(view.container, [new File(['png'], 'shot.png', { type: 'image/png' })]);
-    await screen.findByText('上传中');
+    await screen.findByText('Uploading');
     revokeObjectURL.mockClear();
     act(() => { view.unmount(); });
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:shot.png');
@@ -317,7 +317,7 @@ describe('WorkitemClarificationPanel attachments', () => {
       http.post(
         '/api/workitems/:workitemId/clarification-conversations/:conversationId/attachments',
         () => HttpResponse.json(
-          { success: false, code: 'UPLOAD_FAILED', message: '空间不足', traceId: null, data: null },
+          { success: false, code: 'UPLOAD_FAILED', message: 'Insufficient space', traceId: null, data: null },
           { status: 500 },
         ),
       ),
@@ -330,11 +330,11 @@ describe('WorkitemClarificationPanel attachments', () => {
     await waitForPanelReady();
     selectFiles(view.container, [new File(['pdf'], 'report.pdf', { type: 'application/pdf' })]);
 
-    expect(await screen.findByText('空间不足')).toBeInTheDocument();
+    expect(await screen.findByText('Insufficient space')).toBeInTheDocument();
     expect(screen.getByText('report.pdf')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '发送消息' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
 
-    fireEvent.keyDown(screen.getByPlaceholderText('输入消息...'), {
+    fireEvent.keyDown(screen.getByPlaceholderText('Enter a message...'), {
       key: 'Enter', code: 'Enter', shiftKey: true,
     });
     expect(turnCalls).toBe(0);
@@ -403,7 +403,7 @@ describe('WorkitemClarificationPanel attachments', () => {
 
     expect(handled).toBe(true);
     await waitFor(() => expect(uploadCalls).toBe(1));
-    // 剪贴板图片会改成不重名的新文件名，落库名以服务端返回为准。
+    // Clipboard images get a new non-colliding file name; the persisted name is whatever the server returns.
     expect(await screen.findByText('paste.png')).toBeInTheDocument();
   });
 
@@ -493,14 +493,14 @@ describe('WorkitemClarificationPanel attachments', () => {
     await waitForPanelReady();
 
     selectFiles(view.container, [new File(['png'], 'first.png', { type: 'image/png' })]);
-    await waitFor(() => expect(screen.getByRole('button', { name: '移除附件 first.png' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: '移除附件 first.png' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove attachment first.png' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Remove attachment first.png' }));
     await waitFor(() => expect(screen.queryByText('first.png')).toBeNull());
     expect(deleteCalls).toBe(1);
 
     selectFiles(view.container, [new File(['png'], 'second.png', { type: 'image/png' })]);
-    await waitFor(() => expect(screen.getByRole('button', { name: '移除附件 second.png' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: '移除附件 second.png' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove attachment second.png' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Remove attachment second.png' }));
     expect(await screen.findByText(i18n.t('workitem:clarification.attachmentDeleteFailed'))).toBeInTheDocument();
     expect(screen.getByText('second.png')).toBeInTheDocument();
   });
@@ -539,7 +539,7 @@ describe('WorkitemClarificationPanel attachments', () => {
     expect(image).toHaveAttribute('src', 'blob:history.png');
     expect(screen.getByText('notes.pdf')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '下载附件 notes.pdf' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download attachment notes.pdf' }));
     await waitFor(() => expect(downloadCalls.some((url) => url.endsWith('/download'))).toBe(true));
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
   });
@@ -556,7 +556,7 @@ describe('WorkitemClarificationPanel attachments', () => {
 
     const selector = screen.getByTestId('clarification-conversation-select');
     fireEvent.mouseDown(within(selector).getByRole('combobox'));
-    fireEvent.click(await screen.findByText(/会话 #2/));
+    fireEvent.click(await screen.findByText(/Conversation #2/));
 
     await waitFor(() => expect(screen.queryByText('draft.png')).toBeNull());
   });

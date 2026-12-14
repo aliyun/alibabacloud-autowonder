@@ -22,7 +22,7 @@ describe('updateExecutor', () => {
     const result = await updateExecutor(7);
 
     expect(pathname).toBe('/api/executors/7/update');
-    // 目标版本由服务端的全平台配置决定，调用方一个字段都不传
+    // The target version is determined by the server's platform-wide config; the caller passes no fields at all
     expect(result).toMatchObject({ taskId: 91, targetVersion: '0.2.160', status: 'PENDING' });
   });
 });
@@ -54,7 +54,7 @@ describe('updateAllExecutors', () => {
 
     await updateAllExecutors([7, 8]);
 
-    // axios 默认的 squadIds[]=7&squadIds[]=8 无法被 @RequestParam List<Long> 绑定
+    // axios's default squadIds[]=7&squadIds[]=8 cannot be bound by @RequestParam List<Long>
     expect(Array.from(params.keys())).toEqual(['squadIds']);
     expect(params.get('squadIds')).toBe('7,8');
   });
@@ -64,14 +64,14 @@ describe('updateAllExecutors', () => {
       success: true, code: '0', message: '',
       data: {
         targetVersion: '0.2.160', total: 3, scheduled: 1, alreadyUpToDate: 1,
-        skipped: [{ executorId: 12, executorName: 'busy-runner', reason: '执行器正在派单中' }],
+        skipped: [{ executorId: 12, executorName: 'busy-runner', reason: 'The executor is dispatching a task' }],
       },
       traceId: null,
     })));
 
     const result = await updateAllExecutors([]);
 
-    expect(result.skipped).toEqual([{ executorId: 12, executorName: 'busy-runner', reason: '执行器正在派单中' }]);
+    expect(result.skipped).toEqual([{ executorId: 12, executorName: 'busy-runner', reason: 'The executor is dispatching a task' }]);
     expect(result.scheduled).toBe(1);
   });
 });

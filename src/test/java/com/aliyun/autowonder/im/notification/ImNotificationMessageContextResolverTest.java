@@ -25,12 +25,12 @@ class ImNotificationMessageContextResolverTest {
                 new ImNotificationMessageContextResolver(workspaceDao, workitemDao, statusNodeDao, brandingService);
         WorkspaceDO workspace = new WorkspaceDO();
         workspace.setId(7L);
-        workspace.setName("AutoWonder自迭代");
+        workspace.setName("AutoWonder Self-iteration");
         WorkitemDO workitem = new WorkitemDO();
         workitem.setId(42L);
         workitem.setStatusNodeId(88L);
         StatusNodeDO status = new StatusNodeDO();
-        status.setName("待我决策");
+        status.setName("Awaiting my decision");
         when(workspaceDao.findById(7L)).thenReturn(workspace);
         when(workitemDao.findById(42L)).thenReturn(workitem);
         when(statusNodeDao.findById(88L)).thenReturn(status);
@@ -38,8 +38,8 @@ class ImNotificationMessageContextResolverTest {
 
         ImNotificationMessageContext context = resolver.resolve(task());
 
-        assertEquals("AutoWonder自迭代", context.workspaceName());
-        assertEquals("待我决策", context.statusName());
+        assertEquals("AutoWonder Self-iteration", context.workspaceName());
+        assertEquals("Awaiting my decision", context.statusName());
         assertEquals("https://wonder.example.com", context.baseUrl());
         assertEquals(7L, context.tenantId());
     }
@@ -57,7 +57,7 @@ class ImNotificationMessageContextResolverTest {
         ImNotificationMessageContext context = resolver.resolve(task());
 
         assertEquals(PlatformBrandingService.DEFAULT_PLATFORM_NAME, context.workspaceName());
-        assertEquals("已指派", context.statusName());
+        assertEquals("Assigned", context.statusName());
         assertEquals("https://private.example.com", context.baseUrl());
         assertEquals(7L, context.tenantId());
     }
@@ -77,7 +77,7 @@ class ImNotificationMessageContextResolverTest {
         when(brandingService.effectivePublicBaseUrl()).thenReturn("https://private.example.com");
         assertEquals("https://private.example.com", resolver.resolve(task()).baseUrl());
 
-        // 域名解析只发生在 PlatformBrandingService：resolver 不再自己读 VO 的 domain 字段推导
+        // Domain resolution happens only in PlatformBrandingService: the resolver no longer reads the VO's domain field to derive it itself
         verify(brandingService, never()).publicConfig();
     }
 
@@ -90,13 +90,13 @@ class ImNotificationMessageContextResolverTest {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         var task = mapper.readValue("{\"workitemId\":42,\"recipientLocale\":\"en-US\"}", ImNotificationTask.class);
         var context = resolver.resolve(task);
-        assertEquals("已指派", context.statusName());
+        assertEquals("Assigned", context.statusName());
         verify(workitems).findById(42L); verifyNoInteractions(nodes);
         assertTrue(new ImNotificationFormatter().format(context, task).contains("**Status**: Assigned"));
         var workitem = new WorkitemDO(); workitem.setStatusNodeId(88L);
-        var node = new StatusNodeDO(); node.setName(" 已指派 ");
+        var node = new StatusNodeDO(); node.setName(" Assigned ");
         when(workitems.findById(42L)).thenReturn(workitem); when(nodes.findById(88L)).thenReturn(node);
-        assertTrue(new ImNotificationFormatter().format(resolver.resolve(task), task).contains("**Status**: 已指派"));
+        assertTrue(new ImNotificationFormatter().format(resolver.resolve(task), task).contains("**Status**: Assigned"));
     }
 
     private static ImNotificationTask task() {
@@ -108,8 +108,8 @@ class ImNotificationMessageContextResolverTest {
                 9L,
                 "USER",
                 3L,
-                "张三",
+                "Zhang San",
                 "rid-1",
-                "生产环境发布审批");
+                "Production release approval");
     }
 }

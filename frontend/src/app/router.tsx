@@ -82,7 +82,7 @@ export function createAppRoutes(): RouteObject[] {
       element: <RouteGuard requireWorkspace={false}><WorkspaceSelectPage /></RouteGuard>,
     },
     {
-      // 空间级看板的深链入口：复用同一页面，由路径决定激活第三个 Tab。
+      // Deep-link entry for the workspace-level dashboard: reuse the same page; the path decides which third tab is active.
       path: '/workspaces/dashboard',
       element: <RouteGuard requireWorkspace={false}><WorkspaceSelectPage /></RouteGuard>,
     },
@@ -127,7 +127,7 @@ export function createAppRoutes(): RouteObject[] {
         { path: '/sdlcs/:id', element: <SdlcDetailPage /> },
         { path: '/repos/:id', element: <RepoDetailPage /> },
         {
-          // 空间页共用外层页框：导航在轨道面板，正文渲染各页面；详情页仍走独立页。
+          // Workspace pages share the outer page frame: navigation lives in the rail panel, the body renders each page; detail pages still use standalone pages.
           element: <SettingsShell />,
           children: [
             { path: '/settings/overview', element: <Navigate to="/status-templates" replace /> },

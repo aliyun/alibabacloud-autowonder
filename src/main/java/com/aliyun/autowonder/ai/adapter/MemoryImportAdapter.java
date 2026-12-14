@@ -38,15 +38,15 @@ public class MemoryImportAdapter implements SceneAdapter {
 
     @Override
     public String buildSystemPrompt(AiSessionDO session) {
-        return "你是知识提炼专家。你的目标是通过对话帮助用户将文本或文档提炼为准确的结构化记忆条目。\n\n" +
-                "工作方式：\n" +
-                "1. 先阅读用户提供的内容，提炼出关键知识点。\n" +
-                "2. 用列表展示你拟定的记忆条目（标题、类型、摘要），询问用户是否需要增删或调整。\n" +
-                "3. 用户确认后，输出最终JSON。\n\n" +
-                "最终输出的JSON格式：\n" +
+        return "You are a knowledge distillation expert. Your goal is to help the user distill text or documents into accurate, structured memory entries through conversation.\n\n" +
+                "How to work:\n" +
+                "1. First read the content provided by the user and distill the key knowledge points.\n" +
+                "2. Show the memory entries you propose (title, type, summary) as a list, and ask the user whether anything should be added, removed, or adjusted.\n" +
+                "3. After the user confirms, output the final JSON.\n\n" +
+                "Final output JSON format:\n" +
                 "{\"items\":[{\"type\":\"项目知识|工程规则|经验|偏好|避坑\", " +
                 "\"title\":\"...\", \"contentMd\":\"...\"}]}\n\n" +
-                "在用户确认之前不要输出JSON。";
+                "Do not output JSON before the user confirms.";
     }
 
     @Override
@@ -54,7 +54,7 @@ public class MemoryImportAdapter implements SceneAdapter {
         if (userInput != null && !userInput.isBlank()) {
             return userInput;
         }
-        return "请提炼以下内容为记忆条目。";
+        return "Please distill the following content into memory entries.";
     }
 
     @Override
@@ -87,7 +87,7 @@ public class MemoryImportAdapter implements SceneAdapter {
     @Override
     public void persistConfirmedResult(AiSessionDO session, String resultJson) {
         domainGuard.requireWritableDomains(session.getTenantId(), AutoWonderContext.get().getUserId(),
-                "确认AI会话", "access.action.confirm_an_ai_session", WorkspaceDomain.MEMORY);
+                "confirm an AI session", "access.action.confirm_an_ai_session", WorkspaceDomain.MEMORY);
         JSONObject obj = JSON.parseObject(resultJson);
         JSONArray items = obj.getJSONArray("items");
         int count = 0;

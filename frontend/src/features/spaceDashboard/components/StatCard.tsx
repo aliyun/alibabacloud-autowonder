@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Card, Tooltip } from 'antd';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 
-/** 单个指标卡：标题（可带口径 tooltip）、数值（可带单位）、底部说明。 */
+/** A single metric card: title (optionally with a basis tooltip), value (optionally with a unit), bottom note. */
 export function StatCard({ testId, label, value, unit, hint, tooltip }: {
   testId: string;
   label: string;

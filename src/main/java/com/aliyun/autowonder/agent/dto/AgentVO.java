@@ -13,7 +13,7 @@ public class AgentVO {
     private String name;
     private String avatarUrl;
     private String status;
-    /** STANDARD=普通数字员工 / PLATFORM=平台数字人 */
+    /** STANDARD=regular agent / PLATFORM=platform agent */
     private String kind;
     /** Read-only release-owned Chief configuration; absent for ordinary agents. */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)

@@ -12,9 +12,9 @@ const ICONS: Record<NoticeTipKind, ReactNode> = {
 };
 
 /**
- * 公共内联提示条：与 message toast 同族的“message tip”基础组件。
- * 统一实心图标、标题/详情结构与紧凑宽度（crystal.css 的 .aw-notice-tip 契约），
- * 各页面不得再自拼 Alert 图标与双行结构，避免同类提示视觉漂移。
+ * Shared inline alert bar: a "message tip" base component in the same family as message toasts.
+ * Unifies the solid icon, title/detail structure and compact width (the .aw-notice-tip contract in crystal.css);
+ * pages must no longer assemble their own Alert icons and two-line structures, avoiding visual drift among similar tips.
  */
 export function NoticeTip({ kind, title, detail, action, className, style, testId }: {
   kind: NoticeTipKind;

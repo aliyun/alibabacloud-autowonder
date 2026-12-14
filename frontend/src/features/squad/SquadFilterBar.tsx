@@ -92,7 +92,7 @@ export function SquadFilterBar({
 }: SquadFilterBarProps) {
   return (
     <Space wrap>
-      {/* 原型 21/24 工具栏：视图切换 Segmented 在前，小队筛选 Select 在后。 */}
+      {/* Prototype 21/24 toolbar: the view-switch Segmented comes first, the squad filter Select after it. */}
       <SquadViewSwitch grouped={grouped} onGroupedChange={onGroupedChange} listLabel={listLabel} groupLabel={groupLabel} />
       <SquadSelect options={options} value={value} onChange={onChange} loading={loading} />
     </Space>

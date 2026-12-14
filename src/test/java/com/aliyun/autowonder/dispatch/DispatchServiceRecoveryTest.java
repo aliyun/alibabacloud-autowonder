@@ -272,7 +272,7 @@ class DispatchServiceRecoveryTest {
                         () -> service.continueDispatch(100L, 200L, 55L, 9L));
 
         assertEquals("10409", error.getCode());
-        assertTrue(error.getMessage().contains("正在处理评论交互"), error.getMessage());
+        assertTrue(error.getMessage().contains("processing a comment interaction"), error.getMessage());
     }
 
     @Test
@@ -286,7 +286,7 @@ class DispatchServiceRecoveryTest {
                 assertThrows(com.aliyun.autowonder.common.error.BizException.class,
                         () -> service.continueDispatch(100L, 200L, 55L, 9L));
 
-        assertTrue(error.getMessage().contains("仍在线或已成功"), error.getMessage());
+        assertTrue(error.getMessage().contains("still online or has succeeded"), error.getMessage());
         verify(dispatchDao, never()).insert(any());
     }
 
@@ -305,7 +305,7 @@ class DispatchServiceRecoveryTest {
                 assertThrows(com.aliyun.autowonder.common.error.BizException.class,
                         () -> service.continueDispatch(100L, 200L, 55L, 9L));
 
-        assertTrue(error.getMessage().contains("执行状态已变化"), error.getMessage());
+        assertTrue(error.getMessage().contains("execution state changed"), error.getMessage());
         verify(dispatchDao, never()).insert(any());
     }
 
@@ -340,7 +340,7 @@ class DispatchServiceRecoveryTest {
                 assertThrows(com.aliyun.autowonder.common.error.BizException.class,
                         () -> service.continueDispatch(100L, 200L, 55L, 9L));
 
-        assertTrue(error.getMessage().contains("最新一次执行"), error.getMessage());
+        assertTrue(error.getMessage().contains("latest execution"), error.getMessage());
     }
 
     @Test
@@ -526,7 +526,7 @@ class DispatchServiceRecoveryTest {
     void recoveryLockAndPinErrorsRenderEnglishWithoutChangingDiagnosticCode() {
         when(redisManager.tryAcquireLock(anyString(),anyString(),anyLong())).thenReturn(false);
         var ex = assertThrows(com.aliyun.autowonder.common.error.BizException.class, () -> service.continueDispatch(100L,200L,55L,9L));
-        assertEquals("恢复请求正在处理中", ex.getMessage());
+        assertEquals("A recovery request is already being processed.", ex.getMessage());
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);

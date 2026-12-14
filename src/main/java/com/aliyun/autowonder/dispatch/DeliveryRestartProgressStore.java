@@ -34,7 +34,7 @@ public class DeliveryRestartProgressStore {
 
     public void markStoppingOld(long tenantId, long workitemId, String idempotencyKey, int stoppingCount) {
         update(tenantId, workitemId, idempotencyKey, "STOPPING_OLD",
-                "正在停止旧执行 " + stoppingCount + " 个，停止确认后启动新轮次", null);
+                "Stopping " + stoppingCount + " previous executions; the new round starts once the stops are confirmed", null);
     }
 
     public void markStarting(long tenantId, long workitemId, String idempotencyKey) {

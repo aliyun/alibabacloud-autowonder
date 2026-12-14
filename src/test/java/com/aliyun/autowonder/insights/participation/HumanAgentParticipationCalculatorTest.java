@@ -162,7 +162,7 @@ class HumanAgentParticipationCalculatorTest {
         );
 
         assertTrue(calculator.reconstruct(rows, midnight).isEmpty(),
-                "快照 cutoff 左闭右开，00:00 完成的工单必须留给今日实时尾");
+                "The snapshot cutoff is left-closed right-open; workitems completed at 00:00 must be left to today's realtime tail");
         List<HumanAgentParticipationFact> tail = calculator.reconstruct(rows, midnight.plusSeconds(1));
         assertEquals(1, tail.size());
         assertEquals("OK", tail.get(0).chainQuality());
@@ -469,7 +469,7 @@ class HumanAgentParticipationCalculatorTest {
         Instant t1 = t0.plus(Duration.ofHours(2));
         Instant cutoff = t0.plus(Duration.ofDays(30));
 
-        HumanAgentParticipationRawEventRow requirementCreate = createEvent(1L, "需求", t0);
+        HumanAgentParticipationRawEventRow requirementCreate = createEvent(1L, "Requirement", t0);
         requirementCreate.setWorkType("REQ");
         HumanAgentParticipationRawEventRow requirementDone = terminalEvent(1L, t1);
         requirementDone.setWorkType("REQ");

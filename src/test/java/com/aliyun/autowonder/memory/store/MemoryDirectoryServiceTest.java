@@ -28,8 +28,8 @@ class MemoryDirectoryServiceTest {
     @Test void listsNamedOwnersBeforeFirstDispatchWithoutCreatingStores() {
         var agents = mock(AgentDao.class); var squads = mock(SquadDao.class); var members = mock(SquadMemberDao.class);
         var stores = mock(MemoryStoreApplicationService.class); var migration = mock(LegacyMemoryMigrationService.class);
-        var agent = new AgentDO(); agent.setId(42L); agent.setTenantId(7L); agent.setName("全栈开发");
-        var squad = new SquadDO(); squad.setId(12L); squad.setTenantId(7L); squad.setName("社区小队");
+        var agent = new AgentDO(); agent.setId(42L); agent.setTenantId(7L); agent.setName("Full-stack development");
+        var squad = new SquadDO(); squad.setId(12L); squad.setTenantId(7L); squad.setName("Community squad");
         var member = new SquadMemberDO(); member.setTenantId(7L); member.setAgentId(42L); member.setSquadId(12L);
         when(agents.listByTenant(7L)).thenReturn(List.of(agent));
         when(squads.listByTenant(7L)).thenReturn(List.of(squad));
@@ -39,7 +39,7 @@ class MemoryDirectoryServiceTest {
         var result = new MemoryDirectoryService(agents, squads, members, stores, migration).list(7, 9, true);
         assertEquals(3, result.owners().size());
         var owner = result.owners().stream().filter(o -> "AGENT".equals(o.scope())).findFirst().orElseThrow();
-        assertEquals("全栈开发", owner.name()); assertEquals(List.of("社区小队"), owner.squadNames());
+        assertEquals("Full-stack development", owner.name()); assertEquals(List.of("Community squad"), owner.squadNames());
         assertNull(owner.storeId()); assertTrue(owner.canCreate());
         assertEquals(1, result.migration().pending());
         verify(stores, never()).createStore(anyLong(), anyLong(), anyBoolean(), any());
@@ -47,18 +47,18 @@ class MemoryDirectoryServiceTest {
 
     @Test void documentMetadataDoesNotReadTitleFromBodyAndKeepsOpaquePath() {
         var document = new MemoryDocumentDO(); document.setPath("mcp-123.md");
-        document.setContentMd("---\ntype: feedback\ntitle: 发布约定\ndescription: 同步时\nsource_memory_id: 41\n---\n正文\ntitle: 不是标题\n");
+        document.setContentMd("---\ntype: feedback\ntitle: Release conventions\ndescription: When syncing\nsource_memory_id: 41\n---\nBody\ntitle: Not a title\n");
         MemoryDirectoryService.describe(document);
-        assertEquals("发布约定", document.getTitle()); assertEquals("feedback", document.getMemoryType());
-        assertEquals("正文\ntitle: 不是标题\n", document.getBody());
+        assertEquals("Release conventions", document.getTitle()); assertEquals("feedback", document.getMemoryType());
+        assertEquals("Body\ntitle: Not a title\n", document.getBody());
         assertEquals("mcp-123.md", document.getPath());
     }
 
     @Test void nonAdministratorMemberDirectoryListsEveryOwnerAsReadOnly() {
         var agents = mock(AgentDao.class); var squads = mock(SquadDao.class); var members = mock(SquadMemberDao.class);
         var stores = mock(MemoryStoreApplicationService.class); var migration = mock(LegacyMemoryMigrationService.class);
-        var agent = new AgentDO(); agent.setId(42L); agent.setTenantId(7L); agent.setName("全栈开发");
-        var squad = new SquadDO(); squad.setId(12L); squad.setTenantId(7L); squad.setName("社区小队");
+        var agent = new AgentDO(); agent.setId(42L); agent.setTenantId(7L); agent.setName("Full-stack development");
+        var squad = new SquadDO(); squad.setId(12L); squad.setTenantId(7L); squad.setName("Community squad");
         when(agents.listByTenant(7L)).thenReturn(List.of(agent));
         when(squads.listByTenant(7L)).thenReturn(List.of(squad));
         when(members.listByAgentIds(7L, List.of(42L))).thenReturn(List.of());

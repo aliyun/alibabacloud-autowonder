@@ -6,7 +6,7 @@ public class WorkspaceDomainReadOnlyException extends RuntimeException {
     private final String actionKey;
 
     public WorkspaceDomainReadOnlyException(WorkspaceDomain domain, String action, String actionKey) {
-        super("该功能为只读，无法" + action);
+        super("This feature is read-only; cannot " + action);
         this.domain = domain;
         this.action = action;
         this.actionKey = actionKey;

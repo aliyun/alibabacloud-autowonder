@@ -17,7 +17,7 @@ describe('EventSyncStatus', () => {
 
   it('reports an explicit unavailable state instead of an empty panel', () => {
     render(<EventSyncStatus preparationStatus="UNAVAILABLE" syncing={false} error={false} />);
-    expect(screen.getByText('部分执行过程不可用')).toBeInTheDocument();
+    expect(screen.getByText('Part of the execution process is unavailable')).toBeInTheDocument();
   });
 
   it('keeps existing content and offers a retry after a failure', () => {
@@ -25,8 +25,8 @@ describe('EventSyncStatus', () => {
     render(
       <EventSyncStatus preparationStatus="PARTIAL" syncing error onRetry={onRetry} />,
     );
-    expect(screen.getByText('执行详情加载失败')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '重试加载' }));
+    expect(screen.getByText('Could not load execution details')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry loading' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 

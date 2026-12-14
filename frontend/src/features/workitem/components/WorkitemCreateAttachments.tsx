@@ -13,7 +13,7 @@ export interface CreateAttachmentSelection {
   error?: string;
 }
 
-/** 新建工单附件沿用需求文档的额度与重名规则，粘贴与选择文件走同一处校验。 */
+/** New work item attachments reuse the requirement document's quota and duplicate-name rules; paste and file selection go through the same validation. */
 export function appendCreateAttachments(
   current: File[],
   incoming: File[],
@@ -70,13 +70,13 @@ function FileChip({ file, disabled, onRemove }: { file: File; disabled: boolean;
 interface WorkitemCreateAttachmentsProps {
   files: File[];
   disabled?: boolean;
-  /** 校验失败时就地替换额度提示的红字；文件不追加、已选不变。 */
+  /** On validation failure, replace the quota hint in place with red text; no file is appended and the current selection stays unchanged. */
   error?: string | null;
   onAdd: (files: File[]) => void;
   onRemove: (index: number) => void;
 }
 
-/** 创建页与工作台弹窗共用的附件字段：按钮 + 计数 + 提示 + 紧凑芯片横排自动换行。 */
+/** Attachment field shared by the create page and the workbench modal: button + count + hint + compact chips in a wrapping horizontal row. */
 export function WorkitemCreateAttachments({
   files,
   disabled = false,

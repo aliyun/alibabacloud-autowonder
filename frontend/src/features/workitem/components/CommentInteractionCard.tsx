@@ -15,7 +15,7 @@ import { FailureHistoryPanel } from './FailureHistoryPanel';
 import './CommentInteractionCard.css';
 
 const ACTIVITY_TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
-// 与评论正文折叠同阈值：回复渲染高度超过限高 + 余量时整卡默认折叠成头部一行。
+// Same threshold as comment body folding: when the reply's rendered height exceeds the max height + margin, the whole card defaults to folding into a single header row.
 const REPLY_FOLD_MAX = 220;
 const REPLY_FOLD_GUARD = 24;
 
@@ -35,18 +35,18 @@ export const CommentInteractionCard = memo(function CommentInteractionCard({ int
   const failed = interaction.status === 'FAILED' || traceTerminal === 'dispatch.failed';
   const canceled = interaction.status === 'CANCELED' || traceTerminal === 'dispatch.canceled';
   const [expanded, setExpanded] = useState(false);
-  // 默认折叠：长回复（foldable）初始即收起；短回复不受 folded 影响。
+  // Folded by default: long replies (foldable) start collapsed; short replies are unaffected by folded.
   const [replyFolded, setReplyFolded] = useState(true);
   const [replyFoldable, setReplyFoldable] = useState(false);
   const replyHidden = replyFoldable && replyFolded;
   const answerRef = useRef<HTMLDivElement>(null);
   const answerOverflows = (element: HTMLDivElement | null) =>
     element != null && element.isConnected && element.scrollHeight > REPLY_FOLD_MAX + REPLY_FOLD_GUARD;
-  // 回复内容同步渲染，挂载即可测高；useLayoutEffect 在首帧绘制前折叠，无闪烁。
+  // Reply content renders synchronously, so height can be measured on mount; useLayoutEffect folds before the first frame paints, with no flicker.
   useLayoutEffect(() => {
     setReplyFoldable(answerOverflows(answerRef.current));
   }, [interaction.replyContent, artifacts]);
-  // 列宽变化（窗口缩放、侧栏折叠、主列被挤压）后重测，避免挂载瞬间的宽度污染折叠判定。
+  // Re-measure after column width changes (window resize, sidebar collapse, main column squeezed) so the width at mount time doesn't pollute the fold decision.
   useEffect(() => {
     const element = answerRef.current;
     if (element == null || typeof ResizeObserver === 'undefined') return;

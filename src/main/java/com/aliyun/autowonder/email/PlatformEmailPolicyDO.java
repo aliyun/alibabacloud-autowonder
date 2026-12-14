@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 平台邮箱验证策略（全局单行表 platform_email_policy）。 */
+/** Platform email verification policy (global single-row table platform_email_policy). */
 @Getter
 @Setter
 public class PlatformEmailPolicyDO {

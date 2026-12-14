@@ -1,5 +1,5 @@
-/* 分组卡片：与员工页面（AgentListPage）同一套「1px 外框 + 圆角 8 + 白底 40px 组头」方案，
- * 组头与内容之间不画分割线，组间 20px 空隙。 */
+/* Grouped cards: same scheme as the agent page (AgentListPage) — 1px outer border + 8px radius + white 40px group header;
+ * no divider between header and content, 20px gap between groups. */
 .sdlc-squad-group {
   border: 1px solid var(--aw-border);
   border-radius: 8px;
@@ -78,14 +78,14 @@
   border-radius: 0;
 }
 
-/* SDLC 页工具栏与员工页一致：分组/列表切换行下不画分割线。 */
+/* SDLC page toolbar matches the agent page: no divider below the grouped/list switch row. */
 .sdlc-list-tabs .aw-toolbar {
   border-bottom: none;
 }
 
-/* ===== 模版列表列样式 ===== */
+/* ===== Template list column styles ===== */
 
-/* ID 列：mono 等宽 + 弱化（tabular-nums），与总览页 id 列同族。 */
+/* ID column: mono + muted (tabular-nums), same family as the overview page id column. */
 .sdlc-id-cell {
   font-family: var(--aw-font-mono);
   font-size: 12px;
@@ -93,7 +93,7 @@
   color: var(--aw-text-3);
 }
 
-/* 名称链接用正文色不加粗，悬停转主色。 */
+/* Name link uses body color without bold; turns primary on hover. */
 .sdlc-name-link {
   color: var(--aw-text);
 }
@@ -102,7 +102,7 @@
   color: var(--aw-primary);
 }
 
-/* 所属小队列：长小队名标签在 150px 列内截断，不再盖到状态列。 */
+/* Owning squad column: long squad name tags truncate within the 150px column and no longer overlap the status column. */
 .sdlc-squad-cell .ant-tag {
   max-width: 100%;
   overflow: hidden;

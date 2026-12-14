@@ -1,6 +1,7 @@
--- 修复：SDLC 步骤软删除后仍占用唯一键 uk_sdlc_order(tenant_id, sdlc_id, step_order) 的正数序号，
--- 导致再次新增步骤时唯一键冲突并报 10000 系统内部错误。
+-- Fix: after an SDLC step is soft-deleted it still occupies its positive order in the unique key
+-- uk_sdlc_order(tenant_id, sdlc_id, step_order), so adding another step hits a unique-key conflict
+-- and reports a 10000 internal system error.
 --
--- 新约定：软删除步骤时将 step_order 置为 -id，释放正数序号（见 SdlcStepDao.xml softDelete/deleteAllBySdlc）。
--- 本迁移清理历史软删除数据的序号占位，与线上唯一键兼容（uk_sdlc_order 不含 is_deleted，保持不变）。
+-- New convention: on soft delete, set step_order to -id to release the positive order (see SdlcStepDao.xml softDelete/deleteAllBySdlc).
+-- This migration clears the order placeholders of legacy soft-deleted rows and stays compatible with the production unique key (uk_sdlc_order does not include is_deleted and remains unchanged).
 UPDATE `sdlc_step` SET `step_order` = -`id` WHERE `is_deleted` = 1 AND `step_order` > 0;

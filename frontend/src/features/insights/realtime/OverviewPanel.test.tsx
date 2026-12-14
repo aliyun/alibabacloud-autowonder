@@ -45,13 +45,13 @@ afterEach(() => {
 it('renders the snapshot KPIs, category bars and the 100% status stack including canceled items', async () => {
   server.use(overviewHandler());
   const { container } = renderPanel();
-  const panel = within(await screen.findByRole('region', { name: '工单概况' }));
+  const panel = within(await screen.findByRole('region', { name: 'Work item overview' }));
   await waitFor(() => expect(container.querySelectorAll('.insight-kpi-value')).toHaveLength(4));
 
-  expect(panel.getByRole('status', { name: '自动刷新' })).toHaveTextContent('30s');
-  expect(panel.getByText('全部数字员工 · 实时快照')).toBeInTheDocument();
-  expect(panel.getByText('固定 30 秒自动刷新，不再提供刷新频率选项')).toBeInTheDocument();
-  expect(panel.getByText('与下方「流水线健康」的时间段互不关联')).toBeInTheDocument();
+  expect(panel.getByRole('status', { name: 'Auto-refresh' })).toHaveTextContent('30s');
+  expect(panel.getByText('All agents · realtime snapshot')).toBeInTheDocument();
+  expect(panel.getByText('Fixed 30-second auto-refresh, no refresh interval selector')).toBeInTheDocument();
+  expect(panel.getByText('Independent from the pipeline health range below')).toBeInTheDocument();
 
   const values = Array.from(container.querySelectorAll('.insight-kpi-value')).map((node) => node.textContent);
   expect(values).toEqual(['5', '7', '3', '21']);
@@ -63,20 +63,20 @@ it('renders the snapshot KPIs, category bars and the 100% status stack including
     width: (row.querySelector('.insight-cat-fill') as HTMLElement).style.width,
   }));
   expect(categories).toEqual([
-    { label: '需求', value: '6', percent: '60.0%', width: '100.0%' },
-    { label: '缺陷', value: '2', percent: '20.0%', width: '33.3%' },
-    { label: '任务', value: '2', percent: '20.0%', width: '33.3%' },
+    { label: 'Requirements', value: '6', percent: '60.0%', width: '100.0%' },
+    { label: 'Bugs', value: '2', percent: '20.0%', width: '33.3%' },
+    { label: 'Tasks', value: '2', percent: '20.0%', width: '33.3%' },
   ]);
-  expect(panel.getByText('按工单类型统计全部工单（含已取消）')).toBeInTheDocument();
+  expect(panel.getByText('Counts all work items by type, including canceled ones')).toBeInTheDocument();
 
-  expect(panel.getByRole('img', { name: '工单状态占比堆叠条' })).toBeInTheDocument();
+  expect(panel.getByRole('img', { name: 'Work item status share stack' })).toBeInTheDocument();
   const segments = Array.from(container.querySelectorAll('.insight-status-seg')) as HTMLElement[];
   expect(segments.map((node) => node.style.width)).toEqual(['10.00%', '20.00%', '30.00%', '40.00%']);
   expect(segments.map((node) => node.getAttribute('aria-label'))).toEqual([
-    '待开始：1 工单 · 10.0%',
-    '进行中：2 工单 · 20.0%',
-    '已完成：3 工单 · 30.0%',
-    '已取消：4 工单 · 40.0%',
+    'Not started: 1 work items · 10.0%',
+    'In progress: 2 work items · 20.0%',
+    'Done: 3 work items · 30.0%',
+    'Canceled: 4 work items · 40.0%',
   ]);
   const legend = Array.from(container.querySelectorAll('.insight-status-item')).map((item) => ({
     label: item.querySelector('span')?.textContent,
@@ -84,12 +84,12 @@ it('renders the snapshot KPIs, category bars and the 100% status stack including
     percent: item.querySelector('.insight-status-pct')?.textContent,
   }));
   expect(legend).toEqual([
-    { label: '待开始', value: '1', percent: '10.0%' },
-    { label: '进行中', value: '2', percent: '20.0%' },
-    { label: '已完成', value: '3', percent: '30.0%' },
-    { label: '已取消', value: '4', percent: '40.0%' },
+    { label: 'Not started', value: '1', percent: '10.0%' },
+    { label: 'In progress', value: '2', percent: '20.0%' },
+    { label: 'Done', value: '3', percent: '30.0%' },
+    { label: 'Canceled', value: '4', percent: '40.0%' },
   ]);
-  expect(panel.getByText('占比基于全部工单；已取消以灰色段呈现，不参与高亮')).toBeInTheDocument();
+  expect(panel.getByText('Shares cover all work items; canceled items are gray and not highlighted')).toBeInTheDocument();
 });
 
 it('shows the status tooltip on hover with count and share', async () => {
@@ -101,7 +101,7 @@ it('shows the status tooltip on hover with count and share', async () => {
   const done = document.querySelectorAll('.insight-status-seg')[2];
   await user.hover(done);
 
-  expect(await screen.findByRole('tooltip')).toHaveTextContent('已完成：3 工单 · 30.0%');
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('Done: 3 work items · 30.0%');
 });
 
 it('normalizes an all-zero inventory without NaN or division artifacts', async () => {
@@ -127,7 +127,7 @@ it('does not call a single workitem an empty state', async () => {
   const { container } = renderPanel();
   await waitFor(() => expect(container.querySelector('.insight-cat-value')?.textContent).toBe('1'));
 
-  expect(screen.queryByText(/暂无数据/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/No data/)).not.toBeInTheDocument();
   const firstCategory = container.querySelector('.insight-cat-row');
   expect(firstCategory?.querySelector('.insight-cat-value')?.textContent).toBe('1');
   expect(firstCategory?.querySelector('.insight-cat-pct')?.textContent).toBe('100.0%');
@@ -142,11 +142,11 @@ it('refreshes the snapshot every 30 seconds without any interval selector', asyn
 
     expect(get).toHaveBeenCalledTimes(1);
     expect(get.mock.calls[0][0]).toBe('/api/dashboard/overview');
-    expect(screen.getByText('正在运行')).toBeInTheDocument();
+    expect(screen.getByText('Running')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(screen.queryByText('10s')).not.toBeInTheDocument();
-    expect(screen.queryByText('关闭')).not.toBeInTheDocument();
+    expect(screen.queryByText('Off')).not.toBeInTheDocument();
 
     await act(async () => { await vi.advanceTimersByTimeAsync(29_999); });
     expect(get).toHaveBeenCalledTimes(1);
@@ -168,9 +168,9 @@ it('refreshes only the snapshot from its own refresh button', async () => {
   }));
   const user = userEvent.setup();
   renderPanel();
-  await screen.findByText('正在运行');
+  await screen.findByText('Running');
 
-  await user.click(screen.getByRole('button', { name: /刷\s*新/ }));
+  await user.click(screen.getByRole('button', { name: /Refresh/ }));
 
   await waitFor(() => expect(requests).toHaveLength(2));
 });
@@ -180,19 +180,19 @@ it('keeps the snapshot usable when the query fails and recovers on retry', async
   server.use(http.get('/api/dashboard/overview', () => {
     calls += 1;
     return calls === 1
-      ? HttpResponse.json({ success: false, code: '50000', message: 'overview 聚合失败', data: null, traceId: null }, { status: 500 })
+      ? HttpResponse.json({ success: false, code: '50000', message: 'overview aggregation failed', data: null, traceId: null }, { status: 500 })
       : ok(overview);
   }));
   const user = userEvent.setup();
   renderPanel();
 
-  expect(await screen.findByText('工单概况加载失败')).toBeInTheDocument();
-  expect(screen.getByText('overview 聚合失败')).toBeInTheDocument();
-  expect(screen.queryByText('正在运行')).not.toBeInTheDocument();
+  expect(await screen.findByText('Failed to load overview data')).toBeInTheDocument();
+  expect(screen.getByText('overview aggregation failed')).toBeInTheDocument();
+  expect(screen.queryByText('Running')).not.toBeInTheDocument();
 
-  await user.click(screen.getByRole('button', { name: /重\s*试/ }));
+  await user.click(screen.getByRole('button', { name: /Retry/ }));
 
-  expect(await screen.findByText('正在运行')).toBeInTheDocument();
+  expect(await screen.findByText('Running')).toBeInTheDocument();
   expect(calls).toBe(2);
 });
 
@@ -200,21 +200,21 @@ it('shows an empty state when the backend returns no snapshot', async () => {
   server.use(overviewHandler(null));
   renderPanel();
 
-  expect(await screen.findByText('暂无工单概况数据')).toBeInTheDocument();
-  expect(screen.queryByText('工单概况加载失败')).not.toBeInTheDocument();
+  expect(await screen.findByText('No overview data available')).toBeInTheDocument();
+  expect(screen.queryByText('Failed to load overview data')).not.toBeInTheDocument();
 });
 
 it('keeps a missing or unparsable generatedAt visible as a placeholder or raw value', async () => {
   server.use(overviewHandler({ ...overview, generatedAt: undefined }));
   const { unmount } = renderPanel();
-  await screen.findByText('正在运行');
-  expect(screen.getByText(/刷新时间/, { selector: '.insight-stamp' })).toHaveTextContent('刷新时间 —');
+  await screen.findByText('Running');
+  expect(screen.getByText(/Updated at/, { selector: '.insight-stamp' })).toHaveTextContent('Updated at —');
   unmount();
 
   server.resetHandlers();
   server.use(overviewHandler({ ...overview, generatedAt: 'not-a-date' }));
   renderPanel();
-  await waitFor(() => expect(screen.getByText(/刷新时间/, { selector: '.insight-stamp' })).toHaveTextContent('刷新时间 not-a-date'));
+  await waitFor(() => expect(screen.getByText(/Updated at/, { selector: '.insight-stamp' })).toHaveTextContent('Updated at not-a-date'));
 });
 
 it('forwards every drill-down KPI to the modal owner', async () => {
@@ -223,11 +223,11 @@ it('forwards every drill-down KPI to the modal owner', async () => {
   const user = userEvent.setup();
   renderPanel({ onKpiClick });
 
-  await screen.findByText('正在运行');
-  await user.click(screen.getByText('正在运行'));
+  await screen.findByText('Running');
+  await user.click(screen.getByText('Running'));
   expect(onKpiClick).toHaveBeenCalledWith('runningWorkitems');
 
-  await user.click(screen.getByText('今日新建'));
+  await user.click(screen.getByText('Created today'));
   expect(onKpiClick).toHaveBeenLastCalledWith('todayCreatedWorkitems');
   expect(onKpiClick).toHaveBeenCalledTimes(2);
 });

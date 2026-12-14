@@ -37,7 +37,7 @@ function mount(summaries: EventDisplaySource['summaries'], processing: boolean) 
   }));
 }
 
-/** jsdom 没有布局：手动驱动窗口边界的 IntersectionObserver，用于验证阅读动作续读。 */
+/** jsdom has no layout: drive the window boundary's IntersectionObserver manually to verify that reading gestures continue reading. */
 function mockWindowObserver() {
   const callbacks: IntersectionObserverCallback[] = [];
   const original = globalThis.IntersectionObserver;
@@ -114,7 +114,7 @@ describe('useEventSummaryFeed', () => {
     const { unmount } = mount(summaries, false);
 
     await waitFor(() => expect(summaries).toHaveBeenCalledTimes(1));
-    // READY + 无更多内容 + 非运行中 → 轮询已停止，只由通知驱动
+    // READY + no more content + not running → polling has stopped; only notifications drive it
     expect(realtime.current?.onEvent).toBeTypeOf('function');
 
     await act(async () => {
@@ -265,7 +265,7 @@ describe('useEventSummaryFeed', () => {
 
     const { result, unmount } = mount(summaries, false);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-    // 必要初始加载只填满有界窗口：1..1000，游标停在 800。
+    // The required initial load only fills the bounded window: 1..1000, with the cursor stopping at 800.
     expect(result.current.items).toHaveLength(1000);
     expect(result.current.items[0].eventSeq).toBe(1);
     expect(result.current.items.at(-1)?.eventSeq).toBe(1000);
@@ -276,7 +276,7 @@ describe('useEventSummaryFeed', () => {
     expect(result.current.timeline.find(node => node.id === 'history-later')!.contentWindow)
       .toMatchObject({ first: 0, last: 1000, total: 1201 });
 
-    // 没有阅读动作时不再自动续读，已显示节点身份保持不变。
+    // Without a reading gesture there is no more automatic continuation; the identities of displayed nodes stay unchanged.
     await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
     expect(cursors).toEqual([undefined, 200, 400, 600, 800]);
     expect(result.current.timeline.map(node => node.id)).toEqual(ids);
@@ -302,7 +302,7 @@ describe('useEventSummaryFeed', () => {
 
     const observer = mockWindowObserver();
     try {
-      // 更晚历史：沿用窗口边界的滚动阅读动作续读，不靠自动追赶。
+      // Later history: continue reading via the window boundary's scroll reading gesture, not by automatic catch-up.
       const laterWindow = result.current.timeline.find(node => node.id === 'history-later')!.contentWindow!;
       const later = render(<EventWindowBoundary window={laterWindow} direction="later" />);
       act(() => {
@@ -313,7 +313,7 @@ describe('useEventSummaryFeed', () => {
       expect(result.current.items[0].eventSeq).toBe(201);
       expect(result.current.timeline.some(node => node.id === 'history-earlier')).toBe(true);
 
-      // 更早历史：同一套边界动作回到最早一页。
+      // Earlier history: the same boundary gestures return to the earliest page.
       const earlierWindow = result.current.timeline.find(node => node.id === 'history-earlier')!.contentWindow!;
       const earlier = render(<EventWindowBoundary window={earlierWindow} direction="earlier" />);
       act(() => {
@@ -322,7 +322,7 @@ describe('useEventSummaryFeed', () => {
       });
       await waitFor(() => expect(result.current.items[0].eventSeq).toBe(1));
 
-      // 阅读旧窗口时实时新事件不抢占当前阅读位置。
+      // While reading an old window, live new events must not preempt the current reading position.
       act(() => realtime.current?.onEvent?.({ channel: 'conversation:1', type: 'CONVERSATION_TURN_EVENT',
         payload: { conversationId: 1, turnId: 2, dispatchAttempt: 1, eventSeq: 1300,
           eventType: 'text', payload: { type: 'text', content: 'new while reading older history' } }, timestamp: 0 }));
@@ -330,7 +330,7 @@ describe('useEventSummaryFeed', () => {
       expect(result.current.items.some(entry => entry.eventSeq === 1300)).toBe(false);
       expect(result.current.items).toHaveLength(1000);
 
-      // 返回最新仍能看到刚到达的实时事件。
+      // Returning to latest still shows the live events that just arrived.
       const navigation = result.current.timeline.find(node => node.id === 'history-latest')!.contentWindow!;
       const latest = render(<EventWindowLatest window={navigation} />);
       fireEvent.click(latest.getByRole('button'));
@@ -424,7 +424,7 @@ describe('useEventSummaryFeed', () => {
     expect(result.current.items).toHaveLength(2);
 
     await act(async () => { await vi.advanceTimersByTimeAsync(3_500); });
-    // 第二个 tick 从游标 2 继续；没有回到第一页。
+    // The second tick continues from cursor 2; it does not go back to the first page.
     expect(cursors).toEqual([undefined, 1, 2]);
     unmount();
   });
@@ -471,7 +471,7 @@ describe('useEventSummaryFeed', () => {
     expect(result.current.items).toHaveLength(0);
     expect(result.current.preparationStatus).toBe('PARTIAL');
 
-    // 轮次终态（processing=false），但准备状态仍是 PARTIAL：必须继续补偿。
+    // The turn is terminal (processing=false) but the preparation status is still PARTIAL: compensation must continue.
     rerender({ processing: false });
     expect(result.current.preparationStatus).toBe('PARTIAL');
     tailPublished = true;
@@ -479,7 +479,7 @@ describe('useEventSummaryFeed', () => {
     expect(result.current.items).toHaveLength(1);
     expect(result.current.preparationStatus).toBe('READY');
 
-    // 排空后不再轮询。
+    // No more polling once drained.
     const calls = summaries.mock.calls.length;
     await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
     expect(summaries.mock.calls.length).toBe(calls);
@@ -501,7 +501,7 @@ describe('useEventSummaryFeed', () => {
     expect(result.current.authDenied).toBe(true);
     expect(result.current.error).toBe(true);
 
-    // 鉴权失败后不再继续续读。
+    // No further continuation after an auth failure.
     await act(async () => { await result.current.loadMore(); });
     expect(summaries).toHaveBeenCalledTimes(2);
     unmount();
@@ -606,14 +606,14 @@ describe('useEventSummaryFeed', () => {
     }), { initialProps: { enabled: true } });
     await waitFor(() => expect(result.current.items).toHaveLength(1));
     expect(eventCacheUsage(4242)).toBeGreaterThan(0);
-    // 可见性只决定是否继续读：已加载事件、时间线与缓存都保留，不清空。
+    // Visibility only decides whether to keep reading: loaded events, the timeline and the cache are all retained, never cleared.
     rerender({ enabled: false });
     expect(result.current.items).toHaveLength(1);
     expect(result.current.timeline.some(node => node.text === 'cached historical body')).toBe(true);
     expect(eventCacheUsage(4242)).toBeGreaterThan(0);
     rerender({ enabled: true });
     await waitFor(() => expect(cursors.length).toBeGreaterThan(1));
-    // 重新可见从已存游标续读，而不是从窗口起点或 0 重放。
+    // Becoming visible again resumes from the stored cursor, not replaying from the window start or 0.
     expect(cursors.slice(0, 2)).toEqual([undefined, 1]);
     expect(result.current.timeline.some(node => node.text === 'cached historical body')).toBe(true);
     unmount();
@@ -637,7 +637,7 @@ describe('useEventSummaryFeed', () => {
       return feed;
     });
     await waitFor(() => expect(result.current.items).toHaveLength(1200), { timeout: 10_000 });
-    // 读完所有页后只提交一次：没有 1000 条裁剪态或逐页增长的中间态。
+    // After reading all pages there is only one commit: no 1000-item trimmed state or page-by-page growing intermediate states.
     expect(lengths.filter(length => length > 0 && length < 1200)).toEqual([]);
     expect(cursors).toEqual([undefined, 200, 400, 600, 800, 1000]);
     expect(result.current.hasMore).toBe(false);
@@ -667,7 +667,7 @@ describe('useEventSummaryFeed', () => {
     const largeOutput = (eventId: number) => ({
       eventId, revision: eventId, eventSeq: eventId, dispatchAttempt: 1, occurredAt: null,
       eventType: 'tool_result', state: 'READY' as const, truncated: true, detailAvailable: true,
-      summary: `大输出 ${eventId}`, payload: null, contentLength: 40_000, totalSegments: 10,
+      summary: `Large output ${eventId}`, payload: null, contentLength: 40_000, totalSegments: 10,
     });
     const summaries = vi.fn(async (_turn: number, after = 0) => {
       const end = Math.min(TOTAL, after + 200);
@@ -677,19 +677,19 @@ describe('useEventSummaryFeed', () => {
           state: 'READY' as const, truncated: false, detailAvailable: false, summary: null as string | null,
           contentLength: 12, totalSegments: 1 };
         if (seq === 600 || seq === 9000 || seq === 18000) return { ...common, eventType: 'acp_elicitation',
-          payload: JSON.stringify({ type: 'acp_elicitation', data: { requestId: `q${seq}`, message: `问题 ${seq}`, requestedSchema: { type: 'object' } } }) };
+          payload: JSON.stringify({ type: 'acp_elicitation', data: { requestId: `q${seq}`, message: `Question ${seq}`, requestedSchema: { type: 'object' } } }) };
         if (seq % 997 === 0) return largeOutput(seq);
         if (seq % 2 === 0) return { ...common, eventType: 'thinking_delta',
-          payload: JSON.stringify({ type: 'thinking', content: `思考 ${seq};` }) };
+          payload: JSON.stringify({ type: 'thinking', content: `Thinking ${seq};` }) };
         if (seq % 7 === 0) return { ...common, eventType: 'tool_use',
           payload: JSON.stringify({ type: 'tool_use', tool: 'Bash', callId: `c${seq}` }) };
-        return { ...common, eventType: 'text_delta', payload: JSON.stringify({ type: 'text', content: `正文 ${seq};` }) };
+        return { ...common, eventType: 'text_delta', payload: JSON.stringify({ type: 'text', content: `Body ${seq};` }) };
       });
       return page({ items, nextCursor: end, hasMore: end < TOTAL, publicationWatermark: TOTAL });
     });
     const content = vi.fn(async (_turn: number, eventId: number, cursor = 0): Promise<EventContentSegment> => ({
       eventId, content: JSON.stringify({ type: 'display_content', eventType: 'tool_result',
-        field: 'output', text: `大输出 ${eventId}:${cursor};`, metadata: { type: 'tool_result', tool: 'Bash' } }),
+        field: 'output', text: `Large output ${eventId}:${cursor};`, metadata: { type: 'tool_result', tool: 'Bash' } }),
       segmentIndex: cursor, previousCursor: cursor ? cursor - 1 : null, nextCursor: cursor < 9 ? cursor + 1 : null,
       hasMore: cursor < 9, projectionVersion: 'v2-semantic', state: 'READY', retryAfterMs: null,
     }));
@@ -701,7 +701,7 @@ describe('useEventSummaryFeed', () => {
       return feed;
     });
     await waitFor(() => expect(result.current.items).toHaveLength(TOTAL), { timeout: 60_000 });
-    // 忠实夹具一次呈现：没有逐页/裁剪的中间态，也不出现替换窗口的边界导航。
+    // The faithful fixture is presented once: no page-by-page/trimmed intermediate states, and no boundary navigation replacing windows.
     expect(lengths.filter(length => length > 0 && length < TOTAL)).toEqual([]);
     expect(result.current.items[0].eventSeq).toBe(1);
     expect(result.current.items.at(-1)?.eventSeq).toBe(TOTAL);
@@ -709,7 +709,7 @@ describe('useEventSummaryFeed', () => {
     expect(result.current.timeline.some(node => node.kind === 'tool')).toBe(true);
     expect(result.current.timeline.some(node => node.id === 'history-earlier'
       || node.id === 'history-later' || node.id === 'history-latest')).toBe(false);
-    // 节点按事件顺序推进，身份只增不减；再次续读不重排。
+    // Nodes advance in event order; identities only grow, never shrink; resuming again does not reorder.
     const nodeIds = result.current.timeline.map(node => node.id);
     const seqs = result.current.timeline.map(node => node.eventSeq);
     expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
@@ -729,7 +729,7 @@ describe('useEventSummaryFeed', () => {
     const { result, unmount } = renderHook(() => useEventSummaryFeed({ source: source({ summaries }),
       conversationId: 777, turnId: 2, enabled: true, processing: false, keepAllEvents: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(4));
-    // 4MiB 超过 3MiB 正文预算：较旧条目正文被淘汰，但摘要条目本身不被裁剪。
+    // 4MiB exceeds the 3MiB body budget: older entries' bodies are evicted, but the summary entries themselves are not trimmed.
     const evicted = result.current.items.find(entry => entry.payload == null && entry.contentWindow?.evicted);
     expect(evicted).toBeTruthy();
     expect(result.current.items.filter(entry => entry.payload != null)).toHaveLength(2);
@@ -738,11 +738,11 @@ describe('useEventSummaryFeed', () => {
     const view = render(<EventWindowBoundary window={evicted!.contentWindow!} direction="restore" />);
     try {
       act(() => { observer.intersect(); });
-      // 用户显式恢复的正文保留下来，不会被当次预算检查立刻再淘汰。
+      // A body the user explicitly restored is kept and not immediately re-evicted by the same budget check.
       await waitFor(() => expect(result.current.items.find(entry =>
         entry.eventSeq === evicted!.eventSeq)?.payload).toContain('x'));
 
-      // 后续 tick（轮询/合并提交）按新→旧扫描预算，恢复条目已钉在尾部，不得再次被淘汰。
+      // Later ticks (polling/coalesced commits) scan the budget new→old; the restored entry is pinned at the tail and must not be evicted again.
       await act(async () => { await result.current.resume(); });
       await waitFor(() => {
         const restored = result.current.items.find(entry => entry.eventSeq === evicted!.eventSeq);
@@ -756,7 +756,7 @@ describe('useEventSummaryFeed', () => {
     const segmentText = 'x'.repeat(600 * 1024);
     const detail = { eventId: 1, revision: 1, eventSeq: 1, dispatchAttempt: 1, occurredAt: null,
       eventType: 'tool_result', state: 'READY' as const, truncated: true, detailAvailable: true,
-      summary: '大输出', payload: null, contentLength: 2 * 600 * 1024, totalSegments: 2 };
+      summary: 'Large output', payload: null, contentLength: 2 * 600 * 1024, totalSegments: 2 };
     const filler = { eventId: 9, revision: 9, eventSeq: 9, dispatchAttempt: 1, occurredAt: null,
       eventType: 'text', state: 'READY' as const, truncated: false, detailAvailable: false,
       summary: null, contentLength: 2 * 1024 * 1024, totalSegments: 1,
@@ -775,7 +775,7 @@ describe('useEventSummaryFeed', () => {
       conversationId: 888, turnId: 2, enabled: true, processing: false, keepAllEvents: true }));
     await waitFor(() => expect(result.current.items).toHaveLength(1));
     await waitFor(() => expect(result.current.syncing).toBe(false));
-    // 新页追加超过预算的正文后，较早的分段事件被淘汰并保留恢复入口。
+    // After a new page appends over-budget bodies, the earlier segmented event is evicted with a restore entry kept.
     await act(async () => { await result.current.resume(); });
     await waitFor(() => {
       const target = result.current.items.find(entry => entry.eventId === 1);
@@ -790,7 +790,7 @@ describe('useEventSummaryFeed', () => {
       act(() => { observer.intersect(); });
       await waitFor(() => expect(result.current.items.find(entry =>
         entry.eventId === 1)?.contentWindow?.evicted).not.toBe(true));
-      // 分段恢复同样钉住：后续提交不得再把刚恢复的正文淘汰。
+      // Segmented restores are pinned the same way: later commits must not evict the just-restored body again.
       await act(async () => { await result.current.resume(); });
       await waitFor(() => {
         const restored = result.current.items.find(entry => entry.eventId === 1);
@@ -808,10 +808,10 @@ describe('useEventSummaryFeed', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
     expect(result.current.items).toHaveLength(1);
     const calls = summaries.mock.calls.length;
-    // 终态已追平：不再每 30s 空转提交。
+    // Terminal history is caught up: no more idle commits every 30s.
     await act(async () => { await vi.advanceTimersByTimeAsync(120_000); });
     expect(summaries.mock.calls.length).toBe(calls);
-    // 尾部补齐仍由已发布通知驱动。
+    // Tail catch-up is still driven by publication notices.
     await act(async () => {
       realtime.current?.onEvent?.({ channel: 'conversation:1', type: 'CONVERSATION_EVENT_DISPLAY_AVAILABLE',
         payload: { turnId: 2 }, timestamp: 0 });
@@ -824,7 +824,7 @@ describe('useEventSummaryFeed', () => {
   it('keeps the running timeline intact when the turn completes', async () => {
     const summaries = vi.fn(async () => page({ nextCursor: 2, items: [
       { ...item(1), eventType: 'tool_use', payload: JSON.stringify({ type: 'tool_use', callId: 'c1', tool: 'Bash' }) },
-      { ...item(2), eventType: 'thinking', payload: JSON.stringify({ type: 'thinking', content: '收尾' }) },
+      { ...item(2), eventType: 'thinking', payload: JSON.stringify({ type: 'thinking', content: 'Wrapping up' }) },
     ] }));
     const { result, rerender, unmount } = renderHook(({ running }) => useEventSummaryFeed({
       source: source({ summaries }), conversationId: 1, turnId: 2, enabled: true, processing: running,
@@ -860,7 +860,7 @@ describe('useEventSummaryFeed', () => {
       });
       await waitFor(() => expect(result.current.items.at(-1)?.eventSeq).toBe(1200));
       await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
-      // 批次结束后只补详情：导航前的自动游标 800 只能作为批次起点出现一次。
+      // After the batch ends only details are filled in: the pre-navigation automatic cursor 800 may appear only once, as the batch start.
       expect(cursors).toEqual([undefined, 200, 400, 600, 800, 800, 1000]);
       later.unmount();
     } finally { observer.restore(); unmount(); }
@@ -893,13 +893,13 @@ describe('useEventSummaryFeed', () => {
         fireEvent.wheel(document.documentElement, { deltaY: 100 });
       });
       await waitFor(() => expect(release).toBeDefined());
-      // 导航批次在途：通知驱动的 tick 也不得插读旧自动游标。
+      // A navigation batch is in flight: notification-driven ticks must not sneak in reads at the old automatic cursor.
       const readsWhileBlocked = cursors.length;
       act(() => { realtime.current?.onEvent?.({ channel: 'conversation:1',
         type: 'CONVERSATION_EVENT_DISPLAY_AVAILABLE', payload: { turnId: 2 }, timestamp: 0 }); });
       await act(async () => { await Promise.resolve(); });
       expect(cursors).toHaveLength(readsWhileBlocked);
-      // 更晚批次在途：反向阅读不得再开一个批次改写当前窗口。
+      // A later-history batch is in flight: reverse reading must not open another batch that rewrites the current window.
       act(() => { fireEvent.wheel(document.documentElement, { deltaY: -100 }); });
       await act(async () => { await Promise.resolve(); });
       expect(cursors.filter(cursor => cursor === undefined)).toHaveLength(1);
@@ -907,7 +907,7 @@ describe('useEventSummaryFeed', () => {
       block = false;
       await act(async () => { release?.(); });
       await waitFor(() => expect(result.current.items.at(-1)?.eventSeq).toBe(1200));
-      // 批次结束后反向阅读恢复可用。
+      // Reverse reading becomes available again after the batch ends.
       act(() => { fireEvent.wheel(document.documentElement, { deltaY: -100 }); });
       await waitFor(() => expect(cursors.filter(cursor => cursor === undefined)).toHaveLength(2));
       earlier.unmount(); later.unmount();
@@ -939,7 +939,7 @@ describe('useEventSummaryFeed', () => {
       await waitFor(() => expect(release).toBeDefined());
       const readsBeforeReset = cursors.length;
       rerender({ conversationId: 2 });
-      // 上一个批次已随会话切换中止，守卫必须释放：新会话首个 tick 仍读摘要分页。
+      // The previous batch was aborted with the conversation switch; the guard must be released: the new conversation's first tick still reads summary pages.
       await waitFor(() => expect(cursors.length).toBeGreaterThan(readsBeforeReset));
       block = false;
       await act(async () => { release?.(); });

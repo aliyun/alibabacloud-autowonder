@@ -170,7 +170,8 @@ export function SquadListPage() {
     });
   };
 
-  // 复制沿用源空间的读写权限控制；前置检查在弹窗内执行，缺在线版本时弹窗只列名称、不进选择流程。
+  // Copying follows the source workspace's read/write permission controls; the pre-check runs inside the modal,
+  // and when no online version exists the modal only lists names without entering the selection flow.
   const openCopy = (squad: Squad) => {
     accessCommand('READ_WRITE', t('copyToWorkspace'), () => setCopySquad(squad));
   };
@@ -184,9 +185,9 @@ export function SquadListPage() {
   const handleFormSubmit = (values: { name: string; description?: string; debugLogEnabled?: boolean }) => {
     accessCommand('READ_WRITE', editingSquad ? t('editSquad') : t('create'), () => {
       if (editingSquad) {
-        // 后端 update 混合 PUT/PATCH 语义：name/description/owner_id 无条件覆盖，
-        // 只有 debug_log_enabled 走 COALESCE。必须整对象提交，否则切开关会把
-        // owner_id 抹成 null（name 是非空列，漏发会直接 500）。
+        // The backend update mixes PUT/PATCH semantics: name/description/owner_id are overwritten unconditionally,
+        // only debug_log_enabled goes through COALESCE. The whole object must be submitted, otherwise toggling
+        // the switch would wipe owner_id to null (name is a NOT NULL column; omitting it causes a direct 500).
         updateMut.mutate({
           id: editingSquad.id,
           data: {
@@ -245,7 +246,7 @@ export function SquadListPage() {
         <PageHead title={t('pageTitle')} description={t('pageDescription')} />
       </div>
       <section className="squad-card-page">
-        {/* 原型 33 小队页：汇总徽标在工具栏左侧，刷新、新建同排在右侧，一行收口。 */}
+        {/* Prototype 33 squad page: summary badges on the left of the toolbar, refresh and create on the same row to the right, all in one line. */}
         <Toolbar
           left={(
             <div className="squad-summary-strip">

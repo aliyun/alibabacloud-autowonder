@@ -32,7 +32,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 });
 
 const CUSTOM_BRANDING: PlatformBranding = {
-  platformName: 'The Legion · AI 工程工厂',
+  platformName: 'The Legion · AI Engineering Factory',
   logoUrl: '/api/platform/branding/logo?v=legion',
   themeKey: 'teal',
   primaryColor: '#0f766e',
@@ -64,7 +64,7 @@ describe('App branding gate', () => {
 
     render(createElement(App));
 
-    expect(screen.getByRole('status')).toHaveTextContent('正在加载平台配置');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading platform configuration…');
     expect(screen.queryByTestId('app-router')).not.toBeInTheDocument();
     expect(screen.queryByText('AutoWonder')).not.toBeInTheDocument();
     expect(document.querySelector('img')).toBeNull();
@@ -95,14 +95,14 @@ describe('App branding gate', () => {
     render(createElement(App));
 
     const alert = await screen.findByRole('alert', undefined, { timeout: 4000 });
-    expect(alert).toHaveTextContent('平台配置加载失败');
-    expect(alert).toHaveTextContent('请检查网络连接后重试');
+    expect(alert).toHaveTextContent('Failed to load the platform configuration');
+    expect(alert).toHaveTextContent('Check your network connection and try again.');
     expect(screen.queryByTestId('app-router')).not.toBeInTheDocument();
     expect(screen.queryByText('AutoWonder')).not.toBeInTheDocument();
     expect(document.querySelector('img')).toBeNull();
 
     fail = false;
-    await userEvent.click(screen.getByRole('button', { name: '重试' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(await screen.findByTestId('app-router', undefined, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();

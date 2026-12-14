@@ -67,7 +67,7 @@ class WorkspaceRoleDaoTest {
     @NullSource
     @ValueSource(strings = "READ_WRITE")
     void sharedRoleChangesApplyToAllMembersWithoutCopyingPermissions(String code) {
-        var role = role(7L, code == null ? "交付" : null, "READ_WRITE", "[\"SDLC\"]");
+        var role = role(7L, code == null ? "Delivery" : null, "READ_WRITE", "[\"SDLC\"]");
         role.setCode(code);
         roles.insert(role);
         member(7L, 1L, role.getId());

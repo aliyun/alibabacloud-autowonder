@@ -22,21 +22,25 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * 需求交付吞吐、交付时长与每周目标完成比例（首期口径）。
+ * Requirement delivery throughput, delivery duration and weekly target completion ratio (initial scope).
  * <p>
- * 已交付 = 当前处于 DONE 类状态节点的 REQ，即项目自身的完成定义，不凭状态名称或 dispatch SUCCEEDED 推断；
- * 交付完成时间 = 最近一次进入 DONE 类节点的状态事件（重开后再交付取最近一次，按 workitem 去重）；
- * 交付开始时间 = 首次正式交付派发（最早 dispatch），缺失不编造并单列缺失样本；
- * 交付时长 = 完成 - 开始的端到端墙钟时长，包含等待、暂停、返工与重试。
+ * Delivered = REQs currently at a DONE-category status node, i.e. the workspace's own definition of completion;
+ * never inferred from status names or dispatch SUCCEEDED.
+ * Delivery completion time = the latest status event entering a DONE-category node (after reopen and re-delivery,
+ * take the latest; deduplicated by workitem).
+ * Delivery start time = the first formal delivery dispatch (earliest dispatch); missing values are never fabricated
+ * and missing samples are listed separately.
+ * Delivery duration = end-to-end wall-clock time from start to completion, including waiting, pauses, rework and retries.
  * <p>
- * 数据洞察「需求交付」tab 已下线（工单 #56970）。统计逻辑保留以兼容存量接口与测试，
- * {@link #TARGET_SETTING_KEY} 对应的用户级设置不再有界面入口。
+ * The "Requirements delivered" tab in Insights has been taken offline (work item #56970). The statistics logic is kept
+ * for compatibility with the existing API and tests; the user-level setting behind {@link #TARGET_SETTING_KEY} no
+ * longer has a UI entry point.
  */
 @Deprecated
 @Service
 public class RequirementDeliveryService {
 
-    /** 处理时长目标（整数小时）的用户级偏好键，值形如 JSON 数字 {@code 24}。 */
+    /** User-level setting key for the handling-duration target (integer hours); the value is a JSON number such as {@code 24}. */
     public static final String TARGET_SETTING_KEY = "insights.requirementDelivery.targetHours";
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
@@ -51,7 +55,7 @@ public class RequirementDeliveryService {
         this.userSettingService = userSettingService;
     }
 
-    /** 区间内已交付需求的取数行；名称与 mapping 的 resultType 对齐。 */
+    /** Fetch rows for requirements delivered within the range; names align with the mapping's resultType. */
     @Getter
     @Setter
     public static class DeliveredRequirement {
@@ -127,7 +131,7 @@ public class RequirementDeliveryService {
         return summary;
     }
 
-    /** 首尾不完整周保留完整 ISO 周区间，同时给出范围内实际覆盖区间供界面标注。 */
+    /** Partial weeks at the edges keep the full ISO week range, while also exposing the actually covered range for UI annotation. */
     private static List<RequirementDeliveryVO.Week> weekSkeletons(LocalDate start, LocalDate end,
                                                                   LocalDate firstWeekStart) {
         List<RequirementDeliveryVO.Week> weeks = new ArrayList<>();
@@ -146,7 +150,7 @@ public class RequirementDeliveryService {
         return weeks;
     }
 
-    /** 仅把可判定时长的样本计入均值与目标分母，缺失样本单列，避免把无法判定的样本算成未达标。 */
+    /** Only samples with a determinable duration count toward the average and the target denominator; missing samples are listed separately so undeterminable samples are not counted as missing the target. */
     private static void fillDurationStats(RequirementDeliveryVO.DurationStats stats,
                                           List<RequirementDeliveryVO.Sample> samples, Long targetHours) {
         List<Long> durations = new ArrayList<>();
@@ -194,7 +198,7 @@ public class RequirementDeliveryService {
         return sample;
     }
 
-    /** 上期为 0 时没有可比基数，返回 null 由界面表达「暂无可比基数」，不伪造 100%。 */
+    /** When the previous period is 0 there is no comparable base; return null and let the UI show "No comparable base" instead of fabricating 100%. */
     private static Double changePercent(long currentCount, long previousCount) {
         if (previousCount <= 0) {
             return null;
@@ -226,7 +230,7 @@ public class RequirementDeliveryService {
         return Math.round((sorted.get(size / 2 - 1) + sorted.get(size / 2)) / 2.0);
     }
 
-    /** 目标只接受 1..MAX 的整数小时；未配置或存量非法值一律按「未设置」处理，不预填虚构目标。 */
+    /** The target only accepts integer hours in 1..MAX; unset or invalid legacy values are all treated as "not set" — never prefill a fabricated target. */
     private Long readTargetHours(Long userId) {
         if (userId == null) {
             return null;
@@ -244,7 +248,7 @@ public class RequirementDeliveryService {
                 }
             }
         } catch (RuntimeException malformedStoredValue) {
-            // 存量非法 JSON 按未设置处理，不阻断整个指标查询。
+            // Invalid legacy JSON is treated as not set, without blocking the whole metrics query.
         }
         return null;
     }

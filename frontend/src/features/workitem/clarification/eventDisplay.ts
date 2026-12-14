@@ -6,7 +6,7 @@ import type {
   ProviderEventPayload,
 } from './types';
 
-/** 三类入口各用自己的授权路由，但共用同一套摘要/分段契约。 */
+/** The three entry types each use their own authorization route but share the same summary/segment contract. */
 export interface EventDisplaySource {
   summaries(turnId: number, cursor?: number, signal?: AbortSignal): Promise<EventSummaryPage>;
   content(turnId: number, eventId: number, cursor?: number, projectionVersion?: string, signal?: AbortSignal): Promise<EventContentSegment>;
@@ -43,7 +43,7 @@ export interface SummaryTimelineEvent {
   payload: ProviderEventPayload | null;
 }
 
-/** 小事件沿用原有时间线渲染；大事件或不可用项生成确定性的摘要节点。 */
+/** Small events keep the original timeline rendering; large or unavailable events generate deterministic summary nodes. */
 export function summaryItemsToEvents(
   items: readonly EventSummaryItem[],
   turnId: number,

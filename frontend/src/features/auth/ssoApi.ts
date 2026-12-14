@@ -2,7 +2,7 @@ import { apiClient } from '@/shared/api/client';
 import type { LoginResponse } from '@/shared/types/common';
 import { isAuthEntryPath, sanitizeReturnPath } from '@/shared/auth/returnPath';
 
-/** 登录页可见的一条已启用连接；登录页只按该列表渲染入口，不识别具体厂商。 */
+/** One enabled connection visible on the sign-in page; the page renders entries only from this list and does not recognize specific vendors. */
 export interface SsoProvider {
   providerId: number;
   name: string;
@@ -10,7 +10,7 @@ export interface SsoProvider {
   idpName: string;
 }
 
-/** 登录页公开配置：注册开关与平台唯一默认连接；不含端点、证书等管理面信息。 */
+/** Public sign-in page config: the registration switch and the platform's single default connection; excludes management-plane info such as endpoints and certificates. */
 export interface SsoLoginConfig {
   registrationEnabled: boolean;
   defaultProviderId: number | null;
@@ -35,26 +35,26 @@ export async function fetchSsoLoginConfig(): Promise<SsoLoginConfig> {
   return resp.data;
 }
 
-/** 发起登录的站内地址；回跳目标只在通过站内路径校验后才带入。 */
+/** In-app address that starts sign-in; the redirect target is only included after passing in-app path validation. */
 export function ssoStartUrl(providerId: number, next?: string | null): string {
   const base = `/api/auth/sso/${providerId}/start`;
   const safe = sanitizeReturnPath(next);
-  // 登录、注册与 SSO 完成页不作为回跳目标，与服务端校验保持一致。
+  // The sign-in, sign-up, and SSO completion pages are not valid redirect targets, consistent with server-side validation.
   return safe && !isAuthEntryPath(safe) ? `${base}?next=${encodeURIComponent(safe)}` : base;
 }
 
-/** 浏览器整页跳转到 IdP；单独成函数便于测试替换，不改变任何鉴权语义。 */
+/** Full-page browser redirect to the IdP; kept as a separate function for easy test replacement, without changing any auth semantics. */
 export function beginSsoLogin(url: string): void {
   window.location.assign(url);
 }
 
-/** 一次性票据换 AW 会话；票据短时有效且只能消费一次。 */
+/** Exchange a one-time ticket for an AW session; the ticket is short-lived and can only be consumed once. */
 export async function exchangeSsoTicket(ticket: string): Promise<LoginResponse> {
   const resp = await apiClient.post<LoginResponse>('/api/auth/sso/session', { ticket });
   return resp.data;
 }
 
-/** 首次登录绑定：用已有 AW 账号的用户名密码认领已验证的企业身份，成功后直接建立会话。 */
+/** First-login binding: claim a verified enterprise identity with the username and password of an existing AW account; a session is established directly on success. */
 export async function bindSsoIdentity(params: SsoBindParams): Promise<LoginResponse> {
   const resp = await apiClient.post<LoginResponse>('/api/auth/sso/bind', params);
   return resp.data;

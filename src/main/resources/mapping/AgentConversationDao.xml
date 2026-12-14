@@ -79,15 +79,16 @@
         WHERE tenant_id = #{tenantId} AND id = #{id}
     </update>
 
-    <!-- 用户消息落库即刷新活跃时间：排队等待执行器 ack 的会话也算「最近对话过」。 -->
+    <!-- Persisting a user message refreshes the activity time immediately: conversations queued waiting for an executor ack also count as "recently talked in". -->
     <update id="updateLastTurnAt">
         UPDATE agent_conversation
         SET last_turn_at = #{lastTurnAt}, version = version + 1
         WHERE tenant_id = #{tenantId} AND id = #{id}
     </update>
 
-    <!-- 列表首项决定面板默认打开哪条会话：有对话记录（last_turn_at 非空）的会话优先，
-         新建后尚未发过消息的空会话排在后面，再按活跃/创建时间与 id 倒序。 -->
+    <!-- The first list item decides which conversation the panel opens by default: conversations with
+         dialogue records (non-null last_turn_at) come first, empty conversations created but never
+         messaged come after, then sorted by activity/creation time and id descending. -->
     <select id="listByBizRef" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM agent_conversation
@@ -119,8 +120,9 @@
         ORDER BY last_turn_at DESC, id DESC LIMIT 1
     </select>
 
-    <!-- 默认打开哪条会话按「最近对话」判定，且不区分数字人：与 listByBizRef 同一口径，
-         有对话记录的会话优先，新建未发言的空会话排在后面。 -->
+    <!-- Which conversation opens by default is decided by "most recent dialogue", regardless of agent:
+         the same basis as listByBizRef — conversations with dialogue records first, newly created
+         empty conversations that never spoke come after. -->
     <select id="findLatestByBizRefWithoutAgent" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM agent_conversation

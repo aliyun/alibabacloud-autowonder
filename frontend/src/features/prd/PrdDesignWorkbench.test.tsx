@@ -57,7 +57,7 @@ const version = (overrides: Partial<PrdDesignVersion> = {}): PrdDesignVersion =>
   htmlSize: 2048,
   rendererVersion: 'prd-html-renderer-v1',
   summary: null,
-  changeSummary: '初稿',
+  changeSummary: 'Initial draft',
   requirementCount: 1,
   openQuestionCount: 0,
   blockingQuestionCount: 0,
@@ -67,8 +67,8 @@ const version = (overrides: Partial<PrdDesignVersion> = {}): PrdDesignVersion =>
   confirmedSha256: null,
   gmtCreate: '2026-10-01T08:00:00',
   designJson: JSON.stringify({
-    title: '工单批量导入',
-    requirements: [{ key: 'REQ-001', title: '上传 CSV', priority: 'P0', acceptanceCriteria: ['超过 10MB 拒绝'] }],
+    title: 'Bulk work item import',
+    requirements: [{ key: 'REQ-001', title: 'Upload CSV', priority: 'P0', acceptanceCriteria: ['Reject anything over 10MB'] }],
     openQuestions: [],
   }),
   ...overrides,
@@ -129,11 +129,11 @@ describe('PrdDesignWorkbench', () => {
       http.get('/api/workitems/10/prd/versions/5001', () => ok(saved)),
     );
     renderWorkbench();
-    const preview = () => screen.getAllByTitle('页面原型').find(element => element.tagName === 'IFRAME');
+    const preview = () => screen.getAllByTitle('Prototype').find(element => element.tagName === 'IFRAME');
     await waitFor(() => expect(preview()).toHaveAttribute('srcdoc', expect.stringContaining('Saved prototype')));
     await userEvent.click(screen.getByRole('button', { name: 'restore-old-reply' }));
     expect(preview()).toHaveAttribute('srcdoc', expect.stringContaining('Saved prototype'));
-    expect(screen.queryByText(/还有.*问题待澄清/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/questions need clarification/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'stream-preview' }));
     expect(preview()).toHaveAttribute('srcdoc', expect.stringContaining('Streaming prototype'));
   });
@@ -154,16 +154,16 @@ describe('PrdDesignWorkbench', () => {
       http.get('/api/workitems/10/prd/versions/5001', () => ok(version())),
     );
     renderWorkbench();
-    expect(screen.queryByText('上传 CSV')).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: /版本历史.*需求索引/ }));
+    expect(screen.queryByText('Upload CSV')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /Version history.*requirement index/ }));
     expect(await screen.findByText('REQ-001')).toBeInTheDocument();
     const user = userEvent.setup();
-    expect(screen.queryByRole('textbox', { name: '应用目录' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /更换目标项目/ }));
-    await user.clear(screen.getByRole('textbox', { name: '应用目录' }));
-    await user.type(screen.getByRole('textbox', { name: '应用目录' }), 'apps/web');
-    await user.type(screen.getByRole('textbox', { name: '技术栈 / 项目说明（选填）' }), 'React');
-    await user.click(screen.getByRole('button', { name: '确认目标项目' }));
+    expect(screen.queryByRole('textbox', { name: 'Application directory' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Change target project/ }));
+    await user.clear(screen.getByRole('textbox', { name: 'Application directory' }));
+    await user.type(screen.getByRole('textbox', { name: 'Application directory' }), 'apps/web');
+    await user.type(screen.getByRole('textbox', { name: 'Technology stack / project notes (optional)' }), 'React');
+    await user.click(screen.getByRole('button', { name: 'Confirm target project' }));
     await waitFor(() => expect(saved).toEqual({ repoId: 42, appRoot: 'apps/web', projectNotes: 'React' }));
     expect(discoveries).toBe(0);
   });
@@ -175,11 +175,11 @@ describe('PrdDesignWorkbench', () => {
       http.get('/api/workitems/10/prd/versions/5001', () => ok(version())),
     );
     renderWorkbench();
-    expect(screen.queryByText('上传 CSV')).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: /版本历史.*需求索引/ }));
+    expect(screen.queryByText('Upload CSV')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /Version history.*requirement index/ }));
 
     expect(await screen.findByText('REQ-001')).toBeInTheDocument();
-    expect(screen.getByText('上传 CSV')).toBeInTheDocument();
+    expect(screen.getByText('Upload CSV')).toBeInTheDocument();
     expect(screen.getByTestId('ai-session-panel')).toBeInTheDocument();
   });
 
@@ -187,9 +187,9 @@ describe('PrdDesignWorkbench', () => {
     const blocked = version({
       blockingQuestionCount: 1,
       designJson: JSON.stringify({
-        title: '工单批量导入',
-        requirements: [{ key: 'REQ-001', title: '上传 CSV', acceptanceCriteria: ['x'] }],
-        openQuestions: [{ key: 'Q-001', question: '上限多少？', blocking: true, resolved: false }],
+        title: 'Bulk work item import',
+        requirements: [{ key: 'REQ-001', title: 'Upload CSV', acceptanceCriteria: ['x'] }],
+        openQuestions: [{ key: 'Q-001', question: 'What is the limit?', blocking: true, resolved: false }],
       }),
     });
     server.use(
@@ -199,12 +199,12 @@ describe('PrdDesignWorkbench', () => {
     );
     renderWorkbench();
     const notice = await screen.findByRole('alert');
-    expect(notice).toHaveTextContent('还有 1 个问题待澄清');
+    expect(notice).toHaveTextContent('1 questions need clarification');
     await userEvent.click(within(notice).getByRole('button', { name: 'close' }));
-    await userEvent.click(screen.getByRole('button', { name: '确认版本' }));
-    expect(await screen.findByText('上限多少？')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '在对话中回答' }));
-    expect(await screen.findByText(/关于 Q-001：上限多少/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm version' }));
+    expect(await screen.findByText('What is the limit?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Answer in conversation' }));
+    expect(await screen.findByText(/About Q-001: What is the limit/)).toBeInTheDocument();
   });
 
   it('explicitly ignores questions, confirms the same version and exposes delivery', async () => {
@@ -226,15 +226,15 @@ describe('PrdDesignWorkbench', () => {
     );
     const user = userEvent.setup();
     renderWorkbench();
-    await user.click(await screen.findByRole('button', { name: '确认版本' }));
-    await user.click(await screen.findByRole('button', { name: '忽略并继续' }));
-    const dialog = await screen.findByRole('dialog', { name: '确认设计版本' });
+    await user.click(await screen.findByRole('button', { name: 'Confirm version' }));
+    await user.click(await screen.findByRole('button', { name: 'Ignore and continue' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm design version' });
     expect(confirmed).toBeUndefined();
-    expect(within(dialog).getByText(/问题仍保留为未解决/)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: /^确\s*认$/ }));
+    expect(within(dialog).getByText(/They will remain unresolved/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(confirmed).toEqual({ versionId: 5001,
       expectedDigest: 'd'.repeat(64), deliveryMode: 'PRD_DRIVEN', ignoreOpenQuestions: true }));
-    expect(await screen.findByRole('button', { name: /开始交付/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Start delivery/ })).toBeInTheDocument();
   });
 
   it('offers a new reviewed version when the target snapshot is missing or changed', async () => {
@@ -246,11 +246,11 @@ describe('PrdDesignWorkbench', () => {
     );
     const user = userEvent.setup();
     renderWorkbench();
-    await user.click(await screen.findByRole('button', { name: '确认版本' }));
-    const dialog = await screen.findByRole('dialog', { name: '确认设计版本' });
-    await user.click(within(dialog).getByRole('button', { name: /^确\s*认$/ }));
-    expect(await screen.findByRole('button', { name: '使用当前项目生成新版本' })).toBeInTheDocument();
-    expect(screen.getByText('此版本的目标项目信息需要更新')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Confirm version' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm design version' });
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    expect(await screen.findByRole('button', { name: 'Create version with current project' })).toBeInTheDocument();
+    expect(screen.getByText('This version needs updated target project information')).toBeInTheDocument();
   });
 
   it('confirms the reviewed version with its digest and PRD-driven mode', async () => {
@@ -266,14 +266,14 @@ describe('PrdDesignWorkbench', () => {
     );
     const user = userEvent.setup();
     renderWorkbench();
-    expect(screen.queryByText('上传 CSV')).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: /版本历史.*需求索引/ }));
+    expect(screen.queryByText('Upload CSV')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /Version history.*requirement index/ }));
 
-    await user.click(await screen.findByRole('button', { name: '确认版本' }));
-    const dialog = await screen.findByRole('dialog', { name: '确认设计版本' });
-    expect(within(dialog).getByText('内容摘要')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Confirm version' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Confirm design version' });
+    expect(within(dialog).getByText('Content digest')).toBeInTheDocument();
     // antd renders the two-character OK label with an inserted space; anchor on the exact button.
-    await user.click(within(dialog).getByRole('button', { name: /^确\s*认$/ }));
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(confirmed).toEqual({
       versionId: 5001,
@@ -289,12 +289,12 @@ describe('PrdDesignWorkbench', () => {
       http.get('/api/workitems/10/prd/versions/5001', () => ok(version())),
     );
     renderWorkbench();
-    expect(screen.queryByText('上传 CSV')).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: /版本历史.*需求索引/ }));
+    expect(screen.queryByText('Upload CSV')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /Version history.*requirement index/ }));
 
     await screen.findByText('REQ-001');
     // The button carries a rocket icon whose aria-label joins the accessible name, so match the text.
-    expect(screen.queryByRole('button', { name: /开始交付/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Start delivery/ })).not.toBeInTheDocument();
   });
 
   it('hands a prototype element picked in the preview to the conversation and clears it on demand', async () => {
@@ -306,7 +306,7 @@ describe('PrdDesignWorkbench', () => {
     );
     renderWorkbench();
     const frame = await waitFor(() => {
-      const found = screen.getAllByTitle('页面原型').find(element => element.tagName === 'IFRAME');
+      const found = screen.getAllByTitle('Prototype').find(element => element.tagName === 'IFRAME');
       expect(found).toBeDefined();
       return found as HTMLIFrameElement;
     });
@@ -314,7 +314,7 @@ describe('PrdDesignWorkbench', () => {
     expect(token).toBeTruthy();
     act(() => {
       // Re-read the live frame: any reload swaps the element and with it the message source.
-      const live = screen.getAllByTitle('页面原型').find(element => element.tagName === 'IFRAME') as HTMLIFrameElement;
+      const live = screen.getAllByTitle('Prototype').find(element => element.tagName === 'IFRAME') as HTMLIFrameElement;
       Object.defineProperty(live, 'contentWindow', { value: { postMessage: vi.fn() }, configurable: true });
       const event = new MessageEvent('message', { data: { type: 'prd-element-selected', token, element: {
         tag: 'button', selector: '#save', cssPath: 'body > button', xpath: '/html[1]/body[1]/button[1]', text: 'Save',
@@ -335,7 +335,7 @@ describe('PrdDesignWorkbench', () => {
     );
     renderWorkbench();
     await userEvent.click(await screen.findByRole('button', { name: 'live-preview' }));
-    const frame = await screen.findByTitle('PRD 文档与原型');
+    const frame = await screen.findByTitle('PRD document and prototype');
     expect(frame.getAttribute('srcdoc')).toContain('Live preview');
   });
 
@@ -349,13 +349,13 @@ describe('PrdDesignWorkbench', () => {
     );
     const user = userEvent.setup();
     renderWorkbench();
-    expect(screen.queryByText('上传 CSV')).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole('button', { name: /版本历史.*需求索引/ }));
+    expect(screen.queryByText('Upload CSV')).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: /Version history.*requirement index/ }));
 
     await screen.findByText('REQ-001');
     const before = versionCalls;
     await user.click(screen.getByRole('button', { name: 'confirm-session' }));
-    await user.click(await screen.findByRole('button', { name: '采用当前设计' }));
+    await user.click(await screen.findByRole('button', { name: 'Use current design' }));
 
     await waitFor(() => expect(versionCalls).toBeGreaterThan(before));
   });

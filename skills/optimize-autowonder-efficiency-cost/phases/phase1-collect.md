@@ -1,67 +1,67 @@
-# Phase 1: 采集与解析
+# Phase 1: Collection and Parsing
 
-## 目标
+## Goal
 
-从 `--debug` 日志和 capsule 目录中提取全部分析所需的原始数据。
+Extract all raw data needed for analysis from the `--debug` logs and capsule directories.
 
-## 步骤
+## Steps
 
-### 1.1 从日志中定位 capsule 目录
+### 1.1 Locate the capsule directory from the logs
 
-日志中的 `dispatch.prepare_started` 事件包含 `packageDir`:
+The `dispatch.prepare_started` event in the logs contains `packageDir`:
 ```
 [HH:MM:SS.xxx] d=<dispatchId> event dispatch.prepare_started ... packageDir=<path>/package
 ```
 
-capsule 根 = `packageDir` 的上两级目录。
+The capsule root = the directory two levels above `packageDir`.
 
-### 1.2 提取 events.jsonl
+### 1.2 Extract events.jsonl
 
-事件流在运行期位于 `<capsule>/state/events.jsonl`,完成后移到 `<capsule>/observability/events.jsonl`。两个位置都检查。
+The event stream lives at `<capsule>/state/events.jsonl` during the run and is moved to `<capsule>/observability/events.jsonl` after completion. Check both locations.
 
-### 1.3 提取关键配置文件
+### 1.3 Extract key configuration files
 
-从每个 dispatch 的 capsule 中读取:
+Read from each dispatch's capsule:
 
-| 文件 | 位置 | 内容 |
+| File | Location | Content |
 |---|---|---|
-| SDLC 定义 | `<capsule>/package/sdlc.json` | 步骤指令、checklist、gatePolicy |
-| 契约文档 | `<capsule>/bootstrap/runtime-contract.md` | 平台注入的事实 |
-| 工单内容 | `<capsule>/package/workitem.md` | 任务描述 |
-| 仓库配置 | `<capsule>/package/repos.json` | 仓库清单 |
-| MCP 配置 | `<capsule>/package/skills.json` | 声明的能力 |
+| SDLC definition | `<capsule>/package/sdlc.json` | step instructions, checklist, gatePolicy |
+| Contract document | `<capsule>/bootstrap/runtime-contract.md` | platform-injected facts |
+| Work item content | `<capsule>/package/workitem.md` | task description |
+| Repository configuration | `<capsule>/package/repos.json` | repository list |
+| MCP configuration | `<capsule>/package/skills.json` | declared capabilities |
 
-### 1.4 提取 system prompt(Agent.md + Soul.md)
+### 1.4 Extract the system prompt (Agent.md + Soul.md)
 
-从 events.jsonl 中第一个 `turn.started` 事件的 `payload.systemPrompt` 字段。
+From the `payload.systemPrompt` field of the first `turn.started` event in events.jsonl.
 
-### 1.5 通过 MCP 获取补充数据(可选)
+### 1.5 Fetch supplementary data via MCP (optional)
 
-如果 MCP 可用:
-- `autowonder.get_agent` → 获取最新的 Agent 定义(可能比 capsule 里的新)
-- `autowonder.get_sdlc` → 获取最新的 SDLC 定义
-- `autowonder.list_workitem_comments` → 获取工单评论(用于评估评论质量)
+If MCP is available:
+- `autowonder.get_agent` → fetch the latest Agent definition (may be newer than the one in the capsule)
+- `autowonder.get_sdlc` → fetch the latest SDLC definition
+- `autowonder.list_workitem_comments` → fetch work item comments (to assess comment quality)
 
-### 1.6 输出
+### 1.6 Output
 
-创建 `~/aw-diagnosis-{date}/data-index.md`:
+Create `~/aw-diagnosis-{date}/data-index.md`:
 
 ```markdown
-# 数据索引
+# Data Index
 
 ## Dispatches
 - DEV: dispatchId=XXXX, capsule=<path>, steps=[400164, 400165, ...]
 - CR:  dispatchId=XXXX, capsule=<path>, steps=[400169, 400170, ...]
 - QA:  dispatchId=XXXX, capsule=<path>, steps=[400173, 400175, ...]
 
-## 配置
+## Configuration
 - SDLC: sdlcId=XXXXX, steps=N
 - Agent: id=XXXXX, name=<name>
-- 工单: <title>
+- Work item: <title>
 
-## 可用数据
-- events.jsonl: ✓/✗ (每个 dispatch)
+## Available Data
+- events.jsonl: ✓/✗ (per dispatch)
 - sdlc.json: ✓/✗
 - system prompt: ✓/✗
-- MCP 补充: ✓/✗
+- MCP supplement: ✓/✗
 ```

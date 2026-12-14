@@ -15,7 +15,7 @@ const WORKHOURS = 'workhours';
 const DURATION = 'duration';
 const rows: Metric[][] = [['delivered', 'resolution'], ['human', 'autonomous', 'duration'], ['offtime', 'workhours'], ['skill']];
 
-/** 原型 .delivery-value：数值放大，前置说明与单位以小字呈现。 */
+/** Prototype .delivery-value: the number is enlarged, the leading note and unit render in small text. */
 function NumberedValue({ text }: { text: string | null }) {
   if (!text) return null;
   const parts = /^([^\d]*)([\d,]+(?:\.\d+)?)(.*)$/.exec(text);

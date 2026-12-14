@@ -14,8 +14,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 平台级功能开关。类上刻意不加 {@code @RequireWorkspaceAccess}：配置归平台而非某个空间，
- * 因此不接受 workspaceId，也不随空间切换变化。
+ * Platform-level feature switches. {@code @RequireWorkspaceAccess} is deliberately omitted at the
+ * class level: the configuration belongs to the platform rather than any workspace, so it accepts
+ * no workspaceId and does not change when switching workspaces.
  */
 @RestController
 @RequestMapping("/api/platform/feature-switches")
@@ -38,7 +39,7 @@ public class PlatformFeatureSwitchController {
     @PutMapping
     public Result<FeatureSwitchVO> update(@RequestBody UpdateFeatureSwitchRequest request) {
         long userId = currentUserId();
-        systemAdminService.requireSystemAdmin(userId, "配置功能开关", "access.admin.feature_switch_denied");
+        systemAdminService.requireSystemAdmin(userId, "configure feature switches", "access.admin.feature_switch_denied");
         return Result.ok(featureSwitchService.update(userId, request));
     }
 

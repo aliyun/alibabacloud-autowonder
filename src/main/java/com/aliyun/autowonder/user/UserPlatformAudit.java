@@ -7,11 +7,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 平台级用户操作（删除/恢复/重置密码/编辑资料/工号变更）的审计落库。
+ * Audit persistence for platform-level user operations (delete/restore/reset password/edit profile/employee-ID change).
  *
- * <p>audit_log.tenant_id 非空但平台级操作没有天然空间归属：统一取目标用户最早加入的活跃空间
- * （与密码重置通知的归属规则一致，见需求 §8.1），目标用户没有活跃空间时退回操作人自己的空间，
- * 两者都没有时跳过并告警——不因归属缺失而中断业务操作。
+ * <p>audit_log.tenant_id is NOT NULL, but platform-level operations have no natural workspace ownership: uniformly
+ * use the earliest active workspace the target user joined (same ownership rule as password-reset notifications,
+ * see requirement §8.1); if the target user has no active workspace, fall back to the operator's own workspace;
+ * if neither exists, skip and log a warning — never interrupt the business operation because ownership is missing.
  */
 final class UserPlatformAudit {
 

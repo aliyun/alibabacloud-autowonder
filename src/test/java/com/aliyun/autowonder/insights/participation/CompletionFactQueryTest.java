@@ -59,9 +59,9 @@ class CompletionFactQueryTest {
 
         assertEquals(List.of(1L, 2L, 3L), facts.stream().map(HumanAgentParticipationFact::workitemId).toList());
         assertEquals(yesterday, facts.get(1).completedAt().atZone(ZONE).toLocalDate(),
-                "重叠工单保留快照事实，历史值不随实时重建漂移");
+                "Overlapping workitems keep the snapshot fact; historical values do not drift with realtime rebuilds");
         assertEquals(today.atStartOfDay(ZONE).toInstant(), facts.get(2).completedAt(),
-                "恰在今日 00:00 完成的工单属于今日尾");
+                "A workitem completed exactly at today 00:00 belongs to today's tail");
     }
 
     @Test
@@ -87,7 +87,7 @@ class CompletionFactQueryTest {
                 Optional.of(snapshot(yesterday, outOfWindow, excluded)), 1L, yesterday, yesterday);
 
         assertEquals(1, facts.size());
-        assertEquals(2L, facts.get(0).workitemId(), "排除事实保留在范围内供口径说明计数");
+        assertEquals(2L, facts.get(0).workitemId(), "Excluded facts stay in range for the methodology note's count");
     }
 
     @Test
@@ -132,7 +132,7 @@ class CompletionFactQueryTest {
                 fact(3, today.atTime(1, 0).atZone(ZONE).toInstant(), 0),
                 exclusion(4, today.atTime(2, 0).atZone(ZONE).toInstant())));
 
-        // (120 + 240 + 0) / 3 = 120s -> 2 分钟；排除事实不参与样本。
+        // (120 + 240 + 0) / 3 = 120s -> 2 minutes; excluded facts do not enter the samples.
         assertEquals(Integer.valueOf(2), query.averageMinutes(1L, yesterday, today));
     }
 
@@ -162,7 +162,7 @@ class CompletionFactQueryTest {
                 1L, yesterday, yesterday, " req ");
 
         assertEquals(List.of(1L, 3L, 4L), facts.stream().map(HumanAgentParticipationFact::workitemId).toList(),
-                "缺失或空白的 workType 视为匹配所有类型");
+                "A missing or blank workType is treated as matching every type");
     }
 
     @Test
@@ -177,12 +177,12 @@ class CompletionFactQueryTest {
         Optional<ParsedSnapshot> snapshot = Optional.of(snapshot(yesterday, snapshotFact));
 
         assertTrue(query.range(snapshot, 1L, yesterday, today, "TASK").isEmpty(),
-                "实时尾同样参与类型过滤");
+                "The realtime tail also participates in type filtering");
         for (String filter : new String[]{null, "ALL", "all", "EPIC"}) {
             assertEquals(List.of(1L, 2L),
                     query.range(snapshot, 1L, yesterday, today, filter).stream()
                             .map(HumanAgentParticipationFact::workitemId).toList(),
-                    "缺省、全部与无法识别的类型都不做过滤：" + filter);
+                    "Default, all and unrecognized types apply no filter: " + filter);
         }
     }
 
@@ -198,7 +198,7 @@ class CompletionFactQueryTest {
                 1L, yesterday, yesterday, "REQ");
 
         assertEquals(List.of(1L, 2L), facts.stream().map(HumanAgentParticipationFact::workitemId).toList(),
-                "旧快照仍按兼容语义返回全部事实");
+                "Legacy snapshots still return all facts under the compatibility semantics");
         verify(refreshService).requestRefresh(1L);
     }
 

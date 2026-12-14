@@ -12,30 +12,30 @@ import type { ElicitationReply } from '../src/features/workitem/clarification/ca
 import { writeClarificationPrefill } from '../src/features/workitem/clarification/prefill';
 
 /**
- * 工单 56330「澄清问题卡片一键收起/展开」真实浏览器 fixture。
- * 双 harness 同页：
- *  - Wizard harness：直接挂 ElicitationWizard（requestId 可控重挂），覆盖卡片自身交互；
- *  - Panel harness：挂 WorkitemClarificationPanel，用 axios adapter 模拟全部面板 API，
- *    经会话详情 pendingElicitations 恢复路径（无需后端/WebSocket）驱动真实接线。
- * 面板使用 apiClient（axios），fixture 必须替换 adapter（不是 window.fetch）才能拦截。
+ * Real-browser fixture for work item 56330 "one-click collapse/expand of clarification question cards".
+ * Two harnesses on the same page:
+ *  - Wizard harness: mounts ElicitationWizard directly (requestId controls remounting), covering the card's own interactions;
+ *  - Panel harness: mounts WorkitemClarificationPanel and mocks every panel API with an axios adapter,
+ *    driving the real wiring through the conversation-detail pendingElicitations restore path (no backend/WebSocket needed).
+ * The panel uses apiClient (axios), so the fixture must replace the adapter (not window.fetch) to intercept.
  */
 
 const WIZARD_SCHEMA = {
   type: 'object',
-  title: '部署确认',
+  title: 'Deployment confirmation',
   properties: {
     q0: {
       type: 'string',
-      title: '首选技术栈',
-      oneOf: [{ const: 'nextjs', title: 'Next.js 全栈' }, { const: 'vite', title: 'Vite + Spring' }],
+      title: 'Preferred tech stack',
+      oneOf: [{ const: 'nextjs', title: 'Next.js full-stack' }, { const: 'vite', title: 'Vite + Spring' }],
     },
     q1: {
       type: 'array',
-      title: '关注方面',
-      items: { anyOf: [{ const: 'perf', title: '性能' }, { const: 'ui', title: '界面体验' }] },
+      title: 'Focus areas',
+      items: { anyOf: [{ const: 'perf', title: 'Performance' }, { const: 'ui', title: 'UI experience' }] },
     },
-    q2: { type: 'boolean', title: '是否启用灰度' },
-    q3: { type: 'string', title: '补充说明' },
+    q2: { type: 'boolean', title: 'Enable rolling release?' },
+    q3: { type: 'string', title: 'Additional notes' },
   },
   required: ['q0', 'q1'],
 };
@@ -45,7 +45,7 @@ interface ReplyCall {
   body: unknown;
 }
 
-/** 面板会话详情的 pendingElicitations：adapter 每次返回同一引用，测试侧原地变更即可推进状态。 */
+/** pendingElicitations for the panel conversation detail: the adapter returns the same reference every time, so the test side can advance state by mutating it in place. */
 const pendingElicitations: Array<Record<string, unknown>> = [];
 const replyCalls: ReplyCall[] = [];
 let detailGets = 0;
@@ -55,7 +55,7 @@ function card(requestId: string): Record<string, unknown> {
     requestId,
     turnId: 1,
     mode: 'confirm',
-    message: '确认部署配置',
+    message: 'Confirm deployment configuration',
     requestedSchema: JSON.stringify(WIZARD_SCHEMA),
     status: 'PENDING',
     gmtCreate: '2026-01-01T00:00:00',
@@ -76,8 +76,8 @@ function conversationPayload() {
     cliSessionRef: null,
     processingStatus: null,
     processingTurnId: null,
-    // 每次详情返回新快照数组：面板 restoredElicitations 以引用为 memo 依赖，
-    // 原地改同一数组会让依赖恒等、恢复路径永不重算（与真实后端每次新 JSON 一致）。
+    // Each detail response returns a fresh snapshot array: the panel's restoredElicitations uses the reference as a memo dependency,
+    // so mutating the same array in place keeps the dependency identical and the restore path never recomputes (matching the real backend's fresh JSON every time).
     pendingElicitations: [...pendingElicitations],
     lastTurnAt: null,
     gmtCreate: '2026-01-01T00:00:00',
@@ -86,7 +86,7 @@ function conversationPayload() {
   };
 }
 
-// 与 client.ts 响应拦截器契约一致：adapter 返回 {success,code,...} 信封，拦截器解包出 data。
+// Consistent with the client.ts response-interceptor contract: the adapter returns the {success,code,...} envelope and the interceptor unwraps data.
 apiClient.defaults.adapter = async (config) => {
   const url = (config.url || '').split('?')[0];
   const method = (config.method || 'get').toLowerCase();
@@ -102,7 +102,7 @@ apiClient.defaults.adapter = async (config) => {
   }
   if (url === '/api/squads') {
     return ok({
-      list: [{ id: 9, name: '交付小队', description: '', memberCount: 1, gmtCreate: '' }],
+      list: [{ id: 9, name: 'Delivery squad', description: '', memberCount: 1, gmtCreate: '' }],
       total: 1, pageNum: 1, pageSize: 100,
     });
   }
@@ -150,7 +150,7 @@ function WizardHarness() {
     <ElicitationWizard
       key={requestId}
       requestId={requestId}
-      message="确认部署配置"
+      message="Confirm deployment configuration"
       schema={WIZARD_SCHEMA}
       submitting={submitting}
       fullscreen={fullscreen}

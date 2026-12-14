@@ -66,7 +66,7 @@ class DispatchPauseServiceTest {
     @Test
     void retryAfterPauseFailureClearsOldError() {
         DispatchDO failed = dispatch(55L, DispatchStatus.PAUSE_FAILED, 1);
-        failed.setError("暂停确认超时");
+        failed.setError("Pause confirmation timed out");
         when(dispatchDao.findById(55L)).thenReturn(failed);
         when(dispatchDao.updateStatus(eq(55L), eq(100L), eq(DispatchStatus.PAUSING),
                 isNull(), isNull(), isNull(), isNull(), eq(""), eq(1), eq(9L)))
@@ -470,7 +470,7 @@ class DispatchPauseServiceTest {
         com.aliyun.autowonder.common.error.BizException failure =
                 assertThrows(com.aliyun.autowonder.common.error.BizException.class,
                         () -> service.requestPause(100L, 200L, 55L, 9L));
-        assertTrue(failure.getMessage().contains("执行已失败"));
+        assertTrue(failure.getMessage().contains("has failed"));
 
         verify(transport, never()).pause(any());
         verify(dispatchDao, never()).updateStatus(anyLong(), anyLong(), anyString(),
@@ -536,7 +536,7 @@ class DispatchPauseServiceTest {
     void pauseConflictIsBilingualAtBoundaryWithoutChangingDiagnosticOrStatus() {
         DispatchDO source = dispatch(55L, DispatchStatus.SUCCEEDED, 0); when(dispatchDao.findById(55L)).thenReturn(source);
         var ex = assertThrows(com.aliyun.autowonder.common.error.BizException.class, () -> service.requestPause(100L,200L,55L,9L));
-        assertEquals("当前执行状态不能暂停", ex.getMessage());
+        assertEquals("The current execution cannot be paused in this state.", ex.getMessage());
         var previous = org.springframework.context.i18n.LocaleContextHolder.getLocaleContext();
         try {
             org.springframework.context.i18n.LocaleContextHolder.setLocale(java.util.Locale.US);

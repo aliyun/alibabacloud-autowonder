@@ -37,7 +37,7 @@ public class NotificationController {
             @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "page", defaultValue = "1") int page,
             @RequestParam(value = "size", defaultValue = "20") int size) {
-        // 平台级通知不依赖空间：管理员未选空间或切换空间后仍能看到本人通知。
+        // Platform-level notifications do not depend on a workspace: admins still see their own notifications without selecting a workspace or after switching workspaces.
         Long tenantId = currentWorkspaceId();
         long userId = currentUserId();
         int p = Math.max(page, 1);
@@ -51,7 +51,7 @@ public class NotificationController {
         return Result.ok(new NotificationPageVO(items, total));
     }
 
-    /** 分页外的通知也能按 ID 打开详情；归属由 SQL 约束，读不到就按既有 NOT_FOUND 边界返回。 */
+    /** Notifications outside the current page can also be opened by ID; ownership is constrained by SQL, and a miss returns through the existing NOT_FOUND boundary. */
     @GetMapping("/{id}")
     public Result<NotificationVO> detail(@PathVariable("id") Long id) {
         Long tenantId = currentWorkspaceId();
@@ -60,7 +60,7 @@ public class NotificationController {
                 ? null
                 : notificationDao.findByIdAndRecipient(id, tenantId, userId);
         if (record == null) {
-            throw BizException.keyed(ErrorCode.NOT_FOUND, "error.notification_not_found", null, "通知不存在");
+            throw BizException.keyed(ErrorCode.NOT_FOUND, "error.notification_not_found", null, "Notification not found");
         }
         return Result.ok(toVO(record));
     }
@@ -159,7 +159,7 @@ public class NotificationController {
         return uid;
     }
 
-    /** 当前空间可为空：平台级通知的列表、详情、已读和删除都不要求用户已加入空间。 */
+    /** The current workspace may be null: listing, detail, read and delete of platform-level notifications never require the user to have joined a workspace. */
     private Long currentWorkspaceId() {
         return AutoWonderContext.get().getCurrentWorkspaceId();
     }

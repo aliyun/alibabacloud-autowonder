@@ -52,7 +52,7 @@ import java.util.regex.Pattern;
 @Service
 public class GuidanceService {
     private static final Logger log = LoggerFactory.getLogger(GuidanceService.class);
-    private static final String FORMAL_WORKFLOW_ACKNOWLEDGEMENT = "收到，已转入正式工作流程。";
+    private static final String FORMAL_WORKFLOW_ACKNOWLEDGEMENT = "Received. Switched to the formal workflow.";
     private static final Set<String> ACTIVE_TURN_STATUSES = Set.of(
             "PENDING", "PACKAGING", "DISPATCHED", "ACKED", "RUNNING", "PAUSING", "PAUSE_FAILED");
     private static final Pattern HTML_TAG_PATTERN = Pattern.compile("(?s)<[^>]*>");
@@ -136,7 +136,7 @@ public class GuidanceService {
                 if (DispatchRecoveryService.DELIVERY_CLOSED_MESSAGE_KEY.equals(ex.getMessageKey())) {
                     throw BizException.keyed(ErrorCode.WORKITEM_DELIVERY_CLOSED,
                             "workitem.comment.delivery_closed", new Object[0],
-                            "交付已关闭，评论未发送，无法启动数字员工", ex);
+                            "Delivery is closed; the comment was not sent and the digital worker cannot start", ex);
                 }
                 throw ex;
             }
@@ -235,8 +235,8 @@ public class GuidanceService {
 
     /**
      * Plain text has no mention boundary metadata. Match the known agent names so
-     * Chinese instructions may follow the mention without an intervening space,
-     * for example {@code 请@Terraform-PD数字人处理一下}.
+     * instructions may adjoin the mention without an intervening space,
+     * for example {@code please@Terraform-PD Agent handle this}.
      */
     private List<Long> resolveKnownPlainTextMention(long workspaceId, String content) {
         if (content == null || !content.contains("@")) {
@@ -378,7 +378,7 @@ public class GuidanceService {
         guidance.setTargetAgentId(targetAgentId);
         if (agent.getOnlineVersionId() == null) {
             guidance.setStatus(GuidanceStatus.FAILED);
-            guidance.setError("目标数字员工未发布在线版本，无法启动会话");
+            guidance.setError("The target agent has no published online version, so the conversation cannot start");
             guidanceDao.insert(guidance);
             return guidance;
         }

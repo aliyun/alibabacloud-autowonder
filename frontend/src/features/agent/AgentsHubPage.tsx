@@ -20,7 +20,7 @@ export function AgentsHubPage() {
   const { data: pendingReviewCount = 0 } = useAgentPendingReviewCount();
   const [searchParams] = useSearchParams();
 
-  // 小队已独立成页：旧链接 /agents?tab=squads（可能带 squadId / workspaceId）转发过去。
+  // Squads now have their own page: forward legacy links /agents?tab=squads (possibly with squadId / workspaceId) there.
   if (searchParams.get('tab') === 'squads') {
     const rest = new URLSearchParams(searchParams);
     rest.delete('tab');
@@ -43,8 +43,8 @@ export function AgentsHubPage() {
       onTabChange={setTab}
       items={[
         { key: 'list', label: t('display.agents'), children: <AgentListPage /> },
-        // 审核面板只在激活时挂载：Tabs 默认保留已挂载面板，重新激活不会重新挂载，
-        // 也就不会触发 usePendingReviews 的 refetchOnMount:'always'，切回 Tab 时会看到旧列表。
+        // Mount the review panel only while active: Tabs keeps mounted panels by default, so reactivating does not remount,
+        // which means usePendingReviews' refetchOnMount:'always' would not fire and switching back to the tab would show a stale list.
         { key: 'reviews', label: reviewsLabel, children: activeTab === 'reviews' ? <AgentReviewPage /> : null },
       ]}
     />

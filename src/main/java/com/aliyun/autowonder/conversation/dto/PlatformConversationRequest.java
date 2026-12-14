@@ -5,6 +5,6 @@ import lombok.Data;
 @Data
 public class PlatformConversationRequest {
     private Long agentId;
-    /** 可选：不填则由服务端按首条消息自动生成。 */
+    /** Optional: when omitted the server auto-generates a title from the first message. */
     private String title;
 }

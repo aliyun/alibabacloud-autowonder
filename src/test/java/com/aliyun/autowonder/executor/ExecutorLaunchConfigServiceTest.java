@@ -28,7 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * The database is the only source of the executor launch config, shared by the page's 启动命令 dialog, the page's
+ * The database is the only source of the executor launch config, shared by the page's Startup command dialog, the page's
  * command generation and every MCP executor tool. These tests pin each path: creation resolves and validates the
  * config before anything is written, the page read clears a rotated-out model and bumps the optimistic-lock
  * version, the MCP read is strictly read-only, writes validate against the live catalog and the version guard, and
@@ -47,7 +47,7 @@ class ExecutorLaunchConfigServiceTest {
     @BeforeEach
     void setUp() {
         executorDao = mock(ExecutorDao.class);
-        // read() 未打桩 → 返回 null → options.models() 回退到 FALLBACK_MODELS（含 qmodel_38max，不含 removed-model）
+        // read() is not stubbed → returns null → options.models() falls back to FALLBACK_MODELS (includes qmodel_38max, excludes removed-model)
         modelCatalogService = mock(ProviderModelCatalogService.class);
         options = new ExecutorLaunchOptionsService(modelCatalogService);
         service = new ExecutorLaunchConfigService(executorDao, options);
@@ -249,7 +249,7 @@ class ExecutorLaunchConfigServiceTest {
         verify(executorDao, never()).updateLaunchConfig(anyLong(), anyLong(), anyString(), anyInt(), anyLong());
     }
 
-    // ---------- readStoredConfig：MCP 只读 ----------
+    // ---------- readStoredConfig: MCP read-only ----------
 
     @Test
     void readStoredConfig_throws_not_found_when_the_executor_is_missing() {
@@ -275,7 +275,7 @@ class ExecutorLaunchConfigServiceTest {
 
         ExecutorLaunchConfigVO vo = service.readStoredConfig(9L, TENANT);
 
-        // 只读：即便模型已不可用也原样返回，生成命令时再显式报 17006 要求重新保存
+        // Read-only: return as-is even if the model is no longer available; command generation explicitly reports 17006 later, requiring a re-save
         assertEquals("removed-model", vo.getModel());
         assertEquals(6, vo.getVersion());
         verify(executorDao, never()).updateLaunchConfig(anyLong(), anyLong(), anyString(), anyInt(), anyLong());
@@ -287,7 +287,7 @@ class ExecutorLaunchConfigServiceTest {
 
         ExecutorLaunchConfigVO vo = service.readStoredConfig(9L, TENANT);
 
-        // 未配置的执行器如实返回 null，不回填任何系统默认值
+        // An unconfigured executor truthfully returns null; no system defaults are backfilled
         assertNull(vo.getModel());
         assertNull(vo.getReasoningEffort());
         assertNull(vo.getContextWindow());
@@ -306,7 +306,7 @@ class ExecutorLaunchConfigServiceTest {
         assertEquals("provider-local", vo.getMemoryMode());
     }
 
-    // ---------- updateConfig：页面写入 ----------
+    // ---------- updateConfig: page writes ----------
 
     @Test
     void updateConfig_persists_a_valid_qoder_config_and_bumps_version() {
@@ -412,7 +412,7 @@ class ExecutorLaunchConfigServiceTest {
         assertEquals("17001", ex.getCode());
     }
 
-    // ---------- updateConfig：历史缺失类型执行器的恢复 ----------
+    // ---------- updateConfig: recovery for legacy executors missing a client kind ----------
 
     private UpdateExecutorLaunchConfigRequest recoveryReq(String clientKind, Integer version, String memoryMode,
                                                           String model, String reasoningEffort, String contextWindow) {
@@ -430,7 +430,7 @@ class ExecutorLaunchConfigServiceTest {
         ExecutorLaunchConfigVO vo = service.updateConfig(9L, TENANT,
                 recoveryReq("QODER_CN_CLI", 1, "none", "qmodel_38max", "low", "400000"), USER);
 
-        // 类型与启动配置一次写入：返回值反映补选后数据库应持有的内容
+        // Client kind and startup configuration are written in one shot: the return value reflects what the database should hold after the kind is filled in
         assertEquals("qmodel_38max", vo.getModel());
         assertEquals("none", vo.getMemoryMode());
         assertEquals(2, vo.getVersion());
@@ -447,7 +447,7 @@ class ExecutorLaunchConfigServiceTest {
         when(executorDao.updateLaunchConfigWithClientKind(eq(9L), eq(TENANT), anyString(), eq("QODER_CLI"),
                 eq(1), eq(USER))).thenReturn(1);
 
-        // 空白类型的执行器同样走恢复路径；小写输入被归一成规范枚举值，未传字段按弹窗默认值补齐
+        // Executors with a blank kind also take the recovery path; lowercase input is normalized to the canonical enum value, and omitted fields are filled with the dialog defaults
         ExecutorLaunchConfigVO vo = service.updateConfig(9L, TENANT,
                 recoveryReq("qoder_cli", 1, null, "qmodel_38max", null, null), USER);
 
@@ -463,7 +463,7 @@ class ExecutorLaunchConfigServiceTest {
     void updateConfig_rejects_a_kindless_save_without_a_client_kind() {
         when(executorDao.findById(9L)).thenReturn(executor(9L, null, "{\"memoryMode\":\"platform\"}", 1));
 
-        // 不带类型保存仍然生成不了命令，必须一次补齐而不是继续攒下不完整状态
+        // Saving without a kind still cannot generate a command; it must be completed in one shot instead of accumulating more incomplete state
         BizException ex = assertThrows(BizException.class, () -> service.updateConfig(9L, TENANT,
                 req(1, "platform", "qmodel_38max", "medium", "260000"), USER));
         assertEquals("17011", ex.getCode());
@@ -500,7 +500,7 @@ class ExecutorLaunchConfigServiceTest {
         when(executorDao.findById(9L)).thenReturn(executor(9L, "QODER_CLI", null, 1));
         when(executorDao.updateLaunchConfig(eq(9L), eq(TENANT), anyString(), eq(1), eq(USER))).thenReturn(1);
 
-        // 旧客户端误带同名类型不改变任何行为：仍走原更新路径，类型列不动
+        // An old client mistakenly sending the same kind changes nothing: it still takes the original update path, and the kind column is untouched
         ExecutorLaunchConfigVO vo = service.updateConfig(9L, TENANT,
                 recoveryReq("qoder_cli", 1, "platform", "qmodel_38max", "medium", "260000"), USER);
 
@@ -527,7 +527,7 @@ class ExecutorLaunchConfigServiceTest {
     void updateConfig_validates_the_recovered_config_against_the_chosen_qoder_kind() {
         when(executorDao.findById(9L)).thenReturn(executor(9L, null, null, 1));
 
-        // 恢复路径的模型校验与正常保存一致：不可用模型直接拒绝，且不落任何写入
+        // Model validation on the recovery path matches a normal save: unavailable models are rejected outright, with no writes persisted
         BizException ex = assertThrows(BizException.class, () -> service.updateConfig(9L, TENANT,
                 recoveryReq("QODER_CLI", 1, "platform", "removed-model", "medium", "260000"), USER));
         assertEquals("17006", ex.getCode());
@@ -536,7 +536,7 @@ class ExecutorLaunchConfigServiceTest {
                 anyInt(), anyLong());
     }
 
-    // ---------- resolveForCreate：创建时的校验与默认值 ----------
+    // ---------- resolveForCreate: validation and defaults at creation ----------
 
     private CreateExecutorRequest create(String clientKind, String memoryMode, String model,
                                          String reasoningEffort, String contextWindow) {
@@ -584,7 +584,7 @@ class ExecutorLaunchConfigServiceTest {
 
     @Test
     void resolveForCreate_rejects_a_model_the_catalog_no_longer_offers() {
-        // 显式传入的模型不可用必须报错，不能悄悄替换成别的 id 落库
+        // An explicitly passed unavailable model must raise an error; it must not be silently replaced with another id and persisted
         BizException ex = assertThrows(BizException.class, () ->
                 service.resolveForCreate(TENANT, create("QODER_CLI", null, "removed-model", null, null)));
         assertEquals("17006", ex.getCode());
@@ -637,7 +637,7 @@ class ExecutorLaunchConfigServiceTest {
         assertNull(config.model);
     }
 
-    // ---------- requireCompleteConfig：生成命令前读取 ----------
+    // ---------- requireCompleteConfig: read before command generation ----------
 
     @Test
     void requireCompleteConfig_returns_the_stored_config_verbatim() {
@@ -658,7 +658,7 @@ class ExecutorLaunchConfigServiceTest {
     void requireCompleteConfig_refuses_a_never_configured_executor() {
         when(executorDao.findById(9L)).thenReturn(executor(9L, "QODER_CLI", null, null));
 
-        // 未配置就是未配置：不回填系统默认值，也不去读浏览器偏好
+        // Unconfigured means unconfigured: no system defaults are backfilled, and browser preferences are not read
         BizException ex = assertThrows(BizException.class, () -> service.requireCompleteConfig(9L, TENANT));
         assertEquals("17007", ex.getCode());
     }

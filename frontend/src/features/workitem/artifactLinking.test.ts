@@ -72,28 +72,28 @@ describe('artifactLinking', () => {
   });
 
   it('splits comment text into plain text and artifact path candidates', () => {
-    const segments = splitArtifactPathSegments('证据：artifacts/output/evidence/report.md 和 observability/events.jsonl 和 insights-cost-card.png。');
+    const segments = splitArtifactPathSegments('Evidence: artifacts/output/evidence/report.md and observability/events.jsonl and insights-cost-card.png.');
 
     expect(segments).toEqual([
-      { type: 'text', value: '证据：' },
+      { type: 'text', value: 'Evidence: ' },
       { type: 'candidate', value: 'artifacts/output/evidence/report.md' },
-      { type: 'text', value: ' 和 ' },
+      { type: 'text', value: ' and ' },
       { type: 'candidate', value: 'observability/events.jsonl' },
-      { type: 'text', value: ' 和 ' },
+      { type: 'text', value: ' and ' },
       { type: 'candidate', value: 'insights-cost-card.png' },
-      { type: 'text', value: '。' },
+      { type: 'text', value: '.' },
     ]);
   });
 
   it('splits video artifact paths into candidates', () => {
-    const segments = splitArtifactPathSegments('视频证据：artifacts/output/evidence/demo.mp4 和 observability/replay.webm。');
+    const segments = splitArtifactPathSegments('Video evidence: artifacts/output/evidence/demo.mp4 and observability/replay.webm.');
 
     expect(segments).toEqual([
-      { type: 'text', value: '视频证据：' },
+      { type: 'text', value: 'Video evidence: ' },
       { type: 'candidate', value: 'artifacts/output/evidence/demo.mp4' },
-      { type: 'text', value: ' 和 ' },
+      { type: 'text', value: ' and ' },
       { type: 'candidate', value: 'observability/replay.webm' },
-      { type: 'text', value: '。' },
+      { type: 'text', value: '.' },
     ]);
   });
 

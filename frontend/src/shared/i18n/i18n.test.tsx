@@ -14,7 +14,7 @@ vi.mock('@/features/profile/userSettingApi', () => ({ getMySetting: vi.fn(), put
 const user = (id: number) => ({ id, username: `user${id}`, nickname: '', email: '' });
 function Probe() {
   const { locale, setLocale } = useLocale();
-  return <><output>{locale}</output><button onClick={() => setLocale('en-US')}>English</button><button onClick={() => setLocale('zh-CN')}>中文</button><span>{formatNumber(1234.5)}</span></>;
+  return <><output>{locale}</output><button onClick={() => setLocale('en-US')}>English</button><button onClick={() => setLocale('zh-CN')}>Chinese</button><span>{formatNumber(1234.5)}</span></>;
 }
 function mount() { return render(<LocaleProvider><Probe /></LocaleProvider>); }
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: (reason: unknown) => void; const promise = new Promise<T>((r, j) => { resolve = r; reject = j; }); return { promise, resolve, reject }; }
@@ -34,7 +34,7 @@ it('normalizes browser languages and falls back to Chinese for unsupported local
 it('uses browser fallback and anonymous storage without writing user settings', () => {
   vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GB']);
   mount(); expect(screen.getByText('en-US')).toBeInTheDocument();
-  fireEvent.click(screen.getByText('中文')); expect(localStorage.getItem('aw.locale')).toBe('zh-CN');
+  fireEvent.click(screen.getByText('Chinese')); expect(localStorage.getItem('aw.locale')).toBe('zh-CN');
   expect(putMySetting).not.toHaveBeenCalled(); expect(document.documentElement.lang).toBe('zh-CN');
 });
 it('keeps switching when storage reads and writes throw', () => {
@@ -69,7 +69,7 @@ it('serializes rapid server writes so the latest preference wins', async () => {
   const first = deferred<{ key: string; valueJson: string }>();
   useAuthStore.setState({ accessToken: 'one', user: user(1) });
   vi.mocked(putMySetting).mockReturnValueOnce(first.promise);
-  mount(); fireEvent.click(screen.getByText('English')); fireEvent.click(screen.getByText('中文'));
+  mount(); fireEvent.click(screen.getByText('English')); fireEvent.click(screen.getByText('Chinese'));
   await waitFor(() => expect(putMySetting).toHaveBeenCalledTimes(1));
   await act(async () => first.resolve({ key: 'ui.locale', valueJson: '"en-US"' }));
   await waitFor(() => expect(putMySetting).toHaveBeenCalledTimes(2));
@@ -78,7 +78,7 @@ it('serializes rapid server writes so the latest preference wins', async () => {
 it('does not submit queued old-account writes as a newly signed-in account', async () => {
   const first = deferred<{ key: string; valueJson: string }>();
   useAuthStore.setState({ accessToken: 'one', user: user(1) }); vi.mocked(putMySetting).mockReturnValueOnce(first.promise);
-  mount(); fireEvent.click(screen.getByText('English')); fireEvent.click(screen.getByText('中文'));
+  mount(); fireEvent.click(screen.getByText('English')); fireEvent.click(screen.getByText('Chinese'));
   await waitFor(() => expect(putMySetting).toHaveBeenCalledTimes(1));
   act(() => useAuthStore.setState({ accessToken: 'two', user: user(2) }));
   await act(async () => first.resolve({ key: 'ui.locale', valueJson: '"en-US"' }));
@@ -96,7 +96,7 @@ it('language switch keeps child state mounted and updates Ant Design locale', as
   const mounts = vi.fn(); function Child() { useEffect(mounts, []); return <input aria-label="draft" defaultValue="draft" />; }
   render(<LocaleProvider><AppearanceProvider accent="#f97316"><LanguageSwitch /><Child /><Pagination total={20} showSizeChanger /></AppearanceProvider></LocaleProvider>);
   fireEvent.change(screen.getByRole('textbox', { name: 'draft' }), { target: { value: 'unsaved' } });
-  fireEvent.click(screen.getByRole('button', { name: /语言|language/i })); fireEvent.click(await screen.findByText('English'));
+  fireEvent.click(screen.getByRole('button', { name: /switch language/i })); fireEvent.click(await screen.findByText('English'));
   expect(screen.getByRole('textbox', { name: 'draft' })).toHaveValue('unsaved'); expect(mounts).toHaveBeenCalledTimes(1);
   expect(document.querySelector('.ant-select-selection-item')?.textContent).toContain('/ page');
 });
@@ -123,7 +123,7 @@ it('keeps a failed save choice and reports failure in the current completion lan
 
   const next = deferred<{ key: string; valueJson: string }>();
   vi.mocked(putMySetting).mockReturnValueOnce(next.promise);
-  fireEvent.click(screen.getByText('中文'));
+  fireEvent.click(screen.getByText('Chinese'));
   await waitFor(() => expect(putMySetting).toHaveBeenCalledTimes(2));
   await act(async () => { await i18n.changeLanguage('en-US'); next.reject(new Error('same raw diagnostic')); });
   expect(error).toHaveBeenLastCalledWith('Could not save your language preference. Your selection is still active in this browser.');
@@ -134,7 +134,7 @@ it('does not report an old account failure or submit its queued writes after ide
   const error = vi.spyOn(message, 'error').mockImplementation(() => (() => {}) as ReturnType<typeof message.error>);
   useAuthStore.setState({ accessToken: 'one', user: user(1) });
   vi.mocked(putMySetting).mockReturnValueOnce(first.promise);
-  mount(); fireEvent.click(screen.getByText('English')); fireEvent.click(screen.getByText('中文'));
+  mount(); fireEvent.click(screen.getByText('English')); fireEvent.click(screen.getByText('Chinese'));
   await waitFor(() => expect(putMySetting).toHaveBeenCalledTimes(1));
   act(() => useAuthStore.setState({ accessToken: 'two', user: user(2) }));
   await act(async () => { first.reject(new Error('old account failure')); });
@@ -147,11 +147,11 @@ it.each(['zh-CN', 'en-US'])('final widget language icon stays decorative in %s',
   localStorage.setItem('aw.locale', locale);
   await i18n.changeLanguage(locale);
   render(<LocaleProvider><LanguageSwitch /></LocaleProvider>);
-  const button = screen.getByRole('button', { name: locale === 'en-US' ? 'Switch language' : '切换语言' });
+  const button = screen.getByRole('button', { name: 'Switch language' });
   expect(button).toBeEnabled();
   expect(screen.queryByRole('img', { name: 'global' })).not.toBeInTheDocument();
   expect(button.querySelector('.aw-stroke-icon')).not.toBeNull();
   fireEvent.click(button);
   expect(await screen.findByText('English')).toBeInTheDocument();
-  expect(screen.getByText('中文')).toBeInTheDocument();
+  expect(screen.getByText('Chinese')).toBeInTheDocument();
 });

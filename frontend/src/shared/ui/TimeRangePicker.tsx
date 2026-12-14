@@ -6,22 +6,22 @@ const { RangePicker } = DatePicker;
 
 export const DEFAULT_RANGE_PRESET_DAYS = [7, 30, 90, 180] as const;
 
-/** 窗口规则：不晚于今天，不早于锚点往前 maxSpanDays-1 天（跨度含首尾）。 */
+/** Window rule: no later than today, no earlier than maxSpanDays-1 days before the anchor (span inclusive of both ends). */
 export function isTimeRangeDateDisabled(current: Dayjs, end: Dayjs, maxSpanDays: number): boolean {
   return !current.isValid() || current > dayjs().endOf('day')
     || current.isBefore(end.subtract(maxSpanDays - 1, 'day'), 'day');
 }
 
 /**
- * 全项目统一的日期窗口选择：预设近 N 天、上限今天、最长跨度校验。
- * 数据洞察三个 Tab 与空间级看板共用；end 锚点由调用方按数据截止日传入。
+ * Project-wide unified date-window selection: last-N-days presets, capped at today, with max-span validation.
+ * Shared by the three insights tabs and the workspace-level dashboard; the caller passes the end anchor based on the data cutoff date.
  */
 export function TimeRangePicker({ value, onChange, ariaLabel, presetDays = DEFAULT_RANGE_PRESET_DAYS, end, maxSpanDays = 181, presetLabel, popupClassName }: {
   value: [Dayjs, Dayjs];
   onChange: (value: [Dayjs, Dayjs]) => void;
   ariaLabel: string;
   presetDays?: readonly number[];
-  /** 预设与下界锚点；默认昨天。 */
+  /** Anchor for presets and the lower bound; defaults to yesterday. */
   end?: Dayjs;
   maxSpanDays?: number;
   presetLabel?: (days: number) => string;

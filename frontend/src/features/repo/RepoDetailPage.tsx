@@ -29,7 +29,7 @@ import './RepoDetailPage.css';
 
 const { TextArea } = Input;
 
-// 临时隐藏仓库扫描入口(发起扫描按钮/扫描结论页签/扫描状态字段),置回 true 即可恢复
+// Temporarily hide the repository scan entry points (start-scan button / scan conclusion tab / scan status fields); set back to true to restore
 const REPO_SCAN_ENABLED: boolean = false;
 
 const MISSING = '-';
@@ -183,7 +183,7 @@ export function RepoDetailPage() {
 
   const handleSaveRepo = async () => {
     await runWithAccess('READ_WRITE', t('actions.saveRepo'), async () => {
-      // 校验失败时 antd 已在表单项下方展示错误信息，这里吞掉拒绝避免未处理 Promise。
+      // On validation failure antd already shows the error under the form item; swallow the rejection here to avoid an unhandled Promise.
       const values = await repoForm.validateFields().catch(() => null);
       if (!values) {
         return;
@@ -241,7 +241,7 @@ export function RepoDetailPage() {
       },
     },
     {
-      // 固定 150px 容纳「客户端-服务端」等最长标签；再短会挤成省略号
+      // Fixed 150px fits the longest labels such as "Client–server"; anything shorter squeezes them into ellipses
       title: t('fields.relationType'), dataIndex: 'relationType', width: 150, ellipsis: { showTitle: false },
       render: (value: string) => {
         const label = RELATION_TYPES.find(rt => rt.value === value)?.label || value;
@@ -554,7 +554,7 @@ export function RepoDetailPage() {
           scene="REPO_SCAN"
           bizRefType="REPO"
           bizRefId={repoId}
-          autoStartInput={`请扫描仓库 ${repo.name}，仓库地址：${repo.url}，默认分支：${repo.defaultBranch || '未配置'}。请分析其作用、关键业务、上下游关系，并输出结构化 JSON。`}
+          autoStartInput={`Please scan the repository ${repo.name}. Repository URL: ${repo.url}, default branch: ${repo.defaultBranch || 'Not configured'}. Analyze its purpose, key business areas, and upstream/downstream relationships, and output structured JSON.`}
           onConfirm={() => {
             queryClient.invalidateQueries({ queryKey: ['repo', repoId] });
             queryClient.invalidateQueries({ queryKey: ['repo-conclusion', repoId] });

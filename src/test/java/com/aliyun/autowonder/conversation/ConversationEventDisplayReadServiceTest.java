@@ -144,12 +144,12 @@ class ConversationEventDisplayReadServiceTest {
         when(displayDao.findById(11L)).thenReturn(ready(11L, 1L, "large", true));
         var segment = new ConversationEventContentSegmentDO();
         segment.setDisplayId(11L); segment.setProjectionVersion("v1"); segment.setSegmentIndex(1);
-        segment.setContent("第二段");
+        segment.setContent("second segment");
         when(segmentDao.findSegment(11L, "v1", 1)).thenReturn(segment);
 
         ContentSegment result = service.readContentSegment(1L, 2L, 7L, 11L, "1", "v1");
 
-        assertEquals("第二段", result.content());
+        assertEquals("second segment", result.content());
         assertEquals(0L, result.previousCursor());
         assertEquals(2L, result.nextCursor());
         assertTrue(result.hasMore());
@@ -196,7 +196,7 @@ class ConversationEventDisplayReadServiceTest {
         assertNull(page.retryAfterMs());
     }
 
-    /** 该轮仍有原始事件没有 display 行时，不能把「还没发现」误报成「确实没有事件」。 */
+    /** While the turn still has raw events without display rows, "not yet discovered" must not be misreported as "genuinely no events". */
     @Test
     void undiscoveredEmptyTurnStaysPreparingInsteadOfReportingEmpty() {
         when(displayDao.listPublishedAfter(1L, 2L, 7L, 0L, 11)).thenReturn(List.of());
@@ -223,8 +223,8 @@ class ConversationEventDisplayReadServiceTest {
     }
 
     /**
-     * CR-11 核心：已发布 20 行但该轮还有未发现事件时必须报 PARTIAL，不能提前 READY，
-     * 否则前端会停止补偿并永久截断尾部。
+     * CR-11 core: with 20 rows published but undiscovered events remaining in the turn, report PARTIAL,
+     * never READY early — otherwise the frontend stops compensating and the tail is truncated forever.
      */
     @Test
     void partiallyDiscoveredTurnReportsPartialInsteadOfReady() {
@@ -245,7 +245,7 @@ class ConversationEventDisplayReadServiceTest {
         verify(recovery).request(1L, 2L, 7L);
     }
 
-    /** 逻辑键永久失败时补建 0 行：仍保持诚实 PARTIAL，但退避到 30s，避免 3s 节奏持续打库。 */
+    /** When a logical key fails permanently, backfill creates 0 rows: stay honestly PARTIAL but back off to 30s instead of hammering the database every 3s. */
     @Test
     void backfillWithoutProgressBacksOffInsteadOfPollingEveryThreeSeconds() {
         when(displayDao.listPublishedAfter(1L, 2L, 7L, 0L, 11)).thenReturn(List.of());
@@ -264,7 +264,7 @@ class ConversationEventDisplayReadServiceTest {
         assertEquals(3000L, page.retryAfterMs());
     }
 
-    /** 全部已发布且发现完备时才允许 READY。 */
+    /** READY is allowed only when everything is published and discovery is complete. */
     @Test
     void fullyDiscoveredReadyTurnStaysReadyWithoutBackfill() {
         when(displayDao.listPublishedAfter(1L, 2L, 7L, 0L, 11)).thenReturn(List.of());
@@ -280,7 +280,7 @@ class ConversationEventDisplayReadServiceTest {
         verify(preparationService, never()).backfillTurn(anyLong(), anyLong(), anyLong());
     }
 
-    /** 用户打开一个尚未被后台发现的轮次：按需补建一批，避免干等扫描游标推进。 */
+    /** The user opens a turn the background has not discovered yet: backfill one batch on demand instead of waiting idly for the scan cursor. */
     @Test
     void undiscoveredTurnTriggersOneBoundedBackfill() {
         when(displayDao.listPublishedAfter(1L, 2L, 7L, 0L, 11)).thenReturn(List.of());
@@ -305,7 +305,7 @@ class ConversationEventDisplayReadServiceTest {
                 service.readSummaries(1L, 2L, 7L, null, 10).preparationStatus());
     }
 
-    /** 该轮的原始事件全部已有 display 行且没有可发布内容时，才可以是 EMPTY。 */
+    /** EMPTY is allowed only when every raw event of the turn already has a display row and there is no publishable content. */
     @Test
     void turnWithoutMissingRawEventsIsEmptyImmediately() {
         when(displayDao.listPublishedAfter(1L, 2L, 7L, 0L, 11)).thenReturn(List.of());
@@ -426,7 +426,7 @@ class ConversationEventDisplayReadServiceTest {
         assertFalse(page.items().get(0).truncated());
         assertEquals("small", page.items().get(0).payload());
 
-        // 版本为空时使用首版默认值；空参同样不触发版本失效。
+        // A null version uses the first-version default; a blank argument likewise does not trigger version invalidation.
         ContentSegment segment = service.readContentSegment(1L, 2L, 7L, 11L, null, " ");
         assertEquals("READY", segment.state());
         assertEquals("v1", segment.projectionVersion());

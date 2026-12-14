@@ -47,7 +47,7 @@ describe('appearance', () => {
       const config = createAppearanceTheme(mode, accent);
       const tokens = theme.getDesignToken(config);
       for (const value of [tokens.colorPrimary, tokens.colorLink]) expect(value).toBe(primary);
-      // 原型 a:hover/.input:focus 走 primary-hover/active 阶梯而非平铺主色。
+      // Prototype a:hover/.input:focus uses the primary-hover/active ladder rather than a flat primary color.
       expect(tokens.colorLinkHover).toBe(variables['--aw-primary-hover']);
       expect(tokens.colorLinkActive).toBe(variables['--aw-primary-active']);
       expect(config.components?.Button?.colorPrimary).toBe(primary);

@@ -109,8 +109,9 @@ class ConversationTurnCredentialTest {
     }
 
     /**
-     * 缺陷回归：同一个未过期 token，正常可用；数据库瞬时异常不能被报成“未登录或登录已失效”；
-     * 依赖恢复后原 token 立即可用，不需要续期或换 token。
+     * Bug regression: the same unexpired token works normally; a transient database exception must
+     * not be reported as "Not signed in or session expired"; once the dependency recovers, the
+     * original token is immediately usable again, with no renewal or token replacement.
      */
     @Test void transientConversationReadFailureIsNotReportedAsCredentialExpiry() {
         String token=service.issueForTurn(conversation,60L);
@@ -145,7 +146,7 @@ class ConversationTurnCredentialTest {
         assertEquals(70L,service.authenticate(token).userId());
     }
 
-    /** 真正的凭据问题仍按既有规则拒绝：同一个 10401，且不带异常链。 */
+    /** Genuine credential problems are still rejected by the existing rules: the same 10401, without an exception chain. */
     @Test void genuineCredentialRejectionsKeepTheUnauthorizedClassification() {
         String token=service.issueForTurn(conversation,60L);
         turn.setStatus("SUCCESS");
@@ -161,7 +162,7 @@ class ConversationTurnCredentialTest {
         assertNull(expiredFailure.getCause());
     }
 
-    /** 审计写入失败只能丢审计行，不能把依赖故障改写成别的分类，也不能反过来吞掉凭据拒绝。 */
+    /** An audit write failure may only drop the audit row; it must not rewrite a dependency failure into another classification, nor swallow a credential rejection in turn. */
     @Test void auditFailureNeverMasksTheOriginalClassification() {
         var audit=mock(com.aliyun.autowonder.audit.AuditLogService.class);
         doThrow(new IllegalStateException("audit store down")).when(audit).record(any());
@@ -178,7 +179,7 @@ class ConversationTurnCredentialTest {
                 assertThrows(BizException.class,()->service.authenticate(token)).getCode());
     }
 
-    /** 失败审计仍要留下凭据派生标识与异常类别，但不含 token 或异常正文。 */
+    /** A failed audit must still keep the credential-derived identifier and the exception category, but never the token or the exception body. */
     @Test void dependencyFailureAuditKeepsTheCauseCategoryWithoutSecrets() {
         var audit=mock(com.aliyun.autowonder.audit.AuditLogService.class);
         org.springframework.test.util.ReflectionTestUtils.setField(service,"executionAudit",
@@ -198,13 +199,13 @@ class ConversationTurnCredentialTest {
         assertFalse(details.contains(token));
     }
 
-    /** 对客户端可见的依赖错误文案不含注入的异常正文、SQL 片段或 token。 */
+    /** The client-visible dependency error text contains no injected exception body, SQL fragment, or token. */
     private static void assertSafeDependencyDiagnostic(BizException failure,String injected,String token) {
         String message=failure.getMessage();
         assertNotNull(message);
         assertFalse(message.contains(injected));
         assertFalse(message.contains(token));
-        assertFalse(message.contains("未登录"));
+        assertFalse(message.contains("Not signed in"));
         assertFalse(message.contains(ErrorCode.UNAUTHORIZED.getMessage()));
     }
 }

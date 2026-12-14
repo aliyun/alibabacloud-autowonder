@@ -21,8 +21,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 引导草稿与稳定步骤。草稿只保存准备数据，不能直接设置业务步骤完成或 READY；
- * 步骤完成状态来自真实写入结果、就绪检查与客户确认。
+ * Guide drafts and stable steps. Drafts only store preparation data and cannot directly mark business steps
+ * complete or READY; step completion comes from real write results, readiness checks and customer confirmation.
  */
 @Service
 public class WorkspaceOnboardingService {
@@ -74,7 +74,7 @@ public class WorkspaceOnboardingService {
     }
 
     /**
-     * 创建或更新引导草稿。已有草稿必须带 expectedVersion，requestKey 相同的重复请求返回同一草稿。
+     * Creates or updates a guide draft. An existing draft requires expectedVersion; repeated requests with the same requestKey return the same draft.
      */
     @Transactional
     public PrepareResult prepare(long workspaceId, long userId, Map<String, Object> args) {
@@ -91,7 +91,7 @@ public class WorkspaceOnboardingService {
             Integer expectedVersion = intArg(args, "expectedVersion");
             if (expectedVersion == null) {
                 throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
-                        "harness.onboarding.version_required", null, "expectedVersion 必填");
+                        "harness.onboarding.version_required", null, "expectedVersion is required");
             }
             WorkspaceOnboardingDO existing = require(workspaceId, userId, onboardingId);
             if (!expectedVersion.equals(existing.getVersion())) {
@@ -130,7 +130,7 @@ public class WorkspaceOnboardingService {
         return new PrepareResult(view(created), true);
     }
 
-    /** 读取草稿；未指定 onboardingId 时返回当前空间本人可恢复的草稿摘要。 */
+    /** Reads a draft; without an onboardingId, returns a summary of the caller's recoverable drafts in this workspace. */
     public Map<String, Object> get(long workspaceId, long userId, Map<String, Object> args) {
         Long onboardingId = longArg(args, "onboardingId");
         Map<String, Object> result = new LinkedHashMap<>();
@@ -204,11 +204,11 @@ public class WorkspaceOnboardingService {
                 currentIndex, draft, steps, gaps);
     }
 
-    /** 系统流程把阶段推进到目标值；与业务写入同一次调用，不暴露给草稿写入方。 */
+    /** System flow advances the stage to the target value; called together with business writes, never exposed to draft writers. */
     public void advanceStage(WorkspaceOnboardingDO onboarding, long userId, String stage) {
         if (!STAGES.contains(stage)) {
             throw BizException.keyed(ErrorCode.HARNESS_CONFIGURATION_INVALID, "harness.onboarding.stage_invalid",
-                    new Object[]{stage}, "不支持的引导阶段");
+                    new Object[]{stage}, "Unsupported guide stage");
         }
         if (onboarding.getStage().equals(stage)) {
             return;
@@ -254,14 +254,14 @@ public class WorkspaceOnboardingService {
         update(onboarding, userId, onboarding.getStage(), draft, null, null);
     }
 
-    /** 保存对象映射或配置快照等内部段落；草稿写入方不能直接写这些字段。 */
+    /** Saves internal sections such as object mappings or configuration snapshots; draft writers cannot write these fields directly. */
     public void recordDraftSection(WorkspaceOnboardingDO onboarding, long userId, String key, Object value) {
         JSONObject draft = draft(onboarding);
         draft.put(key, value);
         update(onboarding, userId, onboarding.getStage(), draft, null, null);
     }
 
-    /** 客户确认就绪后由服务端复核版本与在线状态，再写入 READY。 */
+    /** After the customer confirms readiness, the server re-verifies the version and online status before writing READY. */
     public void markReady(WorkspaceOnboardingDO onboarding, long userId) {
         JSONObject draft = draft(onboarding);
         draft.put("paused", false);
@@ -270,7 +270,7 @@ public class WorkspaceOnboardingService {
         refreshSteps(onboarding);
     }
 
-    /** 把内存计算的步骤状态写回稳定步骤行，保证恢复与查询看到真实完成状态。 */
+    /** Writes the in-memory computed step statuses back to the stable step rows, so recovery and queries see the real completion state. */
     public void refreshSteps(WorkspaceOnboardingDO onboarding) {
         HarnessTemplate template = selectedTemplate(onboarding);
         JSONObject draft = draft(onboarding);
@@ -397,17 +397,17 @@ public class WorkspaceOnboardingService {
     private List<GeneratedStep> generateSteps(WorkspaceOnboardingDO onboarding, JSONObject draft) {
         HarnessTemplate template = selectedTemplate(onboarding);
         List<GeneratedStep> steps = new ArrayList<>();
-        steps.add(new GeneratedStep(STEP_SELECT_TEMPLATE, "选择模板", "template"));
-        steps.add(new GeneratedStep(STEP_CONFIRM_INITIALIZATION, "确认初始化", "initialization"));
+        steps.add(new GeneratedStep(STEP_SELECT_TEMPLATE, "Select template", "template"));
+        steps.add(new GeneratedStep(STEP_CONFIRM_INITIALIZATION, "Confirm initialization", "initialization"));
         if (template != null) {
             for (HarnessVariable variable : template.getVariables()) {
                 steps.add(new GeneratedStep(variableStepKey(variable.token()), variable.label(), "variable"));
             }
         }
-        steps.add(new GeneratedStep(STEP_REPOSITORIES, "仓库与依赖关系配置", "repository"));
-        steps.add(new GeneratedStep(STEP_REPO_PERMISSIONS, "仓库权限确认", "permission"));
-        steps.add(new GeneratedStep(STEP_EXECUTOR_RUNTIME, "执行器运行准备", "runtime"));
-        steps.add(new GeneratedStep(STEP_FINAL_READINESS, "最终就绪确认", "readiness"));
+        steps.add(new GeneratedStep(STEP_REPOSITORIES, "Repository and dependency configuration", "repository"));
+        steps.add(new GeneratedStep(STEP_REPO_PERMISSIONS, "Repository permission confirmation", "permission"));
+        steps.add(new GeneratedStep(STEP_EXECUTOR_RUNTIME, "Executor runtime preparation", "runtime"));
+        steps.add(new GeneratedStep(STEP_FINAL_READINESS, "Final readiness confirmation", "readiness"));
         return steps;
     }
 
@@ -451,28 +451,28 @@ public class WorkspaceOnboardingService {
             List<String> gaps) {
         String token = tokenForStep(template, step.getStepKey());
         if (token == null) {
-            return new StatusPair(STATUS_BLOCKED, "模板中已不存在该变量");
+            return new StatusPair(STATUS_BLOCKED, "This variable no longer exists in the template");
         }
         JSONObject variables = draft.getJSONObject("variables");
         JSONObject entry = variables == null ? null : variables.getJSONObject(token);
         if (entry == null) {
-            gaps.add(step.getName() + " 尚未填写");
+            gaps.add(step.getName() + " is not filled in yet");
             return new StatusPair(STATUS_PENDING, null);
         }
         if (Boolean.TRUE.equals(entry.getBoolean("notApplicable"))) {
             String reason = entry.getString("reason");
             return reason == null || reason.isBlank()
-                    ? new StatusPair(STATUS_BLOCKED, "不适用必须说明理由")
+                    ? new StatusPair(STATUS_BLOCKED, "Not applicable requires a reason")
                     : new StatusPair(STATUS_NOT_APPLICABLE, reason);
         }
         String value = entry.getString("value");
         if (value == null || value.isBlank()) {
-            gaps.add(step.getName() + " 尚未填写");
+            gaps.add(step.getName() + " is not filled in yet");
             return new StatusPair(STATUS_PENDING, null);
         }
         if (value.contains("{{")) {
-            gaps.add(step.getName() + " 仍包含未解析占位符");
-            return new StatusPair(STATUS_BLOCKED, "取值仍包含未解析占位符");
+            gaps.add(step.getName() + " still contains unresolved placeholders");
+            return new StatusPair(STATUS_BLOCKED, "The value still contains unresolved placeholders");
         }
         return new StatusPair(STATUS_COMPLETED, null);
     }
@@ -514,7 +514,7 @@ public class WorkspaceOnboardingService {
         for (String key : draft.keySet()) {
             if (!DRAFT_FIELDS.contains(key)) {
                 throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
-                        "harness.onboarding.draft_field_invalid", new Object[]{key}, "草稿字段不受支持");
+                        "harness.onboarding.draft_field_invalid", new Object[]{key}, "Unsupported draft field");
             }
         }
     }
@@ -538,7 +538,7 @@ public class WorkspaceOnboardingService {
         return merged;
     }
 
-    /** 草稿接受与预检一致的文本值，同时保留显式不适用说明的对象格式。 */
+    /** Drafts accept text values consistent with the preview, while also keeping the object format with an explicit not-applicable reason. */
     private JSONObject normalizeVariable(Object value) {
         if (value instanceof String text) {
             return new JSONObject(Map.of("value", text));
@@ -550,7 +550,7 @@ public class WorkspaceOnboardingService {
             return new JSONObject(fields);
         }
         throw BizException.keyed(ErrorCode.MCP_TOOL_ARGUMENT_INVALID,
-                "harness.onboarding.variable_format_invalid", null, "引导草稿变量值格式无效");
+                "harness.onboarding.variable_format_invalid", null, "Invalid guide draft variable value format");
     }
 
     private record GeneratedStep(String stepKey, String name, String kind) {

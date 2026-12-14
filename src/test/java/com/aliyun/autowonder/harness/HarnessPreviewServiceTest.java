@@ -86,7 +86,7 @@ class HarnessPreviewServiceTest {
         assertEquals("medium", cr.get("reasoningEffort"));
         assertEquals(10, cr.get("maxConcurrentDispatches"));
         assertEquals("platform", cr.get("memoryMode"));
-        assertEquals("代码评审工程师默认执行器", cr.get("name"));
+        assertEquals("Code review engineer Default Executor", cr.get("name"));
         Map<String, Object> dev = executors.stream()
                 .filter(item -> "AW_AUTO_FS_DEV".equals(item.get("roleCode"))).findFirst().orElseThrow();
         assertEquals("dfmodel", dev.get("model"));
@@ -113,7 +113,7 @@ class HarnessPreviewServiceTest {
                 Map.of("onboardingId", onboarding.id(), "expectedVersion", onboarding.version(),
                         "clientKind", "QODER_CLI",
                         "modelOverrides", Map.of("AW_AUTO_CR", Map.of("model", "missing-model",
-                                "reason", "客户指定版本"))));
+                                "reason", "Customer-specified version"))));
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> conflicts = (List<Map<String, Object>>) preview.get("conflicts");
         assertEquals(1, conflicts.size());
@@ -128,7 +128,7 @@ class HarnessPreviewServiceTest {
                 Map.of("onboardingId", onboarding.id(), "expectedVersion", onboarding.version(),
                         "clientKind", "QODER_CLI",
                         "modelOverrides", Map.of("AW_AUTO_CR", Map.of("model", "gfmodel",
-                                "reason", "客户要求 GLM-Flash"))));
+                                "reason", "Customer requests GLM-Flash"))));
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> executors = (List<Map<String, Object>>) ((Map<String, Object>) preview.get("summary"))
                 .get("executors");

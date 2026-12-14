@@ -2,23 +2,23 @@ import { Pagination } from 'antd';
 import { usePageSizePreference } from '@/shared/lib/usePageSizePreference';
 
 interface OffsetPaginationProps {
-  /** localStorage 记忆键（每页条数） */
+  /** localStorage memory key (page size) */
   storageKey: string;
   offset: number;
-  /** 当前页实际返回的条数，用于判断是否还有下一页 */
+  /** Number of rows actually returned for the current page, used to decide whether a next page exists */
   loadedCount: number;
   onOffsetChange: (offset: number) => void;
-  /** 每页条数变化时回调（调用方需把查询 size 换成新值并回到第一页） */
+  /** Callback when the page size changes (the caller must switch the query size to the new value and return to the first page) */
   onPageSizeChange?: (size: number) => void;
   pageSizeOptions?: readonly number[];
   defaultPageSize?: number;
 }
 
 /**
- * offset 式接口（无 total）共用的分页条，观感与全站 antd 表格分页一致：
- * 页码 + 每页条数选择器，每页条数本地记忆。
- * 接口不返回总数，无法展示「共 X 条」；满一页时假定还有下一页，
- * 页码随翻页增长，翻过头会看到空页，返回即恢复。
+ * Shared pagination bar for offset-style endpoints (no total), visually consistent with antd table pagination across the site:
+ * page number + page-size selector, with the page size remembered locally.
+ * The endpoint returns no total, so "X items in total" cannot be shown; a full page assumes a next page exists,
+ * page numbers grow as you page forward, paging too far shows an empty page, and going back restores it.
  */
 export function OffsetPagination({
   storageKey, offset, loadedCount, onOffsetChange, onPageSizeChange,

@@ -23,7 +23,7 @@ describe('ScheduledTaskDetailPage', () => {
     let finishSecondPage!: () => void;
     const secondPage = new Promise<void>((resolve) => { finishSecondPage = resolve; });
     server.use(
-      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: '主干夜间回归', instructionMd: '执行回归', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
+      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: 'Main branch nightly regression', instructionMd: 'Run regression', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
       http.get('/api/scheduled-tasks/901/runs', async ({ request }) => {
         const offset = Number(new URL(request.url).searchParams.get('offset'));
         if (offset) await secondPage;
@@ -31,18 +31,18 @@ describe('ScheduledTaskDetailPage', () => {
       }),
       http.get('/api/scheduled-tasks/901/documents', () => HttpResponse.json({ success: true, code: '0', message: '', data: [] })),
       http.get('/api/scheduled-tasks/901/health', () => HttpResponse.json({ success: true, code: '0', message: '', data: { success30d: 8, completed30d: 10 } })),
-      http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: { list: [{ id: 2, name: '功能增量分析小队' }], total: 1, pageNum: 1, pageSize: 100 } })),
-      http.get('/api/agents', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 5, name: '功能增量分析员' }] })),
+      http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: { list: [{ id: 2, name: 'Feature Increment Analyst squad' }], total: 1, pageNum: 1, pageSize: 100 } })),
+      http.get('/api/agents', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 5, name: 'Feature Increment Analyst' }] })),
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/scheduled-tasks/901']}><Routes><Route path="/scheduled-tasks/:id" element={<ScheduledTaskDetailPage />} /></Routes></MemoryRouter></QueryClientProvider>);
-    expect(await screen.findByText('主干夜间回归')).toBeInTheDocument();
-    const historyRegion = screen.getByText('运行历史').closest('[data-region="history"]') as HTMLElement;
+    expect(await screen.findByText('Main branch nightly regression')).toBeInTheDocument();
+    const historyRegion = screen.getByText('Run history').closest('[data-region="history"]') as HTMLElement;
     expect(await within(historyRegion).findByRole('link', { name: 'Run #10482' })).toHaveAttribute('href', '/scheduled-task-runs/10482');
-    expect(await screen.findByText('功能增量分析小队')).toBeInTheDocument();
-    expect(screen.getByText('功能增量分析员')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '返回定时任务' })).toBeInTheDocument();
-    expect(within(historyRegion).getAllByText('成功')).toHaveLength(10);
+    expect(await screen.findByText('Feature Increment Analyst squad')).toBeInTheDocument();
+    expect(screen.getByText('Feature Increment Analyst')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to scheduled tasks' })).toBeInTheDocument();
+    expect(within(historyRegion).getAllByText('Succeeded')).toHaveLength(10);
     const pagination = document.querySelector('.ant-table-pagination') as HTMLElement;
     expect(pagination).toHaveClass('ant-table-pagination-right');
     const history = pagination.parentElement as HTMLElement;
@@ -57,7 +57,7 @@ describe('ScheduledTaskDetailPage', () => {
 
   it('falls back to raw ids when squad or agent names are unavailable', async () => {
     server.use(
-      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: '主干夜间回归', instructionMd: '执行回归', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
+      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: 'Main branch nightly regression', instructionMd: 'Run regression', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
       http.get('/api/scheduled-tasks/901/runs', () => HttpResponse.json({ success: true, code: '0', message: '', data: [] })),
       http.get('/api/scheduled-tasks/901/documents', () => HttpResponse.json({ success: true, code: '0', message: '', data: [] })),
       http.get('/api/scheduled-tasks/901/health', () => HttpResponse.json({ success: true, code: '0', message: '', data: { success30d: 0, completed30d: 0 } })),
@@ -66,8 +66,8 @@ describe('ScheduledTaskDetailPage', () => {
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/scheduled-tasks/901']}><Routes><Route path="/scheduled-tasks/:id" element={<ScheduledTaskDetailPage />} /></Routes></MemoryRouter></QueryClientProvider>);
-    expect(await screen.findByText('小队 #2')).toBeInTheDocument();
-    expect(screen.getByText('数字员工 #5')).toBeInTheDocument();
+    expect(await screen.findByText('Squad #2')).toBeInTheDocument();
+    expect(screen.getByText('Agent #5')).toBeInTheDocument();
   });
 
   it('deletes the task after confirmation and returns to the list', async () => {
@@ -76,7 +76,7 @@ describe('ScheduledTaskDetailPage', () => {
     let deletedUrl: string | null = null;
     const successSpy = vi.spyOn(message, 'success').mockImplementation(() => undefined as never);
     server.use(
-      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: '主干夜间回归', instructionMd: '执行回归', squadId: 2, initialAgentId: 5, status: 'PAUSED', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
+      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: 'Main branch nightly regression', instructionMd: 'Run regression', squadId: 2, initialAgentId: 5, status: 'PAUSED', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
       http.get('/api/scheduled-tasks/901/runs', () => HttpResponse.json({ success: true, code: '0', message: '', data: [] })),
       http.get('/api/scheduled-tasks/901/documents', () => HttpResponse.json({ success: true, code: '0', message: '', data: [] })),
       http.get('/api/scheduled-tasks/901/health', () => HttpResponse.json({ success: true, code: '0', message: '', data: { success30d: 0, completed30d: 0 } })),
@@ -88,19 +88,19 @@ describe('ScheduledTaskDetailPage', () => {
       }),
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/scheduled-tasks/901']}><Routes><Route path="/scheduled-tasks/:id" element={<ScheduledTaskDetailPage />} /><Route path="/scheduled-tasks" element={<div>定时任务列表</div>} /></Routes></MemoryRouter></QueryClientProvider>);
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/scheduled-tasks/901']}><Routes><Route path="/scheduled-tasks/:id" element={<ScheduledTaskDetailPage />} /><Route path="/scheduled-tasks" element={<div>Scheduled task list</div>} /></Routes></MemoryRouter></QueryClientProvider>);
 
-    await user.click(await screen.findByRole('button', { name: '更多操作' }));
-    await user.click(await screen.findByRole('menuitem', { name: /删除任务/ }));
-    const titles = await screen.findAllByText('删除后不再调度，且不可恢复');
+    await user.click(await screen.findByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Delete task/ }));
+    const titles = await screen.findAllByText('Deleting stops future scheduling and cannot be undone');
     const popup = titles[titles.length - 1].closest('.ant-popconfirm') ?? document;
     const buttons = popup.querySelectorAll('.ant-popconfirm-buttons button');
     expect(buttons.length).toBeGreaterThan(0);
     await user.click(buttons[buttons.length - 1] as HTMLButtonElement);
 
     await waitFor(() => expect(deletedUrl).toContain('version=1'));
-    expect(successSpy).toHaveBeenCalledWith('定时任务已删除');
-    expect(await screen.findByText('定时任务列表')).toBeInTheDocument();
+    expect(successSpy).toHaveBeenCalledWith('Scheduled task deleted');
+    expect(await screen.findByText('Scheduled task list')).toBeInTheDocument();
     successSpy.mockRestore();
   });
 
@@ -108,10 +108,10 @@ describe('ScheduledTaskDetailPage', () => {
     useAuthStore.setState({ accessLevel: 'READ_WRITE' });
     const user = userEvent.setup();
     let deletedUrl: string | null = null;
-    let documentList = [{ id: 77, workitemId: 0, dispatchId: null, name: '需求说明.md', type: 'MARKDOWN', size: 128, gmtCreate: '2026-08-12T00:00:00Z' }];
+    let documentList = [{ id: 77, workitemId: 0, dispatchId: null, name: 'requirements.md', type: 'MARKDOWN', size: 128, gmtCreate: '2026-08-12T00:00:00Z' }];
     const successSpy = vi.spyOn(message, 'success').mockImplementation(() => undefined as never);
     server.use(
-      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: '主干夜间回归', instructionMd: '执行回归', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
+      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: 'Main branch nightly regression', instructionMd: 'Run regression', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
       http.get('/api/scheduled-tasks/901/runs', () => HttpResponse.json({ success: true, code: '0', message: '', data: [] })),
       http.get('/api/scheduled-tasks/901/documents', () => HttpResponse.json({ success: true, code: '0', message: '', data: documentList })),
       http.get('/api/scheduled-tasks/901/health', () => HttpResponse.json({ success: true, code: '0', message: '', data: { success30d: 0, completed30d: 0 } })),
@@ -126,18 +126,18 @@ describe('ScheduledTaskDetailPage', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/scheduled-tasks/901']}><Routes><Route path="/scheduled-tasks/:id" element={<ScheduledTaskDetailPage />} /></Routes></MemoryRouter></QueryClientProvider>);
 
-    const artifactName = await screen.findByText('需求说明.md');
+    const artifactName = await screen.findByText('requirements.md');
     const artifactCard = artifactName.closest('[data-region="documents"]') as HTMLElement;
-    await user.click(within(artifactCard).getByRole('button', { name: '删除' }));
-    const titles = await screen.findAllByText('删除后不可恢复，同名文件可重新上传');
+    await user.click(within(artifactCard).getByRole('button', { name: 'Delete' }));
+    const titles = await screen.findAllByText('Deletion cannot be undone. A file with the same name can be uploaded again.');
     const popup = titles[titles.length - 1].closest('.ant-popconfirm') ?? document;
     const buttons = popup.querySelectorAll('.ant-popconfirm-buttons button');
     expect(buttons.length).toBeGreaterThan(0);
     await user.click(buttons[buttons.length - 1] as HTMLButtonElement);
 
     await waitFor(() => expect(deletedUrl).toContain('/api/scheduled-tasks/901/documents/77'));
-    expect(successSpy).toHaveBeenCalledWith('附件已删除');
-    expect(await screen.findByText('暂无需求文档，可在编辑页上传')).toBeInTheDocument();
+    expect(successSpy).toHaveBeenCalledWith('Attachment deleted');
+    expect(await screen.findByText('No requirement documents. Upload them on the edit page.')).toBeInTheDocument();
     successSpy.mockRestore();
   });
 
@@ -147,9 +147,9 @@ describe('ScheduledTaskDetailPage', () => {
     let deleteCalled = false;
     const errorSpy = vi.spyOn(message, 'error').mockImplementation(() => undefined as never);
     server.use(
-      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: '主干夜间回归', instructionMd: '执行回归', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
+      http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', message: '', data: { id: 901, name: 'Main branch nightly regression', instructionMd: 'Run regression', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', sessionMode: 'ISOLATED', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
       http.get('/api/scheduled-tasks/901/runs', () => HttpResponse.json({ success: true, code: '0', message: '', data: [] })),
-      http.get('/api/scheduled-tasks/901/documents', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 77, workitemId: 0, dispatchId: null, name: '需求说明.md', type: 'MARKDOWN', size: 128, gmtCreate: '2026-08-12T00:00:00Z' }] })),
+      http.get('/api/scheduled-tasks/901/documents', () => HttpResponse.json({ success: true, code: '0', message: '', data: [{ id: 77, workitemId: 0, dispatchId: null, name: 'requirements.md', type: 'MARKDOWN', size: 128, gmtCreate: '2026-08-12T00:00:00Z' }] })),
       http.get('/api/scheduled-tasks/901/health', () => HttpResponse.json({ success: true, code: '0', message: '', data: { success30d: 0, completed30d: 0 } })),
       http.get('/api/squads', () => HttpResponse.json({ success: true, code: '0', message: '', data: { list: [], total: 0, pageNum: 1, pageSize: 100 } })),
       http.get('/api/agents', () => HttpResponse.json({ success: true, code: '0', message: '', data: [] })),
@@ -161,17 +161,17 @@ describe('ScheduledTaskDetailPage', () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/scheduled-tasks/901']}><Routes><Route path="/scheduled-tasks/:id" element={<ScheduledTaskDetailPage />} /></Routes></MemoryRouter></QueryClientProvider>);
 
-    const artifactName = await screen.findByText('需求说明.md');
+    const artifactName = await screen.findByText('requirements.md');
     const artifactCard = artifactName.closest('[data-region="documents"]') as HTMLElement;
-    await user.click(within(artifactCard).getByRole('button', { name: '删除' }));
-    const titles = await screen.findAllByText('删除后不可恢复，同名文件可重新上传');
+    await user.click(within(artifactCard).getByRole('button', { name: 'Delete' }));
+    const titles = await screen.findAllByText('Deletion cannot be undone. A file with the same name can be uploaded again.');
     const popup = titles[titles.length - 1].closest('.ant-popconfirm') ?? document;
     const buttons = popup.querySelectorAll('.ant-popconfirm-buttons button');
     await user.click(buttons[buttons.length - 1] as HTMLButtonElement);
 
-    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('删除定时任务附件')));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('Delete scheduled task attachment')));
     expect(deleteCalled).toBe(false);
-    expect(screen.getByText('需求说明.md')).toBeInTheDocument();
+    expect(screen.getByText('requirements.md')).toBeInTheDocument();
     errorSpy.mockRestore();
   });
 });
@@ -179,7 +179,7 @@ describe('ScheduledTaskDetailPage', () => {
 it('switches the cached detail policy, history and open confirmation while preserving authored content', async () => {
   useAuthStore.setState({ accessLevel: 'READ_WRITE' });
   server.use(
-    http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', data: { id: 901, name: '<b>任务名</b>', instructionMd: '## 原始任务指令', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', sessionMode: 'ISOLATED', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
+    http.get('/api/scheduled-tasks/901', () => HttpResponse.json({ success: true, code: '0', data: { id: 901, name: '<b>Task name</b>', instructionMd: '## Original task instruction', squadId: 2, initialAgentId: 5, status: 'ACTIVE', scheduleType: 'CRON', cronExpression: '0 0 2 * * *', timezone: 'Asia/Shanghai', sessionMode: 'ISOLATED', overlapPolicy: 'SKIP', misfirePolicy: 'FIRE_LATEST', nextFireAt: '2026-08-12T18:00:00Z', version: 1 } })),
     http.get('/api/scheduled-tasks/901/runs', () => HttpResponse.json({ success: true, code: '0', data: [{ id: 7, status: 'TIMED_OUT', triggerType: 'MISFIRE' }, { id: 8, status: 'CUSTOM', triggerType: 'toString' }] })),
     http.get('/api/scheduled-tasks/901/health', () => HttpResponse.json({ success: true, code: '0', data: { success30d: 1, completed30d: 2 } })),
     http.get('/api/scheduled-tasks/901/documents', () => HttpResponse.json({ success: true, code: '0', data: [] })),
@@ -188,7 +188,7 @@ it('switches the cached detail policy, history and open confirmation while prese
   const route = createAppRoutes().flatMap(route => route.children ?? []).find(route => route.path === '/scheduled-tasks/:id')!;
   const router = createMemoryRouter([route], { initialEntries: ['/scheduled-tasks/901'] });
   const { container } = render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
-  await userEvent.setup().click(await screen.findByRole('button', { name: '立即运行' }));
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Run now' }));
   await act(() => i18n.changeLanguage('en-US'));
   expect(screen.getByRole('button', { name: 'Create run' })).toBeInTheDocument();
   expect(screen.getByText('Active')).toBeInTheDocument();
@@ -204,9 +204,9 @@ it('switches the cached detail policy, history and open confirmation while prese
   expect(within(health).getByText('50')).toHaveClass('is-warn');
   expect(within(health).getByText(/^Succeeded/)).toHaveTextContent('Succeeded 1 / Completed 2');
   expect(within(health).getByRole('link', { name: 'Run #7' })).toHaveAttribute('href', '/scheduled-task-runs/7');
-  expect(screen.getByText('<b>任务名</b>')).toBeInTheDocument();
+  expect(screen.getByText('<b>Task name</b>')).toBeInTheDocument();
   expect(container.querySelector('b')).toBeNull();
-  expect(screen.getByRole('heading', { name: '原始任务指令' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Original task instruction' })).toBeInTheDocument();
   await act(() => i18n.changeLanguage('zh-CN'));
 });
 

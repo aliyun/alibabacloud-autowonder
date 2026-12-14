@@ -54,7 +54,7 @@ class DeliveryRestartProgressStoreTest {
         store.markStoppingOld(100L, 500L, "restart:2:500", 3);
 
         assertEquals("STOPPING_OLD", status());
-        assertEquals("正在停止旧执行 3 个，停止确认后启动新轮次", stopReason());
+        assertEquals("Stopping 3 previous executions; the new round starts once the stops are confirmed", stopReason());
         assertNull(dispatchId());
     }
 

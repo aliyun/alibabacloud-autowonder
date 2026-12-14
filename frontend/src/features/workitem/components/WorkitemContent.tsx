@@ -16,16 +16,16 @@ const { TextArea } = Input;
 interface WorkitemContentProps {
   title: string;
   contentMd: string | null;
-  /** 编辑场景排除自身的工单 ID；新建表单不传。 */
+  /** Work item ID to exclude in edit mode; not passed by the create form. */
   workitemId?: number | string;
   saving?: boolean;
   readOnly?: boolean;
   onSave?: (values: { title: string; contentMd: string }) => Promise<void> | void;
-  /** 正文下方的内联分区（附件）。 */
+  /** Inline section below the body (attachments). */
   children?: ReactNode;
 }
 
-// summary 内的操作点击不触发整卡开合。
+// Clicks on actions inside the summary must not toggle the whole card.
 const keepSummaryState = (event: MouseEvent) => {
   event.preventDefault();
   event.stopPropagation();
@@ -42,7 +42,7 @@ export function WorkitemContent({ title, contentMd, workitemId, saving = false, 
   const duplicateCheck = useWorkitemDuplicateCheck({
     title: draftTitle,
     excludeWorkitemId: workitemId,
-    // 只在标题真的被改过时检查：进入编辑态本身不触发提醒。
+    // Only check when the title was actually changed: entering edit mode alone must not trigger the warning.
     enabled: editing && draftTitle.trim().length > 0 && draftTitle.trim() !== title.trim(),
   });
 
@@ -69,7 +69,7 @@ export function WorkitemContent({ title, contentMd, workitemId, saving = false, 
     if (!canSave || !onSave) {
       return;
     }
-    // 保存点击立即生效：不等待预检，已弹出的提醒也不会阻断保存。
+    // A save click takes effect immediately: it does not wait for the pre-check, and an already shown warning never blocks saving.
     duplicateCheck.markSubmitted();
     accessCommand('READ_WRITE', t('detail.editCommand'), async () => {
       await onSave({ title: draftTitle.trim(), contentMd: draftContent });

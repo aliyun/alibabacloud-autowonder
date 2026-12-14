@@ -9,7 +9,7 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/dispatches/{dispatchId}/guidance")
-@RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_ONLY, action="查看执行引导", actionKey="access.action.view_dispatch_guidance")
+@RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_ONLY, action="View dispatch steering", actionKey="access.action.view_dispatch_guidance")
 public class DispatchGuidanceController {
     private final DispatchGuidanceService service;
     public DispatchGuidanceController(DispatchGuidanceService service) { this.service=service; }
@@ -19,7 +19,7 @@ public class DispatchGuidanceController {
     }
     public record Input(String content,String requestKey) {}
     @PostMapping
-    @RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_WRITE, action="引导执行", actionKey="access.action.steer_dispatch")
+    @RequireWorkspaceAccess(value=WorkspaceAccessLevel.READ_WRITE, action="Steer dispatch", actionKey="access.action.steer_dispatch")
     public Result<List<Map<String,Object>>> create(@PathVariable long dispatchId,@RequestBody Input input) {
         Long user=AutoWonderContext.get().getUserId();
         if(user==null) throw new BizException(ErrorCode.UNAUTHORIZED);

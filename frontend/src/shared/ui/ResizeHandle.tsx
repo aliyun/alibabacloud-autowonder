@@ -5,18 +5,18 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 export type ResizeDirection = 'horizontal' | 'vertical';
 
 export interface ResizeHandleProps {
-  /** horizontal = 左边缘拖宽度；vertical = 上边缘拖高度（底部锚定） */
+  /** horizontal = drag the left edge for width; vertical = drag the top edge for height (bottom anchored) */
   direction: ResizeDirection;
-  /** 当前尺寸（px） */
+  /** Current size (px) */
   value: number;
-  /** 可选：pointerdown 时实时测量当前尺寸，优先于可能滞后的 value */
+  /** Optional: measure the current size live on pointerdown, taking precedence over a possibly stale value */
   measureValue?: () => number;
-  /** 可选：pointerdown 时实时测量上限，优先于可能滞后的 max */
+  /** Optional: measure the upper bound live on pointerdown, taking precedence over a possibly stale max */
   measureMax?: () => number;
   min: number;
   max: number;
   onChange: (value: number) => void;
-  /** 可选：双击手柄回调（如恢复自动模式）；不传则与现状一致 */
+  /** Optional: double-click handle callback (e.g. restore auto mode); omitting it keeps the current behavior */
   onDoubleClick?: () => void;
   showIndicator?: boolean;
   'aria-label'?: string;
@@ -38,7 +38,7 @@ export function ResizeHandle({ direction, value, measureValue, measureMax, min, 
     startRef.current = {
       pointer: horizontal ? event.clientX : event.clientY,
       size: measureValue ? measureValue() : value,
-      // 拖拽开始时实测上限（如面板当前高度 × 比例），避免渲染期闭包值滞后
+      // Measure the upper bound at drag start (e.g. the panel's current height × ratio) to avoid stale render-time closure values
       max: measureMax ? measureMax() : max,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -50,7 +50,7 @@ export function ResizeHandle({ direction, value, measureValue, measureMax, min, 
     const start = startRef.current;
     if (!start) return;
     const current = horizontal ? event.clientX : event.clientY;
-    // 左缘向左拖变宽、上缘向上拖变高，因此用起始尺寸减去位移量
+    // Dragging the left edge leftward widens and the top edge upward heightens, so subtract the displacement from the starting size
     const next = clamp(start.size - (current - start.pointer), min, start.max);
     onChange(next);
   };

@@ -33,7 +33,7 @@ public class HttpCallbackTransport {
         if (binding == null) {
             return ResponseEntity.status(404).body("unknown robotCode");
         }
-        // 绑定配置了 callbackToken 时,先校验 URL token(拦截 robotCode 枚举探测)。
+        // When the binding has a callbackToken configured, verify the URL token first (blocks robotCode enumeration probing).
         String expectedToken = binding.getCallbackToken();
         if (expectedToken != null && !expectedToken.isEmpty()
                 && !DingTalkSignature.constantTimeEquals(expectedToken, token)) {
@@ -51,7 +51,7 @@ public class HttpCallbackTransport {
         return ResponseEntity.ok("{\"success\":true}");
     }
 
-    /** 隔离钉钉回调 JSON 结构解析。 */
+    /** Isolates DingTalk callback JSON structure parsing. */
     InboundBotMessage parse(JSONObject body) {
         String text = null;
         JSONObject textObj = body.getJSONObject("text");

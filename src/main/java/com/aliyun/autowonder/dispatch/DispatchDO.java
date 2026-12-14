@@ -24,7 +24,7 @@ public class DispatchDO {
     private Long resumeFromDispatchId;
     private Long deliverySourceDispatchId;
     private String resumeMode;
-    /** 打包时冻结的 debug 开关；仅 source-aware schema 读取，legacy 模式恒为 null。 */
+    /** Debug switch frozen at packaging time; read only by the source-aware schema, always null in legacy mode. */
     private Boolean debugLogEnabled;
     private Date gmtCreate;
     private Date gmtModified;

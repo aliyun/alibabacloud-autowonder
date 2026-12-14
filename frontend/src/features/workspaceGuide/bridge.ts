@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * 引导与 Chief 之间的桥。两者是独立组件（Chief 在 AppLayout 全局挂载一次），
- * 通过这个模块级通道传递打开/展开/预填请求和发送结果，不重复挂载 Chief，
- * 也不通过 DOM 点击模拟引导流程。
+ * Bridge between the guide and Chief. They are independent components (Chief is mounted once globally in AppLayout);
+ * this module-level channel passes open/expand/prefill requests and send results without mounting Chief twice,
+ * and without simulating the guide flow via DOM clicks.
  */
 export interface ChiefOpenRequest {
   seq: number;
-  /** 用户入口（顶栏、浮标、智能建单）标记 user；引导自身标记 guide，引导期忽略 user 请求。 */
+  /** User entries (top bar, floating button, smart work item creation) mark user; the guide itself marks guide, and user requests are ignored during the guide. */
   source?: 'user' | 'guide';
   expanded: boolean;
   conversationId: number | null;
@@ -20,8 +20,8 @@ type OpenListener = (request: ChiefOpenRequest) => void;
 
 let sequence = 0;
 const openListeners = new Set<OpenListener>();
-// Chief 在 AppLayout 里全局挂载；冷启动恢复到阶段 1 时引导 Host 的 effect 可能先于它订阅，
-// 没有订阅者就先入队，等第一个订阅者注册时补发，否则面板永远打不开。
+// Chief is mounted globally in AppLayout; on cold-start recovery to phase 1 the guide Host's effect may subscribe before it does,
+// so queue when there is no subscriber yet and replay on the first subscription, otherwise the panel would never open.
 let unclaimedOpens: ChiefOpenRequest[] = [];
 
 export function openChiefPanel(request: Partial<Omit<ChiefOpenRequest, 'seq'>> = {}): void {
@@ -53,7 +53,7 @@ export function subscribeChiefOpenPanel(listener: OpenListener): () => void {
 
 const closeListeners = new Set<() => void>();
 
-/** 配置阶段结束进入阶段 2 时收起准备视图，只留下顶部入口作为目标。 */
+/** Collapse the preparation view when the configuration phase ends and phase 2 begins, leaving only the top entry as the target. */
 export function closeChiefPanel(): void {
   closeListeners.forEach(listener => listener());
 }
@@ -66,7 +66,7 @@ export function subscribeChiefClosePanel(listener: () => void): () => void {
 const panelOpenListeners = new Set<() => void>();
 let panelOpen = false;
 
-/** 面板打开时顶栏入口回到主色弱底（原型 35 一节），关闭后恢复幽灵态。 */
+/** While the panel is open the top-bar entry returns to a weak primary background (prototype section 35); it restores the ghost state after closing. */
 export function publishChiefPanelOpen(open: boolean): void {
   if (panelOpen === open) return;
   panelOpen = open;
@@ -89,9 +89,9 @@ export interface GuideRuntime {
   stage: number;
   substep: number;
   capabilityReady: boolean;
-  /** Chief 侧的 setup.ready；阶段 1 只有它为 true 才能进入初始化阶段。 */
+  /** Chief-side setup.ready; phase 1 can enter the initialization phase only when it is true. */
   ready: boolean;
-  /** PENDING 时不抬升 Chief、不显示讲解条；面板也保持关闭。 */
+  /** While PENDING, do not raise Chief or show the explainer strip; the panel stays closed too. */
   pending: boolean;
   notice: GuideNoticeKind | null;
   setupError: string | null;
@@ -152,7 +152,7 @@ export interface PreparedSend {
 type PrepareSend = (existingConversationId: number | null) => Promise<PreparedSend>;
 let prepareSendImpl: PrepareSend | null = null;
 
-/** Chief 注册准备发送的实现：复用/创建引导会话并生成或复用去重标识。 */
+/** Chief registers the send-preparation implementation: reuse/create the guide conversation and generate or reuse the dedup key. */
 export function registerGuideSendPreparation(implementation: PrepareSend | null): void {
   prepareSendImpl = implementation;
 }
@@ -164,7 +164,7 @@ export async function prepareGuideSend(existingConversationId: number | null): P
   return prepareSendImpl(existingConversationId);
 }
 
-/** 测试与切换空间时清空桥状态，避免上一个空间的事件或请求串到新空间。 */
+/** Clear bridge state in tests and on workspace switches, so events or requests from the previous workspace do not leak into the new one. */
 export function resetWorkspaceGuideBridge(): void {
   runtime = idleRuntime;
   runtimeListeners.forEach(listener => listener());
@@ -183,7 +183,7 @@ export type GuideActionHandlers = Partial<Record<GuideActionName, () => void>>;
 
 let guideActionProvider: (() => GuideActionHandlers) | null = null;
 
-/** 讲解条在 Chief 面板内渲染，按钮动作回交给引导 Host 执行。 */
+/** The explainer strip renders inside the Chief panel; button actions are handed back to the guide Host for execution. */
 export function registerGuideActions(provider: (() => GuideActionHandlers) | null): void {
   guideActionProvider = provider;
 }

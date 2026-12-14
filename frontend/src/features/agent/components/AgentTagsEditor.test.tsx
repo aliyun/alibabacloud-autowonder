@@ -46,22 +46,22 @@ function renderEditor(agent: Agent = makeAgent()) {
   return { onClose };
 }
 
-const saveButton = () => screen.getByRole('button', { name: /保\s*存/ });
+const saveButton = () => screen.getByRole('button', { name: /Save/ });
 
 describe('AgentTagsEditor', () => {
   beforeEach(() => {
     useAuthStore.getState().clear();
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
     vi.restoreAllMocks();
-    server.use(http.get('/api/agents/tag-options', () => ok(['报表'])));
+    server.use(http.get('/api/agents/tag-options', () => ok(['Reports'])));
   });
 
   it('offers system tags and workspace custom tag suggestions', async () => {
     renderEditor();
 
-    expect(await screen.findByText('报表', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
-    expect(screen.getByText('需求澄清', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
-    expect(screen.getByText('原型设计', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
+    expect(await screen.findByText('Reports', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
+    expect(screen.getByText('Requirement Clarification', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
+    expect(screen.getByText('Prototype Design', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
   });
 
   it('submits split system and custom tags then closes', async () => {
@@ -71,19 +71,19 @@ describe('AgentTagsEditor', () => {
     const payloads: unknown[] = [];
     server.use(http.put('/api/agents/1/tags', async ({ request }) => {
       payloads.push(await request.json());
-      return ok(makeAgent({ systemTags: ['REQ_CLARIFY'], customTags: ['报表'] }));
+      return ok(makeAgent({ systemTags: ['REQ_CLARIFY'], customTags: ['Reports'] }));
     }));
-    const { onClose } = renderEditor(makeAgent({ systemTags: ['REQ_CLARIFY'], customTags: ['报表'] }));
+    const { onClose } = renderEditor(makeAgent({ systemTags: ['REQ_CLARIFY'], customTags: ['Reports'] }));
 
     await userEvent.click(saveButton());
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(payloads).toEqual([{ systemTags: ['REQ_CLARIFY'], customTags: ['报表'] }]);
-    expect(success).toHaveBeenCalledWith('标签已保存');
+    expect(payloads).toEqual([{ systemTags: ['REQ_CLARIFY'], customTags: ['Reports'] }]);
+    expect(success).toHaveBeenCalledWith('Tags saved');
   });
 
   it('preserves exact custom names loaded from the API when saving', async () => {
-    const customTags = ['报表,测试', 'REQ_CLARIFY', 'Ops', 'ops'];
+    const customTags = ['Reports,Testing', 'REQ_CLARIFY', 'Ops', 'ops'];
     const payloads: unknown[] = [];
     server.use(http.put('/api/agents/1/tags', async ({ request }) => {
       payloads.push(await request.json());
@@ -100,21 +100,21 @@ describe('AgentTagsEditor', () => {
   it('disables save and explains why a tag is too long', () => {
     renderEditor(makeAgent({ customTags: ['x'.repeat(65)] }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('单个标签最长 64 个字符');
+    expect(screen.getByRole('alert')).toHaveTextContent('Each tag can be at most 64 characters');
     expect(saveButton()).toBeDisabled();
   });
 
   it('disables save when more than fifty tags are selected', () => {
     renderEditor(makeAgent({ customTags: Array.from({ length: 51 }, (_, index) => `tag-${index}`) }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('最多 50 个标签');
+    expect(screen.getByRole('alert')).toHaveTextContent('At most 50 tags');
     expect(saveButton()).toBeDisabled();
   });
 
   it('rejects a custom tag that collides with a localized system tag name', () => {
     renderEditor(makeAgent({ customTags: ['Requirement Clarification'] }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('该名称与系统标签重名，请直接选用系统标签');
+    expect(screen.getByRole('alert')).toHaveTextContent('This name matches a system tag; select the system tag instead');
     expect(saveButton()).toBeDisabled();
   });
 
@@ -124,14 +124,14 @@ describe('AgentTagsEditor', () => {
     );
     server.use(http.put('/api/agents/1/tags', () =>
       HttpResponse.json({ success: false, code: '14016', message: 'tag save failed', traceId: null }, { status: 400 })));
-    const { onClose } = renderEditor(makeAgent({ customTags: ['报表'] }));
+    const { onClose } = renderEditor(makeAgent({ customTags: ['Reports'] }));
 
     await userEvent.click(saveButton());
 
     await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('tag save failed'));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId('agent-tags-editor')).toBeInTheDocument();
-    expect(screen.getByText('报表', { selector: '.ant-select-selection-item-content' })).toBeInTheDocument();
+    expect(screen.getByText('Reports', { selector: '.ant-select-selection-item-content' })).toBeInTheDocument();
   });
 
   it('closes on cancel and on Escape without saving', async () => {
@@ -142,7 +142,7 @@ describe('AgentTagsEditor', () => {
     }));
     const { onClose } = renderEditor();
 
-    await userEvent.click(screen.getByRole('button', { name: /取\s*消/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Cancel/ }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(put).not.toHaveBeenCalled();
 
@@ -157,7 +157,7 @@ describe('AgentTagsEditor', () => {
 
     expect(bar).not.toBeNull();
     expect(bar).toContainElement(saveButton());
-    expect(bar).toContainElement(screen.getByRole('button', { name: /取\s*消/ }));
+    expect(bar).toContainElement(screen.getByRole('button', { name: /Cancel/ }));
     // The buttons precede the select in document order; the dropdown only expands downwards.
     const combobox = screen.getByRole('combobox');
     expect((bar as Element).compareDocumentPosition(combobox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -190,10 +190,10 @@ describe('agent tag value helpers', () => {
   });
 
   it('accepts a valid draft', () => {
-    expect(validateAgentTagValues(['REQ_CLARIFY', '报表'])).toBeNull();
+    expect(validateAgentTagValues(['REQ_CLARIFY', 'Reports'])).toBeNull();
   });
 
-  it('flags a Chinese system tag collision case-insensitively after trim', () => {
-    expect(validateAgentTagValues(['  原型设计 '])).not.toBeNull();
+  it('flags a system tag collision case-insensitively after trim', () => {
+    expect(validateAgentTagValues(['  prototype design '])).not.toBeNull();
   });
 });

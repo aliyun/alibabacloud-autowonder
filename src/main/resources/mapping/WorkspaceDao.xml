@@ -154,12 +154,13 @@
         <include refid="allWorkspacesFilter"/>
     </select>
     <!--
-      跨空间复制的目标候选（与 allWorkspacesFilter 有意区分）：
-        - 只按名称匹配：描述命中的空间不进入候选；
-        - 排除源空间、已删除或停用空间；
-        - 普通用户要求目标角色 READ_WRITE/ADMIN（鉴权读 workspace_role，不看迁移保留的 org_member.access_level）；
-        - 平台管理员不加成员过滤，已有只读成员身份也不阻止其选择。
-      列表与总数共用本 fragment，条件漂移会让翻页出现空页。
+      Copy targets for cross-workspace copying (deliberately distinct from allWorkspacesFilter):
+        - name matches only: workspaces hit by description never become candidates;
+        - excludes the source workspace and deleted or disabled workspaces;
+        - regular users need a target role of READ_WRITE/ADMIN (authorization reads workspace_role,
+          not the migration-retained org_member.access_level);
+        - platform admins get no member filter; an existing read-only membership does not block them.
+      The list and its total share this fragment; a drifting predicate would paginate to empty pages.
     -->
     <sql id="copyTargetFilter">
         WHERE o.is_deleted = 0 AND o.status = 0 AND o.id != #{sourceWorkspaceId}

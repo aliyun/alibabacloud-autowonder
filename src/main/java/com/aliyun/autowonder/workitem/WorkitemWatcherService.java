@@ -20,14 +20,15 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 真人关注（watcher）关系服务。关注关系独立于负责人/创建人/@/数字员工指派，
- * 既不授予额外权限，也不改变工单归属与状态；仅作为通知的额外收件来源。
+ * Service for human watch (watcher) relationships. Watching is independent of owner/creator/@/agent
+ * assignment; it grants no extra permissions and does not change work item ownership or status —
+ * it only serves as an additional notification recipient source.
  */
 @Service
 public class WorkitemWatcherService {
 
-    /** 关注人列表展示用的角色名，区别于负责人与真人参与者。 */
-    private static final String WATCHER_ROLE_NAME = "关注人";
+    /** Role name displayed in the watcher list, distinct from owner and human participants. */
+    private static final String WATCHER_ROLE_NAME = "Watcher";
 
     private final WorkitemWatcherDao watcherDao;
     private final WorkitemDao workitemDao;
@@ -42,7 +43,7 @@ public class WorkitemWatcherService {
         this.workspaceMemberDao = workspaceMemberDao;
     }
 
-    /** 幂等关注：重复关注不新增关系，返回关注后的状态。 */
+    /** Idempotent watch: repeated watching adds no relationship; returns the state after watching. */
     @Transactional
     public WatchStateVO follow(long workitemId, long tenantId, long userId) {
         requireWorkitem(workitemId, tenantId);
@@ -54,7 +55,7 @@ public class WorkitemWatcherService {
         return watchState(workitemId, tenantId, userId);
     }
 
-    /** 幂等取消关注：取消不存在的关注同样返回未关注状态。 */
+    /** Idempotent unwatch: unwatching a non-existent watch also returns the not-watching state. */
     @Transactional
     public WatchStateVO unfollow(long workitemId, long tenantId, long userId) {
         requireWorkitem(workitemId, tenantId);
@@ -62,13 +63,13 @@ public class WorkitemWatcherService {
         return watchState(workitemId, tenantId, userId);
     }
 
-    /** 当前用户对某工单的关注状态与关注人总数。 */
+    /** The current user's watch state for a work item and the total watcher count. */
     public WatchStateVO watchState(long workitemId, long tenantId, long userId) {
         boolean watched = watcherDao.find(tenantId, workitemId, userId) != null;
         return new WatchStateVO(workitemId, watched, watchers(tenantId, workitemId).size());
     }
 
-    /** 列出某工单的有效关注人；失去工作空间访问权的用户不再出现在列表中。 */
+    /** List the effective watchers of a work item; users who lost workspace access no longer appear. */
     public List<ParticipantVO> listWatchers(long workitemId, long tenantId) {
         requireWorkitem(workitemId, tenantId);
         List<ParticipantVO> watchers = new ArrayList<>();
@@ -78,7 +79,7 @@ public class WorkitemWatcherService {
         return watchers;
     }
 
-    /** 有效关注人的用户对象，按关注时间升序，保持与 listWatchers 相同的可见性规则。 */
+    /** User objects of effective watchers, ordered by watch time ascending, with the same visibility rules as listWatchers. */
     public List<UserDO> watchers(long tenantId, long workitemId) {
         List<UserDO> users = new ArrayList<>();
         for (WorkitemWatcherDO row : safeList(watcherDao.listByWorkitem(tenantId, workitemId))) {
@@ -93,7 +94,7 @@ public class WorkitemWatcherService {
         return users;
     }
 
-    /** 有效关注人 id，供通知收件人去重使用。 */
+    /** Effective watcher ids, used for notification recipient deduplication. */
     public List<Long> watcherUserIds(long tenantId, long workitemId) {
         List<Long> ids = new ArrayList<>();
         for (UserDO user : watchers(tenantId, workitemId)) {
@@ -102,7 +103,7 @@ public class WorkitemWatcherService {
         return ids;
     }
 
-    /** 当前用户在本工作空间内关注的工单 id 集合，用于列表页一次性回填关注态。 */
+    /** Ids of work items the current user watches in this workspace, for one-shot watch-state backfill on the list page. */
     public Set<Long> watchedWorkitemIds(long tenantId, long userId) {
         Set<Long> ids = new HashSet<>();
         for (WorkitemWatcherDO row : safeList(watcherDao.listByUser(tenantId, userId))) {
@@ -113,7 +114,7 @@ public class WorkitemWatcherService {
         return ids;
     }
 
-    /** 为一页工单回填 watched 字段，只发起一次关注关系查询。 */
+    /** Backfill the watched field for a page of work items with a single watch-relationship query. */
     public void applyWatchState(List<WorkitemVO> items, long tenantId, long userId) {
         if (items == null || items.isEmpty()) {
             return;
@@ -126,7 +127,7 @@ public class WorkitemWatcherService {
         }
     }
 
-    /** 为单个工单回填 watched 字段。 */
+    /** Backfill the watched field for a single work item. */
     public void applyWatchState(WorkitemVO item, long tenantId, long userId) {
         if (item == null || item.getId() == null) {
             return;

@@ -38,8 +38,8 @@ vi.mock('@/shared/realtime/useRealtime', () => ({
   },
 }));
 
-// 只桩掉轮询兜底用例要计数的那一个：整模块替换会让其余 api 函数变成
-// undefined，走 msw 真实请求的用例就静默不发请求了（表现是断言 0 !== 1）。
+// Stub only the one function the polling-fallback case needs to count: replacing the whole module would make the other api functions
+// undefined, and cases relying on real msw requests would silently send nothing (showing up as an assertion 0 !== 1).
 vi.mock('./api', async () => {
   const actual = await vi.importActual<typeof import('./api')>('./api');
   return { ...actual, getClarificationConversation: vi.fn() };
@@ -101,7 +101,7 @@ describe('useClarificationEvents', () => {
     const { result } = renderHook(() => useClarificationEvents('100', 1, 10), { wrapper });
     await waitFor(() => expect(result.current.timeline.some(node => node.text === 'Recovered analysis')).toBe(true));
     act(() => emitTurnEvent(capturedCallback!, { ...makeEvent(10, 1, 'thinking', 'Recovered analysis'), dispatchAttempt: 1 }));
-    // 同一逻辑事件由 feed 与实时通道各到一次，合并后仍只有一个过程节点。
+    // The same logical event arrives once via the feed and once via the realtime channel; after merging there is still only one process node.
     expect(result.current.timeline.filter(node => node.kind === 'thinking')).toHaveLength(1);
   });
 
@@ -128,7 +128,7 @@ describe('useClarificationEvents', () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(50); });
       expect(cursors).toEqual([null, '1']);
       await act(async () => { await vi.advanceTimersByTimeAsync(3_500); });
-      // 第二个 tick 从已读游标 2 继续，而不是从头拉第一页。
+      // The second tick continues from the already-read cursor 2 instead of pulling the first page from scratch.
       expect(cursors).toEqual([null, '1', '2']);
       expect(result.current.streamedText).toBe('second');
     } finally {
@@ -197,7 +197,7 @@ describe('useClarificationEvents', () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(50); });
       expect(result.current.streamedText).toBe('');
 
-      // 终态先到（processingTurnId 清空），尾部稍后才发布。
+      // The terminal state arrives first (processingTurnId cleared); the tail is published slightly later.
       rerender({ ptid: null });
       tailPublished = true;
       await act(async () => { await vi.advanceTimersByTimeAsync(3_500); });
@@ -257,14 +257,14 @@ describe('useClarificationEvents', () => {
     );
 
     act(() => {
-      emitTurnEvent(capturedCallback!, makeEvent(10, 1, 'text', '第一轮回复'));
+      emitTurnEvent(capturedCallback!, makeEvent(10, 1, 'text', 'First-round reply'));
       emitTurnEvent(capturedCallback!, makeEvent(10, 2, 'status', 'completed'));
-      emitTurnEvent(capturedCallback!, makeEvent(20, 1, 'text', '第二轮回复'));
+      emitTurnEvent(capturedCallback!, makeEvent(20, 1, 'text', 'Second-round reply'));
       emitTurnEvent(capturedCallback!, makeEvent(20, 2, 'status', 'completed'));
     });
 
-    await waitFor(() => expect(result.current.streamedText).toBe('第二轮回复'));
-    expect(result.current.streamedText).not.toContain('第一轮回复');
+    await waitFor(() => expect(result.current.streamedText).toBe('Second-round reply'));
+    expect(result.current.streamedText).not.toContain('First-round reply');
   });
 
   it('keeps scoping to the latest turn after a later turn starts streaming', async () => {
@@ -328,8 +328,8 @@ describe('useClarificationEvents', () => {
       emitTurnEvent(capturedCallback!, makeEvent(10, 1, 'text', 'answer'));
     });
 
-    // seen-set 在 reset 时一并清空，重推同一事件会被当作新事件接收，
-    // 但真实链路不会重推；这里只验证 reset 后可继续正常累积。
+    // The seen-set is cleared along with the reset, so a re-pushed identical event is accepted as new;
+    // the real pipeline never re-pushes though; here we only verify that accumulation continues normally after a reset.
     await waitFor(() => expect(result.current.streamedEvents).toHaveLength(1));
   });
 
@@ -561,7 +561,7 @@ describe('useClarificationEvents', () => {
   });
 });
 
-describe('useClarificationEvents 时间线与命令快照', () => {
+describe('useClarificationEvents timeline and command snapshot', () => {
   beforeEach(() => {
     capturedCallback = null;
   });
@@ -570,11 +570,11 @@ describe('useClarificationEvents 时间线与命令快照', () => {
     const { result } = renderHook(() => useClarificationEvents('100', 1, 10), { wrapper });
 
     act(() => {
-      emitTurnEvent(capturedCallback!, makeEvent(10, 2, 'text', '答案'));
-      emitTurnEvent(capturedCallback!, makeEvent(10, 1, 'thinking', '先想想'));
+      emitTurnEvent(capturedCallback!, makeEvent(10, 2, 'text', 'Answer'));
+      emitTurnEvent(capturedCallback!, makeEvent(10, 1, 'thinking', 'Thinking first'));
       emitTurnEvent(capturedCallback!, {
         conversationId: 1, turnId: 10, eventSeq: 3, eventType: 'acp_plan',
-        payload: { type: 'acp_plan', data: { entries: [{ content: '写测试', priority: 'high', status: 'pending' }] } },
+        payload: { type: 'acp_plan', data: { entries: [{ content: 'Write tests', priority: 'high', status: 'pending' }] } },
       });
     });
 
@@ -582,7 +582,7 @@ describe('useClarificationEvents 时间线与命令快照', () => {
     expect(result.current.timeline[2].plan?.entries).toHaveLength(1);
   });
 
-  // 斜杠命令是会话级能力，不能因为轮次切换就丢掉候选。
+  // Slash commands are a conversation-level capability; candidates must not be lost just because the turn switches.
   it('keeps the latest command snapshot across turn boundaries', () => {
     const { result, rerender } = renderHook(
       ({ ptid }: { ptid: number | null }) => useClarificationEvents('100', 1, ptid),
@@ -594,26 +594,26 @@ describe('useClarificationEvents 时间线与命令快照', () => {
     act(() => {
       emitTurnEvent(capturedCallback!, {
         conversationId: 1, turnId: 10, eventSeq: 1, eventType: 'acp_commands',
-        payload: { type: 'acp_commands', data: { availableCommands: [{ name: 'quest', description: '问卷' }] } },
+        payload: { type: 'acp_commands', data: { availableCommands: [{ name: 'quest', description: 'Questionnaire' }] } },
       });
     });
 
-    expect(result.current.availableCommands).toEqual([{ name: 'quest', description: '问卷' }]);
+    expect(result.current.availableCommands).toEqual([{ name: 'quest', description: 'Questionnaire' }]);
 
     rerender({ ptid: 20 });
-    expect(result.current.availableCommands).toEqual([{ name: 'quest', description: '问卷' }]);
+    expect(result.current.availableCommands).toEqual([{ name: 'quest', description: 'Questionnaire' }]);
   });
 
-  // Fix #2 护栏：服务端直推的 acp_commands 带 turnId:0，一旦被 append 进轮次事件流，
-  // 无 processingTurnId 时（提交→重拉窗口的常态）targetTurnId 就变成 0，本轮正文
-  // 与时间线全被过滤空掉。命令必须走独立耐久态，绝不进事件流。
+  // Fix #2 guardrail: server-pushed acp_commands carry turnId:0; once appended to the turn event stream,
+  // without a processingTurnId (the normal submit → refetch-window case) targetTurnId becomes 0 and this round's body
+  // and timeline are all filtered away. Commands must live in separate durable state and never enter the event stream.
   it('never appends a turnId:0 acp_commands push to the turn event stream', async () => {
     const { result } = renderHook(() => useClarificationEvents('100', 1, null), { wrapper });
 
     act(() => {
-      emitTurnEvent(capturedCallback!, makeEvent(5, 1, 'text', '本轮回复正文'));
+      emitTurnEvent(capturedCallback!, makeEvent(5, 1, 'text', 'This round reply body'));
     });
-    await waitFor(() => expect(result.current.streamedText).toBe('本轮回复正文'));
+    await waitFor(() => expect(result.current.streamedText).toBe('This round reply body'));
 
     act(() => {
       emitTurnEvent(capturedCallback!, {
@@ -622,16 +622,16 @@ describe('useClarificationEvents 时间线与命令快照', () => {
       });
     });
 
-    // 命令进了耐久态
+    // The commands entered durable state
     expect(result.current.availableCommands).toEqual([{ name: 'quest' }]);
-    // 但事件流/时间线没有它的痕迹：不新增 turn 0 节点，正文不被过滤掉
+    // But the event stream/timeline shows no trace of them: no new turn 0 node, and the body is not filtered away
     expect(result.current.streamedEvents.map((e) => e.turnId)).toEqual([5]);
     expect(result.current.streamedEvents.some((e) => e.eventType === 'acp_commands')).toBe(false);
     expect(result.current.streamedTurnId).toBe(5);
-    expect(result.current.streamedText).toBe('本轮回复正文');
+    expect(result.current.streamedText).toBe('This round reply body');
     expect(result.current.timeline.map((n) => n.kind)).toEqual(['text']);
 
-    // 真实轮次（turnId 非 0）的 acp_commands 同样不进事件流
+    // acp_commands from a real turn (turnId non-zero) also stay out of the event stream
     act(() => {
       emitTurnEvent(capturedCallback!, {
         conversationId: 1, turnId: 5, eventSeq: 2, eventType: 'acp_commands',
@@ -642,11 +642,11 @@ describe('useClarificationEvents 时间线与命令快照', () => {
     expect(result.current.availableCommands).toEqual([{ name: 'commit' }]);
     expect(result.current.streamedEvents).toHaveLength(1);
     expect(result.current.timeline.map((n) => n.kind)).toEqual(['text']);
-    expect(result.current.streamedText).toBe('本轮回复正文');
+    expect(result.current.streamedText).toBe('This round reply body');
   });
 
-  // Fix #3 护栏：未上报（null）与上报空列表（[]）是两件事，
-  // 前者该用会话详情快照种子，后者是执行器权威结论（就是没有候选）。
+  // Fix #3 guardrail: not reported (null) and reported as an empty list ([]) are two different things:
+  // the former should use the conversation-detail snapshot seed, the latter is the executor's authoritative conclusion (there simply are no candidates).
   it('distinguishes unset commands from an empty reported set', () => {
     const { result } = renderHook(() => useClarificationEvents('100', 1, null), { wrapper });
 
@@ -662,9 +662,9 @@ describe('useClarificationEvents 时间线与命令快照', () => {
     expect(result.current.availableCommands).toEqual([]);
   });
 
-  // 命令态是会话级耐久态：每轮流式落库触发的 resetStreamedEvents 不能把它一起清掉，
-  // 否则输入框可用时 `/` 早已没有候选（本次修复的核心回归）。
-  it('命令快照在 resetStreamedEvents 后仍存活（会话级耐久）', () => {
+  // Command state is conversation-level durable state: resetStreamedEvents, triggered when each round's stream is persisted, must not clear it too,
+  // otherwise `/` would already have no candidates by the time the input is usable (the core regression of this fix).
+  it('keeps the command snapshot alive after resetStreamedEvents (conversation-level durable)', () => {
     const { result } = renderHook(
       () => useClarificationEvents('100', 7, null),
       { wrapper },
@@ -686,9 +686,9 @@ describe('useClarificationEvents 时间线与命令快照', () => {
     expect(result.current.availableCommands).toEqual([{ name: 'quest' }]);
   });
 
-  // 会话级耐久 ≠ 永久：切换会话必须把上一个会话的命令态清干净，
-  // 且清成「未上报」（null），才能回到快照种子而不是压掉种子。
-  it('切换会话时命令态重置', () => {
+  // Conversation-level durable ≠ permanent: switching conversations must fully clear the previous conversation's command state,
+  // and clear it to "not reported" (null), so it falls back to the snapshot seed instead of suppressing the seed.
+  it('resets command state when switching conversations', () => {
     const { result, rerender } = renderHook(
       ({ cid }: { cid: number | null }) => useClarificationEvents('100', cid, null),
       { wrapper, initialProps: { cid: 7 as number | null } },
@@ -729,8 +729,8 @@ describe('useClarificationEvents 时间线与命令快照', () => {
 describe('hasPersistedReplyForTurn', () => {
   const turn = (id: number, direction: string, status: string) => ({ id, direction, status });
 
-  // F25：旧判定用纯文本相等（turn.content === streamedText）。引入非文本事件后
-  // 落库正文与流式文本不再逐字相同，会误判成「还没落库」而多出一个重复气泡。
+  // F25: the old check used plain text equality (turn.content === streamedText). After non-text events were introduced,
+  // the persisted body and the streamed text are no longer character-for-character identical, which was misjudged as "not persisted yet" and produced an extra duplicate bubble.
   it('detects the persisted reply by turn id and terminal status, not by text equality', () => {
     const turns = [turn(3, 'INBOUND', 'COMPLETED'), turn(4, 'OUTBOUND', 'COMPLETED')];
     expect(hasPersistedReplyForTurn(turns, 3)).toBe(true);
@@ -761,7 +761,7 @@ describe('hasPersistedReplyForTurn', () => {
 describe('findPairedInboundTurnId', () => {
   const turn = (id: number, direction: string) => ({ id, direction });
 
-  // 阻塞项：事件按 IN 轮次落库，用 OUT 轮次 id 去查按轮次端点线上恒空。
+  // Blocking issue: events are persisted under the IN turn; querying the per-turn endpoint with the OUT turn id is always empty in production.
   it('resolves the nearest preceding inbound turn for an outbound turn', () => {
     const turns = [turn(1, 'IN'), turn(2, 'OUT'), turn(3, 'IN'), turn(4, 'OUT')];
     expect(findPairedInboundTurnId(turns, 1)).toBe(1);
@@ -777,8 +777,8 @@ describe('findPairedInboundTurnId', () => {
     expect(findPairedInboundTurnId([turn(2, 'OUT'), turn(3, 'OUT')], 1)).toBeNull();
   });
 
-  // 卡片挂起时用户再输入会立刻插入一个 QUEUED 的 IN 轮次，它排在 OUT 之前但
-  // 还没被处理过，不可能产出这个 OUT。取「紧邻前一个 IN」会配到它，详情又空了。
+  // While a card is pending, further user input immediately inserts a QUEUED IN turn; it sits before the OUT but
+  // has not been processed yet and cannot have produced this OUT. Taking "the immediately preceding IN" would pair with it, and the details would be empty again.
   it('skips a queued inbound turn that cannot have produced the outbound turn', () => {
     const turns = [
       { id: 1, direction: 'IN', status: 'SUCCESS' },
@@ -788,8 +788,8 @@ describe('findPairedInboundTurnId', () => {
     expect(findPairedInboundTurnId(turns, 2)).toBe(1);
   });
 
-  // 排队中的轮次被取消后状态变 CANCELED 并带出自己的「已取消」OUT 气泡。之后
-  // 真正在跑的那一轮产出 OUT 时，不能配到这个从未执行过的轮次上。
+  // After a queued turn is canceled its status becomes CANCELED and it brings its own "Canceled" OUT bubble. When the turn
+  // that is actually running later produces an OUT, it must not be paired with this never-executed turn.
   it('skips a canceled inbound turn when pairing a later outbound turn', () => {
     const turns = [
       { id: 1, direction: 'IN', status: 'PROCESSING' },
@@ -826,36 +826,36 @@ describe('assembleTurnEvents', () => {
   it('joins chunks by chunkIndex and orders logical events by eventSeq', () => {
     const events = assembleTurnEvents([
       row({ id: 3, eventSeq: 2, eventType: 'status', payloadFragment: '{"type":"status","status":"completed"}' }),
-      row({ id: 2, chunkIndex: 1, chunkCount: 2, payloadFragment: 'content":"拼回来了"}' }),
+      row({ id: 2, chunkIndex: 1, chunkCount: 2, payloadFragment: 'content":"Reassembled"}' }),
       row({ id: 1, chunkIndex: 0, chunkCount: 2, payloadFragment: '{"type":"text","' }),
     ]);
 
     expect(events.map((e) => e.eventSeq)).toEqual([1, 2]);
-    expect(events[0].payload?.content).toBe('拼回来了');
+    expect(events[0].payload?.content).toBe('Reassembled');
     expect(events[1].payload?.status).toBe('completed');
   });
 
-  // stale 重投会把整套逻辑事件再发一遍（dispatchAttempt=2），不去重历史详情
-  // 内容直接翻倍。同一 (turnId, eventSeq) 只保留 dispatchAttempt 最大的那一组。
+  // A stale redelivery sends the whole set of logical events again (dispatchAttempt=2); without dedup the history detail
+  // content simply doubles. For the same (turnId, eventSeq), keep only the group with the highest dispatchAttempt.
   it('preserves each dispatch attempt for the same (turnId, eventSeq)', () => {
     const events = assembleTurnEvents([
       row({ id: 1, dispatchAttempt: 1 }),
-      row({ id: 2, dispatchAttempt: 2, payloadFragment: '{"type":"text","content":"重投"}' }),
+      row({ id: 2, dispatchAttempt: 2, payloadFragment: '{"type":"text","content":"Redelivered"}' }),
     ]);
     expect(events).toHaveLength(2);
-    expect(events.map(e => e.payload?.content)).toEqual(['hi', '重投']);
+    expect(events.map(e => e.payload?.content)).toEqual(['hi', 'Redelivered']);
   });
 
   it('resolves the latest attempt independently per turn', () => {
     const events = assembleTurnEvents([
-      row({ id: 1, turnId: 9, dispatchAttempt: 2, payloadFragment: '{"type":"text","content":"九重投"}' }),
+      row({ id: 1, turnId: 9, dispatchAttempt: 2, payloadFragment: '{"type":"text","content":"Turn nine redelivery"}' }),
       row({ id: 2, turnId: 9, dispatchAttempt: 1 }),
-      row({ id: 3, turnId: 10, dispatchAttempt: 1, payloadFragment: '{"type":"text","content":"十首投"}' }),
+      row({ id: 3, turnId: 10, dispatchAttempt: 1, payloadFragment: '{"type":"text","content":"Turn ten first delivery"}' }),
     ]);
     expect(events.map((e) => [e.turnId, e.payload?.content])).toEqual([
       [9, 'hi'],
-      [9, '九重投'],
-      [10, '十首投'],
+      [9, 'Turn nine redelivery'],
+      [10, 'Turn ten first delivery'],
     ]);
   });
 
@@ -868,7 +868,7 @@ describe('assembleTurnEvents', () => {
     expect(events.map((e) => e.payload?.content)).toEqual(['a1', 'a2', 'b']);
   });
 
-  // 分片不全宁可整条丢弃：拼出半截 JSON 只会让整个详情面板炸掉。
+  // When chunks are incomplete, drop the whole event: assembling half a JSON would only blow up the entire detail panel.
   it('drops logical events whose chunks are incomplete', () => {
     const events = assembleTurnEvents([row({ chunkIndex: 0, chunkCount: 3 })]);
     expect(events).toEqual([]);
@@ -929,7 +929,7 @@ describe('useTurnEvents', () => {
           items: [{ eventId: 1, eventType: 'thinking', dispatchAttempt: 1, eventSeq: 1,
             occurredAt: '2026-01-01T00:00:00Z', state: 'READY', truncated: false, detailAvailable: false,
             summary: '', contentLength: 1, totalSegments: 1,
-            payload: '{"type":"thinking","content":"历史"}' }],
+            payload: '{"type":"thinking","content":"History"}' }],
           nextCursor: 1, hasMore: false, preparationStatus: 'READY', projectionVersion: 'v1',
           pendingCount: 0, failedCount: 0, retryAfterMs: null,
         } });
@@ -949,7 +949,7 @@ describe('useTurnEvents', () => {
 
     await waitFor(() => expect(calls).toBe(1));
     await waitFor(() => expect(result.current.timeline).toHaveLength(1));
-    expect(result.current.timeline[0].text).toBe('历史');
+    expect(result.current.timeline[0].text).toBe('History');
   });
 
   it('stays disabled without a conversation or turn id', async () => {
@@ -991,7 +991,7 @@ describe('useReplyElicitation', () => {
 
     await waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0].requestId).toBe('abc123');
-    // content 以字符串透传：requestedSchema 是任意 JSON Schema，服务端不解释也不重排
+    // content is passed through as a string: requestedSchema is an arbitrary JSON Schema; the server neither interprets nor reorders it
     expect(seen[0].body).toEqual({ action: 'accept', content: '{"q0":"A"}' });
   });
 
@@ -1067,7 +1067,7 @@ describe('clarification replying status and polling fallback', () => {
     });
     expect(getConversation).toHaveBeenCalledTimes(2);
 
-    // 终态后停止轮询，不再继续请求
+    // Stop polling after the terminal state; no further requests
     await act(async () => {
       await vi.advanceTimersByTimeAsync(CLARIFICATION_PROCESSING_POLL_MS * 3);
     });
@@ -1077,7 +1077,7 @@ describe('clarification replying status and polling fallback', () => {
   });
 });
 
-describe('clarificationQueryRetry（工单 55411 有界重试）', () => {
+describe('clarificationQueryRetry (work item 55411 bounded retry)', () => {
   it('retries transient errors only up to the bounded limit', () => {
     expect(clarificationQueryRetry(0, new Error('network down'))).toBe(true);
     expect(clarificationQueryRetry(1, new Error('network down'))).toBe(true);
@@ -1095,10 +1095,10 @@ describe('clarificationQueryRetry（工单 55411 有界重试）', () => {
       ErrorCodes.WORKSPACE_NOT_MEMBER,
       ErrorCodes.WORKSPACE_ACCESS_INSUFFICIENT,
       ErrorCodes.ORG_NOT_FOUND_OR_NO_PERMISSION,
-      '10001', // PARAM_INVALID：会话不存在或不属于当前工单
+      '10001', // PARAM_INVALID: the conversation does not exist or does not belong to the current work item
     ];
     for (const code of codes) {
-      const error = new ApiError(code, '业务错误', null);
+      const error = new ApiError(code, 'Business error', null);
       expect(isClarificationNonRetryableError(error)).toBe(true);
       expect(clarificationQueryRetry(0, error)).toBe(false);
     }
@@ -1107,13 +1107,13 @@ describe('clarificationQueryRetry（工单 55411 有界重试）', () => {
   it('treats non-ApiError errors and unknown codes as transient', () => {
     expect(isClarificationNonRetryableError(new Error('boom'))).toBe(false);
     expect(isClarificationNonRetryableError(null)).toBe(false);
-    const unknown = new ApiError('99999', '未知错误', null);
+    const unknown = new ApiError('99999', 'Unknown error', null);
     expect(isClarificationNonRetryableError(unknown)).toBe(false);
     expect(clarificationQueryRetry(0, unknown)).toBe(true);
   });
 });
 
-describe('useLatestClarificationConversation（工单 57463）', () => {
+describe('useLatestClarificationConversation (work item 57463)', () => {
   const LATEST_URL = '/api/workitems/100/clarification-conversations/latest';
 
   it('stays idle until the panel is allowed to resolve the latest conversation', async () => {
@@ -1134,7 +1134,7 @@ describe('useLatestClarificationConversation（工单 57463）', () => {
     rerender({ enabled: true });
     await waitFor(() => expect(calls).toBe(1));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    // 该工单没有任何会话：data 为 null 而不是错误，调用方继续走本地记忆/选人页。
+    // This work item has no conversations at all: data is null rather than an error, and the caller continues with local memory / the agent picker.
     expect(result.current.data).toBeNull();
   });
 

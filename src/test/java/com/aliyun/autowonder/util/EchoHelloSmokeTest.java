@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 工单 50466 冒烟验证：qodercli 1.1.31 MCP token 兼容性，要求执行 `echo hello`。
+ * Ticket 50466 smoke verification: qodercli 1.1.31 MCP token compatibility, which requires running `echo hello`.
  */
 class EchoHelloSmokeTest {
 
@@ -25,7 +25,7 @@ class EchoHelloSmokeTest {
         }
         int exitCode = process.waitFor();
 
-        assertEquals(0, exitCode, "echo hello 应正常退出");
+        assertEquals(0, exitCode, "echo hello should exit normally");
         assertEquals("hello", output);
     }
 }

@@ -52,12 +52,12 @@ class DingTalkChannelSinkTest {
         DingTalkOutboundSender sender = new DingTalkOutboundSender(http);
 
         sender.sendSessionWebhookMarkdown("https://oapi.dingtalk.com/robot/sendBySession?session=s1",
-                "@张三\n\nreply", List.of("123456"));
+                "@Zhang San\n\nreply", List.of("123456"));
 
         verify(http).post(eq("https://oapi.dingtalk.com/robot/sendBySession?session=s1"),
                 argThat(body -> body.contains("\"msgtype\":\"markdown\"")
                         && body.contains("\"title\":\"Auto Wonder\"")
-                        && body.contains("\"text\":\"@张三\\n\\nreply\"")
+                        && body.contains("\"text\":\"@Zhang San\\n\\nreply\"")
                         && body.contains("\"atUserIds\":[\"123456\"]")
                         && body.contains("\"isAtAll\":false")),
                 eq(Map.of()));
@@ -232,7 +232,7 @@ class DingTalkChannelSinkTest {
 
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setSenderId("u123");
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setSenderStaffId("123456");
         context.setConversationType("2");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=s1");
@@ -282,7 +282,7 @@ class DingTalkChannelSinkTest {
 
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setSenderId("u123");
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setSenderStaffId("123456");
         context.setConversationType("2");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=s1");
@@ -326,7 +326,7 @@ class DingTalkChannelSinkTest {
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setRobotCode("rc-selected");
         context.setSenderId("u123");
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setSenderStaffId("123456");
         context.setConversationType("2");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=selected");
@@ -365,7 +365,7 @@ class DingTalkChannelSinkTest {
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setRobotCode("rc-selected");
         context.setSenderId("u123");
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setSenderStaffId("123456");
         context.setConversationType("2");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=selected");
@@ -415,7 +415,7 @@ class DingTalkChannelSinkTest {
         // senderId blank (no LWCP) but senderStaffId present: the markdown body carries
         // @<senderStaffId> and atUserIds carries the staff id to trigger the system "@".
         DingTalkSourceContext context = new DingTalkSourceContext();
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setSenderStaffId("123456");
         context.setConversationType("2");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=s1");
@@ -460,7 +460,7 @@ class DingTalkChannelSinkTest {
         // @<nick> body with empty atUserIds (no system "@").
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setSenderId("u123");
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setConversationType("2");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=s1");
         context.setSessionWebhookExpiredTime(System.currentTimeMillis() + 60_000);
@@ -471,7 +471,7 @@ class DingTalkChannelSinkTest {
         sink.deliverReply(conv, "reply", "m-1");
 
         verify(sender).sendSessionWebhookMarkdown(eq(context.getSessionWebhook()),
-                eq("@张三\n\nreply"), eq(List.of()));
+                eq("@Zhang San\n\nreply"), eq(List.of()));
     }
 
     @Test
@@ -547,7 +547,7 @@ class DingTalkChannelSinkTest {
         // silently sending to an unverified id.
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setSenderId("u123");
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setSenderStaffId("123456");
         context.setConversationType("1");
         AgentConversationTurnDO sourceTurn = new AgentConversationTurnDO();
@@ -598,7 +598,7 @@ class DingTalkChannelSinkTest {
         // is markdown with a @<senderStaffId> prefix; atUserIds carries the staff id.
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setSenderId("u123");
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setSenderStaffId("s999");
         context.setConversationType("1");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=s1");
@@ -646,7 +646,7 @@ class DingTalkChannelSinkTest {
 
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setSenderId("u123");
-        context.setSenderNick("张三");
+        context.setSenderNick("Zhang San");
         context.setSenderStaffId("s999");
         context.setConversationType("2");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=s1");
@@ -701,10 +701,10 @@ class DingTalkChannelSinkTest {
         when(bindingService.decryptSecret(binding)).thenReturn("sk");
 
         // Acceptance payload (workitem 12556 DB evidence): senderStaffId=220791,
-        // senderNick=蔡何, senderId=$:LWCP_v1:$...
+        // senderNick=Cai He, senderId=$:LWCP_v1:$...
         DingTalkSourceContext context = new DingTalkSourceContext();
         context.setSenderId("$:LWCP_v1:$UytbB3eTamJpQLKTgOpnlQ==");
-        context.setSenderNick("蔡何");
+        context.setSenderNick("Cai He");
         context.setSenderStaffId("220791");
         context.setConversationType("2");
         context.setSessionWebhook("https://oapi.dingtalk.com/robot/sendBySession?session=s1");
@@ -781,7 +781,7 @@ class DingTalkChannelSinkTest {
         when(dao.listByTenant(1L)).thenReturn(new java.util.ArrayList<>(List.of(binding)));
         when(bindingService.decryptSecret(binding)).thenReturn("sk");
 
-        String reply = "**Chief of Staff（平台大管家）**\n\n**我做什么：**\n\n- 入口：工作台";
+        String reply = "**Chief of Staff (platform butler)**\n\n**What I do:**\n\n- Entry: workbench";
         AgentConversationTurnDO sourceTurn = new AgentConversationTurnDO();
         sourceTurn.setSourceContext(groupContext(
                 "https://oapi.dingtalk.com/robot/sendBySession?session=s1",
@@ -812,7 +812,7 @@ class DingTalkChannelSinkTest {
         when(dao.listByTenant(1L)).thenReturn(new java.util.ArrayList<>(List.of(binding)));
         when(bindingService.decryptSecret(binding)).thenReturn("sk");
 
-        String reply = "**我做什么：**\n\n1. 接需求\n2. 拆任务";
+        String reply = "**What I do:**\n\n1. Take requirements\n2. Break down tasks";
         AgentConversationTurnDO sourceTurn = new AgentConversationTurnDO();
         sourceTurn.setSourceContext(groupContext(null, null).toJson());
         when(turnDao.findByExternalMsgId(1L, "m-1")).thenReturn(sourceTurn);
@@ -827,7 +827,7 @@ class DingTalkChannelSinkTest {
 
     private DingTalkSourceContext groupContext(String sessionWebhook, Long expiresAt) {
         DingTalkSourceContext context = new DingTalkSourceContext();
-        context.setSenderNick("蔡何");
+        context.setSenderNick("Cai He");
         context.setSenderStaffId("220791");
         context.setConversationType("2");
         context.setSessionWebhook(sessionWebhook);

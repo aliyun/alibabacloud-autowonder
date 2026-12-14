@@ -78,7 +78,7 @@ class WorkitemDuplicateServiceTest {
                 switchService, intelligence, chiefSetup, notifyService, workspaceService);
         when(brandingService.effectivePublicBaseUrl()).thenReturn("https://aw.example.com/");
         when(workspaceService.activeAccessLevel(TENANT, OPERATOR)).thenReturn(WorkspaceAccessLevel.READ_WRITE);
-        // insert 会回填自增主键；mock 需要模拟这一行为，否则后续取消旧任务拿不到 id。
+        // insert backfills the auto-increment primary key; the mock must simulate this, otherwise canceling the old task later cannot get the id.
         org.mockito.Mockito.doAnswer(invocation -> {
             WorkitemDuplicateCheckDO inserted = invocation.getArgument(0);
             if (inserted.getId() == null) {
@@ -88,7 +88,7 @@ class WorkitemDuplicateServiceTest {
         }).when(checkDao).insert(any(WorkitemDuplicateCheckDO.class));
         StatusNodeDO node = new StatusNodeDO();
         node.setId(100L);
-        node.setName("新建");
+        node.setName("New");
         node.setCategory("INIT");
         node.setSystemLabelKey(SystemLabelKeys.STATUS_NODE_REQ_NEW);
         when(statusNodeDao.findById(100L)).thenReturn(node);
@@ -108,7 +108,7 @@ class WorkitemDuplicateServiceTest {
         when(chiefSetup.inspect(anyLong())).thenReturn(readyChief());
     }
 
-    // ---------------------------------------------------------------- 同名
+    // ---------------------------------------------------------------- Same title
 
     @Test
     void exactMatchesAreCaseAndPunctuationSensitiveAndPaginated() {
@@ -123,13 +123,13 @@ class WorkitemDuplicateServiceTest {
         assertEquals(1, first.items().size());
         assertEquals(Long.valueOf(4), first.items().get(0).getId());
         assertEquals("EXACT_TITLE", first.items().get(0).getMatchType());
-        assertEquals("新建", first.items().get(0).getStatusName());
+        assertEquals("New", first.items().get(0).getStatusName());
         assertEquals("INIT", first.items().get(0).getStatusCategory());
         assertEquals(SystemLabelKeys.STATUS_NODE_REQ_NEW, first.items().get(0).getStatusLabelKey());
         assertEquals("https://aw.example.com/workitems/4", first.items().get(0).getUrl());
         assertEquals(Long.valueOf(3), second.items().get(0).getId());
         assertFalse(first.truncated());
-        // 名称/分类/来源键共用一次节点查询：两页各一次
+        // Name/category/source key share one node query: once per page, two pages
         verify(statusNodeDao, times(2)).findById(100L);
     }
 
@@ -137,7 +137,7 @@ class WorkitemDuplicateServiceTest {
     void customStatusKeepsOriginalNameWithoutSystemLabelKey() {
         StatusNodeDO custom = new StatusNodeDO();
         custom.setId(300L);
-        custom.setName("自定义中");
+        custom.setName("Custom in progress");
         custom.setCategory("IN_PROGRESS");
         when(statusNodeDao.findById(300L)).thenReturn(custom);
         WorkitemDO row = workitem(77L, "gamma");
@@ -147,7 +147,7 @@ class WorkitemDuplicateServiceTest {
 
         DuplicateMatchVO match = service.exactMatches(TENANT, "gamma", null, 1, 20).items().get(0);
 
-        assertEquals("自定义中", match.getStatusName());
+        assertEquals("Custom in progress", match.getStatusName());
         assertEquals("IN_PROGRESS", match.getStatusCategory());
         assertNull(match.getStatusLabelKey());
     }
@@ -260,7 +260,7 @@ class WorkitemDuplicateServiceTest {
         assertEquals(1, service.exactMatches(TENANT, "same", null, 1, 20).total());
     }
 
-    // ---------------------------------------------------------------- 预检与准入
+    // ---------------------------------------------------------------- Precheck and admission
 
     @Test
     void precheckRejectsBlankTitle() {
@@ -505,7 +505,7 @@ class WorkitemDuplicateServiceTest {
         verify(workitemDao, never()).listSummaryByIds(anyLong(), any());
     }
 
-    // ---------------------------------------------------------------- 保存后入队
+    // ---------------------------------------------------------------- After-save enqueue
 
     @Test
     void enqueueAfterSaveDoesNothingWhenSwitchIsOff() {
@@ -556,7 +556,7 @@ class WorkitemDuplicateServiceTest {
         verify(checkDao, never()).insert(any(WorkitemDuplicateCheckDO.class));
     }
 
-    // ---------------------------------------------------------------- 快照与单次提交
+    // ---------------------------------------------------------------- Snapshot and single submission
 
     @Test
     void preparesOneSnapshotAndSubmitsExactlyOneRequest() {
@@ -614,7 +614,7 @@ class WorkitemDuplicateServiceTest {
         service.setMaxPromptBytes(10_000_000);
         WorkitemDO[] many = new WorkitemDO[501];
         for (int i = 0; i < many.length; i++) {
-            many[i] = workitem((long) (i + 2), "短标题" + i);
+            many[i] = workitem((long) (i + 2), "Short title" + i);
         }
         streamReturns(many);
 
@@ -889,7 +889,7 @@ class WorkitemDuplicateServiceTest {
         verify(intelligence, never()).invoke(anyLong(), any(), anyString());
     }
 
-    // ---------------------------------------------------------------- 结果展示与通知
+    // ---------------------------------------------------------------- Result display and notification
 
     @Test
     void successfulSaveTaskNotifiesTheOperator() {
@@ -910,7 +910,7 @@ class WorkitemDuplicateServiceTest {
         assertEquals(List.of(OPERATOR), event.getValue().getRecipientIds());
         assertEquals(Long.valueOf(55), event.getValue().getRefId());
         assertEquals("/workitems/55?workspaceId=51", event.getValue().getLink());
-        assertArrayEquals(new Object[]{"dup", "「other」"}, event.getValue().getContentArgs());
+        assertArrayEquals(new Object[]{"dup", "“other”"}, event.getValue().getContentArgs());
         assertEquals(List.of(
                 new NotificationLink("SUBMITTED", "dup", "/workitems/55?workspaceId=51"),
                 new NotificationLink("DUPLICATE", "other", "/workitems/2?workspaceId=51")),
@@ -943,7 +943,7 @@ class WorkitemDuplicateServiceTest {
                 new NotificationLink("DUPLICATE", "t3", "/workitems/3?workspaceId=51"),
                 new NotificationLink("DUPLICATE", "t4", "/workitems/4?workspaceId=51")),
                 event.getValue().getRelatedLinks());
-        assertArrayEquals(new Object[]{"dup", "「t2」、「t3」、「t4」"},
+        assertArrayEquals(new Object[]{"dup", "“t2”, “t3”, “t4”"},
                 event.getValue().getContentArgs());
     }
 
@@ -998,7 +998,7 @@ class WorkitemDuplicateServiceTest {
 
         service.step(row, new Date());
 
-        // 失败静默收敛在 notifyMatches 的兜底 catch 内，绝不冒泡到业务链路。
+        // Failures are silently absorbed by the fallback catch in notifyMatches and never bubble into the business path.
         verify(notifyService, never()).notify(any(NotifyEvent.class));
     }
 
@@ -1063,7 +1063,7 @@ class WorkitemDuplicateServiceTest {
     void notificationSkippedWhenSwitchWasTurnedOffBeforeDelivery() {
         WorkitemDuplicateCheckDO row = snapshotRow();
         row.setWorkitemId(55L);
-        // 第一次判定（step 开头）为开启，投递前复核时为关闭。
+        // The first check (at the start of step) sees it enabled; the recheck before delivery sees it disabled.
         when(switchService.duplicateIntentEnabled()).thenReturn(true, false);
         when(intelligence.getResult(eq(TENANT), any())).thenReturn(
                 invocation("SUCCESS", "{\"matches\":[{\"id\":2,\"reason\":\"r\"}]}"));
@@ -1103,7 +1103,7 @@ class WorkitemDuplicateServiceTest {
         verify(notifyService, never()).notify(any(NotifyEvent.class));
     }
 
-    // ---------------------------------------------------------------- 扫描、超时与取消
+    // ---------------------------------------------------------------- Scan, timeout and cancellation
 
     @Test
     void runOnceClaimsWithTheCurrentAttemptAndOneTaskPerWorkspace() {
@@ -1278,7 +1278,7 @@ class WorkitemDuplicateServiceTest {
         assertFalse(service.isIntentConversation(TENANT, 0L));
     }
 
-    // ---------------------------------------------------------------- 清理
+    // ---------------------------------------------------------------- Cleanup
 
     @Test
     void expiredDraftCleanupDeletesBatchedRows() {

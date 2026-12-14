@@ -23,7 +23,7 @@ public class InAppChannel implements NotifyChannel {
     public boolean deliver(NotificationDO notification) {
         String channel = "notify:" + notification.getRecipientId();
         redisManager.lpush(channel, String.valueOf(notification.getId()));
-        // 只有获得 inApp 投递资格的通知才实时推送，关闭该类型 inApp 偏好时不会弹提醒。
+        // Only notifications eligible for inApp delivery are pushed in real time; with the type's inApp preference off, no reminder pops up.
         realtimePublisher.publishAfterCommit(notification);
         return true;
     }

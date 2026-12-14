@@ -15,8 +15,8 @@ public interface WorkitemDao {
     void insert(WorkitemDO w);
     WorkitemDO findById(@Param("id") Long id);
     /**
-     * 跨项目归属解析专用：只回传 tenant_id，并已在
-     * {@code TenantInterceptor.CROSS_TENANT_STATEMENTS} 显式登记、不做租户改写。
+     * Dedicated to cross-workspace ownership resolution: returns only tenant_id, and is explicitly
+     * registered in {@code TenantInterceptor.CROSS_TENANT_STATEMENTS} with no tenant rewriting.
      */
     Long findTenantIdById(@Param("id") Long id);
     WorkitemDO findByIdForUpdate(@Param("id") Long id, @Param("tenantId") Long tenantId);
@@ -60,8 +60,10 @@ public interface WorkitemDao {
             @Param("unassignedSquad") boolean unassignedSquad);
 
     /**
-     * 工作台扩展查询：在原列表条件上追加多分类、多关系并集与最近更新排序。
-     * 三个新参数缺省时与原查询等价；列表与计数必须使用同一组条件。
+     * Workbench extended query: adds multi-category, multi-relation union and last-update sorting
+     * on top of the original list conditions.
+     * When the three new parameters are absent it is equivalent to the original query;
+     * list and count must use the same set of conditions.
      */
     List<WorkitemDO> listExtended(@Param("tenantId") Long tenantId,
             @Param("workType") String workType,
@@ -167,34 +169,37 @@ public interface WorkitemDao {
             @Param("tags") String tagsJson,
             @Param("version") Integer version, @Param("modifierId") Long modifierId);
 
-    /** 未删除工单使用过的标签，按使用次数降序、名称升序，最多 limit 个。 */
+    /** Tags used by non-deleted work items, ordered by usage count descending then name ascending, at most limit entries. */
     List<String> listTagOptions(@Param("tenantId") Long tenantId, @Param("limit") int limit);
 
-    /** 按分享令牌取工单（令牌全局唯一；软删工单不可见，对外链接随之失效）。 */
+    /** Fetches a work item by share token (tokens are globally unique; soft-deleted work items are invisible, so external links stop working). */
     WorkitemDO findByExternalShareToken(@Param("externalShareToken") String externalShareToken);
 
-    /** 仅当令牌为空时写入（并发首写竞败方返回 0 行，需回读取胜者令牌）。 */
+    /** Writes only when the token is absent (the loser of a concurrent first-write race gets 0 rows and must re-read the winner's token). */
     int updateExternalShareTokenIfAbsent(@Param("id") Long id, @Param("tenantId") Long tenantId,
             @Param("externalShareToken") String externalShareToken);
 
     /**
-     * 同名检测的候选预筛：用标题包含匹配取超集，避免数据库比较器的大小写/重音不敏感
-     * 以及 SQL TRIM 与 Java 空白口径的差异造成漏检；精确比较由
-     * {@code WorkitemDuplicateService} 在内存中完成。
+     * Candidate pre-filter for same-name detection: title containment matching fetches a superset,
+     * avoiding missed matches caused by database collations being case/accent-insensitive and by
+     * differences between SQL TRIM and Java whitespace semantics; exact comparison is done
+     * in memory by {@code WorkitemDuplicateService}.
      */
     List<WorkitemDO> listByExactTitleCandidate(@Param("tenantId") long tenantId,
             @Param("title") String title, @Param("excludeId") Long excludeId,
             @Param("limit") int limit);
 
     /**
-     * 同意图检测的唯一候选读取：一次 SQL 只投影 id/title，按 id 升序流式消费。
-     * 不分页、不截断；调用方在同一结果集内累加有界大小，超限立即停止消费。
+     * The single candidate read for same-intent detection: one SQL projecting only id/title,
+     * streamed in id ascending order.
+     * No paging, no truncation; the caller accumulates a bounded size within the same result set
+     * and stops consuming immediately once the limit is exceeded.
      */
     void streamIntentCandidates(@Param("tenantId") long tenantId, @Param("since") Date since,
             @Param("through") Date through, @Param("excludeId") Long excludeId,
             org.apache.ibatis.session.ResultHandler<WorkitemDO> handler);
 
-    /** 展示/通知用的轻量投影：不含正文、评论或附件。 */
+    /** Lightweight projection for display/notifications: excludes body, comments and attachments. */
     List<WorkitemDO> listSummaryByIds(@Param("tenantId") Long tenantId,
             @Param("ids") Collection<Long> ids);
 }

@@ -8,6 +8,6 @@ import java.util.List;
 public class ClarificationTurnRequest {
     private String content;
     private String clientMessageId;
-    /** 已上传并等待随本条消息发送的附件；空表示纯文本消息。 */
+    /** Attachments already uploaded and waiting to be sent with this message; empty means a plain-text message. */
     private List<Long> attachmentIds;
 }

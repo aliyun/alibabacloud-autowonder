@@ -78,8 +78,9 @@ public class WorkitemClarificationConversationService {
     }
 
     /**
-     * 工单维度最近一次澄清会话：供前端进入面板时直接落定身份与会话。
-     * 跨数字人、按最近活跃时间取一条；该工单没有任何会话时返回 null（不是错误）。
+     * The latest clarification conversation for the work item: lets the frontend settle identity and
+     * conversation immediately when entering the panel. Picks one across agents by most recent activity;
+     * returns null (not an error) when the work item has no conversations.
      */
     public ClarificationConversationVO getLatestConversation(Long tenantId, Long workitemId) {
         AgentConversationDO conv = convDao.findLatestByBizRefWithoutAgent(
@@ -96,8 +97,8 @@ public class WorkitemClarificationConversationService {
                 || !workitemId.equals(conv.getBizRefId())) {
             throw new KeyedIllegalArgumentException("conversation.workitem_mismatch", null, "conversation does not belong to this workitem");
         }
-        // 历史正文是详情接口的核心价值，读取失败必须显式抛错：
-        // 降级成空 turns 会把「读取失败」伪装成「没有历史」（工单 55411 缺陷一形态）。
+        // History content is the core value of the detail API; a read failure must throw explicitly:
+        // degrading to empty turns would disguise "read failed" as "no history" (one form of work item 55411's defect).
         AgentConversationTurnDO processing = turnDao.findActiveHistoryTurn(tenantId, conversationId);
         var page = turnPage(tenantId, workitemId, conversationId, null, 50);
         processing = ConversationTurnSnapshot.activeInbound(processing, page.items(),
@@ -166,7 +167,7 @@ public class WorkitemClarificationConversationService {
                         .build());
     }
 
-    /** 挂起卡片是辅助信息：失败降级为空列表，已有历史仍正常返回。 */
+    /** Pending cards are helper information: degrade to an empty list on failure; existing history still returns normally. */
     private List<ClarificationElicitationVO> pendingElicitationsQuietly(Long tenantId, Long conversationId) {
         try {
             return pendingElicitationVOs(tenantId, conversationId);
@@ -177,7 +178,7 @@ public class WorkitemClarificationConversationService {
         }
     }
 
-    /** 命令快照（Redis 种子）是辅助信息：失败降级为空列表，已有历史仍正常返回。 */
+    /** The command snapshot (Redis seed) is helper information: degrade to an empty list on failure; existing history still returns normally. */
     private List<ClarificationSlashCommandVO> commandsSnapshotQuietly(Long tenantId, Long conversationId) {
         try {
             return commandsService.snapshot(tenantId, conversationId);
@@ -202,7 +203,7 @@ public class WorkitemClarificationConversationService {
                 .collect(Collectors.toList());
     }
 
-    /** 提交问答卡片的回答。归属校验先于卡片操作，避免跨工单猜 conversationId。 */
+    /** Submit an answer to a question card. Ownership validation precedes card operations to prevent guessing conversationIds across work items. */
     public void replyElicitation(Long tenantId, Long workitemId, Long conversationId,
             String requestId, String action, String content) {
         replyElicitation(tenantId, workitemId, conversationId, requestId, action, content, null);
@@ -243,7 +244,7 @@ public class WorkitemClarificationConversationService {
         conv.setChannelConversationId(UUID.randomUUID().toString());
         conv.setExecutorId(executorId);
         conv.setStatus("ACTIVE");
-        // 新建的空会话没有对话记录：不写 last_turn_at，默认会话选择只认「最近对话过」的会话。
+        // A newly created empty conversation has no dialogue record: do not write last_turn_at; default conversation selection only recognizes conversations that were "recently talked in".
         convDao.insert(conv);
 
         return toVO(conv, List.of());
@@ -267,7 +268,7 @@ public class WorkitemClarificationConversationService {
         if ((content == null || content.trim().isEmpty()) && !hasAttachments) {
             throw new BizException(ErrorCode.PARAM_INVALID);
         }
-        // 带附件时必须能定位到唯一一条消息，否则重试会重复绑定/重复投递。
+        // With attachments we must be able to locate exactly one message, otherwise retries would double-bind / double-deliver.
         if (hasAttachments && (clientMessageId == null || clientMessageId.isBlank())) {
             throw new BizException(ErrorCode.PARAM_INVALID);
         }
@@ -290,7 +291,7 @@ public class WorkitemClarificationConversationService {
             }
             List<Long> unbound = attachmentService.verifyReplay(
                     tenantId, conversationId, userId, attachmentIds, existing.getId());
-            // 重试时把上一笔可能未绑定成功的附件补绑到已落库的这条消息上（幂等）。
+            // On retry, complete the binding of attachments from the previous attempt that may not have bound, onto this already-persisted message (idempotent).
             attachmentService.bindToTurn(tenantId, conversationId, userId, unbound, existing.getId());
             return;
         }
@@ -313,9 +314,9 @@ public class WorkitemClarificationConversationService {
         if (turn == null) {
             throw new IllegalStateException("clarification turn was not persisted");
         }
-        // 用户消息落库即算一次对话：默认会话选择按 last_turn_at，不能等执行器 ack 或回复结束。
+        // Persisting the user message already counts as a conversation: default selection uses last_turn_at and must not wait for the executor ack or the reply to finish.
         convDao.updateLastTurnAt(tenantId, conversationId, new Date());
-        // 与消息同事务绑定：绑定失败（附件被并发删除/发送）整笔回滚，避免消息已投递却丢附件。
+        // Bind in the same transaction as the message: a binding failure (attachment concurrently deleted/sent) rolls back everything, avoiding a delivered message with lost attachments.
         attachmentService.bindToTurn(tenantId, conversationId, userId, bindableIds, turn.getId());
     }
 
@@ -350,7 +351,7 @@ public class WorkitemClarificationConversationService {
                 && protocolFeatureQuietly(conv.getExecutorId(), "CONVERSATION_TURN_EVENT");
         boolean cancelSupported = executorOnline
                 && protocolFeatureQuietly(conv.getExecutorId(), "CONVERSATION_TURN_CANCEL");
-        // 离线时卡片提交必然失败（回答要下发帧），所以入口也不该亮出来。
+        // While offline, card submission is bound to fail (the answer needs a dispatched frame), so the entry should not light up either.
         boolean acpInteractionSupported = executorOnline
                 && protocolFeatureQuietly(conv.getExecutorId(),
                         "CONVERSATION_ACP_INTERACTION_V1");
@@ -376,7 +377,7 @@ public class WorkitemClarificationConversationService {
                 .build();
     }
 
-    /** 在线状态是辅助能力：查询失败按离线降级并留诊断日志，不阻断历史返回。 */
+    /** Online status is a helper capability: a failed query degrades to offline with a diagnostic log and never blocks returning history. */
     private boolean executorOnlineQuietly(Long executorId) {
         if (executorId == null || runtimePresence == null) {
             return false;
@@ -389,7 +390,7 @@ public class WorkitemClarificationConversationService {
         }
     }
 
-    /** 协议能力协商同属辅助信息：失败按不支持降级，不阻断历史返回。 */
+    /** Protocol feature negotiation is also helper information: failures degrade to unsupported and never block returning history. */
     private boolean protocolFeatureQuietly(Long executorId, String feature) {
         if (executorId == null || runtimePresence == null) {
             return false;

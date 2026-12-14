@@ -22,11 +22,11 @@ describe('WorkitemContent duplicate checks', () => {
           traceId: 'trace-dup-edit',
           data: {
             checkId: null,
-            title: '被占用标题',
+            title: 'Taken title',
             exactMatches: [{
               id: 91,
-              title: '被占用标题',
-              statusName: '新建',
+              title: 'Taken title',
+              statusName: 'New',
               statusCategory: 'NEW',
               url: 'https://aw.example.com/workitems/91',
               matchType: 'EXACT_TITLE',
@@ -42,18 +42,18 @@ describe('WorkitemContent duplicate checks', () => {
       }),
     );
 
-    render(<WorkitemContent title="原标题" contentMd="正文" workitemId={55} />);
+    render(<WorkitemContent title="Original title" contentMd="body" workitemId={55} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /编\s*辑/ }));
-    const titleInput = screen.getByLabelText('工单标题');
+    await userEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    const titleInput = screen.getByLabelText('Work item title');
     await userEvent.clear(titleInput);
-    await userEvent.type(titleInput, '被占用标题');
+    await userEvent.type(titleInput, 'Taken title');
     await userEvent.tab();
 
-    await waitFor(() => expect(screen.getByText('发现重复工单')).toBeInTheDocument());
-    expect(requestBody).toMatchObject({ title: '被占用标题', excludeWorkitemId: 55 });
-    // 编辑态保留，提醒不影响保存。
-    expect(screen.getByRole('button', { name: /保\s*存/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Possible duplicate work items')).toBeInTheDocument());
+    expect(requestBody).toMatchObject({ title: 'Taken title', excludeWorkitemId: 55 });
+    // Edit mode is preserved; the reminder does not block saving.
+    expect(screen.getByRole('button', { name: /Save/ })).toBeInTheDocument();
   });
 
   it('does not check while not editing', async () => {
@@ -71,7 +71,7 @@ describe('WorkitemContent duplicate checks', () => {
       }),
     );
 
-    render(<WorkitemContent title="原标题" contentMd="正文" workitemId={55} />);
+    render(<WorkitemContent title="Original title" contentMd="body" workitemId={55} />);
 
     await new Promise((resolve) => setTimeout(resolve, 800));
     expect(calls).toBe(0);

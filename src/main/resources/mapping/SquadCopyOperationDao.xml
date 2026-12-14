@@ -26,7 +26,7 @@
           AND request_id = #{requestId}
         ORDER BY target_workspace_id ASC
     </select>
-    <!-- 状态守卫只推进处理中的记录：已完成结果不被重复请求改写。 -->
+    <!-- The status guard only advances in-progress records: completed results are never overwritten by duplicate requests. -->
     <update id="markSuccess">
         UPDATE squad_copy_operation
         SET status = 'SUCCESS',

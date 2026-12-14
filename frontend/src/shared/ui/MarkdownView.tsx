@@ -21,7 +21,7 @@ interface MarkdownViewProps {
   artifacts?: Artifact[];
   onArtifactClick?: (artifact: Artifact) => void;
   copyCodeBlocks?: boolean;
-  /** 相对链接（如 MEMORY.md 里指向同目录 .md 的链接）交给调用方在应用内处理；返回 null 表示解析不到目标，降级为纯文本。 */
+  /** Relative links (e.g. links in MEMORY.md pointing to .md files in the same directory) are handled in-app by the caller; returning null means the target cannot be resolved, degrading to plain text. */
   resolveRelativeLink?: (href: string) => (() => void) | null;
 }
 
@@ -99,7 +99,7 @@ function childrenText(children: unknown): string {
   return String(children ?? '');
 }
 
-// mermaid 围栏在 @mention 高亮与产物路径替换前用占位符保护，保证图形源码原样交给解析器。
+// mermaid fences are protected with placeholders before @mention highlighting and artifact path substitution, so the diagram source reaches the parser verbatim.
 const mermaidFencePattern = /^ {0,3}(`{3,}|~{3,})[ \t]*mermaid[ \t]*\r?\n([\s\S]*?)\r?\n {0,3}\1[ \t]*(?=\r?\n|$)/gm;
 // Use one explicit NUL delimiter for generated tokens and their matcher.
 const mermaidTokenDelimiter = String.fromCharCode(0);
@@ -175,17 +175,17 @@ export const MarkdownView = memo(function MarkdownView({ content, className, men
         maxWidth: '100%',
         overflowWrap: 'anywhere',
         wordBreak: 'break-word',
-        // markdown 块级间距由渲染后的元素决定；若父级带 pre-wrap，
-        // 文本节点里的换行会被保留成字面空行，出现大块行间距空白。
+        // Markdown block spacing is determined by the rendered elements; if the parent uses pre-wrap,
+        // newlines in text nodes would be preserved as literal blank lines, creating large gaps between blocks.
         whiteSpace: 'normal',
       }}
     >
       <ReactMarkdown
         allowedElements={markdownAllowedElements}
         components={{
-          // 链接统一在新标签页打开，避免把读者带离当前页面（如工单评论）；
-          // 显式属性写在展开之后，覆盖原始 HTML 已声明的 target/rel，保证取值一致。
-          // 相对链接交给调用方在应用内解析（如 MEMORY.md 指向同目录记忆文档），解析不到就降级为纯文本，不做无效跳转。
+          // Links always open in a new tab so readers are not taken away from the current page (e.g. work item comments);
+          // explicit attributes come after the spread, overriding any target/rel declared in the original HTML for consistent values.
+          // Relative links are resolved in-app by the caller (e.g. MEMORY.md pointing to memory docs in the same directory); unresolved ones degrade to plain text instead of navigating nowhere.
           a: ({ node: _node, href, children, ...props }) => {
             if (resolveRelativeLink && href && !/^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(href)) {
               const open = resolveRelativeLink(href);
@@ -196,8 +196,8 @@ export const MarkdownView = memo(function MarkdownView({ content, className, men
             return <a {...props} href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
           },
           input: ({ node: _node, checked }) => <input type="checkbox" checked={checked} disabled aria-label={checked ? t('markdown.completed') : t('markdown.todo')} />,
-          // pre 的 UA 默认 white-space:pre 会关闭折行，外层 div 的 overflowWrap/wordBreak
-          // 因此对代码块整体失效，超长行会溢出正文右边界。这里只把溢出收敛成块内横向滚动。
+          // The UA default white-space:pre on pre disables wrapping, so the outer div's overflowWrap/wordBreak
+          // have no effect on the code block as a whole, and overlong lines would overflow the body's right edge. Here the overflow is confined to horizontal scrolling within the block.
           pre: ({ node: _node, children, ...props }) => {
             const diagram = mermaidSource(children);
             if (diagram != null) {

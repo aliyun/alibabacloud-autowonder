@@ -55,7 +55,7 @@ class WorkitemClarificationConversationServiceCommandsTest {
         return vo;
     }
 
-    /** 详情接口带出上次探针的命令快照，前端打开会话即秒显 `/` 候选。 */
+    /** The detail API carries the last probe's command snapshot so the frontend shows `/` candidates instantly on open. */
     @Test
     void getConversationSeedsAvailableCommandsFromSnapshot() {
         when(convDao.findById(1L, 77L)).thenReturn(clarificationConversation(10011L));
@@ -69,7 +69,7 @@ class WorkitemClarificationConversationServiceCommandsTest {
         verify(commandsService).snapshot(1L, 77L);
     }
 
-    /** 列表页逐会话读 Redis 是纯浪费：命令种子只属于详情路径。 */
+    /** Reading Redis per conversation on the list page is pure waste: the command seed belongs to the detail path only. */
     @Test
     void listConversationsDoesNotReadCommandSnapshot() {
         when(convDao.listByBizRef(1L, "WORKITEM_CLARIFICATION", "WORKITEM", 10011L, 3L))
@@ -81,13 +81,13 @@ class WorkitemClarificationConversationServiceCommandsTest {
         assertTrue(vos.get(0).getAvailableCommands().isEmpty());
     }
 
-    /** 新建会话没有探针历史，种子为空列表且不触发 Redis 读。 */
+    /** A newly created conversation has no probe history: the seed is an empty list and no Redis read is triggered. */
     @Test
     void createConversationDoesNotReadCommandSnapshot() {
         AgentDO agent = new AgentDO();
         agent.setId(3L);
         agent.setOnlineVersionId(50L);
-        agent.setName("澄清数字人");
+        agent.setName("Clarification agent");
         when(agentDao.findById(3L)).thenReturn(agent);
         when(executorRouter.select(1L, 3L, 50L, null)).thenReturn(9L);
 

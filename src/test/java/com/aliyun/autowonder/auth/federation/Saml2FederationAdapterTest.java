@@ -41,7 +41,7 @@ class Saml2FederationAdapterTest {
         adapter = new Saml2FederationAdapter(stateStore, new FederationProperties());
         connection = new FederationConnectionDO();
         connection.setId(7L);
-        connection.setName("AD FS 生产");
+        connection.setName("AD FS production");
         connection.setProtocol("SAML2");
         connection.setIssuer(ISSUER);
         connection.setSamlSsoUrl("https://adfs.corp.example.com/adfs/ls");

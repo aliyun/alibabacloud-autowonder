@@ -5,7 +5,7 @@ import lombok.Setter;
 
 import java.util.Date;
 
-/** 发码响应：不返回验证码，只返回挑战标识与时间点。 */
+/** Code-send response: never returns the code itself, only the challenge id and timestamps. */
 @Getter
 @Setter
 public class SendEmailCodeResponse {

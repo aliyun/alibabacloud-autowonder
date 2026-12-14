@@ -16,7 +16,7 @@ export function useWorkitemList(query: WorkitemQuery, options?: { enabled?: bool
   });
 }
 
-/** 看板每列的服务端查询结果：total 是该状态的真实总数，与当前加载条数无关。 */
+/** Server-side query result for each dashboard column: total is the real total for that status, independent of how many items are currently loaded. */
 export interface WorkitemKanbanColumnResult {
   key: WorkitemStatusCategory;
   items: Workitem[];
@@ -26,8 +26,8 @@ export interface WorkitemKanbanColumnResult {
 }
 
 /**
- * 看板按状态列分别向服务端查询：每列自己带 statusCategory 过滤，
- * 因此列内容只取决于该状态下的工单，不会随「全量列表的页码」变化。
+ * The dashboard queries the server separately per status column: each column carries its own statusCategory filter,
+ * so a column's content depends only on the work items in that status and does not change with the "full list's page number".
  */
 export function useWorkitemKanbanColumns(
   base: Omit<WorkitemQuery, 'page' | 'size' | 'statusCategory'>,
@@ -72,7 +72,7 @@ export function useWorkitem(id: number | string) {
     queryKey: ['workitem', id],
     queryFn: () => api.getWorkitem(id),
     enabled: !!id,
-    // 后台交付会推进业务状态和负责人，详情自己必须收敛：30s 慢轮询对齐进度周期，查询出错时退避到 60s
+    // Background delivery advances the business status and assignee, so the detail view must converge on its own: 30s slow polling aligned with the progress cycle, backing off to 60s on query errors
     refetchInterval: (query) => (query.state.status === 'error' ? 60_000 : 30_000),
   });
 }
@@ -240,7 +240,7 @@ export function useTransitionWorkitem() {
     }) => api.transitionWorkitem(id, toNodeId, expected),
     onSuccess: (data, variables) => {
       message.success(i18n.t('workitem:messages.transitioned'));
-      // 越界流转放行但提示（规格 3.3）：警告由服务端在响应中下发。
+      // Out-of-bound transitions are allowed but warned about (spec 3.3): the warning is sent by the server in the response.
       if (data?.transitionWarning) {
         message.warning(transitionWarningText(data));
       }
@@ -325,7 +325,7 @@ export function useMentionCandidates(workitemId: number | string, query?: string
     queryKey: ['workitem', workitemId, 'mention-candidates', query || ''],
     queryFn: () => api.getMentionCandidates(workitemId, query || undefined),
     enabled: !!workitemId,
-    // 查询键随输入变化时保留上一批候选人，候选菜单在请求完成前不被清空。
+    // When the query key changes with the input, keep the previous batch of candidates so the candidate menu is not cleared before the request completes.
     placeholderData: keepPreviousData,
   });
 }
@@ -339,8 +339,8 @@ export function useWatchers(workitemId: number | string) {
 }
 
 /**
- * 关注/取消关注。传入当前关注态 watched：已关注则取消，未关注则关注。
- * 后端幂等，成功后回填详情页、关注人列表与列表页缓存。
+ * Watch/unwatch. Pass the current watch state watched: unwatch if already watched, watch otherwise.
+ * The backend is idempotent; on success, refresh the detail page, watcher list and list page caches.
  */
 export function useToggleWatch() {
   const queryClient = useQueryClient();
@@ -359,7 +359,7 @@ export function useToggleWatch() {
   });
 }
 
-/** 仍在推进交付的执行/坐席状态；其余值视为本轮交付已结束。 */
+/** Execution/seat statuses that are still advancing delivery; any other value means this delivery round has ended. */
 const ACTIVE_EXECUTION_STATUSES = ['PENDING', 'PACKAGING', 'DISPATCHED', 'ACKED', 'RUNNING', 'PAUSING', 'PAUSE_FAILED', 'WAITING_FOR_PAUSE'];
 
 function hasActiveDelivery(progress: DeliveryProgress | undefined): boolean {

@@ -132,7 +132,7 @@ class DebugLogServiceResultReportTest {
     void errorTruncationNeverSplitsSurrogatePairs() {
         when(dispatchDao.findById(900L)).thenReturn(dispatch("FAILED"));
         stubExistingRow(DebugLogStatus.PENDING);
-        // 1100 个 astral code point（Java length 2200）：必须按 code point 截到 1024，不切半代理对。
+        // 1100 astral code points (Java length 2200): must truncate to 1024 by code point, never splitting a surrogate pair.
         JSONObject failed = JSON.parseObject("{\"status\":\"FAILED\",\"channel\":\"RELAY\","
                 + "\"error\":\"" + "\uD83E\uDD16".repeat(1100) + "\"}");
 
@@ -142,8 +142,8 @@ class DebugLogServiceResultReportTest {
         verify(debugLogDao).updateOnResult(eq(12L), eq("FAILED"), eq("RELAY"), isNull(), isNull(),
                 isNull(), eq("FAILED"), error.capture());
         String value = error.getValue();
-        // error_message VARCHAR(1024) 按 code point 计数：截断后恰好 1024 个 code point，
-        // 且最后一个 UTF-16 单元不是悬空 high surrogate。
+        // error_message VARCHAR(1024) counts by code point: after truncation exactly 1024 code points,
+        // and the last UTF-16 unit is not a dangling high surrogate.
         assertEquals(1024, value.codePointCount(0, value.length()));
         assertFalse(Character.isHighSurrogate(value.charAt(value.length() - 1)));
         assertTrue(Character.isLowSurrogate(value.charAt(value.length() - 1)));
@@ -153,7 +153,7 @@ class DebugLogServiceResultReportTest {
     void errorWithinColumnWidthIsNotTruncatedEvenIfUtf16Longer() {
         when(dispatchDao.findById(900L)).thenReturn(dispatch("FAILED"));
         stubExistingRow(DebugLogStatus.PENDING);
-        // 600 个 astral code point → Java length 1200 > 1024，但列宽按 code point 计，不得截断。
+        // 600 astral code points → Java length 1200 > 1024, but the column width counts code points; must not truncate.
         JSONObject failed = JSON.parseObject("{\"status\":\"FAILED\",\"channel\":\"DIRECT\","
                 + "\"error\":\"" + "\uD83E\uDD16".repeat(600) + "\"}");
 
@@ -240,7 +240,7 @@ class DebugLogServiceResultReportTest {
         verify(debugLogDao, never()).insert(any());
         verify(debugLogDao, never()).updateOnResult(any(), any(), any(), any(), any(), any(),
                 any(), any());
-        // 协调者决策 S9-4：非终态跳过必须 warn 带 reason token（不是静默 info）。
+        // Coordinator decision S9-4: the non-terminal skip must warn with a reason token (not a silent info).
         assertEquals(1, warns.size());
         assertTokens(warns.get(0), "dispatchId=900",
                 "reason=DEBUG_LOG_REPORT_DISPATCH_NOT_TERMINAL");
@@ -261,7 +261,7 @@ class DebugLogServiceResultReportTest {
     void duplicateReportConvergedByUploadedGuardLogsInfoNotWarn() {
         when(dispatchDao.findById(900L)).thenReturn(dispatch("SUCCEEDED"));
         stubExistingRow(DebugLogStatus.UPLOADED);
-        // SQL 守卫 `status <> 'UPLOADED'` 命中 → rows==0：重复投递已收敛，非错误。
+        // SQL guard `status <> 'UPLOADED'` hit → rows==0: the duplicate delivery has converged, not an error.
         when(debugLogDao.updateOnResult(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(0);
 
@@ -271,12 +271,12 @@ class DebugLogServiceResultReportTest {
         assertTrue(infos.stream().anyMatch(message ->
                         message.contains("dispatchId=900")
                                 && message.contains("reason=DEBUG_LOG_RESULT_UPDATE_NO_ROW")),
-                "rows==0 收敛必须留 info 痕迹：" + infos);
+                "rows==0 convergence must leave an info trace: " + infos);
         assertTrue(infos.stream().noneMatch(message -> message.contains("reason=DEBUG_LOG_INSERT_RACE")),
-                "正常 update 路径不得误报 insert race");
+                "the normal update path must not misreport an insert race");
     }
 
-    // Issue 1：结果路径补插竞态（recordTaskResultReport 内的 DuplicateKeyException 兜底）。
+    // Issue 1: result-path backfill-insert race (the DuplicateKeyException fallback inside recordTaskResultReport).
 
     @Test
     void insertRaceOnResultPathFallsBackToUpdateOnWinnerRow() {
@@ -285,7 +285,7 @@ class DebugLogServiceResultReportTest {
         DebugLogDO winner = new DebugLogDO();
         winner.setId(13L);
         winner.setStatus(DebugLogStatus.PENDING);
-        // 首次 findByDispatchId 返回 null（触发补插），竞态后重读返回 winner。
+        // The first findByDispatchId returns null (triggering the backfill insert); the re-read after the race returns the winner.
         when(debugLogDao.findByDispatchId(900L)).thenReturn(null, winner);
         when(dispatchDao.listBySource(100L, "WORKITEM", 200L)).thenReturn(List.of(self));
         stubRoleCode();
@@ -297,7 +297,7 @@ class DebugLogServiceResultReportTest {
 
         verify(debugLogDao).updateOnResult(13L, "UPLOADED", "DIRECT", 123L, "a".repeat(64),
                 false, "SUCCEEDED", null);
-        // 与签发路径 upsertPending 一致的可诊断留痕：reason token + winnerId，恰 1 条。
+        // Diagnosable trace consistent with the issuance path upsertPending: reason token + winnerId, exactly 1.
         assertEquals(1, warns.size());
         assertTokens(warns.get(0), "dispatchId=900", "winnerId=13",
                 "reason=DEBUG_LOG_INSERT_RACE");
@@ -313,8 +313,9 @@ class DebugLogServiceResultReportTest {
         org.mockito.Mockito.doThrow(new DuplicateKeyException("uk_dispatch"))
                 .when(debugLogDao).insert(any(DebugLogDO.class));
 
-        // best-effort 结果路径：读不到 winner 也不 rethrow（router 层已有 catch-all），
-        // 直接留 INSERT_RACE_UNREADABLE 痕迹；captureAt 不抛即证明方法正常返回。
+        // best-effort result path: even when the winner is unreadable, do not rethrow (the router
+        // layer already has a catch-all); leave an INSERT_RACE_UNREADABLE trace directly; captureAt
+        // not throwing proves the method returned normally.
         List<String> warns = captureAt(Level.WARN,
                 () -> service().recordTaskResultReport(100L, 5L, 900L, report("UPLOADED")));
 
@@ -325,7 +326,7 @@ class DebugLogServiceResultReportTest {
                 "reason=DEBUG_LOG_INSERT_RACE_UNREADABLE");
     }
 
-    // Issue 3：channel 白名单（upload_channel VARCHAR(16)，超长会让整条 update 抛异常）。
+    // Issue 3: channel whitelist (upload_channel VARCHAR(16); overlong values make the whole update throw).
 
     @Test
     void legalChannelPassesThroughWithoutBadChannelWarn() {
@@ -338,7 +339,7 @@ class DebugLogServiceResultReportTest {
         verify(debugLogDao).updateOnResult(12L, "UPLOADED", "DIRECT", 123L, "a".repeat(64),
                 false, "SUCCEEDED", null);
         assertTrue(warns.stream().noneMatch(m -> m.contains("DEBUG_LOG_REPORT_BAD_CHANNEL")),
-                "合法 channel 不得触发 BAD_CHANNEL warn：" + warns);
+                "a legal channel must not trigger the BAD_CHANNEL warn: " + warns);
     }
 
     @Test
@@ -352,7 +353,7 @@ class DebugLogServiceResultReportTest {
         List<String> warns = captureAt(Level.WARN,
                 () -> service().recordTaskResultReport(100L, 5L, 900L, bad));
 
-        // 非法 channel → upload_channel 存 null，其余字段照常收敛。
+        // Illegal channel → upload_channel stored as null; the other fields converge as usual.
         verify(debugLogDao).updateOnResult(eq(12L), eq("UPLOADED"), isNull(), eq(123L),
                 eq("a".repeat(64)), eq(false), eq("SUCCEEDED"), isNull());
         assertEquals(1, warns.size());
@@ -360,7 +361,7 @@ class DebugLogServiceResultReportTest {
                 "reason=DEBUG_LOG_REPORT_BAD_CHANNEL");
     }
 
-    // S9 复审顺手项：>32 字符 channel 的截断分支 + code-point 安全 + 控制字符剥离（防日志注入）。
+    // S9 re-review drive-by item: truncation branch for channels >32 chars + code-point safety + control-character stripping (log injection prevention).
 
     @Test
     void channelLongerThan32CharsIsTruncatedInWarnLog() {
@@ -378,14 +379,14 @@ class DebugLogServiceResultReportTest {
         assertTokens(warns.get(0), "dispatchId=900", "channel=" + "x".repeat(32),
                 "reason=DEBUG_LOG_REPORT_BAD_CHANNEL");
         assertFalse(warns.get(0).contains("x".repeat(33)),
-                "超过 32 字符的 channel 必须截断后入日志：" + warns.get(0));
+                "channels longer than 32 chars must be truncated before logging: " + warns.get(0));
     }
 
     @Test
     void channelTruncationIsCodePointSafe() {
         when(dispatchDao.findById(900L)).thenReturn(dispatch("SUCCEEDED"));
         stubExistingRow(DebugLogStatus.PENDING);
-        // 40 个 astral code point（Java length 80 > 32）：按 code point 截到 32，不切半代理对。
+        // 40 astral code points (Java length 80 > 32): truncate to 32 by code point, never splitting a surrogate pair.
         JSONObject bad = JSON.parseObject("{\"status\":\"UPLOADED\",\"channel\":\""
                 + "\uD83E\uDD16".repeat(40) + "\"}");
 
@@ -398,16 +399,16 @@ class DebugLogServiceResultReportTest {
         String logged = message.substring(message.indexOf("channel=") + "channel=".length(),
                 message.indexOf(" reason="));
         assertEquals(32, logged.codePointCount(0, logged.length()),
-                "裸 substring(0,32) 只会留下 16 个 astral 字符：" + logged);
+                "a bare substring(0,32) would leave only 16 astral characters: " + logged);
         assertFalse(Character.isHighSurrogate(logged.charAt(logged.length() - 1)),
-                "截断不得以悬空 high surrogate 结尾");
+                "truncation must not end with a dangling high surrogate");
     }
 
     @Test
     void channelControlCharsAreReplacedBeforeLogging() {
         when(dispatchDao.findById(900L)).thenReturn(dispatch("SUCCEEDED"));
         stubExistingRow(DebugLogStatus.PENDING);
-        // JSON 转义的 \n\r\t：解析后是真实控制字符，入日志前必须逐个替换为 '-'（防日志注入）。
+        // JSON-escaped \n\r\t: after parsing they are real control characters and must each be replaced with '-' before logging (log injection prevention).
         JSONObject bad = JSON.parseObject(
                 "{\"status\":\"UPLOADED\",\"channel\":\"RELAY\\nX\\rY\\tZ\"}");
 
@@ -417,13 +418,14 @@ class DebugLogServiceResultReportTest {
         assertEquals(1, warns.size());
         assertTokens(warns.get(0), "dispatchId=900", "channel=RELAY-X-Y-Z",
                 "reason=DEBUG_LOG_REPORT_BAD_CHANNEL");
-        assertFalse(warns.get(0).contains("\n"), "日志不得携带注入的换行");
-        assertFalse(warns.get(0).contains("\r"), "日志不得携带注入的回车");
-        assertFalse(warns.get(0).contains("\t"), "日志不得携带注入的制表符");
+        assertFalse(warns.get(0).contains("\n"), "the log must not carry injected newlines");
+        assertFalse(warns.get(0).contains("\r"), "the log must not carry injected carriage returns");
+        assertFalse(warns.get(0).contains("\t"), "the log must not carry injected tabs");
     }
 
-    // S10 Important#1：sha256 入库前消毒。sha256 是 VARCHAR(80)，脏值会让整条 updateOnResult 抛
-    // DataIntegrityViolation，把本已收敛的 status 一起丢（与 upload_channel 白名单同一类风险）。
+    // S10 Important#1: sha256 sanitization before persistence. sha256 is VARCHAR(80); dirty values
+    // make the whole updateOnResult throw DataIntegrityViolation, losing the already-converged
+    // status along with it (same class of risk as the upload_channel whitelist).
 
     @ParameterizedTest(name = "[{index}] reported={0}")
     @MethodSource("sha256Vectors")
@@ -437,17 +439,17 @@ class DebugLogServiceResultReportTest {
         verify(debugLogDao).updateOnResult(eq(12L), eq("UPLOADED"), eq("DIRECT"), eq(123L),
                 sha.capture(), eq(false), eq("SUCCEEDED"), isNull());
         assertEquals(expected, sha.getValue());
-        // 消毒不得牵动其他字段的收敛：status 照常落库（脏 sha256 不该拖垮主收尾）。
+        // Sanitization must not disturb the convergence of other fields: status is persisted as usual (a dirty sha256 must not drag down the main finalization).
         assertTrue(sha.getValue() == null
                         || sha.getValue().codePointCount(0, sha.getValue().length()) <= 80,
-                "入库 sha256 不得超过列宽 80：" + sha.getValue());
+                "persisted sha256 must not exceed the column width of 80: " + sha.getValue());
     }
 
     @Test
     void oversizedAstralSha256IsTruncatedByCodePointOnReportPath() {
         when(dispatchDao.findById(900L)).thenReturn(dispatch("SUCCEEDED"));
         stubExistingRow(DebugLogStatus.PENDING);
-        // 100 个 astral code point（Java length 200 > 80）：按 code point 截到 80，不切半代理对。
+        // 100 astral code points (Java length 200 > 80): truncate to 80 by code point, never splitting a surrogate pair.
         service().recordTaskResultReport(100L, 5L, 900L,
                 reportWithSha256("\uD83E\uDD16".repeat(100)));
 
@@ -456,9 +458,9 @@ class DebugLogServiceResultReportTest {
                 sha.capture(), eq(false), eq("SUCCEEDED"), isNull());
         String value = sha.getValue();
         assertEquals(80, value.codePointCount(0, value.length()),
-                "裸 substring(0,80) 只会留下 40 个 astral 字符：" + value);
+                "a bare substring(0,80) would leave only 40 astral characters: " + value);
         assertFalse(Character.isHighSurrogate(value.charAt(value.length() - 1)),
-                "截断不得以悬空 high surrogate 结尾");
+                "truncation must not end with a dangling high surrogate");
     }
 
     private JSONObject reportWithSha256(String sha256) {
@@ -472,16 +474,22 @@ class DebugLogServiceResultReportTest {
     }
 
     /**
-     * sha256 消毒向量，两个消费点共用（TASK_RESULT 报告路径与中转 filesMetadata 路径，
-     * {@code DebugLogServiceRelayTest} 以全限定名引用本源）：
+     * sha256 sanitization vectors, shared by both consumption points (the TASK_RESULT report path
+     * and the relay filesMetadata path; {@code DebugLogServiceRelayTest} references this source by
+     * its fully qualified name):
      *
      * <ol>
-     *   <li>裸 64 位 hex 原样透传，大小写都不归一（与签发端点 {@code SHA256_HEX} 校验后的透传行为一致）。</li>
-     *   <li>{@code sha256:} 前缀且剥掉后是裸 hex → 剥前缀（先例 dispatch_recovery_checkpoint.sha256
-     *       的 VARCHAR(80) 列注释：可能吸收前缀形态）。</li>
-     *   <li>超长 → 按 code point 截到列宽 80；控制字符 → 替换为 '-'（{@code loggedChannel} 同款手法）。</li>
-     *   <li>null / 空白 → null（列可空，且 {@code updateOnResult} 对 null 保留既有值）。</li>
-     *   <li>带前缀但剥掉后仍非法 → 整体走兜底消毒，不做二次猜测。</li>
+     *   <li>Bare 64-character hex passes through unchanged, case not normalized (consistent with the
+     *       pass-through behavior after {@code SHA256_HEX} validation at the issuance endpoint).</li>
+     *   <li>{@code sha256:} prefix that yields bare hex after stripping → strip the prefix
+     *       (precedent: the VARCHAR(80) column comment of dispatch_recovery_checkpoint.sha256, which
+     *       may absorb the prefixed form).</li>
+     *   <li>Overlong → truncate by code point to the column width of 80; control characters →
+     *       replace with '-' (same technique as {@code loggedChannel}).</li>
+     *   <li>null / blank → null (column is nullable, and {@code updateOnResult} keeps existing values
+     *       for null).</li>
+     *   <li>Prefixed but still illegal after stripping → the whole value goes through the fallback
+     *       sanitization, no second guessing.</li>
      * </ol>
      */
     static Stream<Arguments> sha256Vectors() {
@@ -498,11 +506,11 @@ class DebugLogServiceResultReportTest {
 
     private static void assertTokens(String message, String... tokens) {
         for (String token : tokens) {
-            assertTrue(message.contains(token), () -> "日志缺少 " + token + "：" + message);
+            assertTrue(message.contains(token), () -> "log missing " + token + ": " + message);
         }
     }
 
-    /** 仿 {@code DebugLogServiceIssueTest} 的 log4j2 捕获器：收 DebugLogService 指定级别及以上的日志，返回恰为该级别的格式化消息。 */
+    /** Modeled on the log4j2 capturer in {@code DebugLogServiceIssueTest}: collects DebugLogService logs at the given level and above, returning formatted messages at exactly that level. */
     private static List<String> captureAt(Level level, Runnable action) {
         Logger logger = (Logger) LogManager.getLogger(DebugLogService.class);
         Level previousLevel = logger.getLevel();

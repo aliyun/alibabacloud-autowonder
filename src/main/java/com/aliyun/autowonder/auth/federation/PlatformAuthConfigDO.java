@@ -6,8 +6,9 @@ import lombok.Setter;
 import java.util.Date;
 
 /**
- * 平台级认证配置单行记录（id 固定为 1）：公开注册开关与全平台唯一的默认 SSO 连接。
- * 记录缺失时按「注册开放、无默认连接」处理，不要求初始化脚本先建行。
+ * Single-row platform-level auth configuration (id fixed to 1): the public registration switch and the
+ * platform-wide unique default SSO connection. When the record is missing, treat it as "registration open,
+ * no default connection"; no initialization script is required to create the row first.
  */
 @Getter
 @Setter

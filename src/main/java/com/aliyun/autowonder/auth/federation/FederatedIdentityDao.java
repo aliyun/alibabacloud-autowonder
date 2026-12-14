@@ -19,7 +19,7 @@ public interface FederatedIdentityDao {
 
     long countByUser(@Param("userId") Long userId);
 
-    /** 加锁读该账号的首条身份绑定：自动绑定前用它确认账号尚未被其它 SSO 身份占用。 */
+    /** Locking read of the account's first identity binding: used before auto-binding to confirm the account is not yet occupied by another SSO identity. */
     FederatedIdentityDO findBindingForUpdate(@Param("userId") Long userId);
 
     long countByProvider(@Param("providerId") Long providerId);

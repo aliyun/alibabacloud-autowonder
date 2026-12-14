@@ -25,8 +25,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 从服务端可信发布包读取模板母版与发布清单。模板正文、版本和摘要都来自资源文件，
- * 调用方只能引用 templateId/version/sha256，不能提交任意模板正文或路径。
+ * Reads template masters and the release manifest from the server-trusted release package. Template bodies,
+ * versions and digests all come from resource files; callers may only reference templateId/version/sha256
+ * and cannot submit arbitrary template bodies or paths.
  */
 @Component
 public class HarnessTemplateCatalog {
@@ -65,20 +66,20 @@ public class HarnessTemplateCatalog {
                 .findFirst().orElse(null);
     }
 
-    /** 校验调用方引用的模板版本与摘要；摘要不一致说明发布包已变更，必须重新预检。 */
+    /** Validates the template version and digest referenced by the caller; a digest mismatch means the release package changed and a new preview is required. */
     public HarnessTemplate require(String templateKey, String version, String sha256) {
         HarnessTemplate template = get(templateKey);
         if (template == null) {
             throw BizException.keyed(ErrorCode.NOT_FOUND, "harness.template.not_found",
-                    new Object[]{templateKey}, "模板不存在");
+                    new Object[]{templateKey}, "Template does not exist");
         }
         if (version != null && !version.isBlank() && !version.equals(template.getVersion())) {
             throw BizException.keyed(ErrorCode.CONFLICT, "harness.template.version_mismatch",
-                    new Object[]{template.getVersion(), version}, "模板版本与发布包不一致");
+                    new Object[]{template.getVersion(), version}, "Template version does not match the release package");
         }
         if (sha256 != null && !sha256.isBlank() && !sha256.equalsIgnoreCase(template.getSha256())) {
             throw BizException.keyed(ErrorCode.CONFLICT, "harness.template.sha_mismatch",
-                    new Object[]{template.getSha256()}, "模板摘要与发布包不一致");
+                    new Object[]{template.getSha256()}, "Template digest does not match the release package");
         }
         return template;
     }
@@ -109,7 +110,7 @@ public class HarnessTemplateCatalog {
         return null;
     }
 
-    /** 官方初始化 Skill 的多文件资源；安装时按现有包能力上传，不把正文塞进行动计划。 */
+    /** Multi-file resources of the official initialization Skill; uploaded via the existing package capability during installation, never stuffed into the action plan as body text. */
     public Map<String, String> onboardingSkillFiles() {
         requireLoaded();
         return Map.copyOf(onboardingSkillFiles);
@@ -118,7 +119,7 @@ public class HarnessTemplateCatalog {
     private void requireLoaded() {
         if (loadFailure != null) {
             throw BizException.keyed(ErrorCode.HARNESS_TEMPLATE_UNAVAILABLE, "harness.template.unavailable",
-                    null, "官方初始化模板不可用: " + loadFailure);
+                    null, "The official initialization template is unavailable: " + loadFailure);
         }
     }
 

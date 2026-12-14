@@ -24,7 +24,7 @@ class AoneOperationalStatusProviderTest {
         assertEquals("/issue/openapi/IssueTopService/getOperationalStatus", client.path);
         assertEquals("WORKER_1782377321313", client.query.get("staffId"));
         assertEquals(List.of(84189105L, 84189109L), client.query.get("issueIds"));
-        assertEquals("待处理", statuses.get("84189105").get(0).getName());
+        assertEquals("Pending", statuses.get("84189105").get(0).getName());
         assertEquals("100005", statuses.get("84189105").get(0).getExternalId());
         assertEquals("Open", statuses.get("84189109").get(0).getName());
         assertEquals("32", statuses.get("84189109").get(0).getExternalId());
@@ -60,7 +60,7 @@ class AoneOperationalStatusProviderTest {
             this.query = query;
             JSONObject result = new JSONObject();
             JSONObject statusesByIssue = new JSONObject();
-            statusesByIssue.put("84189105", array(status("待处理", 100005), status("开发中", 229667)));
+            statusesByIssue.put("84189105", array(status("Pending", 100005), status("In Development", 229667)));
             statusesByIssue.put("84189109", array(status("Open", 32), status("Fixed", 29)));
             result.put("result", statusesByIssue);
             return result;

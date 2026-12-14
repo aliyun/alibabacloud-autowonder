@@ -23,7 +23,7 @@ import './MemoryListPage.css';
 
 const ownerKey = (owner: MemoryOwner) => `${owner.scope}:${owner.ownerRef}`;
 const PROJECT_SCOPE = 'ORG';
-/* 原型归属者头像：项目固定石板灰、小队用主色、数字员工三色循环。 */
+/* Prototype owner avatars: projects use a fixed slate gray, squads use the primary color, agents cycle through three colors. */
 const OWNER_AVATAR_COLORS: Record<string, string[]> = {
   ORG: ['#7A8599'],
   SQUAD: ['var(--aw-primary)'],
@@ -126,7 +126,7 @@ export function MemoryListPage() {
           {owners.length === 0 ? <div className="mem-owners-empty">{t('page.noOwners')}</div> : <>
             {noMatchingOwners && <div className="mem-owners-empty">{t('page.noMatchingOwners')}</div>}
             {filteredGroups.map(group => {
-              // 搜索时强制展开，避免命中项被折叠态挡住
+              // Force-expand while searching so matches are not hidden by collapsed groups
               const collapsed = !ownerQuery && collapsedGroups.includes(group.key);
               return group.visibleItems.length === 0 ? null : <div className="mem-owner-group" key={group.key}>
                 <button type="button" className={collapsed ? 'mem-owner-group-head is-collapsed' : 'mem-owner-group-head'}
@@ -196,13 +196,13 @@ export function MemoryListPage() {
       <span className="mem-viewer-title">{viewing?.title ?? viewing?.path}</span>
       <Typography.Paragraph className="mem-viewer-meta" type="secondary">{viewerMeta}</Typography.Paragraph>
     </>} open={!!viewing} onCancel={() => setViewing(undefined)} footer={null} width={760}>
-      {/* 解析失败时后端 body 仍是含 frontmatter 的原文，需要说明这一行不是正文损坏 */}
+      {/* When parsing fails the backend body is still the original text including frontmatter; explain that this line is not corrupted content */}
       {viewing?.descriptionKind === METADATA_PARSE_WARNING && <div className="mem-viewer-warn">
         <AwStrokeIcon name="alert-t" size={13} />
         <span>{t('document.metadataParseWarning')}</span>
       </div>}
       <div className="mem-viewer-body"><MarkdownView content={viewing?.body ?? viewing?.contentMd ?? ''} resolveRelativeLink={href => {
-        // MEMORY.md 里的链接是同目录 .md，直接在本弹窗打开对应记忆；找不到就按纯文本渲染。
+        // Links in MEMORY.md point to .md files in the same directory; open the corresponding memory directly in this dialog, or render as plain text when not found.
         const path = href.replace(/^\.\//, '');
         const target = documents.find(document => document.path === path);
         return target ? () => setViewing(target) : null;

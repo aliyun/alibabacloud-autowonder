@@ -9,8 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 平台级认证配置：公开注册开关与全平台唯一的默认 SSO 连接。
- * 默认连接只存一个 ID，连接列表中的 defaultLogin 由该 ID 派生，避免同一条连接各自维护默认标记。
+ * Platform-level auth configuration: the public registration switch and the platform-wide unique default
+ * SSO connection. Only one ID is stored for the default connection; defaultLogin in the connection list is
+ * derived from that ID, avoiding each connection maintaining its own default flag.
  */
 @Service
 public class PlatformAuthConfigService {
@@ -28,7 +29,7 @@ public class PlatformAuthConfigService {
         this.idpDao = idpDao;
     }
 
-    /** 配置记录缺失时按注册开放处理，避免新装平台被误锁在注册入口外。 */
+    /** When the config record is missing, treat registration as open so a freshly installed platform is not accidentally locked out of the registration entry. */
     public boolean registrationEnabled() {
         PlatformAuthConfigDO config = configDao.find();
         return config == null || !Integer.valueOf(0).equals(config.getRegistrationEnabled());
@@ -65,7 +66,7 @@ public class PlatformAuthConfigService {
         return toVO(configDao.find());
     }
 
-    /** 设为唯一默认连接：连接与其 IdP 都必须启用，否则登录页不会自动发起。 */
+    /** Set as the unique default connection: both the connection and its IdP must be enabled, otherwise the login page will not auto-start. */
     @Transactional
     public PlatformAuthConfigVO setDefaultProvider(Long providerId) {
         requireUsableForDefault(providerId);
@@ -75,7 +76,7 @@ public class PlatformAuthConfigService {
         return toVO(configDao.find());
     }
 
-    /** 删除连接时清除悬空引用；停用连接保留引用，重新启用后恢复自动发起。 */
+    /** Clear dangling references when a connection is deleted; a disabled connection keeps the reference, and auto-start resumes after re-enabling. */
     @Transactional
     public void clearDefaultProviderIfMatches(Long providerId) {
         if (providerId == null) {
@@ -101,7 +102,7 @@ public class PlatformAuthConfigService {
         try {
             configDao.insert(created);
         } catch (DuplicateKeyException e) {
-            // 并发首次写入：另一事务已建行，重新加锁读回即可。
+            // Concurrent first write: another transaction already created the row; just re-lock and read it back.
             PlatformAuthConfigDO raced = configDao.lock();
             if (raced == null) {
                 throw e;
@@ -113,7 +114,7 @@ public class PlatformAuthConfigService {
 
     private void requireUsableForDefault(Long providerId) {
         if (providerId == null) {
-            throw paramInvalid("federation.default_login_required", "默认登录连接不能为空");
+            throw paramInvalid("federation.default_login_required", "A default sign-in method must be specified");
         }
         FederationConnectionDO connection = connectionDao.findById(providerId);
         if (connection == null) {
@@ -123,7 +124,7 @@ public class PlatformAuthConfigService {
         if (!Integer.valueOf(ENABLED).equals(connection.getEnabled())
                 || idp == null || !Integer.valueOf(ENABLED).equals(idp.getEnabled())) {
             throw paramInvalid("federation.default_login_requires_enabled",
-                    "默认登录连接及其身份提供方必须处于启用状态");
+                    "The default sign-in method and its identity provider must both be enabled");
         }
     }
 

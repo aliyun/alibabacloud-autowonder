@@ -3,15 +3,15 @@ package com.aliyun.autowonder.email;
 import lombok.Getter;
 import lombok.Setter;
 
-/** SMTP 非敏感配置；密钥单独加密保存，不进入本对象。 */
+/** Non-sensitive SMTP configuration; the secret is stored encrypted separately and never enters this object. */
 @Getter
 @Setter
 public class MailConfig {
-    /** 连接加密方式：STARTTLS / SSL / NONE。 */
+    /** Connection encryption mode: STARTTLS / SSL / NONE. */
     public static final String SECURITY_STARTTLS = "STARTTLS";
     public static final String SECURITY_SSL = "SSL";
     public static final String SECURITY_NONE = "NONE";
-    /** 认证方式：PASSWORD / NONE。 */
+    /** Authentication mode: PASSWORD / NONE. */
     public static final String AUTH_PASSWORD = "PASSWORD";
     public static final String AUTH_NONE = "NONE";
 

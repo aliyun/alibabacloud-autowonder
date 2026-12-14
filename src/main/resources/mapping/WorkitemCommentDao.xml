@@ -69,8 +69,8 @@
             content_md = COALESCE(#{contentMd}, content_md)
         WHERE tenant_id = #{tenantId} AND id = #{id} AND author_type = 'EXTERNAL'
     </update>
-    <!-- 本人在给定工单下最近一次评论时间（工单 #55705）；source-aware 必须限定 source_type='WORKITEM'，
-         legacy 表无该列。返回行只带 workitemId 与 gmtCreate，供列表一次性回填。 -->
+    <!-- The user's most recent comment time on the given work item (work item #55705); source-aware must restrict source_type='WORKITEM',
+         since the legacy table lacks that column. Returned rows carry only workitemId and gmtCreate, for one-shot list backfill. -->
     <select id="listMyLastCommentTimes" databaseId="autowonder-source-aware"
             resultType="com.aliyun.autowonder.workitem.WorkitemCommentDO">
         SELECT workitem_id AS workitemId, MAX(gmt_create) AS gmtCreate

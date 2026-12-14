@@ -60,23 +60,23 @@ describe('conversation history event windows', () => {
     </QueryClientProvider>);
     try {
       fireEvent.click(screen.getByTestId('turn-detail-toggle-9'));
-      // 整轮历史一次读完：游标一路到最后一页，没有被 1000 事件窗口截断。
+      // The whole turn's history is read at once: the cursor goes all the way to the last page, not truncated by the 1000-event window.
       await waitFor(() => expect(screen.getByTestId('tool-call-c1500')).toBeInTheDocument(), { timeout: 10000 });
       expect(cursors).toEqual([0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400]);
-      // 不再出现「更早/更晚」整批换窗口的边界导航。
+      // The "earlier/later" boundary navigation that replaces the window in bulk no longer appears.
       expect(screen.queryByTestId('content-window-later')).not.toBeInTheDocument();
       expect(screen.queryByTestId('content-window-earlier')).not.toBeInTheDocument();
-      // DOM 仍由 200 节点虚拟窗口承载，只有滚动才扩展/收缩。
+      // The DOM is still carried by a 200-node virtual window; only scrolling expands/shrinks it.
       expect(view.container.querySelectorAll('[data-event-body]').length).toBeLessThanOrEqual(200);
       await act(async () => { await Promise.resolve(); });
       for (let attempt = 0; attempt < 16 && !screen.queryByTestId('tool-call-c1'); attempt++) {
         const earlier = screen.queryByTestId('events-window-earlier');
         if (!earlier) break;
-        // 让渲染窗口的观察器 effect 先落定，再触发滚动阅读。
+        // Let the rendered window's observer effect settle first, then trigger scroll reading.
         await act(async () => { io.intersect(earlier); });
       }
       expect(screen.getByTestId('tool-call-c1')).toBeInTheDocument();
-      // 滚动只是渲染窗口变化，不产生新一轮摘要请求。
+      // Scrolling only changes the rendered window; it does not produce a new round of summary requests.
       expect(cursors).toHaveLength(15);
       expect(screen.queryByTestId('content-window-earlier')).not.toBeInTheDocument();
     } finally { view.unmount(); io.restore(); }
@@ -92,17 +92,17 @@ describe('conversation history event windows', () => {
       <ChiefTurnEvents scope={['test']} conversationId={1} turnId={8} processing={false} />
     </QueryClientProvider>);
     try {
-      // 历史默认收起：未点击时不读取执行详情。
+      // History is collapsed by default: execution details are not read until clicked.
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(cursors).toEqual([]);
       fireEvent.click(screen.getByTestId('chief-turn-detail-toggle-8'));
-      // 整轮历史一次读完：游标一路到最后一页，没有被 1000 事件窗口截断。
+      // The whole turn's history is read at once: the cursor goes all the way to the last page, not truncated by the 1000-event window.
       await waitFor(() => expect(screen.getByTestId('tool-call-c1500')).toBeInTheDocument(), { timeout: 10000 });
       expect(cursors).toEqual([0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400]);
-      // 不再出现「更早/更晚」整批换窗口的边界导航。
+      // The "earlier/later" boundary navigation that replaces the window in bulk no longer appears.
       expect(screen.queryByTestId('content-window-later')).not.toBeInTheDocument();
       expect(screen.queryByTestId('content-window-earlier')).not.toBeInTheDocument();
-      // DOM 仍由 200 节点虚拟窗口承载，只有滚动才扩展/收缩。
+      // The DOM is still carried by a 200-node virtual window; only scrolling expands/shrinks it.
       expect(view.container.querySelectorAll('[data-event-body]').length).toBeLessThanOrEqual(200);
       await act(async () => { await Promise.resolve(); });
       for (let attempt = 0; attempt < 16 && !screen.queryByTestId('tool-call-c1'); attempt++) {
@@ -111,10 +111,10 @@ describe('conversation history event windows', () => {
         await act(async () => { io.intersect(earlier); });
       }
       expect(screen.getByTestId('tool-call-c1')).toBeInTheDocument();
-      // 滚动只是渲染窗口变化，不产生新一轮摘要请求。
+      // Scrolling only changes the rendered window; it does not produce a new round of summary requests.
       expect(cursors).toHaveLength(15);
       expect(screen.queryByTestId('content-window-earlier')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: '加载更多执行详情' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Load more execution details' })).not.toBeInTheDocument();
     } finally { view.unmount(); io.restore(); }
   }, 20000);
 });
