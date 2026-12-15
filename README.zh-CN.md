@@ -92,6 +92,17 @@ AutoWonder 源于阿里云内部的 AI 原生工程实践，**推动软件交付
 
 版本亮点和升级注意事项请参阅[变更日志](CHANGELOG.md)。
 
+## Star 增长趋势
+
+<p align="center">
+  <a href="https://www.star-history.com/#aliyun/alibabacloud-autowonder&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=aliyun/alibabacloud-autowonder&amp;type=Date&amp;theme=dark">
+      <img src="https://api.star-history.com/svg?repos=aliyun/alibabacloud-autowonder&amp;type=Date" width="600" alt="AutoWonder 的 GitHub Star 累计数量随时间的变化">
+    </picture>
+  </a>
+</p>
+
 ## 开源许可证
 
 AutoWonder 社区版的原创代码和文档按 [MIT 许可证](LICENSE) 分发。

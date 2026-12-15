@@ -106,6 +106,17 @@ To connect an executor, follow the [client Runtime guide (Chinese)](docs/runtime
 
 See the [changelog](CHANGELOG.md) for release highlights and upgrade notes.
 
+## Star History
+
+<p align="center">
+  <a href="https://www.star-history.com/#aliyun/alibabacloud-autowonder&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=aliyun/alibabacloud-autowonder&amp;type=Date&amp;theme=dark">
+      <img src="https://api.star-history.com/svg?repos=aliyun/alibabacloud-autowonder&amp;type=Date" width="600" alt="Cumulative GitHub stars for AutoWonder over time">
+    </picture>
+  </a>
+</p>
+
 ## License
 
 AutoWonder Community's original code and documentation are distributed under the
