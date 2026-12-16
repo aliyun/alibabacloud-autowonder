@@ -30,16 +30,7 @@ class SdlcListenerBindingTest {
              "requiredFields":["externalId"],"when":{"confirmed":true},"onMissing":"report"}]}
             """;
     private static final String BINDING = """
-            {"bindingKey":"follow","templateRef":{"templateKey":"tracker","templateVersion":3},
-             "targets":{"from":"evidence","key":"delivery","each":true,"keyFields":["externalId"]},
-             "parameterBindings":{"id":{"field":"externalId"}},"onEvent":{"done":{"action":"stop_target"}}}
-            """;
-    private static final String WAIT = """
-            {"templateRef":{"templateKey":"check","templateVersion":2},
-             "target":{"from":"previous_evidence","key":"delivery"},
-             "parameterBindings":{"id":{"field":"externalId"}},
-             "onEvent":{"passed":{"action":"continue"},"failed":{"action":"return","stepCode":"produce"}},
-             "onTimeout":{"action":"request_human_review"}}
+            {"templateRef":{"templateKey":"tracker","templateVersion":3},"onEvent":{"done":{"action":"complete"}}}
             """;
     private final SdlcDao parents = mock(SdlcDao.class);
     private final SdlcStepDao steps = mock(SdlcStepDao.class);
@@ -81,10 +72,10 @@ class SdlcListenerBindingTest {
         StepVO result = service.updateStep(5, 23, request, 50, 9);
         assertEquals(5, result.getVersion());
         var gate = JSON.parseObject(producer.getGatePolicyJson());
-        assertEquals("follow", gate.getJSONArray("listenerBindings").getJSONObject(0).getString("bindingKey"));
+        assertEquals(JSON.parseObject(BINDING), gate.getJSONArray("listenerBindings").getJSONObject(0));
         assertEquals(JSON.parseObject(POLICY), JSON.parseObject(result.getGatePolicyJson()));
         assertEquals(gate.getJSONArray("listenerBindings"), service.get(5).getSteps().get(0).getListenerBindings());
-        verify(listeners).validateStep(50, gate, "task", null);
+        verify(listeners).validateStep(50, gate);
         verify(parents).update(eq(5L), eq(50L), any(), any(), any(), any(), eq(4), eq(9L));
 
         var edit = update("edit");
@@ -123,27 +114,14 @@ class SdlcListenerBindingTest {
     }
 
     @Test
-    void waitingStepUsesOnlyDeclaredFieldsAndUniqueEarlierReturnCodes() {
+    void aListenerCannotReplaceAnExecutionStep() {
         var add = new CreateStepRequest();
         add.setExpectedVersion(4);
         add.setIdempotencyKey("wait");
         add.setStepOrder(2);
         add.setKind("active_listener");
-        add.setCode("watch");
-        add.setTimeoutSeconds(60);
-        for (String invalid : List.of(WAIT.replace("delivery", "missing"), WAIT.replace("produce", "watch"),
-                WAIT.replace("externalId", "unknownField"), WAIT.replace("previous_evidence", "evidence"))) {
-            add.setListenerConfig(JSON.parseObject(invalid));
-            assertThrows(BizException.class, () -> service.addStep(5, add, 50, 9), invalid);
-        }
-        producer.setGatePolicyJson(POLICY.replace("one", "many"));
-        add.setListenerConfig(JSON.parseObject(WAIT));
-        assertThrows(BizException.class, () -> service.addStep(5, add, 50, 9));
+        assertThrows(BizException.class, () -> service.addStep(5,add,50,9));
         verify(steps, never()).insert(any());
-        producer.setGatePolicyJson(POLICY);
-        var waitStep = service.addStep(5, add, 50, 9);
-        assertEquals(add.getListenerConfig(), waitStep.getListenerConfig());
-        assertEquals(5, waitStep.getVersion());
     }
 
     @Test
@@ -166,11 +144,11 @@ class SdlcListenerBindingTest {
         var gate = JSON.parseObject(POLICY).fluentPut("listenerBindings", List.of(JSON.parseObject(BINDING)));
         producer.setGatePolicyJson(gate.toJSONString());
         doThrow(new BizException(com.aliyun.autowonder.common.error.ErrorCode.NO_PERMISSION))
-                .when(listeners).validateStep(50, gate, "task", null);
+                .when(listeners).validateStep(50, gate);
         assertThrows(BizException.class, () -> service.enable(5, null, 50, 9));
         assertThrows(BizException.class, () -> service.enable(5, null, 50, 9, 3, "stale"));
         assertThrows(BizException.class, () -> service.enable(5, null, 50, 9, 4, "enable"));
-        verify(listeners).validateStep(50, gate, "task", null);
+        verify(listeners).validateStep(50, gate);
         verify(parents, never()).updateStatus(any(), any(), any(), any(), any(), any());
     }
 }

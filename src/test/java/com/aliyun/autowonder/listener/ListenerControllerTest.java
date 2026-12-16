@@ -35,6 +35,7 @@ class ListenerControllerTest {
         assertTrue(templates.capabilities().getData().getBooleanValue("available"));
         assertThrows(WorkspaceAccessDeniedException.class, () -> runs.control(new JSONObject()));
         assertThrows(WorkspaceAccessDeniedException.class, () -> templates.preview(new JSONObject()));
+        assertThrows(WorkspaceAccessDeniedException.class, () -> templates.deploy(new JSONObject()));
         var rejected = runs.get(new JSONObject().fluentPut("workspaceId", 77L));
         assertFalse(rejected.isSuccess());
         assertEquals("INVALID_ARGUMENT", rejected.getCode());
@@ -46,10 +47,11 @@ class ListenerControllerTest {
         context.setWorkspaceMember(member);
         assertThrows(WorkspaceDomainReadOnlyException.class, () -> templates.register(new JSONObject()));
         assertThrows(WorkspaceDomainReadOnlyException.class, () -> runs.control(new JSONObject()));
+        assertThrows(WorkspaceDomainReadOnlyException.class, () -> templates.deploy(new JSONObject()));
         var query = new JSONObject().fluentPut("listenerRunId", "lr-1");
         when(domain.execute(50, 9, "get_listener_run", query))
-                .thenReturn(new JSONObject().fluentPut("state", "WAITING"));
-        assertEquals("WAITING", runs.get(query).getData().getString("state"));
+                .thenReturn(new JSONObject().fluentPut("state", "ACTIVE"));
+        assertEquals("ACTIVE", runs.get(query).getData().getString("state"));
     }
 
     private <T> T guarded(T controller) {

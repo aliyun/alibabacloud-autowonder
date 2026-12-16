@@ -252,7 +252,7 @@ public class SdlcService {
         step.setInstructionMd(req.getInstructionMd());
         step.setChecklistJson(checklistJson);
         step.setGatePolicyJson(SdlcListenerPolicy.merge(null, gatePolicyJson,
-                req.getListenerBindings(), req.getListenerConfig()));
+                req.getListenerBindings()));
         step.setRequired(req.getRequired() == null ? Boolean.TRUE : req.getRequired());
         step.setTimeoutSeconds(req.getTimeoutSeconds());
         step.setRetryBudget(req.getRetryBudget());
@@ -345,7 +345,7 @@ public class SdlcService {
         step.setOnFail(mergeNullableText(req.getOnFail(), step.getOnFail()));
         step.setChecklistJson(checklistJson);
         step.setGatePolicyJson(SdlcListenerPolicy.merge(normalizeJson(step.getGatePolicyJson()),
-                req.getGatePolicyJson(), req.getListenerBindings(), req.getListenerConfig()));
+                req.getGatePolicyJson(), req.getListenerBindings()));
         step.setTenantId(tenantId);
         step.setModifierId(userId);
         boolean versioned = prepareStepChange(s, current, step, req.getExpectedVersion(),

@@ -86,7 +86,6 @@
     "bug": "Bug"
   },
   "kind": {
-    "activeListener": "等待监听结果",
     "analysis": "分析",
     "implementation": "实现",
     "test": "测试",

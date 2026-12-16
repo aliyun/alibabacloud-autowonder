@@ -3,74 +3,63 @@ import { apiClient } from '@/shared/api/client';
 import { useAuthStore } from '@/shared/auth/store';
 import { createUuidV4 } from '@/shared/lib/uuid';
 
-export type ListenerMode = 'continuous' | 'wait';
 export interface TemplateRef { templateKey: string; templateVersion: number }
-export interface SourceRef { key: string; version: number; kind: 'connector' | 'executor' | 'script' }
-export interface ParameterSchema {
-  type: 'object';
-  properties: Record<string, { type: string; description?: string }>;
-  required?: string[];
-  additionalProperties?: boolean;
-}
-export const fieldNames = ['state', 'items', 'id', 'revision', 'changedAt', 'itemState', 'summary'] as const;
-export type FieldMap = Partial<Record<typeof fieldNames[number], string>>;
-export interface ListenerSource {
-  sourceRef: SourceRef;
+export interface ListenerProperty {
   name: string;
-  parameterSchema: ParameterSchema;
-  fieldMap?: FieldMap;
-  modes?: ListenerMode[];
-  supportsRegistration?: boolean;
-  supportsRevision?: boolean;
-  sample?: Record<string, unknown>;
+  type: 'string' | 'integer' | 'number' | 'boolean';
+  description?: string;
+  required: boolean;
+  primaryKey: boolean;
 }
 export interface ListenerEvent {
   key: string;
   name: string;
-  when: { field: 'state' | 'item.state'; op: 'eq'; value: string };
+  description?: string;
+  stop: boolean;
 }
 export interface ListenerDefinition {
   name: string;
   description?: string;
-  mode: ListenerMode;
+  objectName?: string;
   defaultIntervalSeconds: number;
   maxConcurrency: number;
-  sourceRef: SourceRef;
-  parameterSchema: ParameterSchema;
-  fieldMap: FieldMap;
-  startBoundary?: 'registration' | 'snapshot';
-  trackRevision?: boolean;
+  properties: ListenerProperty[];
+  context: string[];
   events: ListenerEvent[];
+  script: string;
 }
-export interface ListenerTemplate extends TemplateRef { definition: ListenerDefinition }
+export interface ListenerTemplate extends TemplateRef {
+  definition: ListenerDefinition;
+  deployed: boolean;
+  ready: boolean;
+}
+export interface ObservedEvent { type: string; id: string; summary?: string }
 export interface Preview {
   complete: boolean;
   errorCode?: string;
-  events?: { key: string; id?: string; summary?: string }[];
-  excluded?: { id: string; reason: string; state?: string }[];
-  observedAt?: string;
+  events: ObservedEvent[];
+  observedAt?: string | number;
+  durationMs?: number;
+  trialId?: string;
 }
 export type ListenerRoute =
-  | { action: 'notify' | 'comment' | 'stop_target' | 'continue' | 'request_human_review' }
-  | { action: 'return'; stepCode: string }
-  | { action: 'handoff'; agentRef: string; sdlcRef: string; instruction: string; busyPolicy: 'coalesce' };
-interface Binding {
+  | { action: 'notify' | 'comment' | 'record' | 'complete' }
+  | { action: 'handoff'; agentRef: string; sdlcRef: string };
+export interface ListenerBinding {
   templateRef: TemplateRef;
-  parameterBindings: Record<string, { field: string }>;
-  pollIntervalSeconds: number;
   onEvent: Record<string, ListenerRoute>;
 }
-export interface ListenerBinding extends Binding {
-  bindingKey: string;
-  targets: { from: 'evidence'; key: string; each: boolean; keyFields: string[] };
-}
-export interface ListenerConfig extends Binding {
-  target: { from: 'previous_evidence'; key: string };
-  onTimeout: { action: 'request_human_review' };
-}
-export interface ListenerStepFields {
-  listenerBindings?: ListenerBinding[];
-  listenerConfig?: ListenerConfig | null;
+export interface ListenerStepFields { listenerBindings?: ListenerBinding[] }
+export type ParametersMap = Record<string, string | number | boolean>;
+export interface ContextField { key: string; type: string }
+export interface EventHistory extends ObservedEvent {
+  action: ListenerRoute['action'];
+  status: string;
+  createdAt: number;
+  finishedAt?: number;
+  reason?: string;
+  actionError?: string;
+  downstreamDispatchId?: string | number;
 }
 export type ControlAction = 'check_now' | 'pause' | 'resume' | 'stop';
 export interface ListenerRun extends TemplateRef {
@@ -81,7 +70,20 @@ export interface ListenerRun extends TemplateRef {
   queryState: string;
   reason?: string;
   round: number;
-  target?: Record<string, string | number>;
+  target?: ParametersMap;
+  registeredAt?: number;
+  registrationResult?: string;
+  stepCompletedAt?: number;
+  lastCheckAt?: number;
+  stoppedAt?: number;
+  nextActionAt?: number;
+  pendingEventCount?: number;
+  actionReason?: string;
+  actionError?: string;
+  lastEventCount?: number;
+  durationMs?: number;
+  lastResult?: { events: ObservedEvent[] };
+  events?: EventHistory[];
   lastSuccessAt?: number;
   nextCheckAt?: number;
   lastError?: string;
@@ -89,18 +91,14 @@ export interface ListenerRun extends TemplateRef {
   downstreamDispatchId?: number | string;
   availableActions?: ControlAction[];
   pendingAction?: boolean;
-  deadline?: number;
   receipt?: string;
 }
 interface Page<T> { items: T[]; nextCursor?: string }
 interface ControlResult { accepted?: boolean; code?: string; confirmationRef?: string }
-interface PreviewRequest {
+export interface PreviewRequest {
   templateKey: string;
   definition: ListenerDefinition;
-  parameters: Record<string, unknown>;
-  mode: 'sample' | 'live_readonly';
-  sample?: Record<string, unknown>;
-  registeredAt?: string;
+  parameters: ParametersMap;
 }
 
 async function post<T>(operation: string, args: object): Promise<T> {
@@ -131,20 +129,23 @@ export function useListenerCapability() {
   return query.data?.available === true;
 }
 
-export function useTemplates() {
+export function useTemplates(enabled = true) {
   const workspaceId = useAuthStore(state => state.currentWorkspace?.id);
   return useQuery({
     queryKey: ['listener-templates', workspaceId],
-    queryFn: () => catalog<ListenerTemplate>('list_listener_templates'),
+    enabled, queryFn: () => catalog<ListenerTemplate>('list_listener_templates'),
   });
 }
 
-export const listSources = () => catalog<ListenerSource>('list_listener_sources');
-export const getTemplate = ({ templateKey, templateVersion }: TemplateRef) =>
-  post<ListenerTemplate>('get_listener_template', { templateKey, templateVersion });
+export async function listContext() {
+  return (await post<{ items: ContextField[] }>('list_listener_context', {})).items;
+}
 export const previewListener = (args: PreviewRequest) => post<Preview>('preview_listener', args);
-export const registerTemplate = (args: { templateKey: string; expectedVersion: number; definition: ListenerDefinition; idempotencyKey: string }) =>
-  post<TemplateRef>('register_listener_template', args);
+export const registerTemplate = (args: {
+  templateKey: string; expectedVersion: number; definition: ListenerDefinition; trialId: string; idempotencyKey: string;
+}) => post<ListenerTemplate>('register_listener_template', args);
+export const deployTemplate = (args: TemplateRef & { idempotencyKey: string }) =>
+  post<ListenerTemplate>('deploy_listener_template', args);
 export const listRuns = (workitemId: string | undefined, queryState?: string, cursor?: string) =>
   post<Page<ListenerRun>>('list_listener_runs', {
     scope: workitemId ? 'workitem' : 'workspace', workitemId, queryState, cursor, limit: 20,

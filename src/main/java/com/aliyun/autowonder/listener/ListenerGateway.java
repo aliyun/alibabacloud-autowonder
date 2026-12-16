@@ -10,70 +10,65 @@ import com.aliyun.autowonder.websocket.WsDispatchTransport;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
-/** Non-agent request/reply. The trusted catalog contains only public descriptors, never command lines. */
+/** Stateless, non-agent checks. Only explicitly enabled workspace executors can receive scripts. */
 @Component
 public class ListenerGateway {
-    private final String catalog;
+    public static final String PROTOCOL = "LISTENER_SCRIPT_V2";
+    private final boolean enabled;
     private final ExecutorDao executors;
     private final PresenceManager presence;
     private final SessionRegistry sessions;
     private final RedisManager redis;
 
-    public ListenerGateway(@Value("${autowonder.listener.catalog:}") String catalog, ExecutorDao executors,
+    public ListenerGateway(@Value("${autowonder.listener.enabled:true}") boolean enabled, ExecutorDao executors,
                            PresenceManager presence, SessionRegistry sessions, RedisManager redis) {
-        this.catalog = catalog;
+        this.enabled = enabled;
         this.executors = executors;
         this.presence = presence;
         this.sessions = sessions;
         this.redis = redis;
     }
 
-    boolean enabled() { return !catalog.isBlank(); }
+    boolean enabled() { return enabled; }
 
-    List<JSONObject> sources(long workspace) {
-        if (!enabled()) return List.of();
-        try {
-            List<JSONObject> result = new ArrayList<>();
-            for (var source : JSON.parseArray(Files.readString(Path.of(catalog)), JSONObject.class)) {
-                if (source.getLongValue("workspaceId") != workspace || !Boolean.TRUE.equals(source.get("readOnly"))
-                        || Boolean.FALSE.equals(source.get("enabled"))) continue;
-                source.keySet().retainAll(Set.of("sourceRef", "name", "parameterSchema", "fieldMap",
-                        "executorIds", "modes", "sample", "supportsRegistration", "supportsRevision"));
-                result.add(source);
-            }
-            return result;
-        } catch (Exception unavailable) {
-            throw ListenerService.error("SOURCE_UNAVAILABLE", "catalog");
+    private List<Long> pool(long workspace) {
+        if (!enabled) return List.of();
+        var ids = executors.listAll(workspace,null).stream().filter(e -> Objects.equals(workspace,e.getTenantId()))
+                .map(e -> e.getId()).toList();
+        var states = presence.presenceStates(ids);
+        var result = new ArrayList<Long>();
+        for (var id : ids) {
+            var current = states.get(id);
+            if (current != null && current.online() && current.protocolFeatures().contains(PROTOCOL)) result.add(id);
         }
+        return result;
     }
 
-    JSONObject requireSource(long workspace, JSONObject ref) {
-        return sources(workspace).stream().filter(s -> ref.equals(s.get("sourceRef"))).findFirst()
-                .orElseThrow(() -> ListenerService.error("FORBIDDEN", "sourceRef"));
+    boolean ready(long workspace) { return !pool(workspace).isEmpty(); }
+
+    static JSONObject frame(long workspace, long executor, String key, JSONObject definition, JSONObject params) {
+        var types = definition.getJSONArray("events").toJavaList(JSONObject.class).stream()
+                .map(e -> e.getString("key")).toList();
+        return new JSONObject(Map.of("type","LISTENER_QUERY","queryId",key,"workspaceId",workspace,
+                "executorId",executor,"script",definition.getString("script"),"parameters",params,
+                "eventTypes",types,"timeoutSeconds",15));
     }
 
     record Reply(JSONObject data, String error) {
         static Reply fail(String reason) { return new Reply(null, reason); }
     }
 
-    Reply query(long workspace, JSONObject ref, JSONObject params, Instant boundary) {
-        var source = requireSource(workspace, ref);
-        var pool = source.getJSONArray("executorIds").toJavaList(Long.class);
+    Reply query(long workspace, JSONObject definition, JSONObject params) {
+        var pool = pool(workspace);
         Collections.shuffle(pool);
         for (long id : pool) {
-            var row = executors.findById(id);
-            if (row == null || !Objects.equals(row.getTenantId(), workspace)
-                    || !presence.isExecutorOnline(id) || !presence.supportsProtocolFeature(id, "LISTENER_QUERY_V1")) continue;
             String key = UUID.randomUUID().toString();
-            var frame = new JSONObject(Map.of("type", "LISTENER_QUERY", "queryId", key, "workspaceId", workspace,
-                    "executorId", id, "sourceRef", ref, "parameters", params,
-                    "scope", Map.of("registeredAt", boundary.toString()), "timeoutSeconds", 15));
+            var frame = frame(workspace,id,key,definition,params);
+            if (frame.toJSONString().getBytes(StandardCharsets.UTF_8).length > 65536) return Reply.fail("INPUT_TOO_LARGE");
             String token = ticket(workspace, id, key);
             if (!redis.set(token, "pending", 22)) return Reply.fail("QUERY_FAILED");
             try {
@@ -104,7 +99,7 @@ public class ListenerGateway {
     }
 
     private static String ticket(long workspace, long executor, String id) {
-        return "listener:v1:" + workspace + ":" + executor + ":" + id;
+        return "listener:v2:" + workspace + ":" + executor + ":" + id;
     }
 
     public void complete(long workspace, long executor, JSONObject message) {

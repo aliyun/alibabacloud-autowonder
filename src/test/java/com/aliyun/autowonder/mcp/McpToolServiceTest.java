@@ -824,7 +824,7 @@ class McpToolServiceTest {
                         Map.of("workspaceId", WORKSPACE_ID + 1, "listenerRunId", "lr-1"))).getCode());
         when(workspaceService.activeReadOnlyDomains(WORKSPACE_ID, USER_ID))
                 .thenReturn(Set.of(WorkspaceDomain.SKILL, WorkspaceDomain.DISPATCH));
-        for (String name : List.of("register_listener_template", "preview_listener", "control_listener_run")) {
+        for (String name : List.of("register_listener_template", "deploy_listener_template", "preview_listener", "control_listener_run")) {
             assertEquals(ErrorCode.NO_PERMISSION.getCode(), assertThrows(BizException.class, () ->
                     call(principal, "autowonder." + name, Map.of())).getCode(), name);
         }
@@ -833,16 +833,19 @@ class McpToolServiceTest {
 
     @Test
     void listenerCatalogDescribesVersionedInputsAndReadback() {
-        assertEquals(List.of("workspaceId", "templateKey", "expectedVersion", "idempotencyKey", "definition"),
+        assertEquals(List.of("workspaceId", "templateKey", "expectedVersion", "idempotencyKey", "definition", "trialId"),
                 schemaFor("autowonder.register_listener_template").get("required"));
         assertTrue(properties(schemaFor("autowonder.preview_listener")).keySet().containsAll(
-                List.of("definition", "templateRef", "parameters", "mode", "sample", "registeredAt")));
+                List.of("definition", "templateRef", "parameters", "templateKey")));
+        assertFalse(properties(schemaFor("autowonder.preview_listener")).containsKey("sample"));
+        assertTrue(properties(outputSchemaFor("autowonder.deploy_listener_template")).containsKey("ready"));
+        assertTrue(properties(schemaFor("autowonder.preview_listener_binding")).containsKey("binding"));
         assertTrue(properties(schemaFor("autowonder.control_listener_run")).keySet().containsAll(
                 List.of("listenerRunId", "expectedVersion", "action", "reason", "idempotencyKey", "confirmationRef")));
         assertTrue(properties(schemaFor("autowonder.enable_sdlc")).keySet().containsAll(
                 List.of("id", "expectedVersion", "idempotencyKey")));
         var step = itemSchema(property(outputSchemaFor("autowonder.get_sdlc"), "steps"));
-        assertTrue(properties(step).keySet().containsAll(List.of("listenerBindings", "listenerConfig", "gatePolicyJson")));
+        assertTrue(properties(step).keySet().containsAll(List.of("listenerBindings", "gatePolicyJson")));
         assertTrue(properties(outputSchemaFor("autowonder.update_sdlc_step")).containsKey("version"));
     }
 
@@ -905,7 +908,8 @@ class McpToolServiceTest {
     @Test
     void readOnlyCatalogContainsEveryAndOnlyQueryTool() {
         Set<String> expectedReadOnly = Set.of(
-                "autowonder.list_listener_sources",
+                "autowonder.list_listener_context",
+                "autowonder.preview_listener_binding",
                 "autowonder.list_listener_templates",
                 "autowonder.get_listener_template",
                 "autowonder.list_listener_runs",
@@ -1006,8 +1010,8 @@ class McpToolServiceTest {
         hiddenFromReadWrite.removeAll(readWriteCatalog);
         assertEquals(adminOnlyTools, hiddenFromReadWrite);
         assertEquals(fullCatalog, adminCatalog);
-        assertEquals(165, fullCatalog.size());
-        assertEquals(154, readWriteCatalog.size());
+        assertEquals(167, fullCatalog.size());
+        assertEquals(156, readWriteCatalog.size());
     }
 
     @Test
@@ -2422,7 +2426,7 @@ class McpToolServiceTest {
                 "instructionMd", "checklistJson", "gatePolicyJson", "required", "timeoutSeconds",
                 "retryBudget", "code", "handlerType", "handlerRoleRef", "statusOnEnterCode",
                 "onSuccess", "onFail")));
-        assertTrue(properties.keySet().containsAll(List.of("listenerBindings", "listenerConfig",
+        assertTrue(properties.keySet().containsAll(List.of("listenerBindings",
                 "expectedVersion", "idempotencyKey")));
         assertEquals(List.of("workspaceId", "sdlcId"), schema.get("required"));
     }
@@ -2438,7 +2442,7 @@ class McpToolServiceTest {
                 "retryBudget", "code", "handlerType", "handlerRoleRef", "statusOnEnterCode",
                 "onSuccess", "onFail")));
         assertFalse(properties.containsKey("stepOrder"));
-        assertTrue(properties.keySet().containsAll(List.of("listenerBindings", "listenerConfig",
+        assertTrue(properties.keySet().containsAll(List.of("listenerBindings",
                 "expectedVersion", "idempotencyKey")));
         assertEquals(List.of("workspaceId", "sdlcId", "stepId"), schema.get("required"));
     }

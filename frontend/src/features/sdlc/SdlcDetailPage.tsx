@@ -9,12 +9,12 @@ import type { StatusColorKey } from '@/shared/ui/StatusTag';
 import { useState } from 'react';
 import type { ReactNode, CSSProperties } from 'react';
 import {
-  Spin, Button, Result, Space, Modal, Form, Input, Select,
+  Spin, Button, Result, Space, Modal, Tabs, Form, Input, Select,
   Popconfirm, message, Tooltip, Drawer, Alert, Switch, InputNumber, Empty, Popover, Typography } from 'antd';
 import { Table } from '@/shared/theme/ThemedTable';
 import { StopOutlined } from '@ant-design/icons';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getSdlcTemplate, updateSdlcTemplate, enableSdlcTemplate, disableSdlcTemplate,
@@ -28,9 +28,10 @@ import { useAccessCommand } from '@/shared/auth/useAccessCommand';
 import { listMembers } from '@/features/settings/api';
 import { createUuidV4 } from '@/shared/lib/uuid';
 import { useListenerCapability } from '../listener/api';
-import type { ListenerStepFields } from '../listener/api';
+import type { ListenerStepFields, ListenerTemplate } from '../listener/api';
 import { ListenerStepEditor, ListenerSummary } from '../listener/ListenerStepEditor';
-import { validateListeners } from '../listener/bindings';
+import { BindStepDialog } from '../listener/BindStepDialog';
+import { attachTemplate, validateListeners } from '../listener/bindings';
 
 const checklistExample = '[{"id": "tests-pass", "text": "运行相关测试全部通过"}]';
 const policyExample = '{ "evidenceRequired": true, "requiredArtifacts": ["evidence/"] }';
@@ -43,7 +44,6 @@ const kindOptions = [
   { value: 'artifact', key: 'kind.artifact' as const },
   { value: 'handoff', key: 'kind.handoff' as const },
   { value: 'cleanup', key: 'kind.cleanup' as const },
-  { value: 'active_listener', key: 'kind.activeListener' as const },
 ];
 
 const statusMeta: Record<string, { colorKey: StatusColorKey; key: 'status.draft' | 'status.enabled' | 'status.disabled' }> = {
@@ -67,7 +67,12 @@ const MISSING = '-';
 
 export function SdlcDetailPage() {
   const { t } = useTranslation('sdlc');
+  const { t: lt } = useTranslation('listener');
   const hasListeners = useListenerCapability();
+  const { state } = useLocation();
+  const [preferred, setPreferred] = useState<string | undefined>(() => state?.listenerRef);
+  const [stepTab, setStepTab] = useState('settings');
+  const [policyEdited, setPolicyEdited] = useState(false);
   const [editVersion, setEditVersion] = useState<number>();
   const { id } = useParams<{ id: string }>();
   const workTypes = new Map<string, string>([['REQUIREMENT', t('workType.requirement')], ['REQ', t('workType.requirement')], ['TASK', t('workType.task')], ['BUG', t('workType.bug')]]);
@@ -87,7 +92,7 @@ export function SdlcDetailPage() {
   const [infoForm] = Form.useForm();
   const [stepForm] = Form.useForm();
   const humanApprovalRequired = Form.useWatch('humanApprovalRequired', stepForm);
-  const waiting = Form.useWatch('kind', stepForm) === 'active_listener';
+  const stepName = Form.useWatch('name', stepForm);
   const listenerDraft: ListenerStepFields | undefined = Form.useWatch('listenerEditor', stepForm);
   const { data: members = [] } = useQuery({
     queryKey: ['workspace-members'], queryFn: listMembers, enabled: stepModalOpen,
@@ -164,10 +169,12 @@ export function SdlcDetailPage() {
 
   const steps = [...(sdlc.steps || [])].sort((a, b) => a.stepOrder - b.stepOrder);
   const isEnabled = sdlc.status === 'ENABLED';
-  const previous = editingStep ? steps.filter(row => row.stepOrder < editingStep.stepOrder) : steps;
-  const kindChoices = hasListeners ? kindOptions : kindOptions.filter(row => row.value !== 'active_listener');
-  const lockedKind = Boolean(editingStep?.listenerConfig || listenerDraft?.listenerBindings?.length || listenerDraft?.listenerConfig);
-  const flowHasBindings = steps.some(row => row.listenerConfig || row.listenerBindings?.length);
+  const bound = Boolean(listenerDraft?.listenerBindings?.length);
+  const showRemoval = hasListeners && stepTab === 'listener' && bound;
+  const removeLabel = lt('binding.remove');
+  const settingsLabel = lt('binding.settings');
+  const listenerLabel = lt('binding.tab');
+  const flowHasBindings = steps.some(row => row.listenerBindings?.length);
 
   const handleMoveStep = (index: number, direction: 'up' | 'down') => {
     accessCommand('READ_WRITE', t('commands.reorder'), () => {
@@ -182,16 +189,20 @@ export function SdlcDetailPage() {
     accessCommand('READ_WRITE', t('commands.addStep'), () => {
       setEditVersion(sdlc.version);
       setEditingStep(null);
+      setStepTab('settings');
+      setPolicyEdited(false);
       stepForm.resetFields();
       stepForm.setFieldsValue({ stepOrder: steps.length + 1, kind: 'analysis', required: true, humanApprovalRequired: false, approvers: ['creator'], askWhenUnclear: false });
       setStepModalOpen(true);
     });
   };
 
-  const openEditStep = (step: SdlcStep) => {
+  const openEditStep = (step: SdlcStep, listener?: ListenerTemplate) => {
     accessCommand('READ_WRITE', t('commands.editStep'), () => {
       setEditVersion(sdlc.version);
       setEditingStep(step);
+      setStepTab(listener ? 'listener' : 'settings');
+      setPolicyEdited(false);
       stepForm.resetFields();
       let policy;
       try { policy = JSON.parse(step.gatePolicyJson || '{}'); }
@@ -213,39 +224,43 @@ export function SdlcDetailPage() {
         required: step.required ?? true,
         timeoutSeconds: step.timeoutSeconds ?? undefined,
         retryBudget: step.retryBudget ?? undefined,
-        listenerEditor: {
-          ...(step.listenerConfig ? { listenerConfig: step.listenerConfig } : {}),
-          ...(step.listenerBindings?.length ? { listenerBindings: step.listenerBindings } : {}),
-          ...(step.code ? { code: step.code } : {}),
-        },
+        listenerEditor: step.listenerBindings?.length
+          ? { listenerBindings: step.listenerBindings }
+          : listener ? { listenerBindings: [attachTemplate(listener)] } : {},
       });
       setStepModalOpen(true);
     });
   };
 
   const handleStepSubmit = async () => {
-    const values = await stepForm.validateFields().catch(() => null);
+    const values = await stepForm.validateFields().catch(({ errorFields }) => {
+      setStepTab(errorFields?.[0]?.name?.[0] === 'listenerEditor' ? 'listener' : 'settings');
+      return null;
+    });
     if (!values) return;
     const { humanApprovalRequired, approvers = ['creator'], askWhenUnclear, listenerEditor, ...stepValues } = values;
-    if (flowHasBindings || listenerEditor?.listenerBindings?.length || listenerEditor?.listenerConfig) {
+    if (flowHasBindings || listenerEditor?.listenerBindings) {
       stepValues.expectedVersion = editVersion;
       stepValues.idempotencyKey = createUuidV4();
     }
     Object.assign(stepValues, listenerEditor);
-    const policy = JSON.parse(stepValues.gatePolicyJson || '{}');
-    if (humanApprovalRequired) policy.humanApprovalRequired = true;
-    else delete policy.humanApprovalRequired;
-    if (humanApprovalRequired && !(approvers.length === 1 && approvers[0] === 'creator')) {
-      policy.humanApprovers = {
-        includeCreator: approvers.includes('creator'),
-        userIds: approvers.filter((s: string) => s.startsWith('user:')).map((s: string) => Number(s.slice(5))),
-        identityTags: approvers.filter((s: string) => s.startsWith('tag:')).map((s: string) => s.slice(4)),
-      };
-    } else delete policy.humanApprovers;
-    if (askWhenUnclear) policy.askWhenUnclear = true;
-    else delete policy.askWhenUnclear;
-    delete policy.askWhenUnclearGuidance;
-    stepValues.gatePolicyJson = JSON.stringify(policy);
+    // Binding a listener must not reserialize the existing policy or discard fields outside this form.
+    if (!editingStep || policyEdited || !listenerEditor?.listenerBindings) {
+      const policy = JSON.parse(stepValues.gatePolicyJson || '{}');
+      if (humanApprovalRequired) policy.humanApprovalRequired = true;
+      else delete policy.humanApprovalRequired;
+      if (humanApprovalRequired && !(approvers.length === 1 && approvers[0] === 'creator')) {
+        policy.humanApprovers = {
+          includeCreator: approvers.includes('creator'),
+          userIds: approvers.filter((s: string) => s.startsWith('user:')).map((s: string) => Number(s.slice(5))),
+          identityTags: approvers.filter((s: string) => s.startsWith('tag:')).map((s: string) => s.slice(4)),
+        };
+      } else delete policy.humanApprovers;
+      if (askWhenUnclear) policy.askWhenUnclear = true;
+      else delete policy.askWhenUnclear;
+      delete policy.askWhenUnclearGuidance;
+      stepValues.gatePolicyJson = JSON.stringify(policy);
+    }
     accessCommand('READ_WRITE', editingStep ? t('commands.editStep') : t('commands.addStep'), () => {
       if (editingStep) {
         // 清空输入框时显式传 null，让后端将超时/重试恢复为未配置
@@ -568,91 +583,117 @@ export function SdlcDetailPage() {
       </SectionCard>
 
       <Modal
-        title={editingStep ? t('actions.editStep') : t('actions.addStep')}
+        title={<div className="aw-listener-step-title">
+          {editingStep ? t('actions.editStep') : t('actions.addStep')}
+          {hasListeners && stepName && <span>{stepName}</span>}
+        </div>}
+        className={hasListeners ? 'aw-listener-step-modal' : undefined}
         width={720}
         open={stepModalOpen}
         closable={{ 'aria-label': t('gallery.close') }}
         onOk={handleStepSubmit}
         onCancel={() => { setStepModalOpen(false); setEditingStep(null); }}
         confirmLoading={addStepMutation.isPending || updateStepMutation.isPending}
+        footer={(_, { OkBtn, CancelBtn }) => <div className="aw-listener-footer">
+          {showRemoval && (
+            <Button type="text" icon={<AwStrokeIcon name="trash" />}
+              onClick={() => stepForm.setFieldValue('listenerEditor', { listenerBindings: [] })}>
+              {removeLabel}
+            </Button>
+          )}
+          <span />
+          <CancelBtn /><OkBtn />
+        </div>}
         destroyOnClose
       >
-        <Form name="sdlc-step" form={stepForm} layout="vertical">
-          <div style={{ display: 'flex', gap: 16 }}>
-            <Form.Item name="name" label={t('fields.stepName')} rules={[{ required: true, message: t('validation.stepName') }]}
-              style={{ flex: 1, minWidth: 0 }}>
-              <Input placeholder={t('placeholder.stepName')} />
-            </Form.Item>
-            <Form.Item name="kind" label={t('fields.stepKind')} style={{ width: 220 }}>
-              <Select allowClear disabled={lockedKind} options={kindChoices.map(option => ({ ...option, label: t(option.key) }))} placeholder={t('placeholder.kind')} />
-            </Form.Item>
-          </div>
-          <Form.Item name="required" label={t('fields.isRequired')} valuePropName="checked">
-            <Switch />
-          </Form.Item>
-          <Form.Item name="humanApprovalRequired" label={t('approval.required')} valuePropName="checked"
-            extra={t('approval.description')}>
-            <Switch checkedChildren={t('approval.needed')} unCheckedChildren={t('approval.notNeeded')} />
-          </Form.Item>
-          <Form.Item label={t('humanInput.label')} extra={t('humanInput.description')}>
-            <Space>
-              <Form.Item name="askWhenUnclear" valuePropName="checked" noStyle>
-                <Switch aria-label={t('humanInput.label')} />
+        <Form name="sdlc-step" form={stepForm} layout="vertical" onValuesChange={changes => {
+          if (['gatePolicyJson', 'humanApprovalRequired', 'approvers', 'askWhenUnclear'].some(key => key in changes)) setPolicyEdited(true);
+        }}>
+          {hasListeners && <Tabs activeKey={stepTab} onChange={setStepTab} items={[
+            { key: 'settings', label: settingsLabel },
+            { key: 'listener', label: <span className={bound ? 'aw-listener-tab-bound' : undefined}>{listenerLabel}</span> },
+          ]} />}
+          <div hidden={hasListeners && stepTab !== 'settings'}>
+            <div style={{ display: 'flex', gap: 16 }}>
+              <Form.Item name="name" label={t('fields.stepName')} rules={[{ required: true, message: t('validation.stepName') }]}
+                style={{ flex: 1, minWidth: 0 }}>
+                <Input placeholder={t('placeholder.stepName')} />
               </Form.Item>
-              <Tooltip title={t('humanInput.description')}>
-                <span role="img" tabIndex={0} aria-label={t('humanInput.help')}
-                  style={{ display: 'inline-flex', alignItems: 'center', height: 22, color: 'var(--aw-text-3)', cursor: 'help' }}>
-                  <AwStrokeIcon name="help" size={14} />
-                </span>
-              </Tooltip>
-            </Space>
-          </Form.Item>
-          {humanApprovalRequired && <Form.Item name="approvers" label={t('approval.approvers')} rules={[{ required: true, message: t('approval.validation') }]}
-            extra={t('approval.approversDescription')}>
-            <Select mode="multiple" options={approverOptions} optionFilterProp="label" placeholder={t('approval.placeholder')} />
-          </Form.Item>}
-          <Form.Item name="instructionMd" label={t('fields.instruction')} rules={[{ required: !waiting, message: t('validation.instruction') }]}>
-            <Input.TextArea rows={8} placeholder={t('placeholder.instruction')} />
-          </Form.Item>
-          <div style={{ display: 'flex', gap: 16 }}>
-            <Form.Item name="checklistJson" label={<StepFieldHelp text={t('fields.checklistJson')} help={<ChecklistFieldHelp />} popover />}
-              style={{ flex: 1, minWidth: 0 }}>
-              <Input.TextArea rows={3} placeholder={t('help.examplePlaceholder', { example: checklistExample })} />
+              <Form.Item name="kind" label={t('fields.stepKind')} style={{ width: 220 }}>
+                <Select allowClear options={kindOptions.map(option => ({ ...option, label: t(option.key) }))} placeholder={t('placeholder.kind')} />
+              </Form.Item>
+            </div>
+            <Form.Item name="required" label={t('fields.isRequired')} valuePropName="checked">
+              <Switch />
             </Form.Item>
-            <Form.Item name="gatePolicyJson" label={<StepFieldHelp text={t('fields.policyJson')} help={<GatePolicyFieldHelp />} popover />}
-              style={{ flex: 1, minWidth: 0 }}
-              rules={[{ validator: (_, value) => {
-                try {
-                  const policy = JSON.parse(value || '{}');
-                  if (!policy || typeof policy !== 'object' || Array.isArray(policy)) throw new Error();
-                  return Promise.resolve();
-                } catch { return Promise.reject(new Error(t('validation.policyObject'))); }
-              } }]}>
-              <Input.TextArea rows={3} placeholder={t('help.examplePlaceholder', { example: policyExample })} />
+            <Form.Item name="humanApprovalRequired" label={t('approval.required')} valuePropName="checked"
+              extra={t('approval.description')}>
+              <Switch checkedChildren={t('approval.needed')} unCheckedChildren={t('approval.notNeeded')} />
             </Form.Item>
-          </div>
-          <div style={{ display: 'flex', gap: 32 }}>
-            <Form.Item name="timeoutSeconds" label={t('fields.timeout')}>
-              <InputNumber min={1} precision={0} />
+            <Form.Item label={t('humanInput.label')} extra={t('humanInput.description')}>
+              <Space>
+                <Form.Item name="askWhenUnclear" valuePropName="checked" noStyle>
+                  <Switch aria-label={t('humanInput.label')} />
+                </Form.Item>
+                <Tooltip title={t('humanInput.description')}>
+                  <span role="img" tabIndex={0} aria-label={t('humanInput.help')}
+                    style={{ display: 'inline-flex', alignItems: 'center', height: 22, color: 'var(--aw-text-3)', cursor: 'help' }}>
+                    <AwStrokeIcon name="help" size={14} />
+                  </span>
+                </Tooltip>
+              </Space>
             </Form.Item>
-            <Form.Item
-              name="retryBudget"
-              label={<StepFieldHelp text={t('fields.retry')} help={<RetryBudgetTooltipContent />} popover />}
-            >
-              <InputNumber min={0} precision={0} />
+            {humanApprovalRequired && <Form.Item name="approvers" label={t('approval.approvers')} rules={[{ required: true, message: t('approval.validation') }]}
+              extra={t('approval.approversDescription')}>
+              <Select mode="multiple" options={approverOptions} optionFilterProp="label" placeholder={t('approval.placeholder')} />
+            </Form.Item>}
+            <Form.Item name="instructionMd" label={t('fields.instruction')} rules={[{ required: true, message: t('validation.instruction') }]}>
+              <Input.TextArea rows={8} placeholder={t('placeholder.instruction')} />
             </Form.Item>
+            <div style={{ display: 'flex', gap: 16 }}>
+              <Form.Item name="checklistJson" label={<StepFieldHelp text={t('fields.checklistJson')} help={<ChecklistFieldHelp />} popover />}
+                style={{ flex: 1, minWidth: 0 }}>
+                <Input.TextArea rows={3} placeholder={t('help.examplePlaceholder', { example: checklistExample })} />
+              </Form.Item>
+              <Form.Item name="gatePolicyJson" label={<StepFieldHelp text={t('fields.policyJson')} help={<GatePolicyFieldHelp />} popover />}
+                style={{ flex: 1, minWidth: 0 }}
+                rules={[{ validator: (_, value) => {
+                  try {
+                    const policy = JSON.parse(value || '{}');
+                    if (!policy || typeof policy !== 'object' || Array.isArray(policy)) throw new Error();
+                    return Promise.resolve();
+                  } catch { return Promise.reject(new Error(t('validation.policyObject'))); }
+                } }]}>
+                <Input.TextArea rows={3} placeholder={t('help.examplePlaceholder', { example: policyExample })} />
+              </Form.Item>
+            </div>
+            <div style={{ display: 'flex', gap: 32 }}>
+              <Form.Item name="timeoutSeconds" label={t('fields.timeout')}>
+                <InputNumber min={1} precision={0} />
+              </Form.Item>
+              <Form.Item
+                name="retryBudget"
+                label={<StepFieldHelp text={t('fields.retry')} help={<RetryBudgetTooltipContent />} popover />}
+              >
+                <InputNumber min={0} precision={0} />
+              </Form.Item>
+            </div>
           </div>
           {hasListeners && (
-            <Form.Item name="listenerEditor" rules={[{ validator: async (_, draft) => {
-              const error = validateListeners({ ...draft, kind: stepForm.getFieldValue('kind'),
-                timeoutSeconds: stepForm.getFieldValue('timeoutSeconds') }, stepForm.getFieldValue('gatePolicyJson'), previous);
-              if (error) throw new Error(error);
-            } }]}>
-              <ListenerStepEditor previous={previous} wait={waiting} />
+            <Form.Item name="listenerEditor" hidden={stepTab !== 'listener'}
+              rules={[{ validator: async (_, draft) => {
+                const error = validateListeners(draft);
+                if (error) throw new Error(error);
+              } }]}>
+              <ListenerStepEditor />
             </Form.Item>
           )}
         </Form>
       </Modal>
+      {hasListeners && preferred && (
+        <BindStepDialog listenerRef={preferred} steps={steps} locked={isEnabled} onClose={() => setPreferred(undefined)}
+          onSelect={(step, listener) => { setPreferred(undefined); openEditStep(step, listener); }} />
+      )}
 
       <Drawer
         title={t('commands.aiAssist')}

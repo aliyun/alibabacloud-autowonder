@@ -262,6 +262,7 @@ public class InboundFrameRouter {
             case "HEARTBEAT":
                 log.info("inbound HEARTBEAT executorId={}", es.getExecutorId());
                 java.util.Set<Long> activeConversationTurnIds = activeConversationTurnIds(json);
+                restrictListenerScript(json,es.getTenantId());
                 java.util.List<String> protocolFeatures = protocolFeatures(json);
                 boolean inventoryProtocol = protocolFeatures != null
                         && protocolFeatures.contains("dispatch_inventory_v1");
@@ -726,6 +727,17 @@ public class InboundFrameRouter {
             }
         }
         return ids;
+    }
+
+    // Normalize once, before the legacy and dispatch-inventory heartbeat paths split.
+    static void restrictListenerScript(JSONObject heartbeat, long workspace) {
+        var features = heartbeat.getJSONArray("protocolFeatures");
+        String feature = com.aliyun.autowonder.listener.ListenerGateway.PROTOCOL;
+        if (features == null || !features.contains(feature)) return;
+        if (heartbeat.get("listenerScriptWorkspaceIds") instanceof java.util.List<?> ids
+                && ids.stream().anyMatch(id -> Long.toString(workspace).equals(String.valueOf(id)))) return;
+        features.removeIf(feature::equals);
+        heartbeat.put("protocolFeatures",features);
     }
 
     private java.util.List<String> protocolFeatures(JSONObject json) {

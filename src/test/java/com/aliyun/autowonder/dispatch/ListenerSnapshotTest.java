@@ -1,6 +1,5 @@
 package com.aliyun.autowonder.dispatch;
 
-import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.json.JSONObject;
 import com.aliyun.autowonder.sdlc.SdlcStepDO;
 import com.aliyun.autowonder.sdlc.SdlcStepDao;
@@ -23,27 +22,21 @@ class ListenerSnapshotTest {
         return step;
     }
 
-    @Test void waitCutsOffExecutionAndUsesTheFrozenPlanForBothRoutes() {
+    @Test void aBindingFreezesItsVersionWithoutSplittingTheWorkflow() {
         var dao=mock(SdlcStepDao.class);
         var build=step(10,"agent");
-        var wait=step(11,"active_listener");
-        var publish=step(12,"agent");
-        publish.setInstructionMd("frozen");
+        build.setGatePolicyJson("""
+                {"listenerBindings":[{"templateRef":{"templateKey":"build","templateVersion":3}}]}
+                """);
         when(dao.findById(10L)).thenReturn(build);
-        when(dao.listForExecution(1L,7L)).thenReturn(List.of(build,wait,publish));
-        // Dispatch resumes from the serialized snapshot, where the wire codec omits null fields.
-        var snapshot = new JSONObject(SdlcSnapshotBuilder.build(1,10L,dao));
-        var workflow = JSONObject.parseObject(snapshot.toJSONString());
-        assertEquals(1,workflow.getJSONArray("steps").size());
-        assertEquals("11",workflow.getJSONObject("listenerWait").getString("id"));
-        assertFalse(workflow.getJSONObject("outputContract").getBooleanValue("reviewerHandoffRequired"));
-        assertThrows(BizException.class,()->SdlcSnapshotBuilder.resume(workflow,11L));
-        publish.setInstructionMd("new");
-        var continued=new JSONObject(SdlcSnapshotBuilder.resume(workflow,12L));
-        assertEquals("frozen",continued.getJSONArray("steps").getJSONObject(0).getString("instruction"));
-        assertFalse(continued.containsKey("listenerWait"));
-        var returned=new JSONObject(SdlcSnapshotBuilder.resume(workflow,10L));
-        assertEquals(workflow.getJSONObject("listenerWait"),returned.getJSONObject("listenerWait"));
+        when(dao.listForExecution(1L,7L)).thenReturn(List.of(build,step(12,"agent")));
+        var flow=new JSONObject(SdlcSnapshotBuilder.build(1,10L,dao));
+        build.setGatePolicyJson("{}");
+        assertEquals("LISTENER_SCRIPT_V2",flow.getString("listenerProtocol"));
+        assertEquals(2,flow.getJSONArray("steps").size());
+        assertEquals(3,flow.getJSONArray("steps").getJSONObject(0).getJSONObject("gatePolicy")
+                .getJSONArray("listenerBindings").getJSONObject(0).getJSONObject("templateRef").getIntValue("templateVersion"));
+        assertTrue(flow.getJSONObject("outputContract").getBooleanValue("reviewerHandoffRequired"));
     }
 
     @Test void existingStepsKeepTheOriginalWorkflowShape() {

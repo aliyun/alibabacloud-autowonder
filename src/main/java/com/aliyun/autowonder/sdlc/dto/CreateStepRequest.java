@@ -1,7 +1,6 @@
 package com.aliyun.autowonder.sdlc.dto;
 
 import com.aliyun.autowonder.json.JSONArray;
-import com.aliyun.autowonder.json.JSONObject;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -15,7 +14,6 @@ public class CreateStepRequest {
     private String checklistJson;
     private String gatePolicyJson;
     private JSONArray listenerBindings;
-    private JSONObject listenerConfig;
     private Integer expectedVersion;
     private String idempotencyKey;
     private Boolean required;

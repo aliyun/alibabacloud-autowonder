@@ -101,6 +101,7 @@ export function SkillListPage() {
   const { t } = useTranslation('skill');
   const listenersAvailable = useListenerCapability();
   const [addingListener, setAddingListener] = useState(false);
+  const [listenerExample, setListenerExample] = useState(false);
   const listenerLabel = useTranslation('listener').t('type');
   const listenerOptions = listenersAvailable ? [{ value: 'LISTENER', label: listenerLabel }] : [];
   const filterTypeOptions = [
@@ -580,10 +581,15 @@ export function SkillListPage() {
     onSettled: () => setTestingSkillId(null),
   });
 
+  const createListener = (example = false) => runWithAccess('READ_WRITE', listenerLabel, () => {
+    setListenerExample(example);
+    setAddingListener(true);
+  }, 'SKILL');
+
   const openCreate = () => {
     runWithAccess('READ_WRITE', i18n.t('skill:create'), () => {
       if (listenerView && listenersAvailable) {
-        setAddingListener(true);
+        createListener();
         return;
       }
       setEditingSkill(null);
@@ -1012,7 +1018,8 @@ export function SkillListPage() {
           </div>
         )}
       />
-      {listenerView && listenersAvailable ? <ListenerLibrary /> : groupByCategory ? (
+      {!typeFilter && listenersAvailable && <ListenerLibrary overview onCreate={createListener} />}
+      {listenerView && listenersAvailable ? <ListenerLibrary onCreate={createListener} /> : groupByCategory ? (
         <Spin spinning={groupedSkillsLoading}>
           {renderGroupedView()}
         </Spin>
@@ -1055,7 +1062,7 @@ export function SkillListPage() {
       )}
       </div>
 
-      {addingListener && listenersAvailable && <ListenerEditor onClose={() => setAddingListener(false)}
+      {addingListener && listenersAvailable && <ListenerEditor example={listenerExample} onClose={() => setAddingListener(false)}
         onSaved={() => { setAddingListener(false); setTypeFilter('LISTENER'); setPage(1); }} />}
       <Modal
         closable={{ 'aria-label': t('close') }}
@@ -1224,7 +1231,7 @@ export function SkillListPage() {
 			<Select disabled={!!editingSkill} onChange={(value) => {
               if (value === 'LISTENER' && listenersAvailable) {
                 closeForm();
-                setAddingListener(true);
+                createListener();
                 return;
               }
               packageSelectionSeq.current += 1;

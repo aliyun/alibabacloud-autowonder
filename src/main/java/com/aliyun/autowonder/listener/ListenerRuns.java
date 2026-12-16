@@ -18,15 +18,17 @@ import static com.aliyun.autowonder.listener.ListenerService.*;
 @Component
 class ListenerRuns {
     final JdbcTemplate jdbc;
+    final ListenerEvents events;
     final TransactionTemplate tx;
     ListenerRuns(JdbcTemplate jdbc, PlatformTransactionManager manager) {
         this.jdbc=jdbc;
+        this.events=new ListenerEvents(jdbc);
         tx=new TransactionTemplate(manager);
     }
 
     static final class Run {
         String id, template, state, lease;
-        long workspace, workitem, version, dispatch, due, deadline, actionAt, leaseUntil;
+        long workspace, workitem, version, dispatch, due, actionAt, leaseUntil;
         int templateVersion, round;
         JSONObject data;
 
@@ -43,18 +45,23 @@ class ListenerRuns {
             due=row.getLong("due_at");
             lease=row.getString("lease_id");
             leaseUntil=row.getLong("lease_until");
-            deadline=row.getLong("deadline");
             actionAt=row.getLong("action_at");
             data=JSON.parseObject(row.getString("payload"));
         }
 
-        boolean active() { return "ACTIVE".equals(state) || "WAITING".equals(state); }
+        boolean active() { return "ACTIVE".equals(state); }
+        long nextTick(long finished) {
+            long start=data.getLongValue("registeredAt");
+            long period=definition().getIntValue("defaultIntervalSeconds")*1000L;
+            // Skip any elapsed slots, including those missed in the queue or during I/O.
+            return start+(Math.max(0,finished-start)/period+1)*period;
+        }
         JSONObject binding() { return data.getJSONObject("binding"); }
         JSONObject definition() { return data.getJSONObject("definition"); }
         String queryState(long now) {
             if (!active()) return "IDLE";
             if (leaseUntil>now) return "RUNNING";
-            if (due<=now || "NO_EXECUTOR".equals(data.get("lastError")) || "BUSY".equals(data.get("lastError"))) return "QUEUED";
+            if (due<=now) return "QUEUED";
             return "IDLE";
         }
         void clearLease() { lease=null; leaseUntil=0; }
@@ -62,17 +69,17 @@ class ListenerRuns {
         void invalidateLease() {
             if (lease!=null && !lease.startsWith("!")) lease="!"+lease;
         }
-        void stop(String why) {
+        void stop(String why,long at) {
             invalidateLease();
             state="STOPPED";
-            actionAt=0;
-            data.remove("pending");
+            data.remove("verifyCursor");
+            data.remove("verifyDue");
             data.put("reason",why);
+            data.put("stoppedAt",at);
         }
         JSONObject view() {
             var result = new JSONObject();
             result.put("listenerRunId",id);
-            result.put("bindingKey",binding().getString("bindingKey"));
             result.put("workitemId",workitem);
             result.put("templateKey",template);
             result.put("templateVersion",templateVersion);
@@ -80,17 +87,19 @@ class ListenerRuns {
             result.put("stateVersion",version);
             result.put("queryState",queryState(System.currentTimeMillis()));
             result.put("round",round);
-            boolean pending=data.containsKey("pending");
+            int count=data.getIntValue("pendingEventCount");
+            boolean pending=count>0;
             result.put("pendingAction",pending);
             result.put("handoffState",pending ? "PENDING" : data.containsKey("downstreamDispatchId") ? "CONFIRMED" : "NONE");
-            result.put("pendingEventCount",pending?data.getJSONArray("pending").size():0);
+            result.put("pendingEventCount",count);
             result.put("dispatchId",dispatch);
             result.put("availableActions", active() ? List.of("check_now","pause","stop")
                     : "PAUSED".equals(state) ? List.of("resume","stop") : List.of());
             if (active()) result.put("nextCheckAt",due);
-            if (deadline>0) result.put("deadline",deadline);
+            if (actionAt>0) result.put("nextActionAt",actionAt);
             for (String field: List.of("reason","lastError","lastActionId","downstreamDispatchId","lastSuccessAt",
-                    "target","sourceRef","registeredAt","receipt","commit","reviewBaseSha")) {
+                    "target","registeredAt","stepCompletedAt","receipt","stoppedAt","lastCheckAt","durationMs",
+                    "lastEventCount","actionError","actionReason","registrationResult","stepId")) {
                 if (data.containsKey(field)) result.put(field,data.get(field));
             }
             return result;
@@ -99,10 +108,9 @@ class ListenerRuns {
 
     void save(Run r) {
         int changed = jdbc.update("UPDATE listener_run SET state=?,state_version=state_version+1,dispatch_id=?,"
-                + "template_key=?,template_version=?,source_key=?,round_no=?,due_at=?,deadline=?,action_at=?,"
+                + "round_no=?,due_at=?,action_at=?,"
                 + "lease_id=?,lease_until=?,payload=? WHERE tenant_id=? AND id=? AND state_version=?",
-                r.state,r.dispatch,r.template,r.templateVersion,r.data.getJSONObject("sourceRef").getString("key"),r.round,
-                r.due,r.deadline,r.actionAt,r.lease,r.leaseUntil,r.data.toJSONString(),r.workspace,r.id,r.version);
+                r.state,r.dispatch,r.round,r.due,r.actionAt,r.lease,r.leaseUntil,r.data.toJSONString(),r.workspace,r.id,r.version);
         if (changed!=1) throw error("VERSION_CONFLICT","stateVersion");
         r.version++;
     }
@@ -114,7 +122,14 @@ class ListenerRuns {
         return rows.getFirst();
     }
 
-    JSONObject get(long workspace,String id) { return load(workspace,id,false).view(); }
+    JSONObject get(long workspace,String id) {
+        var run=load(workspace,id,false);
+        var result=run.view();
+        result.put("events",events.history(run));
+        if (run.data.containsKey("lastResult")) result.put("lastResult",run.data.get("lastResult"));
+        if (run.data.containsKey("control")) result.put("control",run.data.get("control"));
+        return result;
+    }
 
     void ensureQuota(long workspace,String key,int max) {
         jdbc.update("INSERT INTO listener_quota(tenant_id,template_key,latest,max_concurrency) VALUES(?,?,0,?) "
@@ -149,9 +164,12 @@ class ListenerRuns {
 
     JSONObject control(long workspace,long user,JSONObject args) {
         var r=load(workspace,key(args,"listenerRunId"),true);
-        if (r.version!=args.getLongValue("expectedVersion")) throw error("VERSION_CONFLICT","expectedVersion");
         String action=key(args,"action");
         long now=System.currentTimeMillis();
+        if ("stop".equals(action) && "STOPPED".equals(r.state)) {
+            return new JSONObject(Map.of("accepted",true,"stateVersion",r.version,"state",r.state));
+        }
+        if (r.version!=args.getLongValue("expectedVersion")) throw error("VERSION_CONFLICT","expectedVersion");
         require(!"STOPPED".equals(r.state),"state");
         require(args.get("reason") instanceof String reason && !reason.isBlank() && reason.length()<=500,"reason");
         switch (action) {
@@ -166,7 +184,7 @@ class ListenerRuns {
             }
             case "resume" -> {
                 require("PAUSED".equals(r.state),"state");
-                r.state=r.deadline>0 ? "WAITING":"ACTIVE";
+                r.state="ACTIVE";
                 r.due=now;
             }
             case "stop" -> {
@@ -183,7 +201,8 @@ class ListenerRuns {
                 require(expires.size()==1 && Long.parseLong(expires.getFirst())>now,"confirmationRef");
                 jdbc.update("DELETE FROM listener_request WHERE tenant_id=? AND user_id=? AND op='confirm_stop' AND idem=?",
                         workspace,user,ref);
-                r.stop("MANUAL");
+                r.stop("MANUAL",now);
+                events.cancel(r,"MANUAL",now);
             }
             default -> throw error("INVALID_ARGUMENT","action");
         }
@@ -206,9 +225,9 @@ class ListenerRuns {
             sql.append(" AND state=?");
             params.add(key(args,"state"));
         }
-        if (args.containsKey("sourceRef")) {
-            sql.append(" AND source_key=?");
-            params.add(key(args.getJSONObject("sourceRef"),"key"));
+        if (args.containsKey("templateKey")) {
+            sql.append(" AND template_key=?");
+            params.add(key(args,"templateKey"));
         }
         String prefix=filterHash(workspace,args);
         String cursor=args.getString("cursor");
@@ -229,7 +248,6 @@ class ListenerRuns {
         var views=rows.stream().map(Run::view)
                 .filter(v->!args.containsKey("queryState") || Objects.equals(v.get("queryState"),args.get("queryState")))
                 .filter(v->!args.containsKey("handoffState") || Objects.equals(v.get("handoffState"),args.get("handoffState")))
-                .filter(v->!args.containsKey("sourceRef") || Objects.equals(v.get("sourceRef"),args.get("sourceRef")))
                 .filter(v->!args.containsKey("pendingAction") || Objects.equals(v.get("pendingAction"),args.get("pendingAction")))
                 .toList();
         result.put("items",views);
@@ -240,10 +258,12 @@ class ListenerRuns {
         var rows=jdbc.query("SELECT * FROM listener_run WHERE tenant_id=? AND workitem_id=? ORDER BY id",
                 (rs,n)->new Run(rs).view(),workspace,workitem);
         var issues=new JSONArray();
-        jdbc.query("SELECT dispatch_id,issues_json FROM listener_registration WHERE tenant_id=? AND workitem_id=? "
+        jdbc.query("SELECT dispatch_id,issues_json,status,step_id FROM listener_registration WHERE tenant_id=? AND workitem_id=? "
                 + "ORDER BY dispatch_id DESC LIMIT 20",rs->{
             if (rs.getString(2)!=null) issues.addAll(JSON.parseArray(rs.getString(2)));
-            else issues.add(Map.of("dispatchId",rs.getLong(1),"code","REGISTRATION_PENDING"));
+            else if ("PENDING".equals(rs.getString(3))) {
+                issues.add(Map.of("dispatchId",rs.getLong(1),"stepId",rs.getLong(4),"code","REGISTRATION_PENDING"));
+            }
         },workspace,workitem);
         return new JSONObject(Map.of("listenerRunRefs",rows,"registrationIssues",issues));
     }

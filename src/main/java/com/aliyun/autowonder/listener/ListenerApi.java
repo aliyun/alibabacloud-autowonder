@@ -41,14 +41,15 @@ public final class ListenerApi {
 
     public static JSONObject invoke(ListenerService service, long workspace, long actor, String operation, JSONObject args) {
         var allowed = switch (operation) {
-            case "list_listener_sources" -> Set.of("kind", "limit", "cursor");
-            case "list_listener_templates" -> Set.of("mode", "limit", "cursor");
-            case "get_listener_template" -> Set.of("templateKey", "templateVersion");
-            case "register_listener_template" -> Set.of("templateKey", "expectedVersion", "idempotencyKey", "definition");
-            case "preview_listener" -> Set.of("definition", "templateKey", "templateRef", "mode",
-                    "parameters", "sample", "registeredAt", "binding");
+            case "list_listener_context" -> Set.of();
+            case "list_listener_templates" -> Set.of("limit","cursor");
+            case "get_listener_template" -> Set.of("templateKey","templateVersion");
+            case "register_listener_template" -> Set.of("templateKey","expectedVersion","idempotencyKey","definition","trialId");
+            case "deploy_listener_template" -> Set.of("templateKey","templateVersion","idempotencyKey");
+            case "preview_listener" -> Set.of("definition","templateKey","templateRef","parameters");
+            case "preview_listener_binding" -> Set.of("binding");
             case "list_listener_runs" -> Set.of("scope", "workitemId", "state", "queryState", "handoffState",
-                    "sourceRef", "pendingAction", "limit", "cursor");
+                    "templateKey", "pendingAction", "limit", "cursor");
             case "get_listener_run" -> Set.of("listenerRunId");
             case "control_listener_run" -> Set.of("listenerRunId", "action", "expectedVersion",
                     "reason", "idempotencyKey", "confirmationRef");

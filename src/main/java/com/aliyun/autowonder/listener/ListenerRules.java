@@ -1,8 +1,9 @@
 package com.aliyun.autowonder.listener;
 
-import com.aliyun.autowonder.json.JSONArray;
 import com.aliyun.autowonder.json.JSONObject;
-import com.fasterxml.jackson.core.JsonPointer;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 
 import java.util.*;
 
@@ -31,144 +32,134 @@ final class ListenerRules {
         return seconds;
     }
 
-    static void definition(JSONObject def, JSONObject source) {
-        require(def != null && def.get("name") instanceof String s && !s.isBlank() && s.length() <= 128, "name");
-        require(Set.of("name", "description", "mode", "sourceRef", "parameterSchema", "fieldMap", "events",
-                "defaultIntervalSeconds","maxConcurrency","startBoundary","trackRevision").containsAll(def.keySet()), "definition");
-        require(Set.of("continuous", "wait").contains(key(def,"mode")), "mode");
-        if (source.containsKey("modes")) require(source.getJSONArray("modes").contains(def.get("mode")), "mode");
-        interval(def, "defaultIntervalSeconds");
-        def.putIfAbsent("maxConcurrency", 10);
-        number(def, "maxConcurrency", 1, 10000);
-        var schema = def.getJSONObject("parameterSchema");
-        var original = source.getJSONObject("parameterSchema");
-        require(schema != null && original != null && "object".equals(schema.get("type")), "parameterSchema");
-        JSONObject fields = schema.getJSONObject("properties");
-        var allowed = original.getJSONObject("properties");
-        require(fields != null && !fields.isEmpty() && allowed != null && allowed.keySet().containsAll(fields.keySet()), "properties");
-        for (String f : fields.keySet()) {
-            require(f.matches("[a-zA-Z][a-zA-Z0-9_]{0,63}"), "parameterName");
-            String type = key(fields.getJSONObject(f), "type");
-            require(Set.of("integer","string","boolean","number").contains(type)
-                    && type.equals(allowed.getJSONObject(f).get("type")), "parameterType");
-        }
-        var required = schema.getJSONArray("required");
-        require(required != null && fields.keySet().containsAll(required)
-                && (!original.containsKey("required") || required.containsAll(original.getJSONArray("required"))), "required");
-        JSONObject map = def.getJSONObject("fieldMap");
-        require(map != null && map.containsKey("state"), "fieldMap");
-        for (Object path : map.values()) {
-            require(path instanceof String s && s.startsWith("/") && s.length() <= 256, "fieldMap");
-            JsonPointer.compile(path.toString());
-        }
-        var rules = def.getJSONArray("events");
-        require(rules != null && !rules.isEmpty() && rules.size() <= 32, "events");
-        Set<String> keys = new HashSet<>();
-        Set<List<String>> predicates = new HashSet<>();
-        for (int i = 0; i < rules.size(); i++) {
-            var event = rules.getJSONObject(i);
-            var when = event.getJSONObject("when");
-            require(keys.add(key(event, "key")) && when != null && "eq".equals(when.get("op"))
-                    && when.get("value") instanceof String s && !s.isBlank(), "events.when");
-            if ("item.state".equals(when.get("field"))) {
-                require("continuous".equals(def.get("mode")) && map.containsKey("items"), "events.when");
-            } else require("state".equals(when.get("field")), "events.when");
-            require(predicates.add(List.of(when.getString("field"), when.getString("value"))), "duplicatePredicate");
-        }
-        if (map.containsKey("items")) {
-            require(map.containsKey("id") && map.containsKey("itemState"), "fieldMap");
-            require("snapshot".equals(def.get("startBoundary")) || ("registration".equals(def.get("startBoundary"))
-                    && map.containsKey("changedAt") && !Boolean.FALSE.equals(source.get("supportsRegistration"))), "startBoundary");
-            if (Boolean.TRUE.equals(def.get("trackRevision")))
-                require(map.containsKey("revision") && !Boolean.FALSE.equals(source.get("supportsRevision")), "revision");
-        }
+    static final List<String> CONTEXT = List.of("workitemId","workitemCreatedAt","stepCompletedAt","since","lastSuccessAt");
+
+    private static String label(JSONObject obj, String field) {
+        require(obj.get(field) instanceof String name && !name.isBlank() && name.length() <= 128, field);
+        return obj.getString(field).trim();
     }
 
-    static void parameters(JSONObject def, JSONObject values) {
-        JSONObject schema = def.getJSONObject("parameterSchema");
-        JSONObject fields = schema.getJSONObject("properties");
-        require(values != null && fields.keySet().containsAll(values.keySet())
-                && values.keySet().containsAll(schema.getJSONArray("required")), "parameters");
-        values.forEach((name, value) -> {
-            boolean valid = switch (fields.getJSONObject(name).getString("type")) {
-                case "integer" -> value instanceof Long || value instanceof Integer;
-                case "number" -> value instanceof Number;
-                case "boolean" -> value instanceof Boolean;
-                default -> value instanceof String text && !text.isBlank() && text.length() <= 512
-                        && text.chars().noneMatch(Character::isISOControl) && !text.contains("://");
-            };
-            require(valid, "parameters");
-        });
+    static String identifier(JSONObject obj, String field) {
+        String name = key(obj,field);
+        require(name.matches("[a-zA-Z_][a-zA-Z_0-9]{0,63}")
+                && !Set.of("__proto__","constructor","prototype").contains(name),field);
+        return name;
     }
 
-    static Map<String,JSONObject> declarations(JSONObject gate) {
-        Map<String, JSONObject> byKey = new HashMap<>();
-        Set<String> kinds = new HashSet<>();
-        JSONArray items = gate.getJSONArray("evidenceDeclarations");
-        if (items == null) return byKey;
-        for (int i=0; i<items.size(); i++) {
-            var decl = items.getJSONObject(i);
-            require(byKey.put(key(decl,"key"), decl) == null && kinds.add(key(decl,"kind")), "evidenceDeclarations");
-            require(Set.of("one","many").contains(key(decl,"cardinality")), "cardinality");
-            require(decl.get("requiredFields") instanceof List<?> fields && !fields.isEmpty(), "requiredFields");
-            if (decl.containsKey("when")) require(decl.get("when") instanceof JSONObject when
-                    && !when.isEmpty() && when.values().stream().allMatch(v -> v instanceof Boolean || v instanceof String), "when");
-        }
-        return byKey;
+    private static void fields(JSONObject obj, String... keys) {
+        require(obj != null && Set.of(keys).containsAll(obj.keySet()),"definition");
+        if (obj.containsKey("description"))
+            require(obj.get("description") instanceof String s && s.length()<=2048,"description");
     }
 
-    static void binding(JSONObject binding, JSONObject def, JSONObject decl, boolean wait) {
-        var allowed = wait ? Set.of("templateRef","target","parameterBindings","pollIntervalSeconds","onEvent","onTimeout")
-                : Set.of("templateRef","bindingKey","targets","parameterBindings","pollIntervalSeconds","onEvent");
-        require(allowed.containsAll(binding.keySet()), "binding");
-        require((wait ? "wait" : "continuous").equals(def.get("mode")), "mode");
-        if (binding.containsKey("pollIntervalSeconds")) interval(binding,"pollIntervalSeconds");
-        var sources = binding.getJSONObject("parameterBindings");
-        var schema = def.getJSONObject("parameterSchema");
-        require(sources != null && sources.keySet().containsAll(schema.getJSONArray("required"))
-                && schema.getJSONObject("properties").keySet().containsAll(sources.keySet()), "parameterBindings");
-        for (String field : sources.keySet()) {
-            String path = key(sources.getJSONObject(field), "field");
-            if (decl != null) require(decl.getJSONArray("requiredFields").contains(path)
-                    || (decl.containsKey("optionalFields") && decl.getJSONArray("optionalFields").contains(path)), "field");
-        }
-        if (!wait) {
-            var targets = binding.getJSONObject("targets");
-            require(decl != null && "evidence".equals(targets.get("from"))
-                    && targets.get("keyFields") instanceof List<?> ids && !ids.isEmpty()
-                    && decl.getJSONArray("requiredFields").containsAll(ids)
-                    && (!"many".equals(decl.get("cardinality")) || Boolean.TRUE.equals(targets.get("each"))), "targets");
-        } else {
-            var target=binding.getJSONObject("target");
-            require("previous_evidence".equals(target.get("from")), "target");
-            key(target,"key");
-            require("request_human_review".equals(binding.getJSONObject("onTimeout").get("action")), "onTimeout");
-        }
-        routes(binding,def,wait);
-    }
-
-    static void routes(JSONObject binding, JSONObject def, boolean wait) {
-        JSONObject routes = binding.getJSONObject("onEvent");
+    static void definition(JSONObject def) {
+        fields(def,"name","description","objectName","properties","context","script","events","defaultIntervalSeconds","maxConcurrency");
+        label(def,"name");
+        if (def.containsKey("objectName")) require(def.get("objectName") instanceof String s && s.length()<=128,"objectName");
+        interval(def,"defaultIntervalSeconds");
+        number(def,"maxConcurrency",1,Integer.MAX_VALUE);
+        require(def.get("script") instanceof String s && !s.isBlank()
+                && s.getBytes(StandardCharsets.UTF_8).length <= 32768,"script");
+        require(def.get("context") instanceof List<?> && def.get("events") instanceof List<?>
+                && def.get("properties") instanceof List<?>,"definition");
+        Set<String> names = new HashSet<>(), keys = new HashSet<>();
         var events = def.getJSONArray("events");
-        require(routes != null && routes.size()==events.size(), "onEvent");
-        boolean terminal = false;
-        for (int i=0; i<events.size(); i++) {
+        require(!events.isEmpty() && events.size() <= 100,"events");
+        for (int i=0;i<events.size();i++) {
             var event = events.getJSONObject(i);
+            fields(event,"key","name","description","stop");
+            require(keys.add(identifier(event,"key")) && names.add(label(event,"name"))
+                    && event.get("stop") instanceof Boolean,"events");
+        }
+        Set<String> params = new HashSet<>();
+        for (var item : def.getJSONArray("context")) {
+            require(item instanceof String name && CONTEXT.contains(name) && params.add(name),"context");
+        }
+        var props = def.getJSONArray("properties");
+        boolean hasKey = false;
+        for (int i=0;i<props.size();i++) {
+            var p = props.getJSONObject(i);
+            fields(p,"name","description","type","primaryKey","required");
+            require(params.add(identifier(p,"name")),"properties.name");
+            require(Set.of("string","integer","number","boolean").contains(key(p,"type")),"properties.type");
+            require(p.get("primaryKey") instanceof Boolean && p.get("required") instanceof Boolean,"properties");
+            if (p.getBooleanValue("primaryKey")) {
+                require(p.getBooleanValue("required"),"properties.required");
+                hasKey = true;
+            }
+        }
+        require(props.isEmpty() || hasKey,"properties.primaryKey");
+        require(def.toJSONString().getBytes(StandardCharsets.UTF_8).length <= 65536,"definition");
+    }
+
+    static Map<String,String> keyTypes(JSONObject def) {
+        var result = new TreeMap<String,String>();
+        for (var p : def.getJSONArray("properties").toJavaList(JSONObject.class)) {
+            if (p.getBooleanValue("primaryKey")) result.put(p.getString("name"),p.getString("type"));
+        }
+        return result;
+    }
+
+    static JSONObject context(long item,long created,long completed,long registered,long success) {
+        return new JSONObject(Map.of("workitemId",Long.toString(item),"workitemCreatedAt",iso(created),
+                "stepCompletedAt",iso(completed),"since",iso(registered),"lastSuccessAt",iso(success>0?success:registered)));
+    }
+
+    private static String iso(long ms) { return Instant.ofEpochMilli(ms).toString(); }
+
+    static JSONObject target(JSONObject def,JSONObject data) {
+        var result = new JSONObject();
+        for (var p : def.getJSONArray("properties").toJavaList(JSONObject.class)) {
+            String name = p.getString("name");
+            Object value = data.get(name);
+            if (value==null && !p.getBooleanValue("required")) continue;
+            switch (p.getString("type")) {
+                case "string" -> require(value instanceof String s && s.length()<=4096
+                        && (!p.getBooleanValue("required") || !s.isBlank()),name);
+                case "boolean" -> require(value instanceof Boolean,name);
+                case "number","integer" -> {
+                    require(value instanceof Number && Double.isFinite(((Number)value).doubleValue()),name);
+                    var n = new BigDecimal(value.toString()).stripTrailingZeros();
+                    require(n.abs().compareTo(BigDecimal.valueOf(9007199254740991L))<=0,name);
+                    if ("integer".equals(p.get("type"))) {
+                        require(n.scale()<=0,name);
+                        value = n.longValueExact();
+                    } else value = n;
+                }
+                default -> throw error("INVALID_ARGUMENT",name);
+            }
+            result.put(name,value);
+        }
+        return result;
+    }
+
+    static JSONObject inputs(JSONObject def, JSONObject target, JSONObject system) {
+        var result = target(def,target);
+        for (String name : def.getJSONArray("context").toJavaList(String.class)) {
+            require(system.get(name) instanceof String s && !s.isBlank(),name);
+            if (!name.equals("workitemId")) Instant.parse(system.getString(name));
+            result.put(name,system.get(name));
+        }
+        return result;
+    }
+
+    static void binding(JSONObject binding, JSONObject def) {
+        fields(binding,"templateRef","onEvent");
+        fields(binding.getJSONObject("templateRef"),"templateKey","templateVersion");
+        var routes = binding.getJSONObject("onEvent");
+        var events = def.getJSONArray("events");
+        require(routes!=null && routes.size()==events.size(),"onEvent");
+        for (var event : events.toJavaList(JSONObject.class)) {
             var route = routes.getJSONObject(event.getString("key"));
             String action = key(route,"action");
-            require((wait ? Set.of("continue","return") : Set.of("stop_target","comment","notify","handoff")).contains(action), "action");
-            if ("stop_target".equals(action)) {
-                require("state".equals(event.getJSONObject("when").get("field")), "stop_target");
-                terminal = true;
-            }
-            if ("return".equals(action)) key(route,"stepCode");
             if ("handoff".equals(action)) {
-                key(route,"agentRef");
-                key(route,"sdlcRef");
-                require(!route.containsKey("busyPolicy") || "coalesce".equals(route.get("busyPolicy")), "busyPolicy");
-                require(!route.containsKey("instruction") || route.getString("instruction").length() <= 1024,"instruction");
+                fields(route,"action","agentRef","sdlcRef");
+                require(key(route,"agentRef").matches("[1-9][0-9]*") && key(route,"sdlcRef").matches("[1-9][0-9]*"),"handoff");
+            } else {
+                fields(route,"action");
+                require(Set.of("notify","comment","record","complete").contains(action),"action");
+                require(!"complete".equals(action) || event.getBooleanValue("stop"),"events.stop");
             }
         }
-        require(wait || terminal,"stop_target");
     }
 }

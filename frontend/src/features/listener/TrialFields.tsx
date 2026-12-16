@@ -1,126 +1,135 @@
 import { useState } from 'react';
-import { Alert, Button, Input, Radio, Select, Typography } from 'antd';
-import type { UseMutationResult } from '@tanstack/react-query';
+import { Alert, Button, Input, Segmented, Select } from 'antd';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { formatDateTime } from '@/shared/i18n/format';
+import { useAccessCommand } from '@/shared/auth/useAccessCommand';
+import { formatDateTime, formatNumber } from '@/shared/i18n/format';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
-import type { ListenerDefinition, ListenerSource, Preview, previewListener } from './api';
+import { previewListener } from './api';
+import type { ListenerDefinition, Preview, PreviewRequest } from './api';
+import { trialParameters } from './definition';
+import { EventLabels, ScriptGuide, testContext } from './ScriptFields';
 
-type Request = Parameters<typeof previewListener>[0];
 interface Props {
-  templateKey: string;
   definition: ListenerDefinition;
-  source?: ListenerSource;
-  preview: UseMutationResult<Preview, Error, Request>;
-  requestPreview: (request?: Request) => void;
-  saving: boolean;
+  templateKey: string;
+  values: Record<string, string>;
+  disabled: boolean;
+  onChange: (values: Record<string, string>) => void;
+  onTrial: (trialId?: string) => void;
 }
 
-function example(definition: ListenerDefinition, registeredAt: string) {
-  if (definition.mode === 'wait') return { state: definition.events[0].when.value };
-  const item = definition.events.find(event => event.when.field === 'item.state')?.when.value;
-  const states = [item, 'resolved', 'draft', item, item];
-  return {
-    state: 'open', items: states.map((state, index) => ({
-      id: String(10 + index), state, revision: '1',
-      changedAt: new Date(Date.parse(registeredAt) + (index * 2 - 1) * 60_000).toISOString(),
-    })),
-  };
+function validResult(definition: ListenerDefinition, result: Preview) {
+  const keys = new Set(definition.events.map(e => e.key));
+  return result.complete && !result.errorCode && Boolean(result.trialId) && Array.isArray(result.events) &&
+    result.events.every(event => keys.has(event?.type) && typeof event.id === 'string' && event.id.trim() &&
+      (event.summary == null || typeof event.summary === 'string'));
 }
 
-export function TrialFields({ templateKey, definition, source, preview, requestPreview, saving }: Props) {
+export function TrialFields({ definition: def, templateKey, values, disabled, onChange, onTrial }: Props) {
   const { t } = useTranslation('listener');
-  const [mode, setMode] = useState<Request['mode']>('sample');
-  const [registeredAt, setRegisteredAt] = useState(() => new Date(Date.now() - 900_000).toISOString());
-  const [sample, setSample] = useState(() => JSON.stringify(source?.sample ?? example(definition, registeredAt), null, 2));
-  const [values, setValues] = useState<Record<string, string>>({});
+  const access = useAccessCommand();
+  const [started] = useState(() => Date.now() - 1800_000);
+  const [later, setLater] = useState(false);
   const [error, setError] = useState('');
-  const pending = preview.isPending || saving;
-  const sampleMode = mode === 'sample';
-  const reset = () => { setError(''); requestPreview(); };
+  const [request, setRequest] = useState<PreviewRequest>();
+  const trial = useMutation({ mutationFn: previewListener });
+  const context: Record<string, string> = testContext(started, later);
+  const canCompare = def.context.includes('lastSuccessAt');
+  const shownContext = Object.fromEntries(def.context.map(key => [key, context[key]]));
+  const result = request && request === trial.variables ? trial.data : undefined;
+
+  // Reset the mutation observer so in-flight results for previous inputs cannot authorize publication.
+  function invalidate() {
+    onTrial(undefined);
+    setError('');
+    setRequest(undefined);
+    trial.reset();
+  }
 
   function run() {
-    reset();
-    const parameters: Record<string, unknown> = Object.create(null);
-    for (const [name, field] of Object.entries(definition.parameterSchema.properties)) {
-      const raw = values[name]?.trim();
-      if (!raw && !definition.parameterSchema.required?.includes(name)) continue;
-      const numeric = field.type === 'integer' || field.type === 'number';
-      if (!raw || (numeric && !Number.isFinite(Number(raw))) ||
-        (field.type === 'integer' && !Number.isSafeInteger(Number(raw))) ||
-        (field.type === 'boolean' && !['true', 'false'].includes(raw))) {
-        return setError(t('trial.invalidParameter', { name }));
-      }
-      parameters[name] = numeric ? Number(raw) : field.type === 'boolean' ? raw === 'true' : raw;
+    invalidate();
+    try {
+      const parameters = trialParameters(def, values, context);
+      const next = { templateKey, definition: def, parameters };
+      setRequest(next);
+      trial.mutate(next, { onSuccess: data => {
+        if (validResult(def, data)) onTrial(data.trialId);
+      } });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('trial.invalid'));
     }
-    const args: Request = { templateKey, definition, parameters, mode };
-    if (sampleMode) {
-      try {
-        const parsed = JSON.parse(sample);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
-        args.sample = parsed;
-        args.registeredAt = new Date(registeredAt).toISOString();
-      } catch {
-        return setError(t('trial.invalidSample'));
-      }
-    }
-    requestPreview(args);
   }
 
-  const inputs = Object.entries(definition.parameterSchema.properties).map(([name, field]) =>
-    <label key={name}>{name}<Input aria-label={name} value={values[name] ?? ''} disabled={pending}
-      placeholder={field.description || field.type} onChange={e => {
-        setValues({ ...values, [name]: e.target.value }); reset();
-      }} /></label>);
-  const choices = [
-    { value: 'sample', label: t('trial.sample') },
-    { value: 'live_readonly', label: t('trial.live') },
-  ];
-  const samples = [{ value: 'default', label: t('trial.example') }, { value: 'timeout', label: t('trial.timeout') }];
-  if (definition.mode === 'wait') samples.push(...definition.events.map(row => ({ value: row.key, label: row.name })));
-  function selectSample(key: string) {
-    const state = definition.events.find(row => row.key === key)?.when.value;
-    const parsed = key === 'timeout' ? { errorCode: 'TIMEOUT' } : state ? { state } : source?.sample ??
-      example(definition, Number.isFinite(Date.parse(registeredAt)) ? registeredAt : new Date().toISOString());
-    setSample(JSON.stringify(parsed, null, 2));
-    reset();
-  }
-  const result = preview.data;
-  const exclusions = result?.excluded?.map((row, index) => {
-    const reason = row.reason === 'HISTORY' ? t('trial.history') : row.reason === 'PROCESSED' ? t('trial.processed')
-      : row.state === 'resolved' ? t('trial.resolved') : row.state === 'draft' ? t('trial.draft') :
-        row.reason === 'FILTERED' ? t('trial.filtered') : row.reason;
-    return <li key={index}>{t('trial.excluded', { id: row.id, reason })}</li>;
+  const contextFields = Object.entries(shownContext).map(([key, value]) => (
+    <div key={key}><code>{key}</code><div>{value}</div></div>
+  ));
+  const fields = def.properties.map(property => {
+    const { name, type, required } = property;
+    const value = Object.hasOwn(values, name) ? values[name] : '';
+    const change = (next: string) => { invalidate(); onChange({ ...values, [name]: next }); };
+    const input = type === 'boolean' ?
+      <Select aria-label={name} aria-required={required} disabled={disabled} allowClear={!required} value={value || undefined}
+        options={['true', 'false'].map(item => ({ value: item, label: item }))} onChange={next => change(next ?? '')} /> :
+      <Input aria-label={name} required={required} value={value} disabled={disabled} placeholder={t('trial.input')}
+        inputMode={type === 'string' ? 'text' : 'decimal'} onChange={e => change(e.target.value)} />;
+    return <div key={name} className="aw-listener-field">
+      <span>{name}</span>
+      {input}
+      {property.description && <small>{property.description}</small>}
+    </div>;
   });
-  const events = result?.events?.map((event, index) => {
-    const name = definition.events.find(row => row.key === event.key)?.name ?? event.key;
-    const summary = [name, event.id, event.summary].filter(Boolean).join(' · ');
-    return <li key={index}>{summary}</li>;
-  });
-  return <div className="aw-listener-stack">
-    <Radio.Group options={choices} value={mode} disabled={pending} onChange={e => { setMode(e.target.value); reset(); }} />
-    <Typography.Text type="secondary">{t('trial.help')}</Typography.Text>
-    <div className="aw-listener-grid">{inputs}</div>
-    {sampleMode && <>
-      <div className="aw-listener-row">
-        <Select<string> aria-label={t('trial.example')} value={undefined} placeholder={t('trial.example')} disabled={pending}
-          options={samples} onChange={selectSample} />
-        <label>{t('trial.registeredAt')}
-          <Input value={registeredAt} disabled={pending} onChange={e => { setRegisteredAt(e.target.value); reset(); }} />
-        </label>
+  const failure = result && !validResult(def, result)
+    ? (result.errorCode ? t('trial.failed', { code: result.errorCode }) : t('trial.invalid'))
+    : trial.error?.message || error;
+  let input: PreviewRequest['parameters'] = shownContext;
+  try { input = trialParameters(def, values, context); } catch { /* Keep the context visible before entering required values. */ }
+  return <>
+    <div className="aw-listener-between">
+      <strong>{t('trial.title', { name: def.objectName || t('binding.target') })}</strong>
+      <ScriptGuide definition={def} input={JSON.stringify(input, null, 2)} />
+    </div>
+    {contextFields.length > 0 && <div className="aw-listener-note aw-listener-stack">
+      <div className="aw-listener-between">
+        <strong>{t('trial.context')}</strong>
+        {canCompare && <Segmented disabled={disabled} options={[
+          { value: 0, label: t('trial.first') }, { value: 1, label: t('trial.later') },
+        ]} value={Number(later)} onChange={value => { invalidate(); setLater(Boolean(value)); }} />}
       </div>
-      <label>{t('trial.sampleJson')}
-        <Input.TextArea rows={6} value={sample} disabled={pending} onChange={e => { setSample(e.target.value); reset(); }} />
-      </label>
-    </>}
-    <Button icon={<AwStrokeIcon name="play" />} onClick={run} disabled={saving} loading={preview.isPending}>{t('trial.run')}</Button>
-    {(error || preview.error) && <Alert type="error" message={error || preview.error?.message} />}
-    {result && (result.complete ? (
-      <Alert type="success" message={t('trial.complete', { total: result.events?.length ?? 0 })}
-        description={<>
-          {result.observedAt && <div>{formatDateTime(result.observedAt)}</div>}
-          <ul>{events}{exclusions}</ul>
-        </>} />
-    ) : <Alert type="warning" message={t('trial.failed', { code: result.errorCode ?? t('loadError') })} />)}
+      <div className="aw-listener-grid">{contextFields}</div>
+    </div>}
+    {!!fields.length && <div className="aw-listener-grid">{fields}</div>}
+    {!fields.length && !contextFields.length && <small>{t('trial.noInput')}</small>}
+    <div className="aw-listener-note">{t('trial.help')}</div>
+    <div><Button type="primary" icon={<AwStrokeIcon name="play" />} disabled={disabled} loading={trial.isPending}
+      onClick={() => access('READ_WRITE', t('trial.run'), run, 'SKILL')}>{t('trial.run')}</Button></div>
+    {failure && <Alert type="error" message={failure} />}
+    {request && result && !failure && <TrialReport result={result} request={request} />}
+  </>;
+}
+
+function TrialReport({ result, request }: { result: Preview; request: PreviewRequest }) {
+  const { t } = useTranslation('listener');
+  const { events } = request.definition;
+  return <div className="aw-listener-divider aw-listener-stack" role="status">
+    <div className="aw-listener-between">
+      <strong className="aw-listener-success">
+        <AwStrokeIcon name="check-c" />{t('trial.complete', { total: result.events.length })}
+      </strong>
+      {result.observedAt && <small>{formatDateTime(result.observedAt)}</small>}
+      {result.durationMs != null && <small>{t('trial.duration', { duration: formatNumber(result.durationMs) })}</small>}
+    </div>
+    {result.events.length ? <table className="aw-listener-results">
+      <thead><tr><th>{t('trial.event')}</th><th>{t('trial.id')}</th><th>{t('trial.summary')}</th></tr></thead>
+      <tbody>{result.events.map((entry, index) => <tr key={index}>
+        <td>{events.find(item => item.key === entry.type)?.name}</td><td>{entry.id}</td><td>{entry.summary}</td>
+      </tr>)}</tbody>
+    </table> : <span>{t('trial.noChanges')}</span>}
+    <EventLabels events={events} />
+    <details>
+      <summary>{t('trial.details')}</summary>
+      <pre>{JSON.stringify(request.parameters, null, 2)}</pre>
+      <pre>{JSON.stringify({ events: result.events }, null, 2)}</pre>
+    </details>
   </div>;
 }

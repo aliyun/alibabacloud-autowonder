@@ -1,264 +1,222 @@
 import { useState } from 'react';
-import { Alert, Button, Collapse, Form, Input, InputNumber, Popover, Select, Typography } from 'antd';
+import { Alert, Button, Dropdown, Modal, Popover, Select, Spin } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import { useAuthStore } from '@/shared/auth/store';
 import { listAllAgents } from '../agent/api';
 import { listAllSdlcTemplatesFlat } from '../sdlc/api';
 import { useTemplates } from './api';
-import type { ListenerBinding, ListenerConfig, ListenerRoute, ListenerStepFields, ListenerTemplate, TemplateRef } from './api';
-import { attachTemplate, readEvidence, waitForTemplate } from './bindings';
-import type { Evidence, PreviousStep } from './bindings';
+import type { ListenerBinding, ListenerRoute, ListenerStepFields, ListenerTemplate } from './api';
+import { attachTemplate, refKey } from './bindings';
 import './listener.css';
 
-type Binding = ListenerBinding | ListenerConfig;
-type Draft = ListenerStepFields & { code?: string };
 interface EditorProps {
-  wait: boolean;
-  previous: PreviousStep[];
-  value?: Draft;
-  onChange?: (value: Draft) => void;
+  value?: ListenerStepFields;
+  onChange?: (value: ListenerStepFields) => void;
 }
-const refKey = ({ templateKey, templateVersion }: TemplateRef) => `${templateKey}@${templateVersion}`;
 
 export function ListenerSummary({ step }: { step: ListenerStepFields }) {
   const { t } = useTranslation('listener');
-  const items: Binding[] = step.listenerConfig ? [step.listenerConfig] : step.listenerBindings ?? [];
+  const items = step.listenerBindings ?? [];
+  const { data } = useTemplates(items.length > 0);
   if (!items.length) return null;
-  const summary = items.map(row => (
-    <div key={'bindingKey' in row ? row.bindingKey : refKey(row.templateRef)}>
-      <b>{t('version', { name: row.templateRef.templateKey, version: row.templateRef.templateVersion })}</b>
-      <div>{t('binding.period', { minutes: row.pollIntervalSeconds / 60 })}</div>
-      {Object.entries(row.onEvent).map(([event, route]) =>
-        <div key={event}>{t('binding.route', { event, action: t(`action.${route.action}`) })}</div>)}
-    </div>
-  ));
+  const summary = items.map(row => {
+    const ref = refKey(row.templateRef);
+    const def = data?.find(template => refKey(template) === ref)?.definition;
+    const stopped = def?.events.filter(event => event.stop).map(event => event.name).join(', ');
+    return <div className="aw-listener-stack" key={ref}>
+      <strong>{t('version', { name: def?.name ?? row.templateRef.templateKey, version: row.templateRef.templateVersion })}</strong>
+      {def && <span>{t('library.schedule', { minutes: def.defaultIntervalSeconds / 60, max: def.maxConcurrency })}</span>}
+      {Object.entries(row.onEvent).map(([key, route]) => <div key={key}>
+        {t('binding.route', { event: def?.events.find(item => item.key === key)?.name ?? key, action: t(`action.${route.action}`) })}
+      </div>)}
+      <span>{t('event.stop')}{stopped || t('binding.manual')}</span>
+    </div>;
+  });
   return <Popover trigger={['hover', 'click', 'focus']} content={summary}>
-    <Button size="small" type="text" aria-label={t('binding.summary')} icon={<AwStrokeIcon name="bell" />} />
+    <Button size="small" type="link" aria-label={t('binding.summary')} icon={<AwStrokeIcon name="bell" />} />
   </Popover>;
 }
 
-export function ListenerStepEditor(props: EditorProps) {
+export function ListenerStepEditor({ value, onChange }: EditorProps) {
   const { t } = useTranslation('listener');
-  const label = props.wait ? t('binding.wait') : t('binding.optional');
-  return <Collapse key={String(props.wait)} size="small" defaultActiveKey={props.wait ? ['bind'] : []}
-    items={[{ key: 'bind', label, children: <StepFields {...props} /> }]} />;
-}
-
-function StepFields({ value = {}, onChange, previous, wait }: EditorProps) {
-  const { t } = useTranslation('listener');
-  const form = Form.useFormInstance();
-  const json = Form.useWatch('gatePolicyJson', form) ?? form.getFieldValue('gatePolicyJson') ?? '';
+  const navigate = useNavigate();
+  const [leaving, setLeaving] = useState(false);
   const { data = [], isLoading, isError } = useTemplates();
-  const templates = data.filter(row => row.definition.mode === (wait ? 'wait' : 'continuous'));
-  const evidence = wait ? readEvidence(previous.at(-1)?.gatePolicyJson).filter(entry => entry.cardinality === 'one') : readEvidence(json);
-  const [error, setError] = useState('');
-  const [selected, setSelected] = useState<string>();
-  const [targetKey, setTargetKey] = useState<string>();
-  const bindings = value.listenerBindings ?? [];
-  const active: Binding[] = wait ? value.listenerConfig ? [value.listenerConfig] : [] : bindings;
-  const choices = templates.map(row => ({
-    value: refKey(row), label: t('version', { name: row.definition.name, version: row.templateVersion }),
-  }));
-  const chosen = templates.find(row => refKey(row) === selected) ?? templates[0];
-  const target = evidence.find(row => row.key === targetKey) ?? evidence[0];
-  const showAdd = !wait || !value.listenerConfig;
-
-  function replace(index: number, binding: Binding) {
-    if ('targets' in binding) {
-      const next = bindings.slice();
-      next[index] = binding;
-      onChange?.({ code: value.code, listenerBindings: next });
-    } else {
-      onChange?.({ code: value.code, listenerConfig: binding });
-    }
-  }
-
-  function apply(template: ListenerTemplate, index: number, entry?: Evidence) {
-    setError('');
-    if (wait) {
-      if (!entry) return setError(t('binding.previous'));
-      replace(index, waitForTemplate(template, entry, previous));
-      if (!form.getFieldValue('timeoutSeconds')) form.setFieldValue('timeoutSeconds', 3600);
-      return;
-    }
-    try {
-      const { binding, policyJson } = attachTemplate(template, json, entry);
-      if (json !== policyJson) form.setFieldValue('gatePolicyJson', policyJson);
-      if (bindings[index]) binding.bindingKey = bindings[index].bindingKey;
-      replace(index, binding);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('binding.invalidPolicy'));
-    }
-  }
-
-  const evidenceOptions = evidence.map(entry => ({
-    value: entry.key, label: t(entry.cardinality === 'many' ? 'binding.many' : 'binding.one', { name: entry.label ?? entry.key }),
-  }));
-  const templateSelect = (key: string, change: (template: ListenerTemplate) => void) =>
-    <Select showSearch optionFilterProp="label" aria-label={t('type')} value={key}
-      loading={isLoading} options={choices} onChange={id => {
-        const next = templates.find(row => refKey(row) === id);
-        if (next) change(next);
-      }} />;
-  const addButton = <Button icon={<AwStrokeIcon name="plus" />} disabled={!chosen || (wait && !target)}
-    onClick={() => apply(chosen, active.length, wait ? target : undefined)}>{t('binding.add')}</Button>;
-
-  const editors = active.map((binding, index) => {
-      const id = refKey(binding.templateRef);
-      const template = templates.find(row => refKey(row) === id);
-      const ordinary = 'targets' in binding;
-      const key = ordinary ? binding.targets.key : binding.target.key;
-      const entry = evidence.find(row => row.key === key);
-      const review = entry?.kind === 'CODE_REVIEW';
-      const change = (next: Binding) => replace(index, next);
-      const remove = () => onChange?.({ code: value.code, listenerBindings: bindings.filter((_, i) => i !== index) });
-      const changeTarget = (next: string) => template && apply(template, index, evidence.find(row => row.key === next));
-      return <div className="aw-listener-stack aw-listener-binding" key={ordinary ? binding.bindingKey : id}>
-        <div className="aw-listener-grid">
-          <label>{t('type')}{templateSelect(id, next => apply(next, index, entry))}</label>
-          <label>{t('binding.interval')}
-            <InputNumber min={1} max={1440} value={binding.pollIntervalSeconds / 60}
-              onChange={minutes => change({ ...binding, pollIntervalSeconds: (minutes ?? 0) * 60 })} />
-          </label>
-          <label>{t('binding.target')}
-            <Select aria-label={t('binding.target')} disabled={review} value={key} options={evidenceOptions} onChange={changeTarget} />
-          </label>
-        </div>
-        {!isLoading && (!template || !entry) && <Alert type="warning" message={t('binding.checkEvidence')} />}
-        {template && entry && <BindingFields {...{ binding, template, entry, previous, change }} />}
-        {ordinary && <Button type="link" danger onClick={remove}>{t('binding.remove')}</Button>}
-      </div>;
-  });
+  const templates = data.filter(row => row.deployed && row.ready).sort((a, b) => b.templateVersion - a.templateVersion);
+  const bindings = value?.listenerBindings ?? [];
+  const replace = (index: number, binding: ListenerBinding) => {
+    const next = bindings.slice();
+    next[index] = binding;
+    onChange?.({ listenerBindings: next });
+  };
+  if (isLoading) return <Spin />;
+  if (isError) return <Alert type="error" message={t('loadError')} />;
+  if (!bindings.length) return <div className="aw-listener-empty">
+    <AwStrokeIcon name="bell" size={24} />
+    <strong>{t('binding.empty')}</strong>
+    <span>{t('binding.emptyHelp')}</span>
+    {!templates.length && <span>{t('binding.notReady')}</span>}
+    <div className="aw-listener-row">
+      <Button type="primary" icon={<AwStrokeIcon name="plus" />} disabled={!templates.length}
+        onClick={() => replace(0, attachTemplate(templates[0]))}>{t('binding.add')}</Button>
+      <Button type="link" onClick={() => setLeaving(true)}>{t('binding.library')}</Button>
+    </div>
+    <Modal open={leaving} title={t('binding.library')} okText={t('binding.library')} cancelText={t('cancel')}
+      onCancel={() => setLeaving(false)} onOk={() => navigate('/skills')}>{t('binding.leave')}</Modal>
+  </div>;
   return <div className="aw-listener-stack">
-    <Typography.Text type="secondary">{t(wait ? 'binding.waitHelp' : 'binding.background')}</Typography.Text>
-    {isError && <Alert type="error" message={t('loadError')} />}
-    {error && <Alert type="error" message={error} />}
-    {wait && !target && <Alert type="warning" message={t('binding.previous')} />}
-    {editors}
-    {showAdd && !isLoading && !isError && (chosen ? (
-      <div className="aw-listener-row">
-        {templateSelect(refKey(chosen), row => setSelected(refKey(row)))}
-        {wait && <Select aria-label={t('binding.target')} value={target?.key} options={evidenceOptions} onChange={setTargetKey} />}
-        {addButton}
-      </div>
-    ) : <Typography.Link href="/skills">{t('binding.library')}</Typography.Link>)}
-    <label>{t('binding.code')}
-      <Input value={value.code} onChange={e => onChange?.({ ...value, code: e.target.value })} placeholder={t('binding.codeHint')} />
-    </label>
+    {bindings.map((binding, index) => {
+      const ref = refKey(binding.templateRef);
+      const selected = data.find(template => refKey(template) === ref);
+      return <BindingEditor key={ref} binding={binding} selected={selected} templates={templates}
+        onChange={next => replace(index, next)} />;
+    })}
   </div>;
 }
 
-interface DetailsProps {
-  binding: Binding;
-  template: ListenerTemplate;
-  entry: Evidence;
-  previous: PreviousStep[];
-  change: (binding: Binding) => void;
-}
-
-function BindingFields({ binding, template, entry, previous, change }: DetailsProps) {
+function ListenerPicker({ templates, binding, onChange }: {
+  templates: ListenerTemplate[]; binding: ListenerBinding; onChange: (binding: ListenerBinding) => void;
+}) {
   const { t } = useTranslation('listener');
-  const [preview, setPreview] = useState(false);
-  const wait = 'target' in binding;
-  const fields = [...entry.requiredFields, ...(entry.optionalFields ?? [])].map(value => ({ value, label: value }));
-  const repairs = previous.filter(row => row.code && row.kind !== 'active_listener').map(row => ({
-    label: row.name ?? row.code, value: row.code!,
-  }));
-  const mappings = Object.keys(template.definition.parameterSchema.properties).map(name => {
-    const optional = !template.definition.parameterSchema.required?.includes(name);
-    const update = (field: string | undefined) => {
-      const parameterBindings = { ...binding.parameterBindings };
-      if (field) parameterBindings[name] = { field };
-      else delete parameterBindings[name];
-      change({ ...binding, parameterBindings });
-    };
-    return <label key={name}>{name}
-      <Select aria-label={name} options={fields} allowClear={optional} value={binding.parameterBindings[name]?.field} onChange={update} />
-    </label>;
+  const [open, setOpen] = useState(false);
+  const current = refKey(binding.templateRef);
+  const items = templates.map(template => {
+    const key = refKey(template);
+    const checked = key === current;
+    return { key, role: 'menuitemradio', 'aria-checked': checked,
+      label: <span className="aw-listener-option">
+        <span>{template.definition.name}</span>
+        <code>{t('tag', { version: template.templateVersion })}</code>
+        {checked && <AwStrokeIcon name="check" />}
+      </span> };
   });
-  const routes = template.definition.events.map(event => {
-    const route = binding.onEvent[event.key];
-    if (!route) return <Alert key={event.key} type="error" message={t('binding.modeMismatch')} />;
-    const options: ListenerRoute['action'][] = wait ? ['continue', 'return'] : ['notify', 'comment', 'handoff'];
-    if (!wait && event.when.field === 'state') options.push('stop_target');
-    const setRoute = (next: ListenerRoute) => change({ ...binding, onEvent: { ...binding.onEvent, [event.key]: next } });
-    const choose = (action: ListenerRoute['action']) => {
-      if (action === 'handoff') setRoute({ action, agentRef: '', sdlcRef: '', busyPolicy: 'coalesce', instruction: '' });
-      else if (action === 'return') setRoute({ action, stepCode: repairs[0]?.value ?? '' });
-      else setRoute({ action });
-    };
-    const returning = route.action === 'return';
-    const handingOff = route.action === 'handoff';
-    return <div key={event.key} className="aw-listener-stack">
-      <div className="aw-listener-row">
-        <b>{event.name}</b>
-        <Select aria-label={event.name} value={route.action} onChange={choose}
-          options={options.map(value => ({ value, label: t(`action.${value}`) }))} />
-        {returning && <Select aria-label={t('binding.repair')} value={route.stepCode || undefined}
-          options={repairs} placeholder={t('binding.repair')} onChange={stepCode => setRoute({ ...route, stepCode })} />}
-      </div>
-      {handingOff && <HandoffFields route={route} onChange={setRoute} />}
-    </div>;
-  });
-  return <>
-    {routes}
-    {wait && <Typography.Text type="secondary">{t('binding.timeout')}</Typography.Text>}
-    <details>
-      <summary>{t('binding.mapping')}</summary>
-      <div className="aw-listener-grid">{mappings}</div>
-    </details>
-    <Button type="link" aria-expanded={preview} onClick={() => setPreview(!preview)}>{t('binding.preview')}</Button>
-    {preview && <BindingPreview binding={binding} template={template} />}
-  </>;
+  return <Dropdown open={open} onOpenChange={setOpen} placement="bottomRight" trigger={['click']}
+    disabled={!items.length} overlayClassName="aw-listener-menu" autoFocus
+    menu={{ items, selectable: true, selectedKeys: [current], 'aria-label': t('binding.menu'),
+      onKeyDown: event => {
+        if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); }
+      },
+      onClick: ({ key }) => {
+        setOpen(false);
+        const selected = templates.find(item => refKey(item) === key);
+        if (key !== current && selected) onChange(attachTemplate(selected));
+      },
+    }}>
+    <Button type="link" aria-label={t('binding.picker')} aria-haspopup="menu" aria-expanded={open}
+      onKeyDown={event => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); }
+        if (event.key === 'Escape' && open) { event.stopPropagation(); setOpen(false); }
+      }}>
+      {t('binding.change')}<AwStrokeIcon name="chev-d" size={13} />
+    </Button>
+  </Dropdown>;
 }
 
+const actions = ['handoff', 'complete', 'notify', 'comment', 'record'] as const;
+const icons = { handoff: 'user', complete: 'check-c', notify: 'bell', comment: 'msg', record: 'file' };
 type Handoff = Extract<ListenerRoute, { action: 'handoff' }>;
-function HandoffFields({ route, onChange }: { route: Handoff; onChange: (route: Handoff) => void }) {
-  const { t } = useTranslation('listener');
+function useDestinations(enabled: boolean) {
   const workspace = useAuthStore(state => state.currentWorkspace?.id);
-  const agents = useQuery({ queryKey: ['listener-agents', workspace], queryFn: () => listAllAgents({ status: 'ONLINE' }) });
-  const flows = useQuery({ queryKey: ['listener-flows', workspace], queryFn: listAllSdlcTemplatesFlat });
+  const agents = useQuery({ queryKey: ['listener-agents', workspace], queryFn: () => listAllAgents({ status: 'ONLINE' }), enabled });
+  const flows = useQuery({ queryKey: ['listener-flows', workspace], queryFn: listAllSdlcTemplatesFlat, enabled });
+  return { agents, flows };
+}
+
+function HandoffFields({ route, destinations: { agents, flows }, onChange }: {
+  route: Handoff; destinations: ReturnType<typeof useDestinations>; onChange: (route: Handoff) => void;
+}) {
+  const { t } = useTranslation('listener');
   const selected = agents.data?.find(agent => String(agent.id) === route.agentRef);
   const allowed = flows.data?.filter(row => row.status === 'ENABLED' && (!selected?.sdlcId || String(row.id) === String(selected.sdlcId)));
   if (agents.isError || flows.isError) return <Alert type="error" message={t('loadError')} />;
-  return <>
-    <div className="aw-listener-grid">
-      <label>{t('binding.worker')}
-        <Select aria-label={t('binding.worker')} showSearch optionFilterProp="label" loading={agents.isLoading} value={route.agentRef || undefined}
-          options={agents.data?.map(row => ({ value: String(row.id), label: row.name }))}
-          onChange={agentRef => onChange({ ...route, agentRef, sdlcRef: '' })} />
-      </label>
-      <label>{t('binding.flow')}
-        <Select aria-label={t('binding.flow')} showSearch optionFilterProp="label" loading={flows.isLoading} value={route.sdlcRef || undefined}
-          disabled={!selected} options={allowed?.map(row => ({ value: String(row.id), label: row.name }))}
-          onChange={sdlcRef => onChange({ ...route, sdlcRef })} />
-      </label>
+  return <div className="aw-listener-grid">
+    <div className="aw-listener-field">
+      <span>{t('binding.worker')}</span>
+      <Select aria-label={t('binding.worker')} showSearch optionFilterProp="label" loading={agents.isLoading}
+        placeholder={t('binding.worker')} value={route.agentRef || undefined}
+        options={agents.data?.map(row => ({ value: String(row.id), label: row.name }))}
+        onChange={agentRef => onChange({ ...route, agentRef, sdlcRef: '' })} />
     </div>
-    <label>{t('binding.instruction')}
-      <Input.TextArea rows={2} maxLength={1024} value={route.instruction} onChange={e => onChange({ ...route, instruction: e.target.value })} />
-    </label>
-  </>;
+    <div className="aw-listener-field">
+      <span>{t('binding.flow')}</span>
+      <Select aria-label={t('binding.flow')} showSearch optionFilterProp="label" loading={flows.isLoading}
+        placeholder={t('binding.flow')} value={route.sdlcRef || undefined} disabled={!selected}
+        options={allowed?.map(row => ({ value: String(row.id), label: row.name }))}
+        onChange={sdlcRef => onChange({ ...route, sdlcRef })} />
+    </div>
+  </div>;
 }
 
-function BindingPreview({ binding, template }: Pick<DetailsProps, 'binding' | 'template'>) {
+function BindingEditor({ selected, templates, binding, onChange }: {
+  selected?: ListenerTemplate; templates: ListenerTemplate[];
+  binding: ListenerBinding; onChange: (binding: ListenerBinding) => void;
+}) {
   const { t } = useTranslation('listener');
-  const examples = ['demo/library', 'demo/service'].slice(0, 'targets' in binding && binding.targets.each ? 2 : 1);
-  const rows = examples.map((repository, index) => {
-    const data: Record<string, string> = { repository, externalId: String(42 + index), commit: String(index + 1).repeat(40) };
-    const mapped = Object.entries(binding.parameterBindings).map(([name, source]) =>
-      `${name}: ${data[source.field] ?? `<${source.field}>`}`).join(' · ');
-    return <div key={repository}>{mapped}</div>;
+  const def = selected?.definition;
+  const [expanded, setExpanded] = useState<string>();
+  const routes = Object.values(binding.onEvent);
+  const destinations = useDestinations(routes.some(route => route.action === 'handoff'));
+  const renderRows = def?.events.map(event => {
+    const route = binding.onEvent[event.key] ?? { action: 'record' };
+    const open = expanded === event.key;
+    const update = (next: ListenerRoute) => onChange({ ...binding, onEvent: { ...binding.onEvent, [event.key]: next } });
+    const agent = route.action === 'handoff' && destinations.agents.data?.find(row => String(row.id) === route.agentRef);
+    const flow = route.action === 'handoff' && destinations.flows.data?.find(row => String(row.id) === route.sdlcRef);
+    const choices = actions.map(action => <Button key={action} aria-label={t(`action.${action}`)}
+      disabled={action === 'complete' && !event.stop} type={route.action === action ? 'primary' : 'default'} aria-pressed={route.action === action}
+      icon={<AwStrokeIcon name={icons[action]} />} onClick={() => {
+        if (route.action !== action) update(action === 'handoff' ? { action, agentRef: '', sdlcRef: '' } : { action });
+      }}>{t(`choice.${action}`)}</Button>);
+    const handoff = route.action === 'handoff';
+    const panel = <div className="aw-listener-route-panel">
+      {event.description && <small>{event.description}</small>}
+      <div role="group" aria-label={t('binding.actions')} className="aw-listener-actions">{choices}</div>
+      {handoff && <HandoffFields route={route} destinations={destinations} onChange={update} />}
+    </div>;
+    return <div key={event.key} className="aw-listener-route" onKeyDown={e => {
+      if (e.key === 'Escape' && open && !e.defaultPrevented) {
+        e.stopPropagation();
+        setExpanded(undefined);
+        e.currentTarget.querySelector('button')?.focus();
+      }
+    }}>
+      <button type="button" aria-expanded={open} onClick={() => setExpanded(open ? undefined : event.key)}>
+        <span>{event.name}{event.stop && <small>{t('event.stop')}</small>}</span>
+        <svg viewBox="0 0 24 16" width="24" height="16" fill="none" stroke="currentColor" strokeWidth="1.5"
+          strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d="M2 8h19m-5-5 5 5-5 5" /></svg>
+        <span>
+          <span className="aw-listener-symbol" data-action={route.action}><AwStrokeIcon name={icons[route.action]} size={16} /></span>
+          <span>{agent ? t('binding.handoff', { name: agent.name }) : t(`action.${route.action}`)}
+            {flow && <small>{flow.name}</small>}</span>
+        </span>
+        <AwStrokeIcon name="chev-d" />
+      </button>
+      {open && panel}
+    </div>;
   });
-  const actions = template.definition.events.map(event => {
-    const route = binding.onEvent[event.key];
-    if (!route) return null;
-    const action = t(`action.${route.action}`);
-    const target = route.action === 'handoff' ? [route.agentRef, route.sdlcRef].join(' / ') :
-      route.action === 'return' ? route.stepCode : '';
-    const routeLabel = [action, target].filter(Boolean).join(' · ');
-    return <div key={event.key}>{t('binding.route', { event: event.name, action: routeLabel })}</div>;
-  });
-  return <Alert type="info" message={t('binding.sample')} description={<>{rows}{actions}</>} />;
+
+  const completing = routes.some(route => route.action === 'complete');
+  return <section>
+    <div className="aw-listener-heading">
+      <span className="aw-listener-symbol"><AwStrokeIcon name="activity" size={21} /></span>
+      <div>
+        <div className="aw-listener-row">
+          <strong>{def?.name ?? binding.templateRef.templateKey}</strong>
+          <code>{t('tag', { version: binding.templateRef.templateVersion })}</code>
+        </div>
+        {def && <small>{def.properties.length ? t('binding.object', { name: def.objectName || t('binding.target') }) :
+          t('binding.current')}<span>{t('binding.period', { minutes: def.defaultIntervalSeconds / 60 })}</span></small>}
+      </div>
+      <ListenerPicker binding={binding} templates={templates} onChange={onChange} />
+    </div>
+    {!selected?.ready && <Alert type="warning" message={t('binding.notReady')} />}
+    <h3 className="aw-listener-route-title">{t('binding.routes')}</h3>
+    <div className="aw-listener-routes">{renderRows}</div>
+    {completing && <small className="aw-listener-completion">
+      <AwStrokeIcon name="info" size={14} />{t('binding.completeHint')}
+    </small>}
+  </section>;
 }

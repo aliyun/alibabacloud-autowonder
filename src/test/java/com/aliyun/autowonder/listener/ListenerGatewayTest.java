@@ -8,13 +8,10 @@ import com.aliyun.autowonder.websocket.ExecutorSession;
 import com.aliyun.autowonder.websocket.PresenceManager;
 import com.aliyun.autowonder.websocket.SessionRegistry;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import javax.websocket.RemoteEndpoint;
 import javax.websocket.Session;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Instant;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -23,17 +20,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ListenerGatewayTest {
-    @Test void onlyAnAuthorizedExecutorCanCompleteTheSingleRead(@TempDir Path dir) throws Exception {
-        var catalog = Files.writeString(dir.resolve("catalog.json"), """
-                [{"workspaceId":7,"executorIds":[5],"readOnly":true,
-                  "sourceRef":{"kind":"script","key":"demo.status","version":1}}]
-                """);
+    @Test void onlyAnAuthorizedExecutorCanCompleteTheSingleRead() throws Exception {
         var executors = mock(ExecutorDao.class);
         var executor = new ExecutorDO();
         executor.setTenantId(7L);
-        when(executors.findById(5L)).thenReturn(executor);
+        executor.setId(5L);
+        when(executors.listAll(7L,null)).thenReturn(List.of(executor));
         var presence = mock(PresenceManager.class);
-        when(presence.isExecutorOnline(5)).thenReturn(true);
+        when(presence.presenceStates(List.of(5L))).thenReturn(Map.of());
         var registry = mock(SessionRegistry.class);
         var cache = new HashMap<String,String>();
         var redis = mock(RedisManager.class);
@@ -42,14 +36,14 @@ class ListenerGatewayTest {
             return true;
         });
         when(redis.getAndDelete(anyString())).thenAnswer(call -> cache.remove(call.getArgument(0)));
-        var gateway = new ListenerGateway(catalog.toString(),executors,presence,registry,redis);
-        var source = gateway.sources(7).getFirst().getJSONObject("sourceRef");
-        var parameters = new JSONObject(Map.of("resource","sample"));
-        var boundary = Instant.parse("2026-12-14T00:00:00Z");
-        assertTrue(gateway.sources(8).isEmpty());
-        assertEquals("NO_EXECUTOR",gateway.query(7,source,parameters,boundary).error());
+        var gateway = new ListenerGateway(true,executors,presence,registry,redis);
+        var def = ListenerEvaluationTest.definition();
+        var parameters = new JSONObject(Map.of("repo","sample"));
+        assertFalse(gateway.ready(8));
+        assertEquals("NO_EXECUTOR",gateway.query(7,def,parameters).error());
         verifyNoInteractions(registry,redis);
-        when(presence.supportsProtocolFeature(5,"LISTENER_QUERY_V1")).thenReturn(true);
+        when(presence.presenceStates(List.of(5L))).thenReturn(Map.of(5L,
+                new PresenceManager.ExecutorPresence(true,Set.of("LISTENER_SCRIPT_V2"),"v","m")));
         var socket = mock(Session.class);
         var remote = mock(RemoteEndpoint.Basic.class);
         when(socket.isOpen()).thenReturn(true);
@@ -57,11 +51,12 @@ class ListenerGatewayTest {
         when(registry.findByExecutorId(5)).thenReturn(new ExecutorSession(5,10,7,socket));
         doAnswer(call -> {
             var frame = JSONObject.parseObject(call.getArgument(0));
-            assertEquals(Set.of("type","queryId","workspaceId","executorId","sourceRef","parameters","scope","timeoutSeconds"),
+            assertEquals(Set.of("type","queryId","workspaceId","executorId","script","parameters","eventTypes","timeoutSeconds"),
                     frame.keySet());
             assertEquals("LISTENER_QUERY",frame.getString("type"));
             assertEquals(parameters,frame.getJSONObject("parameters"));
-            assertEquals(boundary.toString(),frame.getJSONObject("scope").getString("registeredAt"));
+            assertEquals(def.get("script"),frame.get("script"));
+            assertEquals(List.of("NEW","CLOSED"),frame.get("eventTypes"));
             var reply = new JSONObject(Map.of("queryId",frame.getString("queryId"), "success",true,
                     "complete",false, "data",Map.of("state","ready")));
             gateway.complete(8,5,reply);
@@ -71,7 +66,7 @@ class ListenerGatewayTest {
             gateway.complete(7,5,reply.fluentPut("complete",true));
             return null;
         }).when(remote).sendText(anyString());
-        var result = gateway.query(7,source,parameters,boundary);
+        var result = gateway.query(7,def,parameters);
         assertEquals("INCOMPLETE",result.error());
         assertNull(result.data());
         assertTrue(cache.isEmpty());

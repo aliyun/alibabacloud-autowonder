@@ -1,29 +1,52 @@
 package com.aliyun.autowonder.listener;
 
-import com.aliyun.autowonder.json.JSON;
+import com.aliyun.autowonder.common.error.BizException;
+import com.aliyun.autowonder.json.JSONObject;
 import org.junit.jupiter.api.Test;
-import java.time.Instant;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ListenerEvaluationTest {
-    @Test void registrationFiltersHistoryAndResolvedButTakesNewGlobalFeedback() {
-        var definition=JSON.parseObject("""
-            {"mode":"continuous","fieldMap":{"state":"/state","items":"/items","id":"/id",
-            "revision":"/revision","changedAt":"/changedAt","itemState":"/state","summary":"/summary"},
-            "trackRevision":true,"startBoundary":"registration",
-            "events":[{"key":"feedback","when":{"field":"item.state","op":"eq","value":"published_unresolved"}},
-            {"key":"merged","when":{"field":"state","op":"eq","value":"merged"}}]}
+    static JSONObject definition() {
+        return JSONObject.parseObject("""
+            {"name":"Checks","properties":[{"name":"repo","type":"string","primaryKey":true,"required":true},
+              {"name":"num","type":"integer","primaryKey":true,"required":true},
+              {"name":"active","type":"boolean","primaryKey":false,"required":false}],
+             "context":["lastSuccessAt"],"defaultIntervalSeconds":900,"maxConcurrency":10,
+             "script":"async function check(params){return {events:[]}}",
+             "events":[{"key":"NEW","name":"New","stop":false},{"key":"CLOSED","name":"Closed","stop":true}]}
             """);
-        var sample=JSON.parseObject("""
-            {"state":"open","items":[
-             {"id":"1","revision":"v1","changedAt":"2026-01-01T00:00:00Z","state":"published_unresolved"},
-             {"id":"2","revision":"v1","changedAt":"2026-01-03T00:00:00Z","state":"resolved"},
-             {"id":"3","revision":"v1","changedAt":"2026-01-03T00:00:00Z","state":"published_unresolved"}]}
-            """);
-        var result=ListenerEvaluation.evaluate(definition,sample,Instant.parse("2026-01-02T00:00:00Z"),Set.of(),false);
-        assertEquals(1,result.events().size());
-        assertEquals("3",result.events().getFirst().getString("id"));
+    }
+
+    @Test void onlyExplicitContextIsInjectedAndFirstSuccessStartsAtRegistration() {
+        var def = definition();
+        ListenerRules.definition(def);
+        var system = ListenerRules.context(9,1000,2000,3000,0);
+        var args = ListenerRules.inputs(def,JSONObject.parseObject(
+                "{'num':0,'repo':'example','active':false,'lastSuccessAt':'overridden'}".replace('\'', '"')),system);
+        assertEquals(4,args.size());
+        assertEquals(false,args.get("active"));
+        assertEquals("1970-01-01T00:00:03Z",args.get("lastSuccessAt"));
+        assertFalse(args.containsKey("workitemId"));
+    }
+
+    @Test void rejectsCollisionsDuplicateEventsAndNoKey() {
+        var def = definition();
+        def.getJSONArray("properties").getJSONObject(1).put("name","lastSuccessAt");
+        assertThrows(BizException.class, () -> ListenerRules.definition(def));
+        var duplicate = definition();
+        duplicate.getJSONArray("events").getJSONObject(1).put("name","New");
+        assertThrows(BizException.class, () -> ListenerRules.definition(duplicate));
+        var noKey = definition();
+        for (int i=0;i<2;i++) noKey.getJSONArray("properties").getJSONObject(i).put("primaryKey",false);
+        assertThrows(BizException.class, () -> ListenerRules.definition(noKey));
+    }
+
+    @Test void rejectsUnknownOrMalformedEventsButEmptyIsSuccess() {
+        assertTrue(ListenerEvaluation.events(definition(), JSONObject.parseObject("{\"events\":[]}")).isEmpty());
+        for (var raw : new String[]{"{}", "{\"events\":[{\"type\":\"OTHER\",\"id\":\"a\"}]}",
+                "{\"events\":[{\"type\":\"NEW\",\"id\":\" \"}]}", "{\"events\":[{\"type\":\"NEW\",\"id\":1}]}"}) {
+            assertThrows(BizException.class, () -> ListenerEvaluation.events(definition(),JSONObject.parseObject(raw)));
+        }
     }
 }

@@ -1,147 +1,162 @@
-# Active listeners
+# Event listeners
 
-Use a **continuous listener** when a delivery can finish now and new feedback should bring
-the same work item back to a team later. Use a **wait step** when the next step must not run
-until an external job has produced a result. Both use scheduled, single read-only queries.
-Neither starts a model session or creates another work item to check for changes.
+A successful step can register objects to follow after delivery. The step still
+finishes normally. A trusted executor runs one Node.js check per due object;
+the server records events and triggers the actions attached to the original
+work item. An empty check requires neither an agent nor a new dispatch.
 
-## Operator setup
+## Enable checks
 
-1. Apply [V131](../migration/V131__active_listener.sql) to an existing database before
-   enabling the feature. New installations use the consolidated schema.
-2. Use an executor advertising `LISTENER_QUERY_V1`. Configure an approved, read-only
-   source on the executor. It must authorize the workspace, source kind, key and version
-   independently. Do not put a command, access key, or connection URL in a template.
-3. Set `autowonder.listener.catalog` (environment: `AUTOWONDER_LISTENER_CATALOG`) to
-   an administrator-managed JSON file on every service instance. The file is a list of
-   public descriptors and routing IDs. Replace the sample IDs with real workspace and
-   executor IDs. Treat a change of query semantics as a new source version. Never place
-   credentials or real private discussion content in examples.
-4. Check `GET /api/listeners/capabilities` in the active workspace. With no catalog, the
-   UI stays hidden and scheduling is disabled. Discovery is not proof an executor is online:
-   run a live preview to verify connectivity.
+1. On existing databases apply [V131](../migration/V131__active_listener.sql)
+   before upgrading. Fresh installations include the same tables. The
+   application switch `autowonder.listener.enabled` defaults to true.
+2. Enable **only trusted workspaces** on a dedicated executor that implements
+   `LISTENER_SCRIPT_V2`. This authorizes workspace script authors to run
+   local code, **not** a JavaScript sandbox. Use a restricted OS identity,
+   read-only accounts for the queried services, and resource/network limits.
+   Do not put credentials in a script, test input, evidence, or event summary.
+3. Set the executor's `AUTOWONDER_LISTENER_SOURCES_FILE` to an administrator-owned
+   JSON file outside job checkouts. Example (replace paths and workspace ID):
 
 ```json
-[
-  {
-    "workspaceId": 7, "executorIds": [5], "readOnly": true,
-    "sourceRef": {"kind":"script","key":"review.notes","version":1},
-    "name":"Review discussions", "modes":["continuous"],
-    "parameterSchema": {
-      "type":"object","required":["repository","mrId"],
-      "properties":{"repository":{"type":"string"},"mrId":{"type":"string"}}
-    },
-    "fieldMap":{"state":"/state","items":"/items","id":"/id","changedAt":"/changedAt",
-                "itemState":"/state","summary":"/summary","revision":"/revision"},
-    "supportsRegistration":true, "supportsRevision":true,
-    "sample":{"state":"OPEN","items":[{"id":"7","revision":"2","state":"OPEN",
-              "changedAt":"2026-12-14T01:00:00Z","summary":"Handle empty input."}]}
-  }
-]
+{"scriptWorkspaces":[{"workspaceId":7,"node":"/usr/bin/node","home":"/srv/listeners/ws7","path":["/usr/bin"]}]}
 ```
 
-The executor resolves the source locally. For a fixed program, pass parameters via stdin,
-never by interpolation into a shell command. A versioned program can adapt any review
-provider: fetch all pages, normalize state, retain stable IDs for line and global notes,
-and distinguish drafts and resolved comments from published unresolved comments. Use
-only an account with read access. Operators are responsible for approving the implementation;
-the read-only declaration is not an operating-system sandbox.
+The home must exist and be distinct from the daemon home. The executor
+advertises its authorized workspace IDs on heartbeat. Workers without this
+opt-in still handle ordinary deliveries. There is no listener process to run
+on each machine, and enabling a listener does not scan old deliveries.
+
+## From the library to a running listener
+
+In **Capabilities → Listeners**, enter a name, an interval of 1–1440 whole
+minutes and a positive concurrency limit. Define events first. For example,
+use `UPDATED` for new feedback and `DONE` for a terminal result. Mark only
+`DONE` as stopping the object. Next define object properties and write or
+import the script. A build might use `project` and `buildId` as a composite
+key, plus an optional `revision`. Keys are required. With no properties there
+is just one object per listener and work item.
+
+Example using a locally installed, read-only CLI. The command is illustrative;
+replace it with a real query available to the executor. Check exit status,
+pagination and the response format; throw on incomplete reads. Do not
+interpolate inputs into shell strings.
+
+```js
+async function check(params) {
+  const run = require('node:util').promisify(require('node:child_process').execFile);
+  const { stdout } = await run('buildctl', [
+    'show', '--project', params.project, '--id', params.buildId, '--json'
+  ]);
+  const build = JSON.parse(stdout);
+  if (build.state === 'done') return { events: [{ type: 'DONE', id: params.buildId }] };
+  if (build.state !== 'running' || !Array.isArray(build.notes) || build.nextPage)
+    throw new Error('Incomplete build result');
+  const events = build.notes
+    .filter(note => Date.parse(note.updatedAt) >= Date.parse(params.lastSuccessAt))
+    .map(note => ({ type: 'UPDATED', id: note.id + ':' + note.updatedAt, summary: note.title }));
+  if (events.length > 100) throw new Error('Narrow the query');
+  return { events };
+}
+```
+
+Select the optional `lastSuccessAt` parameter for this example. All parameters
+are flat; unchecked system fields and absent optional attributes are omitted.
+`workitemId` is a string. `workitemCreatedAt`, `stepCompletedAt`, `since` (first
+registration) and `lastSuccessAt` are ISO timestamps. The first successful
+window starts at registration. Thereafter the cursor uses the previous
+successful check's **start** time. Failed or invalid checks do not advance it.
+Use stable nonempty string IDs (≤256 characters), declared event keys and
+optional summaries (≤512 characters). Emit at most 100 events, explicitly
+prioritizing final states over unrelated changes. Return `{events:[]}` for a
+successful check without changes.
+
+**Test** runs the actual script with sample inputs, without creating a
+subscription or invoking an event action. **Publish** creates an immutable
+version. **Deploy** enables the pinned version for workspace executors;
+scripts are delivered on demand, not installed as persistent background jobs.
+Readiness requires an online opted-in executor. Edits require a new successful
+test. Versions of one listener share a concurrency limit; use a new listener
+identity for a different primary key.
+
+On an existing SDLC step, open **Event listening**, choose the version, map
+each event to an action and save. Enable the flow. No special step, agent
+prompt, field mapping or extra receipt is required. A listener can record,
+comment, notify the owner, dispatch to an employee's enabled workflow, or
+request work-item completion on a terminal event. The work item shows
+objects, recent events, pending actions, failures and the next check time.
+
+## How registration works
+
+The server takes bindings from the frozen workflow. It enqueues them on
+accepted delivery, without waiting for an external system. It matches the
+completed step's existing `evidenceRefs` with artifacts owned by the same
+workspace, work item and dispatch. A final hand-back to an agent or a
+fallback assignment is not a formal review submission. Missing receipts
+and late uploads get bounded retries. No reads of historic deliveries or
+conversation text are needed.
+
+Use JSON records (including array entries) or ordinary Markdown tables.
+For instance, the following table and JSON describe the same object:
+
+| project | buildId | revision |
+| --- | --- | --- |
+| sample | b-7 | 12 |
 
 ```json
-{"parameters":{"repository":"demo/library","mrId":"42"},"scope":{"registeredAt":"2026-12-14T00:00:00Z"}}
+{"builds":[{"project":"sample","buildId":"b-7","revision":12}]}
 ```
 
-Return one JSON object. On partial reads return `{"complete":false}`. Never return credentials,
-unfiltered response bodies or operational logs. The following is an example result, not a
-real check against a code hosting service.
+Names must match the declared properties. In this example project and
+buildId are strings; revision is an integer. Do not rely on parsing prose or
+fenced examples. Each row stands alone: invalid keys and contradictory
+values for one object are reported, never inferred from a separate row.
+Valid sibling objects still register. Use at most 32 referenced Markdown
+or JSON files of 256 KiB each, with up to 2048 records per file.
 
-```json
-{"complete":true,"data":{"state":"OPEN","items":[{"id":"7","revision":"2","state":"OPEN",
-"changedAt":"2026-12-14T01:00:00Z","summary":"Handle empty input."}]}}
-```
+Identity is workspace + work item + listener key + sorted typed primary
+key values. An updated revision refreshes the same object without resetting
+its registration time, cursor, schedule, actions or event history. A newer
+template cannot silently take over an old subscription. Stopped objects
+stay stopped. An object's first check is one interval after registration;
+manual checks do not shift the cadence. Excess work queues in due-time
+order within each listener. No check runs twice concurrently on an object.
 
-## Configure follow-up
+The server records each (object, type, id) once, in the same transaction
+as the cursor. Actions are retried independently. Feedback for the same
+work item, agent and workflow is grouped, and delayed feedback is rechecked
+before dispatch. Work already underway and pending human approvals take
+precedence. A completion action waits for all objects to request completion,
+not just to stop. Unresolved registration problems block automatic completion.
+Closing the work item stops its objects.
 
-In **Capabilities**, create a listener, choose the source above and set the interval to
-15 minutes. Keep the initial boundary at registration if the source provides reliable
-timestamps. For a snapshot-only source, select first-read baselining: activity before
-that first successful read is intentionally not delivered. Map the following events,
-preview with the example above using an earlier registration time, then publish v1:
+## MCP
 
-| Key | Field | Equals | Route in the step |
-| --- | --- | --- | --- |
-| feedback | item.state | OPEN | Hand off to an enabled agent and its workflow |
-| merged | state | MERGED | Stop this target |
-| closed | state | CLOSED | Stop this target |
+Use an authenticated workspace credential and the `autowonder.` prefix.
+A dispatch credential cannot manage listeners. Preview executes code and
+requires write access. Use a new `idempotencyKey` per mutation, reusing
+it only for an identical retry.
 
-In the original submission step editor, declare the evidence in the **gate policy**.
-Merge it with existing requirements. This does not weaken the existing artifact,
-checklist or approval rules. The declaration is conditional, not a new mandatory gate.
-
-```json
-{"evidenceDeclarations":[{"key":"submission","kind":"CODE_REVIEW","label":"Review submissions",
-"when":{"decision":"acceptable","handoffKind":"human_code_review","confirmed":true},
-"cardinality":"many","requiredFields":["repository","externalId","commit","url"],"onMissing":"report"}]}
-```
-
-Expand **Event listeners** on that same step. Select the version and the submission
-evidence, map `repository` to `repository` and `mrId` to `externalId`, and set the routes
-above. Use repository and external ID together as the identity. Preview the binding,
-save and enable the workflow. Enabling does not start a query for old work items.
-
-The submitting step writes the existing `deliverables/delivery-evidence.json` and
-references that relative path in its completion `evidenceRefs`. Do not put JSON in a
-work item comment. For example:
-
-```json
-{"decision":"acceptable","handoffKind":"human_code_review","confirmed":true,
- "evidence":[{"key":"submission","kind":"CODE_REVIEW","repository":"demo/library",
- "externalId":"42","commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
- "url":"https://review.example.org/42"}]}
-```
-
-Only an accepted result and explicit human handoff register continuous targets.
-Each target has its own round, recent errors, pending action and downstream receipt.
-A new submission updates the same target without clearing its processed discussion IDs.
-Busy items are reread before dispatch. A closed object takes priority over feedback.
-Before migrating a team, stop the old dispatcher and agree on the cutover boundary;
-there is no automatic import of a third-party tracker's historical cursor.
-
-For a job that must finish before continuing, add an **active_listener** step after the
-step producing a single evidence record. Pick a wait template with `state` events, map
-one previous evidence target, set a timeout, and route success to `continue` and failure to
-`return` with an earlier step code. This splits the frozen workflow into executable
-segments. The supervisor releases the worker while waiting. Read errors are not business
-failure. The timeout route requests human review; stopping a run never signifies success.
-
-## Management and runtime contracts
-
-The console calls `POST /api/listeners/<operation>`. The platform MCP exposes the
-same operations with the `autowonder.` prefix:
-
-| Authoring | Operations |
+| Operation | Tools |
 | --- | --- |
-| Choose a source and test | `list_listener_sources`, `preview_listener` (sample or live_readonly) |
-| Version an immutable template | `register_listener_template`, `list_listener_templates`, `get_listener_template` |
-| Inspect and operate | `list_listener_runs`, `get_listener_run`, `control_listener_run` |
+| Context and versions | `list_listener_context`, `list_listener_templates`, `get_listener_template` |
+| Test and publish | `preview_listener` with templateKey, definition and parameters; then `register_listener_template` with the same definition, trialId, templateKey, expectedVersion (0 to create) and idempotencyKey. The actor-scoped receipt expires in 30 minutes. |
+| Deploy | `deploy_listener_template` with templateKey, templateVersion and idempotencyKey. Read back deployed and ready separately. |
+| Bind | `preview_listener_binding` validates a binding without executing; `get_sdlc`, `add_sdlc_step`, `update_sdlc_step`, `enable_sdlc` use the normal flow version. Disable an enabled listener flow before editing. Omit listenerBindings to preserve it, or send [] to remove it. |
+| Inspect and control | `get_delivery_recovery`, `list_listener_runs`, `get_listener_run`, `control_listener_run`. A manual stop requires the returned confirmationRef and a new idempotencyKey. |
 
-Use `add_sdlc_step` or `update_sdlc_step` with typed `listenerBindings` (ordinary step)
-or `listenerConfig` (wait). Keep declarations inside `gatePolicyJson`. Omit bindings to
-preserve, or pass an empty list to detach for future deliveries. Use the parent workflow's
-version for step writes and `enable_sdlc`. Read registration issues via
-`get_delivery_recovery`. Use the current version and a unique idempotency key for
-each write, reusing it only for the identical retry. Stop needs a second call with the
-issued confirmation reference and a fresh key.
+A binding uses just a pinned version and an action per declared event:
 
-The platform owns the shared limit per workspace and template, not per work item.
-Checks above the limit queue. Pausing invalidates a response but leaves a running
-read counted until it finishes or the lease expires. On a live preview of a draft,
-supply its template key. A preview cannot dispatch an employee or advance a cursor.
+```json
+{
+  "templateRef":{"templateKey":"build","templateVersion":1},
+  "onEvent":{
+    "UPDATED":{"action":"handoff","agentRef":"12","sdlcRef":"34"},
+    "DONE":{"action":"complete"}
+  }
+}
+```
 
-The platform sends one `LISTENER_QUERY` frame with queryId, workspaceId, executorId,
-sourceRef, parameters, scope.registeredAt (UTC) and timeoutSeconds. The executor
-replies once with `LISTENER_QUERY_RESULT` and the same queryId. A successful reply
-has `success:true, complete:true, data:{...}`. Errors have `success:false`, no partial
-data and an errorCode, for example `BUSY`, `TIMEOUT` or `INCOMPLETE`. A missing
-response never advances progress. The service rejects responses from the wrong
-workspace, executor, lease or round. No query should require a repository checkout.
+The other actions are `record`, `notify` and `comment`. The workspace defines
+the employee and its enabled workflow. An inactive or incompatible target
+does not silently route to someone else.
