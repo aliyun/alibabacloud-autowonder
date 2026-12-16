@@ -62,7 +62,19 @@ Alibaba Cloud, then report the access URL and verification results.
 
 For more deployment details, see the [community runtime guide](docs/community/README.md).
 
-To follow review feedback or wait for external jobs, see [Active listeners](docs/community/active-listeners.md).
+To follow external events after delivery steps, see [Active listeners](docs/community/active-listeners.md).
+
+### Alibaba Cloud observability
+
+Use the [observability skill](skills/integrating-autowonder-with-alibaba-cloud-observability/SKILL.md)
+to connect the AutoWonder control plane or Qoder CLI to CloudMonitor 2.0
+independently, or send traces from both to the same workspace.
+
+```text
+Use skills/integrating-autowonder-with-alibaba-cloud-observability/SKILL.md
+to install the probes and configure CloudMonitor 2.0 reporting endpoints
+for the AutoWonder control plane and Qoder CLI.
+```
 
 ## Collaboration Model
 
@@ -107,6 +119,17 @@ Use the equivalent model name provided by the selected executor.
 To connect an executor, follow the [client Runtime guide (Chinese)](docs/runtime-usage.md).
 
 See the [changelog](CHANGELOG.md) for release highlights and upgrade notes.
+
+## Star History
+
+<p align="center">
+  <a href="https://www.star-history.com/#aliyun/alibabacloud-autowonder&amp;Date">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=aliyun/alibabacloud-autowonder&amp;type=Date&amp;theme=dark">
+      <img src="https://api.star-history.com/svg?repos=aliyun/alibabacloud-autowonder&amp;type=Date" width="600" alt="Cumulative GitHub stars for AutoWonder over time">
+    </picture>
+  </a>
+</p>
 
 ## License
 
