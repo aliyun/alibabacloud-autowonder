@@ -64,6 +64,10 @@ export async function run(base, state) {
       && !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash,
       'LOCAL_BASE_URL_REQUIRED');
     base = url.origin;
+    // The resolver injects the platform proxy bypass into every agent snapshot on http base URLs.
+    const bypassEntries = [url.hostname, 'localhost', '127.0.0.1', '::1']
+      .filter((entry, index, all) => all.findIndex(other => other.toLowerCase() === entry.toLowerCase()) === index);
+    const platformBypass = { no_proxy: bypassEntries.join(','), NO_PROXY: bypassEntries.join(',') };
     const stat = await lstat(state);
     requireCheck(stat.isDirectory() && !stat.isSymbolicLink(), 'LIFECYCLE_STATE_REQUIRED');
     const suffix = randomBytes(8).toString('hex');
@@ -134,7 +138,7 @@ export async function run(base, state) {
           `${label}_${attempt ? 'resumed' : 'initial'}_reply_roundtrip`);
       }
     };
-    await exercise({}, 'empty', evidence.initialAgentVersionId);
+    await exercise({ ...platformBypass }, 'empty', evidence.initialAgentVersionId);
     const environment = await call('POST', '/api/environment-variables', { name: 'JSON_REGRESSION_VALUE', value: INJECTED_VALUE, description: 'Synthetic regression value' });
     evidence.environmentVariableId = environment.id;
     requireCheck(environment.value === '**', 'HTTP_ENVIRONMENT_CREATE_NOT_MASKED');
@@ -146,7 +150,7 @@ export async function run(base, state) {
     await call('POST', `${agentPath}/environment-variables/${environment.id}`, {});
     evidence.populatedAgentVersionId = await publish();
     requireCheck(evidence.populatedAgentVersionId !== evidence.initialAgentVersionId, 'AGENT_VERSION_NOT_ADVANCED');
-    await exercise({ JSON_REGRESSION_VALUE: INJECTED_VALUE }, 'populated', evidence.populatedAgentVersionId);
+    await exercise({ ...platformBypass, JSON_REGRESSION_VALUE: INJECTED_VALUE }, 'populated', evidence.populatedAgentVersionId);
     evidence.valueSha256 = createHash('sha256').update(INJECTED_VALUE).digest('hex');
     evidence.verdict = 'PASS';
   } catch (error) {
