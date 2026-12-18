@@ -1,6 +1,9 @@
 package com.aliyun.autowonder.mcp;
 
 import com.aliyun.autowonder.json.JSON;
+import com.aliyun.autowonder.json.JSONObject;
+import com.aliyun.autowonder.listener.ListenerApi;
+import com.aliyun.autowonder.listener.ListenerService;
 import com.aliyun.autowonder.access.WorkspaceAccessLevel;
 import com.aliyun.autowonder.access.WorkspaceDomain;
 import com.aliyun.autowonder.common.error.BizException;
@@ -173,6 +176,16 @@ public class McpToolService {
     private static final String REORDER_SDLC_STEPS = "autowonder.reorder_sdlc_steps";
     private static final String ENABLE_SDLC = "autowonder.enable_sdlc";
     private static final String DISABLE_SDLC = "autowonder.disable_sdlc";
+    private static final String LIST_LISTENER_CONTEXT = "autowonder.list_listener_context";
+    private static final String REGISTER_LISTENER_TEMPLATE = "autowonder.register_listener_template";
+    private static final String LIST_LISTENER_TEMPLATES = "autowonder.list_listener_templates";
+    private static final String GET_LISTENER_TEMPLATE = "autowonder.get_listener_template";
+    private static final String DEPLOY_LISTENER_TEMPLATE = "autowonder.deploy_listener_template";
+    private static final String PREVIEW_LISTENER_BINDING = "autowonder.preview_listener_binding";
+    private static final String PREVIEW_LISTENER = "autowonder.preview_listener";
+    private static final String LIST_LISTENER_RUNS = "autowonder.list_listener_runs";
+    private static final String GET_LISTENER_RUN = "autowonder.get_listener_run";
+    private static final String CONTROL_LISTENER_RUN = "autowonder.control_listener_run";
     private static final String CREATE_AGENT = "autowonder.create_agent";
     private static final String LIST_AGENTS = "autowonder.list_agents";
     private static final String GET_AGENT = "autowonder.get_agent";
@@ -429,6 +442,16 @@ public class McpToolService {
                             workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
                     Map.entry(DISABLE_SDLC,
                             workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
+                    Map.entry(LIST_LISTENER_CONTEXT, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
+                    Map.entry(REGISTER_LISTENER_TEMPLATE, workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
+                    Map.entry(LIST_LISTENER_TEMPLATES, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
+                    Map.entry(GET_LISTENER_TEMPLATE, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
+                    Map.entry(DEPLOY_LISTENER_TEMPLATE, workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
+                    Map.entry(PREVIEW_LISTENER_BINDING, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
+                    Map.entry(PREVIEW_LISTENER, workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
+                    Map.entry(LIST_LISTENER_RUNS, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
+                    Map.entry(GET_LISTENER_RUN, workspaceTool(WorkspaceAccessLevel.READ_ONLY)),
+                    Map.entry(CONTROL_LISTENER_RUN, workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
                     Map.entry(CREATE_AGENT,
                             workspaceTool(WorkspaceAccessLevel.READ_WRITE)),
                     Map.entry(LIST_AGENTS,
@@ -680,6 +703,16 @@ public class McpToolService {
                     Map.entry(REORDER_SDLC_STEPS, WorkspaceDomain.SDLC),
                     Map.entry(ENABLE_SDLC, WorkspaceDomain.SDLC),
                     Map.entry(DISABLE_SDLC, WorkspaceDomain.SDLC),
+                    Map.entry(LIST_LISTENER_CONTEXT, WorkspaceDomain.SKILL),
+                    Map.entry(REGISTER_LISTENER_TEMPLATE, WorkspaceDomain.SKILL),
+                    Map.entry(LIST_LISTENER_TEMPLATES, WorkspaceDomain.SKILL),
+                    Map.entry(GET_LISTENER_TEMPLATE, WorkspaceDomain.SKILL),
+                    Map.entry(DEPLOY_LISTENER_TEMPLATE, WorkspaceDomain.SKILL),
+                    Map.entry(PREVIEW_LISTENER_BINDING, WorkspaceDomain.SKILL),
+                    Map.entry(PREVIEW_LISTENER, WorkspaceDomain.SKILL),
+                    Map.entry(LIST_LISTENER_RUNS, WorkspaceDomain.DISPATCH),
+                    Map.entry(GET_LISTENER_RUN, WorkspaceDomain.DISPATCH),
+                    Map.entry(CONTROL_LISTENER_RUN, WorkspaceDomain.DISPATCH),
                     Map.entry(CREATE_AGENT, WorkspaceDomain.AGENT),
                     Map.entry(LIST_AGENTS, WorkspaceDomain.AGENT),
                     Map.entry(GET_AGENT, WorkspaceDomain.AGENT),
@@ -827,6 +860,8 @@ public class McpToolService {
     private final SkillService skillService;
     private final SkillPackageService skillPackageService;
     private final SdlcService sdlcService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ListenerService listenerService;
     private final AgentService agentService;
     private final StatusTemplateService statusTemplateService;
     private final PlatformSkillCatalog platformSkillCatalog;
@@ -1315,19 +1350,24 @@ public class McpToolService {
                                 prop("stageTimingEnabled", "boolean", "Record stage timing for newly queued dispatches and newly triggered scheduled runs. Resumed runs keep their frozen setting. Omit to keep the current setting."))),
                 tool(DELETE_SDLC, "Delete an unused AutoWonder SDLC flow.",
                         schema(required("id"), prop("id", "integer"))),
-                tool(ADD_SDLC_STEP, "Add a step to an AutoWonder SDLC flow, including enabled flows.",
+                tool(ADD_SDLC_STEP, "Add a step to an AutoWonder SDLC flow, including enabled flows without listeners. "
+                        + "Disable listener flows before editing. Use listenerBindings without changing gatePolicyJson.",
                         schema(required("sdlcId"), prop("sdlcId", "integer"), prop("stepOrder", "integer"),
                                 prop("name", "string"), prop("kind", "string"), prop("instructionMd", "string"),
                                 prop("checklistJson", "string",
                                         "Checklist definitions. Conditional items may set allowNotApplicable=true and a non-empty notApplicableWhen; requires upgraded runtime. Do not preset execution status/reason. JSON array, e.g. [\"编译通过\",\"测试通过\"] or [{\"id\":\"cl_0\",\"text\":\"编译通过\",\"checked\":false}]."),
                                 prop("gatePolicyJson", "string",
                                         "Gate policy JSON object, e.g. {\"passCriteria\":\"checklist 全部通过且 evidence 目录非空\"}."),
+                                arrayProp("listenerBindings", listenerBindingSchema(),
+                                        "Continuous listeners on ordinary steps. Omit to preserve; [] removes future bindings."),
+                                listenerFlowVersion(), listenerKey(),
                                 prop("required", "boolean"), prop("timeoutSeconds", "integer"),
                                 prop("retryBudget", "integer"), prop("code", "string"),
                                 prop("handlerType", "string"), prop("handlerRoleRef", "string"),
                                 prop("statusOnEnterCode", "string"), prop("onSuccess", "string"),
                                 prop("onFail", "string"))),
-                tool(UPDATE_SDLC_STEP, "Update a step in an AutoWonder SDLC flow, including enabled flows. "
+                tool(UPDATE_SDLC_STEP, "Update a step in an AutoWonder SDLC flow, including enabled flows without listeners. "
+                                + "Disable listener flows first. No source mapping needed. "
                                 + "Content fields (instructionMd, checklistJson, gatePolicyJson) are also editable on active flows. "
                                 + "Omitted fields keep their current values; pass an empty string to clear a nullable field.",
                         schema(required("sdlcId", "stepId"), prop("sdlcId", "integer"), prop("stepId", "integer"),
@@ -1336,20 +1376,56 @@ public class McpToolService {
                                         "Checklist definitions. Conditional items may set allowNotApplicable=true and a non-empty notApplicableWhen; requires upgraded runtime. Do not preset execution status/reason. JSON array, e.g. [\"编译通过\",\"测试通过\"] or [{\"id\":\"cl_0\",\"text\":\"编译通过\",\"checked\":false}]."),
                                 prop("gatePolicyJson", "string",
                                         "Gate policy JSON object, e.g. {\"passCriteria\":\"checklist 全部通过且 evidence 目录非空\"}."),
+                                arrayProp("listenerBindings", listenerBindingSchema(),
+                                        "Continuous listeners on ordinary steps. Omit to preserve; [] removes future bindings."),
+                                listenerFlowVersion(), listenerKey(),
                                 prop("required", "boolean"), prop("timeoutSeconds", "integer"),
                                 prop("retryBudget", "integer"), prop("code", "string"),
                                 prop("handlerType", "string"), prop("handlerRoleRef", "string"),
                                 prop("statusOnEnterCode", "string"), prop("onSuccess", "string"),
                                 prop("onFail", "string"))),
-                tool(DELETE_SDLC_STEP, "Delete a step from an AutoWonder SDLC flow, including enabled flows.",
+                tool(DELETE_SDLC_STEP, "Delete a step from an AutoWonder SDLC flow, including enabled flows without listeners.",
                         schema(required("sdlcId", "stepId"), prop("sdlcId", "integer"), prop("stepId", "integer"))),
-                tool(REORDER_SDLC_STEPS, "Reorder steps in an AutoWonder SDLC flow, including enabled flows.",
+                tool(REORDER_SDLC_STEPS, "Reorder steps in an AutoWonder SDLC flow, including enabled flows without listeners.",
                         schema(required("sdlcId", "stepIds"), prop("sdlcId", "integer"),
                                 primitiveArrayProp("stepIds", "integer", "Required. Ordered step ids."))),
-                tool(ENABLE_SDLC, "Enable an AutoWonder SDLC flow.",
-                        schema(required("id"), prop("id", "integer"), prop("statusTemplateId", "integer"))),
+                tool(ENABLE_SDLC, "Validate and enable an SDLC flow. Existing deliveries keep their snapshots.",
+                        schema(required("id"), prop("id", "integer"), prop("statusTemplateId", "integer"),
+                                listenerFlowVersion(), listenerKey())),
                 tool(DISABLE_SDLC, "Disable an AutoWonder SDLC flow.",
                         schema(required("id"), prop("id", "integer"))),
+                tool(LIST_LISTENER_CONTEXT, "List optional system parameters for check(params). Only selected fields are injected.", schema()),
+                tool(PREVIEW_LISTENER, "Run trusted JavaScript on an opted-in workspace executor, without registering or dispatching. "
+                                + "Pass templateKey and definition for a draft, or templateRef. Only successful trials produce a trialId.",
+                        schema(required("parameters"), prop("parameters","object","Typed object properties and optional selected context values."),
+                                objectProp("definition",listenerDefinitionSchema(),"Draft to check."),
+                                prop("templateKey","string"), objectProp("templateRef",listenerRefSchema(),"Published version."))),
+                tool(REGISTER_LISTENER_TEMPLATE, "Publish the tested definition as a new immutable version. Re-test every edit.",
+                        schema(required("templateKey","expectedVersion","idempotencyKey","definition","trialId"),
+                                prop("templateKey","string"),prop("expectedVersion","integer","0 creates; otherwise latest version."),
+                                listenerKey(),objectProp("definition",listenerDefinitionSchema(),"Tested definition."),
+                                prop("trialId","string","Successful preview of this exact definition by the same user in the last 30 minutes."))),
+                tool(DEPLOY_LISTENER_TEMPLATE, "Make a tested version available to authorized executors. Does not register any targets.",
+                        schema(required("templateKey","templateVersion","idempotencyKey"),
+                                prop("templateKey","string"),prop("templateVersion","integer"),listenerKey())),
+                tool(LIST_LISTENER_TEMPLATES, "Page through immutable versions, deployment and current readiness.",
+                        schema(listenerLimit(),listenerCursor())),
+                tool(GET_LISTENER_TEMPLATE, "Read an exact listener version and its readiness.",listenerRefSchema()),
+                tool(PREVIEW_LISTENER_BINDING, "Validate a step binding without registering an object, executing a script or saving the step.",
+                        schema(required("binding"),objectProp("binding",listenerBindingSchema(),"Listener version and all event actions."))),
+                tool(LIST_LISTENER_RUNS, "List listener runs in this workspace or on one work item. Keep filters unchanged between pages.",
+                        schema(required("scope"), enumProp("scope", List.of("workspace", "workitem"), "Query scope."),
+                                prop("workitemId", "integer", "Required for workitem scope."),
+                                prop("templateKey", "string"), prop("state", "string"), prop("queryState", "string"),
+                                prop("handoffState", "string"), prop("pendingAction", "boolean"), listenerLimit(), listenerCursor())),
+                tool(GET_LISTENER_RUN, "Read the current state, progress and action receipt of a listener run.",
+                        schema(required("listenerRunId"), prop("listenerRunId", "string"))),
+                tool(CONTROL_LISTENER_RUN, "Control one listener run. Accepted does not mean completed. Stop requires a second "
+                                + "confirmed call with the same run and version, returned confirmationRef and new idempotencyKey.",
+                        schema(required("listenerRunId", "action", "expectedVersion", "reason", "idempotencyKey"),
+                                prop("listenerRunId", "string"), enumProp("action", List.of("check_now", "pause", "resume", "stop"),
+                                        "Single-object operation."), prop("expectedVersion", "integer", "Current stateVersion."),
+                                prop("reason", "string"), listenerKey(), prop("confirmationRef", "string"))),
                 tool(CREATE_AGENT, "Create an AutoWonder digital worker.",
                         schema(required("name"), prop("name", "string"), prop("roleName", "string"),
                                 prop("roleCode", "string"),
@@ -1610,7 +1686,8 @@ public class McpToolService {
                         schema(required("name"),
                                 prop("name", "string", "Required. Squad name."),
                                 prop("description", "string", "Optional. Squad description."))),
-                tool(GET_DELIVERY_RECOVERY, "Read delivery closure, executions, failure reasons, retries and cancellation acknowledgements. "
+                tool(GET_DELIVERY_RECOVERY, "Read delivery closure, executions, failure reasons, retries, cancellation acknowledgements, "
+                        + "listenerRunRefs and registrationIssues. Registration is not a successful query or handoff. "
                         + "Every execution includes resumeMode exactly as persisted: COMMENT_INTERACTION, "
                         + "SIDE_INTERACTION and CANONICAL_INTERACTION mark bypass interactions, while COMMENT_REWORK, "
                         + "RECOVERY, RETURNING_WORKER and null belong to formal delivery. It is null when the dispatch "
@@ -3099,7 +3176,16 @@ public class McpToolService {
             }
             case ENABLE_SDLC -> {
                 yield sdlcService.enable(requiredLong(safeArgs, "id"), lng(safeArgs, "statusTemplateId"),
-                        context.workspaceId(), context.userId());
+                        context.workspaceId(), context.userId(), intOr(safeArgs, "expectedVersion", null),
+                        str(safeArgs, "idempotencyKey"));
+            }
+            case LIST_LISTENER_CONTEXT, REGISTER_LISTENER_TEMPLATE, DEPLOY_LISTENER_TEMPLATE, PREVIEW_LISTENER_BINDING, LIST_LISTENER_TEMPLATES, GET_LISTENER_TEMPLATE,
+                    PREVIEW_LISTENER, LIST_LISTENER_RUNS, GET_LISTENER_RUN, CONTROL_LISTENER_RUN -> {
+                if (isDispatchCredential(context)) throw new BizException(ErrorCode.NO_PERMISSION);
+                JSONObject args = new JSONObject(safeArgs);
+                args.remove("workspaceId");
+                yield ListenerApi.invoke(listenerService, context.workspaceId(), context.userId(),
+                        name.substring("autowonder.".length()), args);
             }
             case DISABLE_SDLC -> {
                 sdlcService.disable(requiredLong(safeArgs, "id"), context.workspaceId(), context.userId());
@@ -3417,7 +3503,8 @@ public class McpToolService {
             case INSTALL_PLATFORM_SKILL -> {
                 yield installPlatformSkill(requiredString(safeArgs, "skillId"), context);
             }
-            case GET_DELIVERY_RECOVERY -> recoveryService.state(context.workspaceId(), requiredLong(safeArgs, "workitemId"));
+            case GET_DELIVERY_RECOVERY -> ListenerApi.recovery(recoveryService, listenerService,
+                    context.workspaceId(), requiredLong(safeArgs, "workitemId"));
             case LIST_WORKITEM_EXECUTIONS -> listWorkitemExecutions(context.workspaceId(), safeArgs);
             case CONTROL_DELIVERY -> {
                 if (context.credentialType() != McpAccessTokenService.CredentialType.LONG_LIVED)
@@ -4967,7 +5054,10 @@ public class McpToolService {
                             "Workitem dispatches in descending creation order."),
                     nullableProp("nextCursor", "string", "Pass as cursor for the next page; null means complete."));
             case GET_DELIVERY_RECOVERY -> schema(
-                    required("closed", "executions", "restarts", "canReopen", "reopenReasonKey"),
+                    required("closed", "executions", "restarts", "canReopen", "reopenReasonKey",
+                            "listenerRunRefs", "registrationIssues"),
+                    arrayProp("listenerRunRefs", listenerRunSchema(), "Registered target runs."),
+                    arrayProp("registrationIssues", schema(), "Pending or incomplete registrations."),
                     prop("closed", "boolean", "Whether the workitem delivery is closed to new executions."),
                     arrayProp("executions", schema(required("dispatchId", "status", "resumeMode"),
                             prop("dispatchId", "integer", "Dispatch id."),
@@ -5057,6 +5147,19 @@ public class McpToolService {
             case DELETE_SDLC_STEP -> schema(prop("deleted", "boolean", "Whether the SDLC step was deleted."));
             case REORDER_SDLC_STEPS -> schema(prop("reordered", "boolean", "Whether the step order was updated."));
             case DISABLE_SDLC -> schema(prop("disabled", "boolean", "Whether the SDLC flow was disabled."));
+            case LIST_LISTENER_CONTEXT -> schema(arrayProp("items",schema(prop("key","string"),prop("type","string")),"System parameters."));
+            case REGISTER_LISTENER_TEMPLATE, GET_LISTENER_TEMPLATE, DEPLOY_LISTENER_TEMPLATE -> listenerTemplateSchema();
+            case LIST_LISTENER_TEMPLATES -> listenerPageSchema(listenerTemplateSchema());
+            case PREVIEW_LISTENER_BINDING -> schema(prop("valid","boolean"),prop("templateRef","object"),
+                    arrayProp("events",listenerEventSchema(),"Declared events."),prop("onEvent","object"));
+            case PREVIEW_LISTENER -> schema(prop("complete","boolean"),prop("observedAt","string"),prop("durationMs","integer"),
+                    prop("errorCode","string"),prop("trialId","string"),
+                    arrayProp("events",schema(prop("type","string"),prop("id","string"),prop("summary","string")),"Observed events."));
+            case LIST_LISTENER_RUNS -> listenerPageSchema(listenerRunSchema());
+            case GET_LISTENER_RUN -> listenerRunSchema();
+            case CONTROL_LISTENER_RUN -> schema(prop("accepted", "boolean"), prop("stateVersion", "integer"),
+                    prop("operationId", "string"), prop("code", "string", "CONFIRMATION_REQUIRED for first stop."),
+                    prop("confirmationRef", "string", "Short-lived confirmation for this actor, run and version."));
             case CREATE_AGENT, GET_AGENT, UPDATE_AGENT,
                     SUBMIT_AGENT_FOR_REVIEW, PUBLISH_AGENT -> agentSchema();
             case LIST_AGENTS -> listOutputSchema(agentSchema());
@@ -5436,6 +5539,9 @@ public class McpToolService {
     private Map<String, Object> sdlcStepSchema() {
         return schema(prop("id", "integer", "Step id."),
                 prop("sdlcId", "integer", "SDLC flow id."),
+                nullableProp("version", "integer", "New parent workflow revision for a versioned step write."),
+                nullableProp("status", "string", "Parent workflow status for a versioned step write."),
+                nullableArrayProp("listenerBindings", listenerBindingSchema(), "Continuous listener bindings."),
                 prop("stepOrder", "integer", "Step order."),
                 prop("name", "string", "Step name."),
                 prop("kind", "string", "Step kind."),
@@ -5453,6 +5559,78 @@ public class McpToolService {
                 nullableProp("statusOnEnterCode", "string", "Status code on enter."),
                 nullableProp("onSuccess", "string", "Success transition."),
                 nullableProp("onFail", "string", "Failure transition."));
+    }
+
+    private Map<String, Object> listenerFlowVersion() {
+        return prop("expectedVersion", "integer", "Current parent SDLC version. Required for listener flows.");
+    }
+
+    private Map<String, Object> listenerKey() {
+        return prop("idempotencyKey", "string", "Required for listener writes. Reuse only for identical retries.");
+    }
+
+    private Map<String, Object> listenerCursor() {
+        return prop("cursor", "string", "Opaque nextCursor from the same filtered query.");
+    }
+
+    private Map<String, Object> listenerLimit() {
+        return prop("limit", "integer", "1 to 100. Defaults to 20.");
+    }
+
+    private Map<String, Object> listenerRefSchema() {
+        return schema(required("templateKey", "templateVersion"),
+                prop("templateKey", "string"), prop("templateVersion", "integer"));
+    }
+
+    private Map<String, Object> listenerDefinitionSchema() {
+        var property = schema(required("name","type","required","primaryKey"),
+                prop("name","string"), enumProp("type",List.of("string","integer","number","boolean"),"Property type."),
+                prop("description","string"),prop("required","boolean"),prop("primaryKey","boolean","Part of object identity; must be required."));
+        return schema(required("name","defaultIntervalSeconds","maxConcurrency","events","properties","context","script"),
+                prop("name","string"),prop("description","string"),prop("objectName","string"),
+                prop("defaultIntervalSeconds","integer","60 to 86400, whole minutes from registration."),
+                prop("maxConcurrency","integer","Positive, shared across work items and versions."),
+                arrayProp("events",listenerEventSchema(),"Unique names and keys. Declare before scripting."),
+                arrayProp("properties",property,"One or more keys if not empty. Empty means one object per work item."),
+                primitiveArrayProp("context","string","Select keys from list_listener_context."),
+                prop("script","string","Node.js async function check(params) returning {events:[{type,id,summary?}]}. Use stable string IDs."));
+    }
+
+    private Map<String,Object> listenerEventSchema() {
+        return schema(required("name","key","stop"),prop("name","string"),prop("description","string"),
+                prop("key","string"),prop("stop","boolean","Stop only this object after recording the event."));
+    }
+
+    private Map<String, Object> listenerTemplateSchema() {
+        return schema(prop("templateKey","string"),prop("templateVersion","integer"),
+                prop("deployed","boolean"),prop("ready","boolean"),
+                objectProp("definition",listenerDefinitionSchema(),"Published immutable definition."));
+    }
+
+    private Map<String, Object> listenerBindingSchema() {
+        return schema(required("templateRef","onEvent"),objectProp("templateRef",listenerRefSchema(),"Deployed version."),
+                prop("onEvent","object","Map each event key to {action: record | comment | notify | complete | handoff}. "
+                        + "Complete requires a terminal event; handoff also requires agentRef and sdlcRef as decimal strings."));
+    }
+
+    private Map<String, Object> listenerPageSchema(Map<String, Object> item) {
+        return schema(arrayProp("items", item, "Page of matching entries."),
+                nullableProp("nextCursor", "string", "Continue with identical filters; absent when complete."));
+    }
+
+    private Map<String, Object> listenerRunSchema() {
+        return schema(prop("listenerRunId", "string"), prop("registeredAt","integer"),
+                prop("workitemId", "integer"), prop("templateKey", "string"), prop("templateVersion", "integer"),
+                prop("stateVersion", "integer"), prop("state", "string"), prop("queryState", "string"),
+                prop("stepCompletedAt","integer"), prop("round", "integer"), prop("pendingAction", "boolean"),
+                prop("lastError", "string"), prop("reason", "string"), prop("nextCheckAt", "integer"),
+                prop("lastSuccessAt", "integer"), prop("target", "object"), prop("lastActionId", "string"),
+                prop("dispatchId", "integer"), prop("downstreamDispatchId", "integer"), prop("handoffState","string"),
+                prop("pendingEventCount","integer"),prop("receipt","string"),prop("stoppedAt","integer"),
+                prop("lastCheckAt","integer"),prop("durationMs","integer"),
+                arrayProp("events",schema(prop("type","string"),prop("id","string"),prop("summary","string"),
+                        prop("action","string"),prop("status","string"),prop("createdAt","integer")),"Recent events and action status."),
+                primitiveArrayProp("availableActions","string","Controls allowed in the current state."));
     }
 
     private Map<String, Object> agentSchema() {

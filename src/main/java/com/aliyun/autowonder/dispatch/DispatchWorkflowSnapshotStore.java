@@ -125,6 +125,11 @@ public class DispatchWorkflowSnapshotStore {
     public Snapshot capture(long tenantId, Long stepId, Long agentId, Long versionId, Long sourceId) {
         Map<String, Object> workflow = SdlcSnapshotBuilder.build(tenantId, stepId, steps);
         Long flowId = new JSONObject(workflow).getLong("sdlcId");
+        if (workflow.containsKey("listenerProtocol") && jdbc.queryForList(
+                "SELECT id FROM sdlc WHERE tenant_id=? AND id=? AND status IN ('ENABLED','ACTIVE')",
+                Long.class,tenantId,flowId).isEmpty()) {
+            throw com.aliyun.autowonder.listener.ListenerService.inactiveFlow();
+        }
         if (versionId == null && agentId != null) {
             var agent = agents.findById(agentId);
             if (agent != null && Objects.equals(agent.getTenantId(), tenantId)) versionId = agent.getOnlineVersionId();

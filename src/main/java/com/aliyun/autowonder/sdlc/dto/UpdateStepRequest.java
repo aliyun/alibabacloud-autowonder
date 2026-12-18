@@ -1,5 +1,6 @@
 package com.aliyun.autowonder.sdlc.dto;
 
+import com.aliyun.autowonder.json.JSONArray;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,6 +13,9 @@ public class UpdateStepRequest {
     private String instructionMd;
     private String checklistJson;
     private String gatePolicyJson;
+    private JSONArray listenerBindings;
+    private Integer expectedVersion;
+    private String idempotencyKey;
     private Boolean required;
     private Integer timeoutSeconds;
     private Integer retryBudget;

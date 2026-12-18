@@ -140,7 +140,7 @@ export function SdlcListPage() {
   });
 
   const enableMut = useMutation({
-    mutationFn: enableSdlcTemplate,
+    mutationFn: ({ id, version }: SdlcTemplate) => enableSdlcTemplate(id, version),
     onSuccess: () => { invalidate(); message.success(i18n.t('sdlc:status.enabled')); },
   });
 
@@ -209,7 +209,7 @@ export function SdlcListPage() {
             <Popconfirm title={t('confirm.enable')} description={t('confirm.enableLockHint')} onConfirm={() => accessCommand(
               'READ_WRITE',
               t('commands.enable'),
-              () => enableMut.mutate(record.id),
+              () => enableMut.mutate(record),
             )}>
               <Tooltip title={t('actions.enable')}>
                 <Button type="text" size="small" className="aw-op-btn" icon={<AwStrokeIcon name="play" />} aria-label={t('actions.enable')} />

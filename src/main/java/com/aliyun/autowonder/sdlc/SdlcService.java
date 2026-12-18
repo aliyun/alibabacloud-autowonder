@@ -6,6 +6,9 @@ import com.aliyun.autowonder.agent.AgentDao;
 import com.aliyun.autowonder.agent.AgentVersionDao;
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
+import com.aliyun.autowonder.json.JSON;
+import com.aliyun.autowonder.json.JSONObject;
+import com.aliyun.autowonder.listener.ListenerService;
 
 import com.aliyun.autowonder.sdlc.dto.*;
 import com.aliyun.autowonder.statemachine.StatusNodeDao;
@@ -19,12 +22,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 
 @Service
 public class SdlcService {
@@ -38,6 +43,8 @@ public class SdlcService {
     private final AgentVersionDao agentVersionDao;
     private final AgentDao agentDao;
     private SquadAttributionService squadAttributionService;
+    @Autowired
+    private ListenerService listenerService;
 
     @Autowired(required = false)
     public void setSquadAttributionService(SquadAttributionService squadAttributionService) {
@@ -219,6 +226,11 @@ public class SdlcService {
 
     @Transactional
     public StepVO addStep(long sdlcId, CreateStepRequest req, long tenantId, long userId) {
+        return writeStepOnce(sdlcId, null, req, req.getIdempotencyKey(), tenantId, userId,
+                () -> addStepLocked(sdlcId, req, tenantId, userId));
+    }
+
+    private StepVO addStepLocked(long sdlcId, CreateStepRequest req, long tenantId, long userId) {
         SdlcDO s = sdlcDao.findByIdForUpdate(sdlcId, tenantId);
         if (s == null) {
             throw new BizException(ErrorCode.SDLC_NOT_FOUND);
@@ -239,7 +251,8 @@ public class SdlcService {
         step.setKind(req.getKind());
         step.setInstructionMd(req.getInstructionMd());
         step.setChecklistJson(checklistJson);
-        step.setGatePolicyJson(gatePolicyJson);
+        step.setGatePolicyJson(SdlcListenerPolicy.merge(null, gatePolicyJson,
+                req.getListenerBindings()));
         step.setRequired(req.getRequired() == null ? Boolean.TRUE : req.getRequired());
         step.setTimeoutSeconds(req.getTimeoutSeconds());
         step.setRetryBudget(req.getRetryBudget());
@@ -250,8 +263,14 @@ public class SdlcService {
         step.setOnSuccess(req.getOnSuccess());
         step.setOnFail(req.getOnFail());
         step.setCreatorId(userId);
+        List<SdlcStepDO> current = stepDao.listBySdlcForUpdate(sdlcId, tenantId);
+        int initialOrder = step.getStepOrder();
+        boolean versioned = prepareStepChange(s, current, step, req.getExpectedVersion(), req.getIdempotencyKey(), tenantId, false);
         insertStepWithOrderRetry(step, sdlcId, tenantId);
-        return toStepVO(step);
+        if (versioned && step.getStepOrder() != initialOrder) {
+            SdlcListenerPolicy.validate(listenerService, tenantId, stepDao.listBySdlcForUpdate(sdlcId, tenantId));
+        }
+        return stepResult(s, step, versioned, tenantId, userId);
     }
 
     /**
@@ -274,15 +293,23 @@ public class SdlcService {
 
     @Transactional
     public StepVO updateStep(long sdlcId, long stepId, UpdateStepRequest req, long tenantId, long userId) {
-        SdlcDO s = sdlcDao.findById(sdlcId);
+        return writeStepOnce(sdlcId, stepId, req, req.getIdempotencyKey(), tenantId, userId,
+                () -> updateStepLocked(sdlcId, stepId, req, tenantId, userId));
+    }
+
+    private StepVO updateStepLocked(long sdlcId, long stepId, UpdateStepRequest req, long tenantId, long userId) {
+        SdlcDO s = sdlcDao.findByIdForUpdate(sdlcId, tenantId);
         if (s == null) {
             throw new BizException(ErrorCode.SDLC_NOT_FOUND);
         }
         requireContentEditable(s);
-        SdlcStepDO step = stepDao.findById(stepId);
+        List<SdlcStepDO> current = stepDao.listBySdlcForUpdate(sdlcId, tenantId);
+        SdlcStepDO step = current.stream().filter(st -> Objects.equals(st.getId(), stepId)).findFirst()
+                .orElseGet(() -> stepDao.findById(stepId));
         if (step == null || step.getSdlcId() != sdlcId) {
             throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
         }
+        boolean previouslyBound = SdlcListenerPolicy.listening(step);
         String checklistJson = normalizeJson(req.getChecklistJson() != null ? req.getChecklistJson() : step.getChecklistJson());
         String gatePolicyJson = normalizeJson(req.getGatePolicyJson() != null ? req.getGatePolicyJson() : step.getGatePolicyJson());
         requireValidJson("checklistJson", checklistJson);
@@ -317,12 +344,55 @@ public class SdlcService {
         step.setOnSuccess(mergeNullableText(req.getOnSuccess(), step.getOnSuccess()));
         step.setOnFail(mergeNullableText(req.getOnFail(), step.getOnFail()));
         step.setChecklistJson(checklistJson);
-        step.setGatePolicyJson(gatePolicyJson);
+        step.setGatePolicyJson(SdlcListenerPolicy.merge(normalizeJson(step.getGatePolicyJson()),
+                req.getGatePolicyJson(), req.getListenerBindings()));
         step.setTenantId(tenantId);
         step.setModifierId(userId);
-        stepDao.update(step);
+        boolean versioned = prepareStepChange(s, current, step, req.getExpectedVersion(),
+                req.getIdempotencyKey(), tenantId, previouslyBound);
+        int rows = stepDao.update(step);
+        if (versioned) requireStepWrite(rows);
         SdlcStepDO updated = stepDao.findById(stepId);
-        return toStepVO(updated != null ? updated : step);
+        return stepResult(s, updated != null ? updated : step, versioned, tenantId, userId);
+    }
+
+    private StepVO writeStepOnce(long flow, Long step, Object request, String key,
+                                 long tenant, long user, Supplier<StepVO> write) {
+        if (key == null) return write.get();
+        JSONObject args = JSON.parseObject(JSON.toJSONString(request)).fluentPut("sdlcId", flow);
+        if (step != null) args.put("stepId", step);
+        return listenerService.once(tenant, user, step == null ? "add_sdlc_step" : "update_sdlc_step",
+                key, args, StepVO.class, write);
+    }
+
+    private boolean prepareStepChange(SdlcDO flow, List<SdlcStepDO> current, SdlcStepDO step,
+                                      Integer version, String key, long tenantId, boolean previouslyBound) {
+        var candidate = new ArrayList<>(current);
+        candidate.removeIf(existing -> step.getId() != null && step.getId().equals(existing.getId()));
+        candidate.add(step);
+        boolean listening = previouslyBound || candidate.stream().anyMatch(SdlcListenerPolicy::listening);
+        SdlcListenerPolicy.requireUnlocked(flow, listening);
+        SdlcListenerPolicy.checkVersion(flow, version, key, listening);
+        candidate.sort(Comparator.comparing(SdlcStepDO::getStepOrder, Comparator.nullsLast(Integer::compareTo)));
+        SdlcListenerPolicy.validate(listenerService, tenantId, candidate);
+        return listening || version != null;
+    }
+
+    private StepVO stepResult(SdlcDO flow, SdlcStepDO step, boolean versioned, long tenantId, long userId) {
+        StepVO view = toStepVO(step);
+        if (versioned) {
+            advanceVersion(flow, tenantId, userId);
+            view.setVersion(flow.getVersion() + 1);
+            view.setStatus(flow.getStatus());
+        }
+        return view;
+    }
+
+    private void advanceVersion(SdlcDO flow, long tenantId, long userId) {
+        if (sdlcDao.update(flow.getId(), tenantId, flow.getName(), flow.getDescription(), flow.getWorkType(),
+                null, flow.getVersion(), userId) != 1) {
+            throw new BizException(ErrorCode.SDLC_VERSION_CONFLICT);
+        }
     }
 
     @Transactional
@@ -336,9 +406,14 @@ public class SdlcService {
         if (live.stream().noneMatch(step -> step.getId() == stepId)) {
             throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
         }
+        boolean listening = live.stream().anyMatch(SdlcListenerPolicy::listening);
+        SdlcListenerPolicy.requireUnlocked(s, listening);
+        var remaining = live.stream().filter(step -> step.getId() != stepId).toList();
+        if (listening) SdlcListenerPolicy.validate(listenerService, tenantId, remaining);
         int order = new SdlcStepOrderAllocator(stepDao).allocate(sdlcId, tenantId, 1).get(0);
         requireStepWrite(stepDao.softDelete(stepId, tenantId, sdlcId, order, userId));
-        renumberSteps(live.stream().filter(step -> step.getId() != stepId).toList(), sdlcId, tenantId, userId);
+        renumberSteps(remaining, sdlcId, tenantId, userId);
+        if (listening) advanceVersion(s, tenantId, userId);
     }
 
     @Transactional
@@ -358,6 +433,14 @@ public class SdlcService {
         if (ids.size() != live.size() || !validIds.equals(new HashSet<>(ids))) {
             throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
         }
+        boolean listening = live.stream().anyMatch(SdlcListenerPolicy::listening);
+        SdlcListenerPolicy.requireUnlocked(s, listening);
+        if (listening) {
+            Map<Long, SdlcStepDO> byId = new HashMap<>();
+            live.forEach(step -> byId.put(step.getId(), step));
+            SdlcListenerPolicy.validate(listenerService, tenantId, ids.stream().map(byId::get).toList());
+            advanceVersion(s, tenantId, userId);
+        }
         List<Integer> temporaryOrders = new SdlcStepOrderAllocator(stepDao).allocate(sdlcId, tenantId, ids.size());
         for (int i = 0; i < ids.size(); i++) {
             requireStepWrite(stepDao.updateOrder(ids.get(i), tenantId, sdlcId, temporaryOrders.get(i), userId));
@@ -369,17 +452,33 @@ public class SdlcService {
 
     @Transactional
     public SdlcVO enable(long id, Long statusTemplateId, long tenantId, long userId) {
-        SdlcDO s = sdlcDao.findById(id);
+        return enable(id, statusTemplateId, tenantId, userId, null, null);
+    }
+
+    @Transactional
+    public SdlcVO enable(long id, Long statusTemplateId, long tenantId, long userId,
+                         Integer expectedVersion, String idempotencyKey) {
+        if (idempotencyKey == null) return enableLocked(id, tenantId, userId, expectedVersion, null);
+        var args = new JSONObject().fluentPut("id", id).fluentPut("statusTemplateId", statusTemplateId)
+                .fluentPut("expectedVersion", expectedVersion);
+        return listenerService.once(tenantId, userId, "enable_sdlc", idempotencyKey, args, SdlcVO.class,
+                () -> enableLocked(id, tenantId, userId, expectedVersion, idempotencyKey));
+    }
+
+    private SdlcVO enableLocked(long id, long tenantId, long userId, Integer expectedVersion, String key) {
+        SdlcDO s = sdlcDao.findByIdForUpdate(id, tenantId);
         if (s == null) {
             throw new BizException(ErrorCode.SDLC_NOT_FOUND);
         }
         if ("ENABLED".equals(s.getStatus())) {
             throw new BizException(ErrorCode.SDLC_ALREADY_ENABLED);
         }
-        List<SdlcStepDO> steps = stepDao.listBySdlc(id);
+        List<SdlcStepDO> steps = stepDao.listBySdlcForUpdate(id, tenantId);
         if (steps.isEmpty()) {
             throw new BizException(ErrorCode.SDLC_ENABLE_NO_STEPS);
         }
+        SdlcListenerPolicy.checkVersion(s, expectedVersion, key, steps.stream().anyMatch(SdlcListenerPolicy::listening));
+        SdlcListenerPolicy.validate(listenerService, tenantId, steps);
         Long entryStepId = steps.get(0).getId();
         int rows = sdlcDao.updateStatus(id, tenantId, "ENABLED", entryStepId, s.getVersion(), userId);
         if (rows == 0) {
@@ -533,7 +632,7 @@ public class SdlcService {
         v.setKind(st.getKind());
         v.setInstructionMd(st.getInstructionMd());
         v.setChecklistJson(st.getChecklistJson());
-        v.setGatePolicyJson(st.getGatePolicyJson());
+        SdlcListenerPolicy.expose(st, v);
         v.setRequired(st.getRequired() == null ? Boolean.TRUE : st.getRequired());
         v.setTimeoutSeconds(st.getTimeoutSeconds());
         v.setRetryBudget(st.getRetryBudget());

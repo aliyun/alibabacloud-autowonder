@@ -3,6 +3,7 @@ package com.aliyun.autowonder.dispatch;
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
 import com.aliyun.autowonder.json.JSON;
+import com.aliyun.autowonder.json.JSONObject;
 import com.aliyun.autowonder.sdlc.SdlcStepDO;
 import com.aliyun.autowonder.sdlc.SdlcStepDao;
 import org.slf4j.Logger;
@@ -59,10 +60,14 @@ final class SdlcSnapshotBuilder {
             if (step.getRetryBudget() != null) row.put("retryBudget", step.getRetryBudget());
             document.add(row);
         }
+
         if (document.stream().noneMatch(step -> String.valueOf(stepId).equals(step.get("id")))) {
             throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
         }
         result.put("steps", document);
+        if (document.stream().anyMatch(row ->
+                row.get("gatePolicy") instanceof Map<?,?> gate && gate.containsKey("listenerBindings")))
+            result.put("listenerProtocol", com.aliyun.autowonder.listener.ListenerGateway.PROTOCOL);
         result.put("outputContract", Map.of("reviewerHandoffRequired", true));
         return result;
     }

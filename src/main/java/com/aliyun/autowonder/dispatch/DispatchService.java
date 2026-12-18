@@ -415,8 +415,13 @@ public class DispatchService {
     /** Idempotent on the source dispatch and allocates a fresh attempt for a worker handoff. */
     public DispatchDO enqueueHandoff(long workspaceId, long workitemId, long sdlcStepId, long agentId,
             long sourceDispatchId, long userId) {
+        return enqueueHandoff(workspaceId, workitemId, sdlcStepId, agentId, sourceDispatchId, userId,
+                handoffIdempotencyKey(sourceDispatchId));
+    }
+
+    DispatchDO enqueueHandoff(long workspaceId, long workitemId, long sdlcStepId, long agentId,
+            long sourceDispatchId, long userId, String idem) {
         requireWorkitemDispatch(workspaceId, workitemId, sourceDispatchId);
-        String idem = handoffIdempotencyKey(sourceDispatchId);
         DispatchDO existing = dispatchDao.findByIdempotencyKey(workspaceId, idem);
         if (existing != null) {
             log.info("handoff enqueue idempotent hit key={}", idem);
@@ -1129,6 +1134,17 @@ public class DispatchService {
                 && (recoveryService == null || !recoveryService.fenced(dispatch))
                 && (workflowSnapshots == null || !workflowSnapshots.fenced(dispatch))
                 && !isInteractionDispatch(dispatch);
+    }
+
+    public boolean listenerSourceCurrent(long workspaceId, long workitemId, long sourceId) {
+        var source = dispatchDao.findById(sourceId);
+        return source != null && source.executionSourceType() == ExecutionSourceType.WORKITEM
+                && Objects.equals(source.getTenantId(), workspaceId)
+                && Objects.equals(source.getWorkitemId(), workitemId)
+                && DispatchStatus.SUCCEEDED.equals(source.getStatus()) && workflowSnapshots != null
+                && !workflowSnapshots.fenced(source)
+                && !isSupersededByInteractionRework(workspaceId, workitemId, sourceId)
+                && (recoveryService == null || !recoveryService.isHandoffSourceFenced(source));
     }
 
     /** A comment-triggered rework is a newer authoritative delivery revision. */
