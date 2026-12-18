@@ -1,5 +1,8 @@
 package com.aliyun.autowonder.scheduledtask.compat;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -20,6 +23,7 @@ import java.util.Set;
 /** Performs the read-only, process-start V037 schema probe. */
 public final class V037SchemaCapabilityDetector {
 
+    private static final Logger log = LoggerFactory.getLogger(V037SchemaCapabilityDetector.class);
     private static final int QUERY_TIMEOUT_SECONDS = 5;
 
     private static final String COLUMN_QUERY = """
@@ -67,6 +71,8 @@ public final class V037SchemaCapabilityDetector {
             Map<IndexKey, IndexDetails> indexes = readIndexes(connection, catalog);
             return classifyInventory(connection, columns, indexes);
         } catch (SQLException exception) {
+            // The classifier only reports INCONSISTENT; keep the concrete cause for operators.
+            log.warn("V037 schema capability probe failed: {}", exception.getMessage());
             return V037SchemaInventory.failed("V037 schema capability probe failed");
         }
     }
