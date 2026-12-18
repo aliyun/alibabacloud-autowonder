@@ -1622,5 +1622,20 @@
     "file": "{{name}} · {{size}} B"
   },
   "clarificationBrowserTitle": "Workitem #{{id}} needs your answer",
-  "clarificationBrowserBody": "Click to return to the clarification conversation."
+  "clarificationBrowserBody": "Click to return to the clarification conversation.",
+  "humanAction": {
+    "title": "Your action is needed",
+    "returnTo": "Automatically return to: {{name}}",
+    "returnHelp": "The receiving worker will verify your response and route the next step. No recipient selection is needed.",
+    "details": "View actions and completion criteria · {{name}}",
+    "responseLabel": "Result / decision (required)",
+    "responsePlaceholder": "For example: confirm the implementation plan, provide verification results and evidence, or describe requested changes.",
+    "readOnly": "You have read-only access and cannot submit a response.",
+    "reportUnavailable": "The handoff report is unavailable. Check execution details and retry.",
+    "loadFailed": "Unable to load the human action. Please retry.",
+    "reload": "Reload",
+    "submitFailed": "Delivery could not be confirmed. Your response is retained. Check the latest action and permissions before retrying; do not create a duplicate delivery.",
+    "submitted": "Response saved and returned to {{name}}",
+    "continue": "Complete and continue"
+  }
 }

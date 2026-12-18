@@ -230,7 +230,7 @@ public class HandoffService {
             throw new BizException(ErrorCode.WORKITEM_VERSION_CONFLICT);
         }
         AssignmentActor actor = resolveSourceActor(tenantId, workitemId, dispatchId, fallbackReason);
-        WorkitemEventDO event = writeAssignEvent(tenantId, workitemId, w.getAssigneeRef(), resolved, actor, w.getAssigneeType(), "HUMAN");
+        WorkitemEventDO event = writeAssignEvent(tenantId, workitemId, w.getAssigneeRef(), resolved, actor, w.getAssigneeType(), "HUMAN", dispatchId);
         if (eventPublisher != null && event.getId() != null) {
             eventPublisher.publishEvent(new WorkitemHumanAssignedEvent(
                     tenantId,
@@ -249,6 +249,11 @@ public class HandoffService {
 
     private WorkitemEventDO writeAssignEvent(long tenantId, long workitemId, Long fromRef, Long toRef,
             AssignmentActor actor, String fromType, String toType) {
+        return writeAssignEvent(tenantId, workitemId, fromRef, toRef, actor, fromType, toType, null);
+    }
+
+    private WorkitemEventDO writeAssignEvent(long tenantId, long workitemId, Long fromRef, Long toRef,
+            AssignmentActor actor, String fromType, String toType, Long sourceDispatchId) {
         WorkitemEventDO e = new WorkitemEventDO();
         e.setTenantId(tenantId);
         e.setWorkitemId(workitemId);
@@ -257,7 +262,7 @@ public class HandoffService {
         e.setToVal(toRef == null ? null : String.valueOf(toRef));
         e.setActorType(actor.type());
         e.setActorRef(actor.ref());
-        e.setDetailJson(WorkitemService.assignmentDetailJson(fromType, toType));
+        e.setDetailJson(WorkitemService.assignmentDetailJson(fromType, toType, sourceDispatchId));
         eventDao.insert(e);
         return e;
     }

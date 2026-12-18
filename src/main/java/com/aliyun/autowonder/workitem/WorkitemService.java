@@ -3786,12 +3786,19 @@ public class WorkitemService {
     }
 
     public static String assignmentDetailJson(String fromType, String toType) {
-        Map<String, String> detail = new LinkedHashMap<>();
+        return assignmentDetailJson(fromType, toType, null);
+    }
+
+    public static String assignmentDetailJson(String fromType, String toType, Long sourceDispatchId) {
+        Map<String, Object> detail = new LinkedHashMap<>();
         if (isAssignmentType(fromType)) {
             detail.put("fromType", fromType);
         }
         if (isAssignmentType(toType)) {
             detail.put("toType", toType);
+        }
+        if (sourceDispatchId != null) {
+            detail.put("sourceDispatchId", sourceDispatchId);
         }
         return detail.isEmpty() ? null : JSON.toJSONString(detail);
     }

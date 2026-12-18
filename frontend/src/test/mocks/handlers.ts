@@ -818,6 +818,7 @@ export const handlers = [
       },
     });
   }),
+  http.get('/api/workitems/:workitemId/human-action', () => HttpResponse.json({ success: true, data: null })),
   http.get('/api/workitems/:workitemId/watchers', () => {
     return HttpResponse.json({
       success: true,

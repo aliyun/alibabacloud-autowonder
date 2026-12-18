@@ -20,7 +20,8 @@ import {
 import { WorkitemHeader } from './components/WorkitemHeader';
 import { WorkitemMeta } from './components/WorkitemMeta';
 import { ScheduledStartControl } from './components/ScheduledStartControl';
-import { HumanInterventionAlert } from './components/HumanInterventionBadge';
+import { isMyPendingDecision } from './decisionGrouping';
+import { HumanActionCard } from './components/HumanActionCard';
 import { WorkitemActionBar } from './components/WorkitemActionBar';
 import { StartDeliveryModal } from './components/StartDeliveryModal';
 import { ClarifyReminderModal } from './components/ClarifyReminderModal';
@@ -63,6 +64,7 @@ export function WorkitemDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const accessCommand = useAccessCommand();
+  const viewerId = useAuthStore((state) => state.user?.id);
   const accessLevel = useAuthStore((state) => state.accessLevel);
   const readOnlyDomains = useAuthStore((state) => state.readOnlyDomains);
   // 与后端一致：读写级即可编辑，角色勾选「工单」只读后收回入口。
@@ -351,7 +353,7 @@ export function WorkitemDetailPage() {
             deleteDisabledReason={workitemDeleteReason(workitem)}
           />} />
           </section>
-          <HumanInterventionAlert item={workitem} />
+          <HumanActionCard item={workitem} canWrite={canControlInteraction} isAssignee={isMyPendingDecision(workitem, viewerId)} />
           <DispatchRequests workitemId={id} artifacts={artifacts} />
           <WorkitemContent
             title={workitem.title}

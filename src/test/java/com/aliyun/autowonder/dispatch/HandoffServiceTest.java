@@ -749,5 +749,6 @@ class HandoffServiceTest {
         com.aliyun.autowonder.json.JSONObject detail = com.aliyun.autowonder.json.JSON.parseObject(detailJson);
         assertEquals("AGENT", detail.getString("fromType"));
         assertEquals("HUMAN", detail.getString("toType"));
+        assertEquals(300L, detail.getLong("sourceDispatchId"));
     }
 }

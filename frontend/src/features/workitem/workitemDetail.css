@@ -285,3 +285,6 @@ html .aw-cm-input .workitem-comment-mentions.ant-input::placeholder { color: var
 .aw-cm-input-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .aw-cm-input-hint { font-size: 11px; color: var(--aw-text-3); min-width: 0; }
 html .aw-cm-input-send.ant-btn { margin-left: auto; }
+
+.aw-human-action .ant-alert-content { min-width: 0; }
+.aw-human-action .aw-markdown { overflow-wrap: anywhere; max-width: 100%; overflow-x: auto; }
