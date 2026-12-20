@@ -363,12 +363,11 @@ describe('complete bilingual help corpus', () => {
     await act(() => i18n.changeLanguage('en-US'));
     await screen.findByRole('heading', { level: 1, name: englishChapters[0].title });
     expect(sources()).toEqual(['/help/assets/02-en-US-dark.png']);
-    fireEvent.click(screen.getByRole('button', { name: 'Switch appearance' }));
+    // The appearance menu stays open, so locale changes update its labels in place.
     fireEvent.click(await screen.findByText('System'));
     expect(sources()).toEqual(['/help/assets/02-en-US-light.png']);
     act(() => { media.matches = true; systemListener?.(); });
     expect(sources()).toEqual(['/help/assets/02-en-US-dark.png']);
-    fireEvent.click(screen.getByRole('button', { name: 'Switch appearance' }));
     fireEvent.click(await screen.findByText('Light'));
     expect(sources()).toEqual(['/help/assets/02-en-US-light.png']);
   });
