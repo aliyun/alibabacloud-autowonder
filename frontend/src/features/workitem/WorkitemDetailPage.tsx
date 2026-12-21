@@ -21,6 +21,7 @@ import {
   useExecutionControl,
 } from './hooks';
 import { WorkitemHeader } from './components/WorkitemHeader';
+import { ListenerRuns } from '../listener/ListenerRuns';
 import { WorkitemMeta } from './components/WorkitemMeta';
 import { ScheduledStartControl } from './components/ScheduledStartControl';
 import { HumanInterventionAlert } from './components/HumanInterventionBadge';
@@ -538,6 +539,7 @@ export function WorkitemDetailPage() {
             <HumanInterventionAlert item={workitem} />
             <WorkitemDiscussionCard workitemId={id} statusCategory={workitem.statusCategory} />
             {showQuickDecision && <QuickDecisionCard id={id} title={workitem.title} progress={progressActionable} />}
+            <ListenerRuns key={id} workitemId={id} canControl={canWrite} />
             <DispatchRequests workitemId={id} artifacts={artifacts} />
           </div>
           <WorkitemContent

@@ -1,6 +1,8 @@
 import { apiClient } from '@/shared/api/client';
 import type { PageResult } from '@/shared/types/common';
 import { csvParam } from '@/shared/api/csvParam';
+import { createUuidV4 } from '@/shared/lib/uuid';
+import type { ListenerStepFields } from '../listener/api';
 
 export type SdlcId = string | number;
 
@@ -24,7 +26,8 @@ export interface SdlcTemplate {
   squadNames?: string[] | null;
 }
 
-export interface SdlcStep {
+export interface SdlcStep extends ListenerStepFields {
+  code?: string | null;
   id: SdlcId;
   sdlcId: SdlcId;
   stepOrder: number;
@@ -127,8 +130,9 @@ export async function deleteSdlcTemplate(id: SdlcId): Promise<void> {
   await apiClient.delete(`/api/sdlcs/${id}`);
 }
 
-export async function enableSdlcTemplate(id: SdlcId): Promise<SdlcTemplate> {
-  const resp = await apiClient.post<SdlcTemplate>(`/api/sdlcs/${id}/enable`);
+export async function enableSdlcTemplate(id: SdlcId, expectedVersion?: number): Promise<SdlcTemplate> {
+  const resp = await apiClient.post<SdlcTemplate>(`/api/sdlcs/${id}/enable`,
+    expectedVersion == null ? undefined : { expectedVersion, idempotencyKey: createUuidV4() });
   return resp.data;
 }
 
@@ -136,7 +140,13 @@ export async function disableSdlcTemplate(id: SdlcId): Promise<void> {
   await apiClient.post(`/api/sdlcs/${id}/disable`);
 }
 
-export interface CreateStepParams {
+interface StepWrite extends ListenerStepFields {
+  expectedVersion?: number;
+  idempotencyKey?: string;
+  code?: string;
+}
+
+export interface CreateStepParams extends StepWrite {
   stepOrder?: number;
   name: string;
   kind?: string;
@@ -155,7 +165,7 @@ export async function addStep(sdlcId: SdlcId, data: CreateStepParams): Promise<S
 
 // 更新是 PATCH 语义：未携带的字段后端保留原值，传空串才会清空可空字段。
 // 顺序由 reorderSteps 维护，因此这里不含 stepOrder。
-export interface UpdateStepParams {
+export interface UpdateStepParams extends StepWrite {
   name?: string;
   kind?: string;
   instructionMd?: string;
@@ -164,7 +174,6 @@ export interface UpdateStepParams {
   required?: boolean;
   timeoutSeconds?: number | null;
   retryBudget?: number | null;
-  code?: string;
   handlerType?: string;
   handlerRoleRef?: string;
   statusOnEnterCode?: string;

@@ -162,6 +162,10 @@
   overflow-x: auto;
 }
 
+.se-listener-tabs { flex: none; }
+.se-listener-tabs .ant-tabs-nav { margin: 0; padding-inline: 20px; }
+.se-listener-editor { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px; }
+
 .se-editor-work {
   display: flex;
   flex: 1;

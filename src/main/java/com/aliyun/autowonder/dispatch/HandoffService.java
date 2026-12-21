@@ -186,6 +186,31 @@ public class HandoffService {
         return fallback;
     }
 
+    /** Independent feedback batches can follow a single, already accepted human handoff. */
+    @Transactional
+    public long listenerHandoff(long tenantId, long workitemId, long sourceId, long agentId,
+                                long flowId, long stepId, String actionId) {
+        dispatchService.requireWorkitemDispatchBoundary(tenantId, workitemId, sourceId);
+        var w = workitemDao.findByIdForUpdate(workitemId, tenantId);
+        String idem = "listener:" + actionId;
+        var prior = dispatchDao.findByIdempotencyKey(tenantId, idem);
+        if (prior != null) return prior.getId();
+        if (w == null || !dispatchService.listenerSourceCurrent(tenantId,workitemId,sourceId)
+                || !Long.valueOf(flowId).equals(sdlcResolver.resolveSdlcId(tenantId,agentId))
+                || dispatchService.hasReachedAutomaticHandoffLimit(tenantId,workitemId,sourceId,agentId,MAX_AUTOMATIC_HANDOFF_REPEATS))
+            throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
+        executionAvailabilityService.requireStartable(tenantId,agentId,flowId);
+        if (workitemDao.updateSdlcAndStep(workitemId,tenantId,flowId,stepId,w.getVersion(),SYSTEM_USER_ID)!=1
+                || workitemDao.updateAssignee(workitemId,tenantId,"AGENT",agentId,
+                        workitemDao.findById(workitemId).getVersion(),SYSTEM_USER_ID)!=1)
+            throw new BizException(ErrorCode.WORKITEM_VERSION_CONFLICT);
+        var queued = dispatchService.enqueueWorkerContinuation(tenantId, workitemId, stepId, agentId, sourceId, SYSTEM_USER_ID, idem);
+        writeAssignEvent(tenantId,workitemId,w.getAssigneeRef(),agentId,AssignmentActor.systemFallback(),
+                w.getAssigneeType(), "AGENT", sourceId, queued.getId());
+        dispatchService.runPendingAfterCommit(queued.getId());
+        return queued.getId();
+    }
+
     private HandoffResult handleAgentHandoff(long tenantId, long workitemId, long dispatchId,
             String to, Long targetAgentId, int candidateCount, WorkitemDO w) {
         Long targetSdlcId = sdlcResolver.resolveSdlcId(tenantId, targetAgentId);

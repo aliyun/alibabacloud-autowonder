@@ -12,6 +12,8 @@ import com.aliyun.autowonder.branding.PlatformBrandingDao;
 import com.aliyun.autowonder.branding.PlatformBrandingService;
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
+import com.aliyun.autowonder.json.JSONObject;
+import com.aliyun.autowonder.listener.ListenerService;
 import com.aliyun.autowonder.approval.ApprovalService;
 import com.aliyun.autowonder.approval.ChiefReadinessService;
 import com.aliyun.autowonder.mcp.dto.PlatformSkillVO;
@@ -1322,6 +1324,11 @@ class McpToolServiceTest {
 
     @Test
     void deliveryRecoveryReturnsStoredResumeModeOnEveryExecution() throws Exception {
+        var listeners = mock(ListenerService.class);
+        ReflectionTestUtils.setField(service, "listenerService", listeners);
+        when(listeners.recovery(WORKSPACE_ID, 10L)).thenReturn(new JSONObject()
+                .fluentPut("listenerRunRefs", List.of(Map.of("listenerRunId", "lr-1")))
+                .fluentPut("registrationIssues", List.of(Map.of("field", "externalId"))));
         var recoveryService = mock(com.aliyun.autowonder.dispatch.DispatchRecoveryService.class);
         ReflectionTestUtils.setField(service, "recoveryService", recoveryService);
         var interaction = new java.util.LinkedHashMap<String, Object>();
@@ -1364,10 +1371,52 @@ class McpToolServiceTest {
         assertNull(((Map<?, ?>) executions.get(1)).get("resumeMode"));
         assertEquals(Boolean.FALSE, result.get("closed"));
         assertEquals("dispatch.recovery.cancel_pending", result.get("reopenReasonKey"));
+        assertEquals(List.of(Map.of("listenerRunId", "lr-1")), result.get("listenerRunRefs"));
+        assertEquals(List.of(Map.of("field", "externalId")), result.get("registrationIssues"));
+        assertFalse(state.containsKey("listenerRunRefs"));
+    }
+
+    @Test
+    void listenerToolsRouteOnlyWithinAuthorizedWorkspaceAndEnforceWriteDomains() {
+        var listeners = mock(ListenerService.class);
+        ReflectionTestUtils.setField(service, "listenerService", listeners);
+        var args = new JSONObject().fluentPut("listenerRunId", "lr-1");
+        when(listeners.execute(WORKSPACE_ID, USER_ID, "get_listener_run", args))
+                .thenReturn(new JSONObject().fluentPut("state", "WAITING"));
+        assertEquals(Map.of("state", "WAITING"), call(principal, "autowonder.get_listener_run", args));
+        assertEquals(ErrorCode.NO_PERMISSION.getCode(), assertThrows(BizException.class, () ->
+                service.call(scopedPrincipal(WorkspaceAccessLevel.READ_WRITE), "autowonder.get_listener_run",
+                        Map.of("workspaceId", WORKSPACE_ID + 1, "listenerRunId", "lr-1"))).getCode());
+        when(workspaceService.activeReadOnlyDomains(WORKSPACE_ID, USER_ID))
+                .thenReturn(Set.of(WorkspaceDomain.SKILL, WorkspaceDomain.DISPATCH));
+        for (String name : List.of("register_listener_template", "deploy_listener_template", "preview_listener", "control_listener_run")) {
+            assertEquals(ErrorCode.NO_PERMISSION.getCode(), assertThrows(BizException.class, () ->
+                    call(principal, "autowonder." + name, Map.of())).getCode(), name);
+        }
+        verify(listeners, times(1)).execute(anyLong(), anyLong(), anyString(), any());
+    }
+
+    @Test
+    void listenerCatalogDescribesVersionedInputsAndReadback() {
+        assertEquals(List.of("workspaceId", "templateKey", "expectedVersion", "idempotencyKey", "definition", "trialId"),
+                schemaFor("autowonder.register_listener_template").get("required"));
+        assertTrue(properties(schemaFor("autowonder.preview_listener")).keySet().containsAll(
+                List.of("definition", "templateRef", "parameters", "templateKey")));
+        assertFalse(properties(schemaFor("autowonder.preview_listener")).containsKey("sample"));
+        assertTrue(properties(outputSchemaFor("autowonder.deploy_listener_template")).containsKey("ready"));
+        assertTrue(properties(schemaFor("autowonder.preview_listener_binding")).containsKey("binding"));
+        assertTrue(properties(schemaFor("autowonder.control_listener_run")).keySet().containsAll(
+                List.of("listenerRunId", "expectedVersion", "action", "reason", "idempotencyKey", "confirmationRef")));
+        assertTrue(properties(schemaFor("autowonder.enable_sdlc")).keySet().containsAll(
+                List.of("id", "expectedVersion", "idempotencyKey")));
+        var step = itemSchema(property(outputSchemaFor("autowonder.get_sdlc"), "steps"));
+        assertTrue(properties(step).keySet().containsAll(List.of("listenerBindings", "gatePolicyJson")));
+        assertTrue(properties(outputSchemaFor("autowonder.update_sdlc_step")).containsKey("version"));
     }
 
     @Test
     void compressedDeliveryRecoveryWrapsSerializationFailure() {
+        ReflectionTestUtils.setField(service, "listenerService", mock(ListenerService.class));
         var recoveryService = mock(com.aliyun.autowonder.dispatch.DispatchRecoveryService.class);
         ReflectionTestUtils.setField(service, "recoveryService", recoveryService);
         var state = new java.util.LinkedHashMap<String, Object>();
@@ -1440,7 +1489,8 @@ class McpToolServiceTest {
         var shapes = (List<Map<String, Object>>) outputSchemaFor("autowonder.get_delivery_recovery").get("oneOf");
         Map<String, Object> recovery = shapes.get(0);
         assertTrue(((List<?>) shapes.get(1).get("required")).contains("sha256"));
-        assertEquals(Set.of("closed", "executions", "restarts", "canReopen", "reopenReasonKey"),
+        assertEquals(Set.of("closed", "executions", "restarts", "canReopen", "reopenReasonKey",
+                        "listenerRunRefs", "registrationIssues"),
                 Set.copyOf((List<?>) recovery.get("required")));
         Map<String, Object> execution = (Map<String, Object>) property(recovery, "executions").get("items");
         assertEquals(List.of("string", "null"), property(execution, "resumeMode").get("type"));
@@ -1489,6 +1539,12 @@ class McpToolServiceTest {
     @Test
     void readOnlyCatalogContainsEveryAndOnlyQueryTool() {
         Set<String> expectedReadOnly = Set.of(
+                "autowonder.list_listener_context",
+                "autowonder.preview_listener_binding",
+                "autowonder.list_listener_templates",
+                "autowonder.get_listener_template",
+                "autowonder.list_listener_runs",
+                "autowonder.get_listener_run",
                 "autowonder.get_dispatch_runtime_trace",
                 "autowonder.get_dispatch_activities",
                 "autowonder.get_dispatch_turn",
@@ -1599,8 +1655,8 @@ class McpToolServiceTest {
         expectedAdmin.removeAll(hiddenFromOrdinaryConversations);
         expectedAdmin.removeAll(RUNTIME_OPERATOR_TOOLS);
         assertEquals(expectedAdmin, adminCatalog);
-        assertEquals(183, fullCatalog.size());
-        assertEquals(148, readWriteCatalog.size());
+        assertEquals(193, fullCatalog.size());
+        assertEquals(158, readWriteCatalog.size());
     }
 
     @Test
@@ -3047,6 +3103,8 @@ class McpToolServiceTest {
                 "instructionMd", "checklistJson", "gatePolicyJson", "required", "timeoutSeconds",
                 "retryBudget", "code", "handlerType", "handlerRoleRef", "statusOnEnterCode",
                 "onSuccess", "onFail")));
+        assertTrue(properties.keySet().containsAll(List.of("listenerBindings",
+                "expectedVersion", "idempotencyKey")));
         assertEquals(List.of("workspaceId", "sdlcId"), schema.get("required"));
     }
 
@@ -3061,6 +3119,8 @@ class McpToolServiceTest {
                 "retryBudget", "code", "handlerType", "handlerRoleRef", "statusOnEnterCode",
                 "onSuccess", "onFail")));
         assertFalse(properties.containsKey("stepOrder"));
+        assertTrue(properties.keySet().containsAll(List.of("listenerBindings",
+                "expectedVersion", "idempotencyKey")));
         assertEquals(List.of("workspaceId", "sdlcId", "stepId"), schema.get("required"));
     }
 

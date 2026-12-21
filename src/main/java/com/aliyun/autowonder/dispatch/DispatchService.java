@@ -1417,6 +1417,17 @@ public class DispatchService {
                 && !isInteractionDispatch(dispatch);
     }
 
+    public boolean listenerSourceCurrent(long workspaceId, long workitemId, long sourceId) {
+        var source = dispatchDao.findById(sourceId);
+        return source != null && source.executionSourceType() == ExecutionSourceType.WORKITEM
+                && Objects.equals(source.getTenantId(), workspaceId)
+                && Objects.equals(source.getWorkitemId(), workitemId)
+                && DispatchStatus.SUCCEEDED.equals(source.getStatus()) && workflowSnapshots != null
+                && !workflowSnapshots.fenced(source)
+                && !isSupersededByInteractionRework(workspaceId, workitemId, sourceId)
+                && (recoveryService == null || !recoveryService.isHandoffSourceFenced(source));
+    }
+
     /** A comment-triggered rework is a newer authoritative delivery revision. */
     public boolean isSupersededByInteractionRework(long workspaceId, long workitemId, long sourceDispatchId) {
         return dispatchDao.listByWorkitem(workspaceId, workitemId).stream()

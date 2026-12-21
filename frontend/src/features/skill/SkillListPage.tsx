@@ -47,6 +47,9 @@ import {
   isCategoryGroupingEnabled, setCategoryGroupingEnabled,
 } from './categoryDisplayPreference';
 import './SkillListPage.css';
+import { useListenerCapability } from '../listener/api';
+import { ListenerLibrary } from '../listener/ListenerLibrary';
+import { ListenerEditor } from '../listener/ListenerEditor';
 
 function skillTypeLabel(type: string): string {
   switch (type) {
@@ -129,17 +132,24 @@ function errorMessage(error: unknown): string {
 export function SkillListPage() {
   const { isMobile } = useDisplayMode();
   const { t } = useTranslation('skill');
+  const listenersAvailable = useListenerCapability();
+  const [addingListener, setAddingListener] = useState(false);
+  const [listenerExample, setListenerExample] = useState(false);
+  const listenerLabel = useTranslation('listener').t('type');
+  const listenerOptions = listenersAvailable ? [{ value: 'LISTENER', label: listenerLabel }] : [];
   const filterTypeOptions = [
     { value: '', label: t('all') },
     { value: 'SKILL', label: t('types.skill') },
     { value: 'MCP', label: t('types.mcp') },
     { value: 'HOOK', label: t('types.hook') },
+    ...listenerOptions,
   ];
 
   const creatableTypeOptions = [
     { value: 'SKILL', label: t('types.skill') },
     { value: 'MCP', label: t('types.mcp') },
     { value: 'HOOK', label: t('types.hook') },
+    ...listenerOptions,
   ];
 
   const queryClient = useQueryClient();
@@ -147,6 +157,7 @@ export function SkillListPage() {
   const [page, setPage] = useState(1);
   const [size, setSize] = usePageSizePreference('autowonder.skills.pageSize', [10, 20, 50, 100], 10);
   const [typeFilter, setTypeFilter] = useState('');
+  const listenerView = typeFilter === 'LISTENER';
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingSkill, setEditingSkill] = useState<Skill | null>(null);
@@ -245,7 +256,7 @@ export function SkillListPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['skills', page, size, typeFilter],
     queryFn: () => listSkills({ page, size, type: typeFilter || undefined }),
-    enabled: !groupByCategory,
+    enabled: !groupByCategory && !listenerView,
   });
   const skills = data?.list ?? [];
   const total = data?.total ?? 0;
@@ -257,7 +268,7 @@ export function SkillListPage() {
   const { data: groupedSkills = [], isLoading: groupedSkillsLoading } = useQuery({
     queryKey: ['skills', 'all', typeFilter],
     queryFn: () => listAllSkills(typeFilter || undefined),
-    enabled: groupByCategory,
+    enabled: groupByCategory && !listenerView,
   });
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['skills'] });
@@ -727,6 +738,10 @@ export function SkillListPage() {
     onSettled: () => setTestingSkillId(null),
   });
 
+  const createListener = (example = false) => runWithAccess('READ_WRITE', listenerLabel, () => {
+    setListenerExample(example);
+    setAddingListener(true);
+  }, 'SKILL');
   const resetPackageSelection = () => {
     packageSelectionSeq.current += 1;
     setPackageReading(false);
@@ -739,6 +754,10 @@ export function SkillListPage() {
 
   const openCreate = () => {
     runWithAccess('READ_WRITE', i18n.t('skill:create'), () => {
+      if (listenerView && listenersAvailable) {
+        createListener();
+        return;
+      }
       setEditingSkill(null);
       setAccessMode('manual');
       resetPackageSelection();
@@ -1487,6 +1506,7 @@ export function SkillListPage() {
           <div className="aw-skill-toolbar-filters">
             {/* 与数字员工页一致：视图切换在最左，类型筛选紧随其后。 */}
             <Segmented
+              disabled={listenerView}
               value={groupByCategory ? 'group' : 'list'}
               onChange={(v) => handleToggleGroupByCategory(v === 'group')}
               options={[
@@ -1509,7 +1529,8 @@ export function SkillListPage() {
           </div>
         )}
       />
-      {groupByCategory ? (
+      {!typeFilter && listenersAvailable && <ListenerLibrary overview onCreate={createListener} />}
+      {listenerView && listenersAvailable ? <ListenerLibrary onCreate={createListener} /> : groupByCategory ? (
         <Spin spinning={groupedSkillsLoading}>
           {renderGroupedView()}
         </Spin>
@@ -1553,6 +1574,8 @@ export function SkillListPage() {
       )}
       </div>
 
+      {addingListener && listenersAvailable && <ListenerEditor example={listenerExample} onClose={() => setAddingListener(false)}
+        onSaved={() => { setAddingListener(false); setTypeFilter('LISTENER'); setPage(1); }} />}
       {referenceTarget && (
         <SkillReferencesModal
           open
@@ -1768,6 +1791,11 @@ export function SkillListPage() {
               resetPackageSelection();
               savedSignatureRef.current = null;
               pendingSuccessRef.current = null;
+              if (value === 'LISTENER' && listenersAvailable) {
+                closeForm();
+                createListener();
+                return;
+              }
               setAccessMode(value === 'PLUGIN' || value === 'HOOK' ? 'package' : 'manual');
               if (value === 'SKILL') {
                 form.setFieldsValue({ name: '', description: '', displayName: '', displayDescription: '' });

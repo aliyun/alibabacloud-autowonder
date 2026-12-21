@@ -26,6 +26,7 @@ export interface RestartRound {
   agent_id?: number | null; agent_name?: string | null;
 }
 export interface RecoveryState {
+  registrationIssues?: { dispatchId: number; code: string; bindingKey?: string; index?: number }[];
   closed: boolean;
   executions: Execution[];
   restarts?: RestartRound[];

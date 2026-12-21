@@ -1116,6 +1116,22 @@ public class WorkitemService {
         return true;
     }
 
+    /** Called under the listener's workitem lock. Never guess a destination or bypass a template edge. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public boolean completeFromListener(WorkitemDO locked) {
+        if (locked.getTemplateId() == null || locked.getStatusNodeId() == null) return false;
+        var allowed = safeList(nodeDao.listByTemplateId(locked.getTemplateId())).stream()
+                .filter(n -> Objects.equals(locked.getTenantId(), n.getTenantId()))
+                .filter(n -> WorkitemClassificationEvaluator.CATEGORY_DONE.equalsIgnoreCase(n.getCategory()))
+                .filter(n -> transitionDao.findByTemplateFromTo(locked.getTemplateId(),
+                        locked.getStatusNodeId(), n.getId()) != null)
+                .limit(2).toList();
+        if (allowed.size() != 1) return false;
+        applyTransition(locked, allowed.getFirst().getId(), WorkitemStatusChangedEvent.ACTOR_SYSTEM, null,
+                "SYSTEM_LISTENER", null);
+        return true;
+    }
+
     private void captureExecutionAlertCategoryChange(long tenantId, long workitemId,
                                                      StatusNodeDO from, StatusNodeDO to) {
         if (executionAlerts == null) {

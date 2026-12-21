@@ -141,6 +141,25 @@ class SdlcVersionRollbackTest {
     }
 
     @Test
+    void enabledFlowCannotIntroduceOrDropBindingsThroughRollback() {
+        stubUpdateSuccess();
+        SdlcStepDO live = liveStep(10L, 1, "live");
+        liveSteps.add(live);
+        String gate = "{\"listenerBindings\":[{}]}";
+        for (boolean currentlyBound : List.of(false, true)) {
+            live.setGatePolicyJson(currentlyBound ? gate : null);
+            var step = snapshotStep(1, "restored");
+            if (!currentlyBound) step.setGatePolicyJson(gate);
+            when(versionDao.findBySdlcAndNo(TENANT, SDLC, 2))
+                    .thenReturn(targetVersion(2, snapshot("restored", "DRAFT", step)));
+            BizException error = assertThrows(BizException.class, () -> service.rollback(SDLC, 2, TENANT, USER));
+            assertEquals("DISABLE_SDLC_FIRST", error.getCode());
+        }
+        verify(stepDao, never()).softDelete(anyLong(), anyLong(), anyLong(), anyInt(), anyLong());
+        assertTrue(insertedSteps.isEmpty());
+    }
+
+    @Test
     void rollbackRestoresInfoStepsAndEntryWhileKeepingStatus() {
         stubUpdateSuccess();
         liveSteps.add(liveStep(10L, 1, "old-one"));

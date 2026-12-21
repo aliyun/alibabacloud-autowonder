@@ -36,6 +36,8 @@ public class McpRpcResponse {
     public static class RpcError {
         private int code;
         private String message;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private com.aliyun.autowonder.json.JSONObject data;
 
         public RpcError(int code, String message) {
             this.code = code;

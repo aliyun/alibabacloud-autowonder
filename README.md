@@ -77,6 +77,8 @@ Alibaba Cloud, then report the access URL and verification results.
 
 For more deployment details, see the [community runtime guide](docs/community/README.md).
 
+To follow external events after delivery steps, see [Active listeners](docs/community/active-listeners.md).
+
 ### Alibaba Cloud observability
 
 Use the [observability skill](skills/integrating-autowonder-with-alibaba-cloud-observability/SKILL.md)

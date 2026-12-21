@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Modal } from 'antd';
+import { Button, ConfigProvider, Modal, Tabs, message } from 'antd';
+import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
+import type { ListenerStepFields, ListenerTemplate } from '../../../listener/api';
+import { ListenerStepEditor } from '../../../listener/ListenerStepEditor';
+import { attachTemplate, validateListeners } from '../../../listener/bindings';
 import { useTranslation } from 'react-i18next';
 import type { SdlcStep, SdlcTemplate } from '../../api';
 import { StepEditorForm } from './StepEditorForm';
@@ -34,7 +38,9 @@ export interface StepEditorModalProps {
   saving: boolean;
   onClose: () => void;
   onDirtyChange?: (dirty: boolean) => void;
-  onSubmit: (payload: StepEditorPayload) => void;
+  hasListeners?: boolean;
+  initialListener?: ListenerTemplate;
+  onSubmit: (payload: StepEditorPayload & ListenerStepFields) => void;
   onDisableFlow: () => Promise<boolean>;
 }
 
@@ -61,6 +67,18 @@ function focusElement(id: string) {
 
 function StepEditorModalInner(props: StepEditorModalProps) {
   const { t } = useTranslation('sdlc');
+  const { t: lt } = useTranslation('listener');
+  const settingsLabel = lt('binding.settings');
+  const listenerLabel = lt('binding.tab');
+  const removeLabel = lt('binding.remove');
+  const [listenerTab, setListenerTab] = useState(Boolean(props.initialListener));
+  const [listenerDraft, setListenerDraft] = useState<ListenerStepFields>(() => {
+    if (props.step?.listenerBindings?.length) return { listenerBindings: props.step.listenerBindings };
+    return props.initialListener ? { listenerBindings: [attachTemplate(props.initialListener)] } : {};
+  });
+  const bound = Boolean(listenerDraft.listenerBindings?.length);
+  const listenerDirty = JSON.stringify(props.step?.listenerBindings ?? []) !== JSON.stringify(listenerDraft.listenerBindings ?? []);
+  const showListener = props.hasListeners && listenerTab;
   const [initial] = useState(() => buildInitialState(props.step));
   const [state, setState] = useState<StepEditorState>(initial.state);
   const [initialSnapshot] = useState(() => serializeStateSnapshot(initial.state));
@@ -101,7 +119,7 @@ function StepEditorModalInner(props: StepEditorModalProps) {
       : null;
   const readOnly = readOnlyReason !== null;
   const jsonLocked = rawJsonEditing;
-  const stateDirty = serializeStateSnapshot(state) !== initialSnapshot;
+  const stateDirty = listenerDirty || serializeStateSnapshot(state) !== initialSnapshot;
   const hasUnsaved = stateDirty || rawJsonEditing || batchText.trim().length > 0;
   const onDirtyChangeRef = useRef(props.onDirtyChange);
   useEffect(() => { onDirtyChangeRef.current = props.onDirtyChange; });
@@ -295,6 +313,7 @@ function StepEditorModalInner(props: StepEditorModalProps) {
   const handleSave = () => {
     if (readOnly || props.saving) return;
     if (rawJsonEditing || rawFixRequired) {
+      setListenerTab(false);
       setRawOpen(true);
       setRawError({ block: 'policy', code: 'applyBeforeSave' });
       setActiveSection('advanced');
@@ -302,6 +321,7 @@ function StepEditorModalInner(props: StepEditorModalProps) {
       return;
     }
     if (batchText.trim()) {
+      setListenerTab(false);
       setBatchOpen(true);
       setBatchHint(true);
       setActiveSection('checklist');
@@ -311,10 +331,25 @@ function StepEditorModalInner(props: StepEditorModalProps) {
     setShowErrors(true);
     const nextErrors = validateStepEditor(state);
     if (nextErrors.length > 0) {
+      setListenerTab(false);
       locateIssue(nextErrors[0]);
       return;
     }
-    props.onSubmit(buildStepPayload(state, props.mode));
+    const issue = validateListeners(listenerDraft);
+    if (issue) {
+      setListenerTab(true);
+      message.error(issue);
+      return;
+    }
+    const payload = buildStepPayload(state, props.mode);
+    if (props.step && listenerDraft.listenerBindings) {
+      // Binding changes alone must not normalize opaque policy or legacy checklist fields.
+      const original = buildStepPayload(initial.state, props.mode);
+      for (const field of ['gatePolicyJson', 'checklistJson'] as const) {
+        if (props.step[field] && original[field] === payload[field]) payload[field] = props.step[field];
+      }
+    }
+    props.onSubmit({ ...payload, ...listenerDraft });
   };
 
   const confirmDisableFlow = async () => {
@@ -427,52 +462,75 @@ function StepEditorModalInner(props: StepEditorModalProps) {
             </button>
           </div>
         </header>
-        <nav className="se-tab-nav" data-testid="step-editor-tab-nav" aria-label={t('stepEditor.nav.tabsLabel')}>
-          {renderNav()}
-        </nav>
-        <div className="se-editor-work">
-          <nav className="se-section-nav" data-testid="step-editor-section-nav" aria-label={t('stepEditor.nav.label')}>
-            {renderNav()}
-          </nav>
-          <StepEditorForm
-            state={state}
-            setState={setState}
-            readOnly={readOnly}
-            jsonLocked={jsonLocked}
-            showErrors={showErrors}
-            errors={errors}
-            editing={editing}
-            setEditing={setEditing}
-            batch={{
-              open: batchOpen,
-              setOpen: (open: boolean) => {
-                setBatchOpen(open);
-                if (!open) setBatchHint(false);
-              },
-              text: batchText,
-              setText: setBatchText,
-              hint: batchHint,
-              setHint: setBatchHint,
-            }}
-            raw={{
-              open: rawOpen,
-              setOpen: setRawOpen,
-              editing: rawJsonEditing,
-              drafts: rawDrafts,
-              setDrafts: setRawDrafts,
-              error: rawError,
-              fixRequired: rawFixRequired,
-              onStartEdit: startRawEdit,
-              onApply: applyRawEdit,
-              onCancel: cancelRawEdit,
-            }}
-            scrollRef={scrollRef}
-            onScroll={handleScroll}
-            banner={banner}
-          />
-        </div>
+        {props.hasListeners && (
+          <Tabs className="se-listener-tabs" activeKey={listenerTab ? 'listener' : 'settings'}
+            onChange={key => setListenerTab(key === 'listener')} items={[
+              { key: 'settings', label: settingsLabel },
+              { key: 'listener', label: <span className={bound ? 'aw-listener-tab-bound' : undefined}>{listenerLabel}</span> },
+            ]} />
+        )}
+        {showListener ? (
+          <div className="se-listener-editor">
+            <ConfigProvider componentDisabled={readOnly}>
+              <ListenerStepEditor value={listenerDraft} onChange={readOnly ? undefined : setListenerDraft} />
+            </ConfigProvider>
+          </div>
+        ) : (
+          <>
+            <nav className="se-tab-nav" data-testid="step-editor-tab-nav" aria-label={t('stepEditor.nav.tabsLabel')}>
+              {renderNav()}
+            </nav>
+            <div className="se-editor-work">
+              <nav className="se-section-nav" data-testid="step-editor-section-nav" aria-label={t('stepEditor.nav.label')}>
+                {renderNav()}
+              </nav>
+              <StepEditorForm
+                state={state}
+                setState={setState}
+                readOnly={readOnly}
+                jsonLocked={jsonLocked}
+                showErrors={showErrors}
+                errors={errors}
+                editing={editing}
+                setEditing={setEditing}
+                batch={{
+                  open: batchOpen,
+                  setOpen: (open: boolean) => {
+                    setBatchOpen(open);
+                    if (!open) setBatchHint(false);
+                  },
+                  text: batchText,
+                  setText: setBatchText,
+                  hint: batchHint,
+                  setHint: setBatchHint,
+                }}
+                raw={{
+                  open: rawOpen,
+                  setOpen: setRawOpen,
+                  editing: rawJsonEditing,
+                  drafts: rawDrafts,
+                  setDrafts: setRawDrafts,
+                  error: rawError,
+                  fixRequired: rawFixRequired,
+                  onStartEdit: startRawEdit,
+                  onApply: applyRawEdit,
+                  onCancel: cancelRawEdit,
+                }}
+                scrollRef={scrollRef}
+                onScroll={handleScroll}
+                banner={banner}
+              />
+            </div>
+          </>
+        )}
         <footer className="se-editor-footer">
-          {showErrors && errors.length > 0 ? (
+          {showListener && bound && !readOnly && (
+            <Button type="text" icon={<AwStrokeIcon name="trash" />}
+              onClick={() => setListenerDraft({ listenerBindings: [] })}>
+              {removeLabel}
+            </Button>
+          )}
+          {showErrors && errors.length > 0 && !showListener ? (
             <button
               type="button"
               className="se-link se-footer-state se-footer-state--error"

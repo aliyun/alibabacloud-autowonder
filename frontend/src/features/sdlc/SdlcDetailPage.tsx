@@ -17,7 +17,7 @@ import { Table } from '@/shared/theme/ThemedTable';
 import { StopOutlined } from '@ant-design/icons';
 import { AwStrokeIcon } from '@/shared/ui/AwStrokeIcon';
 import { EllipsisText } from '@/shared/ui/EllipsisText';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getSdlcTemplate, updateSdlcTemplate, enableSdlcTemplate, disableSdlcTemplate,
@@ -31,6 +31,11 @@ import { useAccessCommand } from '@/shared/auth/useAccessCommand';
 import { useAuthStore } from '@/shared/auth/store';
 import { allows } from '@/shared/auth/access';
 import { SdlcVersionTable } from './components/SdlcVersionTable';
+import { createUuidV4 } from '@/shared/lib/uuid';
+import { useListenerCapability } from '../listener/api';
+import type { ListenerStepFields, ListenerTemplate } from '../listener/api';
+import { ListenerSummary } from '../listener/ListenerStepEditor';
+import { BindStepDialog } from '../listener/BindStepDialog';
 import { StepEditorModal } from './components/step-editor/StepEditorModal';
 import {
   isChecklistConfigured, isPolicyConfigured, type StepEditorPayload,
@@ -95,6 +100,11 @@ export function SdlcDetailPage() {
   const accessLevel = useAuthStore(state => state.accessLevel);
   const readOnlyDomains = useAuthStore(state => state.readOnlyDomains);
   const canWriteSdlc = allows(accessLevel, 'READ_WRITE') && (accessLevel === 'ADMIN' || !readOnlyDomains.includes('SDLC'));
+  const hasListeners = useListenerCapability();
+  const { state } = useLocation();
+  const [preferred, setPreferred] = useState<string | undefined>(() => state?.listenerRef);
+  const [initialListener, setInitialListener] = useState<ListenerTemplate>();
+  const [editVersion, setEditVersion] = useState<number>();
   const [stepModalOpen, setStepModalOpen] = useState(false);
   const mobileEditor = isMobile && editingInfo;
   const dirtyInfo = mobileEditor && infoChanged;
@@ -122,7 +132,7 @@ export function SdlcDetailPage() {
   });
 
   const enableMutation = useMutation({
-    mutationFn: () => enableSdlcTemplate(sdlcId),
+    mutationFn: () => enableSdlcTemplate(sdlcId, sdlc?.version),
     onSuccess: () => { invalidate(); message.success(i18n.t('sdlc:status.enabled')); },
   });
 
@@ -183,12 +193,16 @@ export function SdlcDetailPage() {
   const openAddStep = () => {
     accessCommand('READ_WRITE', t('commands.addStep'), () => {
       setEditingStep(null);
+      setInitialListener(undefined);
+      setEditVersion(sdlc.version);
       setStepChanged(false);
       setStepModalOpen(true);
     });
   };
 
-  const openEditStep = (step: SdlcStep) => {
+  const openEditStep = (step: SdlcStep, listener?: ListenerTemplate) => {
+    setInitialListener(listener);
+    setEditVersion(sdlc.version);
     setEditingStep(step);
     setStepChanged(false);
     setStepModalOpen(true);
@@ -200,7 +214,9 @@ export function SdlcDetailPage() {
     setStepChanged(false);
   };
 
-  const handleStepSubmit = (payload: StepEditorPayload) => {
+  const handleStepSubmit = (values: StepEditorPayload & ListenerStepFields) => {
+    const versioned = values.listenerBindings || steps.some(step => step.listenerBindings?.length);
+    const payload = versioned ? { ...values, expectedVersion: editVersion, idempotencyKey: createUuidV4() } : values;
     if (editingStep) {
       updateStepMutation.mutate({ stepId: editingStep.id, data: payload });
     } else {
@@ -212,6 +228,10 @@ export function SdlcDetailPage() {
     const pending = accessCommand('READ_WRITE', t('commands.disable'), async () => {
       try {
         await disableMutation.mutateAsync();
+        if (hasListeners) {
+          const latest = await getSdlcTemplate(sdlcId);
+          setEditVersion(latest.version);
+        }
         return true;
       } catch {
         return false;
@@ -228,7 +248,9 @@ export function SdlcDetailPage() {
 
   const stepColumns: ColumnsType<SdlcStep> = [
     { title: '#', align: 'center', width: 44, render: (_, __, idx) => idx + 1 },
-    { title: t('fields.stepName'), dataIndex: 'name', align: 'center', width: 150, render: (v: string) => <EllipsisText tooltip={v} style={{ fontWeight: 600 }}>{v}</EllipsisText> },
+    { title: t('fields.stepName'), dataIndex: 'name', align: 'center', width: 150, render: (v: string, row) => (
+      <><EllipsisText tooltip={v} style={{ fontWeight: 600 }}>{v}</EllipsisText>{hasListeners && <ListenerSummary step={row} />}</>
+    ) },
     { title: t('fields.kind'), align: 'center', dataIndex: 'kind', width: 110, render: (v: string | null) => {
       const option = kindOptions.find(option => option.value === v);
       return v ? <StatusTag size="sm" label={option ? t(option.key) : v} colorKey={SDLC_KIND_TAG_COLOR[v] ?? 'gray'} /> : MISSING;
@@ -597,6 +619,8 @@ export function SdlcDetailPage() {
 
       <StepEditorModal
         open={stepModalOpen}
+        hasListeners={hasListeners}
+        initialListener={initialListener}
         mode={editingStep ? 'edit' : 'create'}
         step={editingStep}
         sdlcStatus={sdlc.status}
@@ -607,6 +631,11 @@ export function SdlcDetailPage() {
         onSubmit={handleStepSubmit}
         onDisableFlow={handleDisableFlow}
       />
+
+      {hasListeners && preferred && canWriteSdlc && (
+        <BindStepDialog listenerRef={preferred} steps={steps} locked={isEnabled} onClose={() => setPreferred(undefined)}
+          onSelect={(step, listener) => { setPreferred(undefined); openEditStep(step, listener); }} />
+      )}
 
       <Drawer
         title={t('commands.aiAssist')}

@@ -503,7 +503,7 @@ public class DaemonArtifactController {
      * memory ingest match on the logical path (e.g. learning_delta/memory_delta.json).
      * The daemon uploads every artifact under artifacts/output/; older/bare paths pass through.
      */
-    static String logicalPath(String path) {
+    public static String logicalPath(String path) {
         if (path == null) {
             return null;
         }

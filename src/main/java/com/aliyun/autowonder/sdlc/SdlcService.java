@@ -6,6 +6,9 @@ import com.aliyun.autowonder.agent.AgentDao;
 import com.aliyun.autowonder.agent.AgentVersionDao;
 import com.aliyun.autowonder.common.error.BizException;
 import com.aliyun.autowonder.common.error.ErrorCode;
+import com.aliyun.autowonder.json.JSON;
+import com.aliyun.autowonder.json.JSONObject;
+import com.aliyun.autowonder.listener.ListenerService;
 
 import com.aliyun.autowonder.sdlc.dto.*;
 import com.aliyun.autowonder.statemachine.StatusNodeDao;
@@ -20,12 +23,14 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 
 @Service
 public class SdlcService {
@@ -43,6 +48,8 @@ public class SdlcService {
     private final AgentDao agentDao;
     private final SdlcVersionService versionService;
     private SquadAttributionService squadAttributionService;
+    @Autowired
+    private ListenerService listenerService;
 
     @Autowired(required = false)
     public void setSquadAttributionService(SquadAttributionService squadAttributionService) {
@@ -316,6 +323,11 @@ public class SdlcService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public StepVO addStep(long sdlcId, CreateStepRequest req, long tenantId, long userId) {
         if(managedWrites!=null) managedWrites.verifyForCommit(tenantId,com.aliyun.autowonder.dispatch.ExecutionFenceVerifier.Target.sdlc(sdlcId));
+        return writeStepOnce(sdlcId, null, req, req.getIdempotencyKey(), tenantId, userId,
+                () -> addStepLocked(sdlcId, req, tenantId, userId));
+    }
+
+    private StepVO addStepLocked(long sdlcId, CreateStepRequest req, long tenantId, long userId) {
         SdlcDO s = sdlcDao.findByIdForUpdate(sdlcId, tenantId);
         if (s == null) {
             throw new BizException(ErrorCode.SDLC_NOT_FOUND);
@@ -326,7 +338,8 @@ public class SdlcService {
         requireValidJson("checklistJson", checklistJson);
         ChecklistDefinitionValidator.validate(checklistJson);
         requireValidJson("gatePolicyJson", gatePolicyJson);
-        versionService.ensureBaseline(s, stepDao.listBySdlcForUpdate(sdlcId, tenantId), tenantId, userId);
+        List<SdlcStepDO> current = stepDao.listBySdlcForUpdate(sdlcId, tenantId);
+        versionService.ensureBaseline(s, current, tenantId, userId);
         SdlcStepDO step = new SdlcStepDO();
         step.setTenantId(tenantId);
         step.setSdlcId(sdlcId);
@@ -337,7 +350,8 @@ public class SdlcService {
         step.setKind(req.getKind());
         step.setInstructionMd(req.getInstructionMd());
         step.setChecklistJson(checklistJson);
-        step.setGatePolicyJson(gatePolicyJson);
+        step.setGatePolicyJson(SdlcListenerPolicy.merge(null, gatePolicyJson,
+                req.getListenerBindings()));
         step.setRequired(req.getRequired() == null ? Boolean.TRUE : req.getRequired());
         step.setTimeoutSeconds(req.getTimeoutSeconds());
         step.setRetryBudget(req.getRetryBudget());
@@ -348,10 +362,15 @@ public class SdlcService {
         step.setOnSuccess(req.getOnSuccess());
         step.setOnFail(req.getOnFail());
         step.setCreatorId(userId);
+        int initialOrder = step.getStepOrder();
+        boolean versioned = prepareStepChange(s, current, step, req.getExpectedVersion(), req.getIdempotencyKey(), tenantId, false);
         insertStepWithOrderRetry(step, sdlcId, tenantId);
+        if (versioned && step.getStepOrder() != initialOrder) {
+            SdlcListenerPolicy.validate(listenerService, tenantId, stepDao.listBySdlcForUpdate(sdlcId, tenantId));
+        }
         versionService.record(s, stepDao.listBySdlc(sdlcId), "ADD_STEP",
                 "新增步骤「" + step.getName() + "」", tenantId, userId);
-        return toStepVO(step);
+        return stepResult(s, step, versioned, tenantId, userId);
     }
 
     /**
@@ -375,22 +394,30 @@ public class SdlcService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public StepVO updateStep(long sdlcId, long stepId, UpdateStepRequest req, long tenantId, long userId) {
         if(managedWrites!=null) managedWrites.verifyForCommit(tenantId,com.aliyun.autowonder.dispatch.ExecutionFenceVerifier.Target.sdlc(sdlcId));
+        return writeStepOnce(sdlcId, stepId, req, req.getIdempotencyKey(), tenantId, userId,
+                () -> updateStepLocked(sdlcId, stepId, req, tenantId, userId));
+    }
+
+    private StepVO updateStepLocked(long sdlcId, long stepId, UpdateStepRequest req, long tenantId, long userId) {
         // 版本号在流程行锁内串行分配，步骤内容编辑同样需要行锁。
         SdlcDO s = sdlcDao.findByIdForUpdate(sdlcId, tenantId);
         if (s == null) {
             throw new BizException(ErrorCode.SDLC_NOT_FOUND);
         }
         requireContentEditable(s);
-        SdlcStepDO step = stepDao.findById(stepId);
+        List<SdlcStepDO> current = stepDao.listBySdlcForUpdate(sdlcId, tenantId);
+        SdlcStepDO step = current.stream().filter(st -> Objects.equals(st.getId(), stepId)).findFirst()
+                .orElseGet(() -> stepDao.findById(stepId));
         if (step == null || step.getSdlcId() != sdlcId) {
             throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
         }
+        boolean previouslyBound = SdlcListenerPolicy.listening(step);
         String checklistJson = normalizeJson(req.getChecklistJson() != null ? req.getChecklistJson() : step.getChecklistJson());
         String gatePolicyJson = normalizeJson(req.getGatePolicyJson() != null ? req.getGatePolicyJson() : step.getGatePolicyJson());
         requireValidJson("checklistJson", checklistJson);
         ChecklistDefinitionValidator.validate(checklistJson);
         requireValidJson("gatePolicyJson", gatePolicyJson);
-        versionService.ensureBaseline(s, stepDao.listBySdlcForUpdate(sdlcId, tenantId), tenantId, userId);
+        versionService.ensureBaseline(s, current, tenantId, userId);
         // 读出原行后按「请求是否携带」逐字段覆盖再整行写回：未携带的字段保留原值而不是被写成 NULL
         if (req.getName() != null) {
             step.setName(req.getName());
@@ -420,15 +447,58 @@ public class SdlcService {
         step.setOnSuccess(mergeNullableText(req.getOnSuccess(), step.getOnSuccess()));
         step.setOnFail(mergeNullableText(req.getOnFail(), step.getOnFail()));
         step.setChecklistJson(checklistJson);
-        step.setGatePolicyJson(gatePolicyJson);
+        step.setGatePolicyJson(SdlcListenerPolicy.merge(normalizeJson(step.getGatePolicyJson()),
+                req.getGatePolicyJson(), req.getListenerBindings()));
         step.setTenantId(tenantId);
         step.setModifierId(userId);
-        stepDao.update(step);
+        boolean versioned = prepareStepChange(s, current, step, req.getExpectedVersion(),
+                req.getIdempotencyKey(), tenantId, previouslyBound);
+        int rows = stepDao.update(step);
+        if (versioned) requireStepWrite(rows);
         SdlcStepDO updated = stepDao.findById(stepId);
         SdlcStepDO effective = updated != null ? updated : step;
         versionService.record(s, stepDao.listBySdlc(sdlcId), "UPDATE_STEP",
                 "修改步骤「" + effective.getName() + "」", tenantId, userId);
-        return toStepVO(effective);
+        return stepResult(s, effective, versioned, tenantId, userId);
+    }
+
+    private StepVO writeStepOnce(long flow, Long step, Object request, String key,
+                                 long tenant, long user, Supplier<StepVO> write) {
+        if (key == null) return write.get();
+        JSONObject args = JSON.parseObject(JSON.toJSONString(request)).fluentPut("sdlcId", flow);
+        if (step != null) args.put("stepId", step);
+        return listenerService.once(tenant, user, step == null ? "add_sdlc_step" : "update_sdlc_step",
+                key, args, StepVO.class, write);
+    }
+
+    private boolean prepareStepChange(SdlcDO flow, List<SdlcStepDO> current, SdlcStepDO step,
+                                      Integer version, String key, long tenantId, boolean previouslyBound) {
+        var candidate = new ArrayList<>(current);
+        candidate.removeIf(existing -> step.getId() != null && step.getId().equals(existing.getId()));
+        candidate.add(step);
+        boolean listening = previouslyBound || candidate.stream().anyMatch(SdlcListenerPolicy::listening);
+        SdlcListenerPolicy.requireUnlocked(flow, listening);
+        SdlcListenerPolicy.checkVersion(flow, version, key, listening);
+        candidate.sort(Comparator.comparing(SdlcStepDO::getStepOrder, Comparator.nullsLast(Integer::compareTo)));
+        SdlcListenerPolicy.validate(listenerService, tenantId, candidate);
+        return listening || version != null;
+    }
+
+    private StepVO stepResult(SdlcDO flow, SdlcStepDO step, boolean versioned, long tenantId, long userId) {
+        StepVO view = toStepVO(step);
+        if (versioned) {
+            advanceVersion(flow, tenantId, userId);
+            view.setVersion(flow.getVersion() + 1);
+            view.setStatus(flow.getStatus());
+        }
+        return view;
+    }
+
+    private void advanceVersion(SdlcDO flow, long tenantId, long userId) {
+        if (sdlcDao.update(flow.getId(), tenantId, flow.getName(), flow.getDescription(), flow.getWorkType(),
+                null, flow.getVersion(), userId) != 1) {
+            throw new BizException(ErrorCode.SDLC_VERSION_CONFLICT);
+        }
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -442,10 +512,15 @@ public class SdlcService {
         List<SdlcStepDO> live = stepDao.listBySdlcForUpdate(sdlcId, tenantId);
         SdlcStepDO target = live.stream().filter(step -> step.getId() == stepId).findFirst()
                 .orElseThrow(() -> new BizException(ErrorCode.SDLC_STEP_NOT_FOUND));
+        boolean listening = live.stream().anyMatch(SdlcListenerPolicy::listening);
+        SdlcListenerPolicy.requireUnlocked(s, listening);
+        var remaining = live.stream().filter(step -> step.getId() != stepId).toList();
+        if (listening) SdlcListenerPolicy.validate(listenerService, tenantId, remaining);
         versionService.ensureBaseline(s, live, tenantId, userId);
         int order = new SdlcStepOrderAllocator(stepDao).allocate(sdlcId, tenantId, 1).get(0);
         requireStepWrite(stepDao.softDelete(stepId, tenantId, sdlcId, order, userId));
-        renumberSteps(live.stream().filter(step -> step.getId() != stepId).toList(), sdlcId, tenantId, userId);
+        renumberSteps(remaining, sdlcId, tenantId, userId);
+        if (listening) advanceVersion(s, tenantId, userId);
         versionService.record(s, stepDao.listBySdlc(sdlcId), "DELETE_STEP",
                 "删除步骤「" + target.getName() + "」", tenantId, userId);
     }
@@ -468,6 +543,14 @@ public class SdlcService {
         if (ids.size() != live.size() || !validIds.equals(new HashSet<>(ids))) {
             throw new BizException(ErrorCode.SDLC_STEP_NOT_FOUND);
         }
+        boolean listening = live.stream().anyMatch(SdlcListenerPolicy::listening);
+        SdlcListenerPolicy.requireUnlocked(s, listening);
+        if (listening) {
+            Map<Long, SdlcStepDO> byId = new HashMap<>();
+            live.forEach(step -> byId.put(step.getId(), step));
+            SdlcListenerPolicy.validate(listenerService, tenantId, ids.stream().map(byId::get).toList());
+            advanceVersion(s, tenantId, userId);
+        }
         versionService.ensureBaseline(s, live, tenantId, userId);
         List<Integer> temporaryOrders = new SdlcStepOrderAllocator(stepDao).allocate(sdlcId, tenantId, ids.size());
         for (int i = 0; i < ids.size(); i++) {
@@ -482,6 +565,20 @@ public class SdlcService {
     @Transactional
     public SdlcVO enable(long id, Long statusTemplateId, long tenantId, long userId) {
         if(managedWrites!=null) managedWrites.verifyForCommit(tenantId,com.aliyun.autowonder.dispatch.ExecutionFenceVerifier.Target.sdlc(id));
+        return enable(id, statusTemplateId, tenantId, userId, null, null);
+    }
+
+    @Transactional
+    public SdlcVO enable(long id, Long statusTemplateId, long tenantId, long userId,
+                         Integer expectedVersion, String idempotencyKey) {
+        if (idempotencyKey == null) return enableLocked(id, tenantId, userId, expectedVersion, null);
+        var args = new JSONObject().fluentPut("id", id).fluentPut("statusTemplateId", statusTemplateId)
+                .fluentPut("expectedVersion", expectedVersion);
+        return listenerService.once(tenantId, userId, "enable_sdlc", idempotencyKey, args, SdlcVO.class,
+                () -> enableLocked(id, tenantId, userId, expectedVersion, idempotencyKey));
+    }
+
+    private SdlcVO enableLocked(long id, long tenantId, long userId, Integer expectedVersion, String key) {
         // 版本号在流程行锁内串行分配，启停同样需要行锁。
         SdlcDO s = sdlcDao.findByIdForUpdate(id, tenantId);
         if (s == null) {
@@ -490,10 +587,12 @@ public class SdlcService {
         if ("ENABLED".equals(s.getStatus())) {
             throw new BizException(ErrorCode.SDLC_ALREADY_ENABLED);
         }
-        List<SdlcStepDO> steps = stepDao.listBySdlc(id);
+        List<SdlcStepDO> steps = stepDao.listBySdlcForUpdate(id, tenantId);
         if (steps.isEmpty()) {
             throw new BizException(ErrorCode.SDLC_ENABLE_NO_STEPS);
         }
+        SdlcListenerPolicy.checkVersion(s, expectedVersion, key, steps.stream().anyMatch(SdlcListenerPolicy::listening));
+        SdlcListenerPolicy.validate(listenerService, tenantId, steps);
         versionService.ensureBaseline(s, steps, tenantId, userId);
         Long entryStepId = steps.get(0).getId();
         int rows = sdlcDao.updateStatus(id, tenantId, "ENABLED", entryStepId, s.getVersion(), userId);
@@ -588,10 +687,10 @@ public class SdlcService {
         s.setCreatorId(userId);
         s.setVersion(0);
         sdlcDao.insert(s);
-        int order = 1;
-        for (SdlcConfigurationSnapshot.Step snapshotStep : snapshotSteps) {
-            insertStepWithOrderRetry(fromSnapshotStep(s.getId(), tenantId, order++, snapshotStep, userId),
-                    s.getId(), tenantId);
+        List<SdlcStepDO> imported = snapshotSteps(s.getId(), tenantId, userId, snapshotSteps);
+        SdlcListenerPolicy.validate(listenerService, tenantId, imported);
+        for (SdlcStepDO step : imported) {
+            insertStepWithOrderRetry(step, s.getId(), tenantId);
         }
         versionService.record(s, stepDao.listBySdlc(s.getId()), "CREATE", "导入流程", tenantId, userId);
         return get(s.getId());
@@ -623,18 +722,18 @@ public class SdlcService {
             throw new BizException(ErrorCode.SDLC_ROLLBACK_NO_STEPS);
         }
         List<SdlcStepDO> live = stepDao.listBySdlcForUpdate(id, tenantId);
+        List<SdlcStepDO> rebuilt = snapshotSteps(id, tenantId, userId, snapshotSteps);
+        SdlcListenerPolicy.requireUnlocked(s, live.stream().anyMatch(SdlcListenerPolicy::listening)
+                || rebuilt.stream().anyMatch(SdlcListenerPolicy::listening));
+        SdlcListenerPolicy.validate(listenerService, tenantId, rebuilt);
         if (!live.isEmpty()) {
             List<Integer> temporaryOrders = new SdlcStepOrderAllocator(stepDao).allocate(id, tenantId, live.size());
             for (int i = 0; i < live.size(); i++) {
                 requireStepWrite(stepDao.softDelete(live.get(i).getId(), tenantId, id, temporaryOrders.get(i), userId));
             }
         }
-        List<SdlcStepDO> rebuilt = new ArrayList<>(snapshotSteps.size());
-        int order = 1;
-        for (SdlcConfigurationSnapshot.Step snapshotStep : snapshotSteps) {
-            SdlcStepDO step = fromSnapshotStep(id, tenantId, order++, snapshotStep, userId);
+        for (SdlcStepDO step : rebuilt) {
             insertStepWithOrderRetry(step, id, tenantId);
-            rebuilt.add(step);
         }
         // 回退不改变启停状态：仅启用中的流程把入口步骤指向重建后的首步。
         Long entryStepId = enabled
@@ -652,6 +751,15 @@ public class SdlcService {
         // 回退是显式动作：即使内容与最新版本一致也强制留下记录。
         versionService.record(after, rebuilt, "ROLLBACK", "回退到 v" + versionNo, tenantId, userId, true);
         return get(id);
+    }
+
+    private List<SdlcStepDO> snapshotSteps(long sdlcId, long tenantId, long userId,
+                                            List<SdlcConfigurationSnapshot.Step> snapshot) {
+        List<SdlcStepDO> result = new ArrayList<>(snapshot.size());
+        for (var step : snapshot) {
+            result.add(fromSnapshotStep(sdlcId, tenantId, result.size() + 1, step, userId));
+        }
+        return result;
     }
 
     private SdlcStepDO fromSnapshotStep(long sdlcId, long tenantId, int order,
@@ -806,7 +914,7 @@ public class SdlcService {
         v.setKind(st.getKind());
         v.setInstructionMd(st.getInstructionMd());
         v.setChecklistJson(st.getChecklistJson());
-        v.setGatePolicyJson(st.getGatePolicyJson());
+        SdlcListenerPolicy.expose(st, v);
         v.setRequired(st.getRequired() == null ? Boolean.TRUE : st.getRequired());
         v.setTimeoutSeconds(st.getTimeoutSeconds());
         v.setRetryBudget(st.getRetryBudget());
