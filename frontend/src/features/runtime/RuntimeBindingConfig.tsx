@@ -2,7 +2,7 @@ import { useDisplayMode } from '@/shared/layout/DisplayModeProvider';
 import { useConfirmDiscard, useMobileEditGuard } from '@/shared/ui/MobileDetail';
 import { useEffect, useState } from 'react';
 import { Select } from '@/shared/ui/AdaptiveSelect';
-import { Alert, App, Button, Form, InputNumber, Modal, Typography } from 'antd';
+import { Alert, Button, Form, InputNumber, Modal, Typography, message } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getExecutorLaunchConfig, getExecutorModelCatalog, getExecutorQcaModels, updateExecutorLaunchConfig } from '@/features/executor/api';
@@ -28,7 +28,6 @@ export function RuntimeBindingConfig({ binding, runtimeId, dock }: { binding: Ru
 
 function BindingConfigEditor({ binding, runtimeId, onClose }: { binding: RuntimeBinding; runtimeId: string; onClose: () => void }) {
   const { t } = useTranslation(['runtime', 'executor']);
-  const { message } = App.useApp();
   const { isMobile } = useDisplayMode();
   const confirmDiscard = useConfirmDiscard();
   const [changed, setChanged] = useState(false);

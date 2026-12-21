@@ -242,6 +242,7 @@
     "regionInternational": "QCA 国际版",
     "cloudModelRequired": "请先获取并选择可用的 QCA 模型。",
     "endpointInvalid": "请输入安全的 HTTPS 服务地址，不能包含凭证、查询参数或片段，也不能指向本机或元数据地址。",
+    "secureContextRequired": "为保护 QCA 访问令牌，请使用支持 Web Crypto 的浏览器，通过 HTTPS 或本机 localhost 打开此页面。",
     "cloudMcpHelp": "QCA 支持原生技能及可从云端访问的远程 MCP；无法挂载 stdio MCP。内网地址须配置网络连通性；SSE 端点需实际连接验证，不能仅凭配置成功判断可用。",
     "regionCustom": "自定义 endpoint",
     "edit": "编辑配置",

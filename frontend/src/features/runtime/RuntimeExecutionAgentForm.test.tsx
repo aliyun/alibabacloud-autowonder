@@ -9,7 +9,7 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/mocks/server';
 import { useAuthStore } from '@/shared/auth/store';
-import { RuntimeClientForm, RuntimeExecutionAgentForm } from './RuntimeExecutionAgentForm';
+import { RuntimeExecutionAgentForm } from './RuntimeExecutionAgentForm';
 import type { RuntimeSummary } from './api';
 import { i18n } from '@/shared/i18n';
 import { apiClient } from '@/shared/api/client';
@@ -17,7 +17,7 @@ const ok = (data: unknown) => HttpResponse.json({ success: true, data });
 const instance: RuntimeSummary = { runtimeInstanceId: '9', installationId: 'installation-a', displayName: 'Development', lifecycleState: 'READY', admissionState: 'OPEN', managerOnline: true, desiredRelease: null, observedRelease: null, desiredRevision: '1', observedRevision: '1', lastSeen: null };
 function show(row = instance) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  const view = render(<QueryClientProvider client={client}><MemoryRouter><RuntimeClientForm allowCloudCreation instance={row} /></MemoryRouter></QueryClientProvider>);
+  const view = render(<QueryClientProvider client={client}><MemoryRouter><RuntimeExecutionAgentForm instance={row} /></MemoryRouter></QueryClientProvider>);
   return { client, ...view };
 }
 function setupUser() {
@@ -50,6 +50,7 @@ function retained(client: QueryClient) {
   return JSON.stringify([client.getMutationCache().getAll().map(m => m.state), client.getQueryCache().getAll().map(q => [q.queryKey, q.state])]);
 }
 beforeEach(() => {
+  vi.stubGlobal('isSecureContext', true);
   Object.defineProperty(crypto, 'subtle', { configurable: true, value: webcrypto.subtle });
   useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'Space', description: '' }, 'ADMIN');
   server.use(http.get('/api/agents', () => ok([{ id: 2, name: 'Developer' }])), http.get('/api/executor-model-catalogs/qoder', () => ok({ provider: 'qoder', models: [{ id: 'auto', name: 'Auto' }] })),
@@ -57,11 +58,12 @@ beforeEach(() => {
 
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   onlineManager.setOnline(true);
 });
 describe('RuntimeExecutionAgentForm', () => {
-  it('offers only Qoder CLI and Qoder CLI CN on the Community creation path', async () => {
+  it('offers both local clients and QCA on the Community runtime creation path', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(<QueryClientProvider client={client}><MemoryRouter><RuntimeExecutionAgentForm instance={instance} /></MemoryRouter></QueryClientProvider>);
     const user = setupUser();
@@ -73,12 +75,40 @@ describe('RuntimeExecutionAgentForm', () => {
       expect(screen.getByText('Qoder（本地）', { selector })).toBeVisible();
       expect(screen.getByText('Qoder CN（本地）', { selector })).toBeVisible();
     });
-    expect(screen.queryByText(cloudLabel)).not.toBeInTheDocument();
+    expect(screen.getByText(cloudLabel, { selector })).toBeVisible();
     expect(screen.queryByLabelText(patLabel)).not.toBeInTheDocument();
+    await user.click(screen.getByText(cloudLabel, { selector }));
+    expect(await screen.findByLabelText(patLabel)).toBeVisible();
+    expect(screen.getByRole('button', { name: fetchLabel })).toBeVisible();
   });
-});
+  it('keeps QCA visible on insecure pages without accepting or sending a PAT', async () => {
+    vi.stubGlobal('isSecureContext', false);
+    const calls: string[] = [];
+    server.use(http.post('/api/runtime-instances/9/:action', ({ request }) => {
+      calls.push(request.url);
+      return ok({});
+    }));
+    show();
+    const user = setupUser();
+    await openDraft(user);
+    await select(user, '客户端类型', cloudLabel);
+    expect(await screen.findByText(/HTTPS.*localhost/)).toBeVisible();
+    const pat = screen.getByLabelText(patLabel);
+    expect(pat).toBeDisabled();
+    await user.type(pat, 'synthetic-test-value');
+    expect(pat).toHaveValue('');
+    for (const name of [fetchLabel, '获取/刷新环境', '创建并启动']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toBeDisabled();
+      await user.click(button);
+    }
+    await act(async () => { fireEvent.submit(pat.closest('form')!); });
+    expect(calls).toEqual([]);
+    await select(user, '客户端类型', 'Qoder（本地）');
+    expect(screen.queryByText(/HTTPS.*localhost/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '创建并启动' })).toBeEnabled();
+  });
 
-describe('RuntimeClientForm with all providers', () => {
   it('defaults concurrency to 10 with the widened upper bound', async () => {
     show();
     const user = setupUser();
@@ -221,7 +251,7 @@ describe('RuntimeClientForm with all providers', () => {
     const user = setupUser();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     // Match main.tsx: StrictMode's simulated field unmount primes the shared-error meta cache.
-    const { unmount } = render(<StrictMode><QueryClientProvider client={client}><MemoryRouter><RuntimeClientForm allowCloudCreation instance={instance} /></MemoryRouter></QueryClientProvider></StrictMode>);
+    const { unmount } = render(<StrictMode><QueryClientProvider client={client}><MemoryRouter><RuntimeExecutionAgentForm instance={instance} /></MemoryRouter></QueryClientProvider></StrictMode>);
     await openDraft(user);
     await select(user, '客户端类型', cloudLabel);
     const pat = 'synthetic-circular-cancel-pat';
@@ -257,7 +287,7 @@ describe('RuntimeClientForm with all providers', () => {
   it('switches local agent memory to QCA without circular metadata warnings', async () => {
     const user = setupUser();
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-    render(<StrictMode><QueryClientProvider client={client}><MemoryRouter><RuntimeClientForm allowCloudCreation instance={instance} /></MemoryRouter></QueryClientProvider></StrictMode>);
+    render(<StrictMode><QueryClientProvider client={client}><MemoryRouter><RuntimeExecutionAgentForm instance={instance} /></MemoryRouter></QueryClientProvider></StrictMode>);
     await openDraft(user);
     await select(user, '记忆模式', '本机 Agent 记忆');
     createRequire(import.meta.url)('rc-util/lib/warning').resetWarned();
@@ -344,7 +374,7 @@ describe('RuntimeClientForm with all providers', () => {
     else if (change === 'endpoint') fireEvent.change(screen.getByLabelText('服务地址'), { target: { value: 'https://new.example.com' } });
     else if (change === 'kind') await select(user, '客户端类型', 'Qoder（本地）');
     else if (change === 'workspace') await act(async () => { useAuthStore.getState().setCurrentWorkspace({ id: 3, name: 'Other', description: '' }, 'ADMIN'); });
-    else if (change === 'runtime') rerender(<QueryClientProvider client={client}><MemoryRouter><RuntimeClientForm allowCloudCreation instance={{ ...instance, runtimeInstanceId: '10' }} /></MemoryRouter></QueryClientProvider>);
+    else if (change === 'runtime') rerender(<QueryClientProvider client={client}><MemoryRouter><RuntimeExecutionAgentForm instance={{ ...instance, runtimeInstanceId: '10' }} /></MemoryRouter></QueryClientProvider>);
     else if (change === 'close') { await user.click(screen.getByRole('button', { name: /取\s*消/ })); await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument()); await user.click(screen.getByRole('button', { name: '创建执行智能体' })); }
     else unmount();
     expect(signal?.aborted).toBe(true);
@@ -500,7 +530,7 @@ describe('RuntimeClientForm with all providers', () => {
     else if (change === 'endpoint') fireEvent.change(screen.getByLabelText('服务地址'), { target: { value: 'https://new.example.com' } });
     else if (change === 'kind') await select(user, '客户端类型', 'Qoder（本地）');
     else if (change === 'workspace') await act(async () => { useAuthStore.getState().setCurrentWorkspace({ id: 3, name: 'Other', description: '' }, 'ADMIN'); });
-    else if (change === 'runtime') rerender(<QueryClientProvider client={client}><MemoryRouter><RuntimeClientForm allowCloudCreation instance={{ ...instance, runtimeInstanceId: '10' }} /></MemoryRouter></QueryClientProvider>);
+    else if (change === 'runtime') rerender(<QueryClientProvider client={client}><MemoryRouter><RuntimeExecutionAgentForm instance={{ ...instance, runtimeInstanceId: '10' }} /></MemoryRouter></QueryClientProvider>);
     else if (change === 'close') {
       await user.click(screen.getByRole('button', { name: /取\s*消/ }));
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -724,7 +754,7 @@ describe('RuntimeClientForm with all providers', () => {
     await waitFor(() => expect(digest).toHaveBeenCalledTimes(1));
     await act(async () => {
       if (change === 'workspace') useAuthStore.getState().setCurrentWorkspace({ id: 3, name: 'Other', description: '' }, 'ADMIN');
-      else rerender(<QueryClientProvider client={client}><MemoryRouter>{change === 'runtime' && <RuntimeClientForm allowCloudCreation instance={{ ...instance, runtimeInstanceId: '10' }} />}</MemoryRouter></QueryClientProvider>);
+      else rerender(<QueryClientProvider client={client}><MemoryRouter>{change === 'runtime' && <RuntimeExecutionAgentForm instance={{ ...instance, runtimeInstanceId: '10' }} />}</MemoryRouter></QueryClientProvider>);
     });
     await act(async () => { resolveDigest(new ArrayBuffer(32)); });
     await waitFor(() => expect(client.getMutationCache().getAll()[0]?.state.status).not.toBe('pending'));

@@ -108,7 +108,7 @@ autowonder:
       initial-delay-ms: ${AUTOWONDER_WECOM_OUTBOUND_INITIAL_DELAY_MS:10000}
       poll-ms: ${AUTOWONDER_WECOM_OUTBOUND_POLL_MS:50}
       wait-ms: ${AUTOWONDER_WECOM_OUTBOUND_WAIT_MS:10000}
-  version: ${AUTOWONDER_VERSION:1.5.0}
+  version: ${AUTOWONDER_VERSION:1.5.1}
   public-base-url: ${AUTOWONDER_PUBLIC_BASE_URL:http://localhost:7001}
   # 社区版本：为 true 时前端隐藏新建 MCP 令牌入口中的「更多客户端接入」。
   # 支持环境变量 AUTOWONDER_COMMUNITY_EDITION 覆盖。

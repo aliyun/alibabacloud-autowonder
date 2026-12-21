@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { App } from 'antd';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/mocks/server';
@@ -14,9 +13,9 @@ const binding: RuntimeBinding = { executorId: '50', agentId: '2', name: 'Chief',
   maxConcurrentDispatches: 5, configVersion: '1', observedConfigVersion: '1', desiredState: 'RUNNING', online: true };
 const config = { model: 'auto', maxConcurrentDispatches: 5, memoryMode: 'none', reasoningEffort: null, contextWindow: null, version: 4 };
 function show(providerId = 'qca') {
-  render(<App><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
     <RuntimeBindingConfig binding={{ ...binding, providerId }} runtimeId="9" />
-  </QueryClientProvider></App>);
+  </QueryClientProvider>);
 }
 const events = () => {
   const user = userEvent.setup();

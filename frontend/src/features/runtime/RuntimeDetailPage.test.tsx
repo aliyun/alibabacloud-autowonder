@@ -7,11 +7,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/mocks/server';
 import { useAuthStore } from '@/shared/auth/store';
-import * as forms from './RuntimeExecutionAgentForm';
 import * as refresh from './useRuntimeRefresh';
 import { RuntimeDetailPage } from './RuntimeDetailPage';
 import { RuntimeListPage } from './RuntimeListPage';
 describe('RuntimeDetailPage', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
   it.each(['REGISTERED', 'READY', 'OFFLINE', 'WAITING_RESOURCE', 'STOPPED'])('keeps read-only connection information available in %s without signing a command', async lifecycleState => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'Space', description: '' }, 'ADMIN');
     const posts: string[] = [];
@@ -45,13 +45,9 @@ describe('RuntimeDetailPage', () => {
     expect(create).toBeDisabled();
     expect(create).toHaveAccessibleDescription('请先连接运行时，在线后即可创建执行智能体。');
   });
-  it('refreshes the returned QCA binding using real async status, not a fabricated ready state', async ({ onTestFinished }) => {
-    // Exercise the shared cloud flow without exposing a cloud creation option on Community routes.
-    const form = vi.spyOn(forms, 'RuntimeExecutionAgentForm').mockImplementation(({ instance }) => (
-      <forms.RuntimeClientForm instance={instance} allowCloudCreation />
-    ));
-    onTestFinished(() => form.mockRestore());
+  it('refreshes the returned QCA binding using real async status, not a fabricated ready state', async () => {
     useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'Space', description: '' }, 'ADMIN');
+    vi.stubGlobal('isSecureContext', true);
     Object.defineProperty(crypto, 'subtle', { configurable: true, value: webcrypto.subtle });
     let created = false;
     server.use(

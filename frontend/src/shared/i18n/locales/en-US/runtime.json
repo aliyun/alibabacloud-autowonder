@@ -242,6 +242,7 @@
     "regionInternational": "QCA international",
     "cloudModelRequired": "Fetch and select an available QCA model first.",
     "endpointInvalid": "Enter a safe HTTPS endpoint without credentials, query or fragment, and not a local or metadata address.",
+    "secureContextRequired": "To protect your QCA access token, open this page over HTTPS or on localhost in a browser that supports Web Crypto.",
     "cloudMcpHelp": "QCA supports native skills and remote MCP accessible from the cloud; it cannot attach stdio MCP. Private network addresses require network connectivity configuration; SSE endpoints must be verified with an actual connection, not assumed usable from successful configuration alone.",
     "regionCustom": "Custom endpoint",
     "edit": "Edit configuration",

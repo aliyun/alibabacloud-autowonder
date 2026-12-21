@@ -5,6 +5,25 @@ versions released in the standalone GitHub repository link to their GitHub
 releases. Earlier entries link to historical version-note snapshots and use
 their recorded dates.
 
+## [1.5.1](releases/release_v1.5.1_20261221.md) (December 21, 2026)
+
+### Features
+
+- Create Qoder Cloud Agents (QCA) directly from an online Managed Runtime
+  instance. Run tasks in isolated cloud environments that scale with demand
+  up to the configured concurrency limit. Managed Runtime has supported QCA
+  through the API since 1.5.0. Use HTTPS or localhost with Web Crypto support
+  when entering a QCA token in the web interface.
+
+### Bug fixes
+
+- Show confirmation and close the dialog after saving runtime binding changes.
+
+### Upgrade notes
+
+- This update adds no database migrations or login requirements. Set
+  `AUTOWONDER_VERSION=1.5.1` if your deployment overrides the version.
+
 ## [1.5.0](releases/release_v1.5.0_20261220.md) (December 20, 2026)
 
 ### Features

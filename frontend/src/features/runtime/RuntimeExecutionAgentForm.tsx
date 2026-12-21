@@ -19,12 +19,7 @@ type LiveCloudCatalog = QcaModelCatalog & { workspace: number | undefined; runti
 type LiveEnvironmentCatalog = QcaEnvironmentCatalog & { workspace: number | undefined; runtimeInstanceId: string; generation: number };
 type CloudSubmissionIntent = { type: 'cloud'; workspace: number | undefined; runtimeInstanceId: string; clientKind: 'QODER_CLOUD_AGENT'; scope: number };
 type Submission = { type: 'local'; values: Omit<Values, 'providerPat' | 'providerRegion' | 'providerEndpoint' | 'cloudModel' | 'providerEnvironmentId' | 'providerTunnelId'> } | CloudSubmissionIntent;
-// Community creates only local Qoder CLI executors. Existing cloud bindings remain manageable.
 export function RuntimeExecutionAgentForm({ instance }: { instance: RuntimeSummary }) {
-  return <RuntimeClientForm instance={instance} allowCloudCreation={false} />;
-}
-
-export function RuntimeClientForm({ instance, allowCloudCreation }: { instance: RuntimeSummary; allowCloudCreation: boolean }) {
   const { t } = useTranslation(['runtime', 'executor']);
   const connectHintId = useId();
   const workspace = useAuthStore(s => s.currentWorkspace?.id);
@@ -43,9 +38,12 @@ export function RuntimeClientForm({ instance, allowCloudCreation }: { instance: 
   const clientOptions = [
     { value: 'QODER_CLI', label: t('providers.qoder') },
     { value: 'QODER_CN_CLI', label: t('providers.qodercn') },
-    ...(allowCloudCreation ? [{ value: 'QODER_CLOUD_AGENT', label: t('providers.qca') }] : []),
+    { value: 'QODER_CLOUD_AGENT', label: t('providers.qca') },
   ];
-  const cloud = allowCloudCreation && kind === 'QODER_CLOUD_AGENT';
+  const cloud = kind === 'QODER_CLOUD_AGENT';
+  // Catalog requests send the PAT before creation uses Web Crypto.
+  const secureCloudContext = window.isSecureContext === true &&
+    typeof globalThis.crypto?.subtle?.digest === 'function' && typeof globalThis.crypto?.randomUUID === 'function';
   const region = Form.useWatch('providerRegion', form) ?? 'international';
   const customEndpoint = region === 'custom';
   const cloudModel = Form.useWatch('cloudModel', form);
@@ -109,6 +107,7 @@ export function RuntimeClientForm({ instance, allowCloudCreation }: { instance: 
     }
   }
   function validCloudInputs() {
+    if (!secureCloudContext) return false;
     // Only validation booleans leave the form; never watch or retain the PAT.
     const pat = form.getFieldValue('providerPat');
     const currentRegion = form.getFieldValue('providerRegion') ?? 'international';
@@ -127,7 +126,8 @@ export function RuntimeClientForm({ instance, allowCloudCreation }: { instance: 
     setCloudInputsValid(validCloudInputs());
   }
   function validCloudSelection(selected = form.getFieldValue('cloudModel')) {
-    if (selected === undefined || selected === 'auto') return validCloudInputs();
+    if (!validCloudInputs()) return false;
+    if (selected === undefined || selected === 'auto') return true;
     const live = liveCloudCatalog.current;
     return !!live && live.generation === cloudGeneration.current && live.workspace === workspace &&
       live.runtimeInstanceId === instance.runtimeInstanceId &&
@@ -336,6 +336,7 @@ export function RuntimeClientForm({ instance, allowCloudCreation }: { instance: 
         <Form.Item name="name" label={t('execution.name')} rules={[{ required: true, whitespace: true, message: t('executor:enterName') }]}><Input maxLength={128} placeholder={t('executor:nameExample')} /></Form.Item>
         <Form.Item name="clientKind" label={t('executor:clientKind')} rules={[{ required: true, message: t('executor:selectType') }]}><Select onChange={changeKind} options={clientOptions} /></Form.Item>
         {cloud ? <>
+          {!secureCloudContext && <Alert type="warning" showIcon message={t('execution.secureContextRequired')} style={{ marginBottom: 16 }} />}
           <Alert type="info" showIcon message={t('execution.cloudMcpHelp')} style={{ marginBottom: 16 }} />
           <Form.Item name="providerRegion" label={t('execution.region')} rules={[{ required: true, message: t('executor:required') }]}>
             <Radio.Group options={[
@@ -350,7 +351,7 @@ export function RuntimeClientForm({ instance, allowCloudCreation }: { instance: 
           </Form.Item>}
           <Form.Item name="providerPat" label={t('execution.providerPat')} preserve={false} validateTrigger={['onChange', 'onBlur']} extra={t('execution.providerPatHelp')}
             rules={[{ required: true, message: t('execution.providerPatRequired') }, { type: 'string', pattern: /^\S+$/, max: 4096, message: t('execution.providerPatInvalid') }]}>
-            <Input.Password maxLength={4096} autoComplete="off" />
+            <Input.Password disabled={!secureCloudContext || mutation.isPending} maxLength={4096} autoComplete="off" />
           </Form.Item>
           <Form.Item>
             <Button size="small" loading={environmentLoading} disabled={!cloudInputsValid || environmentStatus === 'loading' || mutation.isPending}

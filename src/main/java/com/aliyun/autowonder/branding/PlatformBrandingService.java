@@ -22,7 +22,7 @@ public class PlatformBrandingService {
     public static final String DEFAULT_PLATFORM_NAME = "AutoWonder";
     public static final String DEFAULT_THEME_KEY = "alicloud-blue";
     public static final String DEFAULT_PRIMARY_COLOR = "#0064C8";
-    public static final String DEFAULT_DEPLOYMENT_VERSION = "1.5.0";
+    public static final String DEFAULT_DEPLOYMENT_VERSION = "1.5.1";
 
     private static final Set<String> THEME_KEYS = Set.of(
             "alicloud-blue", "aliyun-orange", "ocean-blue", "jade-green", "indigo", "rose",
