@@ -36,7 +36,7 @@ class SdlcListenerBindingTest {
     private final SdlcStepDao steps = mock(SdlcStepDao.class);
     private final ListenerService listeners = mock(ListenerService.class);
     private final SdlcService service = new SdlcService(parents, steps, mock(StatusNodeDao.class),
-            mock(WorkitemDao.class), mock(AgentVersionDao.class), mock(AgentDao.class));
+            mock(WorkitemDao.class), mock(AgentVersionDao.class), mock(AgentDao.class), mock(SdlcVersionService.class));
     private final SdlcDO flow = new SdlcDO();
     private final SdlcStepDO producer = new SdlcStepDO();
 

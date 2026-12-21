@@ -30,8 +30,7 @@
   gap: 12px 16px;
 }
 
-.aw-listener-stack,
-.aw-listener-step-modal { font-size: 13px; }
+.aw-listener-stack { font-size: 13px; }
 .aw-listener-stack small,
 .aw-listener-stage small,
 .aw-listener-completion {
@@ -80,28 +79,24 @@
   overflow: hidden;
 }
 
-.aw-listener-wizard .ant-modal-content,
-.aw-listener-step-modal .ant-modal-content {
+.aw-listener-wizard .ant-modal-content {
   display: flex;
   flex-direction: column;
   max-height: 92dvh;
   padding: 0;
 }
-.aw-listener-wizard .ant-modal-header,
-.aw-listener-step-modal .ant-modal-header {
+.aw-listener-wizard .ant-modal-header {
   padding: 16px 48px 12px 22px;
   margin: 0;
   border-bottom: 1px solid var(--aw-border);
 }
-.aw-listener-wizard .ant-modal-body,
-.aw-listener-step-modal .ant-modal-body {
+.aw-listener-wizard .ant-modal-body {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   padding: 18px 22px;
 }
-.aw-listener-wizard .ant-modal-footer,
-.aw-listener-step-modal .ant-modal-footer {
+.aw-listener-wizard .ant-modal-footer {
   padding: 12px 22px;
   border-top: 1px solid var(--aw-border);
   margin: 0;
@@ -110,10 +105,6 @@
 .aw-listener-footer > span { flex: 1; }
 .aw-listener-footer .ant-btn { margin: 0 !important; }
 .aw-listener-footer .ant-btn-text { color: var(--aw-text-3); }
-.aw-listener-step-modal .aw-listener-footer .ant-btn-text:hover {
-  color: var(--aw-error);
-  background: var(--aw-error-bg);
-}
 .aw-listener-wizard .ant-steps { margin-bottom: 6px; }
 .aw-listener-wizard .ant-steps.ant-steps-small .ant-steps-item-title { font-size: 12px; }
 
@@ -197,39 +188,6 @@
 .aw-listener-results th { background: var(--aw-raised); }
 .aw-listener-results :is(th, td) { padding: 9px 12px; border-bottom: 1px solid var(--aw-border); }
 
-/* Both tabs edit a single step. Keep the tab strip and footer in view as the fields scroll. */
-.aw-listener-step-modal.ant-modal {
-  top: clamp(4dvh, 50dvh - 338px, 20dvh);
-  padding-bottom: 0;
-}
-.aw-listener-step-modal .ant-modal-content { max-height: min(840px, 96dvh - clamp(4dvh, 50dvh - 338px, 20dvh)); }
-.aw-listener-step-modal .ant-modal-header { padding: 18px 48px 8px 24px; border: none; }
-.aw-listener-step-modal .ant-modal-body { padding: 0 24px 18px; }
-.aw-listener-step-title { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
-.aw-listener-step-title > span {
-  padding-left: 14px;
-  margin-left: 14px;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--aw-text-3);
-  border-left: 1px solid var(--aw-border);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.aw-listener-step-modal .ant-form > .ant-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  background: var(--aw-panel);
-  margin: 0 -24px 20px;
-}
-.aw-listener-step-modal .ant-form > .ant-tabs .ant-tabs-nav { padding-inline: 24px; margin: 0; }
-.aw-listener-step-modal .ant-tabs-tab { min-height: 42px; padding: 0 2px; font-size: 13px; }
-.aw-listener-step-modal .ant-form-item { margin-bottom: 13px; }
-.aw-listener-step-modal .ant-form-item:last-child { margin-bottom: 0; }
-.aw-listener-step-modal .ant-form-item-extra { color: var(--aw-text-3); font-size: 12px; }
-.aw-listener-step-modal .ant-modal-footer { padding: 14px 24px; }
-.aw-listener-step-modal .ant-modal-footer .ant-btn:not(.ant-btn-text) { min-width: 68px; }
 .ant-tabs-tab:not(.ant-tabs-tab-active) .aw-listener-tab-bound::after {
   content: '';
   margin-left: 6px;
@@ -375,14 +333,8 @@
   .aw-listener-stage { border-left: 3px solid var(--aw-primary); }
   .aw-listener-stage::before { display: none; }
   .aw-listener-stage > div { min-width: 100%; }
-  .aw-listener-wizard .ant-modal-body,
-  .aw-listener-step-modal .ant-modal-body { padding-inline: 16px; }
-  .aw-listener-step-modal .ant-form > .ant-tabs { margin-inline: -16px; }
-  .aw-listener-step-modal .ant-form > .ant-tabs .ant-tabs-nav { padding-inline: 16px; }
-  .aw-listener-step-modal .ant-form > div:not(.ant-tabs, .ant-form-item) > div { flex-wrap: wrap; }
-  .aw-listener-step-modal .ant-form > div:not(.ant-tabs, .ant-form-item) > div > .ant-form-item { flex: 1 0 100% !important; }
-  .aw-listener-wizard .ant-modal-footer,
-  .aw-listener-step-modal .ant-modal-footer { padding: 12px 16px; }
+  .aw-listener-wizard .ant-modal-body { padding-inline: 16px; }
+  .aw-listener-wizard .ant-modal-footer { padding: 12px 16px; }
   .aw-listener-footer { gap: 6px; }
   .aw-listener-heading { gap: 8px; }
   .aw-listener-heading .ant-btn-link { padding: 6px; }
@@ -401,5 +353,4 @@
 @media (max-width: 410px) {
   .aw-listener-symbol[data-action] { display: none; }
   .aw-listener-route > button { grid-template-columns: minmax(0,1fr) 16px minmax(0,1.15fr) 13px; }
-  .aw-listener-step-modal .ant-modal-footer .ant-btn:not(.ant-btn-text) { min-width: 54px; }
 }

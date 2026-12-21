@@ -33,7 +33,7 @@ class ListenerRegistrationTest {
 
     @BeforeEach void setup() {
         var ds = new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DB_CLOSE_DELAY=-1","sa","");
-        new ResourceDatabasePopulator(new FileSystemResource("docs/migration/V131__active_listener.sql")).execute(ds);
+        new ResourceDatabasePopulator(new FileSystemResource("docs/migration/V171__active_listener.sql")).execute(ds);
         db = new JdbcTemplate(ds);
         db.execute("CREATE TABLE dispatch_runtime_event(id BIGINT,tenant_id BIGINT,workitem_id BIGINT,dispatch_id BIGINT,"
                 +"step_id BIGINT,event_type VARCHAR(64),seq BIGINT,detail_json TEXT,event_time TIMESTAMP,gmt_create TIMESTAMP)");

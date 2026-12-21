@@ -227,7 +227,7 @@ it('edits one event at a time and saves both tabs without touching the gate poli
   fireEvent.change(modal.getByDisplayValue('Submit'), { target: { value: 'Send' } });
   fireEvent.click(modal.getByRole('tab', { name: '事件监听' }));
   expect(modal.getByText('通知工单负责人')).toBeInTheDocument();
-  fireEvent.click(modal.getByRole('button', { name: /OK|确\s*定/ }));
+  fireEvent.click(modal.getByRole('button', { name: '保存步骤' }));
   await waitFor(() => expect(updates).toHaveLength(1));
   expect(updates[0]).toMatchObject({ expectedVersion: 7, idempotencyKey: expect.any(String), gatePolicyJson: policy,
     name: 'Send', kind: 'handoff', instructionMd: 'Review', checklistJson: '["Review"]', timeoutSeconds: 60, retryBudget: 2 });
@@ -263,7 +263,7 @@ it('only shows destination choices for handoffs, and saves agent and workflow ID
   fireEvent.click(await screen.findByText('Anna'));
   fireEvent.mouseDown(modal.getByRole('combobox', { name: '交付流程' }));
   fireEvent.click(await screen.findByText('Delivery', { selector: '.ant-select-item-option-content' }));
-  fireEvent.click(modal.getByRole('button', { name: /OK|确\\s*定/ }));
+  fireEvent.click(modal.getByRole('button', { name: '保存步骤' }));
   await waitFor(() => expect(updates).toHaveLength(1));
   expect(updates[0]).toMatchObject({ listenerBindings: [{
     onEvent: { unread: { action: 'handoff', agentRef: '42', sdlcRef: '53' } },
@@ -284,13 +284,14 @@ it('discards a replacement on cancel and sends [] only on confirmed removal', as
   fireEvent.click(screen.getByRole('menuitemradio', { name: /v4/ }));
   expect(modal.getByText('Other event')).toBeInTheDocument();
   fireEvent.click(modal.getByRole('button', { name: /Cancel|取\s*消/ }));
+  fireEvent.click(await screen.findByRole('button', { name: '放弃修改' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(updates).toHaveLength(0);
   modal = await edit();
   expect(await modal.findByText('通知工单负责人')).toBeInTheDocument();
   fireEvent.click(modal.getByRole('button', { name: '移除监听' }));
   expect(modal.getByText('此步骤未绑定监听器')).toBeInTheDocument();
-  fireEvent.click(modal.getByRole('button', { name: /OK|确\s*定/ }));
+  fireEvent.click(modal.getByRole('button', { name: '保存步骤' }));
   await waitFor(() => expect(updates).toHaveLength(1));
   expect(updates[0]).toMatchObject({ expectedVersion: 7, listenerBindings: [], gatePolicyJson: policy });
 });

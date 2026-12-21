@@ -7,7 +7,7 @@ work item. An empty check requires neither an agent nor a new dispatch.
 
 ## Enable checks
 
-1. On existing databases apply [V131](../migration/V131__active_listener.sql)
+1. On existing databases apply [V171](../migration/V171__active_listener.sql)
    before upgrading. Fresh installations include the same tables. The
    application switch `autowonder.listener.enabled` defaults to true.
 2. Enable **only trusted workspaces** on a dedicated executor that implements

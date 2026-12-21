@@ -42,7 +42,7 @@ class ListenerStorageTest {
 
     @BeforeEach void setup() {
         var source=new DriverManagerDataSource("jdbc:h2:mem:"+UUID.randomUUID()+";MODE=MySQL;DB_CLOSE_DELAY=-1","sa","");
-        new ResourceDatabasePopulator(new FileSystemResource("docs/migration/V131__active_listener.sql")).execute(source);
+        new ResourceDatabasePopulator(new FileSystemResource("docs/migration/V171__active_listener.sql")).execute(source);
         db=new JdbcTemplate(source);
         runs=new ListenerRuns(db,new DataSourceTransactionManager(source));
         runs.ensureQuota(1,"review",1);
