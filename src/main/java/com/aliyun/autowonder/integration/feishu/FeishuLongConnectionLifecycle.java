@@ -129,7 +129,8 @@ public class FeishuLongConnectionLifecycle implements SmartLifecycle {
     private static FeishuLongConnectionClientManager.EffectiveApplication application(
             ImEffectiveChannelConfig.EffectiveBot bot, Set<String> purposes) {
         return new FeishuLongConnectionClientManager.EffectiveApplication(
-                bot.appKey(), bot.appSecret(), bot.configId(), bot.credentialRef(), purposes);
+                bot.appKey(), bot.appSecret(), bot.configId(), bot.credentialRef(),
+                bot.baseUrl(), purposes);
     }
 
     private static boolean hasText(String value) {

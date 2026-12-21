@@ -256,6 +256,26 @@ class FeishuLongConnectionLifecycleTest {
         verify(manager, org.mockito.Mockito.times(2)).reconcileApplications(List.of());
     }
 
+    @Test
+    void customBaseUrlIsPropagatedToEffectiveApplication() {
+        when(imConfigs.selectedProvider()).thenReturn("FEISHU");
+        ImEffectiveChannelConfig.EffectiveBot unified = new ImEffectiveChannelConfig.EffectiveBot(
+                "UNIFIED", 20L, "cli_private", null, "https://open.example.com/open-apis",
+                true, true, "secret", null, null, "kms://20", 1, 0);
+        when(imConfigs.resolveEffective("FEISHU")).thenReturn(new ImEffectiveChannelConfig(
+                "FEISHU", "COMBINED", "LONG_CONNECTION", 2, false, unified, null, unified));
+        FeishuLongConnectionLifecycle lifecycle =
+                new FeishuLongConnectionLifecycle(properties, manager, imConfigs);
+
+        lifecycle.start();
+
+        ArgumentCaptor<List<FeishuLongConnectionClientManager.EffectiveApplication>> captor =
+                ArgumentCaptor.forClass(List.class);
+        verify(manager).reconcileApplications(captor.capture());
+        assertEquals(1, captor.getValue().size());
+        assertEquals("https://open.example.com/open-apis", captor.getValue().get(0).baseUrl());
+    }
+
     private static ImEffectiveChannelConfig.EffectiveBot bot(String purpose, Long configId,
             String appKey, String secret) {
         return bot(purpose, configId, appKey, secret, true, true);

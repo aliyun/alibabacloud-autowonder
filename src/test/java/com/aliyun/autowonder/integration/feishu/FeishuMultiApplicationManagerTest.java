@@ -230,6 +230,29 @@ class FeishuMultiApplicationManagerTest {
         verifyNoInteractions(inbox);
     }
 
+    @Test
+    void customBaseUrlIsPassedToClientFactoryAndTriggersRestartOnChange() {
+        when(factory.create(any(), anyString(), any(), any(), any())).thenReturn(client);
+        org.mockito.ArgumentCaptor<PlatformImChannelConfigDO> configCaptor =
+                org.mockito.ArgumentCaptor.forClass(PlatformImChannelConfigDO.class);
+
+        manager.reconcileApplications(List.of(
+                new FeishuLongConnectionClientManager.EffectiveApplication(
+                        "cli_private", "secret", 20L, "kms://20",
+                        "https://open.example.com/open-apis", Set.of("NOTIFY", "GROUP_CHAT"))));
+        manager.reconcileApplications(List.of(
+                new FeishuLongConnectionClientManager.EffectiveApplication(
+                        "cli_private", "secret", 20L, "kms://20",
+                        "https://open-v2.example.com/open-apis", Set.of("NOTIFY", "GROUP_CHAT"))));
+
+        verify(factory, times(2)).create(configCaptor.capture(), anyString(), any(), any(), any());
+        assertEquals("https://open.example.com/open-apis",
+                configCaptor.getAllValues().get(0).getBaseUrl());
+        assertEquals("https://open-v2.example.com/open-apis",
+                configCaptor.getAllValues().get(1).getBaseUrl());
+        verify(client, times(1)).close();
+    }
+
     private static ImEffectiveChannelConfig effective(String groupAppKey, boolean enabled,
             String subscription) {
         ImEffectiveChannelConfig.EffectiveBot group = new ImEffectiveChannelConfig.EffectiveBot(
