@@ -1,0 +1,150 @@
+:root {
+  --ink: #172343;
+  --text: #38445d;
+  --muted: #606e87;
+  --blue: #1647cf;
+  --line: #e1e7f2;
+  --pale: #f3f7ff;
+  --bar: 68px;
+  scroll-padding-top: calc(var(--bar) + 24px);
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: var(--text);
+  font: 16px/1.8 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, p { margin: 0 }
+h1, h2, h3, h4 { color: var(--ink); line-height: 1.45; font-weight: 650 }
+a { color: inherit; text-decoration: none }
+a:hover, .guide h3 a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 4px }
+:focus-visible { outline: 3px solid #537af1; outline-offset: 3px }
+button, input { font: inherit; color: inherit }
+button { border: 0; cursor: pointer; background: none; padding: 0 }
+svg { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.wrap { width: min(1120px, 90%); margin: auto }
+.skip { position: fixed; top: -80px; padding: 8px; background: white; z-index: 10 }
+.skip:focus { top: 0 }
+header { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); background: white }
+.bar, .bar nav, footer { display: flex; align-items: center }
+.bar { height: var(--bar); font-size: 15px }
+.bar img { display: block }
+.home { margin-left: 20px; border-left: 1px solid #ccd5e6; padding-left: 20px; font-weight: 600; color: var(--ink); line-height: 22px; font-size: 17px }
+.bar nav { gap: 32px; margin-left: auto }
+footer { border-top: 1px solid var(--line); color: var(--muted); padding: 26px 0; font-size: 14px; gap: 24px }
+footer a:last-child { margin-left: auto }
+
+/* 手册入口 */
+.intro { background: linear-gradient(105deg, #f5f9ff, #edf4ff 68%, #f7fbff); border-bottom: 1px solid var(--line) }
+.intro .wrap { padding: 54px 0; background: url("assets/manual.svg") right center / 42% auto no-repeat }
+.intro h1 { font-size: 44px; letter-spacing: .03em }
+.intro form:not([hidden]) {
+  display: flex;
+  align-items: center;
+  width: min(560px, 58%);
+  margin: 20px 0 16px;
+  padding: 5px 5px 5px 19px;
+  gap: 12px;
+  color: var(--muted);
+  border: 1px solid #cddaf5;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 6px 22px #29559e0e;
+}
+.intro input { min-width: 0; flex: 1; border: 0; outline: 0; color: var(--ink); background: transparent }
+.intro form:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px #184dc61c }
+.intro button { background: var(--blue); color: white; padding: 8px 26px; border-radius: 7px }
+.intro button:hover { background: #072da4 }
+.intro nav, .guide nav { display: flex; gap: 4px 20px; flex-wrap: wrap; font-size: 14px; color: var(--blue) }
+.intro nav span { color: var(--muted) }
+.library { padding: 46px 0 72px; display: grid; grid-template-columns: minmax(0, 1fr) 28%; gap: 7%; align-items: start }
+.library h2 { font-size: 24px; margin-bottom: 8px }
+.guide { padding: 26px 0; display: flex; gap: 20px }
+.guide + .guide { border-top: 1px solid var(--line) }
+.guide svg { width: 52px; height: 52px; padding: 10px; color: var(--blue); background: #eaf1ff; border-radius: 12px }
+.guide .cloud { color: #077a83; background: #e3f8f5 }
+.guide h3 { font-size: 21px }
+.guide p { font-size: 15px; color: var(--muted); margin: 8px 0 13px }
+.files { border-left: 1px solid var(--line); padding-left: 32px }
+.files h2 { font-size: 20px }
+.download { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; gap: 14px; border-bottom: 1px solid var(--line); font-weight: 550; overflow-wrap: anywhere }
+.download small { display: block; font-weight: 400; color: var(--muted); font-size: 13px }
+.download svg, .context, #matches button, .back, .related, article :is(p,li) a { color: var(--blue) }
+.context { display: inline-block; margin-top: 20px; font-size: 14px }
+#matches { overflow-wrap: anywhere }
+#matches button { color: var(--blue); font-size: 14px }
+#matches a { display: block; padding: 18px 0; border-bottom: 1px solid var(--line) }
+#matches small { display: block; color: var(--muted) }
+#matches p { font-size: 14px; margin-top: 4px }
+
+/* 文章与目录 */
+.reader { display: grid; grid-template-columns: 242px minmax(0, 760px); gap: 6%; align-items: start; padding: 44px 0 76px }
+aside { position: sticky; top: calc(var(--bar) + 24px); max-height: calc(100dvh - var(--bar) - 48px); overflow-y: auto; scrollbar-width: thin }
+summary { color: var(--ink); cursor: pointer; font-weight: 600 }
+aside nav { margin-top: 12px; font-size: 14px; line-height: 1.55 }
+aside a { display: block; border-left: 2px solid var(--line); padding: 5px 8px 5px 14px }
+.level-2 { font-weight: 600 }
+.level-3 { padding-left: 28px }
+.level-4 { padding-left: 42px; color: var(--muted); font-size: 13px }
+aside a[aria-current] { color: var(--blue); border-color: currentColor; background: var(--pale) }
+article { min-width: 0; line-height: 1.95; overflow-wrap: anywhere }
+.back { font-size: 14px }
+article h1 { margin: 12px 0 24px; font-size: 34px }
+article h2 { margin: 48px 0 16px; font-size: 26px; border-top: 1px solid var(--line); padding-top: 24px }
+article h3 { margin: 32px 0 14px; font-size: 21px }
+article h4 { margin: 26px 0 12px; font-size: 18px }
+article p, article > :is(ul,ol) { margin: 14px 0 }
+article :is(ul,ol) { padding-left: 1.5em }
+li { margin: 8px 0 }
+li::marker { color: var(--blue) }
+strong { color: var(--ink); font-weight: 600 }
+.zoom { cursor: zoom-in; display: block; margin: 22px 0 }
+.zoom img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px }
+.zoom:hover img { border-color: var(--blue) }
+article .download { background: var(--pale); border: 1px solid var(--line); padding: 14px 20px; border-radius: 8px }
+.table-scroll { overflow: auto; margin: 16px 0 }
+table { width: 100%; border-collapse: collapse; font-size: 14px; white-space: nowrap }
+th, td { border: 1px solid var(--line); text-align: left; padding: 8px 14px }
+th { background: var(--pale) }
+pre { background: #f5f7fb; color: #243455; padding: 18px; white-space: pre-wrap; font: 14px/1.8 SFMono-Regular, Consolas, monospace; border-radius: 8px }
+pre button { display: block; margin-left: auto; color: var(--blue); font-size: 13px }
+.related { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 24px }
+dialog { padding: 12px; max-width: 96vw; max-height: 96dvh; border: 0; border-radius: 12px }
+dialog::backdrop { background: #111937c9 }
+dialog img { display: block; max-width: 100%; max-height: 82dvh; margin: auto }
+dialog form { display: flex; justify-content: space-between; gap: 16px; color: var(--blue); padding: 0 4px 10px; font-size: 14px }
+body:has(dialog[open]) { overflow: hidden }
+@media (max-width: 900px) {
+  .reader { grid-template-columns: 202px minmax(0,1fr); gap: 4% }
+  .library { gap: 4% }
+  .files { padding-left: 20px }
+}
+@media (max-width: 760px) {
+  :root { --bar: 58px }
+  .bar img { width: 105px; height: auto }
+  .home { margin-left: 10px; padding-left: 10px; font-size: 15px }
+  .bar nav, footer { gap: 12px; font-size: 13px }
+  .intro .wrap { padding: 32px 0; background-size: 148px; background-position: right -9px top -2px }
+  .intro h1 { font-size: clamp(24px, 5vw, 32px) }
+  .intro form:not([hidden]) { width: 100%; padding-left: 12px; gap: 8px }
+  .intro button { padding: 7px 15px }
+  .intro nav, .guide nav { font-size: 13px; column-gap: 14px }
+  .library, .reader { display: block; padding: 26px 0 44px }
+  .library h2 { font-size: 20px }
+  .guide { gap: 12px; padding: 20px 0 }
+  .guide svg { width: 36px; height: 36px; padding: 6px; border-radius: 8px }
+  .guide h3 { font-size: 18px }
+  .files { padding: 24px 0 0; border: 0; border-top: 1px solid var(--line) }
+  aside { position: static; margin-bottom: 16px }
+  details { padding: 10px 14px; border-radius: 8px; background: var(--pale) }
+  article h1 { font-size: clamp(21px, 6.4vw, 27px); text-wrap: balance }
+  article h2 { font-size: 23px; margin-top: 32px }
+  article h3 { font-size: 19px }
+  article :is(ul,ol) { padding-left: 1.2em }
+}
+@media (max-width: 480px) {
+  .intro .wrap { background-image: none }
+  .bar nav a:first-child, footer a:first-child { display: none }
+  .intro nav span { display: none }
+}

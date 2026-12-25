@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoWonder 新用户操作手册 · 文档中心 · AutoWonder</title>
+  <meta name="description" content="创建工作空间，配置数字人和交付流水线，完成需求交付并排查常见问题。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="docs.css">
+  <script src="article.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <div class="wrap bar">
+    <a href="../" aria-label="AutoWonder 首页"><img src="../assets/autowonder.svg" alt="AutoWonder" width="126" height="40"></a>
+    <a class="home" href="./">文档中心</a>
+    <nav aria-label="站点导航">
+      <a href="../">官网首页</a>
+      <a href="https://github.com/aliyun/alibabacloud-autowonder">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap reader">
+  <aside>
+    <details open>
+      <summary>本页目录</summary>
+      <nav aria-label="本页目录">
+        <a class="level-2" href="#workspace">创建工作空间</a>
+        <a class="level-2" href="#initialization">空间初始化</a>
+        <a class="level-3" href="#default-template">默认模板（推荐）</a>
+        <a class="level-3" href="#custom">自定义方式</a>
+        <a class="level-2" href="#pipeline">流水线配置与维护</a>
+        <a class="level-3" href="#squad">小队</a>
+        <a class="level-3" href="#agents">数字人</a>
+        <a class="level-3" href="#sdlc">SDLC流程</a>
+        <a class="level-3" href="#executors">执行器</a>
+        <a class="level-3" href="#repository">仓库</a>
+        <a class="level-3" href="#variables">环境变量</a>
+        <a class="level-3" href="#testing">测试</a>
+        <a class="level-4" href="#mobile">移动端测试</a>
+        <a class="level-4" href="#e2e">端到端（E2E）测试</a>
+        <a class="level-3" href="#types">SDLC类型</a>
+        <a class="level-3" href="#optimization">SDLC优化</a>
+        <a class="level-3" href="#harness">AutoWonder自用SDLC参考</a>
+        <a class="level-2" href="#delivery">需求交付</a>
+        <a class="level-2" href="#troubleshooting">日常问题排查</a>
+        <a class="level-2" href="#resources">AutoWonder官方材料</a>
+      </nav>
+    </details>
+  </aside>
+  <article>
+    <a class="back" href="./">← 全部手册</a>
+    <h1>AutoWonder 新用户操作手册</h1>
+    <p>本手册包含AutoWonder平台使用最佳实践和配置方法，适合于不熟悉AutoWonder平台的新用户，可人工阅读，也可交给Agent，交给Agent后可用于两类场景：</p>
+    <ol>
+      <li><strong>只读：</strong>向Agent提问AutoWonder用法。</li>
+      <li><strong>读写：</strong>连接AutoWonder的MCP后让Agent根据手册来配置、优化AutoWonder中的配置，这个场景下还可以结合AutoWonder中在个人中心MCP模块提供的平台操作Skill，效果会更好。</li>
+    </ol>
+
+    <h2 id="workspace">创建工作空间</h2>
+    <p>每个项目一个工作空间，项目的定义是一个独立的软件工程，比如一个CRM系统、官网APP等，一个项目中可以包含N个代码仓库，比如前后端、中间件等，不要按团队、人划分工作空间，按照平台设计模式，最佳实践是一个项目一个工作空间，这样数据隔离、身份权限、数据统计等才好控制。</p>
+
+    <h2 id="initialization">空间初始化</h2>
+
+    <h3 id="default-template">默认模板（推荐）</h3>
+    <p>采用系统默认的软件研发流水线模板进行初始化，模板中包含代码仓库、构建与测试方法、测试环境数据库信息、部署流程打通信息，按需提供后即可完成第一版的流水线搭建，就可以开始交付需求了。</p>
+    <p><strong>新创建的工作空间：</strong>有默认的空间初始化引导流程，不要跳过引导流程，根据引导流程提供项目的信息后完成新空间初始化，初始化后包含：小队、数字人、SDLC、代码仓库、执行器、默认Skill、可一键启停的执行器脚本，完成初始化后在工单模块可以创建第一个工单（需求、缺陷、任务）进行交付了。</p>
+    <p><strong>已存在的工作空间：</strong>在平台Chief聊天机器人（顶部导航中的聊天机器人窗口）中点击初始化工作空间开始根据引导流程完成配置，如果平台Chief聊天机器人不可用，按照提示启动Chief的执行器即可。</p>
+    <a class="zoom" href="assets/guide-initialize.png" aria-label="放大查看在 Chief of Staff 的常用任务中选择“初始化工作空间”"><img src="assets/guide-initialize.png" width="3024" height="1730" alt="在 Chief of Staff 的常用任务中选择“初始化工作空间”"></a>
+
+    <h3 id="custom">自定义方式</h3>
+    <p>配置流水线更灵活，适合输入项目情况，让Agent来完成流水线配置的场景。</p>
+    <p>AutoWonder将流水线配置方法放到了一个Skill中，请点击“MCP + SKILL”入口，下载Skill并安装到个人本地的Agent，然后点击新建令牌创建个人MCP，将这个MCP安装到本地Agent后在Agent中使用MCP + AutoWonder配置Skill配置流水线，参考提示词：</p>
+    <pre><code>/autowonder-configuration-guide 使用AutoWonder MCP开始流水线配置</code></pre>
+    <a class="zoom" href="assets/guide-skill.png" aria-label="放大查看从顶部 MCP+SKILL 进入平台使用指南，下载配置 Skill"><img src="assets/guide-skill.png" width="3024" height="1734" alt="从顶部 MCP+SKILL 进入平台使用指南，下载配置 Skill" loading="lazy"></a>
+<a class="zoom" href="assets/guide-mcp.png" aria-label="放大查看在 MCP 令牌页点击“新建令牌”"><img src="assets/guide-mcp.png" width="3018" height="1728" alt="在 MCP 令牌页点击“新建令牌”" loading="lazy"></a>
+    <p>对于新用户，我们建议先使用官方默认的适合软件研发的初始化流水线，然后基于初始化的流水线进行迭代升级，比如添加E2E测试能力。</p>
+
+    <h2 id="pipeline">流水线配置与维护</h2>
+    <p>流水线是项目的核心资产，未来需求都是基于这个流水线交付，因此流水线需要持续迭代与维护，系统交付的软件质量由流水线决定，比如添加各类测试环节，提升流水线中代码编写质量、测试质量、代码规范性与复用性、保障良好的架构设计等。流水线调整分为以下几个部分：</p>
+
+    <h3 id="squad">小队</h3>
+    <p>每一个流水线就是一个小队，做完全不同的事情的时候就需要新建一个小队，比如软件需求交付与BugFix、安全漏洞自动分析与解决、小需求快速解决都适合作为独立的一个小队创建，对应不同的流水线。</p>
+    <p>一个小队中可以包含N个数字人，一个小队中的多个数字人之间是可以相互之间感知到并进行交接的，比如全栈开发完成后可以自动转交给代码评审数字人，小队本身是一个流水线的容器。</p>
+    <a class="zoom" href="assets/guide-squad.png" aria-label="放大查看在空间设置中查看和管理小队"><img src="assets/guide-squad.png" width="3022" height="1674" alt="在空间设置中查看和管理小队" loading="lazy"></a>
+
+    <h3 id="agents">数字人</h3>
+    <p>数字人就是负责做具体事情的一个Agent，比如全栈开发、代码评审、测试、部署。需要做不同事情的Agent的时候就创建独立的数字人，通常不会再将全栈开发分为前端开发和后端开发，更多的是采用全栈开发，不过技术上是支持拆分的。</p>
+    <p>不同的数字人可以分别配置：</p>
+    <ul>
+      <li><strong>SOUL.MD：</strong>用于定义这个数字人是干什么的，比如：“你是全栈开发工程师，负责所有代码的研发工作”。</li>
+      <li><strong>AGENT.MD：</strong>用于定义这个数字人工作时的通用要求、规范和边界，SOUL.MD和AGENT.MD的内容都尽量简短，适合拆分到具体步骤执行的拆分到后面具体的SDLC步骤中配置，以实现提示词的按需加载，做到上下文的最小化。</li>
+      <li><strong>SDLC（新名字叫SOP）：</strong>
+        <ul>
+          <li><strong>配置场景</strong>
+            <ul>
+              <li>所有需要分步骤工作的数字人都需要配置SDLC以保障确定性和每个步骤完成的质量，比如全栈开发、代码评审、测试、部署等。</li>
+              <li>不需要按步骤工作的，比如需求澄清、项目经理则不要配置SDLC，配置后会降低数字人的工作效率。</li>
+            </ul>
+          </li>
+          <li><strong>SDLC配置技巧</strong>
+            <ul>
+              <li><strong>工作前后进行汇报：</strong>每个数字人SDLC开始和结束的步骤中配置评论工单功能，以实现在工单中可追踪不同数字人开始工作前的分析和计划以及工作结束后的汇报总结。</li>
+              <li><strong>软硬门禁：</strong>每个步骤中支持软硬两道门禁，“检查项”是软门禁，用于模型完成当前步骤后采用当前模型进行自检，如果没有通过，在当前步骤中进行Loop循环改进；“策略”是硬门禁，支持配置 JSON 表达式和 Python 脚本。这一步的检查不引入模型能力，而是通过逻辑进行检查，适用于当前步骤中需要产出文件、报告的情况。直接对文件、文件夹或文件内容进行逻辑检查，如果没有通过，则在当前步骤中进行Loop循环改进，对于质量有较高要求的步骤建议多配置软门禁，质量要求更高且有内容输出的时候配置硬门禁，比如测试报告、外部系统操作等。</li>
+              <li><strong>流程交接：</strong>在每个步骤中都可以配置数字人或真人之间的交接，直接输入提示词即可，比如：“交接给代码评审数字员工/交接给AW_CR角色/交接给真人张三/A情况交接给真人张三，B情况交接给代码评审”，交接对象如果是数字人可以写数字人的名称或角色码，交接给真人需要写真人在平台中注册的用户昵称或用户ID，建议用户昵称和ID都写上，让人和AI都能看懂。</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li><strong>自进化模式：</strong>按照推荐选择自动记忆即可，每个数字人会在工作时自动生成记忆，并在不工作的闲时完成记忆的整理，包含过期记忆清理、冲突记忆整理等，这些都是数字人自动完成的，通常人工无需介入，平台也提供了记忆手动编辑模式，特殊情况人工可管理数字人记忆。</li>
+      <li><strong>仓库权限：</strong>所有需要这个数字人操作的仓库配置到数字人上，支持读写权限控制，建议只为需要修改代码的数字人配置写权限。</li>
+      <li><strong>环境变量：</strong>关联在项目空间中配置的环境变量，请查看环境变量部分说明。</li>
+      <li><strong>能力配置：</strong>支持配置Skill和MCP，配置后请在数字人定义或SDLC流程中显式配置使用某个Skill或MCP，采用显式指定的方式增加确定性，Skill和MCP通常会配置以下几类：
+        <ul>
+          <li><strong>各类规范：</strong>开发、测试、架构、性能等规范以Skill方式配置并关联到数字人。</li>
+          <li><strong>系统打通：</strong>与下游的各类系统打通，比如将Jenkins的API封装为一个带入参的Skill来实现部署流水线的打通。</li>
+        </ul>
+      </li>
+    </ul>
+    <p>如果想实现Skill的自迭代，可以在SDLC的某个环节或数字人中配置让数字人下载某个Skill进行修改，修改后重新上传更新已有Skill，如果需要Skill自迭代建议Skill修改后配置单独的流程进行Review和改进，避免长期自迭代导致Skill失控。</p>
+
+    <h3 id="sdlc">SDLC流程</h3>
+    <p>只有需要按步骤执行操作的数字人才需要配置SDLC，比如全栈开发、代码评审，不需要按步骤执行的数字人不需要配置，配置了SDLC的数字人在每次接收到新任务后都会从第一步开始逐步执行，每个数字人在Qoder中是一个新会话，每个步骤是一条发送给Qoder的单独消息，且执行到指定步骤的时候才会将当前步骤的内容作为一条新消息发送给这个Qoder会话，按需发送每个步骤要做的事情，做到一次会话中的上下文最小化和注意力的唯一性。配置SDLC的方法如下：</p>
+    <ul>
+      <li><strong>单步骤范围：</strong>每一个步骤尽量只做一类事情，比如代码开发、自测需要拆分到两个步骤。</li>
+      <li><strong>数字人执行前后各汇报一次：</strong>每个数字人的SDLC开始和结束的步骤都强烈建议配置一次汇报，这样在查看工单执行记录的时候可以看到每个数字人工作事前和事后的汇报，参考示例如下：</li>
+    </ul>
+    <p><strong>第一个步骤：</strong></p>
+    <pre><code>1. 读取工单、附件和平台提供的交付材料，只查直接相关代码及必要依赖，明确验收范围与待修项。
+2. 首次从平台仓库默认分支建唯一feature/fix业务分支；返工沿用原分支。逐仓库记录sourceBranch、评审targetBranch、baseCommit、headCommit；校验实际HEAD，mergeBase另记，不改写原baseCommit。
+3. 收到评审反馈时，使用 `receiving-code-review` 核实意见；问题沿用原编号，标记已修复（FIXED）、未解决（OPEN）或再次出现（REGRESSED），异议附源码或验证依据。明确数据库影响，普通CRUD不等于迁移。
+4. 开发前优先读取本轮已确认的配置；缺失时按本空间AW_AUTO_QA的实际绑定查询qa_deploy_prepare、qa_deploy_setup。明确部署适用性、独立合并要求与目标、所需健康/只读冒烟入口和判定，记录来源及适用值，秘密仅留受控引用；缺必要配置或无法查询交真人（HUMAN），不猜测。
+5. 开始开发前读取工单类型、当前状态和绑定模板：需求REQ按new→developing（开发中），Bug按open→fixing（修复中），TASK按todo→doing。这是默认模板的对应关系；实际模板不同则按其开发/修复节点及允许的边流转。准备就绪继续dev_start_report。
+
+状态按工单实际绑定的模板、当前节点和流转关系判断，不套用其他类型或默认模板ID。调用当前工单状态工具更新，已在目标状态则不重复。模板未设某阶段节点时保持现状并评论阶段进展，不创建状态或借用完成状态。返工仅在模板有对应回退边时回到开发/修复节点；无回退边则保留状态并评论返工，不影响正式交接。更新失败或结果不明时先查询确认，必要时报告人工处理，不宣称已更新、不重复业务；已完成或取消的工单不得自动重开。
+
+全流程：恢复时按平台指定步骤继续，沿用原分支和材料，不猜步骤ID、不重新指派工单。先读本流程入口说明和所需配置，只补缺失或失效项。
+内部步骤依次推进，不自交接、不提前交评审。无法消除的歧义、权限或环境阻塞停止并交真人（HUMAN）；人工接收方（HUMAN）依次选步骤指定人、明确负责人、工单创建人，核实身份；说明阻塞、已完成事项和恢复条件。用当前交接工具提交接收方、结果和证据，再提交步骤完成请求并结束；不等待下游接单，不把受理写成下游已完成。接口失败只修复该操作，不重做业务。
+检查项要求如实记录结果；失败或未执行须写原因，未记录不能勾选。
+
+阶段汇报：执行流程时用当前工单评论工具汇报，普通咨询直接回复。每条2—6行，说明范围、计划或结果、风险和下一责任，不贴日志或凭据。分享报告前先取得平台文件链接，附在同条评论中；待生效链接也可提交，不等待、不逐文件发评论。记录发送结果；响应不明先查是否已发布，避免重复。失败只补发评论，不重做业务。提前返工或交真人前，先评论失败点、已完成事项、问题编号和恢复条件，再正式交接；评论失败仍保留证据并交接。
+
+交真人：最终验收或中途阻塞均须正式交接给具体真人（HUMAN＋已核实用户ID），说明待决定事项、已完成结果和恢复条件，再提交步骤完成请求。工单保留当前未完成状态，平台在真人交接生效后自动归入“待决策”；不调用状态接口填写PENDING_DECISION，不提前发布、关闭或完成工单。评论不能代替交接；交接失败或结果不明时查询实际接收人及处理结果，仅补交接，不重做业务、不宣称已进入待决策。</code></pre>
+    <p><strong>最后一步：</strong></p>
+    <pre><code>读取dev_publish的交付版本、报告及实际推送/MR结果，不重复提交、测试或建MR。
+评论工单“开发完成”：实现与影响、分支/base/head及真实MR状态、测试/覆盖率实际结论、反馈编号状态、待QA项与下一角色；附可读报告链接。然后执行以下交接。
+内容变更交AW_AUTO_CR；仅补充证据且原CR有效、来源为QA时交AW_AUTO_QA，其余交AW_AUTO_CR。携报告、交付版本及原失败步骤，不承诺指定下游步骤。推送失败不进入成功交付，按dev_analyze交真人。
+按本流程入口的交接约定提交，完成后结束。</code></pre>
+    <ul>
+      <li><strong>交接：</strong>每个数字人的SDLC中支持在任意步骤交接给其他数字人或真人，在当前步骤提示词中说明交接给某个数字人角色或真人即可，多个数字人之间在适合的步骤进行交接共同组成了一个完整的SDLC，比如下图是AutoWonder团队的SDLC架构图。</li>
+    </ul>
+    <a class="zoom" href="assets/guide-handoff.png" aria-label="放大查看从需求澄清到合并部署的 SDLC 交接流程，含评审驳回、测试返工和真人介入"><img src="assets/guide-handoff.png" width="1672" height="941" alt="从需求澄清到合并部署的 SDLC 交接流程，含评审驳回、测试返工和真人介入" loading="lazy"></a>
+    <ul>
+      <li><strong>软硬门禁：</strong>每个步骤中支持配置软硬门禁，“检查项”是软门禁，“策略/步骤规则”是硬门禁，软门禁是用模型推理检查的，硬门禁是配置的规则和命令，硬门禁中可在源码中写好代码类的脚本，然后在硬门禁中配置命令触发代码脚本的执行，硬门禁不用模型推理，在一些关键步骤中即便是模型同时在步骤执行阶段和软门禁检查阶段都由于幻觉等问题导致交付错误，在硬门禁阶段还可以及时发现并改进。</li>
+      <li><strong>超时时间和重试次数：</strong>每个步骤中可以配置单步骤执行超时时间和重试次数，可避免极端情况下单步骤内陷入死循环。</li>
+      <li><strong>人工审批：</strong>每个步骤都可以配置完成后交给真人审批，这适用于每次执行到当前步骤都需要人工决策的情况，非特殊必须场景不要打开这个开关，否则会导致流水线停止，通常在步骤提示词中说明在什么情况下交给真人决策更常见，比如代码合并环节的高危冲突交给真人，低危冲突自动解决。</li>
+      <li><strong>数字人主动提问：</strong>当模型在执行到当前步骤时如果遇到了模型无法决策的不确定性问题是否允许停下来向真人提问，类似常见Agent中卡片式提问，通常不打开这个开关，只有一些特殊步骤会存在不确定性的时候打开。</li>
+    </ul>
+
+    <h3 id="executors">执行器</h3>
+    <p>AutoWonder服务端配置的是流水线和各类配置，平台完成流水线的调度，实际任务执行是在执行器中完成的，执行器分为两大类：沙箱模式的<a href="https://qoder.com/zh/cloud-agents">QCA（Qoder Cloud Agents）</a>、非沙箱模式，不管是哪种方式，注意执行器不要运行在部署AutoWonder的服务器上，而是放到开发网络中的其他设备上。</p>
+    <ul>
+      <li><strong>QCA：</strong>适合不希望自己运行开发环境服务器且QCA可以满足开发需求的场景，具体请查看QCA官网或咨询QCA团队。</li>
+      <li><strong>非沙箱模式</strong>
+        <ul>
+          <li><strong>运行时实例：</strong>通过安装命令安装AutoWonder客户端连接器将一台机器连接到AutoWonder，AutoWonder将任务下发到这台机器使用这台机器上的Qoder CLI在这台机器上完成任务，哪些数字人有权限使用这台机器需要在AutoWonder的运行时实例中指定。这种方式是非沙箱模式下的推荐方式，可简化配置，维护成本更低，一个数字人可以配置到多台运行时实例上实现水平扩容。</li>
+          <li><strong>执行器：</strong>与运行时的原理基本一致，但是不是做的机器级别的绑定，而是数字人级别的绑定，每个数字人支持创建一个或多个启动命令，将这些启动命令在一台单独的机器上运行后即可为这个数字人注册执行器，数字人的任务会派发到这台机器上执行，一个数字人支持配置多个执行器实现水平扩容，平台采用的是基于并发任务数的均衡调度策略。
+            <ul>
+              <li><strong>并发：</strong>每个执行器可配置最大任务并发数，这个根据机器配置、实时负载情况按需配置，最大任务数代表当前执行器最大可同时处理任务数，超过后开始排队，执行器版本会在闲时自动升级，通常无需手动处理，执行器方式配置相对复杂，推荐采用运行时实例方式，一个项目空间中会存在多个执行器。</li>
+              <li><strong>运维：</strong>高效的管理方式是让Agent连接AutoWonder MCP后批量为数字人配置执行器、生成启动命令，然后将启动命令封装到一个可一键启停的脚本中，后续同一个脚本启停来管理，一台机器一个脚本，因为一个执行器只能注册一次，一个数字人的多个执行器启动命令不同。</li>
+              <li><strong>规划：</strong>未来会下线执行器方式，建议大家逐步切换到运行时实例方式，初期可采用双跑方式。</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+    <p><strong>执行器采用什么模型：</strong>通常建议开发和代码评审数字人采用不同的模型，一些简单的任务环节可以配置更快、价格更低的模型，质量要求高的采用更高级的模型，比如需求澄清与设计数字人可以采用更好的模型，按Skill执行固定部署操作的可以采用更快、更便宜的模型，基于AutoWonder模式下模型做的事情基本都是设计、方案确定的事情，实践经验是对模型能力要求大幅降低，架构师可以一开始使用大参数模型保障质量，流水线优化的后期可通过调整模型来优化流水线的执行效率和Token成本。</p>
+    <p><strong>执行器环境：</strong></p>
+    <ul>
+      <li><strong>开发工具与基础环境：</strong>执行器所在环境是Agent运行完成任务的环境，因此各类开发需要的开发者工具需要预先安装好，否则Agent无法完成工作，流水线也会各种报错。</li>
+      <li><strong>集群维护：</strong>大部分企业会采用ECS服务器、K8s集群、无影云电脑、Mac Mini/Studio作为执行器的运行环境，以实现7×24小时运行、团队级项目持续交付、水平扩容等能力。只有在临时测试的情况下才会使用个人工作电脑。</li>
+    </ul>
+
+    <h3 id="repository">仓库</h3>
+    <p>每个空间中支持配置N个代码仓库，支持存量微服务架构和各类多仓库项目，比如一个存量大型老项目中包含前端、后端、移动端、网关、交易等多个子系统或代码仓库，则将这些代码仓库的地址、默认主干分支、仓库定位与职责描述配置到仓库模块中并配置仓库之间的关系图后，模型就可以准确理解并按需拉取对应仓库的分支和完成对应分支的开发、部署等任务。接入AutoWonder的不少存量老项目单个项目有几十上百个代码仓库，依然可以高质量交付任务需求，仓库本身数量的多少并不会影响交付质量，AutoWonder会为配置的仓库和仓库关系生成repo.json和repo_map.json信息交给绑定的数字人，而不是让模型自行理解每个仓库的信息和关系。仓库配置最佳实践：</p>
+    <ul>
+      <li><strong>仓库描述：</strong>准确说明当前仓库定位、边界和需要AI遵守的仓库中的关键规范文件位置。</li>
+      <li><strong>仓库关系：</strong>有关系的仓库一定要建立仓库关系，可手动配置也可以用自然语言描述后交给Agent自动化配置，人工检查。</li>
+      <li><strong>配置技巧：</strong>仓库少可手动配置，仓库多可通过自然语言描述清楚仓库的默认主干、描述、关系后在平台Chief中或在Agent中连上AutoWonder MCP后让Agent完成配置。</li>
+      <li><strong>关联数字人：</strong>每个仓库要关联到所有需要操作仓库的数字人上面，否则数字人无法操作仓库，给数字人配置的仓库权限支持读写和只读，建议遵守权限最小化原则按需配置，避免默认给所有数字人读写权限，这在数据安全和稳定性上至关重要。</li>
+      <li><strong>注意：</strong>仓库配置不怕多，怕仓库描述不清楚和没有建立关系或建立错误的关系。</li>
+    </ul>
+
+    <h3 id="variables">环境变量</h3>
+    <p>平台支持配置环境变量，比如Qoder的PAT（Personal Access Token）、数据库密码等，配置后将环境变量绑定到数字人上，这样就不用在执行器所在环境配置环境变量了，这个环境变量跟在操作系统中手动配置的环境变量是一样的，由平台在调度数字人的时候自动注入到执行器所在环境的环境变量中。配置后在数字人或SDLC中可直接写使用这个环境变量即可：</p>
+    <ul>
+      <li><strong>Qoder身份：</strong>Qoder身份建议采用Qoder的PAT，在Qoder账号后台生成PAT后配置到AutoWonder平台，这样就不用在每个执行器所在环境登录Qoder账号了，实现在AutoWonder服务端统一维护的能力，执行器中的Qoder是无状态的，注意Qoder的PAT存在有效期，通常是一年，具体以Qoder后台最新支持的有效期为准。</li>
+      <li><strong>绑定：</strong>环境变量要绑定到数字人上才能生效。</li>
+      <li><strong>引用：</strong>在数字人中需要使用到环境变量的地方，在提示词中说明使用某个环境变量即可，写环境变量的名称。</li>
+    </ul>
+
+    <h3 id="testing">测试</h3>
+    <p>在AutoWonder中我们建议所有能由Agent自动化完成的测试工作都配置到流水线中，包含单元测试、集成测试、E2E测试、模拟器和真机操作、图形界面验收等。测试场景确定、测试用例代码编写、测试用例执行全部交给流水线自动完成，人负责配置和维护流水线中的各种测试方法、规范、要求，以及最后的人工验收环节，人工验收的前提是，Agent已经将所有能做的测试和Agent验收都完成，且流水线支持将各类测试报告、验收报告以需要的自定义格式输出到AutoWonder工单评论和各类企业内部文档等系统中。</p>
+
+    <h4 id="mobile">移动端测试</h4>
+    <p>移动端的测试也可以加入到AutoWonder流水线中由Agent完成新版本的安装、测试、验收，并将验收报告回写到工单评论或外部系统中。</p>
+    <p>移动端的测试分为：</p>
+    <ul>
+      <li><strong>源码的单元测试、接口测试：</strong>跟服务端系统是一样的，在执行器所在机器上完成即可。</li>
+      <li><strong>软件安装后的测试验收：</strong>安装到模拟器或真机。
+        <ul>
+          <li><strong>模拟器：</strong>对于无需感知硬件信息（人脸识别、传感器等）的场景可由Agent操作开发者工具配套的模拟器完成安装、操作验收即可，这时模拟器验收需要单独的一个数字人，将这个数字人的执行器注册到一个支持安装开发者工具、模拟器的可视化设备上，比如Mac Mini，由于涉及到模拟器操作，且需求存在并发交付的情况，因此需要设计并发锁机制，可在做模拟器验收的机器上统一本地的文件锁来实现。</li>
+          <li><strong>连接真机：</strong>与模拟器测试类似，也需要一个单独的真机测试验收数字人，并将这个数字人的执行器注册到一个可连接真机的设备上，比如Mac Mini或其他在线真机供应商（其他真机设备供应商要注意需要提供Agent可操作能力）。然后由Agent在这台设备上通过开发者工具完成新版软件的安装、操作验收工作，由于要连接真机，不同并发需求过来后需要排队，避免前一个版本还没完成测试就被其他版本覆盖安装了，导致相互影响，因此也需要设计并发锁机制，这个并发锁可以直接放到连接真机的设备上即可。</li>
+        </ul>
+      </li>
+      <li><strong>注意：</strong>
+        <ul>
+          <li><strong>并发锁与超时时间：</strong>模拟器和连接真机测试由于有并发锁，高峰期会导致工单排队验收，因此在AutoWonder SDLC中对应步骤中的超时时间要设置得更长。</li>
+          <li><strong>测试用例：</strong>不管是模拟器还是连接真机的验收，能固化为测试脚本的尽量通过测试脚本完成，这样可重复执行，且有测试用例依据，请以对应移动端开发者工具最新对脚本化测试支持情况为准，对于无法通过测试脚本完成的测试验收，请在测试前先由其他数字人完成文本格式的移动端验收用例编写与跨数字人的审核，这部分用例也要维护到源码中，且可考虑在其他工单完成后重复运行全部或部分关联历史用例，达到回归测试的目的。同样的这类型用例也可以将最后的测试验收报告写入到工单详情或其他外部系统中，供验收人员查看和归档。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h4 id="e2e">端到端（E2E）测试</h4>
+    <p>我们建议为软件研发类的SDLC配置E2E测试能力来保障质量，每个工单完成后除了增量的E2E测试外，也要运行存量的E2E测试，考虑到效率，最佳实践是配置规范由E2E测试数字人动态选择运行与本工单变更内容相关的存量E2E测试，实现质量与效率的平衡。E2E测试可显著提升多人、多需求并行开发场景下的系统质量与稳定性。</p>
+    <p>E2E测试根据不同类型的项目可以通过多种方式实现：</p>
+    <ul>
+      <li><strong>服务端类软件：</strong>E2E测试数字人单独运行在一台或多台专门用来跑E2E测试的设备上，在这台设备上通过Docker容器进行多工单的隔离，包含数据库、中间件等都要隔离开，避免多个工单之间运行E2E相互影响，E2E测试的数据包含在测试用例中，不要依赖新启动数据库中已有的历史数据，每次E2E测试都应该是一个全新的数据库。前端页面类的通过Playwright测试完成，接口类的直接调用接口，调用Agent的维护Agent测评用例集，思路是一致的。</li>
+      <li><strong>移动端：</strong>移动端通过模拟器和连接真机测试就是一种移动端的E2E测试方法，具体参考移动端部分。</li>
+    </ul>
+    <p><strong>注意事项：</strong></p>
+    <ul>
+      <li><strong>并发：</strong>E2E测试要注意并发的问题，由于运行E2E回归测试通常需要更多时间，因此要设置每个运行E2E设备的并发锁，避免并行运行任务过多后设备负载过高导致宕机。</li>
+      <li><strong>设备扩缩容：</strong>由于运行E2E前要编译打包和真实运行，因此设备负载通常会比较高，因此要根据实际设备水位和需要并发开发的工单数进行动态扩缩容，移动端连接真机情况也是同样的根据负载并发排队情况水平扩缩容。</li>
+    </ul>
+    <p>下面附件是AutoWonder团队自己的E2E测试工具包，供参考。</p>
+    <a class="download" download href="assets/AutoWonder-E2E-customer-kit.zip">
+      <span>AutoWonder-E2E-customer-kit.zip<small>ZIP · 664 KB</small></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+    </a>
+
+    <h3 id="types">SDLC类型</h3>
+    <p>AutoWonder中一个项目空间中支持配置不同类型的流水线，比如用于日常需求或bugfix的研发流水线、安全问题自动发现与自动提交工单解决流水线，实现安全方面的RSI（Recursive Self-Improvement），客户反馈问题自动复现与根因定位流水线等，软件研发领域的各类流水线都可以在AutoWonder配置，配合定时任务可做到某个业务场景的持续自进化和持续自动化运行。</p>
+    <p><strong>阿里云 + AutoWonder客户的部分可参考实践：</strong></p>
+    <ol>
+      <li><strong>AutoWonder自动优化：</strong>AutoWonder刚完成开发的初期问题较多，在正式发布前我们做了一个自动化优化的SDLC流水线，由数字人自动通过MCP、页面操作方式持续使用AutoWonder，并在使用过程中发现产品功能问题后自动提交工单到需求交付流水线自动完成优化。自动优化SDLC流水线配置一个定时触发的任务实现自动运行。</li>
+      <li><strong>安全漏洞RSI：</strong>AutoWonder团队与客户共创的一个安全漏洞RSI流水线，配置一个安全漏洞发现和定位的SDLC，并配置定时任务，定时自动结合主干分支源码 + 线上环境的日志分析线上安全漏洞和风险，发现风险后，先在一个独立的测试环境进行问题复现 + 根因定位，确定为安全漏洞后自动提交工单到AutoWonder并自动交给需求交付流水线完成问题修复，然后通知真人验收。同样，这个方式也可在线上日志报错、性能方面搭建出同样的流水线，构建特定领域的RSI能力。</li>
+    </ol>
+
+    <h3 id="optimization">SDLC优化</h3>
+    <p>建议优先调试保障流水线的质量，然后再做效率和成本优化，优化方法：</p>
+    <ul>
+      <li><strong>质量：</strong>交付质量取决于流水线配置、模型选择，通常是一个团队中的领域技术专家负责搭建和维护流水线，各类编码、Review、测试、部署等规范要求以Skill方式绑定到数字人配置到流水线。非特殊情况无需为代码仓库维护Repo Wiki和Code Graph，模型现在都是通过离散 + RipGrep + 语法树等方式快速定位局部代码方式完成代码读取，已不会全仓扫描，代码就是最好的文档，只有特别特殊的情况下才需要为局部代码或仓库维护。各类规范、知识，如果内容少以Skill方式、放在代码仓库中的规范文档方式配置到流水线中，大量的业务等知识库内容，企业自建知识库，然后通过Skill或MCP方式对接到AutoWonder流水线即可，AutoWonder本身不提供知识库能力。</li>
+      <li><strong>效率、成本：</strong>
+        <ul>
+          <li><strong>Chief：</strong>交付超过10个需求后，采用平台Chief智能体中的成本和效率优化Skill扫描优化流水线中的异常、效率、成本问题，并在人工确认优化建议后由智能体完成流水线优化，这个功能可以定期在Chief中执行，比如每个月。</li>
+          <li><strong>模型调整：</strong>流水线质量达到标准后，可适当逐步降低模型，比如部分环节逐步调整为Flash模型，并观察交付质量是否降低，来提升效率和降低成本，在AutoWonder中配置好流水线且采用需求澄清先行的方式后，对模型能力的要求大幅降低。</li>
+          <li><strong>流水线手工优化：</strong>流水线中的提示词越简洁、准确越好，模型擅长做确定性的事情，比如编译、部署、测试、数据库操作等具体的操作提供操作方法和命令，避免模型自己推理代码的效率和成本问题。</li>
+        </ul>
+      </li>
+    </ul>
+
+    <h3 id="harness">AutoWonder自用SDLC参考</h3>
+    <p>注意，这个SDLC不是模板，而是AutoWonder团队自用的其中一个SDLC，可作为新用户配置SDLC的参考。</p>
+    <p>SDLC封装为了一个Skill，本地Agent连接AutoWonder MCP后，输入提示词，将这个SDLC初始化到一个新空间参考：</p>
+    <pre><code>使用AutoWonder MCP创建一个新工作空间，命名为AutoWonder官方流水线，然后使用本地的initialize-autowonder-harness skill将skill中的流水线配置初始化到这个新空间。</code></pre>
+    <a class="download" download href="assets/initialize-autowonder-harness.zip">
+      <span>initialize-autowonder-harness.zip<small>ZIP · 25 KB</small></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+    </a>
+
+    <h2 id="delivery">需求交付</h2>
+    <ol>
+      <li><strong>创建工单：</strong>创建工单支持需求、缺陷、任务三种类型。</li>
+      <li><strong>录入需求内容：</strong>需求内容可以是文本内容、常见文件类型的附件。如果一些需求在其他系统或设计软件中，可在需求中包含外部系统链接。包含外部系统链接的需要在需求澄清数字人上面配置访问外部系统的方法，比如Skill、MCP或在数字人Agent.md中说明使用方法。</li>
+      <li><strong>需求澄清：</strong>这一步至关重要，推荐的最佳实践是需求<strong>无澄清不启动交付</strong>，且需求澄清要使用工单详情页的原型设计、需求澄清入口，而不是在工单评论区中@对应的数字人做需求澄清（因为要多轮交互确认方案）。需求澄清的方法、规范产出物由需求澄清数字人的Agent.md中的定义决定。需求澄清数字人不要绑定SDLC，具体定义参考官方模板或AutoWonder流水线中的定义，然后结合实际项目情况进行调整。需求澄清完成后，在工单附件中应该包含spec.md、plan.md、原型设计内容，名字是否叫做spec.md和plan.md不影响，这个是由需求澄清数字人的Agent.md定义的。</li>
+      <li><strong>启动工单：</strong>选择小队和第一步工作的数字人，比如说常见的第一个工作的数字人是全栈开发。在数字人配置模块支持给数字人打标签，打标签后再启动工单或进行原型设计的时候会自动选中有标签的数字人。</li>
+    </ol>
+    <a class="zoom" href="assets/guide-tags.png" aria-label="放大查看为数字人选择需求澄清或原型设计标签"><img src="assets/guide-tags.png" width="2438" height="510" alt="为数字人选择需求澄清或原型设计标签" loading="lazy"></a>
+    <ol start="5">
+      <li><strong>过程参与：</strong>工单执行过程中，如果遇到问题或需要临时引导数字人，有2个入口：<br>1. 在工单评论过程中直接@对应数字人沟通即可；<br>2. 在工单详情页右侧点击“查看执行”，在下方的输入框中可跟任意数字人沟通引导。<br>流水线调整稳定后，正常情况下很少使用，因为这种模式下大家不会盯屏。同时，在工单的评论区功能中也支持@真人，会给真人发站内信。如果被@的人在个人中心配置了IM工号，IM还会收到通知。</li>
+    </ol>
+    <a class="zoom" href="assets/guide-execution.png" aria-label="放大查看在工单详情右侧点击“查看执行”"><img src="assets/guide-execution.png" width="2672" height="1108" alt="在工单详情右侧点击“查看执行”" loading="lazy"></a>
+
+    <h2 id="troubleshooting">日常问题排查</h2>
+    <ul>
+      <li><strong>数字人排查：</strong>在具体工单执行流程中某个数字人执行报错与不符合预期可在工单评论中直接@这个数字人，就像在Agent中跟AI沟通一样直接排查问题，甚至要求数字人修复问题，如果是平台问题还可以定位根因后将根因发送给AutoWonder团队修复。</li>
+      <li><strong>Chief智能体：</strong>工单问题、各种报错、配置方式、平台功能了解、平台操作都可以在平台Chief AI智能体中直接跟Chief沟通排查解决问题或通过Chief进行平台配置和管理。Chief中安装了平台操作的Skill，且能感知到当前打开的页面，日常绝大部分的功能性问题、问题排查都可在平台Chief中完成，且由于Chief可感知到当前环境以及调度其他数字人，因此排查问题的过程中能获取到的信息也是最全的。</li>
+      <li><strong>本地Agent排查：</strong>在桌面端自己的Agent中排查问题：可在个人中心中开启MCP，然后为本地Agent连接AutoWonder平台的MCP，然后安装AutoWonder平台配置操作指南Skill（个人中心--MCP令牌--平台使用指南SKILL标签页中）后通过本地Agent操作AutoWonder平台或排查问题，还是建议优先采用平台中的Chief智能体，环境感知最准确且功能最全，开箱即用。</li>
+      <li><strong>平台问题反馈：</strong>由于AutoWonder是私有化的，问题排查缺少环境信息，因此请在反馈问题前先在企业私有化部署的AutoWonder平台中使用平台Chief排查出问题根因，并描述清楚问题现象，AutoWonder团队会在收到问题后进行分析修复。</li>
+    </ul>
+
+    <h2 id="resources">AutoWonder官方材料</h2>
+    <ul>
+      <li><strong>官网：</strong><a href="https://aliyun.github.io/alibabacloud-autowonder/">https://aliyun.github.io/alibabacloud-autowonder</a></li>
+      <li><strong>开源地址：</strong><a href="https://github.com/aliyun/alibabacloud-autowonder">https://github.com/aliyun/alibabacloud-autowonder</a></li>
+    </ul>
+    <nav class="related" aria-label="其他手册"><a href="qca.html">下一篇 →　AW + QCA 配置手册</a></nav>
+  </article>
+</main>
+<dialog aria-label="查看原图">
+  <form method="dialog"><a target="_blank" rel="noopener">新窗口查看原图 ↗</a><button autofocus>关闭 ×</button></form>
+  <img alt="">
+</dialog>
+<footer class="wrap">
+  <a href="../">AutoWonder</a>
+  <a href="../#community">开源社区</a>
+  <a href="https://github.com/aliyun/alibabacloud-autowonder/issues">问题反馈 ↗</a>
+  <a href="#top">回到顶部 ↑</a>
+</footer>
+</body>
+</html>

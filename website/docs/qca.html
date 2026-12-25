@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AW + QCA 配置手册 · 文档中心 · AutoWonder</title>
+  <meta name="description" content="了解 AutoWonder 与 QCA 的架构，配置公网或 VPC 环境，创建运行时和执行智能体。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="docs.css">
+  <script src="article.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <div class="wrap bar">
+    <a href="../" aria-label="AutoWonder 首页"><img src="../assets/autowonder.svg" alt="AutoWonder" width="126" height="40"></a>
+    <a class="home" href="./">文档中心</a>
+    <nav aria-label="站点导航">
+      <a href="../">官网首页</a>
+      <a href="https://github.com/aliyun/alibabacloud-autowonder">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap reader">
+  <aside>
+    <details open>
+      <summary>本页目录</summary>
+      <nav aria-label="本页目录">
+        <a class="level-2" href="#architecture">一、架构图</a>
+        <a class="level-2" href="#qca">二、QCA配置</a>
+        <a class="level-3" href="#public">2.1 纯公网版本</a>
+        <a class="level-4" href="#software">QCA启动的Agent默认安装的软件：</a>
+        <a class="level-3" href="#vpc">2.2 VPC版本（QCA国内版本已支持，国际版暂定）</a>
+        <a class="level-4" href="#prerequisites">2.2.1 前置准备</a>
+        <a class="level-4" href="#endpoint">2.2.2 配置终端节点</a>
+        <a class="level-4" href="#sandbox">2.2.3 沙箱验证内网</a>
+        <a class="level-2" href="#aw">三、AW配置</a>
+        <a class="level-3" href="#runtime">3.1 创建运行时实例</a>
+        <a class="level-3" href="#agent">3.2 创建执行智能体</a>
+        <a class="level-3" href="#verification">3.3 测试效果</a>
+        <a class="level-3" href="#cli">3.4 配置Qoder CLI作为执行器</a>
+      </nav>
+    </details>
+  </aside>
+  <article>
+    <a class="back" href="./">← 全部手册</a>
+    <h1>AW + QCA 配置手册</h1>
+
+    <h2 id="architecture">一、架构图</h2>
+    <a class="zoom" href="assets/qca-architecture.png" aria-label="放大查看AutoWonder 与 QCA 分层逻辑架构，包括平台、运行时、QCA 适配器和云端执行平面"><img src="assets/qca-architecture.png" width="3600" height="2500" alt="AutoWonder 与 QCA 分层逻辑架构，包括平台、运行时、QCA 适配器和云端执行平面"></a>
+    <p>需要提前准备：</p>
+    <ul>
+      <li>QCA的环境。</li>
+      <li>一台或者多台运行时实例。</li>
+    </ul>
+
+    <h2 id="qca">二、QCA配置</h2>
+
+    <h3 id="public">2.1 纯公网版本</h3>
+    <p>直接配置就行，配置Environments就行。</p>
+    <a class="zoom" href="assets/qca-environments.jpg" aria-label="放大查看QCA 环境中的软件包、初始化脚本和启动脚本设置"><img src="assets/qca-environments.jpg" width="1966" height="1052" alt="QCA 环境中的软件包、初始化脚本和启动脚本设置" loading="lazy"></a>
+
+    <h4 id="software">QCA启动的Agent默认安装的软件：</h4>
+    <p><strong>Java 相关（核心开发环境）</strong></p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Java 开发环境"><table>
+      <tr><th scope="col">软件</th><th scope="col">版本</th><th scope="col">路径</th></tr>
+      <tr><td>JDK 21 (Temurin)</td><td>21.0.13 LTS</td><td>/usr/lib/jvm/jdk-21.0.13+9</td></tr>
+      <tr><td>JDK 11 (OpenJDK)</td><td>11</td><td>/usr/lib/jvm/java-11-openjdk-amd64</td></tr>
+      <tr><td>Maven</td><td>3.9.9</td><td>/opt/maven</td></tr>
+      <tr><td>Gradle</td><td>8.10</td><td>/opt/gradle-8.10</td></tr>
+    </table></div>
+    <p><strong>其他语言/工具</strong></p>
+    <ul>
+      <li>Python 3.12.16 (pip 26.3)</li>
+      <li>Node.js v22.23.2 (npm 10.9.8, yarn 1.22.22)</li>
+      <li>Go 1.22.5</li>
+      <li>Rust 1.99.1</li>
+      <li>Git 2.34.1</li>
+    </ul>
+    <p><strong>数据库/中间件客户端</strong></p>
+    <ul>
+      <li>psql (PostgreSQL) 14.24 客户端</li>
+      <li>redis-cli 6.0.16</li>
+    </ul>
+    <p><strong>构建/网络工具</strong></p>
+    <ul>
+      <li>gcc/g++ 13.4、make 4.3、cmake 3.22.1、curl、wget</li>
+    </ul>
+    <p><strong>未安装</strong>：Docker、kubectl、MySQL 客户端。</p>
+
+    <h3 id="vpc">2.2 VPC版本（QCA国内版本已支持，国际版暂定）</h3>
+    <p>如果需要连接VPC内部工具，比如在VPC部署的GitLab仓库，就需要使用VPC版本。</p>
+
+    <h4 id="prerequisites">2.2.1 前置准备</h4>
+    <p>需要联系QCA的PD加下白名单。提供：</p>
+    <ul>
+      <li>Qoder 账号的 ID（QCA → User Info）：</li>
+      <li>企业 VPC 所属的阿里云主账号 UID：</li>
+      <li>希望访问的内网 IP 或网段（例如 10.0.1.8 或 10.0.1.0/24）：</li>
+    </ul>
+    <p>如果是组织级别提交，提供：</p>
+    <ul>
+      <li>Cloud Agent 组织 ID：</li>
+      <li>企业 VPC 所属的阿里云主账号 UID：</li>
+      <li>希望访问的内网 IP 或网段（例如 10.0.1.8 或 10.0.1.0/24）：</li>
+    </ul>
+
+    <h4 id="endpoint">2.2.2 配置终端节点</h4>
+    <p>配置步骤：</p>
+    <p>1、打开VPC，选择华北2（北京），进入VPC → 私网连接 → 创建终端节点。</p>
+    <p>2、终端节点类型：选择“反向终端节点”。可用的服务：选择 com.aliyuncs.privatelink.cn-beijing.epsrv-2zedswpbxlxxhf62wts3（注意，只支持北京Region，如果客户的VPC是在其他Region，需要启用跨地域端点）。</p>
+    <p>3、选择目标服务所在的VPC，在可用区内选择有空闲IP的交换机与安全组。</p>
+    <p>4、如果页面显示连接，点击发起连接。从详情页复制两个ID：</p>
+    <ul>
+      <li>VPC ID</li>
+      <li>终端节点 ID</li>
+    </ul>
+
+    <h4 id="sandbox">2.2.3 沙箱验证内网</h4>
+    <p>切到已开通的组织，新建一个北京云沙箱会话。直接发给助手就行。测试在沙箱里面执行。</p>
+    <pre><code>请在当前沙箱测试到内网IP 10.0.1.8的TCP 443端口是否建立连接，超时5秒。只测试这个端口，告诉我连接结果与错误信息。</code></pre>
+    <p>如果可以正常访问到，再访问一次平时使用的接口或者页面，确认返回的内容符合预期。</p>
+    <p>对于有域名的场景，比如代码仓库使用的是域名，可以让助手再做一次临时验证。有可能企业私有域名无法自动解析。</p>
+    <pre><code>请在当前沙箱里面执行下面命令，只返回HTTP状态码或者错误信息，不要关闭证书校验。
+
+curl --noproxy '*' --connect-timeout 5 --max-time 10 \
+  --resolve git.corp.example:443:10.0.1.8 \
+  -sS -o /dev/null -w 'HTTP %{http_code}\n' https://git.corp.example/</code></pre>
+    <p>替换两处域名、内网IP和端口。如果域名无法解析，<strong>需要在沙箱启动脚本中为固定IP配置/etc/hosts映射。如果IP有变更，要记得同步做更新。</strong></p>
+
+    <h2 id="aw">三、AW配置</h2>
+
+    <h3 id="runtime">3.1 创建运行时实例</h3>
+    <a class="zoom" href="assets/qca-runtime.png" aria-label="放大查看运行时实例列表与创建运行时入口"><img src="assets/qca-runtime.png" width="2504" height="316" alt="运行时实例列表与创建运行时入口" loading="lazy"></a>
+
+    <h3 id="agent">3.2 创建执行智能体</h3>
+    <p>这里可以配置Qoder、Qoder CN、QCA三种类型（后续还会有更多扩展）。以下以QCA为例：</p>
+    <a class="zoom" href="assets/qca-agent.png" aria-label="放大查看为需求澄清数字人创建执行智能体并配置 QCA 服务、个人访问令牌和环境"><img src="assets/qca-agent.png" width="1266" height="1408" alt="为需求澄清数字人创建执行智能体并配置 QCA 服务、个人访问令牌和环境" loading="lazy"></a>
+    <p>注意：</p>
+    <ul>
+      <li>代码仓库使用HTTPS协议，配置访问令牌。</li>
+      <li>如果是QCA国际版，VPC版本还有点问题，等QCA的反馈。</li>
+    </ul>
+
+    <h3 id="verification">3.3 测试效果</h3>
+    <p>上面配置了需求澄清数字人，可以新建一个工单，做下需求澄清。如果能够正常工作，说明环境好了。</p>
+    <p>1、需求澄清</p>
+    <a class="zoom" href="assets/qca-clarification.png" aria-label="放大查看需求澄清数字人读取工单附件并调用工具"><img src="assets/qca-clarification.png" width="2240" height="958" alt="需求澄清数字人读取工单附件并调用工具" loading="lazy"></a>
+    <p>2、QCA侧</p>
+    <a class="zoom" href="assets/qca-session.png" aria-label="放大查看在 QCA 的 Agents 列表确认执行智能体处于 Active 状态"><img src="assets/qca-session.png" width="2376" height="450" alt="在 QCA 的 Agents 列表确认执行智能体处于 Active 状态" loading="lazy"></a>
+
+    <h3 id="cli">3.4 配置Qoder CLI作为执行器</h3>
+    <p>在运行时实例里面除了配置QCA，也支持配置本地Qoder CLI。只不过跟之前的配置相比，有一点要注意：需要给数字人绑定环境变量（QODER_PERSONAL_ACCESS_TOKEN）。</p>
+    <p>1、配置环境变量</p>
+    <a class="zoom" href="assets/qca-token-variable.png" aria-label="放大查看创建私密环境变量 QODER_PERSONAL_ACCESS_TOKEN"><img src="assets/qca-token-variable.png" width="2392" height="292" alt="创建私密环境变量 QODER_PERSONAL_ACCESS_TOKEN" loading="lazy"></a>
+    <p>2、数字人关联环境变量</p>
+    <a class="zoom" href="assets/qca-bind-variable.png" aria-label="放大查看查看数字人已发布的环境变量绑定"><img src="assets/qca-bind-variable.png" width="2378" height="268" alt="查看数字人已发布的环境变量绑定" loading="lazy"></a>
+    <p>3、在运行时里面创建Qoder CLI的执行器</p>
+    <p>这样这个数字人就可以正常启动Qoder CLI了。</p>
+    <nav class="related" aria-label="其他手册"><a href="user-guide.html">← 上一篇　AutoWonder 新用户操作手册</a></nav>
+  </article>
+</main>
+<dialog aria-label="查看原图">
+  <form method="dialog"><a target="_blank" rel="noopener">新窗口查看原图 ↗</a><button autofocus>关闭 ×</button></form>
+  <img alt="">
+</dialog>
+<footer class="wrap">
+  <a href="../">AutoWonder</a>
+  <a href="../#community">开源社区</a>
+  <a href="https://github.com/aliyun/alibabacloud-autowonder/issues">问题反馈 ↗</a>
+  <a href="#top">回到顶部 ↑</a>
+</footer>
+</body>
+</html>

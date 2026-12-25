@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoWonder 文档中心</title>
+  <meta name="description" content="查阅 AutoWonder 新用户操作手册和 AW + QCA 配置手册，下载 E2E 测试工具包与 SDLC 参考配置。">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="docs.css">
+  <script src="search.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <div class="wrap bar">
+    <a href="../" aria-label="AutoWonder 首页"><img src="../assets/autowonder.svg" alt="AutoWonder" width="126" height="40"></a>
+    <a class="home" href="./" aria-current="page">文档中心</a>
+    <nav aria-label="站点导航">
+      <a href="../">官网首页</a>
+      <a href="https://github.com/aliyun/alibabacloud-autowonder">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="intro">
+    <div class="wrap">
+      <h1>AutoWonder 文档中心</h1>
+      <form role="search" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" placeholder="搜索手册、章节或关键词" aria-label="搜索手册全文" autocomplete="off">
+        <button>搜索</button>
+      </form>
+      <nav aria-label="常用主题">
+        <span>常用主题</span>
+        <a href="user-guide.html#initialization">空间初始化</a>
+        <a href="user-guide.html#sdlc">SDLC 流程</a>
+        <a href="qca.html#vpc">VPC 配置</a>
+      </nav>
+    </div>
+  </div>
+  <div class="wrap library">
+    <section id="guides">
+      <h2>使用手册</h2>
+      <div class="guide">
+        <svg class="book" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 9Q11 5 3 6v18q8-1 13 3 5-4 13-3V6q-8-1-13 3v18M8 12l4 1m-4 4 4 1m8-5 4-1m-4 6 4-1"/></svg>
+        <div>
+          <h3><a href="user-guide.html">AutoWonder 新用户操作手册</a></h3>
+          <p>创建工作空间，配置数字人和交付流水线，完成需求交付并排查常见问题。</p>
+          <nav aria-label="新用户手册章节">
+            <a href="user-guide.html#workspace">创建工作空间</a>
+            <a href="user-guide.html#pipeline">流水线配置与维护</a>
+            <a href="user-guide.html#delivery">需求交付</a>
+            <a href="user-guide.html#troubleshooting">日常问题排查</a>
+          </nav>
+        </div>
+      </div>
+      <div class="guide">
+        <svg class="cloud" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 24a6 6 0 0 1-1-12 9 9 0 0 1 17-1 6.5 6.5 0 0 1 0 13M12 17l-3 3 3 3m8-6 3 3-3 3m-5 2 2-10"/></svg>
+        <div>
+          <h3><a href="qca.html">AW + QCA 配置手册</a></h3>
+          <p>了解 AutoWonder 与 QCA 的架构，配置公网或 VPC 环境，创建运行时和执行智能体。</p>
+          <nav aria-label="QCA 手册章节">
+            <a href="qca.html#architecture">架构图</a>
+            <a href="qca.html#qca">QCA 配置</a>
+            <a href="qca.html#aw">AW 配置</a>
+            <a href="qca.html#cli">Qoder CLI</a>
+          </nav>
+        </div>
+      </div>
+    </section>
+    <section id="matches" hidden>
+      <h2 role="status"></h2>
+      <button type="button">返回全部手册</button>
+      <div></div>
+    </section>
+    <section class="files">
+      <h2>附件下载</h2>
+      <a class="download" download href="assets/AutoWonder-E2E-customer-kit.zip">
+        <span>E2E 测试工具包<small>ZIP · 664 KB</small></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      </a>
+      <a class="download" download href="assets/initialize-autowonder-harness.zip">
+        <span>SDLC 参考配置<small>ZIP · 25 KB</small></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      </a>
+      <a class="context" href="user-guide.html#harness">查看 SDLC 配置说明 →</a>
+    </section>
+  </div>
+</main>
+<footer class="wrap">
+  <a href="../">AutoWonder</a>
+  <a href="../#community">开源社区</a>
+  <a href="https://github.com/aliyun/alibabacloud-autowonder/issues">问题反馈 ↗</a>
+  <a href="#top">回到顶部 ↑</a>
+</footer>
+</body>
+</html>
