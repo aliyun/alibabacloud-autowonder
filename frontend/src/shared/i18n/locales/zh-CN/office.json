@@ -79,7 +79,7 @@
   "chiefName": "团队负责人",
   "simulate": "模拟工作",
   "stopSimulation": "结束模拟",
-  "brandedTitle": "Autowonder - 黑灯工厂",
+  "brandedTitle": "{{platformName}} · 黑灯工厂",
   "simulationMode": "模拟数据 · 流程演示",
   "simulationActions": {
     "submitted": "新任务送达",
