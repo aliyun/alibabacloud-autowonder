@@ -79,7 +79,7 @@
   "chiefName": "Team lead",
   "simulate": "Simulate work",
   "stopSimulation": "End simulation",
-  "brandedTitle": "Autowonder - Lights-out factory",
+  "brandedTitle": "{{platformName}} · Lights-out factory",
   "simulationMode": "Simulated data · workflow demo",
   "simulationActions": {
     "submitted": "Task received",
