@@ -27,8 +27,8 @@
 .awo h1, .awo h2, .awo p { margin: 0; }
 .awo-header { z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 8px; }
 .awo-title, .awo-header-tools, .awo-panel-title, .awo-panel-title h2 { display: flex; align-items: center; gap: 10px; }
-.awo-title img { width: 37px; height: 37px; object-fit: contain; }
-.awo-title h1 { font-size: clamp(18px, 2vw, 27px); letter-spacing: .015em; font-weight: 660; line-height: 1.3; }
+.awo-title img { flex: none; width: 37px; height: 37px; object-fit: contain; }
+.awo-title h1 { overflow-wrap: anywhere; font-size: clamp(18px, 2vw, 27px); letter-spacing: .015em; font-weight: 660; line-height: 1.3; }
 .awo-title p { color: var(--muted); font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
 .awo-source, .awo-online { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 11px; }
 .awo-source { border: 1px solid #365347; background: #192b28; color: #b1e6d0; border-radius: 7px; padding: 6px 8px; }
