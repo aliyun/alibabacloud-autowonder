@@ -139,7 +139,7 @@ public class FeishuLongConnectionClientManager {
 
     /** One desired persistent connection; the same application may serve one or both purposes. */
     public record EffectiveApplication(String appKey, String appSecret, Long configId,
-            String credentialRef, Set<String> purposes) {
+            String credentialRef, String baseUrl, Set<String> purposes) {
     }
 
     /**
@@ -171,6 +171,7 @@ public class FeishuLongConnectionClientManager {
                         previous.configId() != null ? previous.configId() : application.configId(),
                         previous.credentialRef() != null
                                 ? previous.credentialRef() : application.credentialRef(),
+                        previous.baseUrl() != null ? previous.baseUrl() : application.baseUrl(),
                         purposes));
             }
         }
@@ -229,6 +230,7 @@ public class FeishuLongConnectionClientManager {
         config.setProvider(FEISHU);
         config.setAppKey(application.appKey());
         config.setCredentialRef(application.credentialRef());
+        config.setBaseUrl(application.baseUrl());
         config.setEnabled(1);
         config.setSubscriptionMode(PlatformImChannelConfigService.SUBSCRIPTION_MODE_LONG_CONNECTION);
         return config;
@@ -377,7 +379,7 @@ public class FeishuLongConnectionClientManager {
 
         static Snapshot from(EffectiveApplication application) {
             return new Snapshot(application.configId(), application.appKey(),
-                    application.credentialRef(), null, application.purposes());
+                    application.credentialRef(), application.baseUrl(), application.purposes());
         }
     }
 }
