@@ -375,8 +375,11 @@ public class FeishuInbox {
     void dispatch(FeishuBinding binding, JsonNode event, ImRouteSnapshot snapshot) throws Exception {
         JsonNode msg = event.path("message");
         String text = json.readTree(msg.path("content").asText()).path("text").asText();
+        PlatformImChannelConfigDO config = snapshot != null && imConfigs != null
+                ? imConfigs.findGroupChatById(snapshot.platformConfigId()) : null;
         String botId = null;
         if ("group".equals(msg.path("chat_type").asText())) {
+            botId = config != null ? api.botOpenIdForConfig(config) : api.botOpenId(binding);
             botId = api.botOpenId(binding);
             boolean mentioned = false;
             for (JsonNode mention : msg.path("mentions")) {
