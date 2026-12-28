@@ -129,7 +129,7 @@ class FeishuMultiApplicationManagerTest {
 
         manager.reconcileApplications(List.of(application("cli_a", "secret", 1L, "GROUP_CHAT")));
         manager.reconcileApplications(List.of(new FeishuLongConnectionClientManager.EffectiveApplication(
-                "cli_a", "secret", 1L, "kms://rotated", Set.of("GROUP_CHAT"))));
+                "cli_a", "secret", 1L, "kms://rotated", null, Set.of("GROUP_CHAT"))));
         manager.reconcileApplications(List.of(application("cli_b", "secret", 2L, "GROUP_CHAT")));
 
         verify(factory, times(3)).create(any(), anyString(), any(), any(), any());
@@ -142,9 +142,9 @@ class FeishuMultiApplicationManagerTest {
 
         manager.reconcileApplications(List.of(
                 new FeishuLongConnectionClientManager.EffectiveApplication(
-                        "cli_same", "first", 1L, "kms://1", Set.of("GROUP_CHAT")),
+                        "cli_same", "first", 1L, "kms://1", null, Set.of("GROUP_CHAT")),
                 new FeishuLongConnectionClientManager.EffectiveApplication(
-                        "cli_same", "second", 2L, "kms://2", Set.of("NOTIFY"))));
+                        "cli_same", "second", 2L, "kms://2", null, Set.of("NOTIFY"))));
 
         verify(factory, times(1)).create(any(), anyString(), any(), any(), any());
     }
@@ -195,9 +195,9 @@ class FeishuMultiApplicationManagerTest {
         manager.reconcileApplications(java.util.Arrays.asList(
                 null,
                 new FeishuLongConnectionClientManager.EffectiveApplication(
-                        "", "secret", 2L, "kms://2", Set.of("GROUP_CHAT")),
+                        "", "secret", 2L, "kms://2", null, Set.of("GROUP_CHAT")),
                 new FeishuLongConnectionClientManager.EffectiveApplication(
-                        "cli_blank", " ", 3L, "kms://3", Set.of("GROUP_CHAT"))));
+                        "cli_blank", " ", 3L, "kms://3", null, Set.of("GROUP_CHAT"))));
         manager.reconcileApplications(null);
 
         verify(factory, times(1)).create(any(), anyString(), any(), any(), any());
@@ -208,7 +208,7 @@ class FeishuMultiApplicationManagerTest {
     void dispatchIgnoresMissingPurposesAndOtherEventTypes() {
         manager.dispatchApplication(null, groupEvent("cli_a"));
         manager.dispatchApplication(new FeishuLongConnectionClientManager.EffectiveApplication(
-                "cli_a", "secret", 1L, "kms://1", null), groupEvent("cli_a"));
+                "cli_a", "secret", 1L, "kms://1", null, null), groupEvent("cli_a"));
         String otherEvent = "{\"header\":{\"app_id\":\"cli_group\","
                 + "\"event_type\":\"im.chat.member.bot.added_v1\"},"
                 + "\"event\":{\"message\":{\"chat_type\":\"group\"}}}";
@@ -249,7 +249,7 @@ class FeishuMultiApplicationManagerTest {
     private static FeishuLongConnectionClientManager.EffectiveApplication application(
             String appKey, String secret, Long configId, String purpose) {
         return new FeishuLongConnectionClientManager.EffectiveApplication(appKey, secret,
-                configId, "kms://" + configId, Set.of(purpose));
+                configId, "kms://" + configId, null, Set.of(purpose));
     }
 
     private static ImEffectiveChannelConfig effective(String groupAppKey) {
