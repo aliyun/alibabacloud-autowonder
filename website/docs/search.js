@@ -6,25 +6,11 @@ const status = matches.querySelector('h2')
 const results = matches.querySelector('div')
 let index
 
-// 按需读取同站文章，直接用当前标题、正文和图片说明建立搜索索引。
-async function sections(link) {
-  const response = await fetch(link.href)
+// Index generated from the same rendered headings, paragraphs and image descriptions.
+async function sections() {
+  const response = await fetch('search.json')
   if (!response.ok) throw new Error(response.status)
-  const doc = new DOMParser().parseFromString(await response.text(), 'text/html')
-  const entries = []
-  for (const node of doc.querySelector('article').children) {
-    if (node.matches('h1,h2,h3,h4')) {
-      entries.push({
-        title: node.textContent,
-        manual: link.textContent,
-        href: link.href + (node.id ? '#' + node.id : ''),
-        text: ''
-      })
-    } else if (entries.length && !node.matches('nav')) {
-      entries.at(-1).text += (node.querySelector('img')?.alt || node.textContent.trim()) + ' '
-    }
-  }
-  return entries
+  return response.json()
 }
 
 function render(entry, term) {
@@ -46,17 +32,24 @@ async function search() {
   matches.hidden = !term
   results.replaceChildren()
   if (!term) return
-  status.textContent = '正在查找…'
+  const labels = status.dataset
+  status.textContent = labels.searching
   try {
-    index ??= Promise.all([...guides.querySelectorAll('h3 a')].map(sections))
-    const entries = (await index).flat()
+    index ??= sections()
+    const entries = await index
     if (term !== input.value.trim().toLowerCase()) return
-    const found = entries.filter(entry => (entry.title + entry.text).toLowerCase().includes(term))
-    status.textContent = found.length ? '找到 ' + found.length + ' 条结果' : '没有找到相关内容，请换个关键词'
+    const titles = []
+    const body = []
+    for (const entry of entries) {
+      if ([entry.title, entry.label].some(value => value?.toLowerCase().includes(term))) titles.push(entry)
+      else if (entry.text.toLowerCase().includes(term)) body.push(entry)
+    }
+    const found = titles.concat(body)
+    status.textContent = found.length ? labels.results + ' (' + found.length + ')' : labels.empty
     results.replaceChildren(...found.map(entry => render(entry, term)))
   } catch {
     index = null
-    status.textContent = '手册加载失败，请重试或直接浏览手册'
+    status.textContent = labels.error
   }
 }
 
@@ -72,3 +65,9 @@ matches.querySelector('button').addEventListener('click', () => {
   input.focus()
 })
 window.addEventListener('pageshow', search)
+document.querySelector('.intro nav').addEventListener('click', event => {
+  if (event.target.closest('a') && input.value) {
+    input.value = ''
+    search()
+  }
+})
