@@ -109,7 +109,7 @@ class FeishuSharedInboxTest {
         assertEquals(50L, snapshot.platformConfigId());
         assertEquals(7L, snapshot.selectionGeneration());
         assertEquals("oc_chat", snapshot.groupId());
-        when(api.botOpenId(org.mockito.ArgumentMatchers.any(FeishuBinding.class))).thenReturn("ou_bot");
+        when(api.botOpenIdForConfig(config)).thenReturn("ou_bot");
         inbox.drain();
         verify(conversations).submitTurn(eq(1L), eq(7L), eq("FEISHU"),
                 eq(bindingId + ":oc_chat"), eq("hello"),
@@ -125,7 +125,7 @@ class FeishuSharedInboxTest {
         var conversations = mock(AgentConversationService.class);
         var imConfigs = mock(PlatformImChannelConfigService.class);
         when(imConfigs.findGroupChatById(50L)).thenReturn(config);
-        when(api.botOpenId(org.mockito.ArgumentMatchers.any(FeishuBinding.class))).thenReturn("ou_bot");
+        when(api.botOpenIdForConfig(config)).thenReturn("ou_bot");
         var inbox = new FeishuInbox(f.jdbc, f.json, f.dao, api, conversations, null, imConfigs);
 
         enqueue(f, bindingId, "om_ok", snapshot(bindingId, 2, 4));
