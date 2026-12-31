@@ -20,6 +20,8 @@ AutoWonder 源于阿里云内部的 AI 原生工程实践，**推动软件交付
 
 ## 快速开始
 
+第一次使用？跟着[社区版操作手册](docs/first-delivery.zh-CN.md)创建工作空间、连接执行器，用一张读取附件的工单练习派发和验收。
+
 ### 本地部署
 
 要用 Docker Compose 快速在本地启动 AutoWonder，可以参阅[本地部署快速指南](local-deploy-quickstart.md)，
