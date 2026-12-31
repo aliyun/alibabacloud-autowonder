@@ -164,5 +164,37 @@ class ExecutorI18nBoundaryTest {
     @Test void catalogRestrictionPreservesParamStatusAndRawCode() {
         var catalog = new ProviderModelCatalogService(mock(RedisManager.class));
         boundary(() -> catalog.read(TENANT, "claude"), "10001", 400, "仅支持 qoder 或 qodercn provider", "Only qoder or qodercn providers are supported.");
+        var redis = mock(RedisManager.class);
+        var props = new ProviderModelCatalogProperties();
+        props.setManualRefreshCooldownSeconds(5L);
+        props.setRequestTimeoutSeconds(0);
+        var dao = mock(ExecutorDao.class);
+        var registry = mock(ExecutorRegistry.class);
+        var presence = mock( com.aliyun.autowonder.websocket.PresenceManager.class);
+        var dispatchDao = mock(com.aliyun.autowonder.dispatch.DispatchDao.class);
+        var sessions = mock(com.aliyun.autowonder.websocket.SessionRegistry.class);
+        var fullCatalog = new ProviderModelCatalogService(dao, registry, presence, dispatchDao, sessions, redis, props);
+        when(redis.setIfAbsent("model-catalog:v2:100:qodercn:manual-cooldown", "1", 5L)).thenReturn(false);
+        boundary(() -> fullCatalog.refreshNow(TENANT, "qodercn"), "10429", 200,
+                "模型列表刷新过于频繁，请在 5 秒后重试", "Model list refresh is too frequent. Try again in 5 seconds.");
+        when(redis.setIfAbsent("model-catalog:v2:100:qodercn:manual-cooldown", "1", 5L)).thenReturn(true);
+        when(redis.tryAcquireLock(eq("model-catalog:v2:100:qodercn:refresh"), anyString(), anyLong())).thenReturn(true);
+        when(dao.listByClientKindAndTenant(TENANT, "QODER_CN_CLI")).thenReturn(List.of());
+        boundary(() -> fullCatalog.refreshNow(TENANT, "qodercn"), "10001", 400,
+                "当前工作空间暂无在线且空闲的对应 Qoder 执行器，无法拉取最新模型列表",
+                "No online and idle matching Qoder Executor is available in this workspace to refresh the model list.");
+        var candidate = new ExecutorDO();
+        candidate.setId(11L);
+        candidate.setTenantId(TENANT);
+        candidate.setClientKind("QODER_CN_CLI");
+        when(dao.listByClientKindAndTenant(TENANT, "QODER_CN_CLI")).thenReturn(List.of(candidate));
+        when(registry.isOnline(11L)).thenReturn(true);
+        when(registry.hasNoReportedRunningDispatches(11L)).thenReturn(true);
+        when(presence.supportsProtocolFeature(11L, "QODER_MODEL_CATALOG_V1")).thenReturn(true);
+        when(dispatchDao.countActiveByExecutor(11L)).thenReturn(0L);
+        when(redis.set(any(), any(), anyInt())).thenReturn(false);
+        boundary(() -> fullCatalog.refreshNow(TENANT, "qodercn"), "10001", 400,
+                "未能从在线执行器获取模型列表，请确认客户端运行正常后重试",
+                "Failed to fetch the model list from an online Executor. Check that the client is healthy and try again.");
     }
 }

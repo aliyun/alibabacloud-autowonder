@@ -9,6 +9,7 @@ import com.aliyun.autowonder.executor.dto.ProviderModelCatalogVO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -88,6 +89,26 @@ class ProviderModelCatalogControllerTest {
                 method.getAnnotation(GetMapping.class).value());
         assertEquals(WorkspaceAccessLevel.READ_ONLY,
                 ExecutorController.class.getAnnotation(RequireWorkspaceAccess.class).value());
+    }
+
+    @Test
+    void refreshRouteRefreshesTheCurrentWorkspaceAndRequiresReadWriteWorkspaceAccess() throws Exception {
+        ProviderModelCatalogService catalogService = mock(ProviderModelCatalogService.class);
+        ExecutorController controller = new ExecutorController(mock(ExecutorService.class), catalogService,
+                mock(ExecutorLaunchConfigService.class), mock(ExecutorLaunchCommandService.class));
+        assumeWorkspace(100L);
+        ProviderModelCatalogVO refreshed = new ProviderModelCatalogVO("qodercn", List.of(), null);
+        when(catalogService.refreshNow(100L, "qodercn")).thenReturn(refreshed);
+
+        assertSame(refreshed, controller.refreshModelCatalog("qodercn").getData());
+        verify(catalogService).refreshNow(100L, "qodercn");
+
+        Method method = ExecutorController.class.getDeclaredMethod("refreshModelCatalog", String.class);
+        assertArrayEquals(new String[]{"/executor-model-catalogs/{provider}/refresh"},
+                method.getAnnotation(PostMapping.class).value());
+        RequireWorkspaceAccess access = method.getAnnotation(RequireWorkspaceAccess.class);
+        assertEquals(WorkspaceAccessLevel.READ_WRITE, access.value());
+        assertEquals("access.action.refresh_executor_model_catalog", access.actionKey());
     }
 
     private static void assumeWorkspace(long workspaceId) {

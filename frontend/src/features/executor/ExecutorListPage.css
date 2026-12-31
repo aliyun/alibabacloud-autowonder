@@ -565,6 +565,60 @@ html .executor-policy .ant-form-vertical .ant-form-item-label {
   flex: 1;
 }
 
+/* 模型目录刷新与默认模型编辑：标题行左右排布，模型字段与刷新图标钮底对齐。 */
+.executor-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+html .executor-detail .executor-section-head h5.ant-typography {
+  margin: 0;
+}
+
+.executor-form-row > .executor-model-field {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.executor-model-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.executor-model-field > .ant-form-item {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.executor-model-refresh-wrap {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  margin-bottom: 24px;
+}
+
+.executor-section-head .executor-model-refresh-wrap {
+  margin-bottom: 0;
+}
+
+.executor-model-refresh.ant-btn {
+  padding-inline: 6px;
+}
+
+.executor-model-refresh-countdown {
+  margin-inline-start: 2px;
+  font-size: var(--aw-fs-micro);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Group labels can be user-authored, unbroken names. Reserve a readable row before badges. */
 html[data-ui-layout='mobile'] .aw-executor-group-name { flex: 0 1 100%; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 html[data-ui-layout='mobile'] .aw-executor-group-count { flex-shrink: 0; }

@@ -13,6 +13,7 @@ import { QODER_PAT_PRESETS } from '@/features/environmentVariables/presets';
 import { listAllAgents } from '@/features/agent/api';
 import { getExecutorModelCatalog, type CreateExecutorRequest } from '@/features/executor/api';
 import { chooseQoderModel, qoderOptionsForModel, qoderProviderForClientKind, resolveQoderModelOptions, resolveQoderLaunchOptions } from '@/features/executor/qoderOptions';
+import { ModelCatalogRefreshButton } from '@/features/executor/ModelCatalogRefreshButton';
 import { createRuntimeBinding, fetchQcaModels, fetchQcaEnvironments, isValidQcaEndpoint, runtimeReady, type QcaEndpointConfig, type QcaModelCatalog, type QcaEnvironmentCatalog, type RuntimeSummary } from './api';
 
 type Values = Omit<CreateExecutorRequest, 'model' | 'reasoningEffort' | 'contextWindow'> & Partial<QcaEndpointConfig> & { agentId: number; model: string; reasoningEffort: string; contextWindow: string; providerPat?: string; cloudModel?: string; providerEnvironmentId?: string; providerTunnelId?: string };
@@ -400,7 +401,10 @@ export function RuntimeExecutionAgentForm({ instance }: { instance: RuntimeSumma
               options={[{ value: 'auto', label: t('execution.cloudAutoModel') }, ...cloudModels.filter(item => item.id !== 'auto').map(item => ({ value: item.id, label: item.name }))]} />
           </Form.Item>
         </> : <>
-          <Form.Item name="model" label={t('executor:qoderModel')} rules={[{ required: true, message: t('executor:selectModel') }]}><Select<string> options={modelOptions} onChange={v => form.setFieldsValue(resolveQoderLaunchOptions(v, form.getFieldsValue()))} /></Form.Item>
+          <div className="executor-model-field">
+            <Form.Item name="model" label={t('executor:qoderModel')} rules={[{ required: true, message: t('executor:selectModel') }]}><Select<string> options={modelOptions} onChange={v => form.setFieldsValue(resolveQoderLaunchOptions(v, form.getFieldsValue()))} /></Form.Item>
+            <ModelCatalogRefreshButton provider={provider} />
+          </div>
           <Form.Item name="reasoningEffort" label={t('executor:reasoning')} rules={[{ required: true, message: t('executor:required') }]}><Select options={options.reasoningEfforts} /></Form.Item>
           <Form.Item name="contextWindow" label={t('executor:context')} rules={[{ required: true, message: t('executor:required') }]}><Select options={options.contextWindows} /></Form.Item>
         </>}

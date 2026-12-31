@@ -187,6 +187,11 @@ export async function getExecutorModelCatalog(provider: ExecutorModelCatalogProv
   return resp.data;
 }
 
+export async function refreshExecutorModelCatalog(provider: ExecutorModelCatalogProvider): Promise<ExecutorModelCatalog> {
+  const resp = await apiClient.post<ExecutorModelCatalog>(`/api/executor-model-catalogs/${provider}/refresh`);
+  return resp.data;
+}
+
 export async function createExecutor(agentId: number, params: CreateExecutorRequest): Promise<IssuedExecutorVO> {
   const resp = await apiClient.post<IssuedExecutorVO>(`/api/agents/${agentId}/executors`, params);
   return resp.data;

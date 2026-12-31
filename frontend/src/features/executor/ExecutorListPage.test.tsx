@@ -9,7 +9,7 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/test/mocks/server';
 import {
   resetExecutorLaunchConfigStore, setExecutorLaunchConfig, setExecutorLaunchFixture, resolveLaunchCommand,
-  launchConfigUpdatesFor, executorFixtureClientKind,
+  launchConfigUpdatesFor, modelUpgradePolicyUpdatesFor, executorFixtureClientKind,
 } from '@/test/mocks/handlers';
 import type { SeededLaunchConfig } from '@/test/mocks/handlers';
 import {
@@ -4217,6 +4217,194 @@ describe('ExecutorListPage', () => {
     });
   });
 
+  it('manually refreshes the Qoder model catalog in the create dialog and enters cooldown', async () => {
+    const user = userEvent.setup();
+    useAuthStore.getState().setCurrentWorkspace({ id: 501, name: 'O', description: '' }, 'ADMIN');
+    serveExecutor({ clientKind: 'QODER_CLI' });
+    let refreshCalls = 0;
+    server.use(
+      http.get('/api/executor-model-catalogs/qoder', () => HttpResponse.json({
+        success: true, code: '0', message: '', traceId: null,
+        data: { provider: 'qoder', models: [{ id: 'auto', name: '自动（默认）' }], lastSuccessfulAt: null },
+      })),
+      http.post('/api/executor-model-catalogs/qoder/refresh', () => {
+        refreshCalls += 1;
+        return HttpResponse.json({
+          success: true, code: '0', message: '', traceId: null,
+          data: {
+            provider: 'qoder',
+            models: [
+              { id: 'auto', name: '自动（默认）' },
+              { id: 'gemini-pro-orchestrator', name: 'Gemini Pro Orchestrator' },
+            ],
+            lastSuccessfulAt: '2026-12-31T00:00:00Z',
+          },
+        });
+      }),
+    );
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: /新建执行器/ }));
+    const dialog = await findModalByTitle('新建执行器');
+    const refresh = await within(dialog).findByRole('button', { name: '刷新模型列表' });
+    await user.click(refresh);
+    await waitFor(() => expect(refreshCalls).toBe(1));
+    expect(await screen.findByText('模型列表已更新，共 2 个可选模型')).toBeInTheDocument();
+    expect(refresh).toBeDisabled();
+    expect(refresh).toHaveAccessibleName(/刷新模型列表（\d+ 秒后可再次刷新）/);
+    await user.click(within(dialog).getByRole('combobox', { name: 'Qoder 模型' }));
+    expect(await screen.findByText('Gemini Pro Orchestrator', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
+  });
+
+  it('shows backend cooldown error and enters cooldown when manual catalog refresh is throttled', async () => {
+    const user = userEvent.setup();
+    useAuthStore.getState().setCurrentWorkspace({ id: 502, name: 'O', description: '' }, 'ADMIN');
+    serveExecutor({ clientKind: 'QODER_CLI' });
+    server.use(http.post('/api/executor-model-catalogs/qoder/refresh', () => HttpResponse.json({
+      success: false, code: '10429', message: '模型列表刷新过于频繁，请在 5 秒后重试', traceId: null,
+    })));
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: /新建执行器/ }));
+    const dialog = await findModalByTitle('新建执行器');
+    const refresh = await within(dialog).findByRole('button', { name: '刷新模型列表' });
+    await user.click(refresh);
+    expect(await screen.findByText('模型列表刷新过于频繁，请在 5 秒后重试')).toBeInTheDocument();
+    expect(refresh).toBeDisabled();
+    expect(refresh).toHaveAccessibleName(/刷新模型列表（\d+ 秒后可再次刷新）/);
+  });
+
+  it('saves default model in the detail drawer and keeps the upgrade policy version in sync', async () => {
+    const user = userEvent.setup();
+    serveExecutor(
+      { clientKind: 'QODER_CLI', status: 'OFFLINE' },
+      { model: 'auto', reasoningEffort: 'medium', contextWindow: '260000', version: 3 },
+    );
+    server.use(http.get('/api/executor-model-catalogs/qoder', () => HttpResponse.json({
+      success: true, code: '0', message: '', traceId: null,
+      data: {
+        provider: 'qoder',
+        models: [
+          { id: 'auto', name: '自动（默认）' },
+          { id: 'gmodel', name: 'GLM-5.3' },
+          { id: 'qmodel_38max', name: 'Qwen3.8-Max' },
+        ],
+        lastSuccessfulAt: null,
+      },
+    })));
+    renderPage();
+    await expandAgentGroup(user, 'A（未编队）');
+    await user.click(screen.getByRole('button', { name: 'dev-machine-01' }));
+    const drawer = await screen.findByRole('dialog');
+    expect(await within(drawer).findByText('默认模型配置')).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: '保存并在线生效' })).toBeDisabled();
+    const selectInDrawer = async (label: string, optionText: string) => {
+      const selector = formItemSelect(drawer, label);
+      const input = selector.querySelector('[role="combobox"]') as HTMLElement;
+      await act(async () => { await user.click(selector); });
+      const listbox = document.getElementById(input.getAttribute('aria-controls') ?? '');
+      const scope = (listbox?.closest('.ant-select-dropdown') as HTMLElement | null) ?? document.body;
+      const option = await within(scope).findByText(optionText, { selector: '.ant-select-item-option-content' });
+      await act(async () => { await user.click(option); });
+    };
+    await selectInDrawer('Qoder 模型', 'GLM-5.3');
+    await user.click(within(drawer).getByRole('button', { name: '保存配置' }));
+    await waitFor(() => expect(launchConfigUpdatesFor(10000)).toHaveLength(1));
+    expect(launchConfigUpdatesFor(10000)[0]).toMatchObject({
+      model: 'gmodel', reasoningEffort: 'medium', contextWindow: '260000',
+      memoryMode: 'platform', maxConcurrentDispatches: 10, version: 3,
+    });
+    expect(await screen.findByText('默认模型已保存，重启执行器后对新调度生效。')).toBeInTheDocument();
+    await waitFor(() => expect(within(drawer).getByText('默认模型：GLM-5.3')).toBeInTheDocument());
+
+    await user.click(within(drawer).getByRole('switch', { name: '任务模型自动升级' }));
+    await selectInDrawer('升级模型', 'Qwen3.8-Max');
+    await user.click(within(drawer).getByRole('button', { name: '保存策略' }));
+    await waitFor(() => expect(modelUpgradePolicyUpdatesFor(10000)).toHaveLength(1));
+    expect(modelUpgradePolicyUpdatesFor(10000)[0]).toMatchObject({
+      version: 4,
+      modelUpgradePolicy: { enabled: true, levels: [{ entryCount: 2, model: 'qmodel_38max' }] },
+    });
+    expect(await screen.findByText('策略已保存，将在下一次交接启动时生效，无需重启执行器。')).toBeInTheDocument();
+
+    await selectInDrawer('Qoder 模型', 'Qwen3.8-Max');
+    await user.click(within(drawer).getByRole('button', { name: '保存配置' }));
+    await waitFor(() => expect(launchConfigUpdatesFor(10000)).toHaveLength(2));
+    expect(launchConfigUpdatesFor(10000)[1]).toMatchObject({ model: 'qmodel_38max', version: 5 });
+  });
+
+  it.each([
+    ['WHEN_IDLE', '空闲时重启', 511],
+    ['FORCE', '强制重启', 512],
+  ] as const)('saves and applies the default model online with %s from the detail drawer', async (restartMode, buttonLabel, workspaceId) => {
+    const user = userEvent.setup();
+    useAuthStore.getState().setCurrentWorkspace({ id: workspaceId, name: 'O', description: '' }, 'ADMIN');
+    serveExecutor(
+      { clientKind: 'QODER_CLI', status: 'ONLINE', launchCommandSupported: true, restartPolicySupported: true },
+      { model: 'auto', reasoningEffort: 'medium', contextWindow: '260000', version: 3 },
+    );
+    const appliedBodies: { version: number; restartMode: string }[] = [];
+    server.use(
+      http.get('/api/executor-model-catalogs/qoder', () => HttpResponse.json({
+        success: true, code: '0', message: '', traceId: null,
+        data: {
+          provider: 'qoder',
+          models: [{ id: 'auto', name: '自动（默认）' }, { id: 'gmodel', name: 'GLM-5.3' }],
+          lastSuccessfulAt: null,
+        },
+      })),
+      http.post('/api/executors/10000/launch-command/apply', async ({ request }) => {
+        const body = await request.json() as { version: number; restartMode: string };
+        appliedBodies.push(body);
+        return HttpResponse.json({
+          success: true, code: '0', message: '', traceId: null,
+          data: {
+            requestId: 'command-request', status: 'REQUESTED', message: '已发送，等待客户端响应',
+            messageOrigin: 'SYSTEM', issuedAt: '2026-10-16T00:00:00Z', update: false,
+          },
+        });
+      }),
+    );
+    renderPage();
+    await expandAgentGroup(user, 'A（未编队）');
+    await user.click(screen.getByRole('button', { name: 'dev-machine-01' }));
+    const drawer = await screen.findByRole('dialog');
+    await selectInForm(user, drawer, 'Qoder 模型', 'GLM-5.3');
+    await user.click(within(drawer).getByRole('button', { name: '保存并在线生效' }));
+    const choice = await findModalByTitle('选择在线应用方式');
+    await user.click(within(choice).getByRole('button', { name: buttonLabel }));
+    await waitFor(() => expect(appliedBodies).toEqual([{ version: 4, restartMode }]));
+    expect(await screen.findByText('默认模型已保存并下发，等待执行器按新配置重启上线')).toBeInTheDocument();
+  });
+
+  it('disables the default model form when the role marks executors read-only', async () => {
+    const user = userEvent.setup();
+    useAuthStore.getState().setCurrentWorkspace({ id: 1, name: 'O', description: '' }, 'READ_WRITE');
+    useAuthStore.getState().setReadOnlyDomains(['EXECUTOR']);
+    serveExecutor({ clientKind: 'QODER_CLI', status: 'ONLINE' });
+    renderPage();
+    await expandAgentGroup(user, 'A（未编队）');
+    await user.click(screen.getByRole('button', { name: 'dev-machine-01' }));
+    const drawer = await screen.findByRole('dialog');
+    const modelSelect = await within(drawer).findByRole('combobox', { name: 'Qoder 模型' });
+    expect(modelSelect).toBeDisabled();
+    expect(within(drawer).queryByRole('button', { name: '保存配置' })).not.toBeInTheDocument();
+    expect(within(drawer).queryByRole('button', { name: '保存并在线生效' })).not.toBeInTheDocument();
+  });
+
+  it('localizes the default model editor and refresh control in English', async () => {
+    const user = userEvent.setup();
+    serveExecutor({ clientKind: 'QODER_CLI', status: 'OFFLINE' });
+    renderPage();
+    await expandAgentGroup(user, 'A（未编队）');
+    await user.click(screen.getByRole('button', { name: 'dev-machine-01' }));
+    const drawer = await screen.findByRole('dialog');
+    await act(async () => { await i18n.changeLanguage('en-US'); });
+    const modelSection = drawer.querySelector('.executor-default-model') as HTMLElement;
+    expect(modelSection).not.toBeNull();
+    const modelView = within(modelSection);
+    expect(await modelView.findByText('Default model configuration')).toBeInTheDocument();
+    expect(modelView.getByRole('button', { name: 'Save and apply online' })).toBeInTheDocument();
+    expect(modelView.getAllByRole('button', { name: 'Refresh model list' })).toHaveLength(2);
+  });
 });
 
 
