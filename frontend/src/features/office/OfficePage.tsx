@@ -9,6 +9,7 @@ import {
   DeploymentUnitOutlined, FileTextOutlined, FullscreenExitOutlined, FullscreenOutlined,
   LoadingOutlined, ReloadOutlined, TeamOutlined,
 } from '@ant-design/icons';
+import { BRANDING_QUERY_KEY, DEFAULT_BRANDING, getPublicBranding } from '@/features/platform/brandingApi';
 import { useAuthStore } from '@/shared/auth/store';
 import { formatDateTime, formatNumber } from '@/shared/i18n/format';
 import { useRealtime } from '@/shared/realtime/useRealtime';
@@ -103,6 +104,9 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
   activityFailed?: boolean;
 }) {
   const { t } = useTranslation('office');
+  const { data: branding } = useQuery({ queryKey: BRANDING_QUERY_KEY, queryFn: getPublicBranding });
+  const platformName = branding?.platformName || DEFAULT_BRANDING.platformName;
+  const logoUrl = branding?.logoUrl || DEFAULT_BRANDING.logoUrl;
   const root = useRef<HTMLDivElement>(null);
   const [squad, setSquad] = useState<number | null>(null);
   const [scenePage, setScenePage] = useState(1);
@@ -214,8 +218,8 @@ function OfficeDashboard({ wall = false, onToggleSimulation, simulation = false,
         <section className="awo-stage" aria-label={t('space')}>
           <header className="awo-header">
             <div className="awo-title">
-              <img src="/office/autowonder-icon.svg" alt="" />
-              <h1>{t('brandedTitle')}</h1>
+              <img key={logoUrl} src={logoUrl} alt="" onError={event => { event.currentTarget.hidden = true; }} />
+              <h1>{t('brandedTitle', { platformName })}</h1>
             </div>
             <div className="awo-header-tools">
               <span className={`awo-source${demo || simulation ? ' awo-source--demo' : ''}`}><i />

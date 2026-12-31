@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BRANDING_QUERY_KEY, DEFAULT_BRANDING } from '@/features/platform/brandingApi';
 import { useAuthStore } from '@/shared/auth/store';
 import { i18n } from '@/shared/i18n';
 import { DisplayModeProvider } from '@/shared/layout/DisplayModeProvider';
@@ -138,6 +139,33 @@ function squadSnapshot(): OfficeSnapshot {
     ],
   };
 }
+
+it('uses the platform logo and name across branding and language changes', async () => {
+  const language = i18n.language;
+  await i18n.changeLanguage('zh-CN');
+  useAuthStore.setState({ currentWorkspace: { id: 1, name: 'Workspace', description: '' } });
+  vi.mocked(loadOffice).mockResolvedValue(squadSnapshot());
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const brand = { ...DEFAULT_BRANDING, platformName: 'Acme', logoUrl: '/custom-logo.svg' };
+  client.setQueryData(BRANDING_QUERY_KEY, brand);
+  const { container, unmount } = render(<QueryClientProvider client={client}><MemoryRouter><OfficePage /></MemoryRouter></QueryClientProvider>);
+  const logo = () => container.querySelector<HTMLImageElement>('.awo-title img')!;
+  try {
+    expect(screen.getByRole('heading', { name: 'Acme · 黑灯工厂' })).toBeInTheDocument();
+    expect(logo()).toHaveAttribute('src', brand.logoUrl);
+    fireEvent.error(logo());
+    expect(logo()).not.toBeVisible();
+    act(() => client.setQueryData(BRANDING_QUERY_KEY, { ...brand, platformName: 'R&D', logoUrl: '/new.png' }));
+    expect(await screen.findByRole('heading', { name: 'R&D · 黑灯工厂' })).toBeInTheDocument();
+    expect(logo()).toHaveAttribute('src', '/new.png');
+    expect(logo()).toBeVisible();
+    await act(async () => { await i18n.changeLanguage('en-US'); });
+    expect(screen.getByRole('heading', { name: 'R&D · Lights-out factory' })).toBeInTheDocument();
+  } finally {
+    unmount(); client.clear();
+    await i18n.changeLanguage(language);
+  }
+});
 
 it('filters the mobile roster and sheet selection from the squad select', async () => {
   await i18n.changeLanguage('zh-CN');
