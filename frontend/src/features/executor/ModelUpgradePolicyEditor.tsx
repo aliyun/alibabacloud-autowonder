@@ -10,6 +10,7 @@ import { ApiError } from '@/shared/types/common';
 import { getModelUpgradePolicy, updateModelUpgradePolicy, getExecutorModelCatalog } from './api';
 import type { ExecutorVO, ModelUpgradePolicy } from './api';
 import { qoderProviderForClientKind, resolveQoderModelOptions } from './qoderOptions';
+import { ModelCatalogRefreshButton } from './ModelCatalogRefreshButton';
 
 export function ModelUpgradePolicyEditor({ executor }: { executor: ExecutorVO }) {
   const { t } = useTranslation('executor');
@@ -39,6 +40,7 @@ export function ModelUpgradePolicyEditor({ executor }: { executor: ExecutorVO })
     onSuccess: data => {
       form.setFieldsValue({ modelUpgradePolicy: data.modelUpgradePolicy ?? { enabled: false, levels: [] } });
       queryClient.setQueryData(['executor-model-upgrade-policy', executor.id], data);
+      queryClient.setQueryData(['executor-launch-config', executor.id], data);
       queryClient.invalidateQueries({ queryKey: ['executor-launch-command', executor.id] });
       message.success(t('modelUpgradePolicySaved'));
     },
@@ -50,7 +52,10 @@ export function ModelUpgradePolicyEditor({ executor }: { executor: ExecutorVO })
     },
   });
   return <section className="executor-policy" aria-label={t('modelUpgradePolicyLabel')}>
-    <Typography.Title level={5}>{t('modelUpgradePolicyLabel')}</Typography.Title>
+    <div className="executor-section-head">
+      <Typography.Title level={5}>{t('modelUpgradePolicyLabel')}</Typography.Title>
+      <ModelCatalogRefreshButton provider={provider} size="small" />
+    </div>
     <Typography.Paragraph type="secondary">{t('modelUpgradePolicyEffective')}</Typography.Paragraph>
     {policyQuery.isError && <Alert type="error" showIcon message={t('modelUpgradePolicyReadFailed')}
       action={<Button onClick={() => policyQuery.refetch()}>{t('modelUpgradePolicyRetry')}</Button>} />}

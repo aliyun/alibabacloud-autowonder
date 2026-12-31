@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getExecutorLaunchConfig, getExecutorModelCatalog, getExecutorQcaModels, updateExecutorLaunchConfig } from '@/features/executor/api';
 import { resolveQoderLaunchOptions, resolveQoderModelOptions } from '@/features/executor/qoderOptions';
+import { ModelCatalogRefreshButton } from '@/features/executor/ModelCatalogRefreshButton';
 import { useAccessCommand } from '@/shared/auth/useAccessCommand';
 import { useAuthStore } from '@/shared/auth/store';
 import type { RuntimeBinding } from './api';
@@ -83,9 +84,12 @@ function BindingConfigEditor({ binding, runtimeId, onClose }: { binding: Runtime
     <Typography.Paragraph type="secondary">{t('execution.configApplyHelp')}</Typography.Paragraph>
     {config.error && <Alert type="error" message={config.error.message || t('loadError')} action={<Button onClick={() => void config.refetch()}>{t('refresh')}</Button>} />}
     {config.data && <Form form={form} layout="vertical" onValuesChange={() => setChanged(true)} disabled={save.isPending} onFinish={values => access('ADMIN', t('execution.save'), () => save.mutate(values))}>
-      <Form.Item name="model" label={t('execution.model')} rules={[{ required: true, message: t('executor:required') }]}>
-        <Select showSearch optionFilterProp="label" options={options} loading={models.isFetching} />
-      </Form.Item>
+      <div className="executor-model-field">
+        <Form.Item name="model" label={t('execution.model')} rules={[{ required: true, message: t('executor:required') }]}>
+          <Select showSearch optionFilterProp="label" options={options} loading={models.isFetching} />
+        </Form.Item>
+        {!cloud && <ModelCatalogRefreshButton provider={binding.providerId === 'qodercn' ? 'qodercn' : 'qoder'} />}
+      </div>
       {models.error && <Alert type="warning" message={t('execution.editModelsError')} action={<Button onClick={() => void models.refetch()}>{t('refresh')}</Button>} />}
       <Form.Item name="maxConcurrentDispatches" label={t('execution.concurrency')} extra={t('execution.cloudConcurrencyHelp')}
         rules={[{ required: true, type: 'integer', min: 1, max: 9999, message: t('execution.concurrencyRange') }]}>

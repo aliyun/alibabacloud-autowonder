@@ -15,5 +15,6 @@ public class ProviderModelCatalogProperties {
     private int ticketTtlSeconds = 30;
     private int maxCandidates = 3;
     private long failureCooldownSeconds = 300L;
+    private long manualRefreshCooldownSeconds = 5L;
     private int workerQueueCapacity = 8;
 }

@@ -60,6 +60,7 @@ public class ProviderModelCatalogService implements DisposableBean {
     private static final String LOCK_KIND = "refresh";
     private static final String INFLIGHT_KIND = "inflight";
     private static final String COOLDOWN_KIND = "cooldown";
+    private static final String MANUAL_COOLDOWN_KIND = "manual-cooldown";
     private static final String TICKET_KIND = "ticket";
     private static final String RESULT_KIND = "result";
     private static final long RESULT_POLL_MILLIS = 50L;
@@ -110,6 +111,50 @@ public class ProviderModelCatalogService implements DisposableBean {
             return new ProviderModelCatalogVO(provider, List.of(), null);
         }
         return new ProviderModelCatalogVO(provider, snapshot.models, snapshot.lastSuccessfulAt);
+    }
+
+    public ProviderModelCatalogVO refreshNow(long tenantId, String provider) {
+        requireSupportedProvider(provider);
+        requireTenant(tenantId);
+        if (!hasRefreshDependencies()) {
+            throw new BizException(ErrorCode.SYSTEM_ERROR);
+        }
+        long cooldownSeconds = Math.max(0L, properties.getManualRefreshCooldownSeconds());
+        String manualCooldownKey = manualCooldownKey(tenantId, provider);
+        if (cooldownSeconds > 0L && !redisManager.setIfAbsent(manualCooldownKey, "1", cooldownSeconds)) {
+            throw BizException.keyed(ErrorCode.RATE_LIMITED, "executor.catalog.refresh_cooldown",
+                    new Object[]{cooldownSeconds}, "模型列表刷新过于频繁，请在 " + cooldownSeconds + " 秒后重试");
+        }
+        String lockKey = lockKey(tenantId, provider);
+        String owner = UUID.randomUUID().toString();
+        if (!redisManager.tryAcquireLock(lockKey, owner, properties.getRefreshLockTtlMs())) {
+            if (cooldownSeconds > 0L) {
+                redisManager.del(manualCooldownKey);
+            }
+            throw new BizException(ErrorCode.RETRY_LATER);
+        }
+        String inflightKey = inflightKey(tenantId, provider);
+        try {
+            redisManager.setWithExpire(inflightKey, "1", lockTtlSeconds());
+            List<ExecutorDO> candidates = selectCandidates(tenantId, provider);
+            if (candidates.isEmpty()) {
+                throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.catalog.no_idle_executor", null,
+                        "当前工作空间暂无在线且空闲的对应 Qoder 执行器，无法拉取最新模型列表");
+            }
+            for (ExecutorDO executor : candidates) {
+                CatalogResult result = requestCatalog(tenantId, provider, executor);
+                if (result == null || !result.success || result.models.isEmpty()) {
+                    continue;
+                }
+                Snapshot snapshot = writeSnapshot(tenantId, provider, executor.getId(), result.models);
+                redisManager.del(cooldownKey(tenantId, provider));
+                return new ProviderModelCatalogVO(provider, snapshot.models, snapshot.lastSuccessfulAt);
+            }
+            throw BizException.keyed(ErrorCode.PARAM_INVALID, "executor.catalog.refresh_failed", null,
+                    "未能从在线执行器获取模型列表，请确认客户端运行正常后重试");
+        } finally {
+            releaseRefresh(lockKey, inflightKey, owner);
+        }
     }
 
     /**
@@ -381,7 +426,7 @@ public class ProviderModelCatalogService implements DisposableBean {
         redisManager.publish(WsDispatchTransport.BROADCAST_CHANNEL, payload);
     }
 
-    private void writeSnapshot(long tenantId, String provider, long sourceExecutorId, List<CatalogItem> models) {
+    private Snapshot writeSnapshot(long tenantId, String provider, long sourceExecutorId, List<CatalogItem> models) {
         try {
             Snapshot snapshot = new Snapshot();
             snapshot.tenantId = tenantId;
@@ -392,6 +437,7 @@ public class ProviderModelCatalogService implements DisposableBean {
             snapshot.sourceExecutorId = sourceExecutorId;
             snapshot.lastSuccessfulAt = new Date();
             redisManager.setString(snapshotKey(tenantId, provider), JSON_MAPPER.writeValueAsString(snapshot));
+            return snapshot;
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Provider model catalog serialization failed", exception);
         }
@@ -521,6 +567,10 @@ public class ProviderModelCatalogService implements DisposableBean {
 
     private static String cooldownKey(long tenantId, String provider) {
         return scopeKey(tenantId, provider, COOLDOWN_KIND);
+    }
+
+    private static String manualCooldownKey(long tenantId, String provider) {
+        return scopeKey(tenantId, provider, MANUAL_COOLDOWN_KIND);
     }
 
     private static String ticketKey(long tenantId, String requestId) {

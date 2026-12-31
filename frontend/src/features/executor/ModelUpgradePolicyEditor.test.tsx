@@ -7,10 +7,10 @@ import { ApiError } from '@/shared/types/common';
 import { i18n } from '@/shared/i18n';
 import { useAuthStore } from '@/shared/auth/store';
 import { ModelUpgradePolicyEditor } from './ModelUpgradePolicyEditor';
-import { getModelUpgradePolicy, updateModelUpgradePolicy, getExecutorModelCatalog } from './api';
+import { getModelUpgradePolicy, updateModelUpgradePolicy, getExecutorModelCatalog, refreshExecutorModelCatalog } from './api';
 import type { ExecutorVO } from './api';
 
-vi.mock('./api', () => ({ getModelUpgradePolicy: vi.fn(), updateModelUpgradePolicy: vi.fn(), getExecutorModelCatalog: vi.fn() }));
+vi.mock('./api', () => ({ getModelUpgradePolicy: vi.fn(), updateModelUpgradePolicy: vi.fn(), getExecutorModelCatalog: vi.fn(), refreshExecutorModelCatalog: vi.fn() }));
 const config = { model: 'gmodel', memoryMode: 'platform', reasoningEffort: 'medium', contextWindow: '260000', version: 7, modelUpgradePolicy: null };
 function mount() {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -71,5 +71,27 @@ describe('ModelUpgradePolicyEditor', () => {
     expect(screen.getByRole('spinbutton')).toHaveValue('2');
     await user.click(screen.getByRole('button', { name: '保存策略' }));
     await waitFor(() => expect(updateModelUpgradePolicy).toHaveBeenLastCalledWith(10, { enabled: true, levels: [{ entryCount: 2, model: 'qmodel_38max' }] }, 9));
+  });
+  it('refreshes the Qoder model catalog manually and enters cooldown', async () => {
+    useAuthStore.getState().setCurrentWorkspace({ id: 701, name: 'O', description: '' }, 'ADMIN');
+    vi.mocked(refreshExecutorModelCatalog).mockResolvedValue({
+      provider: 'qoder',
+      models: [
+        { id: 'gmodel', name: 'GLM-5.3' },
+        { id: 'qmodel_38max', name: 'Qwen3.8-Max' },
+        { id: 'gemini-pro-orchestrator', name: 'Gemini Pro Orchestrator' },
+      ],
+      lastSuccessfulAt: '2026-12-31T00:00:00Z',
+    });
+    const user = userEvent.setup(); mount();
+    const refresh = await screen.findByRole('button', { name: '刷新模型列表' });
+    await user.click(refresh);
+    await waitFor(() => expect(refreshExecutorModelCatalog).toHaveBeenCalledWith('qoder'));
+    expect(await screen.findByText('模型列表已更新，共 3 个可选模型')).toBeInTheDocument();
+    expect(refresh).toBeDisabled();
+    expect(refresh).toHaveAccessibleName(/刷新模型列表（\d+ 秒后可再次刷新）/);
+    await user.click(screen.getByRole('switch', { name: '任务模型自动升级' }));
+    await user.click(screen.getByRole('combobox', { name: '升级模型' }));
+    expect(await screen.findByText('Gemini Pro Orchestrator', { selector: '.ant-select-item-option-content' })).toBeInTheDocument();
   });
 });

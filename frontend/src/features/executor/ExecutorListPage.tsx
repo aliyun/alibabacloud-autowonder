@@ -1,4 +1,6 @@
 import { ModelUpgradePolicyEditor } from './ModelUpgradePolicyEditor';
+import { ModelCatalogRefreshButton } from './ModelCatalogRefreshButton';
+import { ExecutorDefaultModelEditor } from './ExecutorDefaultModelEditor';
 import { i18n } from '@/shared/i18n';
 import { formatDateTime } from '@/shared/i18n/format';
 import { useLocalizedValidation } from '@/shared/i18n/useLocalizedValidation';
@@ -1219,7 +1221,8 @@ export function ExecutorListPage() {
             <Descriptions.Item label={t('hostname')}>{detail.lastConnectHostname ?? t('notReported')}</Descriptions.Item>
             <Descriptions.Item label={t('createdAt')}>{formatTime(detail.gmtCreate)}</Descriptions.Item>
           </Descriptions>
-          <ModelUpgradePolicyEditor key={detail.id} executor={detail} />
+          <ExecutorDefaultModelEditor key={`default-model-${detail.id}`} executor={detail} restartPending={restartPending} />
+          <ModelUpgradePolicyEditor key={`upgrade-policy-${detail.id}`} executor={detail} />
           <div>
             <Typography.Title level={5}>{t('clientMaintenance')}</Typography.Title>
             <Typography.Paragraph type="secondary">{t('maintenanceHelp')}</Typography.Paragraph>
@@ -1451,11 +1454,14 @@ export function ExecutorListPage() {
           </div>
           {isQoderClientKind(clientKind) && (
             <div className="executor-form-row">
-              <Form.Item label={t('qoderModel')} name="model" rules={[{ required: true, message: t('selectModel') }]}>
-                <Select<string> options={createQoderModelOptions} onChange={(model) => {
-                  form.setFieldsValue(resolveQoderLaunchOptions(model, form.getFieldsValue()));
-                }} />
-              </Form.Item>
+              <div className="executor-model-field">
+                <Form.Item label={t('qoderModel')} name="model" rules={[{ required: true, message: t('selectModel') }]}>
+                  <Select<string> options={createQoderModelOptions} onChange={(model) => {
+                    form.setFieldsValue(resolveQoderLaunchOptions(model, form.getFieldsValue()));
+                  }} />
+                </Form.Item>
+                <ModelCatalogRefreshButton provider={createQoderProvider} />
+              </div>
               <Form.Item label={t('reasoning')} name="reasoningEffort" rules={[{ required: true, message: t('required') }]}>
                 <Select options={qoderModelOptions.reasoningEfforts} />
               </Form.Item>
@@ -1543,11 +1549,14 @@ export function ExecutorListPage() {
           </div>
           {Boolean(startupQoderProvider) && (
             <div className="executor-form-row">
-              <Form.Item label={t('qoderModel')} name="model" rules={[{ required: true, message: t('required') }]}>
-                <Select<string> options={startupQoderModelOptions} onChange={(model) => {
-                  startupForm.setFieldsValue(resolveQoderLaunchOptions(model, startupForm.getFieldsValue()));
-                }} />
-              </Form.Item>
+              <div className="executor-model-field">
+                <Form.Item label={t('qoderModel')} name="model" rules={[{ required: true, message: t('required') }]}>
+                  <Select<string> options={startupQoderModelOptions} onChange={(model) => {
+                    startupForm.setFieldsValue(resolveQoderLaunchOptions(model, startupForm.getFieldsValue()));
+                  }} />
+                </Form.Item>
+                <ModelCatalogRefreshButton provider={startupQoderProvider} />
+              </div>
               <Form.Item label={t('reasoning')} name="reasoningEffort" rules={[{ required: true, message: t('required') }]}>
                 <Select options={startupQoderOptions.reasoningEfforts} />
               </Form.Item>

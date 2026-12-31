@@ -778,6 +778,62 @@ class ProviderModelCatalogServiceTest {
         assertDoesNotThrow(unconfigured::requestRefreshForDueTenants);
     }
 
+    @Test
+    void refreshNowBypasses24hSnapshotAndClearsFailureCooldown() {
+        ExecutorDao executorDao = mock(ExecutorDao.class);
+        ExecutorRegistry registry = mock(ExecutorRegistry.class);
+        PresenceManager presenceManager = mock(PresenceManager.class);
+        DispatchDao dispatchDao = mock(DispatchDao.class);
+        RedisManager redisManager = mock(RedisManager.class);
+        RedisState state = redisStore(redisManager);
+        state.snapshots.put(scopeKey(WORKSPACE_A, "qodercn", "snapshot"), snapshot(WORKSPACE_A, "qodercn",
+                List.of(new ProviderModelCatalogItemVO("auto", "Auto")), 11L, new Date()));
+        when(redisManager.setIfAbsent(scopeKey(WORKSPACE_A, "qodercn", "manual-cooldown"), "1", 5L)).thenReturn(true);
+        when(redisManager.tryAcquireLock(eq(scopeKey(WORKSPACE_A, "qodercn", "refresh")), anyString(), anyLong()))
+                .thenReturn(true);
+        ExecutorDO candidate = executor(11L, WORKSPACE_A, "QODER_CN_CLI");
+        when(executorDao.listByClientKindAndTenant(WORKSPACE_A, "QODER_CN_CLI")).thenReturn(List.of(candidate));
+        makeEligible(registry, presenceManager, dispatchDao, candidate);
+        ProviderModelCatalogService service = refreshService(executorDao, registry, presenceManager, dispatchDao,
+                mock(SessionRegistry.class), redisManager, directExecutor(), refreshProperties());
+        doAnswer(invocation -> {
+            JSONObject request = JSON.parseObject(invocation.getArgument(1));
+            service.complete(WORKSPACE_A, 11L, resultFor(request, true,
+                    List.of(itemJson("auto", "Auto"), itemJson("gemini-pro-orchestrator", "Gemini Pro Orchestrator"))));
+            return null;
+        }).when(redisManager).publish(eq(WsDispatchTransport.BROADCAST_CHANNEL), anyString());
+
+        ProviderModelCatalogVO refreshed = service.refreshNow(WORKSPACE_A, "qodercn");
+
+        assertEquals("qodercn", refreshed.getProvider());
+        assertEquals(List.of(
+                new ProviderModelCatalogItemVO("auto", "Auto"),
+                new ProviderModelCatalogItemVO("gemini-pro-orchestrator", "Gemini Pro Orchestrator")),
+                refreshed.getModels());
+        verify(redisManager).del(scopeKey(WORKSPACE_A, "qodercn", "cooldown"));
+        verify(redisManager).releaseLock(eq(scopeKey(WORKSPACE_A, "qodercn", "refresh")), anyString());
+    }
+
+    @Test
+    void refreshNowEnforcesCooldownAndReleasesManualCooldownWhenRefreshLockIsBusy() {
+        RedisManager redisManager = mock(RedisManager.class);
+        redisStore(redisManager);
+        ProviderModelCatalogService service = refreshService(mock(ExecutorDao.class), mock(ExecutorRegistry.class),
+                mock(PresenceManager.class), mock(DispatchDao.class), mock(SessionRegistry.class), redisManager,
+                directExecutor(), refreshProperties());
+
+        when(redisManager.setIfAbsent(scopeKey(WORKSPACE_A, "qodercn", "manual-cooldown"), "1", 5L)).thenReturn(false);
+        BizException rateLimited = assertThrows(BizException.class, () -> service.refreshNow(WORKSPACE_A, "qodercn"));
+        assertEquals(ErrorCode.RATE_LIMITED.getCode(), rateLimited.getCode());
+
+        when(redisManager.setIfAbsent(scopeKey(WORKSPACE_A, "qodercn", "manual-cooldown"), "1", 5L)).thenReturn(true);
+        when(redisManager.tryAcquireLock(eq(scopeKey(WORKSPACE_A, "qodercn", "refresh")), anyString(), anyLong()))
+                .thenReturn(false);
+        BizException busy = assertThrows(BizException.class, () -> service.refreshNow(WORKSPACE_A, "qodercn"));
+        assertEquals(ErrorCode.RETRY_LATER.getCode(), busy.getCode());
+        verify(redisManager).del(scopeKey(WORKSPACE_A, "qodercn", "manual-cooldown"));
+    }
+
     private static ProviderModelCatalogService refreshService(ExecutorDao executorDao, ExecutorRegistry registry,
             PresenceManager presenceManager, DispatchDao dispatchDao, SessionRegistry sessionRegistry,
             RedisManager redisManager, Executor workerExecutor, ProviderModelCatalogProperties properties) {

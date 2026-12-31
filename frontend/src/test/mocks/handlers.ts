@@ -23,9 +23,14 @@ const executorLaunchConfigStore = new Map<number, StoredLaunchConfig>();
 // 每次 PUT launch-config 的请求体按执行器 id 记录（含被拒绝的尝试），
 // 供用例断言保存 payload，例如历史缺类型执行器恢复时携带的 clientKind。
 const executorLaunchConfigUpdates = new Map<number, Record<string, unknown>[]>();
+const executorModelUpgradePolicyUpdates = new Map<number, Record<string, unknown>[]>();
 
 export function launchConfigUpdatesFor(id: number): Record<string, unknown>[] {
   return executorLaunchConfigUpdates.get(id) ?? [];
+}
+
+export function modelUpgradePolicyUpdatesFor(id: number): Record<string, unknown>[] {
+  return executorModelUpgradePolicyUpdates.get(id) ?? [];
 }
 
 type ExecutorFixture = { clientKind: string | null; token: string };
@@ -37,6 +42,7 @@ export function resetExecutorLaunchConfigStore(): void {
   executorLaunchConfigStore.clear();
   executorFixtures.clear();
   executorLaunchConfigUpdates.clear();
+  executorModelUpgradePolicyUpdates.clear();
 }
 
 // 补选恢复成功后 fixture 的类型会被 PUT 处理器更新，列表等读接口应读到这里
@@ -435,6 +441,9 @@ export const handlers = [
   http.put('/api/executors/:id/model-upgrade-policy', async ({ params, request }) => {
     const id = Number(params.id);
     const body = await request.json() as Pick<StoredLaunchConfig, 'version' | 'modelUpgradePolicy'>;
+    const recorded = executorModelUpgradePolicyUpdates.get(id) ?? [];
+    recorded.push(body as unknown as Record<string, unknown>);
+    executorModelUpgradePolicyUpdates.set(id, recorded);
     const current = executorLaunchConfigStore.get(id) ?? emptyLaunchConfig();
     if (body.version !== current.version) return HttpResponse.json({ success: false, code: '17005', message: 'Version conflict', data: null });
     const saved = { ...current, modelUpgradePolicy: body.modelUpgradePolicy, version: current.version + 1 };
@@ -541,6 +550,13 @@ export const handlers = [
     code: '0',
     message: '',
     data: { provider: 'qodercn', models: [], lastSuccessfulAt: null },
+    traceId: null,
+  })),
+  http.post('/api/executor-model-catalogs/:provider/refresh', ({ params }) => HttpResponse.json({
+    success: true,
+    code: '0',
+    message: '',
+    data: { provider: params.provider, models: [], lastSuccessfulAt: '2026-01-01T00:00:00Z' },
     traceId: null,
   })),
   http.get('/api/capabilities/scheduled-task', () => {

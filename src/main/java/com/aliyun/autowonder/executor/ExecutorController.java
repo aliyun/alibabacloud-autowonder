@@ -108,6 +108,12 @@ public class ExecutorController {
         return Result.ok(providerModelCatalogService.read(currentWorkspaceId(), provider));
     }
 
+    @PostMapping("/executor-model-catalogs/{provider}/refresh")
+    @RequireWorkspaceAccess(value = WorkspaceAccessLevel.READ_WRITE, action = "刷新执行器模型目录", actionKey = "access.action.refresh_executor_model_catalog")
+    public Result<ProviderModelCatalogVO> refreshModelCatalog(@PathVariable String provider) {
+        return Result.ok(providerModelCatalogService.refreshNow(currentWorkspaceId(), provider));
+    }
+
     @GetMapping("/executors/{id}/token")
     @RequireWorkspaceAccess(value = WorkspaceAccessLevel.ADMIN, action = "获取执行器令牌", actionKey = "access.action.get_an_executor_token")
     public Result<String> getToken(@PathVariable("id") Long id) {
