@@ -181,11 +181,11 @@ class FeishuInboxBranchTest {
         var f = new FeishuTestSupport();
         long bindingId = sharedBinding(f, "oc_chat", 2);
         var api = mock(FeishuApiClient.class);
-        when(api.botOpenId(any(FeishuBinding.class))).thenReturn("ou_bot");
         var conversations = mock(AgentConversationService.class);
         var imConfigs = mock(PlatformImChannelConfigService.class);
         var config = config(null);
         when(imConfigs.findGroupChatById(50L)).thenReturn(config);
+        when(api.botOpenIdForConfig(config)).thenReturn("ou_bot");
         var inbox = new FeishuInbox(f.jdbc, f.json, f.dao, api, conversations, null, imConfigs);
 
         enqueueShared(f, bindingId, "om_bad_payload", snapshot(bindingId, 2, 0), "{not-json");
