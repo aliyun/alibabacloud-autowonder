@@ -1452,7 +1452,8 @@ public class WorkitemService {
      * Edit, clear, or immediately execute a workitem's planned agent start time.
      * {@code executeNow} wins over {@code scheduledStartAt}: it CAS-clears the schedule and,
      * only when this call actually cleared it, publishes the assign event that the deferred
-     * assignment skipped.
+     * assignment skipped. A workitem that was never scheduled still means "start now" —
+     * executing it must publish the assign event, never silently succeed with no dispatch.
      */
     @Transactional
     public WorkitemVO updateScheduledStart(long id, Date scheduledStartAt, boolean executeNow,
@@ -1474,11 +1475,29 @@ public class WorkitemService {
                     : workitemDao.clearScheduledStartAt(id, tenantId, w.getVersion());
             if (rows == 0) {
                 WorkitemDO fresh = workitemDao.findById(id);
-                if (fresh != null && fresh.getScheduledStartAt() != null) {
+                if (fresh == null) {
+                    return null;
+                }
+                if (fresh.getScheduledStartAt() != null) {
                     throw new BizException(ErrorCode.WORKITEM_VERSION_CONFLICT);
                 }
-                // Nothing to clear: either never scheduled or the scanner already fired.
-                return toVO(fresh);
+                if (!executeNow) {
+                    // Nothing to clear: either never scheduled or the scanner already fired.
+                    return toVO(fresh);
+                }
+                // executeNow on a never-scheduled workitem: honor the literal "start now"
+                // by publishing the assign event the deferred assignment would have skipped.
+                // A scheduled workitem raced by the scanner (schedule already gone but
+                // scheduledStartTriggeredAt stamped) reaches here too and re-fires safely:
+                // the assignment-version idempotency key deduplicates the second dispatch.
+                if (!"AGENT".equals(fresh.getAssigneeType()) || fresh.getAssigneeRef() == null) {
+                    throw BizException.keyed(ErrorCode.PARAM_INVALID, "workitem.scheduled_start.require_agent",
+                            new Object[0], "executeNow 仅对已指派数字员工的工作项可用");
+                }
+                if (executionApprovalGuard != null) {
+                    executionApprovalGuard.requireExecutionStart(tenantId, id);
+                }
+                return executeNowPublishAssignedEvent(fresh, tenantId, userId);
             }
             WorkitemDO fresh = workitemDao.findById(id);
             if (executeNow && fresh != null
@@ -1505,6 +1524,22 @@ public class WorkitemService {
             throw new BizException(ErrorCode.WORKITEM_VERSION_CONFLICT);
         }
         return toVO(workitemDao.findById(id));
+    }
+
+    /**
+     * Fires the assign/restart event for executeNow on a workitem whose schedule is
+     * already gone. A pending restart round wins over the plain first-assignment
+     * event, mirroring the path that cleared the schedule within this call.
+     */
+    private WorkitemVO executeNowPublishAssignedEvent(WorkitemDO fresh, long tenantId, long userId) {
+        boolean restartFired = restartHandler != null && restartHandler.firePendingRestartNow(
+                tenantId, fresh.getId(), fresh.getAssigneeRef(), fresh.getCurrentStepId(), userId);
+        if (!restartFired) {
+            eventPublisher.publishEvent(new WorkitemAssignedEvent(
+                    tenantId, fresh.getId(), fresh.getCurrentStepId(), fresh.getAssigneeRef(),
+                    fresh.getVersion(), userId));
+        }
+        return toVO(fresh);
     }
 
     @Transactional

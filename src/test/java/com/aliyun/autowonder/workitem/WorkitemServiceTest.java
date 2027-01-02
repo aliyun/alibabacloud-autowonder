@@ -4871,7 +4871,7 @@ class WorkitemServiceTest {
     }
 
     @Test
-    void updateScheduledStartAlreadyClearedByScannerIsANoOp() {
+    void updateScheduledStartExecuteNowOnNeverScheduledWorkitemPublishesAssignedEvent() {
         WorkitemDO unscheduled = assignableWorkitem();
         unscheduled.setAssigneeType("AGENT");
         unscheduled.setAssigneeRef(40013L);
@@ -4880,6 +4880,59 @@ class WorkitemServiceTest {
 
         service.updateScheduledStart(500L, null, true, 100L, 7L);
 
+        // executeNow must honor its literal semantics even without a stored schedule:
+        // a success response with zero dispatch (the pre-fix silent no-op) hides the
+        // dropped start from API callers completely.
+        ArgumentCaptor<WorkitemAssignedEvent> published = ArgumentCaptor.forClass(WorkitemAssignedEvent.class);
+        verify(eventPublisher).publishEvent(published.capture());
+        assertEquals(500L, published.getValue().getWorkitemId());
+        assertEquals(Long.valueOf(40013L), published.getValue().getAgentId());
+        assertEquals(3, published.getValue().getAssignmentVersion());
+    }
+
+    @Test
+    void updateScheduledStartExecuteNowOnNeverScheduledWorkitemFiresPendingRestartRound() {
+        WorkitemDO unscheduled = assignableWorkitem();
+        unscheduled.setAssigneeType("AGENT");
+        unscheduled.setAssigneeRef(40013L);
+        when(workitemDao.findById(500L)).thenReturn(unscheduled);
+        when(workitemDao.fireScheduledStartAt(500L, 100L, 3)).thenReturn(0);
+        when(restartHandler.firePendingRestartNow(100L, 500L, 40013L, 300031L, 7L)).thenReturn(true);
+
+        service.updateScheduledStart(500L, null, true, 100L, 7L);
+
+        // A deferred restart round must not degrade into a plain assignment event.
+        verify(restartHandler).firePendingRestartNow(100L, 500L, 40013L, 300031L, 7L);
+        verify(eventPublisher, never()).publishEvent(isA(WorkitemAssignedEvent.class));
+    }
+
+    @Test
+    void updateScheduledStartExecuteNowOnNonAgentWorkitemRejectsWithParamInvalid() {
+        WorkitemDO humanOwned = assignableWorkitem();
+        humanOwned.setAssigneeType("HUMAN");
+        humanOwned.setAssigneeRef(7L);
+        when(workitemDao.findById(500L)).thenReturn(humanOwned);
+        when(workitemDao.fireScheduledStartAt(500L, 100L, 3)).thenReturn(0);
+
+        BizException ex = assertThrows(BizException.class,
+                () -> service.updateScheduledStart(500L, null, true, 100L, 7L));
+
+        assertEquals("10001", ex.getCode());
+        verify(eventPublisher, never()).publishEvent(isA(WorkitemAssignedEvent.class));
+    }
+
+    @Test
+    void updateScheduledStartClearOnlyOnNeverScheduledWorkitemStaysANoOp() {
+        WorkitemDO unscheduled = assignableWorkitem();
+        unscheduled.setAssigneeType("AGENT");
+        unscheduled.setAssigneeRef(40013L);
+        when(workitemDao.findById(500L)).thenReturn(unscheduled);
+        when(workitemDao.clearScheduledStartAt(500L, 100L, 3)).thenReturn(0);
+
+        service.updateScheduledStart(500L, null, false, 100L, 7L);
+
+        // Cancelling a schedule that never existed must stay idempotent: no event,
+        // no guard escalation — there is nothing to cancel or start.
         verify(eventPublisher, never()).publishEvent(isA(WorkitemAssignedEvent.class));
     }
 
